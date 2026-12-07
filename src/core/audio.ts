@@ -8,7 +8,7 @@
 import { Howl, Howler } from 'howler';
 import { commit, getSave } from './state';
 
-export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear';
+export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid';
 
 let ctx: AudioContext | null = null;
 const howls = new Map<string, Howl>();
@@ -73,6 +73,11 @@ export function playMusic(src: string | null, volume = 0.35): void {
 interface Note { f: number; t: number; d: number; type?: OscillatorType; v?: number; slide?: number }
 
 const SFX: Record<Sfx, Note[]> = {
+  nitro: [{ f: 180, t: 0, d: 0.5, type: 'sawtooth', v: 0.1, slide: 720 }, { f: 360, t: 0.05, d: 0.45, type: 'square', v: 0.05, slide: 1400 }],
+  beep: [{ f: 523, t: 0, d: 0.22, type: 'square', v: 0.12 }],
+  go: [{ f: 1047, t: 0, d: 0.5, type: 'square', v: 0.13 }, { f: 1319, t: 0, d: 0.5, type: 'triangle', v: 0.1 }],
+  splash: [{ f: 900, t: 0, d: 0.25, type: 'sawtooth', v: 0.04, slide: 200 }, { f: 300, t: 0.05, d: 0.2, type: 'triangle', v: 0.08, slide: 120 }],
+  skid: [{ f: 420, t: 0, d: 0.18, type: 'sawtooth', v: 0.03, slide: 380 }],
   tap: [{ f: 660, t: 0, d: 0.07, type: 'triangle', v: 0.25 }],
   coin: [{ f: 988, t: 0, d: 0.08, type: 'square', v: 0.12 }, { f: 1319, t: 0.07, d: 0.18, type: 'square', v: 0.12 }],
   pop: [{ f: 420, t: 0, d: 0.12, type: 'sine', v: 0.35, slide: 900 }],
@@ -201,6 +206,42 @@ export function startAmbient(): Ambient {
       timers.forEach(clearTimeout);
       if (fountainGain && c) fountainGain.gain.setTargetAtTime(0, c.currentTime, 0.1);
       setTimeout(() => { try { src?.stop(); } catch { /* already stopped */ } }, 300);
+    },
+  };
+}
+
+
+/** A soft toy-car engine hum whose pitch follows speed. */
+export interface Engine { set(speed01: number, nitro: boolean): void; stop(): void }
+
+export function startEngine(volume = 0.05): Engine {
+  const c = audioCtx();
+  if (!c || isMuted()) return { set() {}, stop() {} };
+  const o1 = c.createOscillator(), o2 = c.createOscillator();
+  const lp = c.createBiquadFilter();
+  const g = c.createGain();
+  o1.type = 'sawtooth'; o2.type = 'square';
+  o1.frequency.value = 55; o2.frequency.value = 82;
+  lp.type = 'lowpass'; lp.frequency.value = 500;
+  g.gain.value = 0;
+  o1.connect(lp); o2.connect(lp); lp.connect(g).connect(c.destination);
+  o1.start(); o2.start();
+  let stopped = false;
+  return {
+    set(v, nitro) {
+      if (stopped) return;
+      const now = c.currentTime;
+      const f = 50 + v * 120 + (nitro ? 40 : 0);
+      o1.frequency.setTargetAtTime(f, now, 0.08);
+      o2.frequency.setTargetAtTime(f * 1.5, now, 0.08);
+      lp.frequency.setTargetAtTime(400 + v * 900 + (nitro ? 800 : 0), now, 0.1);
+      g.gain.setTargetAtTime(isMuted() ? 0 : volume * (0.5 + v * 0.6), now, 0.1);
+    },
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      g.gain.setTargetAtTime(0, c.currentTime, 0.05);
+      setTimeout(() => { try { o1.stop(); o2.stop(); } catch { /* already stopped */ } }, 300);
     },
   };
 }

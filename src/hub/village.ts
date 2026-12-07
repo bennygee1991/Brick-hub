@@ -241,7 +241,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   // ---------------------------------------------------------------- unlocks
   const unlockObjs = new Map<string, THREE.Object3D>();
   function spawnUnlock(u: Unlock): THREE.Object3D | null {
-    const d = unlockModel(u.spawn);
+    const d = unlockModel(u.spawn, player);
     if (!d) return null;
     if (u.spot === 'workshop_roof') {
       placed.find((p) => p.def.id === 'workshop')?.model.group.add(d.obj);
@@ -251,7 +251,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       d.obj.position.set(at[0], at[1], at[2]);
       if (at[2] < -2 && at[2] > -8) d.obj.rotation.y = 0; else if (at[2] > 2) d.obj.rotation.y = Math.PI;
       scene.add(d.obj);
-      if (at[1] === 0) obstacles.push({ kind: 'circle', x: at[0], z: at[2], hx: 0, hz: 0, r: u.spawn === 'bouncy_castle' ? 2.2 : 0.9 });
+      if (at[1] === 0 && !['roads', 'village_edge'].includes(u.spot)) obstacles.push({ kind: 'circle', x: at[0], z: at[2], hx: 0, hz: 0, r: u.spawn === 'bouncy_castle' ? 2.2 : 0.9 });
     }
     d.obj.traverse((c) => (c.userData.unlock = u.id));
     pickables.push(d.obj);

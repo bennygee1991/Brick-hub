@@ -36,7 +36,7 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'workshop', name: 'Robot Workshop', kind: 'game', game: 'bolt', built: true, model: 'workshop', x: -18, z: -9, facing: 'south', colour: '#3BA7E8', teaser: 'Help Bolt rescue the Tinkerbots!', tune: [0, 4, 7, 12, 7, 12] },
   { id: 'shop', name: 'Town Shop', kind: 'shop', model: 'shop', x: -9, z: -9, facing: 'south', colour: '#F2729B', teaser: 'Spend your coins on things for the town!', tune: [7, 9, 12, 9, 7] },
   { id: 'townhall', name: 'Town Hall', kind: 'townhall', model: 'townhall', x: 0, z: -16, facing: 'south', colour: '#F5A524', teaser: 'Who is best at what? Trophies and scores!', tune: [0, 7, 12, 16, 12, 19] },
-  { id: 'garage', name: 'Turbo Garage', kind: 'game', game: 'turbo', model: 'garage', x: 9, z: -9, facing: 'south', colour: '#E5484D', teaser: 'Race round Turbo Town and catch the doughnut thieves!', tune: [0, 0, 7, 7, 12] },
+  { id: 'garage', name: 'Turbo Garage', kind: 'game', game: 'turbo', built: true, model: 'garage', x: 9, z: -9, facing: 'south', colour: '#E5484D', teaser: 'Race round Turbo Town and catch the doughnut thieves!', tune: [0, 0, 7, 7, 12] },
   { id: 'cottage', name: 'Dream Cottage', kind: 'game', game: 'dream', model: 'cottage', x: 18, z: -9, facing: 'south', colour: '#FFB4C8', teaser: 'Make your dream house, room by room!', tune: [12, 11, 9, 7, 4] },
   { id: 'burrow', name: 'Burrow Door', kind: 'game', game: 'hollow', model: 'burrow', x: 27, z: -10, facing: 'south', colour: '#7BC74D', teaser: 'Look after the Pebblings in their cosy burrow!', tune: [0, 2, 4, 2, 0, -5] },
   // South side
@@ -64,7 +64,7 @@ export function doorOf(b: BuildingDef): { x: number; z: number } {
 
 /** Named spots where town unlocks appear (used by town/unlocks.ts). */
 export const SPOTS: Record<string, [number, number, number]> = {
-  square_centre: [0, 0, 0],
+  square_centre: [-5, 0, -5.8],
   square_corner: [5.6, 0, -4.2],
   square_edge: [-5.6, 0, -4.2],
   square_side: [-6.2, 0, 4.4],
@@ -77,7 +77,7 @@ export const SPOTS: Record<string, [number, number, number]> = {
   hill_2: [14, 3.6, -34],
   workshop_roof: [-18, 0, -9],
   park: [13, 0, -19],
-  garage_front: [9, 0, -4.6],
+  garage_front: [11.6, 0, -4.9],
   launch_pad: [-18, 0, 9],
   crooked_tower: [-27, 0, -9],
   burrow_garden: [24, 0, -5],

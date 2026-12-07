@@ -104,7 +104,7 @@ function boards(players: Profile[], me: Profile): HTMLElement {
   const wrap = h('div', { class: 'boards' });
   const games = [...new Set(BOARDS.map((b) => b.game))];
   for (const g of games) {
-    wrap.append(h('div', { class: 'board-game' }, htmlEl(BUILDING_ICONS[g === 'bolt' ? 'workshop' : g] ?? BUILDING_ICONS.townhall), h('span', {}, GAME_NAMES[g] ?? g)));
+    wrap.append(h('div', { class: 'board-game' }, htmlEl(BUILDING_ICONS[g === 'bolt' ? 'workshop' : g === 'turbo' ? 'garage' : g] ?? BUILDING_ICONS.townhall), h('span', {}, GAME_NAMES[g] ?? g)));
     for (const b of BOARDS.filter((x) => x.game === g)) {
       const top = familyTop(players, b).slice(0, 3);
       const mine = personalBest(me, b);
@@ -179,7 +179,7 @@ function badges(players: Profile[]): HTMLElement {
   const grid = h('div', { class: 'badge-grid' });
   for (const b of BADGES) {
     const holder = held.find((x) => x.badge.id === b.id)?.holder;
-    grid.append(h('div', { class: `badge-tile${holder ? '' : ' none'}` }, h('span', { class: 'medal', html: icons.medal }), h('b', {}, b.title), holder ? avatar(holder, 44) : h('span', { class: 'soon' }, b.game === 'bolt' ? 'Up for grabs!' : 'Coming soon')));
+    grid.append(h('div', { class: `badge-tile${holder ? '' : ' none'}` }, h('span', { class: 'medal', html: icons.medal }), h('b', {}, b.title), holder ? avatar(holder, 44) : h('span', { class: 'soon' }, b.game === 'bolt' || b.game === 'turbo' ? 'Up for grabs!' : 'Coming soon')));
   }
   wrap.append(grid, h('h3', {}, 'Trophies'));
   const shelf = h('div', { class: 'shelf' });

@@ -1,6 +1,10 @@
 /** Shop decorations and town-unlock models for the village. */
 import * as THREE from 'three';
 import { baronGloop, robot, windmill } from '../games/platformer/models';
+import type { Profile } from '../core/types';
+import { buildCar, character } from '../games/turbo/models';
+import { turboSave } from '../games/turbo/progress';
+import type { CarConfig } from '../games/turbo/car';
 import { balloon, bunting, tree } from './props';
 import { cone, cyl, mat, put, rbox, sphere } from './toy';
 
@@ -112,8 +116,30 @@ export function shopModel(id: string): Decor {
 }
 
 /** Things the games unlock in the village (see town/unlocks.ts). */
-export function unlockModel(spawn: string): Decor | null {
+export function unlockModel(spawn: string, player?: Profile): Decor | null {
   switch (spawn) {
+    case 'player_car': {
+      if (!player) return null;
+      const car = buildCar(turboSave(player).car, { animal: player.animal, colour: player.colour });
+      car.group.rotation.y = 0;
+      return { obj: car.group, anim: (dt, t) => car.update(dt, 0, Math.sin(t * 0.7) * 0.4, false, t) };
+    }
+    case 'track_loop': return trackLoop();
+    case 'rival_car_1': return rivalCar(0);
+    case 'rival_car_2': return rivalCar(1);
+    case 'rival_car_3': return rivalCar(2);
+    case 'trophy_statue': {
+      const g = new THREE.Group();
+      put(g, rbox(1.6, 1, 1.6, 0.15), mat('#FBFBF8', 0.5), 0, 0.5, 0);
+      const cup = new THREE.Group();
+      const gold = new THREE.MeshStandardMaterial({ color: '#FFC93C', roughness: 0.2, metalness: 0.8 });
+      put(cup, new THREE.LatheGeometry([[0, 0], [0.5, 0], [0.5, 0.12], [0.18, 0.25], [0.14, 0.6], [0.6, 1.0], [0.7, 1.7], [0, 1.7]].map(([x, y]) => new THREE.Vector2(x, y)), 24), gold, 0, 0, 0);
+      for (const sx of [-1, 1]) put(cup, new THREE.TorusGeometry(0.28, 0.07, 8, 16, Math.PI), gold, 0.68 * sx, 1.35, 0).rotation.z = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
+      cup.position.y = 1;
+      g.add(cup);
+      return { obj: g, anim: (_dt, t) => { cup.rotation.y = t * 0.8; } };
+    }
+    case 'doughnut_stall': return doughnutStall();
     case 'balloon': { const b = balloon(); return { obj: b, anim: (_dt, t) => (b.children[0].position.y = 2.2 + Math.sin(t * 1.5) * 0.08) }; }
     case 'bunting': return { obj: bunting(6) };
     case 'tinkerbot_painter': return worker('#F2729B', 'paint');
@@ -169,4 +195,90 @@ function worker(colour: string, job: 'paint' | 'water' | 'bake'): Decor {
       bot.group.rotation.y = Math.PI + Math.sin(t * 0.5) * 0.3;
     },
   };
+}
+
+// ---------------------------------------------------------------- Turbo Town in the village
+
+/** The race track loop round the edge of the village: a rounded rectangle, u from 0 to 1. */
+export function loopPoint(u: number): [number, number] {
+  const hx = 43.5, z0 = -52.5, z1 = 43.5, r = 7;
+  const w = hx * 2 - 2 * r, hgt = z1 - z0 - 2 * r, arc = (Math.PI / 2) * r;
+  const corner = (cx: number, cz: number, a0: number) => (k: number): [number, number] => [cx + Math.cos(a0 + k / r) * r, cz + Math.sin(a0 + k / r) * r];
+  const segs: [number, (k: number) => [number, number]][] = [
+    [w, (k) => [-hx + r + k, z0]],
+    [arc, corner(hx - r, z0 + r, -Math.PI / 2)],
+    [hgt, (k) => [hx, z0 + r + k]],
+    [arc, corner(hx - r, z1 - r, 0)],
+    [w, (k) => [hx - r - k, z1]],
+    [arc, corner(-hx + r, z1 - r, Math.PI / 2)],
+    [hgt, (k) => [-hx, z1 - r - k]],
+    [arc, corner(-hx + r, z0 + r, Math.PI)],
+  ];
+  let d = ((u % 1) + 1) % 1 * (2 * w + 2 * hgt + 4 * arc);
+  for (const [len, f] of segs) { if (d <= len) return f(d); d -= len; }
+  return segs[0][1](0);
+}
+
+function trackLoop(): Decor {
+  const g = new THREE.Group();
+  // A grass skirt round the village table for the track to sit on
+  put(g, rbox(96, 2.6, 104, 1, 3), mat('#86C95E', 0.9), 0, -1.48, -4.5, false).receiveShadow = true;
+  put(g, rbox(96.4, 2, 104.4, 1, 3), mat('#C98F5E', 0.9), 0, -2.0, -4.5, false);
+  const n = 300;
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i < n; i++) { const [x, z] = loopPoint(i / n); pts.push(new THREE.Vector3(x, -0.12, z)); }
+  const road = new THREE.MeshStandardMaterial({ color: '#3A4052', roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 });
+  const kerbA = mat('#E8443A', 0.6), kerbB = mat('#FBFBF8', 0.6);
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const len = a.distanceTo(b), ang = Math.atan2(b.x - a.x, b.z - a.z);
+    const seg = put(g, rbox(3, 0.04, len + 0.05, 0.01, 1), road, (a.x + b.x) / 2, -0.15, (a.z + b.z) / 2, false);
+    seg.rotation.y = ang;
+    for (const s of [-1, 1]) {
+      const k = put(g, rbox(0.3, 0.08, len + 0.05, 0.02, 1), i % 2 ? kerbA : kerbB, (a.x + b.x) / 2 + Math.cos(ang) * 1.65 * s, -0.12, (a.z + b.z) / 2 - Math.sin(ang) * 1.45 * s, false);
+      k.rotation.y = ang;
+    }
+  }
+  // Chequered start line
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) put(g, rbox(0.5, 0.06, 0.5, 0.01, 1), mat((i + j) % 2 ? '#1F2430' : '#FBFBF8', 0.5), -0.25 + j * 0.5, -0.1, -52.5 - 1.25 + i * 0.5, false);
+  return { obj: g };
+}
+
+const RIVALS: { cfg: CarConfig; who: 'zebra' | 'toad' | 'rhino' }[] = [
+  { who: 'zebra', cfg: { colour: '#FBFBF8', body: 'racer', spoiler: 'wing', engine: 'rocket', wheels: 'road', sticker: 'bolt', number: 1, horn: 'toot' } },
+  { who: 'toad', cfg: { colour: '#8AC926', body: 'buggy', spoiler: 'small', engine: 'zippy', wheels: 'snow', sticker: 'flower', number: 8, horn: 'quack' } },
+  { who: 'rhino', cfg: { colour: '#94A3B8', body: 'muscle', spoiler: 'big', engine: 'turbo', wheels: 'mud', sticker: 'flame', number: 4, horn: 'honk' } },
+];
+export { RIVALS as VILLAGE_RIVALS };
+
+function rivalCar(i: number): Decor {
+  const r = RIVALS[i];
+  const car = buildCar(r.cfg, { character: r.who });
+  car.group.scale.setScalar(0.62);
+  const speed = 0.018 + i * 0.003;
+  let u = i / 3;
+  return {
+    obj: car.group,
+    anim: (dt, t) => {
+      u += dt * speed;
+      const [x, z] = loopPoint(u), [x2, z2] = loopPoint(u + 0.002);
+      car.group.position.set(x, -0.13, z);
+      car.group.rotation.y = Math.atan2(x2 - x, z2 - z);
+      car.update(dt, 8, 0, false, t);
+    },
+  };
+}
+
+function doughnutStall(): Decor {
+  const g = new THREE.Group();
+  put(g, rbox(2.6, 1, 1, 0.15), mat('#FFE0EC', 0.5), 0, 0.5, 0);
+  for (let i = 0; i < 6; i++) put(g, rbox(0.43, 0.1, 1.2, 0.04), mat(i % 2 ? '#F2729B' : '#FBFBF8', 0.5), -1.08 + i * 0.43, 2.15, 0.15);
+  for (const x of [-1.2, 1.2]) put(g, cyl(0.05, 0.05, 1.2, 6), mat('#A86B3C'), x, 1.55, 0.4);
+  for (let i = 0; i < 4; i++) {
+    const d = put(g, new THREE.TorusGeometry(0.16, 0.08, 8, 16), mat(['#F2729B', '#E8B26A', '#8B5CF6', '#FFC93C'][i], 0.4), -0.75 + i * 0.5, 1.08, 0.2);
+    d.rotation.x = Math.PI / 2;
+  }
+  const crew: THREE.Object3D[] = [];
+  for (let i = 0; i < 3; i++) { const r = character('raccoon'); r.scale.setScalar(0.7); r.position.set(-0.8 + i * 0.8, 0.3, -0.75); g.add(r); crew.push(r); }
+  return { obj: g, anim: (_dt, t) => crew.forEach((c, i) => { c.position.y = 0.3 + Math.abs(Math.sin(t * 3 + i)) * 0.15; }) };
 }

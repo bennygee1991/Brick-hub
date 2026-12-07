@@ -128,6 +128,19 @@ function legacyShop(raw: unknown): ShopItem[] {
  * players under players/profiles/kids, coins per player or shared, scores as
  * arrays or objects keyed by game, shop items as arrays or owned-flags.
  */
+/** The old Turbo Tracks car: on the player, in a per-player map, or one shared car for the whole save. */
+function legacyCarFor(v1: Record<string, unknown>, p: Record<string, unknown>, i: number, name: string): Record<string, unknown> | null {
+  const sub = (o: unknown, ...k: string[]) => { for (const x of k) { if (isObj(o) && isObj(o[x])) return o[x] as Record<string, unknown>; } return null; };
+  const own = sub(p, 'car', 'garage', 'kart', 'myCar') ?? sub(p.turbo, 'car', 'garage') ?? sub(p.games, 'turbo') ?? sub(p.turbotracks, 'car');
+  if (own) return sub(own, 'car') ?? own;
+  for (const mapKey of ['cars', 'garages', 'karts']) {
+    const m = v1[mapKey];
+    if (Array.isArray(m) && isObj(m[i])) return m[i] as Record<string, unknown>;
+    if (isObj(m)) { const c = m[name] ?? m[String(p.id ?? '')] ?? m[String(i)]; if (isObj(c)) return c as Record<string, unknown>; }
+  }
+  return sub(v1, 'car', 'garage', 'kart') ?? sub(v1.turbo, 'car') ?? sub(v1.turbotracks, 'car');
+}
+
 export function migrateV1(v1raw: unknown): SaveData {
   const save = defaultSave();
   save.legacyV1 = v1raw;
@@ -150,8 +163,8 @@ export function migrateV1(v1raw: unknown): SaveData {
       profile.shop = legacyShop(p.shop ?? p.items ?? p.decorations ?? p.owned);
       profile.scores = legacyScores(p.scores ?? p.highscores ?? p.best);
       // Keep the old car setup so Turbo Town (Milestone 3) can carry it over.
-      const car = p.car ?? p.garage ?? p.kart;
-      if (isObj(car)) profile.games.turbo = { legacyCar: car };
+      const car = legacyCarFor(v1, p, i, name);
+      if (car) profile.games.turbo = { legacyCar: car };
       const log = p.log ?? p.history ?? p.report;
       if (Array.isArray(log)) {
         profile.log = log.filter(isObj).map((e) => ({

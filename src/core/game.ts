@@ -47,6 +47,7 @@ export interface GameEntry {
 
 export const GAMES: GameEntry[] = [
   { id: 'bolt', name: "Bolt's Big Rescue", colour: '#3BA7E8', load: () => import('../games/platformer/index').then((m) => m.default) },
+  { id: 'turbo', name: 'Turbo Town', colour: '#E8443A', load: () => import('../games/turbo/index').then((m) => m.default) },
   { id: 'demo', name: 'Coin Garden', colour: '#7BC74D', test: true, load: () => import('../games/demo/index').then((m) => m.default) },
 ];
 

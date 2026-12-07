@@ -27,6 +27,10 @@ export const BOARDS: BoardDef[] = [
     { game: 'bolt' as GameId, board: `${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const },
   ]),
   { game: 'bolt', board: 'w1-boss-time', name: 'Baron Gloop time', lowerIsBetter: true, format: 'time' },
+  { game: 'turbo', board: 'sunny-lap', name: 'Sunny Circuit best lap', lowerIsBetter: true, format: 'time' },
+  { game: 'turbo', board: 'forest-lap', name: 'Forest Rally best lap', lowerIsBetter: true, format: 'time' },
+  { game: 'turbo', board: 'cup-wins', name: 'Turbo Cups won', lowerIsBetter: false, format: 'number' },
+  { game: 'turbo', board: 'chase-time', name: 'Cop Chase: all caught', lowerIsBetter: true, format: 'time' },
 ];
 
 export interface TrophyDef { id: string; game: GameId; name: string; when: (p: Profile) => boolean }
@@ -38,6 +42,10 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'bolt_all9', game: 'bolt', name: 'All 9 Tinkerbots', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 9 },
   { id: 'bolt_gears', game: 'bolt', name: 'All 3 Golden Gears', when: (p) => count(p, 'bolt', 'golden_gear') >= 3 },
   { id: 'bolt_gloop', game: 'bolt', name: 'Beat Baron Gloop', when: (p) => count(p, 'bolt', 'boss_beaten') >= 1 },
+  { id: 'turbo_car', game: 'turbo', name: 'Built a car', when: (p) => count(p, 'turbo', 'car_built') >= 1 },
+  { id: 'turbo_win', game: 'turbo', name: 'First race win', when: (p) => count(p, 'turbo', 'race_won') >= 1 },
+  { id: 'turbo_chase', game: 'turbo', name: 'Caught the Sticky Paws', when: (p) => count(p, 'turbo', 'chase_won') >= 1 },
+  { id: 'turbo_cup', game: 'turbo', name: 'Won the Turbo Cup', when: (p) => count(p, 'turbo', 'cup_won') >= 1 },
 ];
 
 export interface BoardRow { player: Profile; entry: ScoreEntry }
@@ -95,7 +103,7 @@ const sumBoards = (p: Profile, game: GameId, suffix: string, since: Date) =>
 
 export const BADGES: BadgeDef[] = [
   { id: 'rescuer', game: 'bolt', title: 'Super Rescuer', score: (p, since) => sumBoards(p, 'bolt', '-stars', since) },
-  { id: 'racer', game: 'turbo', title: 'Fastest Racer', score: () => 0 },
+  { id: 'racer', game: 'turbo', title: 'Fastest Racer', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'sunny-lap')!; const e = personalBest(p, b, since); return e ? 1000 / e.value : 0; } },
   { id: 'climber', game: 'tower', title: 'Tower Climber', score: () => 0 },
   { id: 'pilot', game: 'comet', title: 'Star Pilot', score: () => 0 },
   { id: 'builder', game: 'hollow', title: 'Master Builder', score: () => 0 },
