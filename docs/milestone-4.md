@@ -85,6 +85,27 @@ Your animal sits in a bubble helmet in the cockpit.
   - Cars only drift while the drift button is held. Before, any hard turn at speed slid the car.
   - The chase camera sits a little higher and further back, follows the car smoothly, and no longer flips round when you reverse.
 
+## Second pass: controls and finding the games
+
+**Finding the first game.** In the village, the next game you haven't tried glows:
+- A gold star bounces over its door.
+- A trail of gold dots runs from your character to it.
+- A message says "Follow the gold dots to Robot Workshop!".
+- The first time you arrive, the camera glides over to show you where it is, then comes back.
+
+A big green **Play** button (bottom right) shows that building's picture; tap it and you walk there. Once every game has been tried, Play opens a picture list of all of them. The guide moves on by itself, from Bolt's workshop to the Turbo Garage and then the Launch Pad.
+
+**Inside Bolt's workshop**, the next level door has a bouncing gold arrow, and Pip's gold dots always point to it.
+
+**Controls:**
+- **Touch stick**:
+  - A resting thumb no longer creeps you along; the stick ramps up smoothly past a small dead zone.
+  - The stick slides along under your thumb if you push past its edge.
+  - In the village, a quick tap on the lower left now walks there. That area used to swallow taps.
+- **Gamepads** start gently instead of jumping past the dead zone.
+- **Bolt's camera** sits a bit further back and only rises or falls when Bolt lands, so jumping no longer bounces the view.
+- **Asteroid Patrol** stars now need 4,500 and 9,000 points.
+
 ## How it was checked
 
 - 43 unit tests pass (`npm test`), 10 of them new for Comet Couriers:
@@ -98,6 +119,7 @@ Your animal sits in a bubble helmet in the cockpit.
   - a ring race, both tows, a Magpie chase, the Magpie nest and a full Asteroid Patrol, all with the autopilot.
 - Results, coins, stars, scores, town stats and unlocks were checked in the save after each run. There were no page errors.
 - The village was checked at night with every Comet unlock.
+- A touch-screen browser run checked the village: the stick area walks on a tap, the Play button names and walks to the Robot Workshop, and the gold trail and star show. In Bolt's workshop, Pip's dots point at door 1.
 - Turbo Town: a Sunny Circuit race was re-run with the new handling. It still finishes, and the rivals still race.
 
 **Not checked by hand:** how it feels on a real touchscreen and at full frame rate. The test browser draws only a few frames a second.

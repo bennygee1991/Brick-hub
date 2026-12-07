@@ -91,8 +91,10 @@ class Input {
     for (const pad of pads) {
       if (!pad) continue;
       const ax = pad.axes[0] ?? 0, ay = pad.axes[1] ?? 0;
-      const used = Math.hypot(ax, ay) > DEADZONE;
-      if (used) { x += ax; y -= ay; }
+      const mag = Math.hypot(ax, ay);
+      const used = mag > DEADZONE;
+      // Rescale past the dead zone so the stick starts gently instead of jumping
+      if (used) { const k = Math.min(1, (mag - DEADZONE) / (1 - DEADZONE)) / mag; x += ax * k; y -= ay * k; }
       // D-pad
       if (pad.buttons[14]?.pressed) x -= 1;
       if (pad.buttons[15]?.pressed) x += 1;

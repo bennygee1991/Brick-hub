@@ -15,7 +15,7 @@ import type { GameId, ShopItem } from '../core/types';
 import { BUILDINGS, SPOTS, type BuildingDef } from '../town/buildings';
 import { DECO_SPOTS, moveItem, placeUnplaced } from '../town/shop';
 import { UNLOCKS, type Unlock } from '../town/unlocks';
-import { button, h, toast } from '../ui/dom';
+import { button, h, htmlEl, toast } from '../ui/dom';
 import { touchControls } from '../ui/touchControls';
 import { topbar } from '../ui/topbar';
 import { buildingModel, type BuildingModel } from './buildings3d';
@@ -409,6 +409,72 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   applyDaylight();
   const dayTimer = window.setInterval(applyDaylight, 30000);
 
+  // ---------------------------------------------------------------- finding the games
+  // The next game to try glows: a bouncing star over its door and a trail of
+  // golden dots from the child to it. A big Play button walks you there.
+  const gameDoors = placed.filter((p) => p.def.kind === 'game' && p.def.built && p.def.game);
+  const played = (g: GameId) => !!player.games[g] || !!player.town.stats[g];
+  const suggested = gameDoors.find((p) => !played(p.def.game!)) ?? null;
+  const beacon = new THREE.Group();
+  {
+    const gold = new THREE.MeshStandardMaterial({ color: '#FFC93C', emissive: '#FFB020', emissiveIntensity: 0.6, roughness: 0.3 });
+    const star = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.42 : 1; i ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const sg = new THREE.ExtrudeGeometry(star, { depth: 0.25, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 });
+    sg.center();
+    const starMesh = new THREE.Mesh(sg, gold); starMesh.name = 'star'; beacon.add(starMesh);
+    const arrow = put(beacon, new THREE.ConeGeometry(0.45, 0.8, 4), gold, 0, -1.3, 0); arrow.rotation.x = Math.PI;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 40), new THREE.MeshBasicMaterial({ color: '#FFE680', transparent: true, opacity: 0.7, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.name = 'ring'; beacon.add(ring);
+  }
+  beacon.visible = !!suggested;
+  if (suggested) { beacon.position.set(suggested.door.x, 0, suggested.door.z); scene.add(beacon); }
+  const trailMat = new THREE.MeshBasicMaterial({ color: '#FFB020', transparent: true, opacity: 0.95, depthWrite: false });
+  const trailEdge = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.9, depthWrite: false });
+  const trailDots: THREE.Mesh[] = [];
+  const dotGeo = new THREE.CircleGeometry(0.26, 16); dotGeo.rotateX(-Math.PI / 2);
+  const edgeGeo = new THREE.CircleGeometry(0.36, 16); edgeGeo.rotateX(-Math.PI / 2); edgeGeo.translate(0, -0.01, 0);
+  for (let i = 0; i < 60; i++) { const d = new THREE.Mesh(dotGeo, trailMat); d.add(new THREE.Mesh(edgeGeo, trailEdge)); d.position.y = 0.05; d.visible = false; scene.add(d); trailDots.push(d); }
+  let trailRoute: THREE.Vector3[] = [];
+  let trailT = 0;
+  function routeTo(target: Placed): THREE.Vector3[] {
+    const a = nearestNode(pos.x, pos.z), b = (target as any).node as number;
+    const r = [pos.clone(), ...shortest(graph, a, b).map((i) => new THREE.Vector3(graph[i].x, 0, graph[i].z)), target.door.clone()];
+    if (r.length > 2 && r[1].distanceTo(r[0]) < 2.5 && r[2].distanceTo(r[0]) < r[1].distanceTo(r[2]) + 1) r.splice(1, 1);
+    return r;
+  }
+  function updateGuide(dt: number, t: number) {
+    if (!suggested || leaving) { trailDots.forEach((d) => (d.visible = false)); beacon.visible = false; return; }
+    beacon.visible = true;
+    const star = beacon.getObjectByName('star')!;
+    star.position.y = 5.3 + Math.abs(Math.sin(t * 2.6)) * 0.6;
+    star.rotation.y = t * 1.6;
+    beacon.children[1].position.y = star.position.y - 1.3;
+    const ring = beacon.getObjectByName('ring')!;
+    ring.scale.setScalar(1 + Math.sin(t * 3) * 0.12);
+    // Re-plan the trail now and then, and lay dots along it
+    trailT -= dt;
+    if (trailT <= 0) { trailRoute = routeTo(suggested); trailT = 0.4; }
+    const near = suggested.door.distanceTo(pos) < 3.5;
+    let used = 0;
+    if (!near && trailRoute.length > 1) {
+      const step = 1.3, shift = (t * 1.6) % step;
+      let carry = shift;
+      for (let i = 0; i < trailRoute.length - 1 && used < trailDots.length; i++) {
+        const a = trailRoute[i], b = trailRoute[i + 1], len = a.distanceTo(b);
+        for (let d = carry; d < len && used < trailDots.length; d += step) {
+          const dot = trailDots[used++];
+          dot.position.set(a.x + (b.x - a.x) * (d / len), 0.16, a.z + (b.z - a.z) * (d / len));
+          // Fade the first dots in so they don't sit under the child's feet
+          dot.scale.setScalar(Math.min(1, dot.position.distanceTo(pos) / 2) * (1 + 0.25 * Math.sin(t * 6 - used * 0.5)));
+          dot.visible = true;
+        }
+        carry = (carry - len) % step; if (carry < 0) carry += step;
+      }
+    }
+    for (let i = used; i < trailDots.length; i++) trailDots[i].visible = false;
+  }
+
   // ---------------------------------------------------------------- HUD
   const tb = topbar({ player, onPlayer: () => { dispose(); o.onPlayer(); } });
   const zoomIn = button({ icon: 'plus', aria: 'Zoom in', colour: 'white', round: true, onClick: () => (zoom = Math.max(0.55, zoom - 0.35)) });
@@ -419,8 +485,28 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const decorate = button({ icon: 'paint', aria: 'Move my things', colour: 'white', round: true, onClick: () => setDecorating(!decorating) });
   const leftDock = h('div', { class: 'above-touch', style: 'left:16px;bottom:22px;display:flex;gap:12px' }, grown, decorate);
   if (player.shop.length === 0) decorate.style.display = 'none';
-  screen.append(tb.el, zoomBox, leftDock);
-  const offTouch = touchControls(screen, []);
+  // Big Play button: walks to the next game, or offers every game once all are tried
+  const playPic = (p: Placed) => htmlEl(BUILDING_ICONS[p.def.model] ?? BUILDING_ICONS.townhall);
+  const play = h('button', { class: 'btn green round big village-play', type: 'button', 'aria-label': suggested ? `Play ${suggested.def.name}` : 'Play a game' });
+  play.append(suggested ? playPic(suggested) : htmlEl(BUILDING_ICONS.townhall), h('span', { class: 'go' }));
+  if (!suggested) play.replaceChildren(htmlEl(`<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M20 12l34 20-34 20z" fill="#fff"/></svg>`));
+  let picker: HTMLElement | null = null;
+  play.addEventListener('click', () => {
+    sfx('tap');
+    if (leaving) return;
+    if (suggested) { walkTo(0, 0, suggested); return; }
+    if (picker) { picker.remove(); picker = null; return; }
+    picker = h('div', { class: 'village-picker above-touch', role: 'dialog', 'aria-label': 'Pick a game' });
+    for (const g of gameDoors) {
+      const b = h('button', { class: 'village-pick', type: 'button', 'aria-label': g.def.name }, playPic(g), h('b', {}, g.def.name));
+      b.addEventListener('click', () => { sfx('tap'); picker?.remove(); picker = null; walkTo(0, 0, g); });
+      picker.append(b);
+    }
+    screen.append(picker);
+  });
+  const playDock = h('div', { class: 'above-touch village-play-dock' }, play);
+  screen.append(tb.el, zoomBox, leftDock, playDock);
+  const offTouch = touchControls(screen, [], { onTap: (e) => tapAt(e) });
 
   // ---------------------------------------------------------------- doors
   let leaving = false;
@@ -541,6 +627,9 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       return;
     }
     if (Math.hypot(p.x - p.sx, p.y - p.sy) > 12) return; // a drag, not a tap
+    tapAt(ev);
+  };
+  function tapAt(ev: PointerEvent) {
     if (leaving || cinematic) return;
     const hit = pick(ev);
     const bid = hit?.object.userData.building as string | undefined;
@@ -549,7 +638,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     if (uid) { const u = UNLOCKS.find((x) => x.id === uid); if (u) { sfx('sparkle'); toast(screen, u.label, 'star', 2200); effects.push(sparkleBurst(scene, hit!.point.clone())); } return; }
     const g = groundPoint(ev);
     if (g) walkTo(g.x, g.z);
-  };
+  }
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', (ev) => { pointers.delete(ev.pointerId); dragging = null; });
   const onWheel = (ev: WheelEvent) => { ev.preventDefault(); zoom = Math.min(2.8, Math.max(0.55, zoom + ev.deltaY * 0.002)); };
@@ -578,11 +667,22 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     });
     town.markRevealed(pending.map((u) => u.id), player);
   }
+  if (suggested) setTimeout(() => {
+    if (disposed || leaving) return;
+    toast(screen, `Follow the gold dots to ${suggested.def.name}!`, 'star', 4500);
+    // Brand new to town: the camera glides over to show where the first game is, then comes back
+    if (!gameDoors.some((g) => played(g.def.game!))) {
+      const at = suggested.door.clone();
+      focus = at;
+      setTimeout(() => { if (focus === at) focus = null; }, 2400);
+    }
+  }, pending.length ? 1200 + pending.length * 2800 : 1000);
 
   // ---------------------------------------------------------------- frame
   let nearTune: string | null = null;
   stage.onFrame((dt, t) => {
     input.update();
+    updateGuide(dt, t);
     for (const a of anims) a(dt, t);
     for (let i = effects.length - 1; i >= 0; i--) if (!effects[i](dt)) effects.splice(i, 1);
     const jet = f.getObjectByName('jet');

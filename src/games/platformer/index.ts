@@ -134,10 +134,24 @@ function padExtras(p: Profile) {
           g.add(st);
         }
       }
+      // The next door to play gets a big bouncing arrow
+      if (nextPad(p)?.id === pad.id) {
+        const gold = new THREE.MeshStandardMaterial({ color: '#FFC93C', emissive: '#FFB020', emissiveIntensity: 0.6, roughness: 0.3 });
+        const arrow = new THREE.Group();
+        const head = mesh(new THREE.ConeGeometry(0.5, 0.8, 24), gold); head.rotation.x = Math.PI; arrow.add(head);
+        const shaft = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 16), gold); shaft.position.y = 0.7; arrow.add(shaft);
+        g.add(arrow);
+        add((_dt, t) => { arrow.position.set(0, 1.35 + Math.abs(Math.sin(t * 3)) * 0.45, 0.45); arrow.rotation.y = t * 2; });
+      }
       scene.add(g);
       add((_dt, t) => { badge.position.y = 2.1 + Math.sin(t * 2 + pad.at[0]) * 0.08; ringMat.emissiveIntensity = open ? 0.6 + Math.sin(t * 3) * 0.4 : 0; });
     }
   };
+}
+
+/** The first open door that hasn't been finished yet. */
+function nextPad(p: Profile) {
+  return (HUB.pads ?? []).find((pad) => isUnlocked(p, pad.id) && !levelProgress(p, pad.id).done) ?? null;
 }
 
 function showLevelCard(id: string) {
@@ -199,6 +213,7 @@ function openHub() {
     onPadLeave: () => { card?.remove(); card = null; },
     onHearts: (n, m) => hud?.setHearts(n, m, ctx!.assist),
     extras: padExtras(p),
+    guideTo: nextPad(p)?.at,
   });
   offTouch = touchControls(root, [{ button: 'b', label: 'B', colour: 'orange', small: true }, { button: 'a', label: 'A', colour: 'green' }]);
   const first = !levelProgress(p, LEVELS[0].id).done;

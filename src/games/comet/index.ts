@@ -709,7 +709,7 @@ function patrol(s: Session) {
       s.save.patrolBest = Math.max(prev, score); commit();
       town.report({ game: 'comet', event: 'patrol_played', data: { score } }, s.profile);
       sfx('cheer');
-      const stars = score >= 6000 ? 3 : score >= 3000 ? 2 : 1;
+      const stars = score >= 9000 ? 3 : score >= 4500 ? 2 : 1;
       const beatOld = old !== null && score > old && (prev <= old);
       setTimeout(() => s.ctx.finish({
         stars, coins: 5 + Math.floor(score / 250), headline: beatOld ? 'You beat your old Star Patrol score!' : 'Patrol complete!',
@@ -733,6 +733,7 @@ function backToCouriers(s: Session) {
 }
 
 function couriers(s: Session) {
+  s.hud.showRadar(true);
   if (!s.save.painted && !s.save.done.cake) { intro(s); return; }
   const hq = s.world.planet('jellybean');
   s.player.place(hq.ring.x, hq.ring.z + 30, Math.PI);
@@ -742,6 +743,7 @@ function couriers(s: Session) {
 }
 
 function chooser(s: Session) {
+  s.hud.showRadar(false);
   const card = h('div', { class: 'card event-card comet-card', role: 'dialog', 'aria-label': 'Comet Couriers' });
   const panel = h('div', { class: 'panel' }, card);
   card.style.background = 'linear-gradient(180deg, #DCD0FF, #FFF8EC 60%)';

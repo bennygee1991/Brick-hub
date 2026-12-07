@@ -50,6 +50,8 @@ export interface WorldOptions {
   onComplete?: (s: LevelRunStats) => void;
   onPad?: (id: string) => void;
   onPadLeave?: () => void;
+  /** In the hub: the next door to try. Pip's dots always point to it. */
+  guideTo?: [number, number, number];
   say?: (text: string, ms?: number) => void;
   /** Called once a frame, after the update. */
   onTick?: (dt: number) => void;
@@ -445,8 +447,8 @@ export function createWorld(o: WorldOptions): World {
   const pipModel = pip();
   pipModel.group.position.copy(start).add(new THREE.Vector3(1, 2, 1));
   scene.add(pipModel.group);
-  const dotMat = new THREE.MeshBasicMaterial({ color: '#FFE680', transparent: true, opacity: 0.9, depthWrite: false });
-  const dotGeo = new THREE.SphereGeometry(0.09, 10, 8);
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#FFB020', transparent: true, opacity: 0.9, depthWrite: false });
+  const dotGeo = new THREE.SphereGeometry(0.13, 12, 10);
   const dots: THREE.Mesh[] = [];
   for (let i = 0; i < 16; i++) { const d = new THREE.Mesh(dotGeo, dotMat); d.visible = false; scene.add(d); dots.push(d); }
 
@@ -531,8 +533,10 @@ export function createWorld(o: WorldOptions): World {
   }
 
   // ---------------------------------------------------------------- frame
-  const camOff = new THREE.Vector3(0, def.camera?.height ?? 5.4, def.camera?.back ?? 9.2);
+  const camOff = new THREE.Vector3(0, def.camera?.height ?? 6.3, def.camera?.back ?? 10.4);
   const camLook = new THREE.Vector3().copy(start);
+  const tmp2 = new THREE.Vector3();
+  let camFloor = start.y;
   camera.position.copy(start).add(camOff);
   camera.lookAt(start);
   const tmp = new THREE.Vector3();
@@ -869,6 +873,7 @@ export function createWorld(o: WorldOptions): World {
       if (free.length) goal = free.reduce((a, b) => (a.m.group.position.distanceTo(feet) < b.m.group.position.distanceTo(feet) ? a : b)).m.group.position;
       else if (flag) goal = flag.group.position;
     }
+    if (!goal && o.guideTo && celebrate <= 0) goal = tmp2.set(...o.guideTo);
     if (goal) {
       const from = pipModel.group.position;
       const to = goal.clone().setY(goal.y + 1);
@@ -901,7 +906,9 @@ export function createWorld(o: WorldOptions): World {
     if (celebrate > 0 && celebrate < 99) celebrate -= dt;
 
     // Camera: gentle lagging follow, looking a little ahead
-    const lookTarget = new THREE.Vector3(feet.x * 0.85, feet.y + 1.1, feet.z - (def.pads ? 3.5 : 1.5));
+    // Height only follows where Bolt lands (or a big climb or fall), so jumps don't bob the view
+    if (grounded || feet.y < camFloor - 0.5 || feet.y > camFloor + 3) camFloor += (feet.y - camFloor) * Math.min(1, dt * (grounded ? 4 : 3));
+    const lookTarget = new THREE.Vector3(feet.x * 0.9, camFloor + 1.1, feet.z - (def.pads ? 3.5 : 1.8));
     camLook.lerp(lookTarget, Math.min(1, dt * 5));
     const want = camLook.clone().add(camOff);
     camera.position.lerp(want, Math.min(1, dt * 4));

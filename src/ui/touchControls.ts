@@ -11,7 +11,7 @@ export interface TouchButtonDef { button: Button; label: string; colour: string;
 export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   { button: 'b', label: 'B', colour: 'orange', small: true },
   { button: 'a', label: 'A', colour: 'green' },
-]): () => void {
+], opts: { onTap?: (e: PointerEvent) => void } = {}): () => void {
   const root = h('div', { class: 'touch' });
   const zone = h('div', { class: 'stick-zone', 'aria-hidden': 'true' });
   const stick = h('div', { class: 'stick' }, h('div', { class: 'knob' }));
@@ -20,7 +20,9 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   const knob = stick.firstElementChild as HTMLElement;
   const R = 60;
   let pid: number | null = null;
-  let ox = 0, oy = 0;
+  let ox = 0, oy = 0, sx = 0, sy = 0, t0 = 0;
+  /** Small wobbles of a resting thumb do nothing; past that the stick ramps up smoothly. */
+  const DEAD = 0.14;
 
   zone.addEventListener('pointerdown', (e) => {
     if (pid !== null) return;
@@ -28,6 +30,7 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     zone.setPointerCapture(e.pointerId);
     const r = zone.getBoundingClientRect();
     ox = e.clientX - r.left; oy = e.clientY - r.top;
+    sx = e.clientX; sy = e.clientY; t0 = performance.now();
     stick.style.left = `${ox}px`; stick.style.top = `${oy}px`;
     stick.style.display = 'block';
   });
@@ -36,9 +39,17 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     const r = zone.getBoundingClientRect();
     let dx = e.clientX - r.left - ox, dy = e.clientY - r.top - oy;
     const len = Math.hypot(dx, dy);
-    if (len > R) { dx = (dx / len) * R; dy = (dy / len) * R; }
+    if (len > R) {
+      // The stick slides along under the thumb, so it never gets stuck at the edge
+      const over = len - R;
+      ox += (dx / len) * over; oy += (dy / len) * over;
+      stick.style.left = `${ox}px`; stick.style.top = `${oy}px`;
+      dx = (dx / len) * R; dy = (dy / len) * R;
+    }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    input.setTouchStick(dx / R, -dy / R);
+    const m = Math.min(1, Math.hypot(dx, dy) / R);
+    const k = m < DEAD ? 0 : (m - DEAD) / (1 - DEAD) / Math.max(m, 1e-6);
+    input.setTouchStick((dx / R) * k, (-dy / R) * k);
   });
   const end = (e: PointerEvent) => {
     if (e.pointerId !== pid) return;
@@ -46,6 +57,8 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     stick.style.display = 'none';
     knob.style.transform = '';
     input.setTouchStick(0, 0);
+    // A quick tap (not a push) can mean "walk there" in the village
+    if (opts.onTap && e.type === 'pointerup' && performance.now() - t0 < 300 && Math.hypot(e.clientX - sx, e.clientY - sy) < 12) opts.onTap(e);
   };
   zone.addEventListener('pointerup', end);
   zone.addEventListener('pointercancel', end);

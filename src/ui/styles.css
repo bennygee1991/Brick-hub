@@ -365,3 +365,13 @@ body { touch-action: manipulation; user-select: none; -webkit-user-select: none;
 .hangar-max .icon { width: 26px; height: 26px; }
 .btn.with-pic { display: inline-flex; align-items: center; gap: 8px; }
 .btn.with-pic > .icon { width: 48px; height: 48px; }
+
+/* Village: the big Play button and the game picker */
+.village-play-dock { right: max(24px, env(safe-area-inset-right)); bottom: 30px; }
+.village-play { width: 104px !important; min-height: 104px; position: relative; display: grid; place-items: center; animation: playpulse 1.8s ease-in-out infinite; }
+.village-play svg { width: 64px; height: 64px; }
+.village-play .go { position: absolute; right: -6px; bottom: -6px; width: 44px; height: 44px; border-radius: 50%; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M22 14l28 18-28 18z' fill='%2358B43A'/></svg>") center/62% no-repeat; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+@keyframes playpulse { 50% { transform: scale(1.07); } }
+.village-picker { right: max(18px, env(safe-area-inset-right)); bottom: 140px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); padding: 12px; border-radius: 26px; box-shadow: 0 8px 0 #E6D9BF, 0 18px 40px rgba(20, 40, 70, .25); animation: pop .3s cubic-bezier(.2, 1.6, .4, 1); }
+.village-pick { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 6px 18px 6px 8px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 4px 0 #D6DEE8; font: inherit; font-size: 20px; cursor: pointer; }
+.village-pick svg { width: 60px; height: 60px; }
