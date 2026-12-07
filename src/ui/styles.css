@@ -303,7 +303,7 @@ body { touch-action: manipulation; user-select: none; -webkit-user-select: none;
 .event-card .cup-row span.rev::after { content: ''; position: absolute; right: -4px; top: -4px; width: 22px; height: 22px; border-radius: 50%; background: #3A86FF url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M44 20a18 18 0 1 0 4 20' fill='none' stroke='white' stroke-width='8' stroke-linecap='round'/><path d='M52 8v18H34z' fill='white'/></svg>") center/70% no-repeat; }
 .garage-panel { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 86px; bottom: 16px; width: min(430px, 52vw); background: var(--paper); border-radius: 30px; padding: 14px; z-index: 18; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 0 #E6D9BF, 0 18px 40px rgba(20, 40, 70, .25); animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
 .garage-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.garage-tab { min-height: 60px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 #D6DEE8; cursor: pointer; padding: 4px; }
+.garage-tab { display: grid; place-items: center; min-height: 60px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 #D6DEE8; cursor: pointer; padding: 4px; }
 .garage-tab .icon { width: 46px; height: 46px; }
 .garage-tab.on { background: #DCEBFF; outline: 4px solid var(--blue); }
 .garage-body { flex: 1; overflow: auto; }
@@ -323,3 +323,45 @@ body { touch-action: manipulation; user-select: none; -webkit-user-select: none;
 .garage-stats .bar i.on { background: var(--green); }
 .garage-done { display: flex; justify-content: center; }
 @media (max-width: 760px) { .garage-panel { left: 12px; right: 12px; width: auto; top: 45%; } }
+
+/* ---------------------------------------------------------------- Comet Couriers */
+.comet-stars b { font-size: 26px; min-width: 28px; }
+.comet-job { gap: 10px; }
+.comet-job .icon { width: 40px; height: 40px; }
+.comet-radar { width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, #1E2A5C, #101A3D 70%); border: 5px solid #FFF8EC; box-shadow: 0 6px 0 rgba(16, 26, 61, .45), 0 10px 22px rgba(0,0,0,.3); display: block; }
+.comet-card { width: min(600px, 94vw) !important; }
+.comet-card-head { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.comet-card-head .pic .icon, .comet-card-head .host .icon { width: 72px; height: 72px; }
+.comet-card-head h2 { margin: 0; font-size: 34px; }
+.comet-jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; margin: 12px 0; }
+.comet-job-tile { position: relative; min-height: 132px; border: 0; border-radius: 22px; background: #fff; box-shadow: 0 5px 0 #D6DEE8; cursor: pointer; padding: 8px 6px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; }
+.comet-job-tile:active { transform: translateY(3px); box-shadow: 0 2px 0 #D6DEE8; }
+.comet-job-tile .n { position: absolute; left: 8px; top: 6px; width: 30px; height: 30px; border-radius: 50%; background: #101A3D; color: #fff; font-weight: 700; font-size: 17px; display: grid; place-items: center; }
+.comet-job-tile .pic .icon { width: 72px; height: 72px; }
+.comet-job-tile .got { display: flex; gap: 2px; }
+.comet-job-tile .got i { display: block; width: 26px; height: 26px; filter: grayscale(1) opacity(.35); }
+.comet-job-tile .got i.on { filter: none; }
+.comet-job-tile .got i .icon { width: 26px; height: 26px; }
+.comet-job-tile.new { outline: 5px solid #FFB84D; animation: wobble 1.6s ease-in-out infinite; }
+.comet-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0; }
+.comet-mode-tile { border: 0; border-radius: 26px; background: #fff; box-shadow: 0 6px 0 #D6DEE8; min-height: 200px; padding: 14px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; }
+.comet-mode-tile:active { transform: translateY(3px); box-shadow: 0 3px 0 #D6DEE8; }
+.comet-mode-tile .pic { display: flex; align-items: center; justify-content: center; min-height: 120px; }
+.comet-mode-tile .pic .icon { width: 110px; height: 110px; }
+.comet-mode-tile .pic .icon + .icon { width: 76px; height: 76px; margin-left: -20px; }
+.comet-mode-tile b { font-size: 24px; }
+.comet-mode-tile .sub { font-size: 18px; color: #64748B; display: inline-flex; align-items: center; gap: 4px; }
+.comet-mode-tile .sub .icon { width: 24px; height: 24px; }
+.hangar-slots { display: flex !important; flex-direction: column; gap: 12px; }
+.hangar-slot { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 20px; padding: 8px 12px; box-shadow: 0 4px 0 #D6DEE8; }
+.hangar-slot .slot-pic .icon { width: 64px; height: 64px; }
+.hangar-slot .bar { flex: 1; display: flex; gap: 6px; }
+.hangar-slot .bar i { flex: 1; height: 20px; border-radius: 10px; background: #E2E8F0; }
+.hangar-slot .bar i.on { background: linear-gradient(90deg, #5EE0C8, #3A86FF); }
+.hangar-buy { min-height: 60px; min-width: 96px; display: inline-flex; align-items: center; gap: 6px; font-size: 24px; }
+.hangar-buy .icon { width: 30px; height: 30px; }
+.hangar-buy.shake { animation: shake .3s; }
+.hangar-max { display: inline-flex; }
+.hangar-max .icon { width: 26px; height: 26px; }
+.btn.with-pic { display: inline-flex; align-items: center; gap: 8px; }
+.btn.with-pic > .icon { width: 48px; height: 48px; }

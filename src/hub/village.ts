@@ -240,11 +240,26 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
 
   // ---------------------------------------------------------------- unlocks
   const unlockObjs = new Map<string, THREE.Object3D>();
+  /** Planet moons: faint by day, bright at night. */
+  const skyMats: THREE.Material[] = [];
   function spawnUnlock(u: Unlock): THREE.Object3D | null {
     const d = unlockModel(u.spawn, player);
     if (!d) return null;
     if (u.spot === 'workshop_roof') {
       placed.find((p) => p.def.id === 'workshop')?.model.group.add(d.obj);
+    } else if (u.spot === 'launch_pad') {
+      const pad = placed.find((p) => p.def.id === 'launchpad')?.model.group;
+      if (!pad) return null;
+      const old = pad.getObjectByName('pad_rocket');
+      if (old) old.visible = false;
+      d.obj.position.set(0.8, 0.4, -0.4);
+      pad.add(d.obj);
+    } else if (u.spot === 'sky') {
+      const at = SPOTS.sky;
+      d.obj.position.set(at[0], at[1], at[2]);
+      scene.add(d.obj);
+      const mats = d.obj.userData.skyMats as THREE.Material[] | undefined;
+      if (mats) skyMats.push(...mats);
     } else {
       const at = SPOTS[u.spot];
       if (!at) return null;
@@ -297,8 +312,9 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   av.group.position.copy(pos);
 
   // ---------------------------------------------------------------- camera
-  let zoom = 1.3;
+  let zoom = 1.75;
   const camTarget = new THREE.Vector3().copy(pos);
+  const vel = new THREE.Vector3();
   const camOffset = new THREE.Vector3(0, 13, 15.5);
   camera.position.copy(pos).add(camOffset.clone().multiplyScalar(back ? 0.45 : 1));
   camera.lookAt(pos);
@@ -386,6 +402,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     glowMat.opacity = night * 0.85;
     (stars.material as THREE.PointsMaterial).opacity = Math.max(0, night - 0.3) * 1.2;
     (moon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, night - 0.2);
+    skyMats.forEach((m) => (m.opacity = 0.45 + night * 0.55));
     isNight = d < 0.4;
     ambient.setNight(isNight);
   }
@@ -395,7 +412,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   // ---------------------------------------------------------------- HUD
   const tb = topbar({ player, onPlayer: () => { dispose(); o.onPlayer(); } });
   const zoomIn = button({ icon: 'plus', aria: 'Zoom in', colour: 'white', round: true, onClick: () => (zoom = Math.max(0.55, zoom - 0.35)) });
-  const zoomOut = button({ label: '−', aria: 'Zoom out to see the whole town', colour: 'white', round: true, onClick: () => (zoom = Math.min(2.4, zoom + 0.35)) });
+  const zoomOut = button({ label: '−', aria: 'Zoom out to see the whole town', colour: 'white', round: true, onClick: () => (zoom = Math.min(2.8, zoom + 0.35)) });
   zoomOut.style.fontSize = '40px';
   const zoomBox = h('div', { class: 'above-touch', style: 'right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px' }, zoomIn, zoomOut);
   const grown = button({ icon: 'grownups', aria: 'Grown-ups', colour: 'white', round: true, onClick: o.onGrownups });
@@ -493,7 +510,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     p.x = ev.clientX; p.y = ev.clientY;
     if (pointers.size === 2 && pinchStart > 0) {
       const [a, b] = [...pointers.values()];
-      zoom = Math.min(2.4, Math.max(0.55, pinchZoom * (pinchStart / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)))));
+      zoom = Math.min(2.8, Math.max(0.55, pinchZoom * (pinchStart / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)))));
     } else if (dragging) {
       const g = groundPoint(ev);
       if (g) dragging.obj.position.set(g.x, 0.4, g.z);
@@ -535,7 +552,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', (ev) => { pointers.delete(ev.pointerId); dragging = null; });
-  const onWheel = (ev: WheelEvent) => { ev.preventDefault(); zoom = Math.min(2.4, Math.max(0.55, zoom + ev.deltaY * 0.002)); };
+  const onWheel = (ev: WheelEvent) => { ev.preventDefault(); zoom = Math.min(2.8, Math.max(0.55, zoom + ev.deltaY * 0.002)); };
   canvas.addEventListener('wheel', onWheel, { passive: false });
 
   // ---------------------------------------------------------------- reveals
@@ -583,12 +600,16 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
         if (d < 0.35) { path.shift(); if (!path.length && pathTarget) enter(pathTarget); mx = mz = 0; }
         else { mx = dx / d; mz = dz / d; }
       }
-      const speed = 5.2;
-      const moving = Math.hypot(mx, mz) > 0.05;
-      if (moving) {
-        pos.x += mx * speed * dt; pos.z += mz * speed * dt;
-        facing = Math.atan2(mx, mz);
-      }
+      // Ease up to speed and glide to a stop, so walking feels smooth
+      const speed = 6.5;
+      const mag = Math.min(1, Math.hypot(mx, mz));
+      const wantVx = mag > 0.05 ? (mx / Math.hypot(mx, mz)) * mag * speed : 0;
+      const wantVz = mag > 0.05 ? (mz / Math.hypot(mx, mz)) * mag * speed : 0;
+      const k = Math.min(1, dt * (mag > 0.05 ? 10 : 14));
+      vel.x += (wantVx - vel.x) * k; vel.z += (wantVz - vel.z) * k;
+      const moving = Math.hypot(vel.x, vel.z) > 0.4;
+      pos.x += vel.x * dt; pos.z += vel.z * dt;
+      if (mag > 0.05) facing = Math.atan2(mx, mz);
       collide(pos);
       av.group.position.copy(pos);
       av.group.position.y = moving ? Math.abs(Math.sin(t * 12)) * 0.12 : 0;
@@ -622,11 +643,11 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       camera.position.lerpVectors(cinematic.from, cinematic.to, e);
       camera.lookAt(cinematic.look);
     } else {
-      const wide = Math.max(0, (zoom - 1.4) / 1.0);
-      const want = focus ? focus.clone() : pos.clone().lerp(new THREE.Vector3(0, 0, 3), Math.min(1, wide));
-      camTarget.lerp(want, Math.min(1, dt * (focus ? 2.5 : 4)));
+      // Always follow the child, looking a little ahead of where they walk
+      const want = focus ? focus.clone() : pos.clone().add(new THREE.Vector3(vel.x * 0.35, 0, vel.z * 0.35));
+      camTarget.lerp(want, Math.min(1, dt * (focus ? 2.5 : 6)));
       const offset = camOffset.clone().multiplyScalar(zoom);
-      camera.position.lerp(camTarget.clone().add(offset), Math.min(1, dt * 3));
+      camera.position.lerp(camTarget.clone().add(offset), Math.min(1, dt * 6));
       camera.lookAt(camTarget.x, camTarget.y + 0.8, camTarget.z);
     }
     // Signs right in front of the camera fade out so they never block the view

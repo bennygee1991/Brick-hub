@@ -6,6 +6,9 @@ import { buildCar, character } from '../games/turbo/models';
 import { turboSave } from '../games/turbo/progress';
 import type { CarConfig } from '../games/turbo/car';
 import { balloon, bunting, tree } from './props';
+import { buildShip } from '../games/comet/ship';
+import { cometSave } from '../games/comet/progress';
+import { magpie } from '../games/comet/models';
 import { cone, cyl, mat, put, rbox, sphere } from './toy';
 
 export interface Decor { obj: THREE.Object3D; anim?: (dt: number, t: number) => void }
@@ -139,6 +142,24 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
       g.add(cup);
       return { obj: g, anim: (_dt, t) => { cup.rotation.y = t * 0.8; } };
     }
+    case 'sky_moon_1': return skyMoon('#FF8FAB', -21, 1, 0, 2.6);
+    case 'sky_moon_2': return skyMoon('#6BAA5A', 8, 3.5, -3, 2);
+    case 'sky_moon_3': return skyMoon('#4CC9F0', 25, 0.5, 1, 2.8);
+    case 'post_rockets': return postRockets();
+    case 'player_ship': {
+      if (!player) return null;
+      const save = cometSave(player);
+      const ship = buildShip(save.ship, { animal: player.animal, colour: player.colour }, save.upgrades);
+      ship.flame.visible = false;
+      ship.shield.visible = false;
+      const g = new THREE.Group();
+      ship.group.rotation.x = -Math.PI / 2;
+      ship.group.scale.setScalar(0.85);
+      ship.group.position.y = 1.75;
+      g.add(ship.group);
+      return { obj: g, anim: (dt, t) => { ship.update(dt, t, 0, false, 0); g.position.y = Math.max(0, Math.sin(t * 0.7)) * 0.05; } };
+    }
+    case 'magpie_nest': return magpieNest();
     case 'doughnut_stall': return doughnutStall();
     case 'balloon': { const b = balloon(); return { obj: b, anim: (_dt, t) => (b.children[0].position.y = 2.2 + Math.sin(t * 1.5) * 0.08) }; }
     case 'bunting': return { obj: bunting(6) };
@@ -281,4 +302,74 @@ function doughnutStall(): Decor {
   const crew: THREE.Object3D[] = [];
   for (let i = 0; i < 3; i++) { const r = character('raccoon'); r.scale.setScalar(0.7); r.position.set(-0.8 + i * 0.8, 0.3, -0.75); g.add(r); crew.push(r); }
   return { obj: g, anim: (_dt, t) => crew.forEach((c, i) => { c.position.y = 0.3 + Math.abs(Math.sin(t * 3 + i)) * 0.15; }) };
+}
+
+/** A visited planet hanging in the sky, brightest at night. */
+function skyMoon(colour: string, x: number, y: number, z: number, r: number): Decor {
+  const g = new THREE.Group();
+  const m = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.6 });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), m);
+  ball.position.set(x, y, z);
+  g.add(ball);
+  // A pale band and a soft halo so it reads as a toy planet
+  const band = new THREE.Mesh(new THREE.TorusGeometry(r * 1.45, r * 0.08, 6, 40), new THREE.MeshBasicMaterial({ color: '#FFF6D5', transparent: true, opacity: 0.5 }));
+  band.rotation.x = Math.PI / 2 - 0.35;
+  ball.add(band);
+  g.userData.skyMats = [m, band.material];
+  return { obj: g, anim: (_dt, t) => { ball.position.y = y + Math.sin(t * 0.3 + x) * 0.4; ball.rotation.y = t * 0.2; } };
+}
+
+/** Little post rockets looping over the village. */
+function postRockets(): Decor {
+  const g = new THREE.Group();
+  const rockets: THREE.Group[] = [];
+  const cols = ['#E8443A', '#FFB84D', '#5EE0C8'];
+  for (let i = 0; i < 3; i++) {
+    const r = new THREE.Group();
+    const body = new THREE.Group();
+    put(body, cyl(0.35, 0.4, 1.4, 16), mat('#FBFBF8', 0.35), 0, 0, 0);
+    put(body, cone(0.35, 0.6, 16), mat(cols[i], 0.35), 0, 1, 0);
+    put(body, rbox(0.5, 0.36, 0.06, 0.04), mat('#D9A066', 0.6), 0, 0.1, 0.38);
+    for (let k = 0; k < 3; k++) { const f = put(body, rbox(0.08, 0.5, 0.4, 0.03), mat(cols[i], 0.4), 0, -0.6, 0); const a = (k / 3) * Math.PI * 2; f.position.set(Math.cos(a) * 0.38, -0.6, Math.sin(a) * 0.38); f.rotation.y = -a; }
+    const flame = put(body, cone(0.22, 0.6, 12), new THREE.MeshBasicMaterial({ color: '#FFB84D' }), 0, -1.05, 0, false);
+    flame.rotation.x = Math.PI;
+    body.rotation.z = -Math.PI / 2; // nose along +x, the way it flies
+    r.add(body);
+    g.add(r);
+    rockets.push(r);
+  }
+  return {
+    obj: g,
+    anim: (_dt, t) => rockets.forEach((r, i) => {
+      const a = t * 0.25 + (i * Math.PI * 2) / 3;
+      const R = 34 + i * 4;
+      r.position.set(Math.cos(a) * R * 0.8, Math.sin(t * 0.8 + i) * 1.2, 25 + Math.sin(a) * R * 0.5);
+      r.rotation.y = -a - Math.PI / 2;
+      (r.children[0].children[r.children[0].children.length - 1] as THREE.Mesh).scale.y = 1 + Math.sin(t * 20 + i) * 0.25;
+    }),
+  };
+}
+
+/** Captain Glint's gang, nesting on the Town Hall roof. */
+function magpieNest(): Decor {
+  const g = new THREE.Group();
+  const twig = mat('#8A5A34', 0.9);
+  put(g, new THREE.TorusGeometry(0.95, 0.32, 10, 24), twig, 0, 0.3, 0).rotation.x = Math.PI / 2;
+  put(g, cyl(0.9, 0.7, 0.3, 20), mat('#A86B3C', 0.9), 0, 0.15, 0);
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; const s = put(g, cyl(0.04, 0.04, 1.1, 5), twig, Math.cos(a) * 1.05, 0.4, Math.sin(a) * 1.05, false); s.rotation.set(0.6, a, 1.1); }
+  // Shiny treasures they collected
+  put(g, sphere(0.16, 12, 8), new THREE.MeshStandardMaterial({ color: '#FFC93C', roughness: 0.15, metalness: 0.9 }), 0.3, 0.5, 0.2);
+  put(g, sphere(0.12, 12, 8), new THREE.MeshStandardMaterial({ color: '#E2E8F0', roughness: 0.1, metalness: 0.9 }), -0.25, 0.48, 0.3);
+  const birds = [magpie(true), magpie(), magpie()];
+  const seats: [number, number, number][] = [[0, 0.75, 0], [1.25, 0.6, 0.4], [-1.25, 0.6, 0.4]];
+  birds.forEach((b, i) => { b.scale.setScalar(0.7); b.position.set(...seats[i]); b.rotation.y = i === 0 ? 0 : i === 1 ? 0.6 : -0.6; g.add(b); });
+  return {
+    obj: g,
+    anim: (_dt, t) => birds.forEach((b, i) => {
+      // Every few seconds one of them has a little flap
+      const k = (t * 0.5 + i * 0.7) % 3;
+      if (k < 0.4) (b.userData.flap as (t: number) => void)(t); else b.children.forEach((c) => { if (c instanceof THREE.Group && c !== b.children[2]) c.rotation.z *= 0.9; });
+      b.position.y = seats[i][1] + (k < 0.4 ? Math.sin(k / 0.4 * Math.PI) * 0.25 : 0);
+    }),
+  };
 }

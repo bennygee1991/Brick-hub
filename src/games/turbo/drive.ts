@@ -26,6 +26,8 @@ export class Car {
   air = false;
   airTime = 0;
   steerShown = 0;
+  /** Smoothed steering, so keys and the stick ease in rather than snapping to full lock. */
+  steerIn = 0;
   /** Nitro bars, 0 to 3. */
   nitro = 1;
   nitroT = 0;
@@ -76,19 +78,24 @@ export class Car {
       if (vf > top) vf = Math.max(top, vf - ACCEL * 1.5 * dt);
       if (vf < -REVERSE) vf = -REVERSE;
       vf *= 1 - (c.throttle === 0 ? 0.9 : 0.05) * dt;
-      // Drift: hold the drift button, or steer hard at speed
-      const fast = vf > top * 0.55;
-      this.drifting = fast && (c.drift || Math.abs(c.steer) > 0.85) && Math.abs(c.steer) > 0.3;
-      const latGrip = (this.drifting ? 2.6 : 10) * grip;
+      // Steering eases in (fast to centre again), so tapping a key gives a gentle turn
+      const ease = Math.abs(c.steer) > Math.abs(this.steerIn) && Math.sign(c.steer) === Math.sign(this.steerIn || c.steer) ? 5 : 12;
+      this.steerIn += (c.steer - this.steerIn) * Math.min(1, dt * ease);
+      // Drift only when the drift button is held
+      const fast = vf > top * 0.45;
+      this.drifting = fast && c.drift && Math.abs(this.steerIn) > 0.3;
+      const latGrip = (this.drifting ? 2.6 : 12) * grip;
       vl *= Math.exp(-latGrip * dt);
-      // Steering, stronger when drifting; reversed when backing up
-      const turn = 2.25 * (this.drifting ? 1.3 : 1) * (0.8 + 0.2 * grip) * Math.min(1, Math.abs(vf) / 7) * Math.sign(vf || 1);
+      // Steering: calmer at top speed, stronger when drifting, reversed when backing up
+      const speed01 = Math.min(1, Math.abs(vf) / Math.max(1, top));
+      const turn = 2.3 * (this.drifting ? 1.35 : 1 - 0.38 * speed01) * (0.8 + 0.2 * grip) * Math.min(1, Math.abs(vf) / 6) * Math.sign(vf || 1);
       // Stick right turns right on screen (towards the car's -x side)
-      this.h -= c.steer * turn * dt;
+      this.h -= this.steerIn * turn * dt;
       // Nitro bars fill slowly, faster while drifting
       this.nitro = Math.min(3, this.nitro + dt * (assist ? 0.12 : 0.08) + (this.drifting ? dt * 0.45 : 0));
     } else {
-      this.h -= c.steer * 0.7 * dt;
+      this.steerIn += (c.steer - this.steerIn) * Math.min(1, dt * 6);
+      this.h -= this.steerIn * 0.7 * dt;
       this.airTime += dt;
     }
     if (c.nitro && this.nitroT <= 0 && this.nitro >= 1) { this.nitro -= 1; this.nitroT = 1.3; }
@@ -127,7 +134,7 @@ export class Car {
     }
 
     if (this.isPlayer) this.record(dt);
-    this.steerShown = THREE.MathUtils.lerp(this.steerShown, c.steer, Math.min(1, dt * 10));
+    this.steerShown = THREE.MathUtils.lerp(this.steerShown, this.steerIn, Math.min(1, dt * 10));
   }
 
   /** Two cars bumping: push apart, share the knock by weight. Returns true on a real knock. */
@@ -229,22 +236,27 @@ export function aiControls(car: Car, tr: Track, idx: number, lane: number, skill
 export class ChaseCam {
   pos = new THREE.Vector3();
   look = new THREE.Vector3();
-  dist = 8.5;
-  height = 4.2;
+  dist = 9.5;
+  height = 4.8;
+  /** The heading the camera sits behind: follows the car smoothly, never flips round. */
+  private camH = 0;
   constructor(public cam: THREE.PerspectiveCamera) {}
-  snap(car: Car) { this.update(car, 1, true); }
+  snap(car: Car) { this.camH = car.h; this.update(car, 1, true); }
   update(car: Car, dt: number, snap = false) {
-    const back = this.dist + Math.min(3, car.speed * 0.08) + (car.nitroT > 0 ? 1.5 : 0);
-    const dirH = car.fwd < -1 ? car.h + Math.PI : car.h;
-    const want = new THREE.Vector3(car.x - Math.sin(dirH) * back, car.y + this.height + car.speed * 0.03, car.z - Math.cos(dirH) * back);
-    const look = new THREE.Vector3(car.x + Math.sin(car.h) * 4, car.y + 1.2, car.z + Math.cos(car.h) * 4);
-    const k = snap ? 1 : Math.min(1, dt * 4.5);
+    // Swing round behind the car; quicker when it is going fast so corners stay in view
+    let dh = car.h - this.camH;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    this.camH += snap ? dh : dh * Math.min(1, dt * (2.2 + Math.min(2.5, car.speed * 0.1)));
+    const back = this.dist + Math.min(2.5, car.speed * 0.07) + (car.nitroT > 0 ? 1.5 : 0);
+    const want = new THREE.Vector3(car.x - Math.sin(this.camH) * back, car.y + this.height + car.speed * 0.025, car.z - Math.cos(this.camH) * back);
+    const look = new THREE.Vector3(car.x + Math.sin(this.camH) * 5, car.y + 1.1, car.z + Math.cos(this.camH) * 5);
+    const k = snap ? 1 : Math.min(1, dt * 7);
     this.pos.lerp(want, k);
-    this.look.lerp(look, snap ? 1 : Math.min(1, dt * 8));
+    this.look.lerp(look, snap ? 1 : Math.min(1, dt * 10));
     if (this.pos.y < 1.5) this.pos.y = 1.5;
     this.cam.position.copy(this.pos);
     this.cam.lookAt(this.look);
-    const fov = 55 + (car.nitroT > 0 ? 9 : 0) + Math.min(6, car.speed * 0.15);
+    const fov = 56 + (car.nitroT > 0 ? 8 : 0) + Math.min(5, car.speed * 0.12);
     if (Math.abs(this.cam.fov - fov) > 0.1) { this.cam.fov += (fov - this.cam.fov) * Math.min(1, dt * 4); this.cam.updateProjectionMatrix(); }
   }
 }

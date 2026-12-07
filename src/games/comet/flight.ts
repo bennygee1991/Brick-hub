@@ -1,0 +1,119 @@
+/**
+ * Floaty arcade flight on one plane: the ship always cruises forward, the
+ * stick turns (and up/down speeds up or slows down), hold A to boost. Rocks
+ * bonk you away with a boing. Also: the chase camera, the guide trail, the
+ * tow rope, and simple fliers for Zip, Zap and the Magpies.
+ */
+import * as THREE from 'three';
+import type { ShipModel } from './ship';
+
+export interface FlyControls { turn: number; throttle: number; boost: boolean }
+
+export class Flyer {
+  x = 0; z = 0; h = 0; // heading: forward = (sin h, cos h)
+  speed = 0;
+  turnRate = 0;
+  bonked = 0;
+  vx = 0; vz = 0; // knock-back
+  boosting = false;
+  constructor(public model: ShipModel | null, public cruise = 26, public boostSpeed = 46, public radius = 2) {}
+  place(x: number, z: number, h: number) { this.x = x; this.z = z; this.h = h; this.speed = this.cruise * 0.6; this.vx = this.vz = 0; }
+  get fx() { return Math.sin(this.h); }
+  get fz() { return Math.cos(this.h); }
+  /** `drag` slows the ship (towing a bus). */
+  step(c: FlyControls, dt: number, drag = 1) {
+    const target = (c.boost ? this.boostSpeed : this.cruise * (1 + c.throttle * 0.35)) * drag;
+    this.speed += (target - this.speed) * Math.min(1, dt * (c.boost ? 3 : 1.6));
+    // Turning eases in and out, so the ship swoops
+    const want = -c.turn * 1.9;
+    this.turnRate += (want - this.turnRate) * Math.min(1, dt * 6);
+    this.h += this.turnRate * dt;
+    this.x += (this.fx * this.speed + this.vx) * dt;
+    this.z += (this.fz * this.speed + this.vz) * dt;
+    this.vx *= Math.exp(-dt * 3); this.vz *= Math.exp(-dt * 3);
+    this.bonked = Math.max(0, this.bonked - dt);
+    this.boosting = c.boost;
+  }
+  bonk(nx: number, nz: number) {
+    this.vx = nx * 22; this.vz = nz * 22;
+    this.speed *= 0.4;
+    this.bonked = 0.5;
+  }
+  sync(dt: number, t: number) {
+    if (!this.model) return;
+    this.model.group.position.set(this.x, 0, this.z);
+    this.model.group.rotation.y = this.h;
+    this.model.update(dt, t, this.turnRate / 1.9, this.boosting, Math.min(1, this.speed / this.boostSpeed));
+  }
+}
+
+/** Steers a flyer towards a point: turn in -1..1. */
+export function steerTo(f: Flyer, x: number, z: number): number {
+  const want = Math.atan2(x - f.x, z - f.z);
+  const d = Math.atan2(Math.sin(want - f.h), Math.cos(want - f.h));
+  return THREE.MathUtils.clamp(-d * 2.2, -1, 1);
+}
+
+export class SpaceCam {
+  pos = new THREE.Vector3();
+  look = new THREE.Vector3();
+  dist = 15;
+  height = 7.5;
+  constructor(public cam: THREE.PerspectiveCamera) {}
+  snap(f: Flyer) { this.update(f, 1, true); }
+  update(f: Flyer, dt: number, snap = false) {
+    const back = this.dist + (f.boosting ? 3 : 0);
+    const want = new THREE.Vector3(f.x - f.fx * back, this.height + (f.boosting ? 0.6 : 0), f.z - f.fz * back);
+    const look = new THREE.Vector3(f.x + f.fx * 9, -1.5, f.z + f.fz * 9);
+    this.pos.lerp(want, snap ? 1 : Math.min(1, dt * 3.5));
+    this.look.lerp(look, snap ? 1 : Math.min(1, dt * 6));
+    this.cam.position.copy(this.pos);
+    this.cam.lookAt(this.look);
+    const fov = 58 + (f.boosting ? 10 : 0);
+    if (Math.abs(this.cam.fov - fov) > 0.1) { this.cam.fov += (fov - this.cam.fov) * Math.min(1, dt * 4); this.cam.updateProjectionMatrix(); }
+  }
+}
+
+/** A glowing dotted trail from the ship to the target, flowing forwards. */
+export function makeTrail(scene: THREE.Scene, dotTex: THREE.Texture): { set(from: THREE.Vector2 | null, to: THREE.Vector2 | null, t: number): void; dispose(): void } {
+  const N = 26;
+  const dots: THREE.Sprite[] = [];
+  for (let i = 0; i < N; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: '#FFE3A8', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    s.scale.setScalar(2.2);
+    scene.add(s);
+    dots.push(s);
+  }
+  return {
+    set(from, to, t) {
+      if (!from || !to) { for (const d of dots) d.visible = false; return; }
+      const len = from.distanceTo(to);
+      const gap = 7;
+      const shift = (t * 14) % gap;
+      for (let i = 0; i < N; i++) {
+        const d = 8 + i * gap + shift;
+        const s = dots[i];
+        if (d > len - 4) { s.visible = false; continue; }
+        s.visible = true;
+        const k = d / len;
+        s.position.set(from.x + (to.x - from.x) * k, -0.5, from.y + (to.y - from.y) * k);
+        (s.material as THREE.SpriteMaterial).opacity = Math.min(1, (i + 1) / 3) * (1 - i / N) * 0.95;
+      }
+    },
+    dispose() { for (const d of dots) { scene.remove(d); d.material.dispose(); } },
+  };
+}
+
+/** A towed thing on a springy rope behind the ship. */
+export class Tow {
+  x: number; z: number; h = 0;
+  vx = 0; vz = 0;
+  constructor(x: number, z: number, public len = 9) { this.x = x; this.z = z; }
+  step(hx: number, hz: number, dt: number) {
+    const dx = hx - this.x, dz = hz - this.z, d = Math.hypot(dx, dz);
+    if (d > this.len) { const k = (d - this.len) * 6; this.vx += (dx / d) * k * dt; this.vz += (dz / d) * k * dt; }
+    this.vx *= Math.exp(-dt * 1.8); this.vz *= Math.exp(-dt * 1.8);
+    this.x += this.vx * dt; this.z += this.vz * dt;
+    if (Math.hypot(this.vx, this.vz) > 1) this.h = Math.atan2(this.vx, this.vz);
+  }
+}

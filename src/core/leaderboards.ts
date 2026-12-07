@@ -31,6 +31,11 @@ export const BOARDS: BoardDef[] = [
   { game: 'turbo', board: 'forest-lap', name: 'Forest Rally best lap', lowerIsBetter: true, format: 'time' },
   { game: 'turbo', board: 'cup-wins', name: 'Turbo Cups won', lowerIsBetter: false, format: 'number' },
   { game: 'turbo', board: 'chase-time', name: 'Cop Chase: all caught', lowerIsBetter: true, format: 'time' },
+  { game: 'comet', board: 'deliveries', name: 'Parcels delivered', lowerIsBetter: false, format: 'number' },
+  { game: 'comet', board: 'jellybean-rings', name: 'Jellybean ring race', lowerIsBetter: true, format: 'time' },
+  { game: 'comet', board: 'hootle-rings', name: 'Hootle Moon ring race', lowerIsBetter: true, format: 'time' },
+  { game: 'comet', board: 'fizz-rings', name: 'Fizz ring race', lowerIsBetter: true, format: 'time' },
+  { game: 'comet', board: 'patrol', name: 'Asteroid Patrol high score', lowerIsBetter: false, format: 'number' },
 ];
 
 export interface TrophyDef { id: string; game: GameId; name: string; when: (p: Profile) => boolean }
@@ -46,6 +51,10 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'turbo_win', game: 'turbo', name: 'First race win', when: (p) => count(p, 'turbo', 'race_won') >= 1 },
   { id: 'turbo_chase', game: 'turbo', name: 'Caught the Sticky Paws', when: (p) => count(p, 'turbo', 'chase_won') >= 1 },
   { id: 'turbo_cup', game: 'turbo', name: 'Won the Turbo Cup', when: (p) => count(p, 'turbo', 'cup_won') >= 1 },
+  { id: 'comet_first', game: 'comet', name: 'First parcel delivered', when: (p) => count(p, 'comet', 'delivery_done') >= 1 },
+  { id: 'comet_planets', game: 'comet', name: 'Visited all 3 planets', when: (p) => count(p, 'comet', 'planet_visited') >= 3 },
+  { id: 'comet_nest', game: 'comet', name: 'Found the Magpie nest', when: (p) => count(p, 'comet', 'magpie_nest_found') >= 1 },
+  { id: 'comet_all', game: 'comet', name: 'All 12 courier jobs', when: (p) => count(p, 'comet', 'all_jobs_done') >= 1 },
 ];
 
 export interface BoardRow { player: Profile; entry: ScoreEntry }
@@ -105,7 +114,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'rescuer', game: 'bolt', title: 'Super Rescuer', score: (p, since) => sumBoards(p, 'bolt', '-stars', since) },
   { id: 'racer', game: 'turbo', title: 'Fastest Racer', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'sunny-lap')!; const e = personalBest(p, b, since); return e ? 1000 / e.value : 0; } },
   { id: 'climber', game: 'tower', title: 'Tower Climber', score: () => 0 },
-  { id: 'pilot', game: 'comet', title: 'Star Pilot', score: () => 0 },
+  { id: 'pilot', game: 'comet', title: 'Star Pilot', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'patrol')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'builder', game: 'hollow', title: 'Master Builder', score: () => 0 },
 ];
 

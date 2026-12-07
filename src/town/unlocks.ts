@@ -53,8 +53,11 @@ export const UNLOCKS: Unlock[] = [
 
   // Comet Couriers
   { id: 'comet_moon_jellybean', game: 'comet', label: 'Jellybean is in the night sky!', when: (s) => s.count('comet', 'planet_visited') >= 1, spawn: 'sky_moon_1', spot: 'sky' },
+  { id: 'comet_moon_hootle', game: 'comet', label: 'Hootle Moon is in the night sky!', when: (s) => s.count('comet', 'planet_visited') >= 2, spawn: 'sky_moon_2', spot: 'sky' },
+  { id: 'comet_moon_fizz', game: 'comet', label: 'Fizz is in the night sky!', when: (s) => s.count('comet', 'planet_visited') >= 3, spawn: 'sky_moon_3', spot: 'sky' },
   { id: 'comet_post_rockets', game: 'comet', label: 'Post rockets fly overhead!', when: (s) => s.count('comet', 'delivery_done') >= 5, spawn: 'post_rockets', spot: 'sky' },
   { id: 'comet_ship', game: 'comet', label: 'Your ship sits on the launch pad!', when: (s) => s.count('comet', 'ship_painted') >= 1, spawn: 'player_ship', spot: 'launch_pad' },
+  { id: 'comet_magpie_nest', game: 'comet', label: 'The Magpies nest on the Town Hall!', when: (s) => s.count('comet', 'magpie_nest_found') >= 1, spawn: 'magpie_nest', spot: 'townhall_roof' },
 
   // Pebble Hollow
   { id: 'hollow_garden', game: 'hollow', label: 'Pebblings in the garden!', when: (s) => (s.last<{ size: number }>('hollow', 'hollow_size')?.size ?? 0) >= 5, spawn: 'pebbling_garden', spot: 'burrow_garden' },

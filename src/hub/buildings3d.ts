@@ -239,6 +239,7 @@ export function launchPad(): BuildingModel {
   put(g, cyl(2.6, 2.8, 0.4, 40), mat('#CBD5E1', 0.5), 0.8, 0.2, -0.4);
   put(g, new THREE.TorusGeometry(2.2, 0.08, 8, 40), mat('#FFD84D', 0.3, '#7A5A00'), 0.8, 0.42, -0.4).rotation.x = Math.PI / 2;
   const rocket = new THREE.Group();
+  rocket.name = 'pad_rocket';
   rocket.position.set(0.8, 0.4, -0.4);
   put(rocket, cyl(0.6, 0.7, 2.6, 24), mat('#FFFFFF', 0.3), 0, 1.7, 0);
   put(rocket, cone(0.6, 1.2, 24), mat('#8B5CF6', 0.3), 0, 3.6, 0);

@@ -41,7 +41,7 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'burrow', name: 'Burrow Door', kind: 'game', game: 'hollow', model: 'burrow', x: 27, z: -10, facing: 'south', colour: '#7BC74D', teaser: 'Look after the Pebblings in their cosy burrow!', tune: [0, 2, 4, 2, 0, -5] },
   // South side
   { id: 'soon_pirate', name: 'Pirate Cove', kind: 'soon', model: 'soon', x: -27, z: 9, facing: 'north', colour: '#3BA7E8', teaser: 'Ahoy! Treasure maps and friendly parrots.', tune: [0, 5, 9, 5] },
-  { id: 'launchpad', name: 'Launch Pad', kind: 'game', game: 'comet', model: 'launchpad', x: -18, z: 9, facing: 'north', colour: '#8B5CF6', teaser: 'Fly parcels round the Sparkle System!', tune: [0, 7, 14, 19, 24] },
+  { id: 'launchpad', name: 'Launch Pad', kind: 'game', game: 'comet', built: true, model: 'launchpad', x: -18, z: 9, facing: 'north', colour: '#8B5CF6', teaser: 'Fly parcels round the Sparkle System!', tune: [0, 7, 14, 19, 24] },
   { id: 'soon_music', name: 'Music Hall', kind: 'soon', model: 'soon', x: -9, z: 9, facing: 'north', colour: '#F2729B', teaser: 'Bang the drums and make a band!', tune: [0, 4, 7, 4, 0] },
   { id: 'quarry', name: 'Quarry', kind: 'game', game: 'blocks', model: 'quarry', x: 9, z: 9, facing: 'north', colour: '#94A3B8', teaser: 'Dig, build and blow things up with TNT!', tune: [0, -1, 0, 3, 0] },
   { id: 'soon_ice', name: 'Ice Rink', kind: 'soon', model: 'soon', x: 18, z: 9, facing: 'north', colour: '#7DD3FC', teaser: 'Whee! Slippy sliding fun.', tune: [12, 16, 19, 24] },
@@ -79,10 +79,11 @@ export const SPOTS: Record<string, [number, number, number]> = {
   park: [13, 0, -19],
   garage_front: [11.6, 0, -4.9],
   launch_pad: [-18, 0, 9],
+  townhall_roof: [-3, 4.45, -16.4],
   crooked_tower: [-27, 0, -9],
   burrow_garden: [24, 0, -5],
   fountain: [0, 0, 0],
-  sky: [0, 30, -40],
+  sky: [0, 8, -27],
   roads: [0, 0, 0],
   village_edge: [0, 0, 0],
 };
