@@ -283,6 +283,9 @@ body { touch-action: manipulation; user-select: none; -webkit-user-select: none;
 .turbo-race .faces .icon { width: 36px; height: 36px; }
 .turbo-race .robber.caught .icon { animation: bump .4s; }
 .turbo-map-wrap { left: 16px; top: max(90px, calc(env(safe-area-inset-top) + 76px)); }
+/* The radar is only for looking at: thumbs pass straight through it to the stick */
+.turbo-map-wrap.look-only, .turbo-map-wrap.look-only * { pointer-events: none; }
+@media (max-height: 520px) { .turbo-map, .comet-radar { width: 118px !important; height: 118px !important; } .turbo-map-wrap { top: max(78px, calc(env(safe-area-inset-top) + 66px)); } }
 .turbo-map { width: 168px; height: 168px; border-radius: 26px; background: #4CC9F0; box-shadow: 0 6px 0 #D6DEE8, 0 10px 22px rgba(0,0,0,.2); border: 4px solid #fff; cursor: pointer; }
 .turbo-bubble { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(140%); display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 999px; padding: 8px 24px 8px 8px; font-size: 24px; font-weight: 600; box-shadow: 0 6px 0 #D6DEE8, 0 10px 20px rgba(0,0,0,.2); z-index: 16; max-width: 80vw; pointer-events: none; transition: transform .3s cubic-bezier(.2, 1.5, .4, 1); }
 .turbo-bubble.on { transform: translateX(-50%); }

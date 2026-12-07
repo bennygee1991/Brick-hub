@@ -24,10 +24,21 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   /** Small wobbles of a resting thumb do nothing; past that the stick ramps up smoothly. */
   const DEAD = 0.14;
 
+  const release = () => {
+    if (pid !== null && zone.hasPointerCapture?.(pid)) { try { zone.releasePointerCapture(pid); } catch { /* already gone */ } }
+    pid = null;
+    stick.style.display = 'none';
+    knob.style.transform = '';
+    input.setTouchStick(0, 0);
+  };
+
   zone.addEventListener('pointerdown', (e) => {
-    if (pid !== null) return;
+    e.preventDefault();
+    // A new thumb always wins. If the last touch's "lift" was lost (a pop-up
+    // appeared, the browser grabbed the gesture), the stick must not stay deaf.
+    if (pid !== null) release();
     pid = e.pointerId;
-    zone.setPointerCapture(e.pointerId);
+    try { zone.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     const r = zone.getBoundingClientRect();
     ox = e.clientX - r.left; oy = e.clientY - r.top;
     sx = e.clientX; sy = e.clientY; t0 = performance.now();
@@ -53,15 +64,22 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   });
   const end = (e: PointerEvent) => {
     if (e.pointerId !== pid) return;
-    pid = null;
-    stick.style.display = 'none';
-    knob.style.transform = '';
-    input.setTouchStick(0, 0);
+    release();
     // A quick tap (not a push) can mean "walk there" in the village
     if (opts.onTap && e.type === 'pointerup' && performance.now() - t0 < 300 && Math.hypot(e.clientX - sx, e.clientY - sy) < 12) opts.onTap(e);
   };
   zone.addEventListener('pointerup', end);
   zone.addEventListener('pointercancel', end);
+  zone.addEventListener('lostpointercapture', end);
+  // Belt and braces: anything that steals focus or hides the page lets go of the stick
+  const letGo = () => release();
+  const onVis = () => { if (document.hidden) release(); };
+  window.addEventListener('blur', letGo);
+  document.addEventListener('visibilitychange', onVis);
+  // A finger lifted outside the zone while capture was lost still ends the push
+  const winUp = (e: PointerEvent) => { if (e.pointerId === pid) end(e); };
+  window.addEventListener('pointerup', winUp, true);
+  window.addEventListener('pointercancel', winUp, true);
 
   const buttons = h('div', { class: 'buttons' });
   for (const d of defs) {
@@ -72,6 +90,7 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     b.addEventListener('pointerup', up);
     b.addEventListener('pointerleave', up);
     b.addEventListener('pointercancel', up);
+    b.addEventListener('lostpointercapture', up);
     buttons.append(b);
   }
   root.append(zone, buttons);
@@ -80,5 +99,11 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   const show = () => { root.style.display = input.device === 'touch' ? '' : 'none'; };
   show();
   const off = input.onDeviceChange(show);
-  return () => { off(); root.remove(); input.setTouchStick(0, 0); };
+  return () => {
+    off(); release(); root.remove();
+    window.removeEventListener('blur', letGo);
+    document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('pointerup', winUp, true);
+    window.removeEventListener('pointercancel', winUp, true);
+  };
 }

@@ -65,7 +65,7 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
 
   const R = 170;
   const radar = h('canvas', { class: 'comet-radar', width: R * 2, height: R * 2, 'aria-hidden': 'true' }) as HTMLCanvasElement;
-  const radarWrap = h('div', { class: 'turbo-map-wrap above-touch' }, radar);
+  const radarWrap = h('div', { class: 'turbo-map-wrap above-touch look-only' }, radar);
   parent.append(radarWrap);
 
   const bubble = h('div', { class: 'turbo-bubble', role: 'status' });
