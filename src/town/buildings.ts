@@ -32,7 +32,7 @@ export interface BuildingDef {
 
 export const BUILDINGS: BuildingDef[] = [
   // North side of the high street
-  { id: 'tower', name: 'Crooked Tower', kind: 'game', game: 'tower', model: 'crooked_tower', x: -27, z: -9, facing: 'south', colour: '#8B5CF6', teaser: 'Climb the tower that rearranges itself every night!', tune: [0, 3, 7, 10, 7] },
+  { id: 'tower', name: 'Crooked Tower', kind: 'game', game: 'tower', built: true, model: 'crooked_tower', x: -27, z: -9, facing: 'south', colour: '#8B5CF6', teaser: 'Climb the tower that rearranges itself every night!', tune: [0, 3, 7, 10, 7] },
   { id: 'workshop', name: 'Robot Workshop', kind: 'game', game: 'bolt', built: true, model: 'workshop', x: -18, z: -9, facing: 'south', colour: '#3BA7E8', teaser: 'Help Bolt rescue the Tinkerbots!', tune: [0, 4, 7, 12, 7, 12] },
   { id: 'shop', name: 'Town Shop', kind: 'shop', model: 'shop', x: -9, z: -9, facing: 'south', colour: '#F2729B', teaser: 'Spend your coins on things for the town!', tune: [7, 9, 12, 9, 7] },
   { id: 'townhall', name: 'Town Hall', kind: 'townhall', model: 'townhall', x: 0, z: -16, facing: 'south', colour: '#F5A524', teaser: 'Who is best at what? Trophies and scores!', tune: [0, 7, 12, 16, 12, 19] },
@@ -68,6 +68,7 @@ export const SPOTS: Record<string, [number, number, number]> = {
   square_corner: [5.6, 0, -4.2],
   square_edge: [-5.6, 0, -4.2],
   square_side: [-6.2, 0, 4.4],
+  tower_side: [-23, 0, -5.6],
   fences: [-22, 0, 3.6],
   flowerbeds: [5.2, 0, 5.2],
   high_street_1: [-13.5, 0, -4.2],

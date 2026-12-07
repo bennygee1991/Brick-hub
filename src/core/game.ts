@@ -48,6 +48,7 @@ export interface GameEntry {
 export const GAMES: GameEntry[] = [
   { id: 'bolt', name: "Bolt's Big Rescue", colour: '#3BA7E8', load: () => import('../games/platformer/index').then((m) => m.default) },
   { id: 'turbo', name: 'Turbo Town', colour: '#E8443A', load: () => import('../games/turbo/index').then((m) => m.default) },
+  { id: 'tower', name: 'Tumbledown Tower', colour: '#F28C28', load: () => import('../games/tower/index').then((m) => m.default) },
   { id: 'comet', name: 'Comet Couriers', colour: '#8B5CF6', load: () => import('../games/comet/index').then((m) => m.default) },
   { id: 'demo', name: 'Coin Garden', colour: '#7BC74D', test: true, load: () => import('../games/demo/index').then((m) => m.default) },
 ];

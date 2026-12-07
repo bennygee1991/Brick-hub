@@ -9,6 +9,7 @@ import { balloon, bunting, tree } from './props';
 import { buildShip } from '../games/comet/ship';
 import { cometSave } from '../games/comet/progress';
 import { magpie } from '../games/comet/models';
+import { bramble, mrsTeacup, prop } from '../games/tower/models';
 import { cone, cyl, mat, put, rbox, sphere } from './toy';
 
 export interface Decor { obj: THREE.Object3D; anim?: (dt: number, t: number) => void }
@@ -161,6 +162,11 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
     }
     case 'magpie_nest': return magpieNest();
     case 'doughnut_stall': return doughnutStall();
+    case 'lanterns_1': return lanternStrings([-5, 5]);
+    case 'lanterns_2': return lanternStrings([-18, 18]);
+    case 'teacup_stall': return towerStall('teacup');
+    case 'bramble_stall': return towerStall('bramble');
+    case 'tower_glow': return towerGlow();
     case 'balloon': { const b = balloon(); return { obj: b, anim: (_dt, t) => (b.children[0].position.y = 2.2 + Math.sin(t * 1.5) * 0.08) }; }
     case 'bunting': return { obj: bunting(6) };
     case 'tinkerbot_painter': return worker('#F2729B', 'paint');
@@ -302,6 +308,87 @@ function doughnutStall(): Decor {
   const crew: THREE.Object3D[] = [];
   for (let i = 0; i < 3; i++) { const r = character('raccoon'); r.scale.setScalar(0.7); r.position.set(-0.8 + i * 0.8, 0.3, -0.75); g.add(r); crew.push(r); }
   return { obj: g, anim: (_dt, t) => crew.forEach((c, i) => { c.position.y = 0.3 + Math.abs(Math.sin(t * 3 + i)) * 0.15; }) };
+}
+
+/** Strings of paper lanterns along both sides of the high street, one set for each new floor of the tower. */
+function lanternStrings(xs: number[]): Decor {
+  const g = new THREE.Group();
+  const cols = ['#F28C28', '#F2C14E', '#F2729B', '#6C9BD2', '#B48CF2'];
+  const paper = cols.map((c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.4, roughness: 0.8 }));
+  const pole = mat('#5B3A24', 0.6);
+  const cap = mat('#2B1E3F', 0.5);
+  const bobs: THREE.Object3D[] = [];
+  const half = 3.6;
+  for (const x of xs) for (const z of [-3.9, 3.9]) {
+    for (const px of [x - half, x + half]) put(g, cyl(0.06, 0.08, 3.2, 8), pole, px, 1.6, z);
+    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x - half, 3.15, z), new THREE.Vector3(x, 2.2, z), new THREE.Vector3(x + half, 3.15, z));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.025, 4), cap));
+    for (let i = 0; i < 6; i++) {
+      const t = (i + 0.5) / 6;
+      const at = curve.getPoint(t);
+      const l = new THREE.Group(); l.position.copy(at); g.add(l);
+      put(l, sphere(0.24, 14, 10), paper[(i + Math.round(x) + (z > 0 ? 2 : 0)) % paper.length], 0, -0.3, 0).scale.y = 1.25;
+      put(l, cyl(0.11, 0.11, 0.07, 10), cap, 0, -0.03, 0, false);
+      bobs.push(l);
+    }
+  }
+  return { obj: g, anim: (_dt, t) => bobs.forEach((b, i) => (b.rotation.z = Math.sin(t * 1.4 + i) * 0.12)) };
+}
+
+/** Mrs Teacup's tea stall and Bramble's little forge, open once a tower boss is beaten. */
+function towerStall(who: 'teacup' | 'bramble'): Decor {
+  const g = new THREE.Group();
+  const stripe = who === 'teacup' ? '#9ED0F0' : '#F28C28';
+  put(g, rbox(2.6, 1, 1, 0.15), mat(who === 'teacup' ? '#FDF3E1' : '#8A5C3A', 0.5), 0, 0.5, 0);
+  for (let i = 0; i < 6; i++) put(g, rbox(0.43, 0.1, 1.2, 0.04), mat(i % 2 ? stripe : '#FBFBF8', 0.5), -1.08 + i * 0.43, 2.15, 0.15);
+  for (const x of [-1.2, 1.2]) put(g, cyl(0.05, 0.05, 1.2, 6), mat('#A86B3C'), x, 1.55, 0.4);
+  let friend: THREE.Object3D;
+  if (who === 'teacup') {
+    for (let i = 0; i < 4; i++) put(g, cyl(0.12, 0.09, 0.16, 12), mat(['#9ED0F0', '#F2729B', '#FFC93C', '#B48CF2'][i], 0.3), -0.9 + i * 0.35, 1.08, 0.25);
+    put(g, sphere(0.22, 14, 10), mat('#E5484D', 0.35), 0.8, 1.2, 0.1);
+    friend = mrsTeacup(); friend.scale.setScalar(0.75); friend.position.set(0, 0.2, -0.85);
+  } else {
+    const anvil = prop('anvil', 'camp'); anvil.scale.setScalar(0.6); anvil.position.set(0.6, 1.0, 0.1); g.add(anvil);
+    put(g, sphere(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: '#FFB347', emissive: '#FF8A3D', emissiveIntensity: 1.2 }), -0.7, 1.15, 0.1);
+    friend = bramble(); friend.scale.setScalar(0.9); friend.position.set(0, 0.3, -0.75);
+  }
+  g.add(friend);
+  const hammer = friend.getObjectByName('hammer');
+  return { obj: g, anim: (_dt, t) => { friend.position.y = 0.25 + Math.abs(Math.sin(t * 2)) * 0.08; if (hammer) hammer.rotation.z = Math.max(0, Math.sin(t * 3)) * -1.2; } };
+}
+
+/** The Great Lantern relit at the top of the Crooked Tower: a warm lighthouse beam at night. */
+function towerGlow(): Decor {
+  const g = new THREE.Group();
+  g.position.set(0.18, 10.5, 0);
+  const iron = mat('#2B1E3F', 0.4);
+  put(g, cyl(0.42, 0.5, 0.16, 6), iron, 0, 0, 0);
+  put(g, cyl(0.36, 0.36, 0.7, 6), new THREE.MeshStandardMaterial({ color: '#FFF3C4', emissive: '#FFB347', emissiveIntensity: 1.6, roughness: 0.3 }), 0, 0.45, 0);
+  put(g, cone(0.55, 0.45, 6), iron, 0, 1.0, 0);
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#FFE3A8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const beams = new THREE.Group(); beams.position.y = 0.45; g.add(beams);
+  for (const s of [-1, 1]) {
+    const geo = new THREE.ConeGeometry(1.7, 18, 24, 1, true);
+    geo.translate(0, -9, 0);
+    const b = new THREE.Mesh(geo, beamMat);
+    b.rotation.z = s * Math.PI / 2;
+    beams.add(b);
+  }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#FFC46B', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, map: haloTex() }));
+  halo.scale.setScalar(5); halo.position.y = 0.45; g.add(halo);
+  g.userData.nightMats = [[beamMat, 0.12], [halo.material, 0.9]];
+  return { obj: g, anim: (_dt, t) => { beams.rotation.y = t * 0.6; } };
+}
+
+let halo: THREE.Texture | null = null;
+function haloTex(): THREE.Texture {
+  if (halo) return halo;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d')!; const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,220,140,1)'); gr.addColorStop(1, 'rgba(255,220,140,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  halo = new THREE.CanvasTexture(c);
+  return halo;
 }
 
 /** A visited planet hanging in the sky, brightest at night. */

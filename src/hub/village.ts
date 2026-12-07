@@ -242,6 +242,8 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const unlockObjs = new Map<string, THREE.Object3D>();
   /** Planet moons: faint by day, bright at night. */
   const skyMats: THREE.Material[] = [];
+  /** Things that only shine at night (the tower's lighthouse beam), with their full brightness. */
+  const nightMats: [THREE.Material, number][] = [];
   function spawnUnlock(u: Unlock): THREE.Object3D | null {
     const d = unlockModel(u.spawn, player);
     if (!d) return null;
@@ -254,6 +256,10 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       if (old) old.visible = false;
       d.obj.position.set(0.8, 0.4, -0.4);
       pad.add(d.obj);
+    } else if (u.spot === 'crooked_tower') {
+      placed.find((p) => p.def.id === 'tower')?.model.group.add(d.obj);
+      const nm = d.obj.userData.nightMats as [THREE.Material, number][] | undefined;
+      if (nm) nightMats.push(...nm);
     } else if (u.spot === 'sky') {
       const at = SPOTS.sky;
       d.obj.position.set(at[0], at[1], at[2]);
@@ -266,7 +272,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       d.obj.position.set(at[0], at[1], at[2]);
       if (at[2] < -2 && at[2] > -8) d.obj.rotation.y = 0; else if (at[2] > 2) d.obj.rotation.y = Math.PI;
       scene.add(d.obj);
-      if (at[1] === 0 && !['roads', 'village_edge'].includes(u.spot)) obstacles.push({ kind: 'circle', x: at[0], z: at[2], hx: 0, hz: 0, r: u.spawn === 'bouncy_castle' ? 2.2 : 0.9 });
+      if (at[1] === 0 && !['roads', 'village_edge', 'high_street'].includes(u.spot)) obstacles.push({ kind: 'circle', x: at[0], z: at[2], hx: 0, hz: 0, r: u.spawn === 'bouncy_castle' ? 2.2 : 0.9 });
     }
     d.obj.traverse((c) => (c.userData.unlock = u.id));
     pickables.push(d.obj);
@@ -403,6 +409,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     (stars.material as THREE.PointsMaterial).opacity = Math.max(0, night - 0.3) * 1.2;
     (moon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, night - 0.2);
     skyMats.forEach((m) => (m.opacity = 0.45 + night * 0.55));
+    nightMats.forEach(([m, full]) => (m.opacity = Math.max(0, night - 0.25) / 0.75 * full));
     isNight = d < 0.4;
     ambient.setNight(isNight);
   }
@@ -661,7 +668,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       setTimeout(() => {
         const obj = spawnUnlock(u);
         const spot = SPOTS[u.spot] ?? [0, 0, 0];
-        const at = u.spot === 'workshop_roof' ? new THREE.Vector3(-18, 4, -9) : new THREE.Vector3(...spot);
+        const at = u.spot === 'workshop_roof' ? new THREE.Vector3(-18, 4, -9) : u.spot === 'crooked_tower' ? new THREE.Vector3(-27, 9, -9) : new THREE.Vector3(...spot);
         reveal(at, u.label, obj);
       }, 1200 + i * 2800);
     });

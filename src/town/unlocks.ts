@@ -48,7 +48,9 @@ export const UNLOCKS: Unlock[] = [
 
   // Tumbledown Tower
   { id: 'tower_lanterns_1', game: 'tower', label: 'Lanterns on the high street!', when: (s) => s.count('tower', 'floor_reached') >= 1, spawn: 'lanterns_1', spot: 'high_street' },
-  { id: 'tower_teacup_stall', game: 'tower', label: 'Mrs Teacup opens a stall!', when: (s) => s.count('tower', 'boss_beaten') >= 1, spawn: 'teacup_stall', spot: 'square_side' },
+  { id: 'tower_lanterns_2', game: 'tower', label: 'More lanterns light the high street!', when: (s) => s.count('tower', 'floor_reached') >= 2, spawn: 'lanterns_2', spot: 'high_street' },
+  { id: 'tower_teacup_stall', game: 'tower', label: 'Mrs Teacup opens a tea stall!', when: (s) => s.count('tower', 'boss_beaten') >= 1, spawn: 'teacup_stall', spot: 'square_side' },
+  { id: 'tower_bramble_stall', game: 'tower', label: 'Bramble opens a little forge!', when: (s) => s.count('tower', 'boss_beaten') >= 2, spawn: 'bramble_stall', spot: 'tower_side' },
   { id: 'tower_lighthouse', game: 'tower', label: 'The Crooked Tower glows at night!', when: (s) => s.count('tower', 'great_lantern_lit') >= 1, spawn: 'tower_glow', spot: 'crooked_tower' },
 
   // Comet Couriers

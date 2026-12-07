@@ -11,6 +11,8 @@ export interface BoardDef {
   name: string;
   lowerIsBetter: boolean;
   format: 'time' | 'stars' | 'number';
+  /** Only today's scores count (the Daily Tower: the same tower for everyone, all day). */
+  today?: boolean;
 }
 
 export const GAME_NAMES: Partial<Record<GameId, string>> = {
@@ -31,6 +33,8 @@ export const BOARDS: BoardDef[] = [
   { game: 'turbo', board: 'forest-lap', name: 'Forest Rally best lap', lowerIsBetter: true, format: 'time' },
   { game: 'turbo', board: 'cup-wins', name: 'Turbo Cups won', lowerIsBetter: false, format: 'number' },
   { game: 'turbo', board: 'chase-time', name: 'Cop Chase: all caught', lowerIsBetter: true, format: 'time' },
+  { game: 'tower', board: 'highest-floor', name: 'Highest floor climbed', lowerIsBetter: false, format: 'number' },
+  { game: 'tower', board: 'daily', name: "Today's Daily Tower", lowerIsBetter: false, format: 'number', today: true },
   { game: 'comet', board: 'deliveries', name: 'Parcels delivered', lowerIsBetter: false, format: 'number' },
   { game: 'comet', board: 'jellybean-rings', name: 'Jellybean ring race', lowerIsBetter: true, format: 'time' },
   { game: 'comet', board: 'hootle-rings', name: 'Hootle Moon ring race', lowerIsBetter: true, format: 'time' },
@@ -51,6 +55,10 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'turbo_win', game: 'turbo', name: 'First race win', when: (p) => count(p, 'turbo', 'race_won') >= 1 },
   { id: 'turbo_chase', game: 'turbo', name: 'Caught the Sticky Paws', when: (p) => count(p, 'turbo', 'chase_won') >= 1 },
   { id: 'turbo_cup', game: 'turbo', name: 'Won the Turbo Cup', when: (p) => count(p, 'turbo', 'cup_won') >= 1 },
+  { id: 'tower_library', game: 'tower', name: 'Reached the Library', when: (p) => count(p, 'tower', 'floor_reached') >= 1 },
+  { id: 'tower_mop', game: 'tower', name: 'Calmed Big Mop', when: (p) => count(p, 'tower', 'boss_beaten') >= 1 },
+  { id: 'tower_lantern', game: 'tower', name: 'Relit the Great Lantern', when: (p) => count(p, 'tower', 'great_lantern_lit') >= 1 },
+  { id: 'tower_charms', game: 'tower', name: 'Found 10 charms', when: (p) => count(p, 'tower', 'charm_found') >= 10 },
   { id: 'comet_first', game: 'comet', name: 'First parcel delivered', when: (p) => count(p, 'comet', 'delivery_done') >= 1 },
   { id: 'comet_planets', game: 'comet', name: 'Visited all 3 planets', when: (p) => count(p, 'comet', 'planet_visited') >= 3 },
   { id: 'comet_nest', game: 'comet', name: 'Found the Magpie nest', when: (p) => count(p, 'comet', 'magpie_nest_found') >= 1 },
@@ -61,8 +69,14 @@ export interface BoardRow { player: Profile; entry: ScoreEntry }
 
 const better = (a: number, b: number, lower: boolean) => (lower ? a < b : a > b);
 
+/** Midnight today, on the family's own clock. */
+export function startOfToday(now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
 export function personalBest(p: Profile, b: BoardDef, since?: Date): ScoreEntry | null {
   let best: ScoreEntry | null = null;
+  if (b.today) { const t = startOfToday(); if (!since || since < t) since = t; }
   for (const s of p.scores) {
     if (s.game !== b.game || s.board !== b.board) continue;
     if (since && new Date(s.date) < since) continue;
@@ -113,7 +127,7 @@ const sumBoards = (p: Profile, game: GameId, suffix: string, since: Date) =>
 export const BADGES: BadgeDef[] = [
   { id: 'rescuer', game: 'bolt', title: 'Super Rescuer', score: (p, since) => sumBoards(p, 'bolt', '-stars', since) },
   { id: 'racer', game: 'turbo', title: 'Fastest Racer', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'sunny-lap')!; const e = personalBest(p, b, since); return e ? 1000 / e.value : 0; } },
-  { id: 'climber', game: 'tower', title: 'Tower Climber', score: () => 0 },
+  { id: 'climber', game: 'tower', title: 'Tower Climber', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'highest-floor')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'pilot', game: 'comet', title: 'Star Pilot', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'patrol')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'builder', game: 'hollow', title: 'Master Builder', score: () => 0 },
 ];

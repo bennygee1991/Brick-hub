@@ -23,6 +23,7 @@ Hosting on the home server: see `docs/hosting.md`.
 - [x] **Milestone 2, Brick Town village** – see `docs/milestone-2.md`
 - [x] **Milestone 3, Turbo Town v1** – see `docs/milestone-3.md`
 - [x] **Milestone 4, Comet Couriers v1** – see `docs/milestone-4.md`
+- [x] **Milestone 5, Tumbledown Tower v1** – see `docs/milestone-5.md`
 
 ## Code map
 
@@ -32,7 +33,7 @@ Hosting on the home server: see `docs/hosting.md`.
 | `src/hub` | The 3D village: buildings, signs, decorations, day and night (`village.ts`) |
 | `src/town` | Village data: buildings, unlocks, the shop |
 | `src/app` | Screens and cards: players, grown-ups, shop, Town Hall, coming soon, rest |
-| `src/games` | One folder per game, each code-split. `platformer/` is Bolt's Big Rescue; `turbo/` is Turbo Town; `comet/` is Comet Couriers; `demo/` is the Milestone 0 test game |
+| `src/games` | One folder per game, each code-split. `platformer/` is Bolt's Big Rescue; `turbo/` is Turbo Town; `comet/` is Comet Couriers; `tower/` is Tumbledown Tower; `demo/` is the Milestone 0 test game |
 | `src/ui` | Buttons, drawn icons, animal faces, results card, on-screen controls, styles |
 | `tests` | Vitest unit tests |
 

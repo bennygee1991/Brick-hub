@@ -378,3 +378,62 @@ body { touch-action: manipulation; user-select: none; -webkit-user-select: none;
 .village-picker { right: max(18px, env(safe-area-inset-right)); bottom: 140px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); padding: 12px; border-radius: 26px; box-shadow: 0 8px 0 #E6D9BF, 0 18px 40px rgba(20, 40, 70, .25); animation: pop .3s cubic-bezier(.2, 1.6, .4, 1); }
 .village-pick { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 6px 18px 6px 8px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 4px 0 #D6DEE8; font: inherit; font-size: 20px; cursor: pointer; }
 .village-pick svg { width: 60px; height: 60px; }
+
+/* Tumbledown Tower */
+.btn.purple { --c: #8C6FC2; --d: #5B3FA8; }
+.tower-top { flex-wrap: wrap; }
+.tower-hearts { gap: 2px; padding-right: 14px; }
+.tower-hearts .icon { width: 34px; height: 34px; }
+.tower-hearts.low .icon:first-child { animation: bump .8s infinite; }
+.tower-embers b { font-size: 26px; min-width: 26px; }
+.tower-charms { display: flex; flex-wrap: wrap; gap: 2px; max-width: min(540px, 44vw); pointer-events: none; }
+.tower-charms .icon { width: 29px; height: 29px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+.tower-map-wrap { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(90px, calc(env(safe-area-inset-top) + 76px)); z-index: 15; pointer-events: none; }
+.tower-map { width: 150px; height: 150px; display: block; border-radius: 24px; background: rgba(43, 30, 63, .78); border: 4px solid #FDF3E1; box-shadow: 0 6px 0 rgba(0,0,0,.3); }
+@media (max-height: 520px) { .tower-map { width: 112px; height: 112px; } .tower-map-wrap { top: max(76px, calc(env(safe-area-inset-top) + 64px)); } }
+.tower-boss { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(88px, calc(env(safe-area-inset-top) + 76px)); z-index: 15; display: flex; align-items: center; gap: 8px; background: #FDF3E1; border-radius: 999px; padding: 4px 16px 4px 4px; box-shadow: 0 5px 0 rgba(0,0,0,.25); pointer-events: none; }
+.tower-boss .face .icon { width: 48px; height: 48px; display: block; }
+.tower-boss .bar { width: min(240px, 30vw); height: 20px; border-radius: 10px; background: #E7DCCB; overflow: hidden; }
+.tower-boss .bar i { display: block; height: 100%; background: linear-gradient(90deg, #F28C28, #F2C14E); border-radius: 10px; transition: width .2s; }
+.tower-bubble { background: #FDF3E1; transition: transform .3s cubic-bezier(.2, 1.5, .4, 1), opacity .2s; }
+.tower-bubble:not(.on) { opacity: 0; }
+.tower-big { -webkit-text-stroke-color: #2B1E3F; font-size: clamp(56px, 11vw, 120px); white-space: nowrap; }
+.tower-fade { position: absolute; inset: 0; background: #1B1430; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 14; }
+.tower-fade.on { opacity: 1; }
+.touch .tbtn.purple.ready { animation: playpulse 1.2s infinite; }
+.tower-pick { background: rgba(27, 20, 48, .55); }
+.tower-pick-card { width: min(760px, 96vw) !important; background: linear-gradient(180deg, #FFE9B8, #FDF3E1 55%) !important; }
+.tower-pick-head { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.tower-pick-head .icon { width: 64px; height: 64px; }
+.tower-pick-head h2 { margin: 0; font-size: 34px; }
+.tower-pick-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 12px; }
+.tower-charm-card { border: 0; border-radius: 26px; background: #fff; box-shadow: 0 7px 0 #E6D9BF, inset 0 0 0 5px var(--c); padding: 14px 8px 12px; min-height: 200px; display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; color: var(--ink); cursor: pointer; animation: pop .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.tower-charm-card .pic .icon { width: 96px; height: 96px; }
+.tower-charm-card b { font-size: 21px; }
+.tower-charm-card .says { font-size: 16px; color: #64748B; line-height: 1.15; }
+.tower-charm-card.sel { transform: translateY(-6px); box-shadow: 0 13px 0 #E6D9BF, inset 0 0 0 7px var(--c); }
+.tower-charm-card:active, .tower-charm-card.chosen { transform: scale(1.08); }
+@media (max-width: 560px) { .tower-charm-card { min-height: 160px; } .tower-charm-card .pic .icon { width: 70px; height: 70px; } .tower-charm-card .says { display: none; } }
+.tower-shop-card { width: min(720px, 96vw) !important; max-height: 90vh; overflow: auto; background: linear-gradient(180deg, #FFE9B8, #FDF3E1 40%) !important; }
+.tower-shop-card .panel-title .icon { width: 64px; height: 64px; }
+.tower-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; }
+.tower-grid.book { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.tower-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border: 0; border-radius: 22px; background: #fff; font: inherit; font-weight: 700; font-size: 16px; color: var(--ink); cursor: pointer; box-shadow: 0 6px 0 #E6D9BF; min-height: 140px; text-align: center; }
+div.tower-tile { cursor: default; }
+button.tower-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 #E6D9BF; }
+.tower-tile .pic .icon { width: 72px; height: 72px; }
+.tower-tile .pic.up-puff, .tower-tile .pic.up-dash { background: #F28C28; border-radius: 50%; display: grid; place-items: center; width: 72px; height: 72px; }
+.tower-tile .pic.up-puff .icon, .tower-tile .pic.up-dash .icon { width: 52px; height: 52px; }
+.tower-tile .says { font-size: 13px; font-weight: 500; color: #64748B; line-height: 1.1; }
+.tower-tile.cant { opacity: .55; }
+.tower-tile.cant .pic { filter: grayscale(.7); }
+.tower-tile.on { box-shadow: 0 6px 0 #E6D9BF, inset 0 0 0 5px #F28C28; }
+.tower-tile.shake { animation: shake .3s; }
+.tower-tile .dots { display: flex; gap: 4px; }
+.tower-tile .dots i { width: 12px; height: 12px; border-radius: 50%; background: #E7DCCB; }
+.tower-tile .dots i.on { background: #F28C28; }
+.tower-tile .cost { display: inline-flex; align-items: center; gap: 2px; font-size: 20px; }
+.tower-tile .cost .icon { width: 26px; height: 26px; }
+.tower-tile .cost.done { color: #4E9A2A; }
+.tower-empty { display: flex; justify-content: center; gap: 24px; padding: 20px; }
+.tower-empty .icon { width: 110px; height: 110px; }
