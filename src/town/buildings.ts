@@ -1,0 +1,88 @@
+/**
+ * Every building in the village, in one place. To add a new game later,
+ * change a coming-soon slot's `kind` to 'game' and give it the game id.
+ *
+ * Coordinates: x across the village, z towards the camera. The high street
+ * runs along z = 0 through the square; the river crosses at z ≈ 18.
+ */
+import type { GameId } from '../core/types';
+
+export type BuildingKind = 'game' | 'townhall' | 'shop' | 'soon';
+
+export interface BuildingDef {
+  id: string;
+  name: string;
+  kind: BuildingKind;
+  /** The game it opens (when built). */
+  game?: GameId;
+  /** Built games open; unbuilt ones show a "Coming soon" card. */
+  built?: boolean;
+  /** Which model to build. */
+  model: string;
+  x: number;
+  z: number;
+  /** Which way the door faces: 'south' = towards the camera. */
+  facing: 'north' | 'south';
+  colour: string;
+  /** One friendly line for its card. */
+  teaser: string;
+  /** Notes for its little door tune (semitones above middle C). */
+  tune: number[];
+}
+
+export const BUILDINGS: BuildingDef[] = [
+  // North side of the high street
+  { id: 'tower', name: 'Crooked Tower', kind: 'game', game: 'tower', model: 'crooked_tower', x: -27, z: -9, facing: 'south', colour: '#8B5CF6', teaser: 'Climb the tower that rearranges itself every night!', tune: [0, 3, 7, 10, 7] },
+  { id: 'workshop', name: 'Robot Workshop', kind: 'game', game: 'bolt', built: true, model: 'workshop', x: -18, z: -9, facing: 'south', colour: '#3BA7E8', teaser: 'Help Bolt rescue the Tinkerbots!', tune: [0, 4, 7, 12, 7, 12] },
+  { id: 'shop', name: 'Town Shop', kind: 'shop', model: 'shop', x: -9, z: -9, facing: 'south', colour: '#F2729B', teaser: 'Spend your coins on things for the town!', tune: [7, 9, 12, 9, 7] },
+  { id: 'townhall', name: 'Town Hall', kind: 'townhall', model: 'townhall', x: 0, z: -16, facing: 'south', colour: '#F5A524', teaser: 'Who is best at what? Trophies and scores!', tune: [0, 7, 12, 16, 12, 19] },
+  { id: 'garage', name: 'Turbo Garage', kind: 'game', game: 'turbo', model: 'garage', x: 9, z: -9, facing: 'south', colour: '#E5484D', teaser: 'Race round Turbo Town and catch the doughnut thieves!', tune: [0, 0, 7, 7, 12] },
+  { id: 'cottage', name: 'Dream Cottage', kind: 'game', game: 'dream', model: 'cottage', x: 18, z: -9, facing: 'south', colour: '#FFB4C8', teaser: 'Make your dream house, room by room!', tune: [12, 11, 9, 7, 4] },
+  { id: 'burrow', name: 'Burrow Door', kind: 'game', game: 'hollow', model: 'burrow', x: 27, z: -10, facing: 'south', colour: '#7BC74D', teaser: 'Look after the Pebblings in their cosy burrow!', tune: [0, 2, 4, 2, 0, -5] },
+  // South side
+  { id: 'soon_pirate', name: 'Pirate Cove', kind: 'soon', model: 'soon', x: -27, z: 9, facing: 'north', colour: '#3BA7E8', teaser: 'Ahoy! Treasure maps and friendly parrots.', tune: [0, 5, 9, 5] },
+  { id: 'launchpad', name: 'Launch Pad', kind: 'game', game: 'comet', model: 'launchpad', x: -18, z: 9, facing: 'north', colour: '#8B5CF6', teaser: 'Fly parcels round the Sparkle System!', tune: [0, 7, 14, 19, 24] },
+  { id: 'soon_music', name: 'Music Hall', kind: 'soon', model: 'soon', x: -9, z: 9, facing: 'north', colour: '#F2729B', teaser: 'Bang the drums and make a band!', tune: [0, 4, 7, 4, 0] },
+  { id: 'quarry', name: 'Quarry', kind: 'game', game: 'blocks', model: 'quarry', x: 9, z: 9, facing: 'north', colour: '#94A3B8', teaser: 'Dig, build and blow things up with TNT!', tune: [0, -1, 0, 3, 0] },
+  { id: 'soon_ice', name: 'Ice Rink', kind: 'soon', model: 'soon', x: 18, z: 9, facing: 'north', colour: '#7DD3FC', teaser: 'Whee! Slippy sliding fun.', tune: [12, 16, 19, 24] },
+  { id: 'soon_dino', name: 'Dino Park', kind: 'soon', model: 'soon', x: 27, z: 9, facing: 'north', colour: '#7BC74D', teaser: 'Friendly dinosaurs need looking after!', tune: [-5, 0, -5, 0, 4] },
+  // Over the river
+  { id: 'soon_castle', name: 'Fairy Castle', kind: 'soon', model: 'soon', x: -24, z: 28, facing: 'north', colour: '#C9A7FF', teaser: 'Sparkly wands and a dragon who loves tea.', tune: [12, 14, 16, 19, 21] },
+  { id: 'soon_farm', name: 'Farm', kind: 'soon', model: 'soon', x: -12, z: 28, facing: 'north', colour: '#F5A524', teaser: 'Feed the animals and grow giant carrots!', tune: [0, 4, 0, 4, 7] },
+  { id: 'soon_train', name: 'Train Station', kind: 'soon', model: 'soon', x: 12, z: 28, facing: 'north', colour: '#E5484D', teaser: 'All aboard! Toot toot!', tune: [7, 7, 7, 4] },
+  { id: 'soon_football', name: 'Football Pitch', kind: 'soon', model: 'soon', x: 24, z: 28, facing: 'north', colour: '#4CC38A', teaser: 'Score the winning goal!', tune: [0, 0, 4, 7, 12] },
+];
+
+export const building = (id: string) => BUILDINGS.find((b) => b.id === id);
+export const buildingForGame = (g: GameId) => BUILDINGS.find((b) => b.game === g);
+
+/** Door position (in front of the building). */
+export function doorOf(b: BuildingDef): { x: number; z: number } {
+  const depth = b.id === 'townhall' ? 4.6 : 3.6;
+  return { x: b.x, z: b.z + (b.facing === 'south' ? depth : -depth) };
+}
+
+/** Named spots where town unlocks appear (used by town/unlocks.ts). */
+export const SPOTS: Record<string, [number, number, number]> = {
+  square_centre: [0, 0, 0],
+  square_corner: [5.6, 0, -4.2],
+  square_edge: [-5.6, 0, -4.2],
+  square_side: [-6.2, 0, 4.4],
+  fences: [-22, 0, 3.6],
+  flowerbeds: [5.2, 0, 5.2],
+  high_street_1: [-13.5, 0, -4.2],
+  high_street_2: [13.5, 0, -4.2],
+  high_street: [0, 0, 0],
+  hill_1: [-16, 3.2, -33],
+  hill_2: [14, 3.6, -34],
+  workshop_roof: [-18, 0, -9],
+  park: [13, 0, -19],
+  garage_front: [9, 0, -4.6],
+  launch_pad: [-18, 0, 9],
+  crooked_tower: [-27, 0, -9],
+  burrow_garden: [24, 0, -5],
+  fountain: [0, 0, 0],
+  sky: [0, 30, -40],
+  roads: [0, 0, 0],
+  village_edge: [0, 0, 0],
+};

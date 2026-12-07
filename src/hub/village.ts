@@ -1,0 +1,666 @@
+/**
+ * Brick Town: the village home screen. The child's animal walks the high
+ * street (thumb stick, or tap a building to walk there), every building is a
+ * door into a game, things the games unlock appear with a sparkle, shop
+ * decorations stand on real spots, and day and night follow the UK clock.
+ */
+import * as THREE from 'three';
+import { sfx, startAmbient, tune } from '../core/audio';
+import { buildAvatar } from '../core/avatar3d';
+import { createStage, graphicsFancy } from '../core/engine';
+import { input } from '../core/input';
+import { getSave, requirePlayer } from '../core/state';
+import { town } from '../core/town';
+import type { GameId, ShopItem } from '../core/types';
+import { BUILDINGS, SPOTS, type BuildingDef } from '../town/buildings';
+import { DECO_SPOTS, moveItem, placeUnplaced } from '../town/shop';
+import { UNLOCKS, type Unlock } from '../town/unlocks';
+import { button, h, toast } from '../ui/dom';
+import { touchControls } from '../ui/touchControls';
+import { topbar } from '../ui/topbar';
+import { buildingModel, type BuildingModel } from './buildings3d';
+import { daylight } from './daynight';
+import { shopModel, unlockModel, type Decor } from './decor3d';
+import { bush, fountain, sparkleBurst, tree } from './props';
+import { signSprite, BUILDING_ICONS } from './signs';
+import { cyl, freeze, mat, put, rbox, sphere } from './toy';
+
+export interface VillageOpts {
+  /** Pop out of this building's door (coming back from its game). */
+  returnFrom?: string;
+  onEnterGame(game: GameId, building: string): void;
+  onPlayer(): void;
+  onGrownups(): void;
+  onShop(done: (bought: ShopItem | null) => void): void;
+  onTownHall(): void;
+  onSoon(b: BuildingDef): void;
+  /** When today's time is used up, show the rest card instead of entering. */
+  canPlay(): boolean;
+  onTimeUp(): void;
+}
+
+interface Obstacle { kind: 'box' | 'circle'; x: number; z: number; hx: number; hz: number; r: number }
+interface Placed { def: BuildingDef; model: BuildingModel; door: THREE.Vector3; inside: boolean }
+
+const WORLD = { minX: -38, maxX: 38, minZ: -30, maxZ: 38 };
+const RIVER = { z0: 16.6, z1: 19.6, bridge: 2.2 };
+const POND = { x: -12, z: -20.5, r: 3.4 };
+
+// ---------------------------------------------------------------- road graph for tap-to-walk
+type Node = { x: number; z: number; n: number[] };
+function roadGraph(placed: Placed[]): Node[] {
+  const nodes: Node[] = [];
+  const add = (x: number, z: number) => { nodes.push({ x, z, n: [] }); return nodes.length - 1; };
+  const link = (a: number, b: number) => { nodes[a].n.push(b); nodes[b].n.push(a); };
+  const street: Record<number, number> = {};
+  for (const x of [-34, -27, -18, -9, 9, 18, 27, 34]) street[x] = add(x, 0);
+  const ring = [add(5, 0), add(0, -5), add(-5, 0), add(0, 5)];
+  [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(([a, b]) => link(ring[a], ring[b]));
+  const xs = [-34, -27, -18, -9];
+  for (let i = 0; i < xs.length - 1; i++) link(street[xs[i]], street[xs[i + 1]]);
+  link(street[-9], ring[2]); link(ring[0], street[9]);
+  const xe = [9, 18, 27, 34];
+  for (let i = 0; i < xe.length - 1; i++) link(street[xe[i]], street[xe[i + 1]]);
+  const bn = add(0, 14.5), bs = add(0, 22.5);
+  link(ring[3], bn); link(bn, bs);
+  const bank: Record<number, number> = { 0: bs };
+  for (const x of [-30, -24, -12, 12, 24, 30]) bank[x] = add(x, 22.5);
+  const bx = [-30, -24, -12, 0, 12, 24, 30];
+  for (let i = 0; i < bx.length - 1; i++) link(bank[bx[i]], bank[bx[i + 1]]);
+  for (const p of placed) {
+    const d = add(p.door.x, p.door.z);
+    (p as any).node = d;
+    if (p.def.id === 'townhall') link(d, ring[1]);
+    else if (p.def.z > 20) link(d, bank[p.def.x] ?? bs);
+    else link(d, street[p.def.x] ?? ring[1]);
+  }
+  return nodes;
+}
+
+function shortest(nodes: Node[], from: number, to: number): number[] {
+  const dist = nodes.map(() => Infinity), prev = nodes.map(() => -1), done = nodes.map(() => false);
+  dist[from] = 0;
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < nodes.length; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || dist[u] === Infinity) break;
+    if (u === to) break;
+    done[u] = true;
+    for (const v of nodes[u].n) {
+      const d = dist[u] + Math.hypot(nodes[u].x - nodes[v].x, nodes[u].z - nodes[v].z);
+      if (d < dist[v]) { dist[v] = d; prev[v] = u; }
+    }
+  }
+  const path: number[] = [];
+  for (let u = to; u >= 0; u = prev[u]) path.unshift(u);
+  return path[0] === from ? path : [to];
+}
+
+// ---------------------------------------------------------------- the village
+
+export function village(root: HTMLElement, o: VillageOpts): () => void {
+  const player = requirePlayer();
+  placeUnplaced(player);
+  const save = getSave();
+  const screen = h('div', { class: 'screen' });
+  root.replaceChildren(screen);
+
+  const stage = createStage(screen, { sky: '#AEE0FF', fov: 38 });
+  const { scene, camera, sun, renderer } = stage;
+  const fancy = graphicsFancy();
+  sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
+  sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
+  sun.shadow.camera.far = 80;
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.fog = new THREE.Fog('#AEE0FF', 60, 140);
+  const anims: ((dt: number, t: number) => void)[] = [];
+  const obstacles: Obstacle[] = [];
+  const statics = new THREE.Group();
+  scene.add(statics);
+
+  // ---------------------------------------------------------------- ground, roads, river, pond, hills
+  const grass = mat('#8FD16A', 0.85);
+  const table = new THREE.Mesh(rbox(80, 3, 72, 1.2, 4), grass);
+  table.position.set(0, -1.5, 4);
+  table.receiveShadow = true;
+  statics.add(table);
+  put(statics, rbox(80.4, 2.4, 72.4, 1.2, 4), mat('#C98F5E', 0.9), 0, -2.0, 4, false);
+  const paving = mat('#F3E3C3', 0.8);
+  put(statics, rbox(70, 0.08, 5.2, 0.04, 1), paving, 0, 0.02, 0, false);
+  put(statics, cyl(8.2, 8.2, 0.1, 64), mat('#EADBB8', 0.8), 0, 0.03, 0, false);
+  put(statics, rbox(3.6, 0.08, 7, 0.04, 1), paving, 0, 0.02, -9.5, false);
+  put(statics, rbox(3.6, 0.08, 8.6, 0.04, 1), paving, 0, 0.02, 12, false);
+  put(statics, rbox(64, 0.08, 3.4, 0.04, 1), paving, 0, 0.02, 22.5, false);
+  // Cobble dots on the square
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2; put(statics, cyl(0.25, 0.25, 0.04, 10), mat('#E0CBA0', 0.8), Math.cos(a) * 7.4, 0.08, Math.sin(a) * 7.4, false); }
+  // River with banks and a wooden bridge
+  const water = new THREE.MeshStandardMaterial({ color: '#5FB8EA', roughness: 0.12, metalness: 0 });
+  const river = new THREE.Mesh(rbox(82, 0.3, RIVER.z1 - RIVER.z0, 0.1, 1), water);
+  river.position.set(0, -0.12, (RIVER.z0 + RIVER.z1) / 2);
+  river.receiveShadow = true;
+  scene.add(river);
+  for (const z of [RIVER.z0 - 0.15, RIVER.z1 + 0.15]) put(statics, rbox(80, 0.3, 0.4, 0.15, 2), mat('#B9AE9A', 0.8), 0, 0.02, z, false);
+  put(statics, rbox(4.4, 0.3, 5.4, 0.1, 2), mat('#D9A066', 0.6), 0, 0.2, 18.1);
+  for (const x of [-2.1, 2.1]) {
+    put(statics, rbox(0.2, 0.7, 5.4, 0.06, 2), mat('#A86B3C', 0.6), x, 0.6, 18.1);
+    for (let k = 0; k < 4; k++) put(statics, rbox(0.25, 1, 0.25, 0.06, 2), mat('#A86B3C', 0.6), x, 0.5, 15.8 + k * 1.55);
+  }
+  for (let i = 0; i < 6; i++) { const pl = put(statics, rbox(4.3, 0.04, 0.06, 0.02, 1), mat('#A86B3C', 0.7), 0, 0.36, 15.8 + i * 0.9, false); pl.castShadow = false; }
+  // Duck pond with ducks
+  put(statics, new THREE.TorusGeometry(POND.r, 0.35, 12, 48), mat('#B9AE9A', 0.8), POND.x, 0.05, POND.z).rotation.x = Math.PI / 2;
+  const pondWater = put(scene, cyl(POND.r, POND.r, 0.1, 48), water, POND.x, 0.0, POND.z, false);
+  pondWater.receiveShadow = true;
+  for (let i = 0; i < 3; i++) {
+    const duck = new THREE.Group();
+    put(duck, sphere(0.32), mat(i === 2 ? '#FFD84D' : '#FFFFFF', 0.4), 0, 0.2, 0).scale.set(1, 0.7, 1.35);
+    put(duck, sphere(0.2), mat(i === 2 ? '#FFD84D' : '#FFFFFF', 0.4), 0, 0.5, 0.3);
+    put(duck, rbox(0.14, 0.06, 0.18, 0.03), mat('#F5A524'), 0, 0.47, 0.53);
+    for (const s of [-1, 1]) put(duck, sphere(0.035, 6, 5), mat('#23324A'), 0.09 * s, 0.56, 0.44, false);
+    duck.scale.setScalar(i === 2 ? 0.7 : 1);
+    scene.add(duck);
+    const r = 1.4 + i * 0.6, sp = 0.3 + i * 0.12, off = i * 2;
+    anims.push((_dt, t) => {
+      const a = t * sp + off;
+      duck.position.set(POND.x + Math.cos(a) * r, 0.02 + Math.sin(t * 3 + i) * 0.03, POND.z + Math.sin(a) * r);
+      duck.rotation.y = -a + Math.PI;
+    });
+  }
+  obstacles.push({ kind: 'circle', x: POND.x, z: POND.z, hx: 0, hz: 0, r: POND.r + 0.5 });
+  // Hills behind the village ("a village on a hill")
+  const hillMat = mat('#86C95E', 0.9);
+  for (const [x, z, r, hgt] of [[-16, -33, 9, 0.4], [14, -34, 10, 0.4], [-32, -30, 8, 0.5], [32, -30, 8, 0.45], [0, -38, 12, 0.35]] as const) {
+    const hill = put(statics, new THREE.SphereGeometry(r, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), hillMat, x, -0.1, z);
+    hill.scale.y = hgt;
+  }
+  // Fountain in the square
+  const f = fountain();
+  f.scale.setScalar(1.4);
+  scene.add(f);
+  obstacles.push({ kind: 'circle', x: 0, z: 0, hx: 0, hz: 0, r: 2.2 });
+  // Trees, bushes and flowers round the edges
+  const trees: [number, number, number][] = [[-36, -24, 1.4], [-30, -18, 1.1], [-22, -22, 1.3], [-6, -27, 1.2], [6, -27, 1.4], [22, -23, 1.2], [30, -18, 1.3], [36, -24, 1.1],
+    [-36, 6, 1.2], [36, 6, 1.3], [-36, 14, 1.1], [36, 13, 1.2], [-35, 26, 1.3], [35, 26, 1.1], [-30, 35, 1.2], [-18, 35, 1.3], [0, 36, 1.1], [18, 35, 1.2], [30, 35, 1.4],
+    [-4, -21, 0.9], [4, -21.5, 1], [-22, -14, 0.8], [22, -14, 0.9], [-4.5, 12, 0.8], [4.5, 12.5, 0.85]];
+  for (const [x, z, s] of trees) { const t = tree(s); t.position.set(x, 0, z); t.rotation.y = x * 2.3 + z; statics.add(t); obstacles.push({ kind: 'circle', x, z, hx: 0, hz: 0, r: 0.45 * s }); }
+  for (const [x, z] of [[-13.5, -5], [13.5, -5.2], [-4, 6.5], [4, 6.5], [-31, -6], [31, -6], [-22, 14], [22, 14], [-8, 14.2], [8, 14.2]]) { const b = bush(); b.position.set(x, 0, z); statics.add(b); }
+
+  // ---------------------------------------------------------------- street lamps (lit at night)
+  const bulbMat = new THREE.MeshStandardMaterial({ color: '#FFF3C4', emissive: '#FFC861', emissiveIntensity: 0, roughness: 0.3 });
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d')!; const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,220,140,0.9)'); g.addColorStop(1, 'rgba(255,220,140,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending });
+  const lampSpots: [number, number][] = [];
+  for (const x of [-31, -22.5, -13.5, 13.5, 22.5, 31]) { lampSpots.push([x, -3.1]); lampSpots.push([x + 2, 3.1]); }
+  lampSpots.push([-1.8, -8], [1.8, -8], [-2.6, 14.6], [2.6, 14.6], [-6, 21], [6, 21], [-18, 21], [18, 21]);
+  for (const [x, z] of lampSpots) {
+    put(statics, cyl(0.07, 0.1, 2.6, 10), mat('#2F3B52', 0.4), x, 1.3, z);
+    put(statics, rbox(0.4, 0.1, 0.4, 0.04), mat('#2F3B52', 0.4), x, 2.62, z);
+    put(statics, sphere(0.2, 14, 10), bulbMat, x, 2.85, z, false);
+    const glow = new THREE.Sprite(glowMat);
+    glow.position.set(x, 2.85, z);
+    glow.scale.setScalar(2.4);
+    scene.add(glow);
+    obstacles.push({ kind: 'circle', x, z, hx: 0, hz: 0, r: 0.25 });
+  }
+
+  // ---------------------------------------------------------------- buildings
+  const placed: Placed[] = [];
+  const signs: THREE.Sprite[] = [];
+  const windowMats: THREE.MeshStandardMaterial[] = [];
+  const pickables: THREE.Object3D[] = [];
+  const playerColours = save.players.map((p) => p.colour);
+  for (const def of BUILDINGS) {
+    const model = buildingModel(def.model, def.colour, playerColours);
+    model.group.position.set(def.x, 0, def.z);
+    if (def.facing === 'north') model.group.rotation.y = Math.PI;
+    scene.add(model.group);
+    model.group.traverse((c) => (c.userData.building = def.id));
+    pickables.push(model.group);
+    if (model.anim) anims.push(model.anim);
+    windowMats.push(...model.windows);
+    const [hx, hz] = model.half;
+    obstacles.push({ kind: 'box', x: def.x, z: def.z, hx, hz, r: 0 });
+    const dz = def.facing === 'south' ? 1 : -1;
+    const door = new THREE.Vector3(def.x, 0, def.z + dz * (hz + 0.55));
+    placed.push({ def, model, door, inside: false });
+    // Picture sign
+    const sign = signSprite(def.id === 'townhall' ? 'townhall' : def.kind === 'soon' ? def.id : def.model === 'crooked_tower' ? 'tower' : def.model, def.name, def.colour, def.kind === 'soon' || (def.kind === 'game' && !def.built));
+    const signY: Record<string, number> = { townhall: 12.2, crooked_tower: 12, workshop: 7.6, burrow: 5.2, launchpad: 7 };
+    sign.position.set(def.x, signY[def.model] ?? 6.4, def.z + dz * 1.2);
+    sign.userData.building = def.id;
+    scene.add(sign);
+    signs.push(sign);
+    pickables.push(sign);
+  }
+
+  // ---------------------------------------------------------------- unlocks
+  const unlockObjs = new Map<string, THREE.Object3D>();
+  function spawnUnlock(u: Unlock): THREE.Object3D | null {
+    const d = unlockModel(u.spawn);
+    if (!d) return null;
+    if (u.spot === 'workshop_roof') {
+      placed.find((p) => p.def.id === 'workshop')?.model.group.add(d.obj);
+    } else {
+      const at = SPOTS[u.spot];
+      if (!at) return null;
+      d.obj.position.set(at[0], at[1], at[2]);
+      if (at[2] < -2 && at[2] > -8) d.obj.rotation.y = 0; else if (at[2] > 2) d.obj.rotation.y = Math.PI;
+      scene.add(d.obj);
+      if (at[1] === 0) obstacles.push({ kind: 'circle', x: at[0], z: at[2], hx: 0, hz: 0, r: u.spawn === 'bouncy_castle' ? 2.2 : 0.9 });
+    }
+    d.obj.traverse((c) => (c.userData.unlock = u.id));
+    pickables.push(d.obj);
+    if (d.anim) anims.push(d.anim);
+    unlockObjs.set(u.id, d.obj);
+    return d.obj;
+  }
+  for (const id of player.town.unlocked) { const u = UNLOCKS.find((x) => x.id === id); if (u) spawnUnlock(u); }
+
+  // ---------------------------------------------------------------- shop decorations
+  const decoObjs = new Map<ShopItem, { decor: Decor; obstacle: Obstacle }>();
+  const decoRadius: Record<string, number> = { tree: 0.5, flowers: 1.05, bench: 0.9, balloons: 0.4, fountain: 0.95, snowman: 0.65, rainbow: 0.5, carousel: 2, bigwheel: 1.2, castle: 1.9 };
+  function placeDeco(item: ShopItem) {
+    const spot = item.spot && DECO_SPOTS[item.spot];
+    if (!spot) return;
+    const d = shopModel(item.id);
+    d.obj.position.set(spot[0], 0, spot[1]);
+    d.obj.rotation.y = spot[1] > 1 && spot[1] < 15 ? Math.PI : 0;
+    d.obj.traverse((c) => { c.userData.deco = item; c.castShadow = true; });
+    scene.add(d.obj);
+    if (d.anim) anims.push(d.anim);
+    const obstacle: Obstacle = { kind: 'circle', x: spot[0], z: spot[1], hx: 0, hz: 0, r: decoRadius[item.id] ?? 0.8 };
+    obstacles.push(obstacle);
+    decoObjs.set(item, { decor: d, obstacle });
+    pickables.push(d.obj);
+  }
+  player.shop.forEach(placeDeco);
+
+  freeze(statics);
+
+  // ---------------------------------------------------------------- avatar
+  const av = buildAvatar(player.animal, player.colour);
+  scene.add(av.group);
+  const pos = new THREE.Vector3(0, 0, 4.5);
+  let facing = Math.PI;
+  const back = o.returnFrom ? placed.find((p) => p.def.id === o.returnFrom) : undefined;
+  if (back) {
+    pos.copy(back.door).add(new THREE.Vector3(0, 0, back.def.facing === 'south' ? 1.2 : -1.2));
+    facing = back.def.facing === 'south' ? 0 : Math.PI;
+    back.inside = true;
+    back.model.door.rotation.y = -1.6;
+  }
+  av.group.position.copy(pos);
+
+  // ---------------------------------------------------------------- camera
+  let zoom = 1.3;
+  const camTarget = new THREE.Vector3().copy(pos);
+  const camOffset = new THREE.Vector3(0, 13, 15.5);
+  camera.position.copy(pos).add(camOffset.clone().multiplyScalar(back ? 0.45 : 1));
+  camera.lookAt(pos);
+  let focus: THREE.Vector3 | null = null;
+  let cinematic: { from: THREE.Vector3; to: THREE.Vector3; look: THREE.Vector3; t: number; dur: number } | null = null;
+
+  // ---------------------------------------------------------------- path following
+  const graph = roadGraph(placed);
+  let path: THREE.Vector3[] = [];
+  let pathTarget: Placed | null = null;
+  function nearestNode(x: number, z: number) {
+    let best = 0, bd = Infinity;
+    graph.forEach((n, i) => { const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+  const side = (z: number) => (z > (RIVER.z0 + RIVER.z1) / 2 ? 1 : 0);
+  function walkTo(x: number, z: number, target: Placed | null = null) {
+    pathTarget = target;
+    const goal = target ? target.door.clone() : new THREE.Vector3(x, 0, z);
+    if (!target && side(z) === side(pos.z) && Math.hypot(x - pos.x, z - pos.z) < 14) { path = [goal]; return; }
+    const a = nearestNode(pos.x, pos.z), b = target ? (target as any).node as number : nearestNode(x, z);
+    path = shortest(graph, a, b).map((i) => new THREE.Vector3(graph[i].x, 0, graph[i].z));
+    // Skip the first node if it is behind us
+    if (path.length > 1 && path[0].distanceTo(pos) < 2.5) path.shift();
+    path.push(goal);
+    // Tap marker
+    marker.position.set(goal.x, 0.06, goal.z); marker.visible = true; markerT = 0;
+  }
+  const marker = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.6, 32), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.8, depthWrite: false }));
+  marker.rotation.x = -Math.PI / 2;
+  marker.visible = false;
+  scene.add(marker);
+  let markerT = 0;
+
+  // ---------------------------------------------------------------- collisions
+  function collide(p: THREE.Vector3) {
+    const R = 0.45;
+    p.x = Math.min(WORLD.maxX - 1, Math.max(WORLD.minX + 1, p.x));
+    p.z = Math.min(WORLD.maxZ - 1.5, Math.max(WORLD.minZ + 1, p.z));
+    // River: only the bridge crosses it
+    if (p.z > RIVER.z0 - R && p.z < RIVER.z1 + R && Math.abs(p.x) > RIVER.bridge - R) {
+      p.z = Math.abs(p.z - (RIVER.z0 - R)) < Math.abs(p.z - (RIVER.z1 + R)) ? RIVER.z0 - R : RIVER.z1 + R;
+    }
+    if (p.z > RIVER.z0 - 1 && p.z < RIVER.z1 + 1 && Math.abs(p.x) < RIVER.bridge + 0.4) p.x = Math.max(-RIVER.bridge + R, Math.min(RIVER.bridge - R, p.x));
+    for (const ob of obstacles) {
+      if (ob.kind === 'circle') {
+        const dx = p.x - ob.x, dz = p.z - ob.z, d = Math.hypot(dx, dz), min = ob.r + R;
+        if (d < min && d > 1e-5) { p.x = ob.x + (dx / d) * min; p.z = ob.z + (dz / d) * min; }
+      } else {
+        const dx = p.x - ob.x, dz = p.z - ob.z;
+        const ox = ob.hx + R - Math.abs(dx), oz = ob.hz + R - Math.abs(dz);
+        if (ox > 0 && oz > 0) { if (ox < oz) p.x += Math.sign(dx) * ox; else p.z += Math.sign(dz) * oz; }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- day and night
+  const hourParam = new URLSearchParams(location.search).get('hour');
+  const daySky = new THREE.Color('#AEE0FF'), duskSky = new THREE.Color('#F7B58A'), nightSky = new THREE.Color('#1B2A4A');
+  const hemi = scene.children.find((c) => (c as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight;
+  const stars = new THREE.Points(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 600 }, (_, i) => (i % 3 === 1 ? 30 + Math.random() * 40 : (Math.random() - 0.5) * 220) + (i % 3 === 2 ? -60 : 0)), 3)),
+    new THREE.PointsMaterial({ color: '#FFFFFF', size: 0.6, transparent: true, opacity: 0 }),
+  );
+  scene.add(stars);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(3, 24, 16), new THREE.MeshBasicMaterial({ color: '#FFF6D5', transparent: true, opacity: 0 }));
+  moon.position.set(-30, 40, -70);
+  scene.add(moon);
+  let isNight = false;
+  const ambient = startAmbient();
+  function applyDaylight() {
+    const d = daylight(new Date(), hourParam ? Number(hourParam) : undefined);
+    const sky = new THREE.Color().copy(nightSky).lerp(d < 0.5 ? duskSky : daySky, d < 0.5 ? d * 2 * 0.8 : 1).lerp(daySky, Math.max(0, (d - 0.5) * 2));
+    (scene.background as THREE.Color).copy(sky);
+    (scene.fog as THREE.Fog).color.copy(sky);
+    sun.intensity = 0.12 + d * 2.3;
+    hemi.intensity = 0.22 + d * 0.98;
+    hemi.color.set(d < 0.3 ? '#6F86C9' : '#DDF1FF');
+    hemi.groundColor.set(d < 0.3 ? '#2B3A5C' : '#B8E0A0');
+    scene.environmentIntensity = 0.06 + d * 0.44;
+    sun.color.set(d < 0.2 ? '#9FB4FF' : d < 0.6 ? '#FFD2A8' : '#FFF1D6');
+    const night = 1 - d;
+    windowMats.forEach((m) => (m.emissiveIntensity = night * 1.4));
+    bulbMat.emissiveIntensity = night * 2.2;
+    glowMat.opacity = night * 0.85;
+    (stars.material as THREE.PointsMaterial).opacity = Math.max(0, night - 0.3) * 1.2;
+    (moon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, night - 0.2);
+    isNight = d < 0.4;
+    ambient.setNight(isNight);
+  }
+  applyDaylight();
+  const dayTimer = window.setInterval(applyDaylight, 30000);
+
+  // ---------------------------------------------------------------- HUD
+  const tb = topbar({ player, onPlayer: () => { dispose(); o.onPlayer(); } });
+  const zoomIn = button({ icon: 'plus', aria: 'Zoom in', colour: 'white', round: true, onClick: () => (zoom = Math.max(0.55, zoom - 0.35)) });
+  const zoomOut = button({ label: '−', aria: 'Zoom out to see the whole town', colour: 'white', round: true, onClick: () => (zoom = Math.min(2.4, zoom + 0.35)) });
+  zoomOut.style.fontSize = '40px';
+  const zoomBox = h('div', { class: 'above-touch', style: 'right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px' }, zoomIn, zoomOut);
+  const grown = button({ icon: 'grownups', aria: 'Grown-ups', colour: 'white', round: true, onClick: o.onGrownups });
+  const decorate = button({ icon: 'paint', aria: 'Move my things', colour: 'white', round: true, onClick: () => setDecorating(!decorating) });
+  const leftDock = h('div', { class: 'above-touch', style: 'left:16px;bottom:22px;display:flex;gap:12px' }, grown, decorate);
+  if (player.shop.length === 0) decorate.style.display = 'none';
+  screen.append(tb.el, zoomBox, leftDock);
+  const offTouch = touchControls(screen, []);
+
+  // ---------------------------------------------------------------- doors
+  let leaving = false;
+  function enter(p: Placed) {
+    if (leaving) return;
+    path = []; pathTarget = null;
+    const def = p.def;
+    if (def.kind === 'shop') { sfx('pop'); o.onShop((item) => { if (item) { placeDeco(item); decorate.style.display = ''; const s = DECO_SPOTS[item.spot!]; reveal(new THREE.Vector3(s[0], 0, s[1]), `Your new ${item.id === 'bigwheel' ? 'big wheel' : item.id}!`); } }); return; }
+    if (def.kind === 'townhall') { sfx('pop'); o.onTownHall(); return; }
+    if (def.kind === 'soon' || !def.built || !def.game) { sfx('pop'); o.onSoon(def); return; }
+    if (!o.canPlay()) { o.onTimeUp(); return; }
+    // Door swings, the camera flies in, then the game loads
+    leaving = true;
+    sfx('whoosh');
+    tune(def.tune, { step: 0.1 });
+    const into = new THREE.Vector3(def.x, 0, def.z);
+    cinematic = { from: camera.position.clone(), to: p.door.clone().add(new THREE.Vector3(0, 1.6, def.facing === 'south' ? 2.6 : -2.6)), look: p.door.clone().setY(1.2), t: 0, dur: 0.9 };
+    const t0 = performance.now();
+    anims.push(() => {
+      const k = Math.min(1, (performance.now() - t0) / 700);
+      if (p.model.door.userData.roller) p.model.door.userData.roller.position.y = k * 2.4;
+      else p.model.door.rotation.y = -k * 1.6;
+      av.group.position.lerp(into, 0.04);
+      av.group.scale.setScalar(Math.max(0.01, 1 - k * 0.6));
+    });
+    setTimeout(() => {
+      const cover = h('div', { style: `position:absolute;inset:0;z-index:50;background:${def.colour};display:grid;place-items:center;animation:fade .35s` });
+      const pic = h('div', { html: BUILDING_ICONS[def.model === 'crooked_tower' ? 'tower' : def.model] ?? '', style: 'width:180px;height:180px;animation:wobble .8s infinite' });
+      cover.append(h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:16px' }, pic, h('div', { style: 'color:#fff;font-size:40px;font-weight:700;text-shadow:0 3px 0 rgba(0,0,0,.15)' }, def.name)));
+      screen.append(cover);
+      setTimeout(() => { dispose(); o.onEnterGame(def.game!, def.id); }, 450);
+    }, 950);
+  }
+
+  // ---------------------------------------------------------------- taps and drags
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const pointers = new Map<number, { x: number; y: number; sx: number; sy: number }>();
+  let pinchStart = 0, pinchZoom = 1;
+  let dragging: { item: ShopItem; obj: THREE.Object3D } | null = null;
+  let decorating = false;
+  const spotRings: THREE.Mesh[] = [];
+  const ringMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.7, depthWrite: false });
+  for (const [, [x, z]] of Object.entries(DECO_SPOTS)) {
+    const r = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.05, 32), ringMat);
+    r.rotation.x = -Math.PI / 2; r.position.set(x, 0.07, z); r.visible = false;
+    scene.add(r); spotRings.push(r);
+  }
+  function setDecorating(on: boolean) {
+    decorating = on;
+    decorate.replaceChildren(...button({ icon: on ? 'tick' : 'paint', aria: '' }).childNodes);
+    decorate.classList.toggle('green', on); decorate.classList.toggle('white', !on);
+    spotRings.forEach((r) => (r.visible = on));
+    if (on) toast(screen, 'Drag your things to a new spot!', 'paint', 2200);
+  }
+
+  function pick(ev: PointerEvent): THREE.Intersection | null {
+    const rect = renderer.domElement.getBoundingClientRect();
+    ndc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return ray.intersectObjects(pickables, true)[0] ?? null;
+  }
+  function groundPoint(ev: PointerEvent): THREE.Vector3 | null {
+    const rect = renderer.domElement.getBoundingClientRect();
+    ndc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const p = new THREE.Vector3();
+    return ray.ray.intersectPlane(groundPlane, p) ? p : null;
+  }
+  const canvas = renderer.domElement;
+  canvas.addEventListener('pointerdown', (ev) => {
+    pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchStart = Math.hypot(a.x - b.x, a.y - b.y); pinchZoom = zoom;
+      dragging = null;
+    } else if (decorating) {
+      const hit = pick(ev);
+      const item = hit?.object.userData.deco as ShopItem | undefined;
+      if (item) { const d = decoObjs.get(item); if (d) { dragging = { item, obj: d.decor.obj }; canvas.setPointerCapture(ev.pointerId); sfx('pop'); } }
+    }
+  });
+  canvas.addEventListener('pointermove', (ev) => {
+    const p = pointers.get(ev.pointerId);
+    if (!p) return;
+    p.x = ev.clientX; p.y = ev.clientY;
+    if (pointers.size === 2 && pinchStart > 0) {
+      const [a, b] = [...pointers.values()];
+      zoom = Math.min(2.4, Math.max(0.55, pinchZoom * (pinchStart / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)))));
+    } else if (dragging) {
+      const g = groundPoint(ev);
+      if (g) dragging.obj.position.set(g.x, 0.4, g.z);
+    }
+  });
+  const up = (ev: PointerEvent) => {
+    const p = pointers.get(ev.pointerId);
+    pointers.delete(ev.pointerId);
+    if (pointers.size < 2) pinchStart = 0;
+    if (!p) return;
+    if (dragging) {
+      // Snap to the nearest free spot
+      const { item, obj } = dragging;
+      dragging = null;
+      let best: string | null = null, bd = Infinity;
+      for (const [id, [x, z]] of Object.entries(DECO_SPOTS)) {
+        if (player.shop.some((s) => s !== item && s.spot === id)) continue;
+        const d = Math.hypot(x - obj.position.x, z - obj.position.z);
+        if (d < bd) { bd = d; best = id; }
+      }
+      if (best && moveItem(player, item, best)) {
+        const [x, z] = DECO_SPOTS[best];
+        obj.position.set(x, 0, z);
+        const ob = decoObjs.get(item)!.obstacle; ob.x = x; ob.z = z;
+        sfx('land');
+        effects.push(sparkleBurst(scene, new THREE.Vector3(x, 0.8, z)));
+      }
+      return;
+    }
+    if (Math.hypot(p.x - p.sx, p.y - p.sy) > 12) return; // a drag, not a tap
+    if (leaving || cinematic) return;
+    const hit = pick(ev);
+    const bid = hit?.object.userData.building as string | undefined;
+    const uid = hit?.object.userData.unlock as string | undefined;
+    if (bid) { const pl = placed.find((x) => x.def.id === bid)!; sfx('tap'); walkTo(0, 0, pl); return; }
+    if (uid) { const u = UNLOCKS.find((x) => x.id === uid); if (u) { sfx('sparkle'); toast(screen, u.label, 'star', 2200); effects.push(sparkleBurst(scene, hit!.point.clone())); } return; }
+    const g = groundPoint(ev);
+    if (g) walkTo(g.x, g.z);
+  };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', (ev) => { pointers.delete(ev.pointerId); dragging = null; });
+  const onWheel = (ev: WheelEvent) => { ev.preventDefault(); zoom = Math.min(2.4, Math.max(0.55, zoom + ev.deltaY * 0.002)); };
+  canvas.addEventListener('wheel', onWheel, { passive: false });
+
+  // ---------------------------------------------------------------- reveals
+  const effects: ((dt: number) => boolean)[] = [];
+  function reveal(at: THREE.Vector3, label: string, obj?: THREE.Object3D | null) {
+    focus = at.clone();
+    if (obj) { obj.scale.setScalar(0.01); const t0 = performance.now(); anims.push(() => { const k = Math.min(1, (performance.now() - t0) / 700); obj.scale.setScalar(Math.max(0.01, k < 1 ? k + Math.sin(k * Math.PI) * 0.3 : 1)); }); }
+    effects.push(sparkleBurst(scene, at.clone().setY(at.y + 1.5)));
+    sfx('sparkle');
+    toast(screen, `Look what's new! ${label}`, 'star', 2600);
+    setTimeout(() => { if (focus && focus.equals(at)) focus = null; }, 2400);
+  }
+  town.checkUnlocks(player);
+  const pending = town.pending(player);
+  if (pending.length) {
+    pending.forEach((u, i) => {
+      setTimeout(() => {
+        const obj = spawnUnlock(u);
+        const spot = SPOTS[u.spot] ?? [0, 0, 0];
+        const at = u.spot === 'workshop_roof' ? new THREE.Vector3(-18, 4, -9) : new THREE.Vector3(...spot);
+        reveal(at, u.label, obj);
+      }, 1200 + i * 2800);
+    });
+    town.markRevealed(pending.map((u) => u.id), player);
+  }
+
+  // ---------------------------------------------------------------- frame
+  let nearTune: string | null = null;
+  stage.onFrame((dt, t) => {
+    input.update();
+    for (const a of anims) a(dt, t);
+    for (let i = effects.length - 1; i >= 0; i--) if (!effects[i](dt)) effects.splice(i, 1);
+    const jet = f.getObjectByName('jet');
+    if (jet) jet.scale.setScalar(1 + Math.sin(t * 6) * 0.15);
+    water.color.setHSL(0.56, 0.75, 0.62 + Math.sin(t * 0.8) * 0.02);
+    if (marker.visible) { markerT += dt; marker.scale.setScalar(1 + markerT); (marker.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.8 - markerT); if (markerT > 0.8) marker.visible = false; }
+
+    if (!leaving) {
+      // Stick or keys steer and cancel the tap path
+      let mx = input.move.x, mz = -input.move.y;
+      if (Math.hypot(mx, mz) > 0.1) { path = []; pathTarget = null; }
+      else if (path.length) {
+        const next = path[0];
+        const dx = next.x - pos.x, dz = next.z - pos.z, d = Math.hypot(dx, dz);
+        if (d < 0.35) { path.shift(); if (!path.length && pathTarget) enter(pathTarget); mx = mz = 0; }
+        else { mx = dx / d; mz = dz / d; }
+      }
+      const speed = 5.2;
+      const moving = Math.hypot(mx, mz) > 0.05;
+      if (moving) {
+        pos.x += mx * speed * dt; pos.z += mz * speed * dt;
+        facing = Math.atan2(mx, mz);
+      }
+      collide(pos);
+      av.group.position.copy(pos);
+      av.group.position.y = moving ? Math.abs(Math.sin(t * 12)) * 0.12 : 0;
+      let dr = facing - av.group.rotation.y;
+      dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+      av.group.rotation.y += dr * Math.min(1, dt * 10);
+
+      // Walking into a door
+      for (const p of placed) {
+        const d = Math.hypot(p.door.x - pos.x, p.door.z - pos.z);
+        if (!p.inside && d < 0.9 && (pathTarget === null || pathTarget === p)) { p.inside = true; enter(p); }
+        else if (p.inside && d > 2.2) {
+          p.inside = false;
+          if (p.model.door.rotation.y !== 0) { const t0 = performance.now(); const pd = p.model.door; anims.push(() => { pd.rotation.y = Math.min(0, -1.6 + ((performance.now() - t0) / 500) * 1.6); }); }
+        }
+      }
+      // Each building hums its tune when you walk close
+      let closest: Placed | null = null, cd = 5;
+      for (const p of placed) { const d = Math.hypot(p.door.x - pos.x, p.door.z - pos.z); if (d < cd) { cd = d; closest = p; } }
+      if (closest && closest.def.id !== nearTune) { nearTune = closest.def.id; tune(closest.def.tune, { volume: 0.06, step: 0.12 }); }
+      else if (!closest) nearTune = null;
+    }
+    av.update(dt, t);
+    ambient.setFountain(Math.max(0, 1 - Math.hypot(pos.x, pos.z) / 14));
+
+    // Camera
+    if (cinematic) {
+      cinematic.t += dt / cinematic.dur;
+      const k = Math.min(1, cinematic.t);
+      const e = k * k * (3 - 2 * k);
+      camera.position.lerpVectors(cinematic.from, cinematic.to, e);
+      camera.lookAt(cinematic.look);
+    } else {
+      const wide = Math.max(0, (zoom - 1.4) / 1.0);
+      const want = focus ? focus.clone() : pos.clone().lerp(new THREE.Vector3(0, 0, 3), Math.min(1, wide));
+      camTarget.lerp(want, Math.min(1, dt * (focus ? 2.5 : 4)));
+      const offset = camOffset.clone().multiplyScalar(zoom);
+      camera.position.lerp(camTarget.clone().add(offset), Math.min(1, dt * 3));
+      camera.lookAt(camTarget.x, camTarget.y + 0.8, camTarget.z);
+    }
+    // Signs right in front of the camera fade out so they never block the view
+    for (const sg of signs) {
+      const d = sg.position.distanceTo(camera.position);
+      const m = sg.material as THREE.SpriteMaterial;
+      m.opacity = Math.min(1, Math.max(0, (d - 11) / 5));
+      sg.visible = m.opacity > 0.02;
+    }
+    sun.position.set(camTarget.x + 18, 30, camTarget.z + 14);
+    sun.target.position.copy(camTarget);
+    sun.target.updateMatrixWorld();
+  });
+  if (!fancy) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+  stage.start();
+
+  // Test hook for automated checks (only with ?test in the address)
+  if (location.search.includes('test')) {
+    (window as any).__village = {
+      walkToBuilding: (id: string) => { const pl = placed.find((x) => x.def.id === id); if (pl) walkTo(0, 0, pl); },
+      teleport: (x: number, z: number) => { pos.set(x, 0, z); path = []; },
+      state: () => ({ x: pos.x, z: pos.z, path: path.length, unlocks: [...unlockObjs.keys()], decos: player.shop.length, night: isNight }),
+      setZoom: (z: number) => (zoom = z),
+    };
+  }
+
+  let disposed = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    clearInterval(dayTimer);
+    ambient.stop();
+    offTouch(); tb.dispose(); stage.dispose();
+    canvas.removeEventListener('wheel', onWheel);
+  }
+  return dispose;
+}

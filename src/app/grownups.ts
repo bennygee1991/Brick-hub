@@ -1,13 +1,13 @@
 /**
  * Grown-ups area, behind a hold-for-3-seconds button: play report (copy as
- * text), sound, graphics, and player management. The daily time limit is
- * added with the village in Milestone 2.
+ * text), daily time limit, sound, graphics, and player management.
  */
 import { isMuted, setMuted } from '../core/audio';
 import { gameEntry } from '../core/game';
 import { removePlayer } from '../core/profiles';
 import { secondsPlayedOn } from '../core/rewards';
 import { commit, getSave } from '../core/state';
+import { LIMIT_CHOICES, addExtra, secondsLeft } from '../core/timelimit';
 import type { Profile } from '../core/types';
 import { avatarIcon } from '../ui/avatarIcon';
 import { button, h, holdButton, htmlEl, toast } from '../ui/dom';
@@ -91,6 +91,7 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
   const rerender = () => {
     settings.replaceChildren(
       h('div', { class: 'setting' }, 'Sound', seg([['On', !isMuted(), () => setMuted(false)], ['Off', isMuted(), () => setMuted(true)]])),
+      h('div', { class: 'setting' }, 'Daily play time (each player)', seg(LIMIT_CHOICES.map((m) => [m ? `${m} min` : 'No limit', (save.settings.dailyLimitMinutes || 0) === m, () => { save.settings.dailyLimitMinutes = m; commit(); renderPlayers(); }] as [string, boolean, () => void]))),
       h('div', { class: 'setting' }, 'Graphics', seg([
         ['Fancy', save.settings.graphics === 'fancy', () => { save.settings.graphics = 'fancy'; commit(); }],
         ['Fast', save.settings.graphics === 'fast', () => { save.settings.graphics = 'fast'; commit(); }],
@@ -106,6 +107,7 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
     list.replaceChildren(...save.players.map((p) => h('div', { class: 'setting' },
       h('span', { style: 'display:flex;align-items:center;gap:10px' }, htmlEl(avatarIcon(p.animal, p.colour)), `${p.name} · ${p.coins} coins`),
       h('span', { class: 'seg' },
+        save.settings.dailyLimitMinutes ? button({ label: `+15 min today (${Math.max(0, Math.ceil(secondsLeft(p) / 60))} left)`, colour: 'orange', onClick: () => { addExtra(p, 15); renderPlayers(); report.value = playReport(); } }) : null,
         button({ label: p.assist === false ? 'Helper off' : 'Helper on', colour: p.assist === false ? 'white' : 'green', onClick: () => { p.assist = p.assist === false; commit(); renderPlayers(); } }),
         button({ icon: 'paint', aria: `Change ${p.name}`, colour: 'blue', round: true, onClick: () => { panel.remove(); onEditPlayer(p); } }),
         button({ icon: 'bin', aria: `Remove ${p.name}`, colour: 'red', round: true, onClick: () => {

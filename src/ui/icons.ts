@@ -21,6 +21,12 @@ export const icons = {
   balloon: svg(`<ellipse cx="32" cy="26" rx="17" ry="20" fill="#F2729B"/><path d="M29 45h6l-3 5z" fill="#D9557E"/><path d="M32 50c-4 4 4 6 0 11" fill="none" stroke="#8A8A99" stroke-width="2"/><ellipse cx="25" cy="18" rx="5" ry="7" fill="#fff" opacity=".5"/>`),
   bunting: svg(`<path d="M4 14q28 14 56 0" fill="none" stroke="#8A8A99" stroke-width="3"/>${[8, 20, 32, 44, 56].map((x, i) => `<path d="M${x - 5} ${17 + (i === 2 ? 4 : i % 2 ? 3 : 1)}h10l-5 14z" fill="${['#F2729B', '#FFD84D', '#3BA7E8', '#7BC74D', '#C9A7FF'][i]}"/>`).join('')}`),
   trophy: svg(`<path d="M20 10h24v14a12 12 0 0 1-24 0z" fill="#FFD84D" stroke="#C98A12" stroke-width="3"/><path d="M20 15h-8a8 8 0 0 0 8 10M44 15h8a8 8 0 0 1-8 10" fill="none" stroke="#C98A12" stroke-width="4"/><rect x="28" y="36" width="8" height="10" fill="#F5A524"/><rect x="18" y="46" width="28" height="8" rx="3" fill="#C98A12"/>`),
+  moon: svg(`<path d="M40 8a24 24 0 1 0 16 38A20 20 0 0 1 40 8z" fill="#FFE9A8" stroke="#E2B94A" stroke-width="3"/><circle cx="14" cy="14" r="2.5" fill="#FFE9A8"/><circle cx="52" cy="12" r="2" fill="#FFE9A8"/><circle cx="26" cy="30" r="3" fill="#F2D27A"/>`),
+  podium: svg(`<rect x="22" y="22" width="20" height="34" rx="3" fill="#FFD84D" stroke="#C98A12" stroke-width="3"/><rect x="4" y="34" width="18" height="22" rx="3" fill="#CBD5E1" stroke="#94A3B8" stroke-width="3"/><rect x="42" y="40" width="18" height="16" rx="3" fill="#F5A524" stroke="#C2761B" stroke-width="3"/><path d="M32 6l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z" fill="#FFD84D" stroke="#C98A12" stroke-width="2"/>`),
+  chart: svg(`<rect x="8" y="34" width="12" height="22" rx="3" fill="#3BA7E8"/><rect x="26" y="16" width="12" height="40" rx="3" fill="#7BC74D"/><rect x="44" y="26" width="12" height="30" rx="3" fill="#F2729B"/>`),
+  versus: svg(`<circle cx="18" cy="24" r="12" fill="#3BA7E8"/><circle cx="46" cy="24" r="12" fill="#F2729B"/><path d="M24 44l8 12 8-12z" fill="#FFD84D" stroke="#C98A12" stroke-width="3" stroke-linejoin="round"/>`),
+  medal: svg(`<path d="M20 4h10l6 18H26zM44 4H34l-6 18h10z" fill="#3BA7E8"/><circle cx="32" cy="40" r="18" fill="#FFD84D" stroke="#C98A12" stroke-width="3"/><path d="M32 30l3 6 6.5 1-4.7 4.5 1.1 6.5L32 45l-5.9 3 1.1-6.5L22.5 37l6.5-1z" fill="#F5A524"/>`),
+  helper: svg(`<circle cx="32" cy="32" r="24" fill="#7BC74D"/><path d="M32 18v28M18 32h28" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`),
 };
 
 export type IconName = keyof typeof icons;

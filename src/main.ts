@@ -6,6 +6,11 @@ import { activePlayer, initState } from './core/state';
 import { grownupsLock } from './app/grownups';
 import { makePlayer, whoIsPlaying } from './app/profiles';
 import { townSquare } from './app/square';
+import { restCard, shopPanel, soonCard, townHallPanel } from './app/panels';
+import { secondsLeft } from './core/timelimit';
+import { requirePlayer } from './core/state';
+import { village } from './hub/village';
+import type { GameId } from './core/types';
 
 const root = document.getElementById('app')!;
 initState();
@@ -23,13 +28,36 @@ function editPlayer(p: Parameters<typeof makePlayer>[1]) {
   swap(() => makePlayer(root, p, players, players));
 }
 
-function home() {
+/** The old M0 test square (with Coin Garden) is only reachable with ?test&square. */
+const useSquare = /[?&]square\b/.test(location.search) && location.search.includes('test');
+
+function home(returnFrom?: string) {
   if (!activePlayer()) return players();
-  swap(() => townSquare(root, {
-    onPlay: (id) => { dispose = null; void runGame(id, { root, onExit: home }); },
+  if (useSquare) {
+    return swap(() => townSquare(root, {
+      onPlay: (id) => { dispose = null; void runGame(id, { root, onExit: () => home() }); },
+      onPlayer: () => { dispose = null; players(); },
+      onGrownups: () => grownupsLock(root, () => {}, (p) => editPlayer(p)),
+    }));
+  }
+  swap(() => village(root, {
+    returnFrom,
+    onEnterGame: (id: GameId, building: string) => {
+      dispose = null;
+      void runGame(id, { root, onExit: () => home(building), onTimeUp: () => { home(building); rest(); } });
+    },
     onPlayer: () => { dispose = null; players(); },
     onGrownups: () => grownupsLock(root, () => {}, (p) => editPlayer(p)),
+    onShop: (done) => shopPanel(root.firstElementChild as HTMLElement ?? root, done),
+    onTownHall: () => townHallPanel(root.firstElementChild as HTMLElement ?? root),
+    onSoon: (b) => soonCard(root.firstElementChild as HTMLElement ?? root, b),
+    canPlay: () => secondsLeft(requirePlayer()) > 0,
+    onTimeUp: rest,
   }));
+}
+
+function rest() {
+  restCard(root.firstElementChild as HTMLElement ?? root, () => {}, () => {});
 }
 
 players();

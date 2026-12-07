@@ -1,0 +1,126 @@
+/**
+ * Town Hall maths: game boards, personal bests, the Town Champion table,
+ * weekly "who's best at what" badges, trophies and head-to-head cards.
+ * Everything is worked out from each player's saved scores and town stats.
+ */
+import type { GameId, Profile, ScoreEntry } from './types';
+
+export interface BoardDef {
+  game: GameId;
+  board: string;
+  name: string;
+  lowerIsBetter: boolean;
+  format: 'time' | 'stars' | 'number';
+}
+
+export const GAME_NAMES: Partial<Record<GameId, string>> = {
+  bolt: "Bolt's Big Rescue", tower: 'Tumbledown Tower', comet: 'Comet Couriers', turbo: 'Turbo Town',
+  hollow: 'Pebble Hollow', blocks: 'Block Builder', dream: 'Dream House',
+};
+
+const boltLevels: [string, string][] = [['w1-1', 'Windmill Walk'], ['w1-2', 'Mushroom Hops'], ['w1-3', 'Rolling Ridge']];
+
+/** Boards shown in the Town Hall. New games add theirs here. */
+export const BOARDS: BoardDef[] = [
+  ...boltLevels.flatMap(([id, name]) => [
+    { game: 'bolt' as GameId, board: `${id}-stars`, name: `${name} stars`, lowerIsBetter: false, format: 'stars' as const },
+    { game: 'bolt' as GameId, board: `${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const },
+  ]),
+  { game: 'bolt', board: 'w1-boss-time', name: 'Baron Gloop time', lowerIsBetter: true, format: 'time' },
+];
+
+export interface TrophyDef { id: string; game: GameId; name: string; when: (p: Profile) => boolean }
+
+const count = (p: Profile, game: GameId, event: string) => p.town.stats[game]?.[event] ?? 0;
+
+export const TROPHIES: TrophyDef[] = [
+  { id: 'bolt_first', game: 'bolt', name: 'First rescue', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 1 },
+  { id: 'bolt_all9', game: 'bolt', name: 'All 9 Tinkerbots', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 9 },
+  { id: 'bolt_gears', game: 'bolt', name: 'All 3 Golden Gears', when: (p) => count(p, 'bolt', 'golden_gear') >= 3 },
+  { id: 'bolt_gloop', game: 'bolt', name: 'Beat Baron Gloop', when: (p) => count(p, 'bolt', 'boss_beaten') >= 1 },
+];
+
+export interface BoardRow { player: Profile; entry: ScoreEntry }
+
+const better = (a: number, b: number, lower: boolean) => (lower ? a < b : a > b);
+
+export function personalBest(p: Profile, b: BoardDef, since?: Date): ScoreEntry | null {
+  let best: ScoreEntry | null = null;
+  for (const s of p.scores) {
+    if (s.game !== b.game || s.board !== b.board) continue;
+    if (since && new Date(s.date) < since) continue;
+    if (!best || better(s.value, best.value, b.lowerIsBetter)) best = s;
+  }
+  return best;
+}
+
+/** Each player's best on a board, best first. Ties go to whoever set it first. */
+export function familyTop(players: Profile[], b: BoardDef, since?: Date): BoardRow[] {
+  const rows: BoardRow[] = [];
+  for (const p of players) { const e = personalBest(p, b, since); if (e) rows.push({ player: p, entry: e }); }
+  return rows.sort((x, y) => (x.entry.value === y.entry.value ? x.entry.date.localeCompare(y.entry.date) : better(x.entry.value, y.entry.value, b.lowerIsBetter) ? -1 : 1));
+}
+
+export function formatScore(b: BoardDef, v: number): string {
+  if (b.format === 'time') { const m = Math.floor(v / 60); const s = v - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; }
+  return String(Math.round(v * 10) / 10);
+}
+
+export function trophiesOf(p: Profile): TrophyDef[] {
+  return TROPHIES.filter((t) => { try { return t.when(p); } catch { return false; } });
+}
+
+/** Town Champion: places on every board (5, 3, 2, then 1 for joining in) plus 3 per trophy. Never playing time. */
+export const PLACE_POINTS = [5, 3, 2];
+export interface ChampionRow { player: Profile; points: number; firsts: number; trophies: number }
+
+export function championTable(players: Profile[], boards: BoardDef[] = BOARDS): ChampionRow[] {
+  const rows = new Map(players.map((p) => [p.id, { player: p, points: 0, firsts: 0, trophies: 0 }]));
+  for (const b of boards) {
+    familyTop(players, b).forEach((r, i) => {
+      const row = rows.get(r.player.id)!;
+      row.points += PLACE_POINTS[i] ?? 1;
+      if (i === 0) row.firsts++;
+    });
+  }
+  for (const p of players) { const row = rows.get(p.id)!; row.trophies = trophiesOf(p).length; row.points += row.trophies * 3; }
+  return [...rows.values()].sort((a, b) => b.points - a.points || b.firsts - a.firsts);
+}
+
+/** Weekly titles: whoever is top of that game's main measure in the last 7 days. */
+export interface BadgeDef { id: string; game: GameId; title: string; score: (p: Profile, since: Date) => number }
+
+const sumBoards = (p: Profile, game: GameId, suffix: string, since: Date) =>
+  BOARDS.filter((b) => b.game === game && b.board.endsWith(suffix)).reduce((n, b) => n + (personalBest(p, b, since)?.value ?? 0), 0);
+
+export const BADGES: BadgeDef[] = [
+  { id: 'rescuer', game: 'bolt', title: 'Super Rescuer', score: (p, since) => sumBoards(p, 'bolt', '-stars', since) },
+  { id: 'racer', game: 'turbo', title: 'Fastest Racer', score: () => 0 },
+  { id: 'climber', game: 'tower', title: 'Tower Climber', score: () => 0 },
+  { id: 'pilot', game: 'comet', title: 'Star Pilot', score: () => 0 },
+  { id: 'builder', game: 'hollow', title: 'Master Builder', score: () => 0 },
+];
+
+export function weeklyBadges(players: Profile[], now = new Date()): { badge: BadgeDef; holder: Profile }[] {
+  const since = new Date(now.getTime() - 7 * 864e5);
+  const out: { badge: BadgeDef; holder: Profile }[] = [];
+  for (const b of BADGES) {
+    let best: Profile | null = null, bestScore = 0;
+    for (const p of players) { const s = b.score(p, since); if (s > bestScore) { best = p; bestScore = s; } }
+    if (best) out.push({ badge: b, holder: best });
+  }
+  return out;
+}
+
+export interface HeadToHeadRow { board: BoardDef; a: ScoreEntry | null; b: ScoreEntry | null; winner: 'a' | 'b' | null }
+
+export function headToHead(a: Profile, b: Profile, boards: BoardDef[] = BOARDS): HeadToHeadRow[] {
+  return boards.map((board) => {
+    const ea = personalBest(a, board), eb = personalBest(b, board);
+    let winner: 'a' | 'b' | null = null;
+    if (ea && !eb) winner = 'a';
+    else if (eb && !ea) winner = 'b';
+    else if (ea && eb && ea.value !== eb.value) winner = better(ea.value, eb.value, board.lowerIsBetter) ? 'a' : 'b';
+    return { board, a: ea, b: eb, winner };
+  });
+}

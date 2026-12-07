@@ -20,16 +20,16 @@ Hosting on the home server: see `docs/hosting.md`.
 
 - [x] **Milestone 0, foundations** – see `docs/milestone-0.md`
 - [x] **Milestone 1, Bolt's Big Rescue v1** – see `docs/milestone-1.md`
-- [ ] Milestone 2, Brick Town village
+- [x] **Milestone 2, Brick Town village** – see `docs/milestone-2.md`
 
 ## Code map
 
 | Folder | What's in it |
 | --- | --- |
-| `src/core` | Save + migration from `bricktown_v1`, profiles, coins and scores (`rewards.ts`), town events (`town.ts`), input, audio, the Three.js stage, the game contract and runner |
 | `src/town/unlocks.ts` | Everything that can appear in the village, and when |
-| `src/app` | Screens: Who's playing?, make-a-player, the test town square, grown-ups |
-| `src/hub` | Village props (the full village arrives in Milestone 2) |
+| `src/hub` | The 3D village: buildings, signs, decorations, day and night (`village.ts`) |
+| `src/town` | Village data: buildings, unlocks, the shop |
+| `src/app` | Screens and cards: players, grown-ups, shop, Town Hall, coming soon, rest |
 | `src/games` | One folder per game, each code-split. `platformer/` is Bolt's Big Rescue; `demo/` is the Milestone 0 test game |
 | `src/ui` | Buttons, drawn icons, animal faces, results card, on-screen controls, styles |
 | `tests` | Vitest unit tests |

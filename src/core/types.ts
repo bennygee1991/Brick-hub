@@ -59,6 +59,8 @@ export interface Profile {
   games: Partial<Record<GameId, unknown>>;
   /** Helper mode (auto-help, extra hearts, Pip shows the way). On unless a grown-up turns it off. */
   assist?: boolean;
+  /** Extra minutes a grown-up added for one day. */
+  extraMinutes?: { day: string; minutes: number };
   createdAt: string;
 }
 

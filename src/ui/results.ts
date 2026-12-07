@@ -11,7 +11,8 @@ export interface ResultsView {
   scoreLabel?: string;
   personalBest?: boolean;
   newInTown: Unlock[];
-  onAgain(): void;
+  /** Left out when today's play time is used up: then only Home is offered. */
+  onAgain?: () => void;
   onHome(): void;
   continueLabel?: string;
   onContinue?: () => void;
@@ -60,7 +61,7 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
   }
 
   const cont = v.onContinue ? button({ icon: 'play', label: v.continueLabel ?? 'Carry on', colour: 'green', big: true, onClick: () => { close(); v.onContinue!(); } }) : null;
-  const again = button({ icon: 'again', label: cont ? undefined : 'Again!', aria: 'Again', colour: cont ? 'orange' : 'green', big: true, round: !!cont, onClick: () => { close(); v.onAgain(); } });
+  const again = v.onAgain ? button({ icon: 'again', label: cont ? undefined : 'Again!', aria: 'Again', colour: cont ? 'orange' : 'green', big: true, round: !!cont, onClick: () => { close(); v.onAgain!(); } }) : null;
   const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', big: true, round: true, onClick: () => { close(); v.onHome(); } });
   card.append(h('div', { class: 'row' }, home, again, cont));
 
@@ -68,7 +69,7 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
   parent.append(wrap);
   sfx('cheer');
   if ((v.stars ?? 1) > 0) confetti(parent);
-  setTimeout(() => (cont ?? again).focus(), 50);
+  setTimeout(() => (cont ?? again ?? home).focus(), 50);
 
   function close() { wrap.remove(); }
   return close;

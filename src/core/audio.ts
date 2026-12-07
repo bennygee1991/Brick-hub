@@ -112,3 +112,95 @@ export function sfx(name: Sfx): void {
     osc.stop(now + n.t + n.d + 0.02);
   }
 }
+
+/** A little tune: semitones above middle C. */
+export function tune(notes: number[], opts: { step?: number; type?: OscillatorType; volume?: number } = {}): void {
+  if (isMuted()) return;
+  const c = audioCtx();
+  if (!c || c.state !== 'running') return;
+  const step = opts.step ?? 0.14;
+  const now = c.currentTime + 0.02;
+  notes.forEach((n, i) => {
+    const f = 261.63 * Math.pow(2, n / 12);
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = opts.type ?? 'triangle';
+    osc.frequency.value = f;
+    const t = now + i * step;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(opts.volume ?? 0.12, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + step * 1.6);
+    osc.connect(g).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + step * 1.7);
+  });
+}
+
+/**
+ * Soft village sounds: a fountain hiss whose loudness follows distance,
+ * birds by day, an owl at night, and a far-off train now and then.
+ */
+export interface Ambient { setFountain(level: number): void; setNight(night: boolean): void; stop(): void }
+
+export function startAmbient(): Ambient {
+  const c = audioCtx();
+  let night = false;
+  let stopped = false;
+  let fountainGain: GainNode | null = null;
+  let src: AudioBufferSourceNode | null = null;
+  const timers: number[] = [];
+  const setup = () => {
+    if (!c || fountainGain || stopped) return;
+    const len = c.sampleRate * 2;
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    src = c.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.6;
+    fountainGain = c.createGain();
+    fountainGain.gain.value = 0;
+    src.connect(bp).connect(fountainGain).connect(c.destination);
+    src.start();
+  };
+  const chirp = () => {
+    if (stopped) return;
+    if (!isMuted() && c && c.state === 'running') {
+      setup();
+      if (!night) {
+        const base = 2200 + Math.random() * 1600;
+        const n = 2 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < n; i++) {
+          const o = c.createOscillator(), g = c.createGain();
+          const t = c.currentTime + i * 0.11;
+          o.type = 'sine';
+          o.frequency.setValueAtTime(base, t);
+          o.frequency.exponentialRampToValueAtTime(base * (1.2 + Math.random() * 0.4), t + 0.06);
+          g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.025, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+          o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.1);
+        }
+      } else if (Math.random() < 0.4) {
+        tune([-5, -8], { step: 0.45, type: 'sine', volume: 0.05 });
+      }
+    }
+    timers.push(window.setTimeout(chirp, 2500 + Math.random() * 5000));
+  };
+  const train = () => {
+    if (stopped) return;
+    tune([7, 4, 7, 4], { step: 0.35, type: 'sawtooth', volume: 0.012 });
+    timers.push(window.setTimeout(train, 50000 + Math.random() * 40000));
+  };
+  timers.push(window.setTimeout(chirp, 800));
+  timers.push(window.setTimeout(train, 20000));
+  return {
+    setFountain(level) { setup(); if (fountainGain && c) fountainGain.gain.setTargetAtTime(isMuted() ? 0 : level * 0.05, c.currentTime, 0.2); },
+    setNight(n) { night = n; },
+    stop() {
+      stopped = true;
+      timers.forEach(clearTimeout);
+      if (fountainGain && c) fountainGain.gain.setTargetAtTime(0, c.currentTime, 0.1);
+      setTimeout(() => { try { src?.stop(); } catch { /* already stopped */ } }, 300);
+    },
+  };
+}
