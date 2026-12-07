@@ -14,11 +14,13 @@ npm run preview    # serve the built site locally
 
 The build uses relative paths, so `dist/` can be copied into any folder on a web server.
 It is an installable app (PWA) and works offline after the first visit.
+Hosting on the home server: see `docs/hosting.md`.
 
 ## Progress
 
 - [x] **Milestone 0, foundations** – see `docs/milestone-0.md`
-- [ ] Milestone 1, Bolt's Big Rescue v1
+- [x] **Milestone 1, Bolt's Big Rescue v1** – see `docs/milestone-1.md`
+- [ ] Milestone 2, Brick Town village
 
 ## Code map
 
@@ -28,7 +30,7 @@ It is an installable app (PWA) and works offline after the first visit.
 | `src/town/unlocks.ts` | Everything that can appear in the village, and when |
 | `src/app` | Screens: Who's playing?, make-a-player, the test town square, grown-ups |
 | `src/hub` | Village props (the full village arrives in Milestone 2) |
-| `src/games` | One folder per game, each code-split. `demo/` is the Milestone 0 test game |
+| `src/games` | One folder per game, each code-split. `platformer/` is Bolt's Big Rescue; `demo/` is the Milestone 0 test game |
 | `src/ui` | Buttons, drawn icons, animal faces, results card, on-screen controls, styles |
 | `tests` | Vitest unit tests |
 

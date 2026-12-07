@@ -57,6 +57,8 @@ export interface Profile {
   log: PlayLogEntry[];
   /** Per-game saved progress, owned by each game. */
   games: Partial<Record<GameId, unknown>>;
+  /** Helper mode (auto-help, extra hearts, Pip shows the way). On unless a grown-up turns it off. */
+  assist?: boolean;
   createdAt: string;
 }
 

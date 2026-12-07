@@ -1,0 +1,942 @@
+/**
+ * Runs one Bolt's Big Rescue scene (the hub island, a level or the boss):
+ * builds the diorama and its physics from a LevelDef, then each frame moves
+ * Bolt with a Rapier character controller, runs the baddies, pickups, Pip and
+ * the follow camera.
+ */
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { sfx } from '../../core/audio';
+import { createStage, mesh, type Stage } from '../../core/engine';
+import { input } from '../../core/input';
+import type { Rapier } from '../../core/physics';
+import { bush, sparkleBurst, tree } from '../../hub/props';
+import type { EnemyDef, LevelDef, PlatformDef, V3 } from './levels';
+import {
+  PAL, baronGloop, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
+  grumbleGear, mat, mushroom, pip, robot, signpost, stuckTinkerbot, windmill, type Robot,
+} from './models';
+import { createBoss, type Boss } from './boss';
+
+// Bolt's feel. Gravity is stronger falling than rising for a snappy, bouncy arc.
+const MOVE = { speed: 6.5, accelGround: 45, accelAir: 24, friction: 40 };
+const JUMP = { v1: 10.5, v2: 9, cut: 0.45, gravityUp: 28, gravityDown: 36, maxFall: 24, coyote: 0.12, buffer: 0.14 };
+const SPIN = { time: 0.45, cooldown: 0.25, radius: 1.6 };
+const POUND = { hang: 0.14, speed: 26, radius: 2.4 };
+const MUSHROOM_BOUNCE = 16;
+const PLAYER = { radius: 0.36, half: 0.34 };
+const FIXED = 1 / 60;
+
+export interface LevelRunStats {
+  bolts: number;
+  rescued: string[];
+  gear: boolean;
+  time: number;
+  heartsLost: number;
+}
+
+export interface WorldOptions {
+  container: HTMLElement;
+  def: LevelDef;
+  R: Rapier;
+  assist: boolean;
+  /** Ids already rescued in earlier tries (they show as rescued, no event). */
+  alreadyRescued?: string[];
+  gearAlready?: boolean;
+  onBolt?: (total: number) => void;
+  onRescue?: (id: string, first: boolean, rescued: string[]) => void;
+  onGear?: (first: boolean) => void;
+  onHearts?: (n: number, max: number) => void;
+  onComplete?: (s: LevelRunStats) => void;
+  onPad?: (id: string) => void;
+  onPadLeave?: () => void;
+  say?: (text: string, ms?: number) => void;
+  /** Called once a frame, after the update. */
+  onTick?: (dt: number) => void;
+  /** Decorates the scene (hub extras). */
+  extras?: (scene: THREE.Scene, add: (u: (dt: number, t: number) => void) => void) => void;
+}
+
+interface Platform {
+  def: PlatformDef;
+  mesh: THREE.Object3D;
+  body: InstanceType<Rapier['RigidBody']>;
+  collider: InstanceType<Rapier['Collider']>;
+  pos: THREE.Vector3;
+  from: THREE.Vector3;
+  to: THREE.Vector3;
+  delta: THREE.Vector3;
+  moving: boolean;
+}
+
+interface Enemy {
+  def: EnemyDef;
+  group: THREE.Group;
+  pos: THREE.Vector3;
+  radius: number;
+  height: number;
+  alive: boolean;
+  t: number;
+  popT: number;
+  update(e: Enemy, dt: number, t: number): void;
+  wings?: THREE.Object3D[];
+  wheel?: THREE.Object3D;
+  blob?: THREE.Mesh;
+}
+
+export interface World {
+  stage: Stage;
+  respawnAll(): void;
+  dispose(): void;
+}
+
+const LOOKS: Record<string, { top: string; side: string }> = {
+  grass: { top: '#8AC926', side: '#C98F5E' },
+  wood: { top: '#D9A066', side: '#A86B3C' },
+  stone: { top: '#E8E1D3', side: '#B9AE9A' },
+  goo: { top: '#A78BFA', side: '#7C5BD9' },
+};
+
+function platformMesh(p: PlatformDef): THREE.Group {
+  const g = new THREE.Group();
+  const look = LOOKS[p.look ?? 'grass'];
+  const h = p.h ?? 1.2;
+  const d = p.d ?? p.w;
+  if (p.round) {
+    const r = p.w / 2;
+    const side = mesh(new THREE.CylinderGeometry(r * 0.97, r * 0.82, h - 0.12, 48), mat(look.side, 0.8));
+    side.position.y = -h / 2 - 0.06;
+    g.add(side);
+    const top = mesh(new THREE.CylinderGeometry(r, r, 0.3, 48), mat(look.top, 0.65));
+    top.position.y = -0.15;
+    g.add(top);
+    const lip = mesh(new THREE.TorusGeometry(r - 0.02, 0.15, 10, 48), mat(look.top, 0.65));
+    lip.rotation.x = Math.PI / 2;
+    lip.position.y = -0.15;
+    g.add(lip);
+  } else {
+    const side = mesh(new RoundedBoxGeometry(p.w * 0.97, Math.max(0.2, h - 0.12), d * 0.97, 3, Math.min(0.3, h / 3)), mat(look.side, 0.8));
+    side.position.y = -h / 2 - 0.06;
+    g.add(side);
+    const top = mesh(new RoundedBoxGeometry(p.w, Math.min(0.36, h), d, 3, Math.min(0.16, h / 3)), mat(look.top, 0.65));
+    top.position.y = -Math.min(0.36, h) / 2;
+    g.add(top);
+    if (p.look === 'wood') {
+      const n = Math.max(2, Math.floor(d / 0.7));
+      for (let i = 1; i < n; i++) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(p.w * 0.98, 0.02, 0.04), mat('#A86B3C', 0.8));
+        plank.position.set(0, 0.005, -d / 2 + (i * d) / n);
+        g.add(plank);
+      }
+    }
+  }
+  return g;
+}
+
+export function createWorld(o: WorldOptions): World {
+  const { def, R } = o;
+  const stage = createStage(o.container, { sky: def.sky });
+  const { scene, camera, sun } = stage;
+  scene.fog = new THREE.Fog(def.sky, 35, 110);
+  const updates: ((dt: number, t: number) => void)[] = [];
+
+  // Distant soft hills so the diorama sits in a world
+  const hillMat = mat('#9BD67A', 0.9);
+  for (let i = 0; i < 9; i++) {
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(14 + (i % 3) * 5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), hillMat);
+    hill.position.set(-70 + i * 18, -14, -60 - (i % 2) * 25 - 40);
+    hill.scale.y = 0.7;
+    scene.add(hill);
+  }
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshStandardMaterial({ color: '#7FCBF0', roughness: 0.2 }));
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.y = def.killY - 2;
+  sea.receiveShadow = true;
+  scene.add(sea);
+  // Clouds
+  const cloudMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.9 });
+  for (let i = 0; i < 10; i++) {
+    const c = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(1.4 + Math.random(), 14, 10), cloudMat);
+      puff.position.set(k * 1.6 - 2.4, Math.random() * 0.6, Math.random() * 0.8);
+      c.add(puff);
+    }
+    c.position.set((Math.random() - 0.5) * 90, 14 + Math.random() * 10, -Math.random() * 120 + 10);
+    scene.add(c);
+    const speed = 0.3 + Math.random() * 0.4;
+    updates.push((dt) => { c.position.x += speed * dt; if (c.position.x > 50) c.position.x = -50; });
+  }
+
+  // ---------------------------------------------------------------- physics
+  const world = new R.World({ x: 0, y: 0, z: 0 });
+  const platforms: Platform[] = [];
+  const colliderToPlatform = new Map<number, Platform>();
+  const mushroomColliders = new Set<number>();
+  const mushroomRoots = new Map<number, THREE.Object3D>();
+
+  for (const p of def.platforms) {
+    const m = platformMesh(p);
+    const pos = new THREE.Vector3(...p.at);
+    m.position.copy(pos);
+    scene.add(m);
+    const h = p.h ?? 1.2;
+    const moving = !!p.move;
+    const bodyDesc = moving ? R.RigidBodyDesc.kinematicPositionBased() : R.RigidBodyDesc.fixed();
+    bodyDesc.setTranslation(pos.x, pos.y - h / 2, pos.z);
+    const body = world.createRigidBody(bodyDesc);
+    const cd = p.round ? R.ColliderDesc.cylinder(h / 2, p.w / 2) : R.ColliderDesc.cuboid(p.w / 2, h / 2, (p.d ?? p.w) / 2);
+    const collider = world.createCollider(cd, body);
+    const plat: Platform = {
+      def: p, mesh: m, body, collider, pos: pos.clone(), from: pos.clone(),
+      to: p.move ? new THREE.Vector3(...p.move.to) : pos.clone(), delta: new THREE.Vector3(), moving,
+    };
+    platforms.push(plat);
+    colliderToPlatform.set(collider.handle, plat);
+  }
+
+  const solid = (x: number, y: number, z: number, r: number, hh: number) => {
+    const b = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(x, y + hh, z));
+    return world.createCollider(R.ColliderDesc.cylinder(hh, r), b);
+  };
+
+  for (const at of def.mushrooms) {
+    const m = mushroom(['#F2729B', '#F5A524', '#8B5CF6'][Math.abs(Math.round(at[2])) % 3]);
+    m.position.set(...at);
+    scene.add(m);
+    solid(at[0], at[1], at[2], 0.35, 0.4);
+    const capBody = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(at[0], at[1] + 1.05, at[2]));
+    const cap = world.createCollider(R.ColliderDesc.cylinder(0.2, 1.0), capBody);
+    mushroomColliders.add(cap.handle);
+    const capMesh = m.getObjectByName('cap')!;
+    (m as any).userData.squish = 0;
+    updates.push((dt) => {
+      const s = (m as any).userData.squish as number;
+      (m as any).userData.squish = Math.max(0, s - dt * 3);
+      capMesh.scale.set(1 + s * 0.25, 0.55 * (1 - s * 0.45), 1 + s * 0.25);
+    });
+    mushroomRoots.set(cap.handle, m);
+  }
+
+  // ---------------------------------------------------------------- decoration
+  for (const [x, y, z, s] of def.deco.trees ?? []) {
+    const t = tree(s ?? 1);
+    t.position.set(x, y, z);
+    t.rotation.y = x * 1.7;
+    scene.add(t);
+    solid(x, y, z, 0.25 * (s ?? 1), 0.8);
+  }
+  for (const [x, y, z, rot] of def.deco.windmills ?? []) {
+    const w = windmill();
+    w.group.position.set(x, y, z);
+    w.group.rotation.y = rot ?? 0;
+    scene.add(w.group);
+    solid(x, y, z, 0.95, 2);
+    updates.push((dt) => { w.rotor.rotation.z += dt * 0.9; });
+  }
+  for (const at of def.deco.flowers ?? []) {
+    for (let i = 0; i < 3; i++) {
+      const f = flower(['#F2729B', '#FFFFFF', '#C9A7FF', '#FFB4C8'][(i + Math.round(at[0])) & 3]);
+      f.position.set(at[0] + (i - 1) * 0.32, at[1], at[2] + (i % 2) * 0.3);
+      scene.add(f);
+    }
+  }
+  for (const [x, y, z, len, rot] of def.deco.fences ?? []) {
+    const f = fence(len);
+    f.position.set(x, y, z);
+    f.rotation.y = rot ?? 0;
+    scene.add(f);
+  }
+  for (const at of def.deco.bushes ?? []) { const b = bush(); b.position.set(...at); scene.add(b); }
+  for (const s of def.signs) {
+    const sign = signpost(s.kind);
+    sign.position.set(...s.at);
+    sign.rotation.y = s.rot ?? 0;
+    scene.add(sign);
+  }
+
+  // ---------------------------------------------------------------- player
+  const bolt = robot(PAL.boltBlue, 0.92);
+  scene.add(bolt.group);
+  const shadowBlob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false }));
+  shadowBlob.rotation.x = -Math.PI / 2;
+  scene.add(shadowBlob);
+
+  const start = new THREE.Vector3(...o.def.start);
+  const playerBody = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(start.x, start.y + PLAYER.half + PLAYER.radius + 0.05, start.z));
+  const playerCol = world.createCollider(R.ColliderDesc.capsule(PLAYER.half, PLAYER.radius), playerBody);
+  const cc = world.createCharacterController(0.02);
+  cc.enableAutostep(0.35, 0.25, false);
+  cc.enableSnapToGround(0.25);
+  cc.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+  cc.setMinSlopeSlideAngle((60 * Math.PI) / 180);
+  cc.setSlideEnabled(true);
+
+  const vel = new THREE.Vector3();
+  const feet = new THREE.Vector3().copy(start);
+  let grounded = false, wasGrounded = false, coyote = 0, buffer = 0, jumps = 0, jumpHeld = false;
+  let spinT = 0, spinCd = 0, pounding = 0, poundHang = 0, hurtT = 0, squash = 0, facing = Math.PI;
+  let standing: Platform | null = null;
+  let onMushroom: number | null = null;
+  const lastSafe = start.clone();
+  let safeTimer = 0;
+  let respawnPoint = start.clone();
+  const maxHearts = 3;
+  let hearts = maxHearts, heartsLost = 0;
+  let frozen = false;
+  let time = 0;
+  let celebrate = 0;
+
+  // ---------------------------------------------------------------- particles
+  const puffGeo = new THREE.SphereGeometry(0.16, 10, 8);
+  const puffs: { m: THREE.Mesh; v: THREE.Vector3; life: number; max: number; grow: number }[] = [];
+  const puffMats = new Map<string, THREE.MeshBasicMaterial>();
+  function puff(at: THREE.Vector3, colour: string, n: number, spread: number, up: number, life = 0.5, size = 1) {
+    for (let i = 0; i < n; i++) {
+      let pm = puffMats.get(colour);
+      if (!pm) { pm = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.9, depthWrite: false }); puffMats.set(colour, pm); }
+      const m = new THREE.Mesh(puffGeo, pm.clone());
+      m.position.copy(at);
+      m.scale.setScalar(size * (0.7 + Math.random() * 0.6));
+      const a = Math.random() * Math.PI * 2;
+      const v = new THREE.Vector3(Math.cos(a) * spread * (0.5 + Math.random()), up * (0.4 + Math.random() * 0.8), Math.sin(a) * spread * (0.5 + Math.random()));
+      scene.add(m);
+      puffs.push({ m, v, life, max: life, grow: 1.8 });
+    }
+  }
+  const effects: ((dt: number) => boolean)[] = [];
+  let shake = 0;
+
+  // ---------------------------------------------------------------- bolts (instanced)
+  const boltGeo = boltGeometry();
+  const boltMat = mat('#FFD84D', 0.22, '#5A4300');
+  const boltMesh = new THREE.InstancedMesh(boltGeo, boltMat, Math.max(1, def.bolts.length));
+  boltMesh.castShadow = true;
+  scene.add(boltMesh);
+  const boltPos = def.bolts.map((b) => new THREE.Vector3(...b));
+  const boltAlive = def.bolts.map(() => true);
+  let boltsGot = 0;
+  const dummy = new THREE.Object3D();
+
+  // ---------------------------------------------------------------- tinkerbots, gear, checkpoints, finish
+  const rescued = new Set<string>(o.alreadyRescued ?? []);
+  const runRescued = new Set<string>();
+  const bots = def.tinkerbots.map((tb) => {
+    const m = stuckTinkerbot(tb.colour, tb.tool);
+    m.group.position.set(...tb.at);
+    m.group.rotation.y = 0.4;
+    scene.add(m.group);
+    return { def: tb, m, freed: false, t: 0 };
+  });
+
+  let gearObj: THREE.Group | null = null;
+  let gearGot = false;
+  if (def.gear) {
+    gearObj = goldenGear();
+    gearObj.position.set(...def.gear);
+    scene.add(gearObj);
+  }
+  const cps = def.checkpoints.map((at) => {
+    const c = checkpoint();
+    c.group.position.set(...at);
+    scene.add(c.group);
+    return { at: new THREE.Vector3(...at), c, on: false };
+  });
+  let flag: ReturnType<typeof finishFlag> | null = null;
+  if (def.finish) {
+    flag = finishFlag();
+    flag.group.position.set(...def.finish);
+    scene.add(flag.group);
+  }
+
+  // ---------------------------------------------------------------- enemies
+  const enemies: Enemy[] = def.enemies.map((d) => makeEnemy(d));
+  function makeEnemy(d: EnemyDef): Enemy {
+    if (d.type === 'gloopy') {
+      const g = gloopy();
+      const a = new THREE.Vector3(...d.at), b = new THREE.Vector3(...d.to);
+      const e: Enemy = { def: d, group: g.group, pos: a.clone(), radius: 0.5, height: 0.8, alive: true, t: Math.random() * 4, popT: 0, blob: g.blob,
+        update(e, dt) {
+          e.t += dt * (o.assist ? 0.7 : 1);
+          const len = a.distanceTo(b);
+          const speed = 1.3 / Math.max(0.1, len);
+          const k = (Math.sin(e.t * speed * Math.PI) + 1) / 2;
+          const prev = e.pos.clone();
+          e.pos.lerpVectors(a, b, k);
+          const hop = Math.abs(Math.sin(e.t * 5));
+          e.group.position.set(e.pos.x, e.pos.y + hop * 0.18, e.pos.z);
+          g.blob.scale.set(1 + (1 - hop) * 0.15, 0.9 - (1 - hop) * 0.15, 1 + (1 - hop) * 0.15);
+          const dx = e.pos.x - prev.x, dz = e.pos.z - prev.z;
+          if (Math.abs(dx) + Math.abs(dz) > 1e-4) e.group.rotation.y = Math.atan2(dx, dz) * 0.5;
+        } };
+      g.group.position.copy(a);
+      scene.add(g.group);
+      return e;
+    }
+    if (d.type === 'buzzbee') {
+      const b = buzzbee();
+      const c = new THREE.Vector3(...d.at);
+      const e: Enemy = { def: d, group: b.group, pos: c.clone(), radius: 0.42, height: 0.7, alive: true, t: Math.random() * 6, popT: 0, wings: b.wings,
+        update(e, dt, t) {
+          e.t += dt * (d.speed ?? 1) * (o.assist ? 0.7 : 1);
+          const x = c.x + Math.cos(e.t) * d.radius, z = c.z + Math.sin(e.t) * d.radius;
+          e.pos.set(x, c.y + Math.sin(e.t * 2) * 0.35, z);
+          e.group.position.copy(e.pos);
+          e.group.rotation.y = -e.t;
+          b.wings.forEach((w, i) => (w.rotation.z = Math.sin(t * 40) * 0.6 * (i ? 1 : -1)));
+        } };
+      e.pos.y -= 0.35;
+      scene.add(b.group);
+      return e;
+    }
+    const gg = grumbleGear();
+    const a = new THREE.Vector3(...d.at), b2 = new THREE.Vector3(...d.to);
+    const e: Enemy = { def: d, group: gg.group, pos: a.clone(), radius: 0.62, height: 1.25, alive: true, t: 0, popT: 0, wheel: gg.wheel,
+      update(e, dt) {
+        e.t += dt * (o.assist ? 0.65 : 1);
+        const len = a.distanceTo(b2);
+        const k = (1 - Math.cos((e.t * 2.4 / len) * Math.PI)) / 2;
+        const prev = e.pos.clone();
+        e.pos.lerpVectors(a, b2, k);
+        e.group.position.copy(e.pos);
+        const dir = new THREE.Vector3().subVectors(b2, a).normalize();
+        e.group.rotation.y = Math.atan2(dir.x, dir.z);
+        const moved = new THREE.Vector3().subVectors(e.pos, prev).dot(dir);
+        gg.wheel.rotation.z -= moved / 0.6;
+      } };
+    scene.add(gg.group);
+    return e;
+  }
+
+  function bonk(e: Enemy, kind: 'stomp' | 'spin' | 'pound') {
+    if (!e.alive) return;
+    e.alive = false;
+    e.popT = 0.001;
+    sfx('bonk');
+    puff(e.pos.clone().setY(e.pos.y + 0.5), '#FFFFFF', 8, 2.2, 2.5, 0.45);
+    effects.push(sparkleBurst(scene, e.pos.clone().setY(e.pos.y + 0.6), kind === 'stomp' ? '#FFE680' : '#BFF7FF'));
+    // Bonked baddies turn happy (pink, smiling) and bounce away home.
+    e.group.traverse((ob) => {
+      const m = ob as THREE.Mesh;
+      if (m.isMesh && (m.material as THREE.MeshStandardMaterial).color) {
+        const mm = (m.material as THREE.MeshStandardMaterial).clone();
+        if (e.def.type === 'gloopy' && m === e.blob) mm.color.set('#FFB4C8');
+        m.material = mm;
+      }
+    });
+    // A few bolts pop out as a thank-you
+    for (let i = 0; i < 2; i++) dropBolt(e.pos.clone().add(new THREE.Vector3((i - 0.5) * 0.8, 0.9, 0)));
+  }
+
+  const extraBolts: { m: THREE.Mesh; v: THREE.Vector3; settle: number }[] = [];
+  function dropBolt(at: THREE.Vector3) {
+    const m = new THREE.Mesh(boltGeo, boltMat);
+    m.position.copy(at);
+    m.castShadow = true;
+    scene.add(m);
+    extraBolts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 2, 5, (Math.random() - 0.5) * 2), settle: at.y - 0.3 });
+  }
+
+  // ---------------------------------------------------------------- pads (hub)
+  const pads = (def.pads ?? []).map((p) => ({ id: p.id, at: new THREE.Vector3(...p.at), inside: false }));
+  let padInside: string | null = null;
+
+  // ---------------------------------------------------------------- Pip
+  const pipModel = pip();
+  pipModel.group.position.copy(start).add(new THREE.Vector3(1, 2, 1));
+  scene.add(pipModel.group);
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#FFE680', transparent: true, opacity: 0.9, depthWrite: false });
+  const dotGeo = new THREE.SphereGeometry(0.09, 10, 8);
+  const dots: THREE.Mesh[] = [];
+  for (let i = 0; i < 16; i++) { const d = new THREE.Mesh(dotGeo, dotMat); d.visible = false; scene.add(d); dots.push(d); }
+
+  // ---------------------------------------------------------------- boss
+  let boss: Boss | null = null;
+  if (def.boss) {
+    boss = createBoss({
+      scene, assist: o.assist, model: baronGloop(),
+      say: (t, ms) => o.say?.(t, ms),
+      puff, shake: (s) => (shake = Math.max(shake, s)),
+      spawnGloopy: (at) => { const e = makeEnemy({ type: 'gloopy', at: [at.x - 1.5, 0, at.z], to: [at.x + 1.5, 0, at.z] }); enemies.push(e); },
+      onBeaten: () => { finishLevel(); },
+      dropBolt,
+      effects,
+    });
+  }
+
+  o.extras?.(scene, (u) => updates.push(u));
+
+  // ---------------------------------------------------------------- helpers
+  const rayDown = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  function groundAt(x: number, y: number, z: number, max: number) {
+    rayDown.origin = { x, y, z };
+    return world.castRay(rayDown, max, true, undefined, undefined, playerCol);
+  }
+
+  function setPlayer(p: THREE.Vector3) {
+    feet.copy(p);
+    playerBody.setTranslation({ x: p.x, y: p.y + PLAYER.half + PLAYER.radius + 0.02, z: p.z }, true);
+    playerBody.setNextKinematicTranslation({ x: p.x, y: p.y + PLAYER.half + PLAYER.radius + 0.02, z: p.z });
+    vel.set(0, 0, 0);
+  }
+
+  function hurt(from: THREE.Vector3) {
+    if (hurtT > 0 || celebrate > 0) return;
+    hurtT = 1.3;
+    sfx('oops');
+    const away = new THREE.Vector3(feet.x - from.x, 0, feet.z - from.z);
+    if (away.lengthSq() < 1e-3) away.set(0, 0, 1);
+    away.normalize().multiplyScalar(6);
+    vel.set(away.x, 7, away.z);
+    shake = Math.max(shake, 0.12);
+    if (!o.assist) {
+      hearts -= 1; heartsLost += 1;
+      o.onHearts?.(hearts, maxHearts);
+      if (hearts <= 0) {
+        // No game over: pop back to the last checkpoint with full hearts.
+        setTimeout(() => {
+          hearts = maxHearts;
+          o.onHearts?.(hearts, maxHearts);
+          setPlayer(respawnPoint);
+          puff(respawnPoint.clone().setY(respawnPoint.y + 0.6), '#FFFFFF', 12, 2, 2);
+          o.say?.('Beep! Let\'s try again!');
+        }, 500);
+      }
+    }
+  }
+
+  function fellOff() {
+    sfx('whoosh');
+    if (o.assist) {
+      setPlayer(lastSafe);
+      o.say?.('Whoops! Pip caught you!', 1800);
+    } else {
+      setPlayer(respawnPoint);
+      hearts -= 1; heartsLost += 1;
+      if (hearts <= 0) hearts = maxHearts;
+      o.onHearts?.(hearts, maxHearts);
+      o.say?.('Whoops!', 1400);
+    }
+    hurtT = 1.0;
+    puff(feet.clone().setY(feet.y + 0.6), '#FFFFFF', 12, 2, 2);
+  }
+
+  let finished = false;
+  function finishLevel() {
+    if (finished) return;
+    finished = true;
+    celebrate = 99;
+    sfx('cheer');
+    setTimeout(() => o.onComplete?.({ bolts: boltsGot, rescued: [...runRescued], gear: gearGot, time, heartsLost }), 1400);
+  }
+
+  // ---------------------------------------------------------------- frame
+  const camOff = new THREE.Vector3(0, def.camera?.height ?? 5.4, def.camera?.back ?? 9.2);
+  const camLook = new THREE.Vector3().copy(start);
+  camera.position.copy(start).add(camOff);
+  camera.lookAt(start);
+  const tmp = new THREE.Vector3();
+  let acc = 0;
+
+  function step(dt: number) {
+    time += dt;
+    // Moving platforms
+    for (const p of platforms) {
+      if (!p.moving || !p.def.move) continue;
+      const k = (1 - Math.cos(((time + (p.def.move.phase ?? 0)) / p.def.move.period) * Math.PI * 2)) / 2;
+      const next = tmp.lerpVectors(p.from, p.to, k);
+      p.delta.subVectors(next, p.pos);
+      p.pos.copy(next);
+      const h = p.def.h ?? 1.2;
+      p.body.setNextKinematicTranslation({ x: next.x, y: next.y - h / 2, z: next.z });
+      p.mesh.position.copy(next);
+    }
+
+    // Input → wanted velocity (camera looks down -z, so stick up = -z)
+    const mx = frozen || celebrate > 0 ? 0 : input.move.x;
+    const mz = frozen || celebrate > 0 ? 0 : -input.move.y;
+    const wantLen = Math.min(1, Math.hypot(mx, mz));
+    const speed = MOVE.speed * (o.assist ? 0.95 : 1);
+    const accel = grounded ? MOVE.accelGround : MOVE.accelAir;
+    if (pounding <= 0) {
+      const tx = mx * speed, tz = mz * speed;
+      const ax = tx - vel.x, az = tz - vel.z;
+      const a = wantLen > 0.05 ? accel : grounded ? MOVE.friction : MOVE.accelAir * 0.4;
+      const al = Math.hypot(ax, az);
+      if (al > 0) {
+        const s = Math.min(al, a * dt) / al;
+        vel.x += ax * s; vel.z += az * s;
+      }
+      if (wantLen > 0.1) facing = Math.atan2(mx, mz);
+    }
+
+    // Jump with buffer, coyote time and a double jump
+    if (!frozen && celebrate <= 0 && input.pressed('a')) buffer = JUMP.buffer;
+    buffer = Math.max(0, buffer - dt);
+    coyote = grounded ? JUMP.coyote : Math.max(0, coyote - dt);
+    if (buffer > 0 && pounding <= 0) {
+      if (grounded || coyote > 0) {
+        vel.y = JUMP.v1; jumps = 1; buffer = 0; coyote = 0; grounded = false; jumpHeld = true;
+        squash = -0.25; sfx('jump');
+        puff(feet.clone().setY(feet.y + 0.05), '#FFFFFF', 5, 1.4, 0.6, 0.35);
+      } else if (jumps < 2) {
+        vel.y = JUMP.v2; jumps = 2; buffer = 0; jumpHeld = false;
+        squash = -0.2; sfx('jump2');
+        puff(feet.clone().setY(feet.y + 0.2), '#FFB347', 6, 0.8, -2.5, 0.4, 0.9);
+        puff(feet.clone().setY(feet.y + 0.2), '#FFF1A8', 4, 0.5, -3, 0.3, 0.6);
+      }
+    }
+    if (jumpHeld && !input.held('a') && vel.y > 0) { vel.y *= JUMP.cut; jumpHeld = false; }
+    if (vel.y <= 0) jumpHeld = false;
+
+    // B: spin on the ground, ground-pound in the air
+    spinCd = Math.max(0, spinCd - dt);
+    if (!frozen && celebrate <= 0 && input.pressed('b')) {
+      if (!grounded && pounding <= 0 && feet.y > 0 && vel.y < 8) {
+        pounding = 1; poundHang = POUND.hang; vel.set(0, 0, 0); sfx('spin');
+      } else if (grounded && spinT <= 0 && spinCd <= 0) {
+        spinT = SPIN.time; sfx('spin');
+      }
+    }
+    if (spinT > 0) { spinT -= dt; if (spinT <= 0) spinCd = SPIN.cooldown; }
+
+    // Gravity
+    if (pounding > 0) {
+      if (poundHang > 0) { poundHang -= dt; vel.y = 0; } else vel.y = -POUND.speed;
+    } else {
+      vel.y -= (vel.y > 0 ? JUMP.gravityUp : JUMP.gravityDown) * dt;
+      vel.y = Math.max(vel.y, -JUMP.maxFall);
+    }
+
+    // Move through the world
+    const carry = standing?.moving ? standing.delta : null;
+    const desired = { x: vel.x * dt + (carry?.x ?? 0), y: vel.y * dt + (carry?.y ?? 0), z: vel.z * dt + (carry?.z ?? 0) };
+    cc.computeColliderMovement(playerCol, desired);
+    const moved = cc.computedMovement();
+    const cur = playerBody.translation();
+    const next = { x: cur.x + moved.x, y: cur.y + moved.y, z: cur.z + moved.z };
+    playerBody.setNextKinematicTranslation(next);
+    feet.set(next.x, next.y - PLAYER.half - PLAYER.radius - 0.02, next.z);
+
+    wasGrounded = grounded;
+    grounded = cc.computedGrounded() && vel.y <= 0.01;
+    // Bumped head
+    if (vel.y > 0 && moved.y < desired.y * 0.5) vel.y = 0;
+    // Blocked sideways: stop pushing into walls
+    if (Math.abs(moved.x - desired.x) > 1e-3 && Math.abs(desired.x) > 1e-4) vel.x *= 0.5;
+    if (Math.abs(moved.z - desired.z) > 1e-3 && Math.abs(desired.z) > 1e-4) vel.z *= 0.5;
+
+    // What are we standing on?
+    standing = null; onMushroom = null;
+    const hit = groundAt(feet.x, feet.y + 0.3, feet.z, 0.6);
+    if (hit) {
+      const h = hit.collider.handle;
+      standing = colliderToPlatform.get(h) ?? null;
+      if (mushroomColliders.has(h) && vel.y <= 0.01 && (grounded || hit.timeOfImpact < 0.4)) onMushroom = h;
+    }
+
+    if (onMushroom !== null) {
+      vel.y = MUSHROOM_BOUNCE; jumps = 1; grounded = false; pounding = 0; jumpHeld = false;
+      squash = -0.35; sfx('boing');
+      const root = mushroomRoots.get(onMushroom);
+      if (root) root.userData.squish = 1;
+    } else if (grounded) {
+      if (!wasGrounded) {
+        // Landing
+        squash = Math.min(0.35, 0.12 + Math.abs(vel.y) * 0.01);
+        if (pounding > 0) {
+          sfx('pound'); shake = Math.max(shake, 0.2);
+          puff(feet.clone().setY(feet.y + 0.1), '#FFFFFF', 14, 4, 0.8, 0.5, 1.3);
+          for (const e of enemies) if (e.alive && e.pos.distanceTo(feet) < POUND.radius) bonk(e, 'pound');
+          boss?.onPound(feet);
+        } else {
+          sfx('land');
+          puff(feet.clone().setY(feet.y + 0.05), '#FFFFFF', 4, 1.2, 0.4, 0.3);
+        }
+      }
+      vel.y = 0; jumps = 0; pounding = 0;
+      // Remember a safe spot well inside a still platform
+      safeTimer -= dt;
+      if (safeTimer <= 0 && standing && !standing.moving) {
+        safeTimer = 0.25;
+        const ok = [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]].every(([dx, dz]) => !!groundAt(feet.x + dx, feet.y + 0.3, feet.z + dz, 0.6));
+        if (ok) lastSafe.copy(feet);
+      }
+    }
+
+    if (feet.y < def.killY) fellOff();
+  }
+
+  stage.onFrame((dtRaw, t) => {
+    input.update();
+    if (input.pressed('pause')) { /* handled by the HUD home button */ }
+    acc += dtRaw;
+    let steps = 0;
+    while (acc >= FIXED && steps < 4) { step(FIXED); world.step(); acc -= FIXED; steps++; }
+    if (steps === 4) acc = 0;
+    const dt = dtRaw;
+
+    // Bolt's look: face, squash and stretch, spin, blink of hurt
+    let dr = facing - bolt.group.rotation.y;
+    dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+    bolt.group.rotation.y += dr * Math.min(1, dt * 14);
+    bolt.group.position.copy(feet);
+    squash += (0 - squash) * Math.min(1, dt * 10);
+    const s = squash;
+    bolt.body.scale.set(1 + s * 0.6, 1 - s, 1 + s * 0.6);
+    if (!grounded) bolt.body.scale.set(1 - Math.max(0, vel.y) * 0.01, 1 + Math.max(0, vel.y) * 0.02, 1 - Math.max(0, vel.y) * 0.01);
+    bolt.body.rotation.y = spinT > 0 ? (1 - spinT / SPIN.time) * Math.PI * 4 : 0;
+    bolt.body.rotation.x = pounding > 0 && poundHang > 0 ? (1 - poundHang / POUND.hang) * Math.PI * 2 : 0;
+    const walk = grounded ? Math.hypot(vel.x, vel.z) / MOVE.speed : 0;
+    const swing = Math.sin(t * 14) * 0.7 * walk;
+    bolt.legs[0].rotation.x = swing; bolt.legs[1].rotation.x = -swing;
+    bolt.arms[0].rotation.x = -swing; bolt.arms[1].rotation.x = swing;
+    if (!grounded) { bolt.arms[0].rotation.z = -0.9; bolt.arms[1].rotation.z = 0.9; } else { bolt.arms[0].rotation.z = 0; bolt.arms[1].rotation.z = 0; }
+    if (celebrate > 0) {
+      bolt.arms[0].rotation.z = -2.6 + Math.sin(t * 12) * 0.3; bolt.arms[1].rotation.z = 2.6 - Math.sin(t * 12) * 0.3;
+      bolt.body.position.y = Math.abs(Math.sin(t * 8)) * 0.5;
+      facing = 0;
+    } else bolt.body.position.y = 0;
+    hurtT = Math.max(0, hurtT - dt);
+    bolt.group.visible = hurtT <= 0 || Math.floor(t * 16) % 2 === 0;
+    if (Math.floor(t * 8) % 24 === 0) bolt.eyes.forEach((e) => (e.scale.y = 0.2)); else bolt.eyes.forEach((e) => (e.scale.y = 1.35));
+
+    // Blob shadow under Bolt
+    const g = groundAt(feet.x, feet.y + 0.3, feet.z, 30);
+    if (g) {
+      const gy = feet.y + 0.3 - g.timeOfImpact;
+      shadowBlob.visible = true;
+      shadowBlob.position.set(feet.x, gy + 0.02, feet.z);
+      const k = Math.max(0.35, 1 - (feet.y - gy) * 0.12);
+      shadowBlob.scale.setScalar(k);
+      (shadowBlob.material as THREE.MeshBasicMaterial).opacity = 0.22 * k;
+    } else shadowBlob.visible = false;
+
+    // Bolts
+    const centre = tmp.copy(feet).setY(feet.y + 0.7);
+    const reach = o.assist ? 1.05 : 0.85;
+    for (let i = 0; i < boltPos.length; i++) {
+      if (!boltAlive[i]) { dummy.scale.setScalar(0); }
+      else {
+        const p = boltPos[i];
+        if (o.assist && p.distanceTo(centre) < 2.2) p.lerp(centre, dt * 4);
+        if (p.distanceTo(centre) < reach) {
+          boltAlive[i] = false; boltsGot++; sfx('coin'); o.onBolt?.(boltsGot);
+          effects.push(sparkleBurst(scene, p.clone(), '#FFE680'));
+          dummy.scale.setScalar(0);
+        } else {
+          dummy.position.set(p.x, p.y + Math.sin(t * 3 + i) * 0.08, p.z);
+          dummy.rotation.set(0, t * 2.5 + i * 0.4, 0);
+          dummy.scale.setScalar(1);
+        }
+      }
+      if (!boltAlive[i]) dummy.position.set(0, -999, 0);
+      dummy.updateMatrix();
+      boltMesh.setMatrixAt(i, dummy.matrix);
+    }
+    boltMesh.instanceMatrix.needsUpdate = true;
+    for (let i = extraBolts.length - 1; i >= 0; i--) {
+      const b = extraBolts[i];
+      b.v.y -= 20 * dt;
+      b.m.position.addScaledVector(b.v, dt);
+      if (b.m.position.y < b.settle) { b.m.position.y = b.settle; b.v.set(0, 0, 0); }
+      b.m.rotation.y += dt * 4;
+      if (b.m.position.distanceTo(centre) < reach + 0.2) {
+        scene.remove(b.m); extraBolts.splice(i, 1);
+        boltsGot++; sfx('coin'); o.onBolt?.(boltsGot);
+      }
+    }
+
+    // Tinkerbots
+    let nearBot = Infinity;
+    for (const b of bots) {
+      const p = b.m.group.position;
+      if (!b.freed) {
+        b.m.goo.scale.setScalar(1 + Math.sin(t * 3 + p.x) * 0.04);
+        b.m.bot.body.rotation.z = Math.sin(t * 2 + p.z) * 0.08;
+        const d = p.distanceTo(feet);
+        nearBot = Math.min(nearBot, d);
+        if (d < 1.3 && celebrate <= 0) {
+          b.freed = true; b.t = 0;
+          const first = !rescued.has(b.def.id);
+          rescued.add(b.def.id); runRescued.add(b.def.id);
+          b.m.goo.visible = false;
+          sfx('rescue');
+          puff(p.clone().setY(p.y + 0.6), '#C4B5FD', 14, 3, 3, 0.6, 1.2);
+          effects.push(sparkleBurst(scene, p.clone().setY(p.y + 0.8), '#FFFFFF'));
+          o.onRescue?.(b.def.id, first, [...runRescued]);
+          const left = bots.filter((x) => !x.freed).length;
+          o.say?.(left ? `Yay! ${left} more to find!` : 'All Tinkerbots found! Now the flag!');
+        }
+      } else if (b.t < 3) {
+        // Cheer, then rocket off home to the workshop
+        b.t += dt;
+        const bt = b.t;
+        b.m.bot.arms[0].rotation.z = -2.5; b.m.bot.arms[1].rotation.z = 2.5;
+        if (bt < 1.2) b.m.bot.group.position.y = Math.abs(Math.sin(bt * 8)) * 0.4;
+        else {
+          b.m.group.position.y += dt * (bt - 1.1) * 9;
+          if (Math.random() < 0.5) puff(b.m.group.position.clone(), '#FFB347', 1, 0.3, -2, 0.3, 0.6);
+        }
+        if (bt >= 3) b.m.group.visible = false;
+      }
+    }
+    // Bolt's lamp glows when a Tinkerbot is near
+    const glow = nearBot < 7 ? 1 - nearBot / 7 : 0;
+    bolt.lampMat.emissive.setRGB(0.72 + glow * 0.3, 0.52 + glow * 0.4, 0.05 + glow * 0.2);
+    bolt.lampMat.emissiveIntensity = 0.6 + glow * 2.2 + (glow > 0 ? Math.sin(t * 10) * glow * 0.6 : 0);
+
+    // Golden Gear
+    if (gearObj && !gearGot) {
+      gearObj.rotation.y += dt * 1.6;
+      gearObj.position.y = (def.gear![1]) + Math.sin(t * 2) * 0.12;
+      if (gearObj.position.distanceTo(centre) < 1.2) {
+        gearGot = true; gearObj.visible = false; sfx('gear');
+        effects.push(sparkleBurst(scene, gearObj.position.clone(), '#FFD84D'));
+        o.onGear?.(!o.gearAlready);
+        o.say?.('The Golden Gear! Shiny!');
+      }
+    }
+
+    // Checkpoints
+    for (const c of cps) {
+      if (!c.on && c.at.distanceTo(feet) < 1.6) {
+        c.on = true; respawnPoint = c.at.clone(); sfx('checkpoint');
+        c.c.lamp.color.set('#7BC74D'); c.c.lamp.emissive.set('#2E7D0F');
+        (c.c.flag.material as THREE.MeshStandardMaterial).color.set(PAL.boltBlue);
+        effects.push(sparkleBurst(scene, c.at.clone().setY(c.at.y + 1.8), '#BFF7FF'));
+        if (!o.assist) { hearts = maxHearts; o.onHearts?.(hearts, maxHearts); }
+      }
+      c.c.flag.rotation.y = Math.sin(t * 3 + c.at.z) * 0.2;
+    }
+
+    // Finish flag
+    if (flag) {
+      const pos = flag.flag.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const x = (i % 13) / 12;
+        pos.setZ(i, Math.sin(t * 5 + x * 4) * 0.12 * x);
+      }
+      pos.needsUpdate = true;
+      if (!finished && flag.group.position.distanceTo(feet) < 1.7) {
+        finishLevel();
+        effects.push(sparkleBurst(scene, flag.group.position.clone().setY(flag.group.position.y + 3), '#FFE680'));
+      }
+    }
+
+    // Baddies
+    for (const e of enemies) {
+      if (e.alive) {
+        e.update(e, dt, t);
+        const dx = feet.x - e.pos.x, dz = feet.z - e.pos.z;
+        const flat = Math.hypot(dx, dz);
+        const yRel = feet.y - e.pos.y;
+        if (flat < e.radius + PLAYER.radius + 0.1 && yRel > -0.8 && yRel < e.height + 0.2) {
+          if (pounding > 0) bonk(e, 'pound');
+          else if (vel.y < -0.5 && yRel > e.height * 0.45) {
+            bonk(e, 'stomp'); vel.y = 9.5; jumps = 1; squash = -0.25;
+          } else if (spinT > 0) bonk(e, 'spin');
+          else hurt(e.pos);
+        } else if (spinT > 0 && flat < SPIN.radius && Math.abs(yRel) < 1.2) bonk(e, 'spin');
+      } else if (e.popT > 0) {
+        e.popT += dt;
+        const k = e.popT;
+        e.group.scale.set(1 + Math.sin(k * 20) * 0.2 * Math.max(0, 1 - k), Math.max(0.05, 1 - k * 1.2), 1 + Math.sin(k * 20) * 0.2 * Math.max(0, 1 - k));
+        e.group.position.y += dt * (k > 0.4 ? 3 : 0);
+        if (k > 1.1) { e.group.visible = false; e.popT = 0; }
+      }
+    }
+
+    // Boss
+    boss?.update(dt, t, feet, vel, { pounding: pounding > 0, grounded, hurt: () => hurt(boss!.position()), bounce: (v) => { vel.y = v; jumps = 1; squash = -0.3; sfx('boing'); } });
+
+    // Pads (hub)
+    let inPad: string | null = null;
+    for (const p of pads) if (Math.hypot(p.at.x - feet.x, p.at.z - feet.z) < 1.3 && feet.y < p.at.y + 0.6) inPad = p.id;
+    if (inPad !== padInside) {
+      padInside = inPad;
+      if (inPad) { sfx('pop'); o.onPad?.(inPad); } else o.onPadLeave?.();
+    }
+
+    // Pip: hovers by Bolt; with assist on, dots point the way
+    const pipTarget = tmp.copy(feet).add(new THREE.Vector3(Math.sin(t * 0.7) * 0.6 - 1, 2.1 + Math.sin(t * 2.2) * 0.15, 0.9));
+    pipModel.group.position.lerp(pipTarget, Math.min(1, dt * 3));
+    pipModel.rotor.rotation.y += dt * 30;
+    pipModel.group.lookAt(camera.position.x, pipModel.group.position.y, camera.position.z);
+    let goal: THREE.Vector3 | null = null;
+    if (o.assist && celebrate <= 0) {
+      const free = bots.filter((b) => !b.freed);
+      if (free.length) goal = free.reduce((a, b) => (a.m.group.position.distanceTo(feet) < b.m.group.position.distanceTo(feet) ? a : b)).m.group.position;
+      else if (flag) goal = flag.group.position;
+    }
+    if (goal) {
+      const from = pipModel.group.position;
+      const to = goal.clone().setY(goal.y + 1);
+      const dist = from.distanceTo(to);
+      const len = Math.min(dist, 9);
+      const dir = to.clone().sub(from).normalize();
+      for (let i = 0; i < dots.length; i++) {
+        const k = ((i + ((t * 2) % 1)) / dots.length);
+        const p = from.clone().addScaledVector(dir, k * len);
+        p.y += Math.sin(k * Math.PI) * Math.min(1.5, len * 0.15);
+        dots[i].position.copy(p);
+        dots[i].visible = k * len > 0.6 && dist > 2;
+        dots[i].scale.setScalar(1 - k * 0.5);
+      }
+    } else dots.forEach((d) => (d.visible = false));
+
+    // Particles & effects
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.life -= dt;
+      p.m.position.addScaledVector(p.v, dt);
+      p.v.multiplyScalar(1 - dt * 3);
+      const k = 1 - p.life / p.max;
+      p.m.scale.multiplyScalar(1 + dt * p.grow);
+      (p.m.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k);
+      if (p.life <= 0) { scene.remove(p.m); (p.m.material as THREE.Material).dispose(); puffs.splice(i, 1); }
+    }
+    for (let i = effects.length - 1; i >= 0; i--) if (!effects[i](dt)) effects.splice(i, 1);
+    for (const u of updates) u(dt, t);
+    if (celebrate > 0 && celebrate < 99) celebrate -= dt;
+
+    // Camera: gentle lagging follow, looking a little ahead
+    const lookTarget = new THREE.Vector3(feet.x * 0.85, feet.y + 1.1, feet.z - (def.pads ? 3.5 : 1.5));
+    camLook.lerp(lookTarget, Math.min(1, dt * 5));
+    const want = camLook.clone().add(camOff);
+    camera.position.lerp(want, Math.min(1, dt * 4));
+    shake = Math.max(0, shake - dt * 0.8);
+    const sx = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
+    const sy = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
+    camera.lookAt(camLook.x + sx, camLook.y + sy, camLook.z);
+    sun.position.set(feet.x + 6, feet.y + 14, feet.z + 7);
+    sun.target.position.set(feet.x, feet.y, feet.z - 2);
+    sun.target.updateMatrixWorld();
+
+    o.onTick?.(dt);
+  });
+
+  o.onHearts?.(hearts, maxHearts);
+  stage.start();
+
+  // Test hook for automated checks (only with ?test in the address).
+  if (typeof location !== 'undefined' && location.search.includes('test')) {
+    (window as any).__bolt = {
+      teleport: (x: number, y: number, z: number) => setPlayer(new THREE.Vector3(x, y, z)),
+      bossDrop: () => { if (boss) { const b = boss.position(); setPlayer(new THREE.Vector3(b.x, b.y + 4, b.z)); vel.y = -1; pounding = 1; poundHang = 0; } },
+      platforms: () => platforms.filter((q) => q.moving).map((q) => [q.pos.x, q.pos.y, q.pos.z]),
+      state: () => ({ x: feet.x, y: feet.y, z: feet.z, grounded, bolts: boltsGot, rescued: [...runRescued], gear: gearGot, hearts, finished, time }),
+    };
+  }
+
+  return {
+    stage,
+    respawnAll() { setPlayer(start); },
+    dispose() {
+      stage.dispose();
+      world.free();
+    },
+  };
+}
+
+export type { Robot, V3 };

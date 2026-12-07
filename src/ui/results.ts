@@ -13,6 +13,8 @@ export interface ResultsView {
   newInTown: Unlock[];
   onAgain(): void;
   onHome(): void;
+  continueLabel?: string;
+  onContinue?: () => void;
 }
 
 const UNLOCK_ICON: Record<string, IconName> = { balloon: 'balloon', bunting: 'bunting', trophy_statue: 'trophy' };
@@ -57,15 +59,16 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
     card.append(box);
   }
 
-  const again = button({ icon: 'again', label: 'Again!', colour: 'green', big: true, onClick: () => { close(); v.onAgain(); } });
+  const cont = v.onContinue ? button({ icon: 'play', label: v.continueLabel ?? 'Carry on', colour: 'green', big: true, onClick: () => { close(); v.onContinue!(); } }) : null;
+  const again = button({ icon: 'again', label: cont ? undefined : 'Again!', aria: 'Again', colour: cont ? 'orange' : 'green', big: true, round: !!cont, onClick: () => { close(); v.onAgain(); } });
   const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', big: true, round: true, onClick: () => { close(); v.onHome(); } });
-  card.append(h('div', { class: 'row' }, home, again));
+  card.append(h('div', { class: 'row' }, home, again, cont));
 
   const wrap = h('div', { class: 'results' }, card);
   parent.append(wrap);
   sfx('cheer');
   if ((v.stars ?? 1) > 0) confetti(parent);
-  setTimeout(() => again.focus(), 50);
+  setTimeout(() => (cont ?? again).focus(), 50);
 
   function close() { wrap.remove(); }
   return close;

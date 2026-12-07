@@ -2,7 +2,7 @@
  * Opens a game, times the session for the grown-ups report, and turns its
  * result into coins, scores and town unlocks before showing the results card.
  */
-import { gameEntry, type GameModule, type GameResult } from './game';
+import { gameEntry, type FinishOptions, type GameModule, type GameResult } from './game';
 import { input } from './input';
 import { addCoins, addScore, logPlay } from './rewards';
 import { requirePlayer } from './state';
@@ -47,8 +47,8 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
   };
 
   const ctx = {
-    assist: opts.assist ?? true,
-    finish(result: GameResult) {
+    assist: opts.assist ?? player.assist ?? true,
+    finish(result: GameResult, fo: FinishOptions = {}) {
       coinsThisSession += result.coins;
       addCoins(result.coins, player);
       let pb = false;
@@ -63,7 +63,9 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
         scoreLabel: result.score?.label,
         personalBest: pb,
         newInTown: fresh,
-        onAgain: () => { stopGame(); void begin(); },
+        onAgain: fo.onAgain ?? (() => { stopGame(); void begin(); }),
+        continueLabel: fo.onContinue ? (fo.continueLabel ?? 'Carry on') : undefined,
+        onContinue: fo.onContinue,
         onHome: () => { stopGame(); opts.onExit(); },
       });
     },

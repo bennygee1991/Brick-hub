@@ -106,6 +106,7 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
     list.replaceChildren(...save.players.map((p) => h('div', { class: 'setting' },
       h('span', { style: 'display:flex;align-items:center;gap:10px' }, htmlEl(avatarIcon(p.animal, p.colour)), `${p.name} · ${p.coins} coins`),
       h('span', { class: 'seg' },
+        button({ label: p.assist === false ? 'Helper off' : 'Helper on', colour: p.assist === false ? 'white' : 'green', onClick: () => { p.assist = p.assist === false; commit(); renderPlayers(); } }),
         button({ icon: 'paint', aria: `Change ${p.name}`, colour: 'blue', round: true, onClick: () => { panel.remove(); onEditPlayer(p); } }),
         button({ icon: 'bin', aria: `Remove ${p.name}`, colour: 'red', round: true, onClick: () => {
           if (confirm(`Remove ${p.name}? Their coins and scores will be deleted.`)) { removePlayer(p.id); renderPlayers(); report.value = playReport(); }
@@ -113,7 +114,8 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
     list.querySelectorAll<HTMLElement>('.avatar-icon').forEach((s) => { s.style.width = '44px'; s.style.height = '44px'; });
   };
   renderPlayers();
-  card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Players'), list);
+  card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Players'), list,
+    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Helper mode: Pip shows the way, falls put you back on the ledge, hearts never run out and baddies are slower. On by default.'));
 
   if (save.migratedFromV1) {
     card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, `Players and coins were brought over from the old Brick Town on ${new Date(save.migratedFromV1).toLocaleDateString('en-GB')}. The old save is kept unchanged.`));

@@ -14,11 +14,19 @@ export interface GameResult {
   score?: { board: string; value: number; lowerIsBetter?: boolean; label: string };
 }
 
+export interface FinishOptions {
+  /** Adds a big "carry on" button, e.g. back to the game's own hub. */
+  continueLabel?: string;
+  onContinue?: () => void;
+  /** Replaces the default "Again!" (which restarts the whole game). */
+  onAgain?: () => void;
+}
+
 export interface GameContext {
   /** Assist mode (on by default for little ones). */
   assist: boolean;
   /** Show the results screen; the runner records coins and scores. */
-  finish(result: GameResult): void;
+  finish(result: GameResult, opts?: FinishOptions): void;
   /** Leave straight back to town. */
   exit(): void;
 }
@@ -38,6 +46,7 @@ export interface GameEntry {
 }
 
 export const GAMES: GameEntry[] = [
+  { id: 'bolt', name: "Bolt's Big Rescue", colour: '#3BA7E8', load: () => import('../games/platformer/index').then((m) => m.default) },
   { id: 'demo', name: 'Coin Garden', colour: '#7BC74D', test: true, load: () => import('../games/demo/index').then((m) => m.default) },
 ];
 

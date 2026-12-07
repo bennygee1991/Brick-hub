@@ -30,6 +30,8 @@ class Input {
   private touchButtons = new Set<Button>();
   private touchStick = { x: 0, y: 0 };
   private held_ = new Set<Button>();
+  /** Presses that started since the last update, so a quick tap is never missed. */
+  private latched = new Set<Button>();
   private prev = new Set<Button>();
   private deviceListeners = new Set<(d: Device) => void>();
   private attached = false;
@@ -42,6 +44,8 @@ class Input {
         if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
       }
       this.keysDown.add(e.code);
+      const b = KEYS[e.code];
+      if (b && !e.repeat) this.latched.add(b);
       this.setDevice('keyboard');
     });
     target.addEventListener('keyup', (e) => this.keysDown.delete(e.code));
@@ -63,7 +67,9 @@ class Input {
 
   /** Used by the on-screen controls. */
   setTouchStick(x: number, y: number) { this.touchStick.x = x; this.touchStick.y = y; }
-  setTouchButton(b: Button, down: boolean) { if (down) this.touchButtons.add(b); else this.touchButtons.delete(b); }
+  setTouchButton(b: Button, down: boolean) {
+    if (down) { this.touchButtons.add(b); this.latched.add(b); } else this.touchButtons.delete(b);
+  }
 
   update(): void {
     this.prev = new Set(this.held_);
@@ -78,6 +84,8 @@ class Input {
     }
     x += this.touchStick.x; y += this.touchStick.y;
     for (const b of this.touchButtons) this.held_.add(b);
+    for (const b of this.latched) this.held_.add(b);
+    this.latched.clear();
 
     const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
     for (const pad of pads) {
@@ -110,7 +118,7 @@ class Input {
   reset(): void {
     this.keysDown.clear(); this.touchButtons.clear();
     this.touchStick.x = this.touchStick.y = 0;
-    this.held_.clear(); this.prev.clear();
+    this.held_.clear(); this.prev.clear(); this.latched.clear();
     this.move.x = this.move.y = 0;
   }
 }

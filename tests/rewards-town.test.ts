@@ -62,3 +62,29 @@ describe('town events and unlocks', () => {
     expect(town.checkUnlocks().map((u) => u.id)).toContain('hollow_garden');
   });
 });
+
+describe('input', () => {
+  it('never misses a quick tap that starts and ends between frames', async () => {
+    const { input } = await import('../src/core/input');
+    input.reset();
+    input.update();
+    input.setTouchButton('a', true);
+    input.setTouchButton('a', false);
+    input.update();
+    expect(input.pressed('a')).toBe(true);
+    input.update();
+    expect(input.pressed('a')).toBe(false);
+  });
+});
+
+describe("Bolt's level doors", () => {
+  it('open one at a time', async () => {
+    const { isUnlocked, levelProgress } = await import('../src/games/platformer/progress');
+    const p = activePlayer()!;
+    expect(isUnlocked(p, 'w1-1')).toBe(true);
+    expect(isUnlocked(p, 'w1-2')).toBe(false);
+    levelProgress(p, 'w1-1').done = true;
+    expect(isUnlocked(p, 'w1-2')).toBe(true);
+    expect(isUnlocked(p, 'w1-boss')).toBe(false);
+  });
+});

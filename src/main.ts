@@ -26,7 +26,7 @@ function editPlayer(p: Parameters<typeof makePlayer>[1]) {
 function home() {
   if (!activePlayer()) return players();
   swap(() => townSquare(root, {
-    onPlay: () => { dispose = null; void runGame('demo', { root, onExit: home }); },
+    onPlay: (id) => { dispose = null; void runGame(id, { root, onExit: home }); },
     onPlayer: () => { dispose = null; players(); },
     onGrownups: () => grownupsLock(root, () => {}, (p) => editPlayer(p)),
   }));

@@ -12,13 +12,14 @@ import { input } from '../core/input';
 import { requirePlayer } from '../core/state';
 import { town } from '../core/town';
 import { UNLOCKS } from '../town/unlocks';
+import type { GameId } from '../core/types';
 import { balloon, bunting, bush, fountain, island, sparkleBurst, tree } from '../hub/props';
 import { button, h, toast } from '../ui/dom';
 import { touchControls } from '../ui/touchControls';
 import { topbar } from '../ui/topbar';
 
 export interface SquareOpts {
-  onPlay: () => void;
+  onPlay: (game: GameId) => void;
   onPlayer: () => void;
   onGrownups: () => void;
 }
@@ -116,9 +117,11 @@ export function townSquare(root: HTMLElement, o: SquareOpts): () => void {
 
   // HUD
   const tb = topbar({ player, onPlayer: () => { dispose(); o.onPlayer(); } });
-  const play = button({ icon: 'play', label: 'Coin Garden', colour: 'green', big: true, onClick: () => { dispose(); o.onPlay(); } });
+  const play = button({ icon: 'play', label: "Bolt's Big Rescue", colour: 'blue', big: true, onClick: () => { dispose(); o.onPlay('bolt'); } });
+  const test = button({ icon: 'play', label: 'Coin Garden', colour: 'green', onClick: () => { dispose(); o.onPlay('demo'); } });
+  test.style.alignSelf = 'center';
   const grown = button({ icon: 'grownups', aria: 'Grown-ups', colour: 'white', round: true, onClick: o.onGrownups });
-  const dock = h('div', { class: 'dock' }, play);
+  const dock = h('div', { class: 'dock' }, play, test);
   grown.classList.add('above-touch');
   grown.style.left = '16px'; grown.style.bottom = '22px';
   const tagline = h('div', { style: 'position:absolute;top:88px;left:0;right:0;text-align:center;pointer-events:none' },
