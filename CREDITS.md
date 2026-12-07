@@ -1,0 +1,20 @@
+# Credits
+
+Third-party code and assets used in Brick Town, with their licences. Add every
+art, sound and music pack here when it is added to `public/assets`, with a link
+to its licence file.
+
+## Code
+
+| Library | Licence |
+| --- | --- |
+| [three.js](https://threejs.org) | MIT |
+| [howler.js](https://howlerjs.com) | MIT |
+| [Fredoka font](https://fonts.google.com/specimen/Fredoka) via @fontsource/fredoka | SIL Open Font License 1.1 |
+| [Vite](https://vitejs.dev), [TypeScript](https://www.typescriptlang.org), [Vitest](https://vitest.dev) (build only) | MIT / Apache-2.0 |
+
+## Art and sound
+
+None yet. All models are built in code from rounded shapes, and sound effects are
+synthesised in code. CC0 packs from Kenney, Quaternius and KayKit are planned
+(see BRIEF.md) and will be listed here as they are added.

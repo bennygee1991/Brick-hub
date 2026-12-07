@@ -1,0 +1,53 @@
+# Brick Town 2.0
+
+A 3D games collection for the family, built as one website with Vite, TypeScript and Three.js.
+
+## Running it
+
+```sh
+npm install
+npm run dev        # local dev server
+npm test           # unit tests (saves, migration, coins, scores, town events)
+npm run build      # static site in dist/, works on GitHub Pages or the home server
+npm run preview    # serve the built site locally
+```
+
+The build uses relative paths, so `dist/` can be copied into any folder on a web server.
+It is an installable app (PWA) and works offline after the first visit.
+
+## Progress
+
+- [x] **Milestone 0, foundations** – see `docs/milestone-0.md`
+- [ ] Milestone 1, Bolt's Big Rescue v1
+
+## Code map
+
+| Folder | What's in it |
+| --- | --- |
+| `src/core` | Save + migration from `bricktown_v1`, profiles, coins and scores (`rewards.ts`), town events (`town.ts`), input, audio, the Three.js stage, the game contract and runner |
+| `src/town/unlocks.ts` | Everything that can appear in the village, and when |
+| `src/app` | Screens: Who's playing?, make-a-player, the test town square, grown-ups |
+| `src/hub` | Village props (the full village arrives in Milestone 2) |
+| `src/games` | One folder per game, each code-split. `demo/` is the Milestone 0 test game |
+| `src/ui` | Buttons, drawn icons, animal faces, results card, on-screen controls, styles |
+| `tests` | Vitest unit tests |
+
+---
+
+# The design pack
+
+Everything Claude Code needs to start building the new Brick Town games for the kids.
+
+1. Make an empty folder or GitHub repository and unzip this pack into it.
+2. Open Claude Code in that folder.
+3. Say: "Read README.md, BRIEF.md and HUB_BRIEF.md, then start Milestone 0. Stop and show me at the end of each milestone."
+
+| File | What it is |
+| --- | --- |
+| `BRIEF.md` | The overall build brief: rules, tech stack, art style, game specs, milestones |
+| `HUB_BRIEF.md` | The town home page: buildings, coming soon, the town growing as they play, Town Hall leaderboards |
+| `games/*.md` | One concept file per game: story, characters, places, how it plays, art direction |
+| `art/sketches/*.svg` | Simple character sketches showing shapes and colours (reference only, not final art) |
+| `decks/*.html` | The concept slides as web pages, for grown-ups to look through |
+
+Optional: if you have the old Brick Town and Stonehold HTML files, put them in a `reference/` folder so Claude Code can read the old game logic.

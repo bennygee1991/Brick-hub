@@ -1,0 +1,90 @@
+/** Coins, scores and the play log, shared by every game. */
+import { commit, requirePlayer } from './state';
+import type { GameId, PlayLogEntry, Profile, ScoreEntry } from './types';
+
+export function addCoins(amount: number, player: Profile = requirePlayer()): number {
+  player.coins = Math.max(0, Math.round(player.coins + amount));
+  commit();
+  return player.coins;
+}
+
+export function spendCoins(amount: number, player: Profile = requirePlayer()): boolean {
+  if (amount < 0 || player.coins < amount) return false;
+  player.coins -= amount;
+  commit();
+  return true;
+}
+
+export interface ScoreInput {
+  game: GameId;
+  board: string;
+  value: number;
+  lowerIsBetter?: boolean;
+  assist?: boolean;
+  date?: Date;
+}
+
+export interface ScoreResult {
+  entry: ScoreEntry;
+  /** True when this beats the player's own best on this board. */
+  personalBest: boolean;
+  previousBest: number | null;
+}
+
+const better = (a: number, b: number, lower: boolean) => (lower ? a < b : a > b);
+
+export function bestScore(player: Profile, game: GameId, board: string): ScoreEntry | null {
+  let best: ScoreEntry | null = null;
+  for (const s of player.scores) {
+    if (s.game !== game || s.board !== board) continue;
+    if (!best || better(s.value, best.value, s.lowerIsBetter)) best = s;
+  }
+  return best;
+}
+
+/** Most entries a player keeps per board; the best is always kept. */
+const KEEP_PER_BOARD = 20;
+
+export function addScore(input: ScoreInput, player: Profile = requirePlayer()): ScoreResult {
+  const entry: ScoreEntry = {
+    game: input.game,
+    board: input.board,
+    value: input.value,
+    lowerIsBetter: !!input.lowerIsBetter,
+    assist: !!input.assist,
+    date: (input.date ?? new Date()).toISOString(),
+  };
+  const prev = bestScore(player, entry.game, entry.board);
+  player.scores.push(entry);
+
+  const same = player.scores.filter((s) => s.game === entry.game && s.board === entry.board);
+  if (same.length > KEEP_PER_BOARD) {
+    const best = bestScore(player, entry.game, entry.board)!;
+    const drop = same.filter((s) => s !== best).sort((a, b) => a.date.localeCompare(b.date))[0];
+    player.scores = player.scores.filter((s) => s !== drop);
+  }
+  commit();
+  return {
+    entry,
+    personalBest: !prev || better(entry.value, prev.value, entry.lowerIsBetter),
+    previousBest: prev?.value ?? null,
+  };
+}
+
+export function logPlay(entry: PlayLogEntry, player: Profile = requirePlayer()): void {
+  player.log.push(entry);
+  if (player.log.length > 500) player.log.splice(0, player.log.length - 500);
+  commit();
+}
+
+export function secondsPlayedOn(day: Date, player: Profile): number {
+  const key = localDay(day);
+  return player.log.filter((e) => localDay(new Date(e.start)) === key).reduce((n, e) => n + e.seconds, 0);
+}
+
+/** yyyy-mm-dd in the device's own time zone (the family's clock, not UTC). */
+export function localDay(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}

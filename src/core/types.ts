@@ -1,0 +1,84 @@
+/** Shared data types for saves, profiles, scores and town events. */
+
+export type AnimalId =
+  | 'fox' | 'panda' | 'lion' | 'frog' | 'tiger' | 'rabbit'
+  | 'koala' | 'unicorn' | 'octopus' | 'dragon' | 'robot' | 'penguin';
+
+export type GameId =
+  | 'bolt' | 'tower' | 'comet' | 'turbo' | 'hollow' | 'blocks' | 'dream' | 'demo';
+
+export interface ScoreEntry {
+  game: GameId;
+  /** Which board inside the game, e.g. 'sunny-lap' or 'level-1-time'. */
+  board: string;
+  value: number;
+  lowerIsBetter: boolean;
+  assist: boolean;
+  /** ISO date-time. */
+  date: string;
+}
+
+export interface PlayLogEntry {
+  game: GameId;
+  /** ISO date-time the session started. */
+  start: string;
+  seconds: number;
+  coins: number;
+  note?: string;
+}
+
+export interface TownState {
+  /** Unlock ids already revealed in the village. */
+  unlocked: string[];
+  /** Unlocks earned but not yet shown with a sparkle. */
+  pending: string[];
+  /** Counters per game and event, e.g. stats.turbo.race_won = 3. */
+  stats: Record<string, Record<string, number>>;
+  /** Last data payload per game/event, for unlocks that need detail. */
+  last: Record<string, unknown>;
+}
+
+export interface ShopItem {
+  id: string;
+  /** Where it sits in the village; null until placed. */
+  spot: string | null;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  animal: AnimalId;
+  /** Main fur/paint colour, hex. */
+  colour: string;
+  coins: number;
+  shop: ShopItem[];
+  scores: ScoreEntry[];
+  town: TownState;
+  log: PlayLogEntry[];
+  /** Per-game saved progress, owned by each game. */
+  games: Partial<Record<GameId, unknown>>;
+  createdAt: string;
+}
+
+export interface Settings {
+  muted: boolean;
+  graphics: 'fancy' | 'fast';
+  /** Daily minutes, 0 = no limit. Used from Milestone 2. */
+  dailyLimitMinutes: number;
+}
+
+export interface SaveData {
+  version: 2;
+  players: Profile[];
+  activePlayerId: string | null;
+  settings: Settings;
+  /** The untouched old save, kept so nothing is ever lost. */
+  legacyV1?: unknown;
+  migratedFromV1?: string;
+}
+
+export interface TownEvent {
+  game: GameId;
+  event: string;
+  data?: Record<string, unknown>;
+}

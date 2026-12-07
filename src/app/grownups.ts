@@ -1,0 +1,123 @@
+/**
+ * Grown-ups area, behind a hold-for-3-seconds button: play report (copy as
+ * text), sound, graphics, and player management. The daily time limit is
+ * added with the village in Milestone 2.
+ */
+import { isMuted, setMuted } from '../core/audio';
+import { gameEntry } from '../core/game';
+import { removePlayer } from '../core/profiles';
+import { secondsPlayedOn } from '../core/rewards';
+import { commit, getSave } from '../core/state';
+import type { Profile } from '../core/types';
+import { avatarIcon } from '../ui/avatarIcon';
+import { button, h, holdButton, htmlEl, toast } from '../ui/dom';
+
+const GAME_NAMES: Record<string, string> = {
+  bolt: "Bolt's Big Rescue", tower: 'Tumbledown Tower', comet: 'Comet Couriers', turbo: 'Turbo Town',
+  hollow: 'Pebble Hollow', blocks: 'Block Builder', dream: 'Dream House',
+};
+const gameName = (id: string) => GAME_NAMES[id] ?? gameEntry(id as any)?.name ?? id;
+const mins = (s: number) => (s < 60 ? `${s}s` : `${Math.round(s / 60)} min`);
+
+export function playReport(players: Profile[] = getSave().players, now = new Date()): string {
+  const lines = [`Brick Town play report – ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`, ''];
+  for (const p of players) {
+    lines.push(`${p.name} (${p.animal}) – ${p.coins} coins`);
+    const today = secondsPlayedOn(now, p);
+    lines.push(`  Today: ${today ? mins(today) : 'not played yet'}`);
+    const week = new Map<string, { s: number; n: number; c: number }>();
+    const since = now.getTime() - 7 * 864e5;
+    for (const e of p.log) {
+      if (new Date(e.start).getTime() < since) continue;
+      const w = week.get(e.game) ?? { s: 0, n: 0, c: 0 };
+      w.s += e.seconds; w.n += 1; w.c += e.coins;
+      week.set(e.game, w);
+    }
+    if (week.size === 0) lines.push('  Last 7 days: nothing played');
+    else {
+      lines.push('  Last 7 days:');
+      for (const [g, w] of week) lines.push(`    ${gameName(g)}: ${w.n} ${w.n === 1 ? 'go' : 'goes'}, ${mins(w.s)}, ${w.c} coins`);
+    }
+    const recent = p.log.slice(-5).reverse();
+    if (recent.length) {
+      lines.push('  Most recent:');
+      for (const e of recent) lines.push(`    ${new Date(e.start).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} ${gameName(e.game)} (${mins(e.seconds)})`);
+    }
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+export function grownupsLock(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Profile) => void): void {
+  const card = h('div', { class: 'card', style: 'text-align:center' },
+    h('h2', {}, 'Grown-ups'),
+    h('p', { style: 'font-size:20px;margin:0 0 18px' }, 'Hold the button for 3 seconds'));
+  const hold = holdButton({ icon: 'grownups', label: 'Hold me', colour: 'orange', big: true, onHold: () => { panel.remove(); grownups(parent, onClose, onEditPlayer); } });
+  const close = button({ icon: 'cross', aria: 'Close', colour: 'grey', round: true, onClick: () => { panel.remove(); onClose(); } });
+  card.append(h('div', { class: 'row' }, close, hold));
+  const panel = h('div', { class: 'panel' }, card);
+  parent.append(panel);
+}
+
+function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Profile) => void): void {
+  const save = getSave();
+  const card = h('div', { class: 'card' });
+  const panel = h('div', { class: 'panel' }, card);
+  const close = () => { panel.remove(); onClose(); };
+
+  card.append(h('div', { style: 'display:flex;justify-content:space-between;align-items:center' },
+    h('h2', {}, 'Grown-ups'),
+    button({ icon: 'cross', aria: 'Close', colour: 'grey', round: true, onClick: close })));
+
+  // Report
+  const report = h('textarea', { class: 'report', readonly: true, 'aria-label': 'Play report' }) as HTMLTextAreaElement;
+  report.value = playReport();
+  const copy = button({ label: 'Copy report', colour: 'blue', onClick: async () => {
+    try { await navigator.clipboard.writeText(report.value); toast(panel, 'Copied', 'tick'); }
+    catch { report.select(); document.execCommand('copy'); toast(panel, 'Copied', 'tick'); }
+  } });
+  card.append(h('div', { class: 'label' }, 'Play report'), report, h('div', { class: 'row', style: 'justify-content:flex-start;margin-top:10px' }, copy));
+
+  // Settings
+  const seg = (opts: [string, boolean, () => void][]) => {
+    const wrap = h('div', { class: 'seg' });
+    const render = () => {
+      wrap.replaceChildren(...opts.map(([label, on, fn]) => button({ label, colour: on ? 'green' : 'white', onClick: () => { fn(); rerender(); } })));
+    };
+    render();
+    return wrap;
+  };
+  const settings = h('div', {});
+  const rerender = () => {
+    settings.replaceChildren(
+      h('div', { class: 'setting' }, 'Sound', seg([['On', !isMuted(), () => setMuted(false)], ['Off', isMuted(), () => setMuted(true)]])),
+      h('div', { class: 'setting' }, 'Graphics', seg([
+        ['Fancy', save.settings.graphics === 'fancy', () => { save.settings.graphics = 'fancy'; commit(); }],
+        ['Fast', save.settings.graphics === 'fast', () => { save.settings.graphics = 'fast'; commit(); }],
+      ])),
+    );
+  };
+  rerender();
+  card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Settings'), settings);
+
+  // Players
+  const list = h('div', {});
+  const renderPlayers = () => {
+    list.replaceChildren(...save.players.map((p) => h('div', { class: 'setting' },
+      h('span', { style: 'display:flex;align-items:center;gap:10px' }, htmlEl(avatarIcon(p.animal, p.colour)), `${p.name} · ${p.coins} coins`),
+      h('span', { class: 'seg' },
+        button({ icon: 'paint', aria: `Change ${p.name}`, colour: 'blue', round: true, onClick: () => { panel.remove(); onEditPlayer(p); } }),
+        button({ icon: 'bin', aria: `Remove ${p.name}`, colour: 'red', round: true, onClick: () => {
+          if (confirm(`Remove ${p.name}? Their coins and scores will be deleted.`)) { removePlayer(p.id); renderPlayers(); report.value = playReport(); }
+        } })))));
+    list.querySelectorAll<HTMLElement>('.avatar-icon').forEach((s) => { s.style.width = '44px'; s.style.height = '44px'; });
+  };
+  renderPlayers();
+  card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Players'), list);
+
+  if (save.migratedFromV1) {
+    card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, `Players and coins were brought over from the old Brick Town on ${new Date(save.migratedFromV1).toLocaleDateString('en-GB')}. The old save is kept unchanged.`));
+  }
+  card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, 'Everything stays on this device. No accounts, ads, chat or links out. To install: Share → Add to Home Screen (iPad) or the install icon in the address bar.'));
+  parent.append(panel);
+}

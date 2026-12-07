@@ -1,0 +1,159 @@
+/** Small rounded village props, shared by the M0 town square and later the full village. */
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mesh, toyMaterial } from '../core/engine';
+
+const sphere = (r: number) => new THREE.SphereGeometry(r, 28, 20);
+
+export function tree(scale = 1, leaf = '#6CC04A'): THREE.Group {
+  const g = new THREE.Group();
+  const trunk = mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.8, 16), toyMaterial('#A86B3C', { rough: 0.6 }));
+  trunk.position.y = 0.4;
+  g.add(trunk);
+  const leaves = toyMaterial(leaf, { rough: 0.5 });
+  for (const [x, y, z, r] of [[0, 1.05, 0, 0.5], [0.28, 0.85, 0.12, 0.34], [-0.26, 0.9, -0.08, 0.36], [0.04, 1.42, 0.02, 0.34]]) {
+    const b = mesh(sphere(r), leaves);
+    b.position.set(x, y, z);
+    g.add(b);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+
+export function bush(colour = '#5DB143'): THREE.Group {
+  const g = new THREE.Group();
+  const m = toyMaterial(colour, { rough: 0.5 });
+  for (const [x, z, r] of [[0, 0, 0.32], [0.3, 0.05, 0.24], [-0.28, 0.06, 0.26]]) {
+    const b = mesh(sphere(r), m);
+    b.position.set(x, r * 0.7, z);
+    g.add(b);
+  }
+  const flower = toyMaterial('#FFB4C8');
+  for (const [x, y, z] of [[0.1, 0.5, 0.2], [-0.2, 0.42, 0.18], [0.35, 0.36, 0.15]]) {
+    const f = mesh(sphere(0.06), flower);
+    f.position.set(x, y, z);
+    g.add(f);
+  }
+  return g;
+}
+
+export function fountain(): THREE.Group {
+  const g = new THREE.Group();
+  const stone = toyMaterial('#E8E1D3', { rough: 0.55 });
+  const basin = mesh(new THREE.TorusGeometry(1.0, 0.2, 16, 48), stone);
+  basin.rotation.x = Math.PI / 2;
+  basin.position.y = 0.25;
+  g.add(basin);
+  const floor = mesh(new THREE.CylinderGeometry(1.0, 1.05, 0.2, 40), stone);
+  floor.position.y = 0.1;
+  g.add(floor);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.05, 40), new THREE.MeshStandardMaterial({ color: '#6EC6F5', roughness: 0.08, transparent: true, opacity: 0.9 }));
+  water.position.y = 0.3;
+  g.add(water);
+  const pillar = mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.9, 20), stone);
+  pillar.position.y = 0.6;
+  g.add(pillar);
+  const bowl = mesh(new THREE.SphereGeometry(0.38, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), stone);
+  bowl.position.y = 1.15;
+  bowl.rotation.x = Math.PI;
+  g.add(bowl);
+  const jet = new THREE.Mesh(sphere(0.16), new THREE.MeshStandardMaterial({ color: '#BFE9FF', roughness: 0.05, transparent: true, opacity: 0.85 }));
+  jet.position.y = 1.32;
+  jet.name = 'jet';
+  g.add(jet);
+  return g;
+}
+
+export function balloon(colour = '#F2729B'): THREE.Group {
+  const g = new THREE.Group();
+  const b = mesh(sphere(0.38), toyMaterial(colour, { rough: 0.2 }));
+  b.scale.set(1, 1.18, 1);
+  b.position.y = 2.2;
+  g.add(b);
+  const knot = mesh(new THREE.ConeGeometry(0.07, 0.12, 12), toyMaterial(colour));
+  knot.position.y = 1.74; knot.rotation.x = Math.PI;
+  g.add(knot);
+  const string = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.6, 6), toyMaterial('#8A8A99'));
+  string.position.y = 0.9;
+  g.add(string);
+  const peg = mesh(new RoundedBoxGeometry(0.22, 0.14, 0.22, 3, 0.05), toyMaterial('#A86B3C'));
+  peg.position.y = 0.07;
+  g.add(peg);
+  g.name = 'balloon';
+  return g;
+}
+
+export function bunting(width = 5): THREE.Group {
+  const g = new THREE.Group();
+  const pole = toyMaterial('#F4F1EA', { rough: 0.5 });
+  for (const s of [-1, 1]) {
+    const p = mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.4, 12), pole);
+    p.position.set((s * width) / 2, 1.2, 0);
+    g.add(p);
+    const cap = mesh(sphere(0.1), toyMaterial('#FFD84D'));
+    cap.position.set((s * width) / 2, 2.45, 0);
+    g.add(cap);
+  }
+  const colours = ['#F2729B', '#FFD84D', '#3BA7E8', '#7BC74D', '#C9A7FF'];
+  const n = 9;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    const x = -width / 2 + t * width;
+    const sag = Math.sin(t * Math.PI) * 0.35;
+    const flag = mesh(new THREE.ConeGeometry(0.18, 0.4, 3), toyMaterial(colours[i % colours.length], { rough: 0.7 }));
+    flag.rotation.x = Math.PI;
+    flag.position.set(x, 2.2 - sag - 0.2, 0);
+    flag.scale.z = 0.25;
+    g.add(flag);
+  }
+  return g;
+}
+
+/** A puff of sparkles that fades out; returns an update function. */
+export function sparkleBurst(scene: THREE.Scene, at: THREE.Vector3, colour = '#FFE680'): (dt: number) => boolean {
+  const n = 28;
+  const geo = new THREE.OctahedronGeometry(0.09);
+  const mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true });
+  const bits: { m: THREE.Mesh; v: THREE.Vector3 }[] = [];
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(at);
+    const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 + 0.4, Math.random() - 0.5).normalize().multiplyScalar(2 + Math.random() * 2.5);
+    bits.push({ m, v });
+    scene.add(m);
+  }
+  let life = 1;
+  return (dt) => {
+    life -= dt * 0.9;
+    for (const b of bits) {
+      b.v.y -= 6 * dt;
+      b.m.position.addScaledVector(b.v, dt);
+      b.m.rotation.x += dt * 6; b.m.rotation.y += dt * 5;
+    }
+    mat.opacity = Math.max(0, life);
+    if (life <= 0) {
+      bits.forEach((b) => scene.remove(b.m));
+      geo.dispose(); mat.dispose();
+      return false;
+    }
+    return true;
+  };
+}
+
+/** Round grassy island the size of a tabletop model. */
+export function island(radius = 9): THREE.Group {
+  const g = new THREE.Group();
+  const grass = mesh(new THREE.CylinderGeometry(radius, radius, 0.6, 72), toyMaterial('#8FD16A', { rough: 0.7 }));
+  grass.position.y = -0.3;
+  g.add(grass);
+  const lip = mesh(new THREE.TorusGeometry(radius, 0.3, 16, 96), toyMaterial('#7DC257', { rough: 0.7 }));
+  lip.rotation.x = Math.PI / 2;
+  g.add(lip);
+  const soil = mesh(new THREE.CylinderGeometry(radius - 0.1, radius - 1.4, 2.4, 72), toyMaterial('#C98F5E', { rough: 0.85 }));
+  soil.position.y = -1.8;
+  g.add(soil);
+  const path = mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.06, 60), toyMaterial('#F3E3C3', { rough: 0.8 }));
+  path.position.y = 0.01;
+  g.add(path);
+  return g;
+}
