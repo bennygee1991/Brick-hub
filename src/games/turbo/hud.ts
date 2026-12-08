@@ -5,6 +5,7 @@
  */
 import { input } from '../../core/input';
 import { button, h } from '../../ui/dom';
+import { pedals } from '../../ui/pedals';
 import { touchControls } from '../../ui/touchControls';
 import type { EventSpot, Island } from './island';
 
@@ -113,7 +114,8 @@ export function createTurboHud(parent: HTMLElement, o: { island: Island; onHome:
     { button: 'c', label: 'Rewind', colour: 'blue', small: true },
     { button: 'a', label: 'Nitro', colour: 'orange' },
   ]);
-  const tb = parent.querySelectorAll<HTMLElement>('.touch .tbtn');
+  const offPedals = pedals(parent);
+  const tb = parent.querySelectorAll<HTMLElement>('.touch .buttons .tbtn');
   tb.forEach((b) => { b.innerHTML = b.getAttribute('aria-label') === 'Nitro' ? NITRO : REWIND; (b.firstElementChild as HTMLElement).style.cssText = 'width:60%;height:60%'; });
   const hornBtn = h('button', { class: 'btn round tbtn small pink', type: 'button', 'aria-label': 'Horn' });
   hornBtn.innerHTML = HORN; (hornBtn.firstElementChild as HTMLElement).style.cssText = 'width:60%;height:60%';
@@ -179,6 +181,7 @@ export function createTurboHud(parent: HTMLElement, o: { island: Island; onHome:
     dispose() {
       clearTimeout(bubbleT);
       window.removeEventListener('keydown', onKey);
+      offPedals();
       offTouch();
       top.remove(); mapWrap.remove(); bubble.remove(); bigText.remove();
     },

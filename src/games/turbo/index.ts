@@ -129,9 +129,10 @@ function playerControls(assist: boolean): Controls {
     autoIdx = idx;
     return aiControls(S.player, tr, idx, 0, 1);
   }
-  const auto = assist || input.device === 'touch';
+  // Pedals (or gamepad triggers) first; on Easy the car goes by itself until you brake
   const y = input.move.y;
-  const throttle = auto ? (y < -0.45 ? -1 : 1) : y > 0.2 ? y : y < -0.2 ? y : 0;
+  const throttle = input.held('brake') ? -1 : input.held('go') ? 1
+    : assist ? (y < -0.45 ? -1 : 1) : y > 0.2 ? y : y < -0.2 ? y : 0;
   return { steer: input.move.x, throttle, drift: input.held('b'), nitro: input.pressed('a') };
 }
 

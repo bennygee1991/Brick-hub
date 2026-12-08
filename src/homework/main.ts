@@ -12,6 +12,9 @@ import { grownupsGate } from '../family/gate';
 import { familySettings } from '../family/settingsPanel';
 import { go, registerSW, startSync } from '../family/sync';
 import { classroom } from './classroom';
+import { installDismiss } from '../ui/dismiss';
+
+installDismiss();
 
 const root = document.getElementById('app')!;
 initState();

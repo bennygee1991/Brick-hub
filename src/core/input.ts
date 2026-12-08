@@ -5,7 +5,8 @@
  * Call `input.update()` once per frame before reading.
  */
 
-export type Button = 'a' | 'b' | 'c' | 'pause';
+/** go and brake are the driving pedals (on-screen pedals, gamepad triggers). */
+export type Button = 'a' | 'b' | 'c' | 'pause' | 'go' | 'brake';
 export type Device = 'touch' | 'keyboard' | 'gamepad';
 
 const KEYS: Record<string, Button> = {
@@ -19,7 +20,7 @@ const MOVE_KEYS: Record<string, [number, number]> = {
   ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1],
 };
 /** Standard gamepad mapping: A, B/X, Y, Start. */
-const PAD: Record<Button, number[]> = { a: [0], b: [1, 2], c: [3], pause: [9] };
+const PAD: Record<Button, number[]> = { a: [0], b: [1, 2], c: [3], pause: [9], go: [7], brake: [6] };
 const DEADZONE = 0.18;
 
 class Input {

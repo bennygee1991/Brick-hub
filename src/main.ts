@@ -20,6 +20,9 @@ import { ticketClock, type TicketClock } from './family/ticketClock';
 import { allAboardCard, conductorWave, needTicketCard, stationCard } from './family/btPanels';
 import { trainRide } from './family/train';
 import { toast } from './ui/dom';
+import { installDismiss } from './ui/dismiss';
+
+installDismiss();
 
 const root = document.getElementById('app')!;
 initState();

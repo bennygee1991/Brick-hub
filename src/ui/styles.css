@@ -967,3 +967,30 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
   .bb-outfit .icon { width: 64px; height: 64px; }
   .bb-sum { font-size: 32px; }
 }
+
+/* Speech boxes, hints and toasts can be tapped away (ui/dismiss.ts) */
+.ds-bubble.on, .turbo-bubble.on, .pip-bubble, .toast { pointer-events: auto; cursor: pointer; }
+.ds-bubble.on::after, .turbo-bubble.on::after, .pip-bubble::after, .toast::after {
+  content: ''; flex: none; width: 30px; height: 30px; margin-left: 4px; border-radius: 50%;
+  background: #EEF2F7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7L7 17' stroke='%2364748B' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+
+/* Driving pedals (ui/pedals.ts) */
+.pedals { position: absolute; right: max(22px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 16px; align-items: flex-end; pointer-events: auto; }
+.pedal { width: 96px; height: 116px; border-radius: 28px; padding: 0; touch-action: none; display: grid; place-items: center; }
+.pedal.go { width: 108px; height: 132px; }
+.pedal svg { width: 58%; height: 58%; pointer-events: none; }
+.pedal.down { transform: translateY(4px) scale(.97); }
+.has-pedals .touch .buttons { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 168px); }
+.has-pedals .touch .tbtn { width: 80px; height: 80px; }
+.has-pedals .touch .tbtn.small { width: 64px; height: 64px; }
+.has-pedals .touch .tcell.small { margin-bottom: 0; }
+@media (max-height: 520px) {
+  .pedal { width: 80px; height: 92px; }
+  .pedal.go { width: 90px; height: 104px; }
+  .has-pedals .touch .buttons { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 128px); gap: 10px; }
+  .has-pedals .touch .tbtn { width: 64px; height: 64px; }
+  .has-pedals .touch .tbtn.small { width: 56px; height: 56px; }
+}
+.no-pedals .pedals { display: none; }
+.has-pedals.no-pedals .touch .buttons { bottom: max(14px, env(safe-area-inset-bottom)); }

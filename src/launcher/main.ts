@@ -16,6 +16,9 @@ import { go, registerSW, startSync } from '../family/sync';
 import { clockFace, trainRide } from '../family/train';
 import { PADLOCK, TICKET_ICON, progressRing } from '../family/art';
 import { speak } from '../homework/speech';
+import { installDismiss } from '../ui/dismiss';
+
+installDismiss();
 
 const root = document.getElementById('app')!;
 initState();

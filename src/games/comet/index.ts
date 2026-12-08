@@ -83,7 +83,8 @@ function playerControls(s: Session): FlyControls {
   let turn = input.move.x;
   // Helper: a gentle nudge towards the job when the stick is let go
   if (s.ctx.assist && s.target && Math.abs(turn) < 0.1) turn = steerTo(s.player, s.target.x, s.target.z) * 0.3;
-  return { turn, throttle: input.move.y, boost: input.held('a') };
+  const throttle = input.held('brake') ? -1 : input.held('go') ? 1 : input.move.y;
+  return { turn, throttle, boost: input.held('a') };
 }
 
 function fly(s: Session, dt: number, c: FlyControls = playerControls(s), drag = 1) {

@@ -5,6 +5,7 @@
  * bubble beam).
  */
 import { button, h } from '../../ui/dom';
+import { pedals } from '../../ui/pedals';
 import { touchControls } from '../../ui/touchControls';
 import type { ParcelKind } from './jobs';
 
@@ -83,7 +84,8 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
   const defs = [{ button: 'a' as const, label: 'Boost', colour: 'orange' }];
   if (o.beam) defs.unshift({ button: 'b' as const, label: 'Bubble', colour: 'blue', small: true } as never);
   const offTouch = touchControls(parent, defs);
-  parent.querySelectorAll<HTMLElement>('.touch .tbtn').forEach((b) => {
+  const offPedals = pedals(parent);
+  parent.querySelectorAll<HTMLElement>('.touch .buttons .tbtn').forEach((b) => {
     b.innerHTML = b.getAttribute('aria-label') === 'Boost' ? BOOST : BUBBLE;
     (b.firstElementChild as HTMLElement).style.cssText = 'width:62%;height:62%';
   });
@@ -142,10 +144,12 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       c.beginPath(); c.moveTo(0, 20); c.lineTo(14, -14); c.lineTo(0, -6); c.lineTo(-14, -14); c.closePath(); c.fill(); c.stroke();
       c.restore();
     },
-    showRadar(on) { radarWrap.style.display = on ? '' : 'none'; },
+    // The radar is on while flying; the pedals go with it (Asteroid Patrol only steers and fires)
+    showRadar(on) { radarWrap.style.display = on ? '' : 'none'; parent.classList.toggle('no-pedals', !on); },
     setBeam(r) { if (beamBtn) { beamBtn.style.opacity = r >= 1 ? '1' : '0.55'; } },
     dispose() {
       clearTimeout(bubbleT);
+      offPedals();
       offTouch();
       top.remove(); radarWrap.remove(); bubble.remove(); bigText.remove();
     },
