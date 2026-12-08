@@ -134,6 +134,20 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-v
 .new-in-town { margin-top: 14px; padding: 12px; border-radius: 20px; background: #E9F7D4; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 20px; font-weight: 600; color: var(--green-dark); }
 .new-in-town .icon { width: 48px; height: 48px; animation: wobble 1.2s infinite; }
 .row { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+/* Short landscape phones: keep the whole results card (and its buttons) on screen */
+.results .card { max-height: calc(100% - 16px); overflow: auto; }
+@media (max-height: 520px) {
+  .results .card { padding: 14px 20px; width: min(620px, 92vw); }
+  .results h2 { font-size: 30px; margin: 0; }
+  .stars { margin: 2px 0 6px; }
+  .stars .icon { width: 52px; height: 52px; }
+  .earn { font-size: 30px; }
+  .earn .icon { width: 40px; height: 40px; }
+  .badge { margin-top: 4px; padding: 4px 14px; font-size: 17px; }
+  .new-in-town { margin-top: 8px; padding: 6px 10px; font-size: 17px; }
+  .new-in-town .icon { width: 36px; height: 36px; }
+  .row { margin-top: 10px; }
+}
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 @keyframes wobble { 50% { transform: rotate(-8deg) scale(1.08); } }
