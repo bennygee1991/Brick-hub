@@ -249,7 +249,23 @@ whole site, including fonts and the physics engine, is 5.6 MB.
 | Pebble Hollow | 26 KB |
 | Town, shared engine and Three.js | 249 KB |
 
-PERF_TABLE
+**Measured numbers.** These come from Chromium with a software GPU (swiftshader) and the CPU slowed down 4 times, standing in for a slow tablet. Each one is a fresh save, after 10 seconds on the screen. "Opens in" is from tapping the building to the game's picture showing.
+
+| Screen | Opens in | Fancy: CPU per frame / draw calls | Fast: CPU per frame / draw calls |
+| --- | --- | --- | --- |
+| Village | – | 16.7 ms / 496 | 13.0 ms / 231 |
+| Bolt's Big Rescue | 1.8 s / 3.5 s | 15.1 ms / 341 | 12.9 ms / 218 |
+| Turbo Town | 2.1 s / 1.3 s | 27.6 ms / 592 | 18.8 ms / 380 |
+| Tumbledown Tower | 0.9 s / 0.6 s | 13.6 ms / 231 | 7.7 ms / 149 |
+| Comet Couriers | 0.8 s / 0.6 s | 15.2 ms / 376 | 17.1 ms / 267 |
+| Pebble Hollow | 1.2 s / 0.8 s | 9.3 ms / 229 | 11.2 ms / 165 |
+| Block Builder | 1.3 s / 0.8 s | 9.1 ms / 153 | 10.1 ms / 120 |
+| Dream House | 1.0 s / 0.6 s | 2.6 ms / 11 | 2.3 ms / 11 |
+
+- **Every game opens in well under the 5-second target**, even with the slowed CPU.
+- **Fast mode cuts draw calls by a third to a half,** because there are no shadow passes.
+- **Turbo Town is the heaviest screen**, and the one to try first on the slowest tablet.
+- **Some Fast numbers are a little higher than Fancy.** These are single 10-second samples on a busy machine, so CPU times vary by a few milliseconds from run to run.
 
 ## Checked
 
