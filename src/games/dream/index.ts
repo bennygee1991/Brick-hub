@@ -387,6 +387,7 @@ function buildUi(s: Session) {
 // ---------------------------------------------------------------- finish
 
 function finish(s: Session) {
+  closePopup(s);
   if (!s.save.rooms.some((r) => r.items.length)) { sfx('oops'); toast(s.root, 'Add some things first!', 'plus', 1800); return; }
   select(s, null);
   const res = showTown(s.save);

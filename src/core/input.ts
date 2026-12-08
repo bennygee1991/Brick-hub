@@ -41,7 +41,11 @@ class Input {
     this.attached = true;
     target.addEventListener('keydown', (e) => {
       if (e.code in KEYS || e.code in MOVE_KEYS) {
-        if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+        // Let Enter and Space press a button that has keyboard focus (Tab); otherwise keep the page still
+        const t = e.target as HTMLElement | null;
+        const pressesButton = (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')
+          && !!t?.matches?.('button, a[href], [role="button"], [role="tab"]') && t.matches(':focus-visible');
+        if (!(t instanceof HTMLInputElement) && !pressesButton) e.preventDefault();
       }
       this.keysDown.add(e.code);
       const b = KEYS[e.code];

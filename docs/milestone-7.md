@@ -206,6 +206,8 @@ Code: `src/core/music.ts`.
   (`#56657C`), so it passes 4.5:1 on the cream cards as well as on white.
 - **Less movement.** Reduced motion (already in place) also calms the new
   pop-ups.
+- **Enter and Space press buttons again.** The shared game controls had been swallowing Enter and Space everywhere (they double as the jump key), so a button reached with Tab couldn't be pressed. Now a button with keyboard focus gets the key. Clicking a button with the mouse and then pressing Space still just jumps.
+- **Short phones.** The results card shrinks to fit landscape phones, so its buttons are never pushed off the screen.
 - **Keyboard play.**
   - Both new games play fully with a keyboard (see above).
   - Pop-ups close with Escape.
