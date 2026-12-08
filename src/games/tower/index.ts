@@ -203,6 +203,7 @@ function enterFloor(s: Session, index: number) {
   const lines = [
     'The tower moved again! Find the stairs, Wick.',
     'Shh! The Library. Big Mop lives up here.',
+    'The Greenhouse! Mind the Grumble Pots among the plants.',
     'The Clock Loft! Tick-Tock guards the top.',
   ];
   later(s, 0.8, () => s.hud.say('shuffle', lines[index], 4200));
@@ -248,7 +249,7 @@ function enterRoom(s: Session, id: number, from: Dir | null) {
     if (!run.opened.has(id)) later(s, 0.5, () => s.hud.say('teacup', 'Come in, dear! A warm cup of tea for you.', 3800));
   }
   if (!done) {
-    if (room.kind === 'boss') startBoss(s, run.floorIndex === 1 ? 'mop' : 'ticktock');
+    if (room.kind === 'boss') startBoss(s, f.id === 'library' ? 'mop' : 'ticktock');
     else { s.wave = [...room.wave]; s.waveT = 0.7; }
   } else if ((room.kind === 'stairs' || room.kind === 'boss')) addStairs(s);
   s.hud.map(f, id, run.visited, run.cleared);
@@ -256,7 +257,7 @@ function enterRoom(s: Session, id: number, from: Dir | null) {
 
 function topRoom(s: Session) {
   const run = s.run!;
-  run.floorIndex = 3;
+  run.floorIndex = FLOORS.length;
   s.hud.map(null, 0, new Set(), new Set());
   setRoom(s, 'top', [], false, {});
   s.pos.set(0, 0, 3.8);
@@ -302,7 +303,7 @@ function climb(s: Session) {
   s.hud.fade(true);
   tune([0, 4, 7, 12], { step: 0.09, volume: 0.08 });
   later(s, 0.4, () => {
-    if (run.floorIndex >= 2) topRoom(s); else enterFloor(s, run.floorIndex + 1);
+    if (run.floorIndex >= FLOORS.length - 1) topRoom(s); else enterFloor(s, run.floorIndex + 1);
     s.hud.fade(false); s.state = 'room';
   });
 }
@@ -538,7 +539,7 @@ function endRun(s: Session, won: boolean) {
   }
   commit();
   town.report({ game: 'tower', event: 'run_finished', data: { floor: reached, rooms: run.roomsCleared, embers: run.embers, daily: run.daily, won } }, s.profile);
-  const where = won ? 'Relit the Great Lantern' : `Reached ${FLOORS[Math.min(2, run.floorIndex)].name}`;
+  const where = won ? 'Relit the Great Lantern' : `Reached ${FLOORS[Math.min(FLOORS.length - 1, run.floorIndex)].name}`;
   const result: GameResult = {
     stars,
     coins: Math.min(90, 5 + run.roomsCleared * 2 + run.floorIndex * 8 + run.bossesBeaten * 10 + (won ? 25 : 0)),

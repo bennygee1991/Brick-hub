@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  buyHat, buyUpgrade, CHARMS, dailyScore, dailySeed, DIRS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, towerSave, upgradeCost, type Dir,
+  FLOORS, buyHat, buyUpgrade, CHARMS, dailyScore, dailySeed, DIRS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, towerSave, upgradeCost, type Dir,
 } from '../src/games/tower/rules';
 import { addPlayer } from '../src/core/profiles';
 import type { Store } from '../src/core/save';
@@ -22,12 +22,12 @@ describe('the tower that rearranges itself', () => {
 
   it('every floor has 6 to 9 rooms, all joined up, with the right room at the end', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      for (const index of [0, 1, 2]) {
+      for (const index of [0, 1, 2, 3]) {
         const f = genFloor(seed * 7919, index);
         expect(f.rooms.length).toBeGreaterThanOrEqual(6);
         expect(f.rooms.length).toBeLessThanOrEqual(9);
         expect(f.rooms[f.start].kind).toBe('start');
-        expect(f.rooms[f.end].kind).toBe(index === 0 ? 'stairs' : 'boss');
+        expect(f.rooms[f.end].kind).toBe(FLOORS[index].end);
         expect(f.rooms.filter((r) => r.kind === 'treasure')).toHaveLength(1);
         // Doors always match on both sides and no two rooms share a square
         const squares = new Set(f.rooms.map((r) => `${r.gx},${r.gy}`));
@@ -54,10 +54,12 @@ describe('the tower that rearranges itself', () => {
     let low = 0, high = 0;
     for (let seed = 1; seed <= 50; seed++) {
       low += genFloor(seed, 0).rooms.reduce((n, r) => n + r.wave.length, 0);
-      high += genFloor(seed, 2).rooms.reduce((n, r) => n + r.wave.length, 0);
+      high += genFloor(seed, 3).rooms.reduce((n, r) => n + r.wave.length, 0);
     }
     expect(high).toBeGreaterThan(low);
-    expect(genFloor(5, 2).rooms.flatMap((r) => r.wave).every((k) => ['gear', 'cuckoo', 'windup', 'book'].includes(k))).toBe(true);
+    expect(genFloor(5, 3).rooms.flatMap((r) => r.wave).every((k) => ['gear', 'cuckoo', 'windup', 'book'].includes(k))).toBe(true);
+    expect(genFloor(5, 2).rooms.flatMap((r) => r.wave).every((k) => ['pot', 'bunny', 'windup', 'sock'].includes(k))).toBe(true);
+    expect(FLOORS.map((f) => f.id)).toEqual(['cellar', 'library', 'greenhouse', 'loft']);
   });
 
   it('the Daily Tower is the same all day for the whole family', () => {
@@ -101,7 +103,7 @@ describe("Mrs Teacup's shop and the save", () => {
     expect(t.hats).toEqual(['crown']);
     expect(t.hat).toBeNull();
     expect(t.found).toEqual(['jam']);
-    expect(t.bestFloor).toBe(3);
+    expect(t.bestFloor).toBe(4);
   });
 
   it('spends embers on upgrades and hats, and only once each', () => {
@@ -161,7 +163,7 @@ describe('Tumbledown Tower in the village', () => {
   it('has a highest-floor board, a today-only Daily Tower board, trophies and the Tower Climber badge', () => {
     const boards = BOARDS.filter((b) => b.game === 'tower');
     expect(boards.map((b) => b.board)).toEqual(['highest-floor', 'daily', 'climb-time', 'big_mop-time']);
-    expect(TROPHIES.filter((t) => t.game === 'tower')).toHaveLength(4);
+    expect(TROPHIES.filter((t) => t.game === 'tower')).toHaveLength(5);
     const p = addPlayer('Mia', 'fox');
     const yesterday = new Date(Date.now() - 2 * 864e5).toISOString();
     p.scores.push({ game: 'tower', board: 'daily', value: 9000, lowerIsBetter: false, assist: true, date: yesterday });

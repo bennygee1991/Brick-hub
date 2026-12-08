@@ -60,6 +60,13 @@ function floorTex(theme: Theme): THREE.Texture {
       }
     }, [5, 3.2]);
   }
+  if (theme === 'greenhouse') {
+    // Terracotta tiles with moss in the cracks
+    return canvasTex('terracotta', 128, 128, (x) => {
+      x.fillStyle = '#7FA86A'; x.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { x.fillStyle = (r + c) % 2 ? '#D9875E' : '#E39A6E'; x.beginPath(); x.roundRect(c * 32 + 2, r * 32 + 2, 28, 28, 5); x.fill(); }
+    }, [6, 4]);
+  }
   if (theme === 'top') {
     return canvasTex('roof', 128, 128, (x) => {
       x.fillStyle = '#4A3A6A'; x.fillRect(0, 0, 128, 128);
@@ -94,6 +101,20 @@ function wallTex(theme: Theme): THREE.Texture {
       for (const [px, py] of [[24, 30], [88, 80], [56, 110], [104, 20]]) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, r = k % 2 ? 2.5 : 6; x.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } x.fill(); }
     }, [8, 2]);
   }
+  if (theme === 'greenhouse') {
+    // Glass panes in white frames, with leaves beyond
+    return canvasTex('glass', 128, 128, (x) => {
+      x.fillStyle = '#EAF5E4'; x.fillRect(0, 0, 128, 128);
+      for (let c = 0; c < 2; c++) for (let r = 0; r < 2; r++) {
+        const g = x.createLinearGradient(0, r * 64, 0, r * 64 + 60);
+        g.addColorStop(0, '#BFE7D0'); g.addColorStop(1, '#8FD0A4');
+        x.fillStyle = g; x.fillRect(c * 64 + 4, r * 64 + 4, 56, 56);
+        x.fillStyle = 'rgba(80,160,90,.55)';
+        for (let k = 0; k < 3; k++) { x.beginPath(); x.ellipse(c * 64 + 14 + k * 16, r * 64 + 50 - (k % 2) * 10, 9, 4, -0.6 + k * 0.5, 0, Math.PI * 2); x.fill(); }
+        x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(c * 64 + 10, r * 64 + 8, 4, 30);
+      }
+    }, [8, 1.6]);
+  }
   if (theme === 'top') return canvasTex('night', 64, 64, (x) => { x.fillStyle = '#2B1E3F'; x.fillRect(0, 0, 64, 64); }, [1, 1]);
   // Clock loft: golden boards
   return canvasTex('loftwall', 128, 128, (x) => {
@@ -104,7 +125,7 @@ function wallTex(theme: Theme): THREE.Texture {
 // ---------------------------------------------------------------- layouts
 
 type Place = [PropKind, number, number, number?];
-/** Six hand-made furniture layouts for each floor. Paths from each door to the middle stay clear. */
+/** Eight hand-made furniture layouts for each floor. Paths from each door to the middle stay clear. */
 const LAYOUTS: Record<FloorId, Place[][]> = {
   cellar: [
     [['barrel', -7.6, -4.6], ['barrel', -6.3, -4.9], ['jar', -8.2, -3.2], ['crate', 7.4, 4.2], ['sack', 6, 4.6], ['rug', 0, 0.5]],
@@ -113,6 +134,8 @@ const LAYOUTS: Record<FloorId, Place[][]> = {
     [['crate', -2.8, -1], ['crate', -2.8, 0.15], ['jar', 3.6, 3.6], ['jar', 4.4, 3.2], ['sack', 6.8, -3.8], ['barrel', -7.2, 4.4]],
     [['barrel', -5.5, 0], ['barrel', 5.5, 0], ['jar', -8.3, -5], ['jar', -7.6, -5.2], ['crate', 7.8, -4.6], ['lamp', -8.4, 4.8]],
     [['sack', -6.5, -3.5], ['sack', -5.4, -4.2], ['crate', 6.2, -3.2], ['barrel', 3.2, 3.8], ['barrel', -3.2, 3.8], ['rug', 0, 0]],
+    [['crate', 0, -4.8], ['crate', -1.2, -4.8], ['barrel', -6.6, 2.4], ['jar', 6.4, 2.8], ['jar', 7, 3.4], ['lamp', 8.4, -4.6]],
+    [['barrel', -3.6, -1.6], ['sack', 3.6, 1.6], ['crate', -7.6, -4.6], ['crate', 7.6, 4.6], ['jar', 0, 4.6], ['rug', 0, 0.2]],
   ],
   library: [
     [['shelf', -6, -5.6], ['shelf', 6, -5.6], ['books', -3.6, 2.4], ['books', 4.4, -1.6], ['rug', 0, 0.6], ['globe', 7.6, 4.2]],
@@ -121,6 +144,18 @@ const LAYOUTS: Record<FloorId, Place[][]> = {
     [['books', -3, -3], ['books', 3, -3], ['books', -3, 3], ['books', 3, 3], ['shelf', 0, -5.6], ['lamp', -8.4, 4.6]],
     [['shelf', -6, -5.6], ['ladder', 6, -5.5], ['globe', -7.6, 4], ['books', 2.6, 1.2], ['rug', -1.5, 0.4]],
     [['books', -6, 0], ['books', 6, 0], ['shelf', -5, -5.6], ['shelf', 5, -5.6], ['lamp', 8.4, 4.6]],
+    [['shelf', 0, -5.6], ['ladder', 2.6, -5.5], ['globe', -6.6, 2.6], ['books', 6.4, 2.6], ['books', -3.4, -1.2], ['rug', 1, 1]],
+    [['globe', 0, -4.6], ['books', -5.2, -3.4], ['books', 5.2, -3.4], ['books', -5.2, 3.4], ['books', 5.2, 3.4], ['lamp', -8.4, -4.6]],
+  ],
+  greenhouse: [
+    [['bench', -6.2, -5.2], ['plant', 7.6, -4.6], ['flowerpot', -3.4, 2.6], ['flowerpot', 3.8, -1.8], ['can', 7.4, 4.4], ['rug', 0, 0.6]],
+    [['plant', -4.4, -2.4], ['plant', 4.4, 2.4], ['flowerpot', -7.8, 4.6], ['flowerpot', 7.8, -4.8], ['bench', 5.8, -5.2]],
+    [['bench', -5.6, -5.2], ['bench', 5.6, -5.2], ['plant', -3.4, 2.4], ['can', -7.6, 4.4], ['lamp', 8.4, 4.6]],
+    [['flowerpot', -3, -3], ['flowerpot', 3, -3], ['flowerpot', -3, 3], ['flowerpot', 3, 3], ['plant', -7.6, -4.6], ['plant', 7.6, 4.4]],
+    [['plant', -6.5, 0], ['plant', 6.5, 0], ['bench', 0, -5.2], ['can', -2.4, 3.6], ['rug', 0, 0.4]],
+    [['bench', -6, -5.2], ['flowerpot', -2.2, -0.6], ['flowerpot', -1.4, -1.2], ['plant', 4.8, 2.6], ['sack', 7.8, -4.6], ['lamp', -8.4, 4.6]],
+    [['plant', -3.6, -3.4], ['plant', 3.6, 3.4], ['flowerpot', 7.6, -4.8], ['flowerpot', -7.6, 4.8], ['can', 0, -5]],
+    [['bench', 6, -5.2], ['plant', -6.8, -4.4], ['flowerpot', 0, 2.8], ['sack', -7.8, 4.4], ['rug', 1, -0.4]],
   ],
   loft: [
     [['gearbig', -6.5, -5.4], ['cog', 4.4, 2.4], ['clock', 7.8, -5.2], ['bell', 0, -5.6], ['crate', -7.6, 4.4]],
@@ -129,13 +164,15 @@ const LAYOUTS: Record<FloorId, Place[][]> = {
     [['gearbig', 0, -5.4], ['crate', -6.8, -1.5], ['crate', 6.8, 1.5], ['cog', 0, 2.6], ['lamp', -8.4, 4.6]],
     [['bell', -6, -5.6], ['bell', 6, -5.6], ['cog', -3.2, 0.5], ['cog', 3.2, 0.5], ['clock', 0, -5.2]],
     [['gearbig', -7, -5.4], ['gearbig', 7, -5.4], ['crate', -2.5, 3.2], ['crate', 2.5, 3.2], ['rug', 0, -0.6]],
+    [['clock', 0, -5.2], ['cog', -5.6, -1.4], ['cog', 5.6, 1.4], ['bell', -6.4, -5.6], ['crate', 7.4, -4.4], ['lamp', -8.4, 4.6]],
+    [['gearbig', 4, -5.4], ['clock', -6, -5.2], ['cog', -2.8, 2.4], ['crate', 6.6, 3], ['crate', -7.4, 0.6]],
   ],
 };
 
 const SOLID: Partial<Record<PropKind, { r?: number; hx?: number; hz?: number }>> = {
   barrel: { r: 0.68 }, jar: { r: 0.36 }, crate: { hx: 0.6, hz: 0.6 }, sack: { r: 0.55 }, shelf: { hx: 1.25, hz: 0.38 },
   books: { r: 0.5 }, globe: { r: 0.48 }, gearbig: { hx: 1.5, hz: 0.45 }, clock: { hx: 0.55, hz: 0.38 }, bell: { hx: 0.85, hz: 0.2 },
-  lamp: { r: 0.32 }, chest: { hx: 0.7, hz: 0.48 }, kettle: { hx: 0.75, hz: 0.55 }, anvil: { hx: 0.65, hz: 0.3 }, pedestal: { r: 0.72 },
+  lamp: { r: 0.32 }, plant: { r: 0.62 }, flowerpot: { r: 0.42 }, bench: { hx: 1.4, hz: 0.45 }, can: { r: 0.35 }, chest: { hx: 0.7, hz: 0.48 }, kettle: { hx: 0.75, hz: 0.55 }, anvil: { hx: 0.65, hz: 0.3 }, pedestal: { r: 0.72 },
 };
 
 // ---------------------------------------------------------------- building
@@ -154,7 +191,7 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
   put(g, rbox(hw * 2 + 1.4, 0.9, hd * 2 + 1.4, 0.3), mat(theme === 'top' ? '#3A2B55' : '#5B3A24', 0.7), 0, -0.75, 0, false);
 
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex(theme), roughness: 0.9 });
-  const trim = mat(theme === 'library' ? '#3D5F96' : theme === 'loft' ? '#8A5A34' : '#5B3A24', 0.6);
+  const trim = mat(theme === 'library' ? '#3D5F96' : theme === 'loft' ? '#8A5A34' : theme === 'greenhouse' ? '#F4F1E6' : '#5B3A24', 0.6);
   const wallPiece = (x: number, z: number, w: number, h: number, d: number) => {
     const m = put(g, new THREE.BoxGeometry(w, h, d), wallMat, x, h / 2, z, false);
     m.receiveShadow = true;
@@ -215,7 +252,7 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
   }
 
   // Furniture
-  const places: Place[] = Array.isArray(layout) ? layout : theme === 'cellar' || theme === 'library' || theme === 'loft' ? LAYOUTS[theme][layout % LAYOUTS[theme].length] : [];
+  const places: Place[] = Array.isArray(layout) ? layout : theme === 'cellar' || theme === 'library' || theme === 'greenhouse' || theme === 'loft' ? LAYOUTS[theme][layout % LAYOUTS[theme].length] : [];
   // Never let furniture stand in an open doorway (the hand-made layouts don't know which doors a room has)
   const inDoorway = (x: number, z: number) =>
     (doors.n && Math.abs(x) < door + 1.4 && z < -hd + 2.4) || (doors.s && Math.abs(x) < door + 1.4 && z > hd - 2.4) ||

@@ -35,11 +35,13 @@ export const dailySeed = (d = new Date()) => hashString(`tumbledown-${todayKey(d
 
 // ---------------------------------------------------------------- floors
 
-export type FloorId = 'cellar' | 'library' | 'loft';
-export const FLOORS: { id: FloorId; name: string; colour: string }[] = [
-  { id: 'cellar', name: 'The Cellar', colour: '#8C5A3C' },
-  { id: 'library', name: 'The Library', colour: '#6C9BD2' },
-  { id: 'loft', name: 'The Clock Loft', colour: '#F2C14E' },
+export type FloorId = 'cellar' | 'library' | 'greenhouse' | 'loft';
+export const FLOORS: { id: FloorId; name: string; colour: string; end: 'stairs' | 'boss'; level: number }[] = [
+  { id: 'cellar', name: 'The Cellar', colour: '#8C5A3C', end: 'stairs', level: 0 },
+  { id: 'library', name: 'The Library', colour: '#6C9BD2', end: 'boss', level: 1 },
+  // Potted plants and glass walls between the books and the clocks
+  { id: 'greenhouse', name: 'The Greenhouse', colour: '#5FBF66', end: 'stairs', level: 1 },
+  { id: 'loft', name: 'The Clock Loft', colour: '#F2C14E', end: 'boss', level: 2 },
 ];
 
 export type BaddieKind = 'bunny' | 'pot' | 'sock' | 'book' | 'ink' | 'gear' | 'cuckoo' | 'windup';
@@ -50,6 +52,7 @@ export const BADDIE_NAMES: Record<BaddieKind, string> = {
 const POOLS: BaddieKind[][] = [
   ['bunny', 'bunny', 'pot', 'sock'],
   ['book', 'ink', 'sock', 'windup', 'bunny'],
+  ['pot', 'pot', 'bunny', 'windup', 'sock'],
   ['gear', 'cuckoo', 'windup', 'book', 'gear'],
 ];
 
@@ -74,7 +77,7 @@ export interface Room {
 
 export interface Floor { index: number; id: FloorId; rooms: Room[]; start: number; end: number; seed: number }
 
-export const LAYOUTS = 6;
+export const LAYOUTS = 8;
 
 /** Builds one floor: a winding main path up to the stairs or boss, with a side room or two. */
 export function genFloor(seed: number, index: number): Floor {
@@ -119,7 +122,7 @@ function buildFloor(seed: number, index: number, attempt: number): Floor {
     cur = next;
   }
   const end = main[main.length - 1];
-  end.kind = index === 0 ? 'stairs' : 'boss';
+  end.kind = FLOORS[index].end;
   // Side rooms: a treasure room, sometimes Mrs Teacup's tea, sometimes a fight on the way
   const branches = 1 + (r() < 0.6 ? 1 : 0);
   const prizes: RoomKind[] = r() < 0.5 ? ['treasure', 'tea'] : ['tea', 'treasure'];
@@ -149,7 +152,7 @@ function buildFloor(seed: number, index: number, attempt: number): Floor {
   const pool = POOLS[index];
   for (const room of rooms) {
     if (room.kind !== 'fight' && room.kind !== 'stairs') continue;
-    const n = Math.min(6, 2 + index + Math.floor(room.depth / 2) + (room.kind === 'stairs' ? 1 : 0));
+    const n = Math.min(6, 2 + FLOORS[index].level + Math.floor(room.depth / 2) + (room.kind === 'stairs' ? 1 : 0));
     for (let i = 0; i < n; i++) room.wave.push(pool[Math.floor(r() * pool.length)]);
   }
   return { index, id: FLOORS[index].id, rooms, start: 0, end: end.id, seed };
@@ -258,7 +261,7 @@ export function towerSave(p: Profile): TowerSave {
     hats: (raw.hats ?? []).filter((h) => HATS.some((x) => x.id === h)),
     hat: raw.hat ?? null,
     found: (raw.found ?? []).filter((c) => ids.has(c)),
-    bestFloor: Math.min(3, Math.max(0, raw.bestFloor ?? 0)),
+    bestFloor: Math.min(FLOORS.length, Math.max(0, raw.bestFloor ?? 0)),
     lanternLit: !!raw.lanternLit,
     bosses: raw.bosses ?? [],
     runs: raw.runs ?? 0,

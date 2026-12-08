@@ -449,7 +449,7 @@ export function featherMesh(): THREE.Group {
 
 export type PropKind =
   | 'barrel' | 'jar' | 'crate' | 'sack' | 'shelf' | 'books' | 'ladder' | 'globe' | 'gearbig' | 'clock' | 'bell' | 'cog'
-  | 'rug' | 'lamp' | 'chest' | 'kettle' | 'anvil' | 'stairs' | 'pedestal';
+  | 'rug' | 'lamp' | 'chest' | 'kettle' | 'anvil' | 'stairs' | 'pedestal' | 'plant' | 'flowerpot' | 'bench' | 'can';
 
 export function prop(kind: PropKind, theme: string): THREE.Group {
   const g = new THREE.Group();
@@ -575,6 +575,48 @@ export function prop(kind: PropKind, theme: string): THREE.Group {
     case 'stairs': {
       for (let i = 0; i < 5; i++) put(g, rbox(2.6, 0.3, 0.6, 0.05), mat(i % 2 ? '#B9A8E8' : '#C4B5FD', 0.6), 0, 0.15 + i * 0.3, -i * 0.55);
       const gl = glowSprite('#FFE27A', 4, 0.5); gl.position.set(0, 1.4, -1.4); g.add(gl);
+      break;
+    }
+    case 'plant': {
+      // A big potted fern
+      const pot = mat('#D9875E', 0.7);
+      put(g, cyl(0.6, 0.45, 0.8, 18), pot, 0, 0.4, 0);
+      put(g, cyl(0.64, 0.64, 0.12, 18), mat('#C4744E', 0.7), 0, 0.8, 0);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const f = put(g, sphere(0.42, 10, 6), mat(i % 2 ? '#4FA65A' : '#62BF6A', 0.8), Math.cos(a) * 0.38, 1.25 + (i % 3) * 0.12, Math.sin(a) * 0.38);
+        f.scale.set(0.35, 1.25, 0.18); f.rotation.set(Math.sin(a) * 0.7, -a, -Math.cos(a) * 0.7);
+      }
+      break;
+    }
+    case 'flowerpot': {
+      const cols = ['#F2729B', '#FFD23F', '#B48CF2', '#FF8A3D'];
+      put(g, cyl(0.4, 0.3, 0.5, 16), mat('#E39A6E', 0.7), 0, 0.25, 0);
+      put(g, cyl(0.36, 0.36, 0.05, 16), mat('#6B4A2E', 0.9), 0, 0.5, 0);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.26, r = i ? 0.2 : 0;
+        put(g, cyl(0.02, 0.02, 0.35, 4), mat('#4FA65A', 0.7), Math.cos(a) * r, 0.68, Math.sin(a) * r, false);
+        put(g, sphere(0.11, 8, 6), mat(cols[i % cols.length], 0.5), Math.cos(a) * r, 0.88, Math.sin(a) * r);
+      }
+      break;
+    }
+    case 'bench': {
+      // A potting bench with seedlings
+      put(g, rbox(2.8, 0.14, 0.9, 0.04), wood, 0, 0.9, 0);
+      for (const [x, z] of [[-1.25, -0.35], [1.25, -0.35], [-1.25, 0.35], [1.25, 0.35]]) put(g, rbox(0.12, 0.9, 0.12, 0.03), darkWood, x, 0.45, z);
+      put(g, rbox(2.6, 0.08, 0.8, 0.03), darkWood, 0, 0.3, 0, false);
+      for (let i = 0; i < 4; i++) {
+        put(g, cyl(0.16, 0.12, 0.22, 12), mat('#E39A6E', 0.7), -0.9 + i * 0.6, 1.08, 0);
+        put(g, sphere(0.14, 8, 6), mat('#7BC74D', 0.7), -0.9 + i * 0.6, 1.27, 0).scale.y = 0.7;
+      }
+      break;
+    }
+    case 'can': {
+      // A watering can
+      const tin = mat('#6FA8DC', 0.35);
+      put(g, cyl(0.3, 0.32, 0.5, 16), tin, 0, 0.25, 0);
+      const spout = put(g, cyl(0.05, 0.07, 0.6, 8), tin, 0.42, 0.45, 0); spout.rotation.z = -0.9;
+      put(g, new THREE.TorusGeometry(0.2, 0.04, 6, 14, Math.PI), tin, 0, 0.55, 0).rotation.y = Math.PI / 2;
       break;
     }
     case 'pedestal':

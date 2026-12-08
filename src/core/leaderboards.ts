@@ -91,6 +91,7 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'turbo_chase', game: 'turbo', name: 'Caught the Sticky Paws', when: (p) => count(p, 'turbo', 'chase_won') >= 1 },
   { id: 'turbo_cup', game: 'turbo', name: 'Won the Turbo Cup', when: (p) => count(p, 'turbo', 'cup_won') >= 1 },
   { id: 'tower_library', game: 'tower', name: 'Reached the Library', when: (p) => count(p, 'tower', 'floor_reached') >= 1 },
+  { id: 'tower_greenhouse', game: 'tower', name: 'Found the Greenhouse', when: (p) => count(p, 'tower', 'floor_reached') >= 2 },
   { id: 'tower_mop', game: 'tower', name: 'Calmed Big Mop', when: (p) => count(p, 'tower', 'boss_beaten') >= 1 },
   { id: 'tower_lantern', game: 'tower', name: 'Relit the Great Lantern', when: (p) => count(p, 'tower', 'great_lantern_lit') >= 1 },
   { id: 'tower_charms', game: 'tower', name: 'Found 10 charms', when: (p) => count(p, 'tower', 'charm_found') >= 10 },
