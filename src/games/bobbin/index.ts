@@ -27,12 +27,12 @@ import { cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import { button, h, toast } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { levelInfo, loadLevel, type LevelData } from './levels';
-import { bobbinModel, cluePicture, doorModel, honkington, snailModel, treeModel, windmillModel } from './models';
+import { bobbinModel, cluePicture, decoModel, doorModel, honkington, leafModel, snailModel, treeModel, windmillModel } from './models';
 import { OUTFITS, outfitById, type Outfit, type OutfitId } from './outfits';
 import { profileFor, type BobbinProfile } from './profiles';
-import { COINS_IN, isOpen, levelProg, mapPath, nextOnPath, progress, totals, WORLD1_COINS, WORLD1_GATE, type BobbinProgress } from './progress';
+import { ALL_COINS, bridgeOpen, COINS_IN, isOpen, levelProg, mapPath, nextOnPath, progress, totals, WORLD1_GATE, type BobbinProgress } from './progress';
 import { Sim, type SimEvent, type SimInput } from './sim';
-import { FINALE, GLADE_FOUND, INTRO, PAGE_ORDER, PAGES, storyCards, type Card } from './story';
+import { FINALE, GLADE_FOUND, INTRO, PAGE_ORDER, PAGES, storyCards, WHISTLEWOOD, WORLD2_DONE, type Card } from './story';
 import { createView, type View } from './view';
 
 // ---------------------------------------------------------------- little pictures
@@ -109,7 +109,12 @@ const isTest = () => typeof location !== 'undefined' && location.search.includes
 /** Where each level sits on the left-hand page (x across, z towards you). */
 const SPOT: Record<string, [number, number]> = {
   '1-1': [-9.3, 1.9], '1-2': [-7.4, -1.5], '1-g': [-5.3, -2.9], '1-3': [-5.0, 1.3], '1-4': [-3.0, -1.0], '1-f': [-1.5, 2.2],
+  // Over the bridge on the right page: Whistlewood
+  '2-1': [8.7, 2.7], '2-2': [9.6, -0.4], '2-3': [8.5, -3.1],
 };
+
+/** The number on a map spot: the glade is a star, and each world counts from 1. */
+const mapNum = (id: string) => { const info = levelInfo(id)!; return id === '1-g' ? '★' : String(id === '1-f' ? 5 : info.n); };
 
 function popUp(id: string): THREE.Group {
   const g = new THREE.Group();
@@ -118,6 +123,21 @@ function popUp(id: string): THREE.Group {
     case '1-1': {
       add(treeModel(1, '#6CC24A'), -0.5, 0, -0.3, 0.45);
       for (let i = 0; i < 5; i++) put(g, sphere(0.12, 8, 6), mat(['#F2729B', '#FFD23F', '#FFFFFF'][i % 3], 0.5), 0.3 + Math.cos(i * 1.7) * 0.5, 0.12, 0.3 + Math.sin(i * 1.7) * 0.3);
+      break;
+    }
+    case '2-1': {
+      add(decoModel('trunk', 3).group, -0.3, 0, 1.8, 0.32);
+      const lf = leafModel(1.6); add(lf.group, 0.1, 0.5, 0.3, 0.55);
+      break;
+    }
+    case '2-2': {
+      add(decoModel('trunk', 2.4).group, 0.4, 0, 1.6, 0.3);
+      for (let i = 0; i < 3; i++) put(g, new THREE.TorusGeometry(0.28 + i * 0.1, 0.035, 4, 16, Math.PI * 1.4), mat('#FFFFFF', 0.4), -0.4, 0.4 + i * 0.35, 0.2).rotation.z = i;
+      break;
+    }
+    case '2-3': {
+      add(decoModel('trunk', 2.8).group, 0, 0, 1.6, 0.3);
+      add(decoModel('owl', 1).group, 0.55, 0.75, 0.55, 0.6);
       break;
     }
     case '1-2': { const w = windmillModel(); add(w.group, 0, 0, -0.3, 0.32); g.userData.sails = w.sails; break; }
@@ -205,6 +225,10 @@ function openMap() {
   // Painted meadow on the left page
   put(scene, cyl(4.6, 4.6, 0.02, 40), mat('#DDF1C9', 0.95), -5.5, 0.18, 0.3).scale.set(1.1, 1, 0.85);
 
+  // Painted woods on the right page, past the bridge
+  const woods = put(scene, cyl(2.2, 2.2, 0.02, 40), mat(bridgeOpen(prog) ? '#CFE9C4' : '#EDE6D6', 0.95), 9.1, 0.18, -0.3);
+  woods.scale.set(0.85, 1, 1.9);
+
   // Dotted path
   const dotGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.03, 10);
   const dotOn = mat('#B98552', 0.8), dotOff = mat('#E2D6C2', 0.9);
@@ -231,7 +255,8 @@ function openMap() {
     scene.add(g);
     pops.push({ g, open, delay: 0.25 + i * 0.18 });
     const info = levelInfo(id)!;
-    const num = numberSprite(id === '1-g' ? '★' : String(info.n > 4 ? info.n - 1 : info.n), open ? (done ? '#FFD84D' : '#FFFFFF') : '#E2E8F0');
+    void info;
+    const num = numberSprite(mapNum(id), open ? (done ? '#FFD84D' : '#FFFFFF') : '#E2E8F0');
     num.position.set(x + 0.75, 0.9, z + 0.6);
     scene.add(num);
     const hit = put(scene, cyl(1.1, 1.1, 2, 10), hitMat, x, 1, z, false);
@@ -245,11 +270,12 @@ function openMap() {
   put(door, cyl(1.55, 1.55, 0.45, 40), mat('#2E7D74', 0.6), 0, 0, 0.02).rotation.x = Math.PI / 2;
   put(door, new THREE.TorusGeometry(1.55, 0.08, 10, 40), mat('#FFD84D', 0.3, '#7A5A00'), 0, 0, 0.25);
   put(door, sphere(0.12, 10, 8), mat('#FFD84D', 0.3), 0.9, 0, 0.3);
-  for (let i = 0; i < WORLD1_COINS; i++) {
-    const a = Math.PI / 2 - (i / WORLD1_COINS) * Math.PI * 2;
+  for (let i = 0; i < ALL_COINS; i++) {
+    const a = Math.PI / 2 - (i / ALL_COINS) * Math.PI * 2;
     const on = i < tt.coins;
     const m = put(door, cyl(0.2, 0.2, 0.08, 14), on ? mat('#FFD84D', 0.25, '#8A6A00') : mat('#6E665A', 0.9), Math.cos(a) * 1.95, Math.sin(a) * 1.95, 0.22);
     m.rotation.x = Math.PI / 2;
+    m.scale.setScalar(0.8);
   }
   const doorPivot = new THREE.Group();
   door.position.set(0, 2.45, 0);
@@ -289,10 +315,11 @@ function openMap() {
   const title = h('div', { class: 'pill ds-title' });
   top.append(home, title, h('div', { class: 'spacer' }),
     h('div', { class: 'pill', 'aria-label': `${prog.buttons} Buttons` }, iconSpan(BUTTON_ICON, 28), String(prog.buttons)),
-    h('div', { class: 'pill', 'aria-label': `Dragon Coins: ${tt.coins} of ${WORLD1_COINS}` }, iconSpan(MOON_COIN(), 28), `${tt.coins}/${WORLD1_COINS}`),
-    h('div', { class: 'pill', 'aria-label': `Story Pages: ${tt.pages} of 6` }, iconSpan(PAGE_ICON(), 28), `${tt.pages}/6`));
-  const gate = h('div', { class: 'pill bb-gate', 'aria-label': tt.coins >= WORLD1_GATE ? 'World 2 is coming soon' : `The bridge needs ${WORLD1_GATE} Dragon Coins` },
-    iconSpan(BRIDGE_ICON, 34), iconSpan(MOON_COIN(tt.coins >= WORLD1_GATE), 28), tt.coins >= WORLD1_GATE ? 'World 2 soon!' : `${Math.min(tt.coins, WORLD1_GATE)}/${WORLD1_GATE}`);
+    h('div', { class: 'pill', 'aria-label': `Dragon Coins: ${tt.coins} of ${ALL_COINS}` }, iconSpan(MOON_COIN(), 28), `${tt.coins}/${ALL_COINS}`),
+    h('div', { class: 'pill', 'aria-label': `Story Pages: ${tt.pages} of ${PAGE_ORDER.length}` }, iconSpan(PAGE_ICON(), 28), `${tt.pages}/${PAGE_ORDER.length}`));
+  const across = bridgeOpen(prog);
+  const gate = h('div', { class: 'pill bb-gate', 'aria-label': across ? 'The bridge to Whistlewood is open' : `The bridge needs ${WORLD1_GATE} Dragon Coins` },
+    iconSpan(BRIDGE_ICON, 34), iconSpan(MOON_COIN(across), 28), across ? 'Whistlewood' : `${Math.min(tt.coins, WORLD1_GATE)}/${WORLD1_GATE}`);
   const play = button({ icon: 'play', label: 'Play', colour: 'green', big: true, onClick: () => enter() });
   play.classList.add('ds-play');
   const book = button({ icon: 'book', aria: 'Storybook', colour: 'white', round: true, onClick: () => openBook() });
@@ -308,7 +335,7 @@ function openMap() {
     const info = levelInfo(id)!;
     const lp = levelProg(prog, id);
     const have = lp.coins.filter(Boolean).length;
-    title.replaceChildren(h('b', { class: 'ds-num' }, id === '1-g' ? '★' : String(info.n > 4 ? info.n - 1 : info.n)), info.name,
+    title.replaceChildren(h('b', { class: 'ds-num' }, mapNum(id)), info.name,
       ...lp.coins.map((c) => iconSpan(MOON_COIN(c), 24)));
     title.setAttribute('aria-label', `${info.name}. ${info.teaches}. Dragon Coins ${have} of ${lp.coins.length}`);
     play.setAttribute('aria-label', `Play ${info.name}`);
@@ -329,6 +356,13 @@ function openMap() {
     if (walk) { enterAfter = true; return; }
     if (!isOpen(prog, path[at])) return;
     sfx('go');
+    if (path[at] === '2-1' && !prog.seenWood) {
+      // Over the bridge for the first time: a little welcome to Whistlewood
+      prog.seenWood = true; commit();
+      const close = storyCards(s.root, WHISTLEWOOD, () => void openLevel('2-1'));
+      s.screen.push(close);
+      return;
+    }
     void openLevel(path[at]);
   };
 
@@ -747,6 +781,11 @@ async function openLevel(id: string) {
       cards.push(...FINALE);
       town.report({ game: 'bobbin', event: 'world_done', data: { world: 1 } }, s.player);
     }
+    if (id === '2-3' && firstClear) {
+      worldDone = true;
+      cards.push(WORLD2_DONE);
+      town.report({ game: 'bobbin', event: 'world_done', data: { world: 2 } }, s.player);
+    }
     const tt = totals(prog);
     addScore({ game: 'bobbin', board: 'bb-coins', value: tt.coins, lowerIsBetter: false, assist: s.ctx.assist }, s.player);
     addScore({ game: 'bobbin', board: 'bb-secrets', value: tt.secrets, lowerIsBetter: false, assist: s.ctx.assist }, s.player);
@@ -758,7 +797,7 @@ async function openLevel(id: string) {
     const results = () => s.ctx.finish({
       stars,
       coins,
-      headline: worldDone ? 'Goose Gate!' : how === 'exit' ? 'A secret way!' : left === 0 ? 'Every Dragon Coin!' : 'Ding! Level done!',
+      headline: worldDone ? (id === '2-3' ? 'Whistlewood!' : 'Goose Gate!') : how === 'exit' ? 'A secret way!' : left === 0 ? 'Every Dragon Coin!' : 'Ding! Level done!',
       score: how === 'bell'
         ? { board, value: t, lowerIsBetter: true, label: `Time ${fmtClock(t)} · ${sim.buttonsRun} Button${sim.buttonsRun === 1 ? '' : 's'}${left ? ` · ${left} Dragon Coin${left === 1 ? '' : 's'} still hidden` : ''}` }
         : undefined,

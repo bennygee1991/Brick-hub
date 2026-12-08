@@ -9,17 +9,17 @@
  *   difficulty profile has helpers on);
  * - an object layer `objects` (start, bell, Buttons, Dragon Coins, the Story
  *   Page, spools, baddies, secrets and their clues, doors, power-ups, the
- *   learning bridge, moving platforms and scenery).
+ *   learning bridge, moving platforms, wind gusts and scenery).
  * Map properties: `version`, `name`, `theme`, `intro`.
  */
 import { z } from 'zod';
 import { B, type Grid } from './physics';
 
-export type Theme = 'meadow' | 'burrow' | 'glade' | 'cart';
+export type Theme = 'meadow' | 'burrow' | 'glade' | 'cart' | 'wood' | 'dusk';
 export type BaddieKind = 'beetle' | 'puffball' | 'gosling' | 'thistlehog' | 'crow';
 export type ClueKind = 'trail' | 'crack' | 'birds' | 'rabbit' | 'chimes' | 'stone' | 'reflection' | 'wobble' | 'wisp';
 export type ItemKind = 'seed' | 'berry' | 'puff';
-export type DecoKind = 'windmill' | 'tree' | 'sunflower' | 'fence' | 'flowers' | 'mushroom' | 'lantern' | 'haystack' | 'sign' | 'cottage' | 'honkington' | 'hayPile' | 'reeds' | 'goosegate';
+export type DecoKind = 'windmill' | 'tree' | 'sunflower' | 'fence' | 'flowers' | 'mushroom' | 'lantern' | 'haystack' | 'sign' | 'cottage' | 'honkington' | 'hayPile' | 'reeds' | 'goosegate' | 'trunk' | 'owl' | 'fern';
 
 export interface LevelInfo {
   id: string;
@@ -41,7 +41,16 @@ export const WORLD1: LevelInfo[] = [
   { id: '1-f', n: 6, name: 'Goose Gate', teaches: 'The runaway hay cart', finale: true },
 ];
 
-export const levelInfo = (id: string) => WORLD1.find((l) => l.id === id);
+/** World 2, Whistlewood: giant trees, drifting leaves and wind gusts. */
+export const WORLD2: LevelInfo[] = [
+  { id: '2-1', n: 1, name: 'Whistlewood', teaches: 'Leaf platforms that drift down' },
+  { id: '2-2', n: 2, name: 'Gusty Glen', teaches: 'Glide up on the wind' },
+  { id: '2-3', n: 3, name: 'Owl Lantern Lane', teaches: 'Rope bridges at owl-light' },
+];
+
+export const ALL_LEVELS: LevelInfo[] = [...WORLD1, ...WORLD2];
+export const worldOf = (id: string) => Number(id[0]) || 1;
+export const levelInfo = (id: string) => ALL_LEVELS.find((l) => l.id === id);
 
 export interface Pt { x: number; y: number }
 export interface Rect extends Pt { w: number; h: number }
@@ -50,9 +59,9 @@ export interface Clue extends Pt { id: string; kind: ClueKind; text?: string; pi
 export interface Secret extends Rect { id: string; clues: string[] }
 export interface BaddieDef extends Pt { kind: BaddieKind; range: number; speed: number }
 export interface PlatformDef extends Pt {
-  kind: 'snail' | 'sail' | 'cart';
+  kind: 'snail' | 'sail' | 'cart' | 'leaf';
   w: number;
-  /** snail and cart: tiles to travel right (snail goes back and forth). */
+  /** snail and cart: tiles to travel right (snail goes back and forth). leaf: tiles it sinks while ridden. */
   range: number;
   speed: number;
   /** sail: the hub and radius of the windmill, and which of the four sails. */
@@ -86,6 +95,8 @@ export interface LevelData {
   bridges: BridgeDef[];
   /** Where a Bounce Bloom seed is meant to be planted (for Wisp and the validator). */
   plantSpots: Pt[];
+  /** Wind gusts: hold Jump inside one to rise. */
+  gusts: Rect[];
   deco: Deco[];
 }
 
@@ -112,11 +123,11 @@ export const TmjSchema = z.object({
   properties: z.array(Prop),
 });
 
-const OBJ_TYPES = ['start', 'bell', 'button', 'coin', 'page', 'spool', 'secret', 'clue', 'baddie', 'platform', 'item', 'door', 'bridge', 'plant', 'deco'] as const;
+const OBJ_TYPES = ['start', 'bell', 'button', 'coin', 'page', 'spool', 'secret', 'clue', 'baddie', 'platform', 'item', 'door', 'bridge', 'plant', 'gust', 'deco'] as const;
 const BADDIES: BaddieKind[] = ['beetle', 'puffball', 'gosling', 'thistlehog', 'crow'];
 const CLUES: ClueKind[] = ['trail', 'crack', 'birds', 'rabbit', 'chimes', 'stone', 'reflection', 'wobble', 'wisp'];
 const ITEMS: ItemKind[] = ['seed', 'berry', 'puff'];
-const THEMES: Theme[] = ['meadow', 'burrow', 'glade', 'cart'];
+const THEMES: Theme[] = ['meadow', 'burrow', 'glade', 'cart', 'wood', 'dusk'];
 
 /** Turn a Tiled map into level data. Throws a readable error if the map is not right. */
 export function parseLevel(id: string, text: string): LevelData {
@@ -136,7 +147,7 @@ export function parseLevel(id: string, text: string): LevelData {
   const d: LevelData = {
     id, version: Number(props.version ?? 1), name: String(props.name ?? id), theme: (THEMES.includes(props.theme as Theme) ? props.theme : 'meadow') as Theme,
     intro: String(props.intro ?? ''), grid, helpers, start: { x: 1, y: 1 }, bell: null, buttons: [], coins: [], page: null, spools: [], secrets: [], clues: [],
-    baddies: [], platforms: [], items: [], doors: [], bridges: [], plantSpots: [], deco: [],
+    baddies: [], platforms: [], items: [], doors: [], bridges: [], plantSpots: [], gusts: [], deco: [],
   };
   let hasStart = false;
   for (const o of objs) {
@@ -180,6 +191,7 @@ export function parseLevel(id: string, text: string): LevelData {
       case 'door': d.doors.push({ id: o.name || `door-${o.id}`, x, y, to: p.to === undefined ? undefined : String(p.to), exit: p.exit === undefined ? undefined : String(p.exit), kind: str('kind', 'burrow') as DoorDef['kind'] }); break;
       case 'bridge': d.bridges.push({ x, y, w }); break;
       case 'plant': d.plantSpots.push({ x, y }); break;
+      case 'gust': d.gusts.push({ x, y, w, h }); break;
       case 'deco': d.deco.push({ kind: str('kind', 'tree') as DecoKind, x: o.x / T, y: o.y / T, s: num('s', 1) }); break;
       default: throw new Error(`${id}: unknown object "${kind}"`);
     }

@@ -7,7 +7,8 @@
  * are never more than a minute apart.
  *
  * Baddies are ignored. Moving platforms count as ledges along their whole
- * path. The learning bridge counts as built. The wall scamper is never
+ * path (a leaf all the way down its drift). Wind gusts lift a gliding Bobbin
+ * just as they do in the game. The learning bridge counts as built. The wall scamper is never
  * needed in World 1, so it is turned off here.
  */
 import type { LevelData, Pt } from './levels';
@@ -34,6 +35,8 @@ export function checkerGrid(d: LevelData, helpers: boolean): Grid {
   for (const b of d.bridges) for (let x = b.x; x < b.x + b.w; x++) g.t[b.y * g.w + x] = B.Wood;
   for (const p of d.platforms) {
     if (p.kind === 'snail') for (let x = p.x; x < p.x + p.range + p.w; x++) put(x, p.y, B.Ledge);
+    // A leaf can be ridden down to any height on its way
+    if (p.kind === 'leaf') for (let y = p.y; y <= p.y + p.range; y++) for (let x = p.x; x < p.x + p.w; x++) put(x, y, B.Ledge);
     if (p.kind === 'sail') for (let a = 0; a < 64; a++) {
       const th = (a / 64) * Math.PI * 2;
       const px = p.cx! + Math.cos(th) * p.r!, py = p.cy! + Math.sin(th) * p.r!;
@@ -88,7 +91,7 @@ export function reach(d: LevelData, o: { helpers?: boolean; feel?: Feel } = {}):
     let t = 0, left = false;
     for (let i = 0; i < 420; i++) {
       const jumpHeld = t < p.jump || (p.glide && t > p.jump + 0.05);
-      stepHero(h, { x: t < p.release && t >= p.delay ? p.dir : 0, jumpHeld, jumpPressed: i === 0 && p.jump > 0 && !spring && !bubble }, g, DT, { feel, noScamper: true });
+      stepHero(h, { x: t < p.release && t >= p.delay ? p.dir : 0, jumpHeld, jumpPressed: i === 0 && p.jump > 0 && !spring && !bubble }, g, DT, { feel, noScamper: true, gusts: d.gusts });
       t += DT;
       if (h.y > g.h + 1) return;
       const y0 = Math.floor(h.y), y1 = Math.floor(h.y + h.h - 0.01);

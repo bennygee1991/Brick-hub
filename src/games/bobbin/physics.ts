@@ -193,7 +193,18 @@ export interface StepOpts {
   extraFloor?: (b: Body, prevBottom: number) => number | null;
   /** The validator turns the scamper off so levels never need it in World 1. */
   noScamper?: boolean;
+  /** Wind gusts: holding Jump in the air inside one lifts Bobbin's scarf up. */
+  gusts?: { x: number; y: number; w: number; h: number }[];
 }
+
+/** How fast a gust lifts a gliding Bobbin, and how quickly it gets going. */
+export const GUST_LIFT = 6.5, GUST_PUSH = 100;
+
+export const inGust = (b: Body, gusts: StepOpts['gusts']) => {
+  if (!gusts) return false;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  return gusts.some((q) => cx >= q.x && cx < q.x + q.w && cy >= q.y && cy < q.y + q.h);
+};
 
 export interface StepResult extends MoveResult { jumped: boolean; landed: boolean; scampered: boolean }
 
@@ -237,6 +248,8 @@ export function stepHero(h: Hero, inp: HeroInput, g: Grid, dt: number, o: StepOp
     h.gliding = inp.jumpHeld && h.vy > 0 && !h.onGround;
     const maxFall = h.puff && inp.jumpHeld ? f.puffFall : h.gliding ? f.glideFall : f.maxFall;
     if (h.vy > maxFall) h.vy = Math.max(maxFall, h.vy - 60 * dt);
+    // A gust under the scarf: up, up and away
+    if (!h.onGround && inp.jumpHeld && !h.jumping && inGust(h, o.gusts)) { h.vy = Math.max(-GUST_LIFT, h.vy - GUST_PUSH * dt); h.gliding = true; }
   }
 
   // Drop through a ledge

@@ -9,7 +9,7 @@ import { hush, speak } from '../../homework/speech';
 
 export type Scene =
   | 'valley' | 'door' | 'cold' | 'geese' | 'bobbin' | 'wisp'
-  | 'p1' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6'
+  | 'p1' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6' | 'p7' | 'p8' | 'p9' | 'wood'
   | 'cart' | 'flapaway' | 'onward' | 'shop' | 'bridge';
 
 export interface Card { scene: Scene; text: string; coins?: number }
@@ -31,13 +31,25 @@ export const PAGES: Record<string, Card> = {
   '1-4': { scene: 'p4', text: 'Story Page: The geese saw it too. "She has stolen a goose egg!" honked the Countess.' },
   '1-g': { scene: 'p5', text: 'Story Page: Wisp\'s grandma says that dragons hum their warmest when they are looking after something precious.' },
   '1-f': { scene: 'p6', text: 'Story Page: A letter in curly writing. "Dear Countess, please do not worry. Love, M." The rest got rained on!' },
+  '2-1': { scene: 'p7', text: 'Story Page: The owls of Whistlewood saw Marmalade fly over. She was flying very slowly, holding something very carefully.' },
+  '2-2': { scene: 'p8', text: 'Story Page: A big orange scale, stuck in a branch. It is still a little bit warm!' },
+  '2-3': { scene: 'p9', text: 'Story Page: Old Owl remembers: "Dragons only shut their door when they need to keep something cosy." What could it be?' },
 };
-export const PAGE_ORDER = ['1-1', '1-2', '1-3', '1-4', '1-g', '1-f'];
+export const PAGE_ORDER = ['1-1', '1-2', '1-3', '1-4', '1-g', '1-f', '2-1', '2-2', '2-3'];
 
 export const FINALE: Card[] = [
   { scene: 'flapaway', text: '"Honk! You will never catch me!" Countess Honkington flaps away over the Goose Gate, and drops something as she goes.' },
-  { scene: 'onward', text: 'Buttercup Meadows is done! Whistlewood is next, with giant trees and rope bridges. The bridge needs 6 Dragon Coins. Coming soon!' },
+  { scene: 'onward', text: 'Buttercup Meadows is done! Whistlewood is next, with giant trees and rope bridges. The bridge needs 6 Dragon Coins.' },
 ];
+
+/** The first time Bobbin crosses the bridge into World 2. */
+export const WHISTLEWOOD: Card[] = [
+  { scene: 'wood', text: 'Welcome to Whistlewood! The trees here are as tall as towers, and the wind whistles through the leaves.' },
+  { scene: 'wood', text: 'Big leaves drift down when you stand on them. And if you glide into the wind, it lifts you right up!' },
+];
+
+/** The end of what is built so far. */
+export const WORLD2_DONE: Card = { scene: 'onward', text: 'Whistlewood is done! The Puddlewick Rooftops are next. Wisp says: coming soon!' };
 
 export const GLADE_FOUND: Card = { scene: 'p5', text: 'You found a secret way! The rabbit\'s burrow leads to Buttercup Glade, a hidden garden full of Buttons.' };
 
@@ -236,6 +248,25 @@ export function drawScene(c: C, card: Card, W: number, H: number, t: number) {
       c.fillStyle = 'rgba(120,170,230,.35)'; c.beginPath(); c.ellipse(S * 0.15, S * 0.18, S * 0.18, S * 0.1, 0.3, 0, Math.PI * 2); c.fill();
       c.restore();
       break;
+    case 'wood': case 'p7': case 'p8': case 'p9': {
+      sky(c, W, H, '#BFE7D0', '#F2FBEA');
+      if (card.scene !== 'wood') paperFrame(c, W, H);
+      for (let i = 0; i < 5; i++) { const x = W * (0.08 + i * 0.22); c.fillStyle = '#7A5233'; c.fillRect(x - S * 0.035, H * 0.2, S * 0.07, H); circle(c, x, H * 0.2, S * 0.16, i % 2 ? '#3F8F47' : '#5BAA5B'); }
+      for (let i = 0; i < 6; i++) { const k = (t * 0.15 + i / 6) % 1; ellipse(c, W * (0.15 + i * 0.14) + Math.sin(t * 2 + i) * 14, H * (0.9 - k * 0.8), S * 0.025, S * 0.012, '#A6D96A', t * 3 + i); }
+      if (card.scene === 'p7' || card.scene === 'p9') {
+        // An owl on a branch with a lantern
+        c.fillStyle = '#5A3A22'; c.fillRect(W * 0.3, H * 0.62, W * 0.4, S * 0.025);
+        ellipse(c, W * 0.5, H * 0.53, S * 0.07, S * 0.09, '#B98552');
+        circle(c, W * 0.475, H * 0.5, S * 0.022, '#FFFFFF'); circle(c, W * 0.525, H * 0.5, S * 0.022, '#FFFFFF');
+        circle(c, W * 0.475, H * 0.5, S * 0.01, INK); circle(c, W * 0.525, H * 0.5, S * 0.01, INK);
+        circle(c, W * 0.6, H * 0.68, S * 0.03, '#FFC861');
+      }
+      if (card.scene === 'p7') dragon(c, W * 0.25 + t * 8, H * 0.18, S * 0.06, t);
+      if (card.scene === 'p8') { ellipse(c, W * 0.5, H * 0.45, S * 0.09, S * 0.12, '#FF9F45', Math.sin(t) * 0.2); c.globalAlpha = 0.4 + Math.sin(t * 3) * 0.2; circle(c, W * 0.5, H * 0.45, S * 0.16, '#FFD27A'); c.globalAlpha = 1; }
+      if (card.scene === 'wood') mouse(c, W * 0.3, H * 0.86, S * 0.24, t);
+      if (card.scene === 'wood') wisp(c, W * 0.42, H * 0.6 + Math.sin(t * 2) * 8, S * 0.04, t);
+      break;
+    }
     case 'cart': case 'flapaway':
       sky(c, W, H, '#FFD3A6', '#FFF3DC'); hills(c, W, H, ['#E9B98C', '#B9D98A'], t);
       c.fillStyle = '#E8E1D3'; c.fillRect(W * 0.68, H * 0.35, W * 0.05, H * 0.5); c.fillRect(W * 0.88, H * 0.35, W * 0.05, H * 0.5);

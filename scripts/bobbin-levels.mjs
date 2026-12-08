@@ -4,13 +4,15 @@
  * real levels: open them in Tiled to change them (re-running this script
  * would overwrite those changes).
  *
- *   node scripts/bobbin-levels.mjs [--print]
+ *   node scripts/bobbin-levels.mjs [--only 2-] [--print]
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'games', 'bobbin', 'levels');
+const OUT = process.env.OUT ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'games', 'bobbin', 'levels');
+// --only 2- writes just the levels whose id starts with 2- (so World 1's maps are left alone)
+const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
 const TILE = { '.': 0, '#': 1, d: 2, H: 3, W: 4, '-': 5, c: 6, X: 7, R: 8, '~': 9, p: 10, S: 11 };
 const PX = 32;
 
@@ -38,6 +40,8 @@ function level(id, w, h, props) {
     clue(name, kind, x, y, extra = {}) { return L.o('clue', x, y, { kind, ...extra }, name); },
     stone(name, x, y, text, pic) { return L.clue(name, 'stone', x, y, { text, pic }); },
     baddie(kind, x, y, range = 3, speed = 1) { return L.o('baddie', x, y, { kind, range, speed }); },
+    leaf(x, y, range = 3, w = 2, speed = 1.1) { return L.o('platform', x, y, { kind: 'leaf', w, range, speed }); },
+    gust(x, y, ww, hh) { return L.o('gust', x, y, {}, '', ww, hh); },
   };
   return { L, helpers };
 }
@@ -245,10 +249,122 @@ const levels = [];
   levels.push(lv);
 }
 
+// ================================================================ World 2: Whistlewood
+
+// ---------------------------------------------------------------- 2-1 Whistlewood
+{
+  const lv = level('2-1', 150, 18, { version: 1, name: 'Whistlewood', theme: 'wood', intro: 'Hop across the drifting leaves!' });
+  const { L } = lv;
+  L.ground(0, 19, 13).o('start', 2, 12)
+    .stone('leaves', 6, 12, 'Big leaves drift down when you stand on them. Hop off before they sink too low!', 'leaf')
+    .btns(8, 14, 11, 2)
+    // Leaves across the first gap
+    .leaf(21, 11, 3).leaf(25, 10, 3).leaf(29, 11, 3)
+    .btns(21, 22, 9).btns(25, 26, 8).btns(29, 30, 9).o('coin', 25, 6, { i: 0 })
+    .ground(33, 60, 13).o('spool', 35, 12)
+    // A giant tree: branches up the side, and a hollow room behind its roots
+    .fill(37, 10, 39, 10, '-').fill(34, 7, 36, 7, '-')
+    .fill(40, 5, 50, 9, 'W').fill(40, 10, 44, 12, 'W').fill(50, 10, 50, 12, 'R')
+    .btn(38, 9).btn(35, 6).btns(41, 49, 4, 2).o('coin', 45, 2, { i: 1 })
+    .clue('chimes1', 'chimes', 54, 12).o('page', 46, 12).btns(45, 45, 12).btns(47, 48, 12)
+    .secret('hollow', 45, 10, 6, 3, ['chimes1'])
+    .baddie('beetle', 57, 12, 3)
+    // A deep gap: ride the leaves across
+    .leaf(62, 11, 4).leaf(66, 11, 4).leaf(70, 10, 4)
+    .btns(62, 63, 9).btns(66, 67, 9).btns(70, 71, 8)
+    .helper(64, 65, 13).helper(68, 69, 13)
+    .ground(74, 149, 13)
+    // Birds looking up at a hidden canopy
+    .clue('birds1', 'birds', 78, 12)
+    .fill(76, 10, 77, 10, '-').fill(79, 7, 80, 7, '-').fill(82, 4, 87, 4, '-')
+    .btn(76, 9).btn(80, 6).btns(82, 86, 3).o('coin', 87, 3, { i: 2 })
+    .secret('canopy', 82, 1, 6, 3, ['birds1'])
+    .o('spool', 92, 12).baddie('beetle', 98, 12, 4)
+    // Stumps and a pond with a leaf
+    .fill(104, 11, 105, 12, 'W').fill(108, 10, 109, 12, 'W').btns(104, 109, 8)
+    .fill(114, 13, 121, 14, '~').ground(114, 121, 15).leaf(116, 11, 2, 3).btns(114, 121, 9, 2)
+    .baddie('puffball', 126, 12, 0).baddie('beetle', 131, 12, 3)
+    .o('bell', 142, 12)
+    .deco('fern', 10, 13).deco('owl', 17, 9).deco('fern', 36, 13).deco('fern', 58, 13).deco('owl', 88, 8).deco('fern', 96, 13)
+    .deco('fern', 112, 13).deco('owl', 124, 9).deco('fern', 136, 13).deco('trunk', 146, 13, 8);
+  levels.push(lv);
+}
+
+// ---------------------------------------------------------------- 2-2 Gusty Glen
+{
+  const lv = level('2-2', 160, 22, { version: 1, name: 'Gusty Glen', theme: 'wood', intro: 'Whoosh! Ride the wind!' });
+  const { L } = lv;
+  L.ground(0, 14, 17).o('start', 2, 16)
+    .stone('gust', 5, 16, 'Whoosh! Jump into the wind and hold Jump. The wind lifts your scarf right up!', 'gust')
+    .btns(7, 10, 15)
+    // Up the cliff on the first gust
+    .gust(11, 6, 4, 11).btns(12, 13, 9, 1).btns(12, 13, 12, 1)
+    .ground(15, 40, 9).baddie('beetle', 20, 8, 3).btns(17, 22, 7)
+    // A gust up to a high ledge
+    .gust(24, 1, 3, 8).fill(27, 2, 30, 2, '-').btns(27, 28, 1).o('coin', 30, 1, { i: 0 })
+    .o('spool', 33, 8).btns(35, 39, 7)
+    .ground(41, 70, 17).arc(41, 47, 12, 2).baddie('beetle', 52, 16, 4).o('spool', 58, 16)
+    .stone('chasm', 66, 16, 'A deep gap with wind blowing up. Glide from gust to gust!', 'glide')
+    // The windy chasm
+    .gust(73, 6, 3, 16).gust(82, 3, 3, 19).gust(91, 6, 3, 16)
+    .btns(74, 75, 5).o('coin', 83, 3, { i: 1 }).btn(74, 10).btn(83, 9).btn(92, 10).btns(92, 93, 5)
+    .helper(77, 79, 15).helper(86, 88, 15)
+    .ground(95, 160, 17)
+    // A rabbit hops down a hole
+    .clue('rabbit1', 'rabbit', 99, 16).o('door', 102, 16, { kind: 'burrow', to: 'b2' }, 'b1')
+    .carve(100, 19, 112, 20).o('door', 101, 20, { kind: 'burrow', to: 'b1' }, 'b2').btns(103, 108, 20).o('page', 110, 20)
+    .secret('burrow', 100, 19, 13, 2, ['rabbit1'])
+    .o('spool', 114, 16)
+    // Up the gust onto a cliff with a room in it
+    .gust(116, 5, 4, 12).ground(120, 135, 12).btns(121, 133, 10, 3)
+    .carve(125, 14, 133, 16).fill(134, 14, 135, 16, 'R').o('coin', 127, 16, { i: 2 }).btns(129, 131, 16)
+    .clue('chimes2', 'chimes', 139, 16).secret('cliff-room', 125, 14, 11, 3, ['chimes2'])
+    .baddie('puffball', 143, 16, 0)
+    .o('bell', 152, 16)
+    .deco('fern', 4, 17).deco('owl', 31, 6).deco('fern', 45, 17).deco('trunk', 62, 17, 9).deco('fern', 97, 17)
+    .deco('owl', 108, 13).deco('fern', 118, 17).deco('owl', 128, 9).deco('fern', 146, 17).deco('trunk', 157, 17, 10);
+  levels.push(lv);
+}
+
+// ---------------------------------------------------------------- 2-3 Owl Lantern Lane
+{
+  const lv = level('2-3', 170, 20, { version: 1, name: 'Owl Lantern Lane', theme: 'dusk', intro: 'Follow the owl lanterns home!' });
+  const { L } = lv;
+  L.ground(0, 59, 15).o('start', 2, 14)
+    .stone('owls', 6, 14, 'The owls light the way! Climb up to the rope bridges in the trees.', 'jump')
+    // Up the first tree and over the rope bridges
+    .fill(10, 12, 12, 12, '-').fill(11, 9, 13, 9, '-')
+    .fill(14, 7, 16, 14, 'W').fill(17, 7, 34, 7, '-').fill(35, 7, 37, 9, 'W').fill(38, 6, 52, 6, '-').fill(53, 6, 55, 8, 'W')
+    .btn(11, 11).btn(12, 8).btns(18, 33, 6, 3).btns(39, 51, 5, 3)
+    .fill(35, 4, 37, 4, '-').o('coin', 36, 2, { i: 0 })
+    .baddie('beetle', 24, 14, 5).baddie('beetle', 45, 14, 4).o('baddie', 44, 2, { kind: 'crow', range: 6, speed: 1 })
+    .o('spool', 28, 14)
+    // The gap: low leaves, or the gust up to the high bridge
+    .leaf(61, 13, 3).gust(65, 4, 3, 12).fill(69, 5, 80, 5, '-').btns(70, 79, 4, 3).o('coin', 75, 2, { i: 1 })
+    .leaf(70, 13, 3).leaf(74, 12, 3).leaf(78, 13, 3).btns(70, 79, 10, 4)
+    .ground(81, 169, 15).o('spool', 84, 14)
+    // A big tree with a lantern room inside, and a gust up its side
+    .btns(88, 93, 14).clue('trail1', 'trail', 91, 14)
+    .gust(91, 1, 4, 14).fill(95, 4, 101, 11, 'W').fill(95, 12, 95, 14, 'R').fill(101, 12, 101, 14, 'W')
+    .o('page', 99, 14).btns(97, 98, 14).btn(100, 14)
+    .secret('lantern-room', 95, 12, 6, 3, ['trail1'])
+    .clue('birds2', 'birds', 106, 14).fill(98, 1, 104, 1, '-').btns(98, 102, 0).o('coin', 104, 0, { i: 2 })
+    .secret('treetop', 98, 0, 7, 1, ['birds2'])
+    .helper(91, 93, 11).helper(91, 93, 8).helper(92, 94, 5)
+    .o('spool', 112, 14).baddie('beetle', 118, 14, 4)
+    .fill(124, 15, 131, 16, '~').ground(124, 131, 17).leaf(126, 13, 2, 3).btns(124, 131, 11, 2)
+    .o('baddie', 136, 3, { kind: 'crow', range: 8, speed: 1 }).baddie('puffball', 140, 14, 0).baddie('beetle', 146, 14, 3)
+    .o('bell', 160, 14)
+    .deco('owl', 9, 9).deco('trunk', 36, 15, 7).deco('trunk', 54, 15, 6).deco('fern', 20, 15).deco('owl', 30, 4).deco('fern', 42, 15).deco('owl', 50, 3).deco('fern', 58, 15)
+    .deco('owl', 72, 2).deco('fern', 86, 15).deco('owl', 102, 9).deco('fern', 110, 15).deco('owl', 122, 11).deco('fern', 134, 15)
+    .deco('owl', 152, 11).deco('trunk', 165, 15, 9);
+  levels.push(lv);
+}
+
 // ---------------------------------------------------------------- save
 
 mkdirSync(OUT, { recursive: true });
-for (const lv of levels) {
+for (const lv of levels.filter((l) => l.L.id.startsWith(ONLY))) {
   const text = JSON.stringify(toTmj(lv), null, 1).replace(/"data": \[([\d,\s]+)\]/g, (_, nums) => `"data": [${nums.replace(/\s+/g, '')}]`);
   writeFileSync(join(OUT, `${lv.L.id}.tmj`), text);
   if (process.argv.includes('--print')) {
@@ -263,4 +379,4 @@ writeFileSync(join(OUT, 'puddlewick.tsj'), JSON.stringify({
   image: 'puddlewick.png', imagewidth: PX * 11, imageheight: PX, margin: 0, spacing: 0,
   tiles: names.slice(1).map((n, i) => ({ id: i, type: n, properties: [{ name: 'name', type: 'string', value: n }] })),
 }, null, 1));
-console.log(`Saved ${levels.length} levels to ${OUT}`);
+console.log(`Saved ${levels.filter((l) => l.L.id.startsWith(ONLY)).length} levels to ${OUT}`);

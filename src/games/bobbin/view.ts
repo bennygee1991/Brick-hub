@@ -8,7 +8,7 @@ import { createStage, type Stage } from '../../core/engine';
 import { mat, put, rbox, sphere } from '../../hub/toy';
 import type { LevelData, Secret, Theme } from './levels';
 import {
-  acornModel, baddieModel, bellModel, bloomModel, bobbinModel, cartModel, clueProp, clueStoneModel, decoModel, doorModel, dragonCoinModel, honkington,
+  acornModel, baddieModel, leafModel, bellModel, bloomModel, bobbinModel, cartModel, clueProp, clueStoneModel, decoModel, doorModel, dragonCoinModel, honkington,
   itemModel, pageModel, PAL, sailModel, snailModel, spoolModel, wispModel, type BaddieModel, type BobbinModel,
 } from './models';
 import type { Outfit } from './outfits';
@@ -20,6 +20,8 @@ const LOOKS: Record<Theme, Look> = {
   meadow: { sky: '#9ED8FF', grass: '#72C653', earth: '#B47A4E', earthDark: '#93603C', back: '#6E4630', hills: ['#A8DC84', '#86CC63', '#C7EBA8'], fog: [40, 110] },
   cart: { sky: '#FFD3A6', grass: '#7CC95A', earth: '#B47A4E', earthDark: '#93603C', back: '#6E4630', hills: ['#E9B98C', '#B9D98A', '#F6D6B0'], fog: [40, 110] },
   burrow: { sky: '#9ED8FF', grass: '#72C653', earth: '#9C6844', earthDark: '#7E5135', back: '#4E3122', hills: ['#A8DC84', '#86CC63', '#C7EBA8'], fog: [60, 140] },
+  wood: { sky: '#BFE7D0', grass: '#5BAA5B', earth: '#8A5E3C', earthDark: '#6E4630', back: '#4E3122', hills: ['#7FBF7A', '#5E9F5E', '#A7D8A0'], fog: [30, 95] },
+  dusk: { sky: '#F4B9A0', grass: '#4E9A54', earth: '#7E5638', earthDark: '#644229', back: '#3E271B', hills: ['#8A9A7A', '#6E8A6A', '#B9A3A0'], fog: [30, 95] },
   glade: { sky: '#FFE6A8', grass: '#8ED35E', earth: '#C08A55', earthDark: '#A06E40', back: '#6E4630', hills: ['#F4D27A', '#B9E07A', '#FFF0C0'], fog: [40, 110] },
 };
 
@@ -241,7 +243,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   }
   // Card trees on the hills
   for (let x = 4; x < g.w; x += 9) {
-    const tr = decoModel('tree', 0.9 + ((x * 7) % 5) * 0.12).group;
+    const tr = d.theme === 'wood' || d.theme === 'dusk' ? decoModel('trunk', 9 + ((x * 7) % 5)).group : decoModel('tree', 0.9 + ((x * 7) % 5) * 0.12).group;
     const z = x % 2 ? -8.5 : -15.5;
     tr.position.set(x + ((x * 13) % 5), groundTop + (z < -10 ? 3.3 : 0.9), z);
     if (d.theme !== 'burrow' || z > -10) back.add(tr);
@@ -255,7 +257,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     back.add(c);
     clouds.push(c);
   }
-  const sun = new THREE.Mesh(new THREE.CircleGeometry(2.4, 32), new THREE.MeshBasicMaterial({ color: d.theme === 'cart' ? '#FFB36B' : '#FFF3B0' }));
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(2.4, 32), new THREE.MeshBasicMaterial({ color: d.theme === 'cart' || d.theme === 'dusk' ? '#FFB36B' : '#FFF3B0' }));
   sun.position.set(g.w * 0.3, groundTop + 12, -40);
   back.add(sun);
   // Foreground grass tufts in front of the page
@@ -280,6 +282,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   const platforms = sim.platforms.map((p) => {
     if (p.def.kind === 'snail') { const m = snailModel(); scene.add(m.group); return { p, group: m.group, update: (t: number) => m.update(t, p.dir) }; }
     if (p.def.kind === 'cart') { const m = cartModel(); scene.add(m.group); return { p, group: m.group, update: (t: number) => m.update(t, !p.done) }; }
+    if (p.def.kind === 'leaf') { const m = leafModel(p.w); scene.add(m.group); return { p, group: m.group, update: (t: number) => m.update(t, p.sink) }; }
     const m = sailModel(); scene.add(m); return { p, group: m, update: () => {} };
   });
   // Windmill hubs and arms for the sail platforms
@@ -319,6 +322,33 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     m.group.position.set(dc.x, Y(dc.y), m.group.position.z);
     scene.add(m.group);
     return { dc, m };
+  });
+  // Wind gusts: a soft column with leaves whirling up through it
+  const gusts = d.gusts.map((q) => {
+    const col = new THREE.Mesh(new THREE.PlaneGeometry(q.w, q.h), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.14, depthWrite: false }));
+    col.position.set(q.x + q.w / 2, Y(q.y + q.h / 2), -0.75);
+    scene.add(col);
+    const n = Math.ceil(q.w * q.h * 0.9);
+    const leafGeo = new THREE.SphereGeometry(0.12, 6, 4);
+    const leaves = new THREE.InstancedMesh(leafGeo, mat('#A6D96A', 0.7), n);
+    const seeds = Array.from({ length: n }, (_, i) => [((i * 0.618) % 1), ((i * 0.377) % 1), 0.6 + ((i * 0.53) % 1) * 0.8] as const);
+    scene.add(leaves);
+    const curls: THREE.Mesh[] = [];
+    for (let i = 0; i < Math.max(2, Math.round(q.h / 3)); i++) {
+      const c = put(scene, new THREE.TorusGeometry(Math.min(0.8, q.w * 0.35), 0.03, 4, 18, Math.PI * 1.4), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.55 }), q.x + q.w / 2, 0, -0.4, false);
+      curls.push(c);
+    }
+    const mx = new THREE.Matrix4(), qt = new THREE.Quaternion(), sc = new THREE.Vector3(1.2, 0.45, 0.7), pos = new THREE.Vector3();
+    return (t: number) => {
+      seeds.forEach(([a, b, sp], i) => {
+        const k = (b + t * sp * 0.35) % 1;
+        pos.set(q.x + 0.2 + a * (q.w - 0.4) + Math.sin(t * 3 + i) * 0.25, Y(q.y + q.h * (1 - k)), -0.3 + (i % 3) * 0.3);
+        qt.setFromEuler(new THREE.Euler(0, 0, t * 4 + i));
+        leaves.setMatrixAt(i, mx.compose(pos, qt, sc));
+      });
+      leaves.instanceMatrix.needsUpdate = true;
+      curls.forEach((c, i) => { const k = (i / curls.length + t * 0.25) % 1; c.position.y = Y(q.y + q.h * (1 - k)); c.rotation.z = t * 2 + i; (c.material as THREE.MeshBasicMaterial).opacity = 0.5 * Math.sin(k * Math.PI); });
+    };
   });
   const honk = deco.find((x) => x.dc.kind === 'honkington')?.m as ReturnType<typeof honkington> | undefined;
   const props = d.clues.map((c) => {
@@ -420,6 +450,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     for (const { m, b } of baddies) { m.group.position.set(b.x + b.w / 2, Y(b.y + b.h), 0.1); m.update(dt, t, b); }
     // Platforms
     for (const pl of platforms) { pl.group.position.set(pl.p.x, Y(pl.p.y), 0); pl.update(t); }
+    for (const gu of gusts) gu(t);
     for (const hb of hubs.values()) hb.arms.rotation.z = -sim.time * hb.speed * Math.PI * 2;
     // Coins, page, items
     for (const { c, m } of coins) { m.visible = !c.taken; m.rotation.y = t * 2.2; m.position.y = Y(c.y) - 0.5 + Math.sin(t * 2 + c.x) * 0.08; }

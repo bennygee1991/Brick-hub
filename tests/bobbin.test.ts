@@ -167,4 +167,48 @@ describe('Bobbin in Brick Town', () => {
     prog.glade = true;
     expect(isOpen(prog, '1-g')).toBe(true);
   });
+
+  it('opens Whistlewood once Goose Gate is done and the bridge has 6 Dragon Coins', async () => {
+    const { progress, isOpen, levelProg, nextOnPath, ALL_COINS } = await import('../src/games/bobbin/progress');
+    const prog = progress({ games: {} } as never);
+    for (const id of ['1-1', '1-2', '1-3', '1-4', '1-f']) levelProg(prog, id).done = true;
+    levelProg(prog, '1-1').coins = [true, true, true];
+    expect(isOpen(prog, '2-1')).toBe(false);
+    levelProg(prog, '1-2').coins = [true, true, true];
+    expect(isOpen(prog, '2-1')).toBe(true);
+    expect(isOpen(prog, '2-2')).toBe(false);
+    levelProg(prog, '2-1').done = true;
+    expect(isOpen(prog, '2-2')).toBe(true);
+    expect(nextOnPath('1-f')).toBe('2-1');
+    expect(ALL_COINS).toBe(24);
+  });
+});
+
+describe('Whistlewood', () => {
+  it('a leaf drifts down while Bobbin stands on it, and floats back up after', () => {
+    const d = load('2-1');
+    const sim = new Sim(d, { profile: normal });
+    const leaf = sim.platforms.find((p) => p.def.kind === 'leaf')!;
+    place(sim, leaf.def.x, leaf.def.y - 2);
+    run(sim, 0.6, () => ({}));
+    expect(sim.riding).toBe(leaf);
+    run(sim, 1.2, () => ({}));
+    const low = leaf.y;
+    expect(low).toBeGreaterThan(leaf.def.y + 0.8);
+    expect(low).toBeLessThanOrEqual(leaf.def.y + 0.15 + leaf.def.range + 0.01);
+    place(sim, 0, 11);
+    run(sim, 4, () => ({}));
+    expect(leaf.sink).toBe(0);
+  });
+
+  it('a gust lifts a gliding Bobbin up the cliff', () => {
+    const d = load('2-2');
+    const sim = new Sim(d, { profile: normal });
+    place(sim, 10, 16);
+    run(sim, 0.2, () => ({}));
+    const startY = sim.hero.y;
+    run(sim, 2.5, (s) => ({ x: 1, jumpHeld: true, jumpPressed: s.time < 0.25 }));
+    expect(sim.hero.y).toBeLessThan(startY - 6);
+    expect(sim.hero.x).toBeGreaterThan(15);
+  });
 });

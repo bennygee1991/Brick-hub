@@ -57,7 +57,7 @@ export interface Baddie {
   drop: number;
 }
 
-export interface Platform { def: PlatformDef; x: number; y: number; w: number; dx: number; dy: number; dir: 1 | -1; done: boolean }
+export interface Platform { def: PlatformDef; x: number; y: number; w: number; dx: number; dy: number; dir: 1 | -1; done: boolean; /** leaf: how far it has sunk. */ sink: number }
 export interface Thing extends Pt { taken: boolean; t: number }
 export interface Bloom { x: number; y: number; squash: number }
 export interface Acorn { x: number; y: number; vy: number; t: number }
@@ -130,7 +130,7 @@ export class Sim {
     this.page = d.page ? { ...d.page, taken: false, t: 0, hidden: d.platforms.some((p) => p.kind === 'cart') } : null;
     this.items = d.items.map((i) => ({ ...i, taken: false, t: 0 }));
     this.baddies = d.baddies.map((b) => this.makeBaddie(b));
-    this.platforms = d.platforms.map((p) => ({ def: p, x: p.x, y: p.y, w: p.w, dx: 0, dy: 0, dir: 1, done: false }));
+    this.platforms = d.platforms.map((p) => ({ def: p, x: p.x, y: p.y, w: p.w, dx: 0, dy: 0, dir: 1, done: false, sink: 0 }));
     this.cart = this.platforms.find((p) => p.def.kind === 'cart') ?? null;
     this.placePlatforms(0);
     if (this.cart) { this.riding = this.cart; this.hero.x = this.cart.x + 0.4; this.hero.y = this.cart.y - this.hero.h; this.hero.onGround = true; }
@@ -221,6 +221,12 @@ export class Sim {
           if (p.x >= def.x + def.range) p.done = true;
         }
         p.y = def.y + 0.1;
+      } else if (def.kind === 'leaf') {
+        // Drifts gently down while Bobbin stands on it, and floats back up after
+        const on = this.riding === p;
+        p.sink = on ? Math.min(def.range, p.sink + def.speed * dt) : Math.max(0, p.sink - def.speed * 0.8 * dt);
+        p.y = def.y + 0.15 + p.sink;
+        p.x = def.x + Math.sin(this.time * 1.3 + def.x) * 0.12 * (on ? 1 : 0.4);
       }
       p.dx = dt ? p.x - ox : 0; p.dy = dt ? p.y - oy : 0;
     }
@@ -260,7 +266,7 @@ export class Sim {
     } else this.carry = 0;
     this.landedOn = null;
     const wasGround = h.onGround;
-    const res = stepHero(h, inp, this.d.grid, dt, { extraFloor: this.floorFromPlatforms });
+    const res = stepHero(h, inp, this.d.grid, dt, { extraFloor: this.floorFromPlatforms, gusts: this.d.gusts });
     this.riding = h.onGround ? this.landedOn : null;
     if (res.jumped) this.events.push({ t: 'jump' });
     if (res.scampered && !wasGround) this.events.push({ t: 'scamper' });

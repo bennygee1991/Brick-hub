@@ -582,6 +582,11 @@ export function cluePicture(pic: string | undefined, size = 128): HTMLCanvasElem
     case 'sail': x.strokeStyle = PAL.woodDark; x.lineWidth = 8; x.beginPath(); x.arc(64, 64, 40, 0, Math.PI * 2); x.stroke(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; x.fillStyle = PAL.wood; x.fillRect(64 + Math.cos(a) * 40 - 14, 64 + Math.sin(a) * 40 - 5, 28, 10); } mouse(64 + Math.cos(0.4) * 40, 64 + Math.sin(0.4) * 40 - 18, 10); break;
     case 'seed': x.fillStyle = '#C98A55'; x.fillRect(8, 104, 112, 16); x.fillStyle = PAL.wood; x.fillRect(30, 24, 68, 10); x.fillStyle = PAL.gold; x.beginPath(); x.arc(64, 18, 9, 0, Math.PI * 2); x.fill(); x.fillStyle = '#6B4A2E'; x.beginPath(); x.ellipse(64, 96, 10, 7, 0, 0, Math.PI * 2); x.fill(); arrow(64, 86, 64, 44, '#7BC74D'); break;
     case 'snail': x.fillStyle = '#4CB3E8'; x.fillRect(8, 96, 112, 24); x.fillStyle = '#E8A37A'; x.beginPath(); x.arc(56, 78, 24, Math.PI, 0); x.fill(); x.fillStyle = '#B6E0A0'; x.fillRect(28, 78, 70, 12); mouse(56, 40, 11); arrow(20, 60, 108, 60, '#F5A524'); break;
+    case 'leaf': x.fillStyle = '#7CC95A'; x.beginPath(); x.ellipse(64, 74, 42, 10, 0, 0, Math.PI * 2); x.fill(); mouse(64, 50); arrow(110, 50, 110, 100, '#F5A524'); arrow(30, 70, 14, 30, '#2EC4B6'); break;
+    case 'gust':
+      x.strokeStyle = 'rgba(46,196,182,.55)'; x.lineWidth = 6;
+      for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(64, 96 - i * 26, 16 + i * 4, Math.PI * 0.2, Math.PI * 1.6); x.stroke(); }
+      x.fillStyle = PAL.teal; x.beginPath(); x.ellipse(64, 26, 34, 11, 0, Math.PI, 0); x.fill(); mouse(64, 48, 12); arrow(100, 110, 100, 30, '#F5A524'); break;
     default: x.fillStyle = PAL.teal; x.beginPath(); x.arc(64, 64, 30, 0, Math.PI * 2); x.fill(); break;
   }
   return c;
@@ -751,8 +756,60 @@ export function decoModel(kind: DecoKind, s: number): { group: THREE.Group; upda
       return { group: g };
     }
     case 'honkington': return honkington();
+    case 'trunk': {
+      // A giant Whistlewood tree behind the play layer; s is its height in tiles
+      const bark = mat('#7A5233', 0.9);
+      put(g, cyl(0.9, 1.25, s, 14), bark, 0, s / 2, -2.4);
+      for (const [x, z, r] of [[-1.1, -2.2, 0.5], [1.1, -2.3, 0.45]] as const) put(g, sphere(r, 10, 8), bark, x, 0.2, z).scale.set(1.6, 0.6, 1);
+      for (const [x, y, r] of [[0, s + 0.9, 2.6], [-1.8, s + 0.1, 1.8], [1.9, s + 0.3, 1.9], [0.6, s + 2.4, 1.7]] as const) put(g, sphere(r, 14, 10), mat('#3F8F47', 0.85), x, y, -2.8, false).scale.z = 0.55;
+      // A knot hole and a ring of bark: dark, so nothing looks like a Button
+      put(g, sphere(0.35, 12, 8), mat('#4A2F1D', 0.9), 0.15, s * 0.45, -1.4, false).scale.set(0.8, 1.1, 0.4);
+      put(g, new THREE.TorusGeometry(0.5, 0.08, 6, 18), mat('#5E3E26', 0.9), -0.2, s * 0.2, -1.3, false);
+      return { group: g };
+    }
+    case 'owl': {
+      // A friendly owl holding a lantern, on a little branch
+      put(g, rbox(1.2, 0.14, 0.2, 0.05, 1), mat(PAL.woodDark, 0.7), 0, 0, -0.5);
+      const body = put(g, sphere(0.34, 14, 10), mat('#B98552', 0.7), 0, 0.38, -0.5); body.scale.set(1, 1.15, 0.85);
+      put(g, sphere(0.22, 12, 8), mat('#F3E2C4', 0.8), 0, 0.3, -0.24).scale.set(1, 1.1, 0.4);
+      for (const x of [-0.13, 0.13]) {
+        put(g, sphere(0.1, 10, 8), mat('#FFFFFF', 0.4), x, 0.55, -0.22, false);
+        put(g, sphere(0.05, 8, 6), mat('#2B2320', 0.4), x, 0.55, -0.14, false);
+        put(g, cone(0.07, 0.16, 4), mat('#8A5A33', 0.7), x * 1.6, 0.78, -0.5, false);
+      }
+      put(g, cone(0.04, 0.1, 4), mat('#F5A524', 0.5), 0, 0.46, -0.16, false).rotation.x = Math.PI;
+      put(g, cyl(0.01, 0.01, 0.3, 4), mat('#6B4A2E'), 0.45, -0.15, -0.45, false);
+      put(g, sphere(0.13, 10, 8), mat('#FFC861', 0.3, '#FF9F1C'), 0.45, -0.38, -0.45, false).scale.set(1, 1.25, 1);
+      return { group: g };
+    }
+    case 'fern':
+      for (let i = 0; i < 5; i++) {
+        const f = put(g, sphere(0.35, 8, 6), mat(i % 2 ? '#4FA65A' : '#5FBF66', 0.85), 0, 0.3, 0.55, false);
+        f.scale.set(0.35, 1.3, 0.12); f.rotation.z = (i - 2) * 0.45; f.position.x = (i - 2) * 0.18;
+      }
+      return { group: g };
   }
   return { group: g };
+}
+
+/** A big drifting leaf to stand on: Bobbin stands on its top at y = 0. */
+export function leafModel(w: number): { group: THREE.Group; update(t: number, sink: number): void } {
+  const g = new THREE.Group();
+  const inner = new THREE.Group();
+  g.add(inner);
+  const leafMat = mat('#7CC95A', 0.6);
+  const blade = put(inner, sphere(0.5, 20, 10), leafMat, w / 2, -0.08, 0);
+  blade.scale.set(w * 1.15, 0.22, 1.9);
+  put(inner, rbox(w * 1.1, 0.05, 0.08, 0.02, 1), mat('#4E9A3C', 0.7), w / 2, 0.02, 0.0, false);
+  for (let i = 1; i < 4; i++) for (const sgn of [-1, 1]) {
+    const v = put(inner, rbox(0.5, 0.04, 0.05, 0.02, 1), mat('#4E9A3C', 0.7), w / 2 + (i - 2) * w * 0.28, 0.02, sgn * 0.22, false);
+    v.rotation.y = sgn * 0.7;
+  }
+  put(inner, cyl(0.03, 0.05, 0.5, 6), mat('#6B4A2E', 0.7), w + 0.15, -0.05, 0, false).rotation.z = Math.PI / 2;
+  return {
+    group: g,
+    update(t, sink) { inner.rotation.z = Math.sin(t * 1.6) * (sink > 0.05 ? 0.06 : 0.025); inner.rotation.x = Math.sin(t * 1.1) * 0.04; },
+  };
 }
 
 /** Countess Honkington: a grand white goose with a pearl necklace and a crown. */

@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseLevel, WORLD1 } from '../src/games/bobbin/levels';
+import { ALL_LEVELS, parseLevel, WORLD1, WORLD2 } from '../src/games/bobbin/levels';
 import { validateLevel } from '../src/games/bobbin/reach';
 
 const load = (id: string) => parseLevel(id, readFileSync(`${process.cwd()}/src/games/bobbin/levels/${id}.tmj`, 'utf8'));
 
 describe('Bobbin levels', () => {
-  for (const info of WORLD1) {
+  for (const info of ALL_LEVELS) {
     it(`${info.id} ${info.name} can be finished, with nothing out of reach`, () => {
       const d = load(info.id);
       const problems = validateLevel(d);
@@ -20,8 +20,16 @@ describe('Bobbin levels', () => {
     expect(all.filter((d) => d.page).length).toBe(6);
   });
 
+  it('World 2 has 9 Dragon Coins and 3 Story Pages, with leaves and gusts', () => {
+    const all = WORLD2.map((l) => load(l.id));
+    expect(all.reduce((n, d) => n + d.coins.length, 0)).toBe(9);
+    expect(all.filter((d) => d.page).length).toBe(3);
+    expect(all.some((d) => d.platforms.some((p) => p.kind === 'leaf'))).toBe(true);
+    expect(all.some((d) => d.gusts.length > 0)).toBe(true);
+  });
+
   it('gives every ordinary level 3 coins and at least two secrets, each with a clue', () => {
-    for (const l of WORLD1.filter((x) => !x.hidden && !x.finale)) {
+    for (const l of ALL_LEVELS.filter((x) => !x.hidden && !x.finale)) {
       const d = load(l.id);
       expect(d.coins.length, l.id).toBe(3);
       expect(d.secrets.length, l.id).toBeGreaterThanOrEqual(2);

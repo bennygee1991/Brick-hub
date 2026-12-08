@@ -24,6 +24,7 @@ export const GAME_NAMES: Partial<Record<GameId, string>> = {
 /** Bobbin and the Moonscale Door levels, kept here so the Town Hall need not load the game. */
 const BOBBIN_LEVELS: [string, string][] = [
   ['1-1', 'Hello, Meadow'], ['1-2', 'Windmill Hop'], ['1-3', 'Under the Hill'], ['1-4', 'Puddle Fields'], ['1-g', 'Buttercup Glade'], ['1-f', 'Goose Gate'],
+  ['2-1', 'Whistlewood'], ['2-2', 'Gusty Glen'], ['2-3', 'Owl Lantern Lane'],
 ];
 
 /** Dragon's Secret levels, kept here so the Town Hall need not load the game. */
@@ -116,6 +117,7 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'bobbin_secrets', game: 'bobbin', name: 'Found 5 secrets with Bobbin', when: (p) => count(p, 'bobbin', 'secret_found') >= 5 },
   { id: 'bobbin_glade', game: 'bobbin', name: 'Found Buttercup Glade', when: (p) => count(p, 'bobbin', 'glade_found') >= 1 },
   { id: 'bobbin_world1', game: 'bobbin', name: 'Rode the hay cart to Goose Gate', when: (p) => count(p, 'bobbin', 'world_done') >= 1 },
+  { id: 'bobbin_world2', game: 'bobbin', name: 'Glided all the way through Whistlewood', when: (p) => count(p, 'bobbin', 'world_done') >= 2 },
   { id: 'weekly_winner', game: 'demo', name: 'Won a Weekly Challenge', when: (p) => (p.weeklyWins?.length ?? 0) >= 1 },
 ];
 
