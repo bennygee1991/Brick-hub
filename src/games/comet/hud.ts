@@ -34,6 +34,8 @@ export const PARCEL_ICONS: Record<ParcelKind | 'rings' | 'bus' | 'magpie' | 'nes
   spoon: svg(`<ellipse cx="24" cy="22" rx="11" ry="14" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/><rect x="28" y="30" width="7" height="28" rx="3.5" fill="#CBD5E1" transform="rotate(-30 31 44)"/><path d="M18 14l4 4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
   acorns: svg(`<ellipse cx="22" cy="38" rx="11" ry="13" fill="#FFC93C"/><path d="M10 30q12-12 24 0z" fill="#C98A12"/><ellipse cx="42" cy="40" rx="10" ry="12" fill="#FFC93C"/><path d="M31 33q11-11 22 0z" fill="#C98A12"/>`),
   bell: svg(`<path d="M16 46q0-26 16-28 16 2 16 28z" fill="#FFC93C"/><rect x="12" y="44" width="40" height="6" rx="3" fill="#C98A12"/><circle cx="32" cy="54" r="5" fill="#C98A12"/>`),
+  honey: svg(`<ellipse cx="32" cy="38" rx="18" ry="17" fill="#FFB020"/><rect x="20" y="14" width="24" height="9" rx="3" fill="#E8443A"/><rect x="24" y="32" width="16" height="10" rx="2" fill="#FBFBF8"/><path d="M22 30q-2 6 0 12" stroke="#FFE3A8" stroke-width="3" fill="none" stroke-linecap="round"/>`),
+  seedling: svg(`<path d="M18 38h28l-4 20H22z" fill="#D9774A"/><rect x="16" y="34" width="32" height="7" rx="2" fill="#C4623A"/><rect x="30" y="20" width="4" height="15" fill="#4FA35C"/><circle cx="32" cy="10" r="6" fill="#4CC9F0"/><circle cx="24" cy="16" r="6" fill="#4CC9F0"/><circle cx="40" cy="16" r="6" fill="#4CC9F0"/><circle cx="27" cy="24" r="6" fill="#4CC9F0"/><circle cx="37" cy="24" r="6" fill="#4CC9F0"/><circle cx="32" cy="17" r="5" fill="#FFE680"/>`),
   rings: svg(`<ellipse cx="22" cy="32" rx="12" ry="18" fill="none" stroke="#FFB84D" stroke-width="6"/><ellipse cx="44" cy="32" rx="9" ry="14" fill="none" stroke="#5EE0C8" stroke-width="5"/>`),
   bus: FACES.bus,
   magpie: FACES.magpie,

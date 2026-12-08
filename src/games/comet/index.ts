@@ -1,6 +1,6 @@
 /**
  * Comet Couriers v1: fly the Little Dipper round the Sparkle System with
- * Nova. Land by flying through a planet's ring. Gran Galaxy hands out 12
+ * Nova. Land by flying through a planet's ring. Gran Galaxy hands out 18
  * jobs at Courier HQ on Jellybean: deliveries, ring races against Zip and
  * Zap, towing the space bus, Magpie chases with the bubble beam, and the
  * Magpie nest. Plus Asteroid Patrol, the old Star Patrol shooter rebuilt.
@@ -498,7 +498,10 @@ function towJob(s: Session, job: JobDef): Mode {
   // The bus waits near Jellybean, or stuck in the belt on the way to Fizz
   const fz = s.world.planet('fizz');
   const a = Math.atan2(fz.z, fz.x), d = (BELT.inner + BELT.outer) / 2;
-  const at = job.id === 'bus' ? { x: 55, z: -48 } : { x: Math.cos(a) * d, z: Math.sin(a) * d };
+  const from = s.world.planet(job.from);
+  const at = job.id === 'bus' ? { x: 55, z: -48 }
+    : job.from === 'hootle' ? { x: from.x - 34, z: from.z + 22 } // dozing just off Hootle Moon
+    : { x: Math.cos(a) * d, z: Math.sin(a) * d };
   const bus = spaceBus();
   bus.position.set(at.x, 0, at.z);
   s.stage.scene.add(bus);
@@ -766,7 +769,7 @@ function chooser(s: Session) {
   const rocks = `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="11" fill="#A39882"/><circle cx="17" cy="17" r="3" fill="#8E8572"/><circle cx="46" cy="16" r="7" fill="#B48CF2"/><path d="M32 58c-6-6-8-16-2-26h4c6 10 4 20-2 26z" fill="#E8443A"/><circle cx="32" cy="40" r="3" fill="#BFEFFF"/><path d="M32 26l2 6h6l-5 3 2 6-5-4-5 4 2-6-5-3h6z" fill="#FFE680" transform="translate(12 -14) scale(.7)"/></svg>`;
   const done = Object.keys(s.save.done).length;
   card.append(h('div', { class: 'comet-modes' },
-    tile('Couriers', shipIcon(s.save.ship) + PARCEL_ICONS.cake, done ? `${done} of 12 jobs` : null, () => couriers(s)),
+    tile('Couriers', shipIcon(s.save.ship) + PARCEL_ICONS.cake, done ? `${done} of ${JOBS.length} jobs` : null, () => couriers(s)),
     tile('Asteroid Patrol', rocks, best ? `Best ${best}` : null, () => patrol(s))));
   s.root.append(panel);
 }

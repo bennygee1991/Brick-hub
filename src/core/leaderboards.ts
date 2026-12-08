@@ -103,7 +103,7 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'comet_first', game: 'comet', name: 'First parcel delivered', when: (p) => count(p, 'comet', 'delivery_done') >= 1 },
   { id: 'comet_planets', game: 'comet', name: 'Visited all 3 planets', when: (p) => count(p, 'comet', 'planet_visited') >= 3 },
   { id: 'comet_nest', game: 'comet', name: 'Found the Magpie nest', when: (p) => count(p, 'comet', 'magpie_nest_found') >= 1 },
-  { id: 'comet_all', game: 'comet', name: 'All 12 courier jobs', when: (p) => count(p, 'comet', 'all_jobs_done') >= 1 },
+  { id: 'comet_all', game: 'comet', name: 'All 18 courier jobs', when: (p) => count(p, 'comet', 'all_jobs_done') >= 1 },
   { id: 'blocks_first', game: 'blocks', name: 'Snapped a build', when: (p) => count(p, 'blocks', 'build_saved') >= 1 },
   { id: 'blocks_gems', game: 'blocks', name: 'Found 10 gems', when: (p) => count(p, 'blocks', 'gem_found') >= 10 },
   { id: 'blocks_boom', game: 'blocks', name: 'Ten TNT booms', when: (p) => count(p, 'blocks', 'tnt_boom') >= 10 },

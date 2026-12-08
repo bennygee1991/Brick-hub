@@ -13,9 +13,9 @@ import { BUILDINGS, SPOTS } from '../src/town/buildings';
 const mem = (): Store => { const d: Record<string, string> = {}; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = v; } }; };
 
 describe('Comet Couriers jobs', () => {
-  it('has 12 numbered jobs over 3 planets, with every job kind', () => {
-    expect(JOBS).toHaveLength(12);
-    expect(JOBS.map((j) => j.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  it('has 18 numbered jobs over 3 planets, with every job kind', () => {
+    expect(JOBS).toHaveLength(18);
+    expect(JOBS.map((j) => j.n)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
     expect(new Set(JOBS.flatMap((j) => [j.from, j.to]))).toEqual(new Set(['jellybean', 'hootle', 'fizz']));
     for (const k of ['deliver', 'race', 'tow', 'magpie', 'post', 'nest']) expect(JOBS.some((j) => j.kind === k)).toBe(true);
     expect(new Set(JOBS.filter((j) => j.kind === 'race').map((j) => j.course))).toEqual(new Set(['jellybean', 'hootle', 'fizz']));
@@ -33,7 +33,7 @@ describe('Comet Couriers jobs', () => {
   it('opens jobs one at a time', () => {
     expect(openJobs({}).map((j) => j.id)).toEqual(['cake']);
     expect(openJobs({ cake: 1 }).map((j) => j.id)).toEqual(['cake', 'race_jelly']);
-    expect(openJobs(Object.fromEntries(JOBS.map((j) => [j.id, 3])))).toHaveLength(12);
+    expect(openJobs(Object.fromEntries(JOBS.map((j) => [j.id, 3])))).toHaveLength(18);
   });
 });
 

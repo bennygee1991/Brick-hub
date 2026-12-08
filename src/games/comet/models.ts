@@ -151,6 +151,22 @@ export function parcel(kind: ParcelKind): THREE.Group {
       break;
     }
     case 'penguin': g.add(penguin()); break;
+    case 'honey': {
+      // A round honey jar with a lid and a little label
+      put(g, sphere(0.45, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#FFB020', roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.9 }), 0, 0.45, 0).scale.set(1, 1.05, 1);
+      put(g, cyl(0.3, 0.3, 0.16, 18), mat('#E8443A', 0.5), 0, 0.92, 0);
+      put(g, rbox(0.4, 0.22, 0.04, 0.02), mat('#FBFBF8', 0.5), 0, 0.45, 0.43, false);
+      break;
+    }
+    case 'seedling': {
+      // A flower pot with a big sea flower
+      put(g, cyl(0.38, 0.28, 0.5, 18), mat('#D9774A', 0.7), 0, 0.25, 0);
+      put(g, cyl(0.4, 0.4, 0.1, 18), mat('#C4623A', 0.7), 0, 0.5, 0);
+      put(g, cyl(0.04, 0.04, 0.5, 6), mat('#4FA35C', 0.6), 0, 0.8, 0, false);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; put(g, sphere(0.14, 10, 8), mat('#4CC9F0', 0.4), Math.cos(a) * 0.17, 1.08, Math.sin(a) * 0.17, false); }
+      put(g, sphere(0.1, 10, 8), mat('#FFE680', 0.3), 0, 1.1, 0, false);
+      break;
+    }
     default: {
       // A courier box with packing tape and an address label; letters are flat and white
       const letter = kind === 'letter';

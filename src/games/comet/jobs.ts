@@ -1,10 +1,10 @@
 /**
- * The 12 Comet Couriers jobs for v1, as plain data. Jobs open one after
+ * The 18 Comet Couriers jobs, as plain data. Jobs open one after
  * another; any finished job can be flown again for more stars.
  */
 export type PlanetId = 'jellybean' | 'hootle' | 'fizz';
 export type JobKind = 'deliver' | 'race' | 'tow' | 'magpie' | 'post' | 'nest';
-export type ParcelKind = 'cake' | 'telescope' | 'penguin' | 'letter' | 'spoon' | 'acorns' | 'bell';
+export type ParcelKind = 'cake' | 'telescope' | 'penguin' | 'letter' | 'spoon' | 'acorns' | 'bell' | 'honey' | 'seedling';
 
 export interface JobDef {
   id: string;
@@ -53,6 +53,19 @@ export const JOBS: JobDef[] = [
     brief: 'The space bus is stuck in the asteroid belt! Tow it gently back to Jellybean.', thanks: 'Phew! Back home safe and sound. Thank you, Captain!' },
   { id: 'nest', n: 12, kind: 'nest', title: 'The Magpie nest', from: 'jellybean', to: 'jellybean', parcel: 'bell', magpies: 3, par: [80, 130],
     brief: "Nova has found the Magpies' comet nest! Fly there and bubble Captain Glint's gang.", thanks: 'The Magpies just love shiny things. Now they sort the parcels for Comet Couriers!' },
+  // After the nest: the Magpies help out, and the Sparkle System gets busier
+  { id: 'honey', n: 13, kind: 'deliver', title: 'Moon honey', from: 'hootle', to: 'fizz', parcel: 'honey', par: [45, 80],
+    brief: 'The owls made a jar of moon honey for the whales. Pick it up on Hootle Moon and fly it to Fizz!', thanks: 'Mmm, moon honey on our sea biscuits. Thank you, Captain!' },
+  { id: 'pip', n: 14, kind: 'magpie', title: 'Little Magpies', from: 'fizz', to: 'jellybean', parcel: 'telescope', magpies: 3, par: [70, 115],
+    brief: "Three little Magpies haven't heard the news yet! They took the whales' shiny telescope. Bubble all three, then bring it to HQ.", thanks: 'Now the little Magpies know: we share shiny things here!' },
+  { id: 'seedling', n: 15, kind: 'deliver', title: 'A sea flower', from: 'fizz', to: 'hootle', parcel: 'seedling', par: [45, 80],
+    brief: "The whales grew a sea flower for the owls' garden. Carry it gently from Fizz to Hootle Moon!", thanks: 'Hoo! It will look lovely by the post office tree.' },
+  { id: 'bus_hootle', n: 16, kind: 'tow', title: 'The sleepy bus', from: 'hootle', to: 'jellybean', par: [60, 100],
+    brief: 'The space bus fell asleep by Hootle Moon! Hook it and tow it home to Jellybean.', thanks: 'Yawn! Ding ding! Thank you for the lift home, Captain.' },
+  { id: 'post3', n: 17, kind: 'post', title: 'Three letters', from: 'jellybean', to: 'jellybean', parcel: 'letter', drops: ['fizz', 'hootle', 'fizz'], par: [100, 160],
+    brief: 'Three letters today: two for Fizz and one for Hootle Moon. Pick the quickest way round!', thanks: 'Three letters, three happy faces. Super flying!' },
+  { id: 'party', n: 18, kind: 'post', title: 'Party invitations', from: 'jellybean', to: 'jellybean', parcel: 'letter', drops: ['hootle', 'fizz', 'hootle', 'fizz'], par: [120, 190],
+    brief: "Gran Galaxy is having a party at HQ! Take four invitations: two to Hootle Moon and two to Fizz.", thanks: 'Everyone is coming to the party! You are the star of Comet Couriers.' },
 ];
 
 export const PLANET_NAMES: Record<PlanetId, string> = { jellybean: 'Jellybean', hootle: 'Hootle Moon', fizz: 'Fizz' };
