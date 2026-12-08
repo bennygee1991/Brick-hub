@@ -1,6 +1,6 @@
 /**
- * Bolt's Big Rescue v1: Bolt's Workshop hub island, World 1 Sunny Meadows
- * (3 levels) and the Baron Gloop boss.
+ * Bolt's Big Rescue: Bolt's Workshop hub island, World 1 Sunny Meadows
+ * (3 levels and the Baron Gloop boss) and World 2 Cloudberry Hills (3 levels).
  */
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
@@ -14,7 +14,7 @@ import type { Profile } from '../../core/types';
 import { button, h, iconEl } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { createHud, gearIcon, lockIcon, robotHead, type Hud } from './hud';
-import { BOSS_1, HUB, LEVELS, levelById, type LevelDef } from './levels';
+import { BOSS_1, HUB, LEVELS, doorNumber, levelById, type LevelDef } from './levels';
 import { PAL, baronGloop, mat, robot, workshop } from './models';
 import { ghostFor, isUnlocked, levelProgress, totals } from './progress';
 import { createWorld, type World } from './world';
@@ -100,7 +100,7 @@ function padExtras(p: Profile) {
       ring.position.y = 0.24;
       g.add(ring);
       // Arch over the door
-      const arch = mesh(new THREE.TorusGeometry(1.15, 0.16, 12, 32, Math.PI), mat(open ? (lv.boss ? PAL.gloop : PAL.meadow) : '#94A3B8', 0.35));
+      const arch = mesh(new THREE.TorusGeometry(1.15, 0.16, 12, 32, Math.PI), mat(open ? (lv.boss ? PAL.gloop : lv.id.startsWith('w2') ? '#B28DFF' : PAL.meadow) : '#94A3B8', 0.35));
       arch.position.set(0, 0.2, -0.9);
       g.add(arch);
       // Number / crown badge
@@ -115,7 +115,7 @@ function padExtras(p: Profile) {
         mini.group.position.set(0, -0.2, 0.06);
         badge.add(mini.group);
       } else {
-        const n = LEVELS.indexOf(lv) + 1;
+        const n = doorNumber(lv);
         const c = document.createElement('canvas'); c.width = c.height = 128;
         const x = c.getContext('2d')!;
         x.fillStyle = open ? PAL.boltBlue : '#94A3B8';
@@ -220,7 +220,13 @@ function openHub() {
   });
   offTouch = touchControls(root, [{ button: 'b', label: 'Spin', colour: 'orange', small: true }, { button: 'a', label: 'Jump', colour: 'green' }]);
   const first = !levelProgress(p, LEVELS[0].id).done;
-  setTimeout(() => hud?.say(first ? 'Beep-bop! Walk onto door 1 to start!' : tt.rescued.length >= 9 && levelProgress(p, BOSS_1.id).done ? 'World 1 done! More worlds coming soon!' : 'Pick a door, Bolt!', 3200), 700);
+  const w2 = levelProgress(p, BOSS_1.id).done;
+  const allDone = LEVELS.every((l) => levelProgress(p, l.id).done);
+  const w2new = w2 && !levelProgress(p, 'w2-1').done;
+  setTimeout(() => hud?.say(first ? 'Beep-bop! Walk onto door 1 to start!' : allDone ? 'Every door done! Can you find all the Tinkerbots?' : w2new ? 'World 2 is open! Try the purple doors!' : 'Pick a door, Bolt!', 3200), 700);
+  if (location.search.includes('test')) {
+    (window as any).__boltHub = { open: (id: string) => openLevel(id), done: (ids: string[]) => { for (const id of ids) levelProgress(p, id).done = true; commit(); openHub(); } };
+  }
 }
 
 // ---------------------------------------------------------------- level

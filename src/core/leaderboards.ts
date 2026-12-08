@@ -37,7 +37,7 @@ const DRAGON_LEVELS: [string, string][] = [
   ['peak', 'Ember Mountain'],
 ];
 
-const boltLevels: [string, string][] = [['w1-1', 'Windmill Walk'], ['w1-2', 'Mushroom Hops'], ['w1-3', 'Rolling Ridge']];
+const boltLevels: [string, string][] = [['w1-1', 'Windmill Walk'], ['w1-2', 'Mushroom Hops'], ['w1-3', 'Rolling Ridge'], ['w2-1', 'Bubbly Bridges'], ['w2-2', 'Bumble Woods'], ['w2-3', 'Gearworks Climb']];
 
 /** Boards shown in the Town Hall. New games add theirs here. */
 export const BOARDS: BoardDef[] = [
@@ -80,6 +80,7 @@ const count = (p: Profile, game: GameId, event: string) => p.town.stats[game]?.[
 export const TROPHIES: TrophyDef[] = [
   { id: 'bolt_first', game: 'bolt', name: 'First rescue', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 1 },
   { id: 'bolt_all9', game: 'bolt', name: 'All 9 Tinkerbots', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 9 },
+  { id: 'bolt_all18', game: 'bolt', name: 'All 18 Tinkerbots', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 18 },
   { id: 'bolt_gears', game: 'bolt', name: 'All 3 Golden Gears', when: (p) => count(p, 'bolt', 'golden_gear') >= 3 },
   { id: 'bolt_gloop', game: 'bolt', name: 'Beat Baron Gloop', when: (p) => count(p, 'bolt', 'boss_beaten') >= 1 },
   { id: 'turbo_car', game: 'turbo', name: 'Built a car', when: (p) => count(p, 'turbo', 'car_built') >= 1 },
