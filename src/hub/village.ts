@@ -24,6 +24,7 @@ import { daylight } from './daynight';
 import { shopModel, unlockModel, type Decor } from './decor3d';
 import { bush, fountain, sparkleBurst, tree } from './props';
 import { signSprite, BUILDING_ICONS } from './signs';
+import { PADLOCK } from '../family/art';
 import { cyl, freeze, mat, mergeStatic, put, rbox, sphere } from './toy';
 
 export interface VillageOpts {
@@ -38,6 +39,13 @@ export interface VillageOpts {
   /** When today's time is used up, show the rest card instead of entering. */
   canPlay(): boolean;
   onTimeUp(): void;
+  /** Brick Town Station (the train to Homework Hub). */
+  onStation?(): void;
+  /** True when games need a train ticket and there isn't one. */
+  needsTicket?(): boolean;
+  onNeedTicket?(b: BuildingDef): void;
+  /** Building to guide the child to (where they were when the ticket ran out). */
+  suggest?: string;
 }
 
 interface Obstacle { kind: 'box' | 'circle'; x: number; z: number; hx: number; hz: number; r: number }
@@ -240,6 +248,30 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     pickables.push(sign);
   }
 
+  // ---------------------------------------------------------------- ticket padlocks over game doors
+  const lockTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const img = new Image();
+    img.onload = () => { const x = cv.getContext('2d')!; x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(64, 64, 60, 0, Math.PI * 2); x.fill(); x.drawImage(img, 16, 12, 96, 96); tex.needsUpdate = true; };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PADLOCK.replace('class="icon padlock"', 'width="96" height="96"'))}`;
+    return tex;
+  })();
+  const lockMat = new THREE.SpriteMaterial({ map: lockTex, transparent: true, depthWrite: false });
+  const locks: THREE.Sprite[] = [];
+  for (const p of placed) {
+    if (p.def.kind !== 'game' || !p.def.built) continue;
+    const l = new THREE.Sprite(lockMat);
+    l.scale.setScalar(1.3);
+    l.position.set(p.door.x, 2.6, p.door.z);
+    l.userData.building = p.def.id;
+    l.visible = false;
+    scene.add(l); locks.push(l);
+  }
+  const updateLocks = () => { const on = !!o.needsTicket?.(); locks.forEach((l) => (l.visible = on)); };
+  updateLocks();
+  const lockTimer = window.setInterval(updateLocks, 3000);
+
   // ---------------------------------------------------------------- unlocks
   const unlockObjs = new Map<string, THREE.Object3D>();
   /** Planet moons: faint by day, bright at night. */
@@ -429,7 +461,10 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   // golden dots from the child to it. A big Play button walks you there.
   const gameDoors = placed.filter((p) => p.def.kind === 'game' && p.def.built && p.def.game);
   const played = (g: GameId) => !!player.games[g] || !!player.town.stats[g];
-  const suggested = gameDoors.find((p) => !played(p.def.game!)) ?? null;
+  const stationDoor = placed.find((p) => p.def.kind === 'station') ?? null;
+  const suggested = (o.needsTicket?.() ? stationDoor : null)
+    ?? (o.suggest ? gameDoors.find((p) => p.def.id === o.suggest) : undefined)
+    ?? gameDoors.find((p) => !played(p.def.game!)) ?? null;
   const beacon = new THREE.Group();
   {
     const gold = new THREE.MeshStandardMaterial({ color: '#FFC93C', emissive: '#FFB020', emissiveIntensity: 0.6, roughness: 0.3 });
@@ -531,7 +566,9 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     const def = p.def;
     if (def.kind === 'shop') { sfx('pop'); o.onShop((item) => { if (item) { placeDeco(item); decorate.style.display = ''; const s = DECO_SPOTS[item.spot!]; reveal(new THREE.Vector3(s[0], 0, s[1]), `Your new ${item.id === 'bigwheel' ? 'big wheel' : item.id}!`); } }); return; }
     if (def.kind === 'townhall') { sfx('pop'); o.onTownHall(); return; }
+    if (def.kind === 'station') { sfx('pop'); tune(def.tune, { step: 0.12 }); o.onStation?.(); return; }
     if (def.kind === 'soon' || !def.built || !def.game) { sfx('pop'); o.onSoon(def); return; }
+    if (o.needsTicket?.()) { sfx('oops'); o.onNeedTicket?.(def); return; }
     if (!o.canPlay()) { o.onTimeUp(); return; }
     // Door swings, the camera flies in, then the game loads
     leaving = true;
@@ -796,6 +833,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     if (disposed) return;
     disposed = true;
     clearInterval(dayTimer);
+    clearInterval(lockTimer);
     ambient.stop();
     offTouch(); tb.dispose(); stage.dispose();
     canvas.removeEventListener('wheel', onWheel);

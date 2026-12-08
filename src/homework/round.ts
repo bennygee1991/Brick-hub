@@ -1,0 +1,355 @@
+/**
+ * One round at a table: a few questions with big answer buttons or a number
+ * pad (or letter keys for spellings), friendly feedback, and a card at the end.
+ * Every answer counts towards today's goal and the train ticket.
+ */
+import { sfx } from '../core/audio';
+import { checkTicket, progressFor, settingsFor, today, touchProgress, type Child, type Ticket } from '../family/family';
+import { button, confetti, h, htmlEl, iconEl } from '../ui/dom';
+import { ACTIVITIES, type ActivityId } from './activities';
+import { currentStage, mastered, pickSkill, record } from './adaptive';
+import { ROCKET, YEAR3, spellingQ, tablesQ, type Question, type Rng } from './questions';
+import { hush, speak } from './speech';
+import { visualSvg } from './visuals';
+
+export interface RoundSummary { right: number; wrong: number; ticket: Ticket | null; best?: number; newBest?: boolean }
+
+export interface RoundOpts {
+  child: Child;
+  activity: ActivityId;
+  rng?: Rng;
+  onClose(summary: RoundSummary): void;
+}
+
+const SPEED_SECONDS = 60;
+const STAGE_NAMES = ['', 'Launch Pad', 'Lift-off', 'Orbit', 'the Moon', 'Mars', 'Jupiter', 'Saturn', 'Deep Space'];
+
+/** Spelling words with the fewest right answers first, then a few at random. */
+function spellingPlan(c: Child): { word: string; test: boolean }[] {
+  const s = settingsFor(c.key);
+  const p = progressFor(c.key);
+  const words = [...s.spellings].sort((a, b) => (p.words[a.toLowerCase()]?.right ?? 0) - (p.words[b.toLowerCase()]?.right ?? 0));
+  return words.slice(0, 8).map((w) => ({ word: w, test: (p.words[w.toLowerCase()]?.right ?? 0) >= 2 }));
+}
+
+export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
+  const rng = o.rng ?? Math.random;
+  const act = ACTIVITIES[o.activity];
+  const c = o.child;
+  const young = c.yearGroup === 'R' || c.yearGroup === '1';
+  const set = settingsFor(c.key);
+  /** Always the live copy (a sync can swap it for a joined one mid-round). */
+  const P = () => progressFor(c.key);
+  const isSpeed = o.activity === 'speed';
+  const spellings = o.activity === 'spell' ? spellingPlan(c) : [];
+  const total = o.activity === 'spell' ? spellings.length : isSpeed ? 0 : o.activity === 'rocket' && currentStage(P(), ROCKET, set.maxStage) <= 2 ? 6 : 8;
+  const stageAtStart = currentStage(P(), ROCKET, set.maxStage);
+
+  let right = 0, wrong = 0, index = 0, tries = 0, shownAt = 0, ticket: Ticket | null = null;
+  let q: Question | null = null;
+  let typed = '';
+  let locked = false;
+  let speedEnd = 0, speedTimer = 0;
+  let spellPhase: 'look' | 'write' = 'look';
+  let closed = false;
+
+  // ---------------------------------------------------------------- layout
+  const box = h('div', { class: `hw-round ${young ? 'young' : ''}`, role: 'dialog', 'aria-label': act.name, style: `--act:${act.colour}` });
+  const close = button({ icon: 'cross', aria: 'Back to the classroom', colour: 'white', round: true, onClick: () => finish(true) });
+  const pips = h('div', { class: 'hw-pips', 'aria-hidden': 'true' });
+  const clock = h('div', { class: 'hw-speed-clock', role: 'timer' });
+  const again = button({ icon: 'soundOn', aria: 'Say it again', colour: 'white', round: true, onClick: () => q && speak(q.say) });
+  const head = h('div', { class: 'hw-head' }, close, h('div', { class: 'hw-title' }, htmlEl(act.icon), h('b', {}, act.name)), isSpeed ? clock : pips, again);
+  const picture = h('div', { class: 'hw-picture' });
+  const text = h('div', { class: 'hw-text', 'aria-live': 'polite' });
+  const help = h('div', { class: 'hw-help' });
+  const ask = h('div', { class: 'hw-ask' }, picture, text, help);
+  const pad = h('div', { class: 'hw-answer' });
+  const main = h('div', { class: 'hw-main' }, ask, pad);
+  box.append(head, main);
+  parent.append(box);
+  for (let i = 0; i < total; i++) pips.append(h('i'));
+
+  const rocketQ = () => pickSkill(P(), ROCKET, rng, { maxStage: set.maxStage }).gen(rng);
+  const nextQuestion = (): Question => {
+    if (o.activity === 'rocket') return rocketQ();
+    if (o.activity === 'maths3') return pickSkill(P(), YEAR3, rng).gen(rng);
+    if (o.activity === 'spell') return spellingQ(spellings[index].word);
+    // Times tables: tables not yet known come up more often
+    const tables = set.tables.length ? set.tables : [2, 5, 10];
+    const learning = tables.filter((t) => !mastered(P(), `tt-${t}`));
+    const use = learning.length && rng() < 0.7 ? learning : tables;
+    if (isSpeed && young && rng() < 0.3) return rocketQ();
+    return tablesQ(rng, use, c.track === 'quest', young && !isSpeed);
+  };
+
+  // ---------------------------------------------------------------- show a question
+  function show() {
+    locked = false; tries = 0; typed = '';
+    q = nextQuestion();
+    shownAt = performance.now();
+    picture.replaceChildren();
+    help.textContent = '';
+    text.classList.remove('shown-answer');
+    box.classList.remove('right', 'wrong');
+    [...pips.children].forEach((p, i) => p.classList.toggle('now', i === index));
+    if (q.input === 'letters') return showSpelling();
+    if (q.visual) {
+      const pic = htmlEl(visualSvg(q.visual));
+      picture.append(pic);
+      if (q.visual.kind === 'dots' && q.visual.flash) setTimeout(() => pic.classList.add('hidden-dots'), 1500);
+    }
+    text.textContent = q.text;
+    text.classList.toggle('long', q.text.length > 14);
+    if (young || q.text === '' || q.text.length > 18) speak(q.say);
+    else if (index === 0 && !isSpeed) speak(q.say);
+    if (q.input === 'choice') showChoices(q);
+    else showPad();
+  }
+
+  function showChoices(qq: Question) {
+    const row = h('div', { class: `hw-choices n${qq.choices!.length}` });
+    qq.choices!.forEach((ch, i) => {
+      const b = h('button', { class: 'hw-choice', type: 'button', 'data-key': String(i + 1) }, ch);
+      b.addEventListener('click', () => { if (!locked && !b.disabled) answer(ch, b); });
+      row.append(b);
+    });
+    pad.replaceChildren(row);
+  }
+
+  const display = h('div', { class: 'hw-typed', 'aria-live': 'polite' });
+  function showPad() {
+    display.textContent = '';
+    const grid = h('div', { class: 'hw-pad' });
+    for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok']) {
+      const b = h('button', { class: `hw-key ${k === 'ok' ? 'ok' : k === 'del' ? 'del' : ''}`, type: 'button', 'aria-label': k === 'del' ? 'Rub out' : k === 'ok' ? 'Check' : k }, k === 'del' ? iconEl('back') : k === 'ok' ? iconEl('tick') : k);
+      b.addEventListener('click', () => key(k));
+      grid.append(b);
+    }
+    pad.replaceChildren(display, grid);
+  }
+
+  function key(k: string) {
+    if (locked || !q) return;
+    if (q.input === 'letters') return letterKey(k);
+    if (q.input !== 'pad') return;
+    if (k === 'del') typed = typed.slice(0, -1);
+    else if (k === 'ok') { if (typed) answer(typed); return; }
+    else if (/^\d$/.test(k) && typed.length < 5) typed += k;
+    sfx('tap');
+    display.textContent = typed;
+  }
+
+  // ---------------------------------------------------------------- spellings (Look, Say, Cover, Write, Check)
+  const slots = h('div', { class: 'hw-slots' });
+  function showSpelling() {
+    const plan = spellings[index];
+    spellPhase = plan.test ? 'write' : 'look';
+    text.textContent = plan.test ? '' : q!.answer;
+    text.classList.toggle('long', q!.answer.length > 10);
+    if (plan.test) { help.textContent = 'Listen, then spell it'; speak(`Spell ${q!.answer}`); showLetters(); return; }
+    help.textContent = 'Look at it. Say it. Then cover it up!';
+    speak(`Look at the word. ${q!.answer}. Say it.`);
+    const cover = h('button', { class: 'btn pink big hw-cover', type: 'button' }, iconEl('book'), 'Cover it');
+    cover.addEventListener('click', () => { sfx('whoosh'); spellPhase = 'write'; text.textContent = ''; help.textContent = 'Now write it'; speak(q!.answer); showLetters(); });
+    pad.replaceChildren(cover);
+    cover.focus({ preventScroll: true });
+  }
+
+  function showLetters() {
+    typed = '';
+    drawSlots();
+    const word = q!.answer;
+    const extra = [...new Set(word.toLowerCase().replace(/[a-z]/g, '').split(''))].filter(Boolean);
+    const rows = ['abcdefghi', 'jklmnopqr', 'stuvwxyz'];
+    const kb = h('div', { class: 'hw-letters' });
+    for (const row of rows) {
+      const r = h('div', { class: 'hw-letter-row' });
+      for (const ch of row) { const b = h('button', { class: 'hw-letter', type: 'button' }, ch); b.addEventListener('click', () => key(ch)); r.append(b); }
+      kb.append(r);
+    }
+    const last = h('div', { class: 'hw-letter-row' });
+    for (const ch of extra) { const b = h('button', { class: 'hw-letter', type: 'button', 'aria-label': ch === ' ' ? 'Space' : ch }, ch === ' ' ? '␣' : ch); b.addEventListener('click', () => key(ch)); last.append(b); }
+    const del = h('button', { class: 'hw-letter wide del', type: 'button', 'aria-label': 'Rub out' }, iconEl('back'));
+    del.addEventListener('click', () => key('del'));
+    const ok = h('button', { class: 'hw-letter wide ok', type: 'button', 'aria-label': 'Check' }, iconEl('tick'));
+    ok.addEventListener('click', () => key('ok'));
+    last.append(del, ok);
+    kb.append(last);
+    pad.replaceChildren(slots, kb);
+  }
+
+  function drawSlots(marks?: boolean[]) {
+    const word = q!.answer;
+    slots.replaceChildren();
+    const n = Math.max(word.length, typed.length);
+    for (let i = 0; i < n; i++) {
+      const s = h('span', { class: `hw-slot ${marks ? (marks[i] ? 'good' : 'bad') : ''}` }, typed[i] ?? '');
+      slots.append(s);
+    }
+  }
+
+  function letterKey(k: string) {
+    if (spellPhase !== 'write') return;
+    if (k === 'del') typed = typed.slice(0, -1);
+    else if (k === 'ok') { if (typed) answer(typed); return; }
+    else if (k.length === 1 && typed.length < 30) typed += k;
+    sfx('tap');
+    drawSlots();
+  }
+
+  // ---------------------------------------------------------------- answers
+  function answer(given: string, choiceBtn?: HTMLElement) {
+    if (!q || locked) return;
+    const secs = (performance.now() - shownAt) / 1000;
+    const ok = q.input === 'letters' ? given.trim().toLowerCase() === q.answer.toLowerCase() : given.trim() === q.answer;
+    const day = today(c.key);
+    if (ok) {
+      locked = true;
+      sfx('coin');
+      box.classList.add('right');
+      if (tries === 0) { right++; day.correct += 1; } else wrong++;
+      if (q.input === 'letters') { drawSlots(q.answer.split('').map(() => true)); bumpWord(q.answer, tries === 0); }
+      else if (choiceBtn) choiceBtn.classList.add('good');
+      else display.classList.add('good');
+      learnt(tries === 0, secs);
+      const pip = pips.children[index];
+      pip?.classList.add(tries === 0 ? 'star' : 'done');
+      if (!young && !isSpeed) speak(pick(['Brilliant!', 'Yes!', 'Spot on!', 'Great!']));
+      else if (young) speak(pick(['Yes! Well done!', 'Brilliant!', 'You got it!']));
+      setTimeout(advance, isSpeed ? 350 : 900);
+      return;
+    }
+    tries++;
+    sfx('oops');
+    box.classList.remove('wrong'); void box.offsetWidth; box.classList.add('wrong');
+    if (choiceBtn) { choiceBtn.setAttribute('disabled', ''); choiceBtn.classList.add('bad'); }
+    if (isSpeed) { wrong++; day.wrong += 1; learnt(false, secs); setTimeout(advance, 250); locked = true; return; }
+    if (tries === 1 && !(q.input === 'choice' && q.choices!.length <= 2)) {
+      speak(young ? 'Nearly! Have another go.' : 'Not quite. Try again!');
+      help.textContent = 'Try again';
+      typed = '';
+      if (q.input === 'pad') display.textContent = '';
+      if (q.input === 'letters') { drawSlots(markLetters(given, q.answer)); setTimeout(() => { if (!locked) { typed = ''; drawSlots(); } }, 1400); }
+      return;
+    }
+    // Second miss: show the answer, kindly, and move on
+    locked = true;
+    wrong++;
+    day.wrong += 1;
+    learnt(false, secs);
+    if (q.input === 'letters') bumpWord(q.answer, false);
+    P().tricky = [...P().tricky, { q: q.text || q.say, day: new Date().toISOString().slice(0, 10) }].slice(-20);
+    text.textContent = q.input === 'letters' ? q.answer : q.text ? `${q.text.replace('?', q.answer)}${q.text.includes('?') ? '' : ` = ${q.answer}`}` : q.answer;
+    text.classList.add('shown-answer');
+    help.textContent = q.hint ?? '';
+    speak(`The answer is ${q.answer}.${q.hint ? ` ${q.hint}.` : ''}`);
+    pips.children[index]?.classList.add('done');
+    const next = button({ icon: 'play', label: 'Next', colour: 'green', big: true, onClick: advance });
+    pad.replaceChildren(next);
+    next.focus();
+  }
+
+  const pick = (xs: string[]) => xs[Math.floor(rng() * xs.length)];
+  const markLetters = (given: string, word: string) => given.split('').map((ch, i) => ch.toLowerCase() === word[i]?.toLowerCase());
+  function bumpWord(word: string, ok: boolean) {
+    const w = (P().words[word.toLowerCase()] ??= { right: 0, wrong: 0 });
+    if (ok) w.right++; else w.wrong++;
+  }
+
+  function learnt(firstTry: boolean, secs: number) {
+    if (!q) return;
+    today(c.key).seconds += Math.min(secs, 45);
+    if (q.input !== 'letters' && record(P(), q, firstTry, secs, { young })) {
+      const now = currentStage(P(), ROCKET, set.maxStage);
+      if (o.activity === 'rocket' && now > stageAtStart) toastIn(`Blast off to ${STAGE_NAMES[now]}!`);
+    }
+    touchProgress(c.key);
+    const t = checkTicket(c.key);
+    if (t) { ticket = t; toastIn('You earned a train ticket!'); sfx('cheer'); }
+  }
+
+  function toastIn(msg: string) {
+    const t = h('div', { class: 'hw-toast', role: 'status' }, iconEl('star'), msg);
+    box.append(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+
+  function advance() {
+    if (closed) return;
+    index++;
+    if (isSpeed) { if (performance.now() < speedEnd) show(); return; }
+    if (index >= total) return finish(false);
+    show();
+  }
+
+  // ---------------------------------------------------------------- the end
+  function finish(early: boolean) {
+    if (closed) return;
+    closed = true;
+    clearInterval(speedTimer);
+    window.removeEventListener('keydown', onKey);
+    hush();
+    if (!early || isSpeed) { today(c.key).rounds += early ? 0 : 1; touchProgress(c.key); const t = checkTicket(c.key); if (t) ticket = t; }
+    let best: number | undefined, newBest = false;
+    if (isSpeed && !early) {
+      best = P().bests.speed ?? 0;
+      if (right > best) { newBest = best > 0 || right > 0; P().bests.speed = right; touchProgress(c.key); }
+    }
+    if (early && !ticket) { box.remove(); o.onClose({ right, wrong, ticket }); return; }
+    // Results card
+    main.remove();
+    head.replaceChildren(h('div', { class: 'hw-title' }, htmlEl(act.icon), h('b', {}, act.name)));
+    const stars = h('div', { class: 'hw-stars' });
+    const shown = isSpeed ? Math.min(right, 30) : right;
+    for (let i = 0; i < shown; i++) { const s = iconEl('star'); s.style.animationDelay = `${i * 0.08}s`; stars.append(s); }
+    const card = h('div', { class: 'hw-end' },
+      h('div', { class: 'hw-big' }, isSpeed ? `${right} in a minute!` : right === total ? 'All right!' : right >= total / 2 ? 'Brilliant work!' : 'Good practice!'),
+      stars,
+      isSpeed && best !== undefined ? h('div', { class: 'hw-best' }, newBest ? 'New best!' : `Best: ${Math.max(best, right)}`) : null,
+    );
+    const done = button({ icon: 'home', label: 'Back to class', colour: 'blue', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket, best, newBest }); } });
+    const more = button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket: null, best, newBest }); if (!ticket) openRound(parent, o); } });
+    card.append(h('div', { class: 'row' }, done, more));
+    box.append(card);
+    if (right > 0) confetti(box, 50);
+    sfx('cheer');
+    speak(isSpeed ? `${right} in a minute!${newBest ? ' A new best!' : ''}` : right === total ? 'All right! Amazing!' : 'Brilliant work!');
+    if (ticket) more.remove();
+    done.focus();
+  }
+
+  // ---------------------------------------------------------------- keyboard
+  const onKey = (e: KeyboardEvent) => {
+    if (!q || closed) return;
+    if (e.key === 'Escape') { e.preventDefault(); finish(true); return; }
+    if (q.input === 'choice' && /^[1-4]$/.test(e.key)) { (pad.querySelector(`[data-key="${e.key}"]`) as HTMLButtonElement | null)?.click(); return; }
+    if (q.input === 'pad' && /^\d$/.test(e.key)) { key(e.key); e.preventDefault(); return; }
+    if (q.input === 'letters' && /^[a-zA-Z' -]$/.test(e.key)) { key(e.key.toLowerCase()); e.preventDefault(); return; }
+    if (e.key === 'Backspace') { key('del'); e.preventDefault(); return; }
+    if (e.key === 'Enter' && (q.input === 'pad' || (q.input === 'letters' && spellPhase === 'write')) && !(document.activeElement instanceof HTMLButtonElement && box.contains(document.activeElement) && !document.activeElement.classList.contains('hw-key') && !document.activeElement.classList.contains('hw-letter'))) { key('ok'); e.preventDefault(); }
+  };
+  window.addEventListener('keydown', onKey);
+
+  if (o.activity === 'spell' && !spellings.length) {
+    main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, 'No spellings yet'), h('p', {}, 'A grown-up can type in this week\'s words from school in the grown-ups area.')));
+    speak('No spellings yet. Ask a grown-up to type in this week\'s words.');
+    return () => { window.removeEventListener('keydown', onKey); box.remove(); };
+  }
+  if (location.search.includes('test')) (window as any).__round = { q: () => q, phase: () => spellPhase, closed: () => closed };
+  speak(act.say);
+  if (isSpeed) {
+    speedEnd = performance.now() + SPEED_SECONDS * 1000;
+    const tickClock = () => {
+      const left = Math.max(0, Math.ceil((speedEnd - performance.now()) / 1000));
+      clock.textContent = `${left}`;
+      clock.style.setProperty('--frac', String(left / SPEED_SECONDS));
+      clock.classList.toggle('low', left <= 10);
+      if (left <= 0) finish(false);
+    };
+    tickClock();
+    speedTimer = window.setInterval(tickClock, 250);
+  }
+  setTimeout(show, young ? 1600 : 700);
+  return () => { window.removeEventListener('keydown', onKey); closed = true; clearInterval(speedTimer); hush(); box.remove(); };
+}

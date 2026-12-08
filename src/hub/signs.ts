@@ -22,7 +22,7 @@ export const BUILDING_ICONS: Record<string, string> = {
   soon_dino: S(`<path d="M8 50q4-18 20-20 4-14 16-14 10 0 10 8t-8 8l-4 4v14h-6V40H22v10z" fill="#7BC74D"/><circle cx="46" cy="22" r="2" fill="#23324A"/><path d="M26 30l4-6 4 6 4-6" fill="#4E9A2A"/>`),
   soon_castle: S(`<path d="M10 58V24h8v6h6v-6h16v6h6v-6h8v34z" fill="#C9A7FF"/><path d="M8 24l6-12 6 12zM44 24l6-12 6 12z" fill="#F2729B"/><rect x="26" y="40" width="12" height="18" rx="6" fill="#8B5CF6"/>`),
   soon_farm: S(`<path d="M32 60L20 22h24z" fill="#F5A524"/><path d="M32 22c-6-10-2-16 0-18 2 2 6 8 0 18M32 22c6-8 12-8 14-6-2 4-8 8-14 6M32 22c-6-8-12-8-14-6 2 4 8 8 14 6" fill="#7BC74D"/>`),
-  soon_train: S(`<rect x="6" y="26" width="32" height="20" rx="4" fill="#E5484D"/><rect x="38" y="16" width="18" height="30" rx="4" fill="#E5484D"/><rect x="42" y="20" width="10" height="10" rx="2" fill="#BFE6FF"/><rect x="12" y="14" width="8" height="12" fill="#2F3B52"/><circle cx="16" cy="50" r="6" fill="#23324A"/><circle cx="46" cy="50" r="6" fill="#23324A"/>`),
+  station: S(`<rect x="6" y="26" width="32" height="20" rx="4" fill="#E5484D"/><rect x="38" y="16" width="18" height="30" rx="4" fill="#E5484D"/><rect x="42" y="20" width="10" height="10" rx="2" fill="#BFE6FF"/><rect x="12" y="14" width="8" height="12" fill="#2F3B52"/><circle cx="16" cy="50" r="6" fill="#23324A"/><circle cx="46" cy="50" r="6" fill="#23324A"/>`),
   soon_football: S(`<circle cx="32" cy="32" r="26" fill="#FFFFFF" stroke="#23324A" stroke-width="3"/><path d="M32 20l10 7-4 12H26l-4-12z" fill="#23324A"/><path d="M32 20V8M42 27l11-4M38 39l7 10M26 39l-7 10M22 27l-11-4" stroke="#23324A" stroke-width="3"/>`),
 };
 
@@ -58,7 +58,7 @@ export function signSprite(id: string, name: string, colour: string, soon = fals
     tex.needsUpdate = true;
   };
   draw();
-  const svg = BUILDING_ICONS[id];
+  const svg = id.startsWith('<svg') ? id : BUILDING_ICONS[id];
   if (svg) {
     const img = new Image();
     img.onload = () => draw(img);

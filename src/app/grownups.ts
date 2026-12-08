@@ -12,7 +12,10 @@ import { commit, getSave } from '../core/state';
 import { LIMIT_CHOICES, addExtra, secondsLeft } from '../core/timelimit';
 import type { Profile } from '../core/types';
 import { avatarIcon } from '../ui/avatarIcon';
-import { button, h, holdButton, htmlEl, toast } from '../ui/dom';
+import { button, h, htmlEl, toast } from '../ui/dom';
+import { fam } from '../family/family';
+import { grownupsGate } from '../family/gate';
+import { familySettings, homeworkReport } from '../family/settingsPanel';
 
 const GAME_NAMES: Record<string, string> = {
   bolt: "Bolt's Big Rescue", tower: 'Tumbledown Tower', comet: 'Comet Couriers', turbo: 'Turbo Town',
@@ -51,14 +54,7 @@ export function playReport(players: Profile[] = getSave().players, now = new Dat
 }
 
 export function grownupsLock(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Profile) => void): void {
-  const card = h('div', { class: 'card', style: 'text-align:center' },
-    h('h2', {}, 'Grown-ups'),
-    h('p', { style: 'font-size:20px;margin:0 0 18px' }, 'Hold the button for 3 seconds'));
-  const hold = holdButton({ icon: 'grownups', label: 'Hold me', colour: 'orange', big: true, onHold: () => { panel.remove(); grownups(parent, onClose, onEditPlayer); } });
-  const close = button({ icon: 'cross', aria: 'Close', colour: 'grey', round: true, onClick: () => { panel.remove(); onClose(); } });
-  card.append(h('div', { class: 'row' }, close, hold));
-  const panel = h('div', { class: 'panel grownups-area' }, card);
-  parent.append(panel);
+  grownupsGate(parent, () => grownups(parent, onClose, onEditPlayer), onClose);
 }
 
 function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Profile) => void): void {
@@ -70,10 +66,12 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
   card.append(h('div', { style: 'display:flex;justify-content:space-between;align-items:center' },
     h('h2', {}, 'Grown-ups'),
     button({ icon: 'cross', aria: 'Close', colour: 'grey', round: true, onClick: close })));
+  card.append(h('div', { class: 'row', style: 'justify-content:flex-start;margin:0 0 14px' },
+    button({ icon: 'book', label: 'Homework and train tickets', colour: 'orange', onClick: () => { panel.remove(); familySettings(parent, onClose); } })));
 
   // Report
   const report = h('textarea', { class: 'report', readonly: true, 'aria-label': 'Play report' }) as HTMLTextAreaElement;
-  report.value = playReport();
+  report.value = playReport() + '\n' + fam().family.children.map((c) => homeworkReport(c)).join('\n\n');
   const copy = button({ label: 'Copy report', colour: 'blue', onClick: async () => {
     try { await navigator.clipboard.writeText(report.value); toast(panel, 'Copied', 'tick'); }
     catch { report.select(); document.execCommand('copy'); toast(panel, 'Copied', 'tick'); }
@@ -121,6 +119,15 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
           b.setAttribute('aria-pressed', String(on));
           return b;
         })),
+        h('span', { class: 'seg link-seg', role: 'group', 'aria-label': `Whose train tickets ${p.name} uses` }, ...[{ key: '', displayName: 'Guest' }, ...fam().family.children].map((k) => {
+          const on = (p.child ?? '') === k.key;
+          const b = button({ label: k.displayName, colour: on ? 'blue' : 'white', onClick: () => {
+            if (k.key) for (const other of save.players) if (other !== p && other.child === k.key) other.child = undefined;
+            p.child = k.key || undefined; commit(); renderPlayers();
+          } });
+          b.setAttribute('aria-pressed', String(on));
+          return b;
+        })),
         button({ icon: 'paint', aria: `Change ${p.name}`, colour: 'blue', round: true, onClick: () => { panel.remove(); onEditPlayer(p); } }),
         button({ icon: 'bin', aria: `Remove ${p.name}`, colour: 'red', round: true, onClick: () => {
           if (confirm(`Remove ${p.name}? Their coins and scores will be deleted.`)) { removePlayer(p.id); renderPlayers(); report.value = playReport(); }
@@ -129,11 +136,11 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
   };
   renderPlayers();
   card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Players'), list,
-    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Difficulty, for each player. Easy: the helper is on (Pip shows the way, hearts never run out, baddies are slow). Normal: a fair challenge. Hard: quicker baddies and rivals, 2 hearts, and running out of hearts starts the level again. Expert: 1 heart, no checkpoints, less time.'));
+    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Each player can belong to a child from Homework Hub (they then use that child\'s train tickets) or be a guest (no tickets needed). Difficulty, for each player. Easy: the helper is on (Pip shows the way, hearts never run out, baddies are slow). Normal: a fair challenge. Hard: quicker baddies and rivals, 2 hearts, and running out of hearts starts the level again. Expert: 1 heart, no checkpoints, less time.'));
 
   if (save.migratedFromV1) {
     card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, `Players and coins were brought over from the old Brick Town on ${new Date(save.migratedFromV1).toLocaleDateString('en-GB')}. The old save is kept unchanged.`));
   }
-  card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, 'Everything stays on this device. No accounts, ads, chat or links out. To install: Share → Add to Home Screen (iPad) or the install icon in the address bar.'));
+  card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, 'Everything stays on this device and your own home server. No accounts, ads, chat or links out. To install: Share → Add to Home Screen (iPad) or the install icon in the address bar.'));
   parent.append(panel);
 }

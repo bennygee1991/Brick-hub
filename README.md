@@ -7,14 +7,18 @@ A 3D games collection for the family, built as one website with Vite, TypeScript
 ```sh
 npm install
 npm run dev        # local dev server
-npm test           # unit tests (saves, migration, coins, scores, town events)
-npm run build      # static site in dist/, works on GitHub Pages or the home server
-npm run preview    # serve the built site locally
+npm test           # unit tests (saves, coins, scores, town events, homework, tickets, server)
+npm run build      # type-checks the app and server, then builds dist/
+npm run server     # the family server: serves dist/ and syncs the tablets (Node.js 22.18+)
+docker compose up -d --build   # the same, in Docker
 ```
+
+The app opens on a front door (`/`) with two choices: Homework Hub (`/homework/`)
+and Brick Town (`/bricktown/`). Homework earns a train ticket to Brick Town.
 
 The build uses relative paths, so `dist/` can be copied into any folder on a web server.
 It is an installable app (PWA) and works offline after the first visit.
-Hosting on the home server: see `docs/hosting.md`.
+Hosting on the home server, with Docker and Tailscale: see `docs/hosting.md`.
 
 ## Progress
 
@@ -27,11 +31,16 @@ Hosting on the home server: see `docs/hosting.md`.
 - [x] **Milestone 6, Pebble Hollow v1** – see `docs/milestone-6.md`
 - [x] **Milestone 7, polish** (Block Builder and Dream House re-skinned, Weekly Challenge, Town Book, music, accessibility and performance) – see `docs/milestone-7.md`
 - [x] **Milestone 8, controls, difficulty and timers** (the same on-screen controls in every game, turn-sideways prompt, Easy/Normal/Hard/Expert per player, stopwatches, family times to beat, Bolt ghosts) – see `docs/milestone-8.md`
+- [x] **Milestone 9, Homework Hub and the train** (front door, a 3D classroom for each child, adaptive maths, times tables, Year 3 maths, spellings, train tickets, the station, the family server and syncing) – see `docs/milestone-9.md`
 
 ## Code map
 
 | Folder | What's in it |
 | --- | --- |
+| `src/launcher` | The front door: "Who's here?" and the two doors |
+| `src/homework` | Homework Hub: classroom, question generators, adaptive rules, rounds, speech |
+| `src/family` | Shared by all pages: children, settings, tickets, PIN, train ride, syncing and merge rules |
+| `server` | The family server (Node.js, SQLite) and its Dockerfile |
 | `src/town/unlocks.ts` | Everything that can appear in the village, and when |
 | `src/hub` | The 3D village: buildings, signs, decorations, day and night (`village.ts`) |
 | `src/town` | Village data: buildings, unlocks, the shop |

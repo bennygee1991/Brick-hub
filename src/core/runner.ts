@@ -20,7 +20,15 @@ export interface RunOptions {
   assist?: boolean;
   /** Called instead of opening the game when today's time is used up, and after a hard stop. */
   onTimeUp?: () => void;
+  /** True once the train ticket has run out: this level finishes, then it's back to the station. */
+  mustLeave?: () => boolean;
+  onMustLeave?: () => void;
+  /** Gentle ticket rule with a ticket: a gold carriage and double coins. */
+  doubleCoins?: () => boolean;
 }
+
+/** Minutes a level may run on after the train ticket ends before the game is saved and closed. */
+export const TICKET_GRACE_SECONDS = 300;
 
 /** Minutes of grace after the limit before a game is stopped for a rest. */
 export const GRACE_SECONDS = 180;
@@ -38,8 +46,18 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
   let coinsThisSession = 0;
   let stopped = false;
   let limitReached = false;
+  let leaveSince = 0;
+  const leave = () => { stopGame(); clearInterval(watch); (opts.onMustLeave ?? opts.onExit)(); };
   const watch = window.setInterval(() => {
     if (stopped) return;
+    if (opts.mustLeave?.()) {
+      if (!leaveSince) {
+        leaveSince = Date.now();
+        const note = h('div', { class: 'toast', role: 'status', style: 'top:auto;bottom:24px' }, iconEl('star'), 'Last go! Then the train goes back.');
+        container.append(note);
+        setTimeout(() => note.remove(), 6000);
+      } else if (Date.now() - leaveSince > TICKET_GRACE_SECONDS * 1000) { leave(); return; }
+    }
     const left = secondsLeft(player, new Date(), (Date.now() - startedAt) / 1000);
     if (left <= 0 && !limitReached) {
       limitReached = true;
@@ -76,6 +94,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     difficulty,
     tune,
     finish(result: GameResult, fo: FinishOptions = {}) {
+      if (opts.doubleCoins?.() && result.coins > 0) result = { ...result, coins: result.coins * 2, headline: result.headline ?? 'Gold carriage: double coins!' };
       coinsThisSession += result.coins;
       addCoins(result.coins, player);
       let pb = false;
@@ -83,6 +102,8 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
         pb = addScore({ game: id, board: result.score.board, value: result.score.value, lowerIsBetter: result.score.lowerIsBetter, assist: ctx.assist, difficulty }, player).personalBest;
       }
       const fresh = town.checkUnlocks(player);
+      const mustGo = !!opts.mustLeave?.();
+      container.querySelectorAll(':scope > .toast').forEach((t) => t.remove());
       showResults(container, {
         headline: result.headline ?? (result.stars === 0 ? 'Good try!' : 'Brilliant!'),
         stars: result.stars,
@@ -90,14 +111,16 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
         scoreLabel: result.score?.label,
         personalBest: pb,
         newInTown: fresh,
-        onAgain: limitReached ? undefined : fo.onAgain ?? (() => { stopGame(); void begin(); }),
-        continueLabel: fo.onContinue && !limitReached ? (fo.continueLabel ?? 'Carry on') : undefined,
-        onContinue: limitReached ? undefined : fo.onContinue,
-        onHome: () => { stopGame(); clearInterval(watch); opts.onExit(); },
+        onAgain: limitReached || mustGo ? undefined : fo.onAgain ?? (() => { stopGame(); void begin(); }),
+        continueLabel: fo.onContinue && !limitReached && !mustGo ? (fo.continueLabel ?? 'Carry on') : undefined,
+        onContinue: limitReached || mustGo ? undefined : fo.onContinue,
+        homeLabel: mustGo ? 'All aboard!' : undefined,
+        onHome: mustGo ? leave : () => { stopGame(); clearInterval(watch); opts.onExit(); },
       });
     },
     exit() { stopGame(); clearInterval(watch); opts.onExit(); },
   };
+  if (location.search.includes('test')) (window as any).__game = { id, finish: (r: GameResult) => ctx.finish(r), leaving: () => !!leaveSince };
 
   await begin();
 }

@@ -22,6 +22,8 @@ export function appRoot(href = location.href): URL {
 export function pageUrl(page: Page, params: Record<string, string | undefined> = {}): string {
   const u = new URL(page === 'launcher' ? '' : `${page}/`, appRoot());
   for (const [k, v] of Object.entries(params)) if (v !== undefined) u.searchParams.set(k, v);
+  // Automated checks keep their test hooks on the next page
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('test')) u.searchParams.set('test', '');
   return u.toString();
 }
 
@@ -95,6 +97,8 @@ export function syncNow(): Promise<boolean> {
   })();
   return running;
 }
+
+if (typeof location !== 'undefined' && location.search.includes('test')) (globalThis as any).__family = { fam, saveFamily, syncNow: () => syncNow() };
 
 let started = false;
 let debounce = 0;

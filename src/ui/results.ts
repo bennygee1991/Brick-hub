@@ -16,6 +16,8 @@ export interface ResultsView {
   onHome(): void;
   continueLabel?: string;
   onContinue?: () => void;
+  /** Instead of the round Home button: a big labelled one (e.g. "All aboard!" when the train ticket ran out). */
+  homeLabel?: string;
 }
 
 const UNLOCK_ICON: Record<string, IconName> = { balloon: 'balloon', bunting: 'bunting', trophy_statue: 'trophy' };
@@ -62,7 +64,10 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
 
   const cont = v.onContinue ? button({ icon: 'play', label: v.continueLabel ?? 'Carry on', colour: 'green', big: true, onClick: () => { close(); v.onContinue!(); } }) : null;
   const again = v.onAgain ? button({ icon: 'again', label: cont ? undefined : 'Again!', aria: 'Again', colour: cont ? 'orange' : 'green', big: true, round: !!cont, onClick: () => { close(); v.onAgain!(); } }) : null;
-  const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', big: true, round: true, onClick: () => { close(); v.onHome(); } });
+  const home = v.homeLabel
+    ? button({ icon: 'play', label: v.homeLabel, colour: 'green', big: true, onClick: () => { close(); v.onHome(); } })
+    : button({ icon: 'home', aria: 'Back to town', colour: 'blue', big: true, round: true, onClick: () => { close(); v.onHome(); } });
+  if (v.homeLabel) card.append(h('div', { class: 'badge train-time' }, 'Train time!'));
   card.append(h('div', { class: 'row' }, home, again, cont));
 
   const wrap = h('div', { class: 'results' }, card);

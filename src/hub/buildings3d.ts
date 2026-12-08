@@ -324,8 +324,65 @@ export function comingSoon(colour: string): BuildingModel {
   };
 }
 
+/** Brick Town Station: a little red-brick station with a clock, a platform and the Brainwave Express. */
+export function station(): BuildingModel {
+  const g = new THREE.Group();
+  const windows: THREE.MeshStandardMaterial[] = [];
+  // Platform and track (behind the building, along x)
+  put(g, rbox(9, 0.4, 2.2, 0.1), mat('#D9C9A8', 0.8), 0, 0.2, -2.6);
+  put(g, rbox(10, 0.08, 1.6, 0.02), mat('#A08F78', 0.9), 0, 0.04, -4.4, false);
+  for (const z of [-4.0, -4.8]) put(g, rbox(10, 0.08, 0.12, 0.02), mat('#94A3B8', 0.3), 0, 0.12, z, false);
+  for (let i = 0; i < 12; i++) put(g, rbox(0.25, 0.06, 1.5, 0.02), mat('#8A5A33', 0.8), -4.6 + i * 0.84, 0.07, -4.4, false);
+  // Building
+  put(g, rbox(5, 2.8, 3, 0.12), mat('#D9774B', 0.75), 0, 1.4, 0);
+  for (let i = 0; i < 5; i++) put(g, rbox(5.04, 0.06, 3.04, 0.02), mat('#C2643C', 0.8), 0, 0.45 + i * 0.52, 0, false);
+  roofGable(g, 5, 3.4, 2.8, '#2F3B52', 1.3);
+  // Canopy over the door
+  put(g, rbox(4.2, 0.18, 1.4, 0.06), mat('#E5484D', 0.5), 0, 2.55, 1.9);
+  for (const x of [-1.9, 1.9]) put(g, cyl(0.07, 0.07, 2.5, 8), mat('#FFFFFF', 0.4), x, 1.25, 2.5);
+  const w1 = windowMat(), w2 = windowMat(); windows.push(w1, w2);
+  win(g, w1, -1.6, 1.5, 1.52); win(g, w2, 1.6, 1.5, 1.52);
+  const d = door(g, 1.2, 2, '#3BA7E8', 0, 1.55);
+  // Clock face over the door
+  put(g, cyl(0.55, 0.55, 0.12, 28), mat('#FFFFFF', 0.3), 0, 3.35, 1.55).rotation.x = Math.PI / 2;
+  const hands = new THREE.Group();
+  hands.position.set(0, 3.35, 1.63);
+  put(hands, rbox(0.06, 0.4, 0.04, 0.02), mat('#2F3B52'), 0, 0.16, 0, false);
+  const minute = new THREE.Group();
+  put(minute, rbox(0.05, 0.48, 0.04, 0.02), mat('#E5484D'), 0, 0.2, 0, false);
+  hands.add(minute);
+  g.add(hands);
+  // The Brainwave Express waiting at the platform
+  const train = new THREE.Group();
+  put(train, rbox(2.2, 1.3, 1.3, 0.2), mat('#E5484D', 0.4), 0, 0.95, 0);
+  put(train, cyl(0.6, 0.6, 2, 20), mat('#7BC74D', 0.4), 1.9, 0.95, 0).rotation.z = Math.PI / 2;
+  put(train, cyl(0.2, 0.26, 0.7, 12), mat('#2F3B52'), 2.4, 1.85, 0);
+  put(train, rbox(2.5, 0.16, 1.5, 0.06), mat('#2F3B52'), 0, 1.68, 0);
+  for (const x of [-0.6, 0.6, 1.6, 2.5]) for (const z of [-0.62, 0.62]) put(train, cyl(0.32, 0.32, 0.14, 16), mat('#2F3B52'), x, 0.32, z).rotation.x = Math.PI / 2;
+  const car = new THREE.Group();
+  put(car, rbox(2.4, 1.2, 1.3, 0.2), mat('#3BA7E8', 0.4), 0, 0.9, 0);
+  for (const x of [-0.6, 0.6]) put(car, rbox(0.6, 0.5, 1.34, 0.08), mat('#DFF3FF', 0.2), x, 1.1, 0, false);
+  for (const x of [-0.7, 0.7]) for (const z of [-0.62, 0.62]) put(car, cyl(0.3, 0.3, 0.14, 16), mat('#2F3B52'), x, 0.3, z).rotation.x = Math.PI / 2;
+  car.position.x = -2.8;
+  train.add(car);
+  train.position.set(0.6, 0.1, -4.4);
+  g.add(train);
+  const puff = put(g, sphere(0.3, 12, 10), mat('#FFFFFF', 0.9), 3, 2.6, -4.4, false);
+  return {
+    group: g, door: d, windows, half: [2.6, 1.6],
+    anim: (_dt, t) => {
+      minute.rotation.z = -t * 0.5;
+      const k = (t * 0.6) % 1;
+      puff.position.set(3 + k * 0.6, 2.4 + k * 1.6, -4.4);
+      puff.scale.setScalar(0.6 + k * 1.2);
+      train.position.y = 0.1 + Math.abs(Math.sin(t * 6)) * 0.02;
+    },
+  };
+}
+
 export function buildingModel(model: string, colour: string, playerColours: string[]): BuildingModel {
   switch (model) {
+    case 'station': return station();
     case 'workshop': return workshop();
     case 'crooked_tower': return crookedTower();
     case 'shop': return shop();

@@ -3,26 +3,98 @@ import { initAudio } from './core/audio';
 import { input } from './core/input';
 import { rotatePrompt } from './ui/rotate';
 import { runGame } from './core/runner';
-import { activePlayer, initState } from './core/state';
+import { activePlayer, commit, getSave, initState } from './core/state';
 import { grownupsLock } from './app/grownups';
 import { makePlayer, whoIsPlaying } from './app/profiles';
 import { townSquare } from './app/square';
 import { restCard, shopPanel, soonCard, townHallPanel, weeklyWinners } from './app/panels';
 import { secondsLeft } from './core/timelimit';
 import { requirePlayer } from './core/state';
+import { addPlayer, canAddPlayer, choosePlayer } from './core/profiles';
 import { village } from './hub/village';
-import type { GameId } from './core/types';
+import type { GameId, Profile } from './core/types';
+import { child, gamesOpen, goldCarriage, ruleNow, startTicket, type Child } from './family/family';
+import { startPlayerSync } from './family/btSync';
+import { go, registerSW, startSync } from './family/sync';
+import { ticketClock, type TicketClock } from './family/ticketClock';
+import { allAboardCard, conductorWave, needTicketCard, stationCard } from './family/btPanels';
+import { trainRide } from './family/train';
+import { toast } from './ui/dom';
 
 const root = document.getElementById('app')!;
 initState();
 initAudio();
 input.attach();
 rotatePrompt(document.body);
+registerSW();
+startPlayerSync();
+startSync();
 
 let dispose: (() => void) | null = null;
 const swap = (fn: () => (() => void) | void) => { dispose?.(); dispose = null; dispose = fn() ?? null; };
 
+// ---------------------------------------------------------------- arriving from the family launcher or the train
+const params = new URLSearchParams(location.search);
+const fromChild = child(params.get('child'));
+const arrivedByTrain = params.get('arrive') === 'train';
+if (params.has('arrive')) {
+  params.delete('arrive');
+  history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}`);
+}
+
+/** The Brick Town player for a Homework Hub child: linked, or matched by name, or made for them. */
+function playerFor(c: Child): Profile | null {
+  const players = getSave().players;
+  let p = players.find((x) => x.child === c.key)
+    ?? players.find((x) => !x.child && x.name.toLowerCase() === c.displayName.toLowerCase())
+    ?? players.find((x) => !x.child && c.displayName.toLowerCase().startsWith(x.name.toLowerCase()) && x.name.length >= 3);
+  if (!p) {
+    if (!canAddPlayer()) return null;
+    p = addPlayer(c.displayName, c.animal, c.colour);
+  }
+  if (p.child !== c.key) { p.child = c.key; commit(); }
+  return p;
+}
+
+const linkedChild = (): Child | null => child(activePlayer()?.child) ?? null;
+let inGame = false;
+let clock: TicketClock | null = null;
+let aboard: (() => void) | null = null;
+const top = () => (root.firstElementChild as HTMLElement) ?? root;
+
+function startClock() {
+  clock?.dispose(); clock = null;
+  const c = linkedChild();
+  if (!c || ruleNow(c.key) === 'off') return;
+  clock = ticketClock(document.body, {
+    child: c.key,
+    onFiveMinutes: () => conductorWave(document.body, c.yearGroup === 'R' || c.yearGroup === '1'),
+    // In the village: straight to the train. In a game: the level finishes first (see runner).
+    onOut: () => { if (!inGame && ruleNow(c.key) === 'on') allAboard(); },
+  });
+}
+
+const mustLeave = () => !!clock?.out && ruleNow(linkedChild()?.key ?? '') === 'on';
+
+function rideTo(c: Child | null) {
+  aboard?.(); aboard = null;
+  if (!c) { go('launcher'); return; }
+  trainRide(document.body, { to: 'homework', child: c, onDone: () => go('homework', { child: c.key, arrive: 'train' }) });
+}
+
+function allAboard(place?: string) {
+  const c = linkedChild();
+  if (!c || aboard) return;
+  const p = activePlayer();
+  if (p && place) { p.lastPlace = place; commit(); }
+  aboard = allAboardCard(document.body, c, () => rideTo(c));
+}
+
+// ---------------------------------------------------------------- screens
 function players() {
+  clock?.dispose(); clock = null;
+  // Opened for a child from the launcher: "change player" goes back to the front door instead
+  if (fromChild) { go('launcher', { child: fromChild.key }); return; }
   swap(() => whoIsPlaying(root, home, () => grownupsLock(root, players, editPlayer)));
 }
 
@@ -33,8 +105,10 @@ function editPlayer(p: Parameters<typeof makePlayer>[1]) {
 /** The old M0 test square (with Coin Garden) is only reachable with ?test&square. */
 const useSquare = /[?&]square\b/.test(location.search) && location.search.includes('test');
 
-function home(returnFrom?: string) {
+function home(returnFrom?: string, suggest?: string) {
   if (!activePlayer()) return players();
+  inGame = false;
+  if (!clock) startClock();
   if (useSquare) {
     return swap(() => townSquare(root, {
       onPlay: (id) => { dispose = null; void runGame(id, { root, onExit: () => home() }); },
@@ -44,30 +118,52 @@ function home(returnFrom?: string) {
   }
   swap(() => village(root, {
     returnFrom,
+    suggest,
     onEnterGame: (id: GameId, building: string) => {
       dispose = null;
-      void runGame(id, { root, onExit: () => home(building), onTimeUp: () => { home(building); rest(); } });
+      inGame = true;
+      void runGame(id, {
+        root,
+        onExit: () => { if (mustLeave()) { home(building); allAboard(building); } else home(building); },
+        onTimeUp: () => { home(building); rest(); },
+        mustLeave,
+        onMustLeave: () => { home(building); allAboard(building); },
+        doubleCoins: () => goldCarriage(linkedChild()?.key),
+      });
     },
     onPlayer: () => { dispose = null; players(); },
-    onGrownups: () => grownupsLock(root, () => {}, (p) => editPlayer(p)),
-    onShop: (done) => shopPanel(root.firstElementChild as HTMLElement ?? root, done),
-    onTownHall: () => townHallPanel(root.firstElementChild as HTMLElement ?? root),
-    onSoon: (b) => soonCard(root.firstElementChild as HTMLElement ?? root, b),
+    onGrownups: () => grownupsLock(root, () => startClock(), (p) => editPlayer(p)),
+    onShop: (done) => shopPanel(top(), done),
+    onTownHall: () => townHallPanel(top()),
+    onSoon: (b) => soonCard(top(), b),
     canPlay: () => secondsLeft(requirePlayer()) > 0,
     onTimeUp: rest,
+    onStation: () => stationCard(top(), linkedChild(), () => rideTo(linkedChild())),
+    needsTicket: () => !gamesOpen(linkedChild()?.key),
+    onNeedTicket: () => { const c = linkedChild(); if (c) needTicketCard(top(), c, () => rideTo(c)); },
   }));
-  weeklyWinners(root.firstElementChild as HTMLElement ?? root);
+  weeklyWinners(top());
+  if (mustLeave()) allAboard();
 }
 
 function rest() {
-  restCard(root.firstElementChild as HTMLElement ?? root, () => {}, () => {});
+  restCard(top(), () => {}, () => {});
 }
 
-players();
-
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
-}
+// ---------------------------------------------------------------- start
+if (fromChild) {
+  const p = playerFor(fromChild);
+  if (p) {
+    choosePlayer(p.id);
+    if (arrivedByTrain) {
+      startTicket(fromChild.key);
+      const back = p.lastPlace;
+      if (back) { p.lastPlace = undefined; commit(); }
+      home('station', back);
+      setTimeout(() => toast(top(), `Welcome to Brick Town, ${fromChild.displayName}!`, 'star', 2600), 400);
+    } else home();
+  } else players();
+} else players();
 
 // Stop iOS pinch/double-tap zoom on the game screens.
 document.addEventListener('gesturestart', (e) => e.preventDefault());

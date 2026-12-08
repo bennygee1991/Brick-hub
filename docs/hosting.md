@@ -1,72 +1,121 @@
-# Hosting Brick Town on the home server
+# Hosting Learn & Play on the home server
 
-Brick Town is a static website: no database, no backend, no accounts. Everything
-the children do is saved in the browser on their own device.
+Learn & Play is three pages:
 
-## Build and copy
+- the front door (`/`);
+- Homework Hub (`/homework/`);
+- Brick Town (`/bricktown/`).
+
+A small family server serves them and keeps each child's tickets, homework and
+Brick Town saves in step across the tablets.
+
+- **Server:** `server/server.ts`, in Node.js 22, with no extra packages.
+- **Data:** two small SQLite files in one folder:
+  - `hh.db` for homework and tickets;
+  - `bt.db` for Brick Town players.
+- **No outside calls.** The server never contacts anything outside the house, and the pages load nothing from outside.
+- **Offline first.** If the server is off, every tablet still works on its own and catches up the next time it can reach the server.
+
+## Option 1: Docker (recommended)
+
+From the repository folder:
+
+```sh
+docker compose up -d --build
+```
+
+This builds the app and starts the server on port 8080 of this machine only
+(`127.0.0.1:8080`). The data goes in `./data/` next to `docker-compose.yml`.
+
+### HTTPS for the tablets with Tailscale
+
+Installing to the home screen and working offline need HTTPS. With Tailscale on
+the home server and on each tablet:
+
+```sh
+tailscale serve --bg 8080
+```
+
+The app is then at `https://<server-name>.<tailnet>.ts.net/` on every tablet in
+your tailnet. Open it on each tablet and use "Add to Home Screen".
+
+## Option 2: Node.js directly
+
+You need Node.js 22.18 or newer.
 
 ```sh
 npm install
-npm run build          # makes dist/
+npm run build                      # makes dist/
+DATA_DIR=./data PORT=8080 npm run server
 ```
 
-Copy everything inside `dist/` to a folder your web server serves, for example
-`/var/www/bricktown/`. It works at the top of a site or in a sub-folder
-(`http://homeserver/bricktown/`), because all paths are relative.
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `PORT` | `8080` | Port to listen on |
+| `HOST` | `0.0.0.0` | Use `127.0.0.1` when only Tailscale or Caddy on this machine should reach it |
+| `DATA_DIR` | `./data` | Where `hh.db` and `bt.db` live |
+| `STATIC_DIR` | `./dist` | The built app |
 
-To try it on the home network before setting up a proper server:
+Put `tailscale serve --bg 8080` (or Caddy, below) in front of it for HTTPS.
 
-```sh
-npm run serve          # http://<this-computer's-IP>:8080 from any device on the Wi-Fi
-```
-
-## Web server settings
-
-Any web server works. Three things matter:
-
-1. **`sw.js` must not be cached**, or tablets will hold on to an old version.
-   Everything in `assets/` has a content hash in its name and can be cached forever.
-2. Serve `.webmanifest` as `application/manifest+json`.
-3. **Use HTTPS if you can.** Installing to the home screen and the offline cache
-   (service worker) only work on `https://` or on `localhost`. Over plain
-   `http://` on the LAN the games still play, but won't install or work offline.
-
-### Caddy (easiest, does HTTPS for you)
+### Caddy instead of Tailscale
 
 ```
-bricktown.example.home {
-    root * /var/www/bricktown
-    file_server
-    header /sw.js Cache-Control "no-cache"
-    header /assets/* Cache-Control "public, max-age=31536000, immutable"
+learnplay.example.home {
+    reverse_proxy 127.0.0.1:8080
 }
 ```
 
-For a LAN-only name with no public domain, use `tls internal` in the site block
+For a LAN-only name with no public domain, add `tls internal` to the site block
 and trust Caddy's local certificate on each tablet once.
 
-### nginx
+## The first time
 
-```nginx
-server {
-    listen 80;
-    server_name bricktown.local;
-    root /var/www/bricktown;
+1. Open the app on a grown-up's phone or a tablet. Tap the round grown-ups button
+   on the front door and hold "Hold me" for 3 seconds.
+2. Check each child's name and school year. Set what earns a ticket, the times
+   tables, and this week's spellings.
+3. Set a **grown-ups PIN**, so the hold button is not enough on its own.
+4. At the bottom of the settings, the server line should say the server is
+   reachable. Every tablet then shares the same settings and tickets.
+5. In Brick Town's grown-ups area, check each player is linked to the right
+   child, so the train brings them to their own player.
 
-    location = /sw.js { add_header Cache-Control "no-cache"; }
-    location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
-    types { application/manifest+json webmanifest; }
-    include /etc/nginx/mime.types;
-}
+## Backups
+
+All the family's data is in the data folder (`./data/` with Docker). Back up
+`hh.db` and `bt.db`. To copy them while the server is running, use:
+
+```sh
+sqlite3 data/hh.db ".backup data/hh-backup.db"
+sqlite3 data/bt.db ".backup data/bt-backup.db"
 ```
+
+Or stop the server, copy the folder and start it again. If the server's data is
+lost, each tablet still has its own copy and sends it again on the next sync.
 
 ## Updating
 
-Run `npm run build` again and copy the new `dist/` over the old one. Tablets pick up
-the new version the next time the app is opened (sometimes it takes a second open).
-Saves are not touched by updates.
+```sh
+git pull
+docker compose up -d --build       # or: npm run build, then restart npm run server
+```
+
+- Tablets pick up the new version the next time the app is opened (sometimes it takes a second open).
+- Saves are not touched by updates.
+- The server already sends the right cache headers:
+  - `sw.js` and the pages are never cached;
+  - `assets/` files have a content hash in their names, so they can be cached forever.
+
+## Just the static files (no server)
+
+`dist/` still works from any static web server. Each tablet then keeps its own
+data, with no syncing between tablets and no granting tickets from another
+device. See the cache rule above: `sw.js` must not be cached.
 
 ## Size
 
-The town loads about 0.7 MB (gzipped ~0.2 MB). Bolt's Big Rescue adds about 4.4 MB
-(1.7 MB gzipped), mostly the physics engine, downloaded the first time the game is opened.
+- The front door is tiny.
+- Homework Hub loads about 0.8 MB (about 0.2 MB gzipped).
+- Brick Town's village is about 0.7 MB (about 0.2 MB gzipped).
+- Bolt's Big Rescue adds about 4.4 MB (1.7 MB gzipped), mostly the physics engine. It downloads the first time the game is opened.

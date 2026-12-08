@@ -240,8 +240,10 @@ export function dayKey(d = new Date()): string {
 export function today(key: ChildKey, now = new Date()): DayStats {
   const p = progressFor(key);
   const k = dayKey(now);
-  p.days[k] = { ...emptyDay(), ...(p.days[k] ?? {}) };
-  return p.days[k];
+  // Same object every time (fill in missing counts in place), so changes stick
+  const d = (p.days[k] ??= emptyDay());
+  for (const [f, v] of Object.entries(emptyDay())) if (d[f] === undefined) d[f] = v;
+  return d;
 }
 
 // ---------------------------------------------------------------- goal and tickets

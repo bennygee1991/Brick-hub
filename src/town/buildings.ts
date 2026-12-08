@@ -7,7 +7,7 @@
  */
 import type { GameId } from '../core/types';
 
-export type BuildingKind = 'game' | 'townhall' | 'shop' | 'soon';
+export type BuildingKind = 'game' | 'townhall' | 'shop' | 'soon' | 'station';
 
 export interface BuildingDef {
   id: string;
@@ -49,7 +49,7 @@ export const BUILDINGS: BuildingDef[] = [
   // Over the river
   { id: 'soon_castle', name: 'Fairy Castle', kind: 'soon', model: 'soon', x: -24, z: 28, facing: 'north', colour: '#C9A7FF', teaser: 'Sparkly wands and a dragon who loves tea.', tune: [12, 14, 16, 19, 21] },
   { id: 'soon_farm', name: 'Farm', kind: 'soon', model: 'soon', x: -12, z: 28, facing: 'north', colour: '#F5A524', teaser: 'Feed the animals and grow giant carrots!', tune: [0, 4, 0, 4, 7] },
-  { id: 'soon_train', name: 'Train Station', kind: 'soon', model: 'soon', x: 12, z: 28, facing: 'north', colour: '#E5484D', teaser: 'All aboard! Toot toot!', tune: [7, 7, 7, 4] },
+  { id: 'station', name: 'Train Station', kind: 'station', model: 'station', x: 12, z: 28, facing: 'north', colour: '#E5484D', teaser: 'The train to Homework Hub. Toot toot!', tune: [7, 7, 7, 4] },
   { id: 'soon_football', name: 'Football Pitch', kind: 'soon', model: 'soon', x: 24, z: 28, facing: 'north', colour: '#4CC38A', teaser: 'Score the winning goal!', tune: [0, 0, 4, 7, 12] },
 ];
 

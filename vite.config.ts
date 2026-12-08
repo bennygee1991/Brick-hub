@@ -15,7 +15,7 @@ function serviceWorker(): Plugin {
       const version = Date.now().toString(36);
       const source = `// Generated at build time. Do not edit.
 const CACHE = 'bricktown-${version}';
-const PRECACHE = ${JSON.stringify([...new Set(['./', ...files])])};
+const PRECACHE = ${JSON.stringify([...new Set(['./', 'homework/', 'bricktown/', ...files])])};
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
