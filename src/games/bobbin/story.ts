@@ -17,7 +17,7 @@ export interface Card { scene: Scene; text: string; coins?: number }
 export const INTRO: Card[] = [
   { scene: 'valley', text: 'High above the cosy village of Puddlewick lives Marmalade, a big, soft, orange dragon. Her warm hum keeps the whole valley cosy all winter.' },
   { scene: 'door', text: 'One autumn morning, Marmalade flew up to her cave on Cloudpeak, and the great round Moonscale Door rolled shut behind her.' },
-  { scene: 'cold', text: 'Now the valley is getting chilly. The door only opens with Dragon Coins: Marmalade gave them to the valley folk, long ago.' },
+  { scene: 'cold', text: 'Now the valley is getting chilly. The door only opens with Dragon Coins: Marmalade shared them with the valley folk, long ago.' },
   { scene: 'geese', text: 'But Countess Honkington, a very grand goose, is sure the dragon wants to gobble her goslings. Her goose gang has hidden every Dragon Coin!' },
   { scene: 'bobbin', text: 'Bobbin, a little mouse from the sewing shop, puts on a thimble helmet and a long teal scarf. Tiny feet, big leap!' },
   { scene: 'wisp', text: 'And Wisp the firefly comes along to help. Wisp glows brighter near a secret. Off we go!' },

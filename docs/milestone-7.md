@@ -72,7 +72,7 @@ in `house.ts` have no 3D and are unit tested. `index.ts` runs the game.
   - bed, wardrobe, toy box, teddy, lamp, plant, rug and bookshelf;
   - sofa, armchair, beanbag, table, chair and birthday cake;
   - fridge, cooker, sink, telly, fish tank and rocking horse;
-  - on the back wall: a picture, a clock and fairy lights.
+  - on the back wall: a picture, a clock and a lantern string.
 
   The tray along the bottom shows a little 3D picture of each one.
 - **Drag and drop.**

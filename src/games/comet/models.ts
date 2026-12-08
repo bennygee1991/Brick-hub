@@ -152,11 +152,18 @@ export function parcel(kind: ParcelKind): THREE.Group {
     }
     case 'penguin': g.add(penguin()); break;
     default: {
-      // A brown box with a bow; letters are flat and white
+      // A courier box with packing tape and an address label; letters are flat and white
       const letter = kind === 'letter';
       put(g, rbox(letter ? 0.9 : 0.8, letter ? 0.15 : 0.8, letter ? 0.6 : 0.8, 0.08), mat(letter ? '#FBFBF8' : kind === 'acorns' ? '#FFC93C' : kind === 'spoon' ? '#E2E8F0' : '#D9A066', 0.5), 0, letter ? 0.1 : 0.4, 0);
       if (letter) put(g, new THREE.CircleGeometry(0.1, 12), mat('#E8443A', 0.4), 0, 0.18, 0.1, false).rotation.x = -Math.PI / 2;
-      else { put(g, rbox(0.84, 0.12, 0.84, 0.03), mat('#E8443A', 0.4), 0, 0.4, 0, false); put(g, rbox(0.12, 0.84, 0.84, 0.03), mat('#E8443A', 0.4), 0, 0.4, 0, false); put(g, sphere(0.14, 10, 8), mat('#E8443A', 0.4), 0, 0.85, 0, false).scale.set(1.6, 0.8, 0.8); }
+      else {
+        const tape = mat('#B07A3E', 0.6);
+        put(g, rbox(0.82, 0.02, 0.18, 0.01), tape, 0, 0.81, 0, false);
+        for (const z of [-1, 1]) put(g, rbox(0.82, 0.22, 0.02, 0.01), tape, 0, 0.7, 0.405 * z, false);
+        put(g, rbox(0.34, 0.22, 0.02, 0.02), mat('#FBFBF8', 0.5), 0.12, 0.38, 0.41, false);
+        put(g, rbox(0.2, 0.03, 0.01, 0.005), mat('#94A3B8', 0.5), 0.12, 0.42, 0.42, false);
+        put(g, rbox(0.2, 0.03, 0.01, 0.005), mat('#94A3B8', 0.5), 0.12, 0.35, 0.42, false);
+      }
     }
   }
   return g;

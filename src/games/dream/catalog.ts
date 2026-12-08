@@ -224,12 +224,16 @@ export const ITEMS: ItemDef[] = [
     put(g, rbox(0.18, 0.04, 0.02, 0.01), mat(dark), 0.08, 0, 0.07, false);
     return g;
   } },
-  { id: 'lights', name: 'Fairy lights', size: [2.2, 0.1], wall: true, colour: 2, build: (c) => {
+  { id: 'lights', name: 'Lantern string', size: [2.2, 0.1], wall: true, colour: 2, build: (c) => {
+    // Little round paper lanterns in one colour on a cream cord
     const g = new THREE.Group();
     const pts = Array.from({ length: 11 }, (_, i) => new THREE.Vector3(-1.1 + i * 0.22, -Math.sin((i / 10) * Math.PI) * 0.3, 0));
-    put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.015, 6), mat('#4FAE3E', 0.6), 0, 0, 0, false);
-    const bulbs = [c, '#F2729B', '#7DD3FC', '#7BC74D'];
-    pts.forEach((p, i) => { if (i % 2) put(g, sphere(0.06, 10, 8), mat(bulbs[i % 4], 0.3, bulbs[i % 4]), p.x, p.y - 0.06, 0.03, false); });
+    put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.012, 6), mat('#F3E9D2', 0.7), 0, 0, 0, false);
+    pts.forEach((p, i) => {
+      if (!(i % 2)) return;
+      put(g, sphere(0.075, 12, 10), mat(c, 0.6, c), p.x, p.y - 0.1, 0.03, false).scale.set(1, 0.85, 1);
+      put(g, cyl(0.03, 0.03, 0.03, 8), mat('#F3E9D2', 0.6), p.x, p.y - 0.03, 0.03, false);
+    });
     return g;
   } },
 ];

@@ -48,7 +48,7 @@ Happy Pebblings work faster, and sometimes a music note shows they're singing. N
 Use the floor buttons on the right, or pinch, drag and zoom. A floor's button lights up once someone digs down to it.
 
 **Visitors and weather:**
-- When there are more beds than Pebblings, a new friend floats in on a **raft** with a few gifts (up to 20 Pebblings).
+- When there are more beds than Pebblings, a new friend floats in on a **raft** with a few things to share (up to 20 Pebblings).
 - **Hazel**, the hedgehog trader with a red bag, arrives at the start of every season. Tap her picture to swap things.
 - **Gobblegrubs** (green beetles with orange balls) sneak in for snacks. Tap one to shoo it. A **door** keeps them out, and a **broom cupboard** means Pebblings shoo them too.
 - A day lasts 2.5 minutes, with a starry night. Each season lasts 3 days.

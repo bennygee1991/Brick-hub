@@ -135,14 +135,14 @@ In the grown-ups area: every wish, with the drawing, words and picks. For each o
 
 - **Send to the workshop:** the wish goes to the next Night Shift run. The parent can edit or rewrite the words first (and must, if it contains names or personal details; Night Shift also strips names from a block list).
 - **Save for the code lane:** wishes too big for data (a new game, a new mechanic) go into `data/reports/wishes-for-claude-code.md` for the parent to hand to Claude Code.
-- **Kindly say no:** pick a friendly reply card ("The elves can't make a real pony, but how about a pony hat?").
+- **Kindly say no:** pick a friendly reply card ("The Tinkerbots can't build a real pony, but how about a pony hat?"). Any other reply cards also have the Tinkerbots as the makers.
 
 ### Delivery Day
 
-- **Saturday morning, 09:00 (guess)**, the delivery train arrives at Brick Town Station whistling, with a parcel on the platform for each child, labelled with their avatar.
-- Opening it plays a little unwrapping animation and shows each new item with sparkles. Wishes that came true get an "It came true!" stamp on the wish wall.
-- Every child gets something each week where possible (1 to 3 items). A wish that isn't ready yet says "The elves are still making it."
-- A parent can also press *Deliver now*.
+- **Saturday morning, 09:00 (guess)**, the delivery train arrives at Brick Town Station whistling, pulling a flatbed wagon with a **wooden crate** for each child, stamped with their avatar.
+- A **Tinkerbot helper** (the little helper robots from Bolt's Big Rescue) wheels each crate onto the platform. When the child taps it, the lid pops off with a spring and a puff of sawdust, and each new item rises out on a little lift platform with sparkles. Wishes that came true get an "It came true!" stamp on the wish wall.
+- Every child gets something each week where possible (1 to 3 items). A wish that isn't ready yet says "The Tinkerbots are still building it," with a picture of a Tinkerbot hammering away.
+- A parent can also press *Deliver now*, which does the same crate reveal.
 
 ### How the drops are made (the parts library)
 
@@ -166,9 +166,11 @@ Night Shift's `wish_drop` proposal is a list of items in this format:
   "pattern": "stars",
   "decal": "<svg ...>",
   "name": "Starry Wizard Hat",
-  "unlock": "gift"
+  "unlock": "wish"
 }
 ```
+
+Every item that comes from the Wish Box uses `"unlock": "wish"`.
 
 New base models (a new kind of hat, a new pet animal) come from CC0 packs or are made in the code lane, then added to the library so later drops can use them. Aim to add 2 or 3 new base models a month so drops stay fresh.
 
@@ -224,7 +226,7 @@ These slot into the milestone list in `BRIEF.md`. If Milestones 0 to 2 there are
 - **Milestone 2B, the station and the train.** Brick Town Station, ticket checks and clock, padlocks, the ride to and from Homework Hub (a placeholder page is fine if Homework Hub isn't ready). Check: inside the installed app on the family iPad.
 - **Milestone 2C, learning moments.** Question packs from Homework Hub, the moment types for Bolt, and attempts sent back. Check: an answer in Bolt shows on the Homework Hub dashboard.
 - **Milestone 2D, Bobbin and the Moonscale Door v1.** Everything in section 8 and its concept file. Check: a 5-year-old finishes 1-1 alone with assist on; every World 1 level passes the validator; each secret's clue is visible before the secret.
-- **Milestone 2E, the Wish Box.** Wish Post building, wishing flow, parent queue, parts library, Delivery Day, the wish wall. Check: a wish made by tapping pictures arrives as a parcel after a parent approves a (fake) Night Shift drop.
+- **Milestone 2E, the Wish Box.** Wish Post building, wishing flow, parent queue, parts library, Delivery Day, the wish wall. Check: a wish made by tapping pictures arrives in a crate after a parent approves a (fake) Night Shift drop.
 - **Milestone 2F, Code Lab building.** Train Track Builder, Tinkerbot Jobs, arcade cabinet. Check: a route programmed in the lab is the one the village train follows.
 - **Milestone 2G, Night Shift for Brick Town.** Brick Town's part of the Night Shift job: report, level tweaks, new Bobbin levels, wish drops, validators, approval card. Check: `FAMILY_LINK.md` section 10.
 - Then carry on with the remaining games from `BRIEF.md`, building each one with learning moments, markers and data levels from the start.

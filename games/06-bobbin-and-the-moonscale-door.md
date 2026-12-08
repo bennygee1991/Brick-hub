@@ -8,7 +8,7 @@ All names, characters and places here are original to Brick Town. The game uses 
 
 **The winter the dragon went missing.** High above the cosy village of Puddlewick lives Marmalade, a big, soft, orange dragon who hums so warmly that nobody in the valley is ever cold in winter. One autumn morning, Marmalade flew up to her cave on Cloudpeak, and the great round Moonscale Door rolled shut behind her. Now the valley is getting chilly.
 
-The door has a ring of slots, each the shape of a Dragon Coin. Long ago, Marmalade gave those coins to the valley folk as presents. But Countess Honkington, a very grand goose, is sure the dragon wants to gobble up her goslings, so she has sent her goose gang to hide every Dragon Coin all over the kingdom.
+The door has a ring of slots, each the shape of a Dragon Coin. Long ago, Marmalade shared those coins with the valley folk. But Countess Honkington, a very grand goose, is sure the dragon wants to gobble up her goslings, so she has sent her goose gang to hide every Dragon Coin all over the kingdom.
 
 Bobbin, a little mouse from the village sewing shop, puts on a thimble helmet and a teal scarf and sets off to collect the coins and open the door.
 
