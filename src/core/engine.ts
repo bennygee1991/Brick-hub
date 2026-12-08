@@ -25,6 +25,58 @@ export interface StageOptions {
   fov?: number;
 }
 
+// ---------------------------------------------------------------- the house look
+/**
+ * Every glossy plastic material gets a soft coloured rim, as if lit from
+ * behind: shapes read clearly and colours glow like sweets. Done once for
+ * the whole app, so each game's own materials get it too.
+ */
+const RIM = 0.3;
+const std = THREE.MeshStandardMaterial.prototype as THREE.MeshStandardMaterial & { __toyRim?: boolean };
+if (!std.__toyRim) {
+  std.__toyRim = true;
+  std.onBeforeCompile = function (shader) {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      {
+        float rimF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+        totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0), 0.35) * pow(rimF, 3.0) * ${RIM.toFixed(2)};
+      }`);
+  };
+  std.customProgramCacheKey = () => 'toy-rim-1';
+}
+
+/** A gradient sky behind everything, from the scene's sky colour: deeper above, paler at the horizon. */
+function skyDome(): { mesh: THREE.Mesh; update(sky: THREE.Color, camera: THREE.PerspectiveCamera): void } {
+  const top = new THREE.Color(), mid = new THREE.Color(), low = new THREE.Color();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { top: { value: top }, mid: { value: mid }, low: { value: low } },
+    vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
+    fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 low; varying vec3 vDir;
+      void main() { float y = vDir.y; vec3 c = y > 0.0 ? mix(mid, top, pow(smoothstep(0.0, 0.85, y), 0.8)) : mix(mid, low, smoothstep(0.0, -0.4, y)); gl_FragColor = vec4(c, 1.0);
+      #include <colorspace_fragment>
+      }`,
+    side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), mat);
+  mesh.renderOrder = -1000;
+  mesh.frustumCulled = false;
+  const hsl = { h: 0, s: 0, l: 0 };
+  return {
+    mesh,
+    update(sky, camera) {
+      sky.getHSL(hsl);
+      // Dark skies (space, night-time towers) keep their plain colour and stars
+      mesh.visible = hsl.l > 0.42;
+      if (!mesh.visible) return;
+      top.setHSL(hsl.h + 0.015, Math.min(1, hsl.s + 0.25), Math.max(0.42, hsl.l - 0.2));
+      mid.setHSL(hsl.h - 0.01, Math.min(1, hsl.s * 0.9 + 0.05), Math.min(0.95, hsl.l + 0.07));
+      low.copy(mid);
+      mesh.position.copy(camera.position);
+      mesh.scale.setScalar(camera.far * 0.5);
+    },
+  };
+}
+
 export function graphicsFancy(): boolean {
   return getSave().settings.graphics === 'fancy';
 }
@@ -36,8 +88,9 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   let pixelRatio = Math.min(window.devicePixelRatio || 1, fancy ? 2 : 1);
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // Neutral tone mapping keeps bright toy colours bright (ACES greys them out)
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.92;
   // Fast mode skips real-time shadows: the biggest saving on a cheap tablet
   renderer.shadowMap.enabled = fancy;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -56,9 +109,11 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   scene.environmentIntensity = 0.45;
 
   const camera = new THREE.PerspectiveCamera(opts.fov ?? 40, 1, 0.1, 200);
+  const dome = skyDome();
+  scene.add(dome.mesh);
 
   // One warm sun with soft shadows, a cool sky fill.
-  const hemi = new THREE.HemisphereLight('#DDF1FF', opts.ground ?? '#E9D9B8', 1.15);
+  const hemi = new THREE.HemisphereLight('#D6EEFF', opts.ground ?? '#F2D7B0', 1.15);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#FFF1D6', 2.4);
   sun.position.set(6, 12, 7);
@@ -116,6 +171,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     elapsed += dt;
     const t = elapsed;
     frames.forEach((f) => f(dt, t));
+    if (scene.background instanceof THREE.Color) dome.update(scene.background, camera); else dome.mesh.visible = false;
     renderer.render(scene, camera);
     perf.cpu += performance.now() - c0;
   };

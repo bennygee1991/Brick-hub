@@ -118,6 +118,39 @@ export function robot(colour: string, scale = 1, opts: { lampColour?: string } =
   lamp.position.y = 0.58;
   head.add(lamp);
 
+  // Tin-toy touches: rosy cheek lights, gold ear caps, a chest light strip and a wind-up key that turns
+  const cheekMat = mat('#FF8FB1', 0.3, '#C2416B');
+  for (const sx of [-1, 1]) {
+    const ch = new THREE.Mesh(sphere(0.045, 12, 8), cheekMat);
+    ch.scale.set(1.3, 0.8, 0.4);
+    ch.position.set(0.22 * sx, -0.06, 0.335);
+    head.add(ch);
+    const cap = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 18), mat(PAL.boltGold, 0.25));
+    cap.rotation.z = Math.PI / 2;
+    cap.position.set(0.42 * sx, 0, 0);
+    head.add(cap);
+    const glint = new THREE.Mesh(sphere(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: '#FFFFFF' }));
+    glint.position.set(0.13 * sx + 0.025, 0.08, 0.37);
+    head.add(glint);
+  }
+  ['#F2729B', '#FFD84D', '#7BC74D'].forEach((c, i) => {
+    const led = mesh(sphere(0.035, 10, 8), mat(c, 0.2, c));
+    led.position.set((i - 1) * 0.15, 0.73, 0.25);
+    body.add(led);
+  });
+  const key = new THREE.Group();
+  key.position.set(0, 0.6, -0.27);
+  const shaft = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 10), mat(PAL.boltGold, 0.25));
+  shaft.rotation.x = Math.PI / 2; shaft.position.z = -0.06;
+  key.add(shaft);
+  for (const sx of [-1, 1]) {
+    const bow = mesh(new THREE.TorusGeometry(0.07, 0.03, 8, 16), mat(PAL.boltGold, 0.25));
+    bow.position.set(0.08 * sx, 0, -0.15);
+    key.add(bow);
+  }
+  body.add(key);
+  key.children[0].onBeforeRender = () => { key.rotation.z = performance.now() / 600; };
+
   g.scale.setScalar(scale);
   return { group: g, body, head, arms, legs, lamp, lampMat, eyes };
 }

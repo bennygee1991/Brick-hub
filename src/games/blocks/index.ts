@@ -365,8 +365,8 @@ function frame(s: Session, dt: number, t: number) {
   g.rotation.y += (face - g.rotation.y) * Math.min(1, dt * 12);
   const walking = s.p.ground && Math.abs(s.p.vx) > 0.4;
   if (walking) s.p.walkT += dt * 12;
-  g.rotation.z = walking ? Math.sin(s.p.walkT) * 0.12 : 0;
-  g.position.y += walking ? Math.abs(Math.sin(s.p.walkT)) * 0.08 : 0;
+  g.rotation.z = walking ? Math.sin(s.p.walkT) * 0.05 : 0;
+  s.av.speed = walking ? Math.min(1, Math.abs(s.p.vx) / 4) : 0;
   s.av.update(dt, t);
 
   // Cursor: mouse hover, or the block in front for keys and buttons

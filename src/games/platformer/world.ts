@@ -103,7 +103,7 @@ export interface World {
 }
 
 const LOOKS: Record<string, { top: string; side: string }> = {
-  grass: { top: '#8AC926', side: '#C98F5E' },
+  grass: { top: '#46A83E', side: '#D0915A' },
   wood: { top: '#D9A066', side: '#A86B3C' },
   stone: { top: '#E8E1D3', side: '#B9AE9A' },
   goo: { top: '#A78BFA', side: '#7C5BD9' },
@@ -142,7 +142,39 @@ function platformMesh(p: PlatformDef): THREE.Group {
       }
     }
   }
+  if ((p.look ?? 'grass') === 'grass' && p.w >= 3) grassDetail(g, p.w, d, !!p.round);
   return g;
+}
+
+const tuftGeo = new THREE.ConeGeometry(0.07, 0.22, 5);
+const dotGeo = new THREE.SphereGeometry(0.07, 8, 6);
+const tuftMat = mat('#2F8A34', 0.9);
+const dotMat = mat('#FFFFFF', 0.6);
+const DOTS = ['#FF7AB6', '#FFFFFF', '#FFD84D', '#B58CFF', '#FF9F5A'].map((c) => new THREE.Color(c));
+
+/** Little grass tufts and flower dots so big grassy tops are not one flat green. */
+function grassDetail(g: THREE.Group, w: number, d: number, round: boolean) {
+  let seed = Math.floor(w * 131 + d * 17);
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const n = Math.min(60, Math.floor(w * d * 0.6));
+  const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, n);
+  const dots = new THREE.InstancedMesh(dotGeo, dotMat, Math.ceil(n / 3));
+  const m = new THREE.Matrix4();
+  let ti = 0, di = 0;
+  for (let i = 0; i < n * 3 && ti < n; i++) {
+    const x = (rnd() - 0.5) * (w - 0.6), z = (rnd() - 0.5) * (d - 0.6);
+    if (round && x * x + z * z > ((w - 0.6) / 2) ** 2) continue;
+    if (ti % 3 === 0 && di < dots.count) {
+      m.makeTranslation(x, 0.04, z);
+      dots.setMatrixAt(di, m);
+      dots.setColorAt(di, DOTS[di % DOTS.length]);
+      di++;
+    }
+    m.makeTranslation(x + 0.1, 0.08, z);
+    tufts.setMatrixAt(ti++, m);
+  }
+  tufts.count = ti; dots.count = di;
+  g.add(tufts, dots);
 }
 
 export function createWorld(o: WorldOptions): World {

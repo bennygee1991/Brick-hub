@@ -5,22 +5,41 @@ import { mesh, toyMaterial } from '../core/engine';
 
 const sphere = (r: number) => new THREE.SphereGeometry(r, 28, 20);
 
-export function tree(scale = 1, leaf = '#6CC04A'): THREE.Group {
+/** A lollipop tree. `fruit` dots it with apples, oranges or blossom. */
+export function tree(scale = 1, leaf = '#6CC04A', fruit?: string): THREE.Group {
   const g = new THREE.Group();
   const trunk = mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.8, 16), toyMaterial('#A86B3C', { rough: 0.6 }));
   trunk.position.y = 0.4;
   g.add(trunk);
   const leaves = toyMaterial(leaf, { rough: 0.5 });
-  for (const [x, y, z, r] of [[0, 1.05, 0, 0.5], [0.28, 0.85, 0.12, 0.34], [-0.26, 0.9, -0.08, 0.36], [0.04, 1.42, 0.02, 0.34]]) {
+  const blobs = [[0, 1.05, 0, 0.5], [0.28, 0.85, 0.12, 0.34], [-0.26, 0.9, -0.08, 0.36], [0.04, 1.42, 0.02, 0.34]];
+  for (const [x, y, z, r] of blobs) {
     const b = mesh(sphere(r), leaves);
     b.position.set(x, y, z);
     g.add(b);
+  }
+  if (fruit) {
+    const fm = toyMaterial(fruit, { rough: 0.3 });
+    const fg = new THREE.SphereGeometry(0.075, 12, 9);
+    // Dots spread over the outside of the leaf blobs
+    for (let i = 0; i < 9; i++) {
+      const [bx, by, bz, br] = blobs[i % blobs.length];
+      const a = i * 2.4, e = (i % 3) * 0.45 - 0.2;
+      const f = new THREE.Mesh(fg, fm);
+      f.position.set(bx + Math.cos(a) * Math.cos(e) * br, by + Math.sin(e) * br, bz + Math.sin(a) * Math.cos(e) * br);
+      g.add(f);
+    }
   }
   g.scale.setScalar(scale);
   return g;
 }
 
-export function bush(colour = '#5DB143'): THREE.Group {
+/** The village's tree mix: plain greens, pink blossom, apples and oranges. */
+export const TREE_LOOKS: [string, string | undefined][] = [
+  ['#6CC04A', undefined], ['#F7A8C8', '#FFFFFF'], ['#5DB143', '#E5484D'], ['#7BC74D', '#FFA62B'], ['#4FB06B', undefined], ['#C9A7FF', '#FFFFFF'],
+];
+
+export function bush(colour = '#5DB143', flowerColour = '#FFB4C8'): THREE.Group {
   const g = new THREE.Group();
   const m = toyMaterial(colour, { rough: 0.5 });
   for (const [x, z, r] of [[0, 0, 0.32], [0.3, 0.05, 0.24], [-0.28, 0.06, 0.26]]) {
@@ -28,7 +47,7 @@ export function bush(colour = '#5DB143'): THREE.Group {
     b.position.set(x, r * 0.7, z);
     g.add(b);
   }
-  const flower = toyMaterial('#FFB4C8');
+  const flower = toyMaterial(flowerColour);
   for (const [x, y, z] of [[0.1, 0.5, 0.2], [-0.2, 0.42, 0.18], [0.35, 0.36, 0.15]]) {
     const f = mesh(sphere(0.06), flower);
     f.position.set(x, y, z);

@@ -40,6 +40,49 @@ function glowTexture(): THREE.Texture {
   return t;
 }
 
+/** A little painted face for natural blocks: speckles, wood grain, planks, pebbles, TNT stripes. */
+function blockFace(k: number, colour: string): THREE.Texture | null {
+  const kinds: number[] = [B.Dirt, B.Stone, B.Sand, B.Wood, B.Leaves, B.Plank, B.Brick, B.Tnt, B.Grass, B.Lamp];
+  if (!kinds.includes(k)) return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const base = new THREE.Color(colour);
+  const shade = (dl: number) => `#${base.clone().offsetHSL(0, 0, dl).getHexString()}`;
+  g.fillStyle = colour; g.fillRect(0, 0, 64, 64);
+  let seed = k * 977 + 13;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  if (k === B.Dirt || k === B.Sand || k === B.Grass) {
+    for (let i = 0; i < 26; i++) { g.fillStyle = shade(rnd() > 0.5 ? 0.07 : -0.08); g.beginPath(); g.arc(rnd() * 64, rnd() * 64, 1.5 + rnd() * 2.5, 0, Math.PI * 2); g.fill(); }
+  } else if (k === B.Stone) {
+    for (let i = 0; i < 9; i++) { g.fillStyle = shade(rnd() > 0.5 ? 0.06 : -0.06); g.beginPath(); g.ellipse(rnd() * 64, rnd() * 64, 6 + rnd() * 6, 4 + rnd() * 4, rnd() * 3, 0, Math.PI * 2); g.fill(); }
+  } else if (k === B.Wood) {
+    g.strokeStyle = shade(-0.08); g.lineWidth = 3;
+    for (let x = 8; x < 64; x += 14) { g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 4, 20, x - 4, 44, x + 2, 64); g.stroke(); }
+  } else if (k === B.Leaves) {
+    for (let i = 0; i < 14; i++) { g.fillStyle = shade(rnd() > 0.5 ? 0.09 : -0.06); g.beginPath(); g.ellipse(rnd() * 64, rnd() * 64, 5, 3, rnd() * 3, 0, Math.PI * 2); g.fill(); }
+  } else if (k === B.Plank) {
+    g.fillStyle = shade(-0.09);
+    for (let y = 0; y < 64; y += 16) g.fillRect(0, y, 64, 2);
+    for (let i = 0; i < 4; i++) g.fillRect(((i * 37) % 48) + 8, i * 16 + 2, 2, 14);
+  } else if (k === B.Brick) {
+    g.fillStyle = shade(0.12);
+    for (let y = 0; y < 64; y += 16) { g.fillRect(0, y, 64, 2); for (let x = (y / 16) % 2 ? 0 : 16; x < 64; x += 32) g.fillRect(x, y, 2, 16); }
+  } else if (k === B.Tnt) {
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 24, 64, 16);
+    g.fillStyle = '#FFC93C'; g.beginPath();
+    for (let i = 0; i < 16; i++) { const r = i % 2 ? 5 : 11, a = (i / 16) * Math.PI * 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
+    g.fill();
+  } else if (k === B.Lamp) {
+    const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, '#FFFFFF'); r.addColorStop(1, colour);
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export function createView(stage: Stage, world: World): View {
   const { scene } = stage;
   const group = new THREE.Group();
@@ -55,6 +98,8 @@ export function createView(stage: Stage, world: World): View {
     if (k === B.Air || k === B.Flower) { meshes.push(null); mats.push(new THREE.MeshStandardMaterial()); continue; }
     const def = BLOCKS[k];
     const m = new THREE.MeshStandardMaterial({ color: def.colour, roughness: STUDDED.has(k) ? 0.3 : k === B.Glass ? 0.05 : 0.75 });
+    const face = blockFace(k, def.colour);
+    if (face) { m.map = face; m.color.set('#FFFFFF'); }
     if (k === B.Water) { m.transparent = true; m.opacity = 0.62; m.roughness = 0.1; m.depthWrite = false; }
     if (k === B.Glass) { m.transparent = true; m.opacity = 0.42; }
     if (k === B.Lamp) { m.emissive.set('#FFB84D'); m.emissiveIntensity = 0.3; m.roughness = 0.3; }

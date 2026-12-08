@@ -41,7 +41,7 @@ function makeThumbs(): Map<string, string> {
   r.setSize(120, 120, false);
   r.setPixelRatio(1);
   r.outputColorSpace = THREE.SRGBColorSpace;
-  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight('#FFFFFF', '#D9C7A8', 1.6));
   const sun = new THREE.DirectionalLight('#FFF1D6', 2.2);
@@ -85,6 +85,40 @@ function floorTexture(a: string, b: string): THREE.Texture {
   return t;
 }
 
+/** Wallpaper: the wall colour with a soft pattern on top and a deeper band along the bottom. */
+function wallTexture(colour: string, pattern: number): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  if (g) {
+    const base = new THREE.Color(colour);
+    const hsl = { h: 0, s: 0, l: 0 }; base.getHSL(hsl);
+    const tint = (dl: number, ds = 0) => `#${new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s + ds), Math.max(0, Math.min(1, hsl.l + dl))).getHexString()}`;
+    g.fillStyle = colour; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = tint(hsl.l > 0.92 ? -0.06 : 0.06);
+    if (pattern === 0) {
+      // Little stars
+      for (let i = 0; i < 8; i++) {
+        const x = (i % 4) * 64 + 32 + (Math.floor(i / 4) % 2) * 32, y = Math.floor(i / 4) * 128 + 40;
+        g.beginPath();
+        for (let k = 0; k < 10; k++) { const r = k % 2 ? 6 : 14, a = (k / 10) * Math.PI * 2 - Math.PI / 2; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+        g.fill();
+      }
+    } else if (pattern === 1) {
+      // Polka dots
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc(x * 64 + (y % 2) * 32 + 16, y * 64 + 32, 9, 0, Math.PI * 2); g.fill(); }
+    } else {
+      // Soft stripes
+      for (let x = 0; x < 256; x += 64) g.fillRect(x, 0, 28, 256);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 1.6);
+  return t;
+}
+
 function buildRoom(s: Session) {
   const r = s.save.rooms[s.room];
   const g = s.roomGroup;
@@ -95,7 +129,17 @@ function buildRoom(s: Session) {
   floor.position.y = -0.15;
   floor.receiveShadow = true;
   g.add(floor);
-  const wallMat = new THREE.MeshStandardMaterial({ color: r.wall, roughness: 0.85 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTexture(r.wall, s.room % 3), roughness: 0.85 });
+  // A deeper band along the bottom of the walls, with a white rail
+  const band = new THREE.Color(r.wall).offsetHSL(0, 0.08, -0.1);
+  const bandMat = new THREE.MeshStandardMaterial({ color: band, roughness: 0.8 });
+  const bb = new THREE.Mesh(new THREE.BoxGeometry(RX * 2 + 0.3, 1.1, 0.04), bandMat); bb.position.set(-0.15, 0.55, -RZ + 0.02);
+  const bl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.1, RZ * 2), bandMat); bl.position.set(-RX + 0.02, 0.55, 0);
+  const railMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.5 });
+  const rb = new THREE.Mesh(new THREE.BoxGeometry(RX * 2 + 0.3, 0.1, 0.1), railMat); rb.position.set(-0.15, 1.12, -RZ + 0.05);
+  const rl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, RZ * 2), railMat); rl.position.set(-RX + 0.05, 1.12, 0);
+  bb.receiveShadow = bl.receiveShadow = true;
+  g.add(bb, bl, rb, rl);
   const back = new THREE.Mesh(new THREE.BoxGeometry(RX * 2 + 0.3, WALL_H, 0.3), wallMat);
   back.position.set(-0.15, WALL_H / 2, -RZ - 0.15);
   const left = new THREE.Mesh(new THREE.BoxGeometry(0.3, WALL_H, RZ * 2), wallMat);

@@ -50,8 +50,8 @@ function floorTex(theme: Theme): THREE.Texture {
   if (theme === 'cellar' || theme === 'camp') {
     // Soft flagstones
     return canvasTex('flag', 256, 256, (x) => {
-      x.fillStyle = '#7A5A48'; x.fillRect(0, 0, 256, 256);
-      const cols = ['#A07A62', '#9A7058', '#A8826A', '#94705C'];
+      x.fillStyle = '#8A6458'; x.fillRect(0, 0, 256, 256);
+      const cols = ['#D8A07E', '#C98F84', '#DDB08A', '#B9A07E'];
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
         x.fillStyle = cols[(r * 3 + c) % 4];
         const o = r % 2 ? 32 : 0;
@@ -67,7 +67,7 @@ function floorTex(theme: Theme): THREE.Texture {
     }, [6, 4]);
   }
   // Wooden planks: honey for the library, darker for the loft
-  const [a, b] = theme === 'library' ? ['#C8925C', '#B98250'] : ['#9A6A44', '#8A5C3A'];
+  const [a, b] = theme === 'library' ? ['#D9A066', '#C98F5A'] : ['#C08350', '#B0744A'];
   return canvasTex(`planks${theme}`, 256, 256, (x) => {
     for (let i = 0; i < 8; i++) {
       x.fillStyle = i % 2 ? a : b; x.fillRect(0, i * 32, 256, 32);
@@ -80,16 +80,16 @@ function floorTex(theme: Theme): THREE.Texture {
 function wallTex(theme: Theme): THREE.Texture {
   if (theme === 'cellar' || theme === 'camp') {
     return canvasTex('brick', 256, 128, (x) => {
-      x.fillStyle = '#5E3E2E'; x.fillRect(0, 0, 256, 128);
-      const cols = ['#8C5A3C', '#94634A', '#83543A'];
+      x.fillStyle = '#7A4A3C'; x.fillRect(0, 0, 256, 128);
+      const cols = ['#D2784F', '#DE8A5E', '#C86E4A'];
       for (let r = 0; r < 4; r++) for (let c = -1; c < 5; c++) { x.fillStyle = cols[(r + c + 3) % 3]; x.beginPath(); x.roundRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28, 8); x.fill(); }
     }, [5, 1.6]);
   }
   if (theme === 'library') {
     // Moonlight-blue wallpaper with little stars
     return canvasTex('paper', 128, 128, (x) => {
-      x.fillStyle = '#5A7FB8'; x.fillRect(0, 0, 128, 128);
-      x.fillStyle = '#6C9BD2'; for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 16, 128);
+      x.fillStyle = '#5B7FD6'; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = '#6E95E8'; for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 16, 128);
       x.fillStyle = '#F2C14E';
       for (const [px, py] of [[24, 30], [88, 80], [56, 110], [104, 20]]) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, r = k % 2 ? 2.5 : 6; x.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } x.fill(); }
     }, [8, 2]);

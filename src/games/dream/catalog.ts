@@ -5,12 +5,12 @@
 import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 
-export const PAINTS = ['#FFB4C8', '#FFD9A0', '#FFF3B0', '#C8F0B8', '#B8E4FF', '#D7C8FF', '#FFFFFF', '#F7A6A0'];
+export const PAINTS = ['#FFA8C2', '#FFCF8F', '#FFEE94', '#B3EAA0', '#A6DAFF', '#CDBBFF', '#FFFFFF', '#FF9C94'];
 export const COLOURS = ['#F2729B', '#FFB020', '#FFD84D', '#7BC74D', '#3BA7E8', '#8B5CF6', '#FFFFFF', '#A86B3C'];
 export const FLOORS: { id: string; name: string; a: string; b: string }[] = [
   { id: 'wood', name: 'Wooden floor', a: '#D9A066', b: '#C98F5E' },
   { id: 'check', name: 'Checked tiles', a: '#FFFFFF', b: '#9EC9F0' },
-  { id: 'carpet', name: 'Soft carpet', a: '#C9A7FF', b: '#BC98F5' },
+  { id: 'carpet', name: 'Soft carpet', a: '#C9A7FF', b: '#B48CF5' },
   { id: 'grass', name: 'Grassy carpet', a: '#8FD06A', b: '#7FC35A' },
   { id: 'pink', name: 'Pink tiles', a: '#FFD1DC', b: '#FFB4C8' },
   { id: 'stone', name: 'Stone tiles', a: '#D8D2C4', b: '#C5BDAC' },
@@ -18,9 +18,9 @@ export const FLOORS: { id: string; name: string; a: string; b: string }[] = [
 
 export interface RoomDef { id: string; name: string; wall: string; floor: string }
 export const ROOMS: RoomDef[] = [
-  { id: 'bedroom', name: 'Bedroom', wall: '#D7C8FF', floor: 'carpet' },
-  { id: 'kitchen', name: 'Kitchen', wall: '#FFF3B0', floor: 'check' },
-  { id: 'lounge', name: 'Living room', wall: '#C8F0B8', floor: 'wood' },
+  { id: 'bedroom', name: 'Bedroom', wall: '#CDBBFF', floor: 'pink' },
+  { id: 'kitchen', name: 'Kitchen', wall: '#FFEE94', floor: 'check' },
+  { id: 'lounge', name: 'Living room', wall: '#B3EAA0', floor: 'wood' },
 ];
 
 /** Room size: floor from -RX..RX across and -RZ..RZ deep; the back wall is at z = -RZ. */

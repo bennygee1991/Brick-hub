@@ -684,7 +684,16 @@ button.tower-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 #E6D9
 .hud-targets .targets .rival { border: 3px solid var(--c, #F2729B); }
 
 /* ================================================================ Learn & Play: launcher, Homework Hub, train (Milestone 9) */
-.screen.launcher { justify-content: center; gap: 26px; background: linear-gradient(#9ED8FF, #DDF1FF 62%, #CDEFB4 62%, #A8DC84); }
+.screen.launcher { justify-content: center; gap: 26px; background:
+  radial-gradient(circle at 86% 14%, #FFF6B8 0 46px, rgba(255, 214, 90, .55) 47px 62px, transparent 63px),
+  radial-gradient(ellipse 70px 26px at 14% 18%, #fff 98%, transparent),
+  radial-gradient(ellipse 46px 22px at 18% 15%, #fff 98%, transparent),
+  radial-gradient(ellipse 80px 24px at 64% 26%, rgba(255,255,255,.95) 98%, transparent),
+  radial-gradient(ellipse 50px 20px at 60% 23%, rgba(255,255,255,.95) 98%, transparent),
+  radial-gradient(ellipse 120% 60% at 50% 100%, transparent 54%, rgba(255, 110, 140, .45) 54.5% 56%, rgba(255, 176, 80, .45) 56% 57.5%, rgba(255, 230, 90, .45) 57.5% 59%, rgba(120, 214, 110, .45) 59% 60.5%, rgba(90, 170, 255, .45) 60.5% 62%, rgba(170, 120, 240, .45) 62% 63.5%, transparent 64%),
+  radial-gradient(ellipse 60% 22% at 20% 72%, #8FD46A 99%, transparent),
+  radial-gradient(ellipse 55% 24% at 82% 74%, #7CC95A 99%, transparent),
+  linear-gradient(#7CC8FF, #C8EBFF 62%, #B8E894 70%, #8ED168); }
 .launcher-title { font-weight: 700; font-size: clamp(34px, 6vw, 56px); color: #fff; margin: 0; text-shadow: 0 4px 0 var(--blue-dark), 0 8px 18px rgba(20, 40, 70, .25); }
 .player-tile.child-tile { width: 190px; }
 .player-tile.child-tile .avatar-icon { width: 130px; height: 130px; }

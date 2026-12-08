@@ -333,17 +333,24 @@ export function buildIsland(): Island {
   }
 
   // ---------------------------------------------------------------- town buildings
+  const DOOR_COLS = ['#E8443A', '#3A86FF', '#FFC93C', '#8B5CF6', '#F2729B', '#2FB37A'];
+  let hcSeed = 0;
   const house = (x: number, z: number, w: number, d: number, h: number, wall: string, roof: string, door: 'n' | 's' | 'e' | 'w' = 'n') => {
     const g = new THREE.Group();
     put(g, rbox(w, h, d, 0.4, 3), mat(wall, 0.7), 0, h / 2, 0);
     const r = put(g, cone(Math.max(w, d) * 0.75, h * 0.6, 4), mat(roof, 0.6), 0, h + h * 0.3, 0);
     r.rotation.y = Math.PI / 4; r.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
     const dz = door === 'n' ? -d / 2 : door === 's' ? d / 2 : 0, dx = door === 'e' ? d / 2 : door === 'w' ? -d / 2 : 0;
-    const dr = put(g, rbox(1.4, 2.2, 0.2, 0.1), mat('#7A5230', 0.6), dx * (w / d), 1.1, dz, false);
+    const doorCol = DOOR_COLS[(Math.abs(Math.round(x * 7 + z * 3))) % DOOR_COLS.length];
+    const dr = put(g, rbox(1.4, 2.2, 0.2, 0.1), mat(doorCol, 0.45), dx * (w / d), 1.1, dz, false);
     if (door === 'e' || door === 'w') { dr.rotation.y = Math.PI / 2; dr.position.set(Math.sign(dx) * w / 2, 1.1, 0); }
     for (const sx of [-1, 1]) {
-      const win = put(g, rbox(1.2, 1.1, 0.15, 0.1), mat('#BFE6FF', 0.15), sx * w * 0.3, h * 0.62, door === 's' ? d / 2 : -d / 2, false);
-      if (door === 'e' || door === 'w') { win.rotation.y = Math.PI / 2; win.position.set(Math.sign(dx) * w / 2, h * 0.62, sx * d * 0.3); }
+      const face = door === 's' ? d / 2 : -d / 2;
+      const win = put(g, rbox(1.2, 1.1, 0.15, 0.1), mat('#BFE6FF', 0.15), sx * w * 0.3, h * 0.62, face, false);
+      const frame = put(g, rbox(1.45, 1.35, 0.1, 0.08), mat('#FFFFFF', 0.5), sx * w * 0.3, h * 0.62, face - Math.sign(face) * 0.03, false);
+      const box = put(g, rbox(1.5, 0.35, 0.4, 0.1), mat('#A86B3C', 0.6), sx * w * 0.3, h * 0.62 - 0.75, face + Math.sign(face) * 0.15, false);
+      const blooms = put(g, rbox(1.3, 0.25, 0.3, 0.12), mat(DOOR_COLS[(hcSeed++) % DOOR_COLS.length], 0.5), sx * w * 0.3, h * 0.62 - 0.5, face + Math.sign(face) * 0.15, false);
+      if (door === 'e' || door === 'w') for (const m of [win, frame, box, blooms]) { m.rotation.y = Math.PI / 2; m.position.set(Math.sign(dx) * (w / 2 + (m === box || m === blooms ? 0.15 : 0)), m.position.y, sx * d * 0.3); }
     }
     g.position.set(x, 0, z);
     group.add(g);
@@ -397,7 +404,7 @@ export function buildIsland(): Island {
   anims.push((dt) => { giant.rotation.y += dt * 0.6; });
 
   // Houses in the other blocks, and a park in the middle
-  const HOUSE_COLS: [string, string][] = [['#FFF3D6', '#FF8A3D'], ['#E6F6FF', '#3A86FF'], ['#F1FFE6', '#8AC926'], ['#FFF0F5', '#8B5CF6'], ['#FFFBEA', '#E8443A']];
+  const HOUSE_COLS: [string, string][] = [['#FFD3A1', '#E8443A'], ['#BFE3FF', '#3A86FF'], ['#C9F2B0', '#3E9B3A'], ['#E3CCFF', '#8B5CF6'], ['#FFC3D3', '#F2729B'], ['#FFF0A0', '#FF8A3D']];
   let hc = 0;
   for (const [bx, bz] of [[-30, -30], [30, -30], [-30, 0], [30, 0], [0, 30]] as V2[]) {
     for (const [ox, oz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]] as V2[]) {

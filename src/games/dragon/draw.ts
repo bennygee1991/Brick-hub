@@ -18,7 +18,7 @@ export const PAL: Record<Theme, Pal> = {
   jungle: { sky: ['#7ED3AE', '#E2F8EC'], far: '#58B88E', mid: '#33A06C', top: '#47C463', body: '#82593A', dark: '#5E4029', ledge: '#6B8E3D', water: '#3B9BC9' },
   caves: { sky: ['#21183C', '#3F2B66'], far: '#33265A', mid: '#45347A', top: '#9C7BFF', body: '#5D4C84', dark: '#3F3263', ledge: '#7A62B8', water: '#36C3B9' },
   sky: { sky: ['#FFB8D6', '#FFF2F8'], far: '#FFFFFF', mid: '#FFE6F1', top: '#FFFFFF', body: '#F9DCEB', dark: '#E8B9D0', ledge: '#FFFFFF', water: '#9CC9FF' },
-  castle: { sky: ['#4D4E6E', '#7A7B9C'], far: '#5D5E80', mid: '#6B6C8E', top: '#B4B6CC', body: '#9A9CB6', dark: '#70728F', ledge: '#8B6A4A', water: '#9C5BD6' },
+  castle: { sky: ['#4A4C8E', '#8E80C6'], far: '#5E5A96', mid: '#6E68A4', top: '#B4B6CC', body: '#9A9CB6', dark: '#70728F', ledge: '#8B6A4A', water: '#9C5BD6' },
   peak: { sky: ['#FF9C7A', '#FFE0AE'], far: '#C77E92', mid: '#9C6488', top: '#F2EAF6', body: '#8E7AA6', dark: '#6A5884', ledge: '#B98A57', water: '#5AA9E0' },
 };
 

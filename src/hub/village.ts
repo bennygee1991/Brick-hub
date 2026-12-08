@@ -22,7 +22,7 @@ import { topbar } from '../ui/topbar';
 import { buildingModel, type BuildingModel } from './buildings3d';
 import { daylight } from './daynight';
 import { shopModel, unlockModel, type Decor } from './decor3d';
-import { bush, fountain, sparkleBurst, tree } from './props';
+import { bush, fountain, sparkleBurst, tree, TREE_LOOKS } from './props';
 import { signSprite, BUILDING_ICONS } from './signs';
 import { PADLOCK } from '../family/art';
 import { cyl, freeze, mat, mergeStatic, put, rbox, sphere } from './toy';
@@ -127,16 +127,58 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const statics = new THREE.Group();
   scene.add(statics);
 
+  /** Hundreds of little flowers on the grass (two instanced meshes, so cheap to draw). */
+  function wildflowers() {
+    const spots: [number, number][] = [];
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const clear = (x: number, z: number) => {
+      if (Math.abs(z) < 3.4 || Math.hypot(x, z) < 9.4) return false;
+      if (Math.abs(x) < 2.6 && z > -13.5 && z < 17) return false;
+      if (z > 20.4 && z < 24.6) return false;
+      if (z > RIVER.z0 - 0.8 && z < RIVER.z1 + 0.8) return false;
+      if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 1) return false;
+      for (const b of BUILDINGS) if (Math.abs(x - b.x) < 4.4 && Math.abs(z - b.z) < 4.6) return false;
+      return true;
+    };
+    for (let i = 0; i < 2400 && spots.length < 520; i++) {
+      const x = (rnd() - 0.5) * 76, z = -30 + rnd() * 64;
+      if (clear(x, z)) spots.push([x, z]);
+    }
+    const petals = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 10, 6), mat('#FFFFFF', 0.5), spots.length);
+    const middles = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 8, 5), mat('#FFC93C', 0.4), spots.length);
+    const colours = ['#FF7AA8', '#FFFFFF', '#C9A7FF', '#FFD84D', '#7FC8FF', '#FF9F5A'].map((c) => new THREE.Color(c));
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    spots.forEach(([x, z], i) => {
+      const k = 0.7 + rnd() * 0.6;
+      m.compose(new THREE.Vector3(x, 0.09, z), q, sc.set(k, 0.35 * k, k));
+      petals.setMatrixAt(i, m);
+      petals.setColorAt(i, colours[i % colours.length]);
+      m.compose(new THREE.Vector3(x, 0.14, z), q, sc.set(k, 0.6 * k, k));
+      middles.setMatrixAt(i, m);
+    });
+    petals.receiveShadow = middles.receiveShadow = true;
+    scene.add(petals, middles);
+  }
+
   // ---------------------------------------------------------------- ground, roads, river, pond, hills
-  const grass = mat('#8FD16A', 0.85);
+  const grass = mat('#7DC65E', 0.85);
   const table = new THREE.Mesh(rbox(80, 3, 72, 1.2, 4), grass);
   table.position.set(0, -1.5, 4);
   table.receiveShadow = true;
   statics.add(table);
   put(statics, rbox(80.4, 2.4, 72.4, 1.2, 4), mat('#C98F5E', 0.9), 0, -2.0, 4, false);
-  const paving = mat('#F3E3C3', 0.8);
+  const paving = mat('#F8E2BE', 0.8);
   put(statics, rbox(70, 0.08, 5.2, 0.04, 1), paving, 0, 0.02, 0, false);
-  put(statics, cyl(8.2, 8.2, 0.1, 64), mat('#EADBB8', 0.8), 0, 0.03, 0, false);
+  put(statics, cyl(8.2, 8.2, 0.1, 64), mat('#F6DDB4', 0.8), 0, 0.03, 0, false);
+  // A sunburst of coloured paving in the square
+  const rays = ['#FFC8A8', '#FFE7A0', '#BFE8C8', '#C9DDFF', '#F6C6E6'];
+  for (let i = 0; i < 20; i++) {
+    const a0 = (i / 20) * Math.PI * 2;
+    const ray = put(statics, new THREE.CylinderGeometry(7.2, 7.2, 0.1, 6, 1, false, a0, (Math.PI * 2) / 20 * 0.92), mat(rays[i % rays.length], 0.8), 0, 0.05, 0, false);
+    ray.castShadow = false;
+  }
+  put(statics, cyl(3.1, 3.1, 0.1, 48), mat('#FFF1D8', 0.8), 0, 0.07, 0, false);
   put(statics, rbox(3.6, 0.08, 7, 0.04, 1), paving, 0, 0.02, -9.5, false);
   put(statics, rbox(3.6, 0.08, 8.6, 0.04, 1), paving, 0, 0.02, 12, false);
   put(statics, rbox(64, 0.08, 3.4, 0.04, 1), paving, 0, 0.02, 22.5, false);
@@ -176,9 +218,9 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   }
   obstacles.push({ kind: 'circle', x: POND.x, z: POND.z, hx: 0, hz: 0, r: POND.r + 0.5 });
   // Hills behind the village ("a village on a hill")
-  const hillMat = mat('#86C95E', 0.9);
-  for (const [x, z, r, hgt] of [[-16, -33, 9, 0.4], [14, -34, 10, 0.4], [-32, -30, 8, 0.5], [32, -30, 8, 0.45], [0, -38, 12, 0.35]] as const) {
-    const hill = put(statics, new THREE.SphereGeometry(r, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), hillMat, x, -0.1, z);
+  const hillMats = [mat('#86C95E', 0.9), mat('#6FBF73', 0.9), mat('#A3D65C', 0.9)];
+  for (const [i, [x, z, r, hgt]] of ([[-16, -33, 9, 0.4], [14, -34, 10, 0.4], [-32, -30, 8, 0.5], [32, -30, 8, 0.45], [0, -38, 12, 0.35]] as const).entries()) {
+    const hill = put(statics, new THREE.SphereGeometry(r, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), hillMats[i % 3], x, -0.1, z);
     hill.scale.y = hgt;
   }
   // Fountain in the square
@@ -190,8 +232,9 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const trees: [number, number, number][] = [[-36, -24, 1.4], [-30, -18, 1.1], [-22, -22, 1.3], [-6, -27, 1.2], [6, -27, 1.4], [22, -23, 1.2], [30, -18, 1.3], [36, -24, 1.1],
     [-36, 6, 1.2], [36, 6, 1.3], [-36, 14, 1.1], [36, 13, 1.2], [-35, 26, 1.3], [35, 26, 1.1], [-30, 35, 1.2], [-18, 35, 1.3], [0, 36, 1.1], [18, 35, 1.2], [30, 35, 1.4],
     [-4, -21, 0.9], [4, -21.5, 1], [-22, -14, 0.8], [22, -14, 0.9], [-4.5, 12, 0.8], [4.5, 12.5, 0.85]];
-  for (const [x, z, s] of trees) { const t = tree(s); t.position.set(x, 0, z); t.rotation.y = x * 2.3 + z; statics.add(t); obstacles.push({ kind: 'circle', x, z, hx: 0, hz: 0, r: 0.45 * s }); }
-  for (const [x, z] of [[-13.5, -5], [13.5, -5.2], [-4, 6.5], [4, 6.5], [-31, -6], [31, -6], [-22, 14], [22, 14], [-8, 14.2], [8, 14.2]]) { const b = bush(); b.position.set(x, 0, z); statics.add(b); }
+  trees.forEach(([x, z, s], i) => { const [leaf, fruit] = TREE_LOOKS[i % TREE_LOOKS.length]; const t = tree(s, leaf, fruit); t.position.set(x, 0, z); t.rotation.y = x * 2.3 + z; statics.add(t); obstacles.push({ kind: 'circle', x, z, hx: 0, hz: 0, r: 0.45 * s }); });
+  ([[-13.5, -5], [13.5, -5.2], [-4, 6.5], [4, 6.5], [-31, -6], [31, -6], [-22, 14], [22, 14], [-8, 14.2], [8, 14.2]] as [number, number][]).forEach(([x, z], i) => { const b = bush('#5DB143', ['#FFB4C8', '#FFD84D', '#C9A7FF', '#FF8A5C', '#FFFFFF'][i % 5]); b.position.set(x, 0, z); statics.add(b); });
+  wildflowers();
 
   // ---------------------------------------------------------------- street lamps (lit at night)
   const bulbMat = new THREE.MeshStandardMaterial({ color: '#FFF3C4', emissive: '#FFC861', emissiveIntensity: 0, roughness: 0.3 });
@@ -765,7 +808,8 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       if (mag > 0.05) facing = Math.atan2(mx, mz);
       collide(pos);
       av.group.position.copy(pos);
-      av.group.position.y = moving ? Math.abs(Math.sin(t * 12)) * 0.12 : 0;
+      av.group.position.y = 0;
+      av.speed = moving ? 1 : 0;
       let dr = facing - av.group.rotation.y;
       dr = Math.atan2(Math.sin(dr), Math.cos(dr));
       av.group.rotation.y += dr * Math.min(1, dt * 10);

@@ -19,13 +19,13 @@ export interface BlockDef { name: string; colour: string; solid: boolean; dig: b
 
 export const BLOCKS: BlockDef[] = [
   { name: 'Air', colour: '#000000', solid: false, dig: false },
-  { name: 'Grass', colour: '#6CC04A', solid: true, dig: true },
-  { name: 'Soil', colour: '#A8754A', solid: true, dig: true },
-  { name: 'Stone', colour: '#A9A296', solid: true, dig: true },
+  { name: 'Grass', colour: '#5FC44A', solid: true, dig: true },
+  { name: 'Soil', colour: '#B87A4B', solid: true, dig: true },
+  { name: 'Stone', colour: '#A9A3BC', solid: true, dig: true },
   { name: 'Bouncy base', colour: '#5B5F7A', solid: true, dig: false },
   { name: 'Wood', colour: '#9A6A3E', solid: true, dig: true },
   { name: 'Leaves', colour: '#4FAE3E', solid: true, dig: true },
-  { name: 'Sand', colour: '#F1D990', solid: true, dig: true },
+  { name: 'Sand', colour: '#FFDC8A', solid: true, dig: true },
   { name: 'Water', colour: '#4FB6EC', solid: false, dig: false },
   { name: 'Gem', colour: '#F27FC0', solid: true, dig: true },
   { name: 'Bricks', colour: '#D9644B', solid: true, dig: true },

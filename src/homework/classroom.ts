@@ -361,7 +361,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       if (doorNear && dd > 1.8) doorNear = false;
     }
     const moving = Math.hypot(vel.x, vel.z) > 0.4 && !busy;
-    av.group.position.set(pos.x, moving ? Math.abs(Math.sin(t * 12)) * 0.1 : 0, pos.z);
+    av.group.position.set(pos.x, 0, pos.z);
+    av.speed = moving ? 1 : 0;
     let dr = facing - av.group.rotation.y;
     dr = Math.atan2(Math.sin(dr), Math.cos(dr));
     av.group.rotation.y += dr * Math.min(1, dt * 10);

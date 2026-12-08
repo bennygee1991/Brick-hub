@@ -33,6 +33,7 @@ Hosting on the home server, with Docker and Tailscale: see `docs/hosting.md`.
 - [x] **Milestone 8, controls, difficulty and timers** (the same on-screen controls in every game, turn-sideways prompt, Easy/Normal/Hard/Expert per player, stopwatches, family times to beat, Bolt ghosts) – see `docs/milestone-8.md`
 - [x] **Milestone 9, Homework Hub and the train** (front door, a 3D classroom for each child, adaptive maths, times tables, Year 3 maths, spellings, train tickets, the station, the family server and syncing) – see `docs/milestone-9.md`
 - [x] **Milestone 10, Dragon's Secret** (a 2D platformer: 6 worlds of 3 levels, six Keepers and Dragon Coins, Dragon Scales, Star Shards and Clue Stones, lives per world, three endings, then every level again as Ember the dragon) – see `docs/milestone-10.md`
+- [x] **Art pass** (brighter tone and sky, toy-like materials, livelier characters, more colourful settings in every game) – see `docs/art-pass.md`
 
 ## Code map
 

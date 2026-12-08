@@ -8,7 +8,7 @@ import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import type { BuildingKind, Feeling, Res } from './sim';
 
 export const PAL = {
-  moss: '#7BAE4E', amber: '#E8A33D', pebble: '#B9B1A3', earth: '#8C5A3C', cream: '#FAF6EC',
+  moss: '#6FC04A', amber: '#F2A833', pebble: '#C9BBA8', earth: '#8C5A3C', cream: '#FAF6EC',
   ink: '#2B2320', cheek: '#F2A0A8', pom: '#F28C28', wood: '#B98552', woodDark: '#7A5233', crystal: '#B48CF2', water: '#4CC9F0',
 };
 
@@ -44,6 +44,18 @@ export function pebblingModel(hat: string, scale = 1): PebblingModel {
   put(hatG, sphere(0.075, 12, 10), mat(PAL.pom, 0.9), 0.07, 0.3, 0);
   // Face
   const eyes = [-0.09, 0.09].map((x) => put(body, eyeGeo(), mat(PAL.ink, 0.3), x, 0.2, 0.26, false));
+  for (const e of eyes) {
+    const g = put(e, sphere(0.016, 8, 6), mat('#FFFFFF', 0.2), 0.016, 0.018, 0.036, false);
+    g.renderOrder = 1;
+  }
+  // Little pebble arms that swing as they walk
+  const arms = [-1, 1].map((side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.27, 0.13, 0);
+    body.add(pivot);
+    put(pivot, sphere(0.055, 10, 8), mat('#B3A590', 0.8), side * 0.03, -0.06, 0).scale.set(0.9, 1.3, 0.9);
+    return pivot;
+  });
   for (const x of [-0.16, 0.16]) put(body, sphere(0.05, 10, 8), mat(PAL.cheek, 0.9), x, 0.13, 0.23, false).scale.set(1, 0.6, 0.4);
   const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.016, 6, 12, Math.PI), mat(PAL.ink, 0.5));
   mouth.position.set(0, 0.12, 0.27);
@@ -65,6 +77,13 @@ export function pebblingModel(hat: string, scale = 1): PebblingModel {
       if (blink < 0) blink = 2 + Math.random() * 4;
       for (const e of eyes) e.scale.y = shut ? 0.2 : 1;
       body.position.y = o.walking ? Math.abs(Math.sin(walkT)) * 0.06 : 0;
+      const breathe = o.asleep ? Math.sin(t * 1.6) * 0.04 : o.walking ? Math.abs(Math.sin(walkT)) * 0.05 : Math.sin(t * 2.2) * 0.02;
+      body.scale.set(1 - breathe * 0.5, 1 + breathe, 1 - breathe * 0.5);
+      arms.forEach((a, i) => {
+        const sgn = i === 0 ? 1 : -1;
+        a.rotation.x = o.walking ? Math.sin(walkT) * 0.7 * sgn : 0;
+        a.rotation.z = o.working ? (i === 0 ? -1 : 1) * (0.6 + Math.sin(walkT * 2) * 0.4) : (i === 0 ? -0.15 : 0.15) + Math.sin(t * 1.5 + i) * 0.05;
+      });
       body.rotation.z = o.asleep ? Math.PI / 2 * 0.9 : o.working ? Math.sin(walkT) * 0.18 : o.walking ? Math.sin(walkT) * 0.06 : Math.sin(t * 1.4) * 0.02;
       body.position.x = o.asleep ? -0.1 : 0;
       group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, o.asleep ? 0 : o.face * 0.5, Math.min(1, dt * 8));

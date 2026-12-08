@@ -76,7 +76,21 @@ export function wick(): WickModel {
     const d = put(body, cyl(0.07, 0.06, 0.25 + (i % 3) * 0.12, 8), mat('#F3E2C2', 0.5), Math.sin(a) * 0.41, 0.85 - (i % 3) * 0.06, Math.cos(a) * 0.41, false);
     put(body, sphere(0.075, 8, 6), mat('#F3E2C2', 0.5), d.position.x, d.position.y - 0.13 - (i % 3) * 0.06, d.position.z, false);
   }
-  eyes(body, 0.62, 0.36, 0.15, 0.1);
+  // Birthday-candle stripes
+  ['#F7A6C4', '#9FD3F7', '#FFD97A'].forEach((c, i) => {
+    const band = put(body, new THREE.TorusGeometry(0.435, 0.035, 8, 32), mat(c, 0.45), 0, 0.2 + i * 0.12, 0, false);
+    band.rotation.x = Math.PI / 2 + 0.18;
+  });
+  // Little wax arms that swing as Wick walks
+  const arms: THREE.Group[] = [];
+  for (const sx of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(0.44 * sx, 0.55, 0);
+    const nub = put(arm, sphere(0.09, 10, 8), wax, 0.04 * sx, -0.08, 0.02);
+    nub.scale.set(0.9, 1.4, 0.9);
+    body.add(arm); arms.push(arm);
+  }
+  eyes(body, 0.62, 0.36, 0.15, 0.11);
   smile(body, 0.42, 0.42, 0.09);
   cheeks(body, 0.5, 0.39, 0.25, 0.07);
   // Little feet
@@ -104,6 +118,12 @@ export function wick(): WickModel {
       flame.scale.set(1 - puffing * 0.1, s, 1 - puffing * 0.1);
       flame.rotation.z = Math.sin(t * 5) * 0.08;
       body.position.y = moving ? Math.abs(Math.sin(t * 11)) * 0.1 : 0;
+      // Breathe when still; swing the arms when walking
+      const br = moving ? 0 : Math.sin(t * 2.2) * 0.02;
+      body.scale.set(1 + br, 1 - br, 1 + br);
+      arms[0].rotation.x = moving ? Math.sin(t * 11) * 0.8 : Math.sin(t * 1.7) * 0.1;
+      arms[1].rotation.x = moving ? -Math.sin(t * 11) * 0.8 : -Math.sin(t * 1.7) * 0.1;
+      arms[0].rotation.z = -0.2 - puffing * 0.6; arms[1].rotation.z = 0.2 + puffing * 0.6;
       body.rotation.z += ((moving ? Math.sin(t * 11) * 0.08 : 0) - body.rotation.z) * Math.min(1, dt * 10);
     },
   };

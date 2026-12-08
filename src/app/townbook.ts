@@ -35,7 +35,7 @@ function getPainter() {
     r.setPixelRatio(1);
     r.setSize(128, 128, false);
     r.outputColorSpace = THREE.SRGBColorSpace;
-    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMapping = THREE.NeutralToneMapping;
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight('#FFFFFF', '#CDB892', 1.7));
     const sun = new THREE.DirectionalLight('#FFF1D6', 2.2);
