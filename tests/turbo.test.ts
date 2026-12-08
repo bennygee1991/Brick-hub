@@ -13,7 +13,7 @@ const mem = (): Store => { const d: Record<string, string> = {}; return { getIte
 describe('carrying the old car over', () => {
   it('maps every old garage part', () => {
     expect(migrateLegacyCar({ color: 'blue', style: 'monster truck', spoiler: true, engine: 'v8', wheels: 'offroad', sticker: '🔥', number: 12 })).toEqual({
-      colour: '#3A86FF', body: 'buggy', spoiler: 'small', engine: 'rocket', wheels: 'mud', sticker: 'flame', number: 12, horn: 'beep',
+      colour: '#3A86FF', body: 'truck', spoiler: 'small', engine: 'rocket', wheels: 'mud', sticker: 'flame', number: 12, horn: 'beep', colour2: '#FBFBF8', pattern: 'none',
     });
   });
 
@@ -108,5 +108,22 @@ describe('Turbo Town in the village', () => {
     const p = activePlayer()!;
     p.town.stats.turbo = { car_built: 1, race_won: 1 };
     expect(TROPHIES.filter((t) => t.game === 'turbo' && t.when(p)).map((t) => t.id)).toEqual(['turbo_car', 'turbo_win']);
+  });
+});
+
+describe('the new car bodies', () => {
+  it('every closed body has wheel arches that clear its tyres', async () => {
+    const { SPECS, archRadius } = await import('../src/games/turbo/carModel');
+    for (const [id, s] of Object.entries(SPECS)) {
+      if (s.outside) continue;
+      for (const z of [s.zf, s.zr]) expect(archRadius(s, z) - 0.04, `${id} at ${z}`).toBeGreaterThanOrEqual(s.wr + 0.01);
+    }
+  });
+  it('every body, pattern and part has drive stats in range', async () => {
+    const { BODIES, PATTERNS } = await import('../src/games/turbo/car');
+    for (const body of Object.keys(BODIES) as (keyof typeof BODIES)[]) for (const pattern of Object.keys(PATTERNS) as (keyof typeof PATTERNS)[]) {
+      const b = statBars({ ...defaultCar(), body, pattern });
+      for (const v of Object.values(b)) { expect(v).toBeGreaterThanOrEqual(1); expect(v).toBeLessThanOrEqual(5); }
+    }
   });
 });

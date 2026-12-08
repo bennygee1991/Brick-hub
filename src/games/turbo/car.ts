@@ -5,7 +5,8 @@
  * to these parts so nothing a child built is lost.
  */
 
-export type Body = 'racer' | 'buggy' | 'muscle';
+export type Body = 'racer' | 'buggy' | 'muscle' | 'bubble' | 'truck' | 'formula';
+export type Pattern = 'none' | 'stripes' | 'twotone' | 'flames' | 'spots' | 'checks';
 export type Spoiler = 'none' | 'small' | 'big' | 'wing';
 export type Engine = 'zippy' | 'turbo' | 'rocket';
 export type Wheels = 'road' | 'mud' | 'snow';
@@ -22,6 +23,9 @@ export interface CarConfig {
   sticker: Sticker;
   number: number;
   horn: Horn;
+  /** Second paint colour, for the pattern and the trim. */
+  colour2?: string;
+  pattern?: Pattern;
 }
 
 export const PAINTS = ['#E8443A', '#FF8A3D', '#FFC93C', '#8AC926', '#2EC4B6', '#3A86FF', '#8B5CF6', '#F2729B', '#FBFBF8', '#1F2430'];
@@ -32,7 +36,16 @@ export const BODIES: Record<Body, { name: string } & Mods> = {
   racer: { name: 'Racer', speed: 1.04, accel: 1, grip: 1, weight: 1 },
   buggy: { name: 'Buggy', speed: 0.94, accel: 1.08, grip: 1.04, weight: 0.9 },
   muscle: { name: 'Muscle car', speed: 1.07, accel: 0.93, grip: 0.95, weight: 1.35 },
+  bubble: { name: 'Bubble car', speed: 0.93, accel: 1.12, grip: 1.03, weight: 0.85 },
+  truck: { name: 'Monster truck', speed: 0.95, accel: 0.96, grip: 1.08, weight: 1.5 },
+  formula: { name: 'Formula racer', speed: 1.09, accel: 1.03, grip: 0.95, weight: 0.85 },
 };
+export const PATTERNS: Record<Pattern, { name: string }> = {
+  none: { name: 'Plain' }, stripes: { name: 'Racing stripes' }, twotone: { name: 'Two colours' },
+  flames: { name: 'Flames' }, spots: { name: 'Spots' }, checks: { name: 'Chequers' },
+};
+/** A second colour that looks good with the first. */
+export const partner = (c: string) => (['#FBFBF8', '#FFC93C'].includes(c) ? '#1F2430' : '#FBFBF8');
 export const SPOILERS: Record<Spoiler, { name: string } & Mods> = {
   none: { name: 'None', speed: 1.02, grip: 0.96 },
   small: { name: 'Small', grip: 1.02 },
@@ -53,7 +66,7 @@ export const WHEELS: Record<Wheels, { name: string; on: Record<Surface, number> 
 export const STICKERS: Sticker[] = ['none', 'star', 'flame', 'bolt', 'heart', 'paw', 'flower'];
 export const HORNS: Record<Horn, number[]> = { beep: [12, 12], honk: [-5, -5], toot: [7, 12, 7], quack: [3, 0] };
 
-export const defaultCar = (colour = '#E8443A'): CarConfig => ({ colour, body: 'racer', spoiler: 'small', engine: 'turbo', wheels: 'road', sticker: 'star', number: 7, horn: 'beep' });
+export const defaultCar = (colour = '#E8443A'): CarConfig => ({ colour, body: 'racer', spoiler: 'small', engine: 'turbo', wheels: 'road', sticker: 'star', number: 7, horn: 'beep', colour2: partner(colour), pattern: 'stripes' });
 
 export interface CarStats { speed: number; accel: number; grip: number; weight: number }
 
@@ -80,8 +93,10 @@ const COLOUR_NAMES: Record<string, string> = {
   black: '#1F2430', grey: '#94A3B8', gray: '#94A3B8', silver: '#CBD5E1', brown: '#A86B3C',
 };
 const BODY_ALIASES: Record<string, Body> = {
-  racer: 'racer', race: 'racer', racing: 'racer', sport: 'racer', sports: 'racer', f1: 'racer', formula: 'racer', speedster: 'racer', kart: 'racer', gokart: 'racer', classic: 'racer', sleek: 'racer', '0': 'racer',
-  buggy: 'buggy', jeep: 'buggy', offroad: 'buggy', monster: 'buggy', monstertruck: 'buggy', truck: 'buggy', rally: 'buggy', dune: 'buggy', '1': 'buggy',
+  racer: 'racer', race: 'racer', racing: 'racer', sport: 'racer', sports: 'racer', f1: 'formula', formula: 'formula', indy: 'formula', speedster: 'racer', kart: 'racer', gokart: 'racer', classic: 'racer', sleek: 'racer', '0': 'racer',
+  buggy: 'buggy', jeep: 'buggy', offroad: 'buggy', rally: 'buggy', dune: 'buggy', '1': 'buggy',
+  monster: 'truck', monstertruck: 'truck', truck: 'truck', pickup: 'truck', bigfoot: 'truck',
+  bubble: 'bubble', mini: 'bubble', beetle: 'bubble', cute: 'bubble', round: 'bubble',
   muscle: 'muscle', musclecar: 'muscle', van: 'muscle', big: 'muscle', chunky: 'muscle', tank: 'muscle', limo: 'muscle', heavy: 'muscle', '2': 'muscle',
 };
 const SPOILER_ALIASES: Record<string, Spoiler> = {
@@ -134,7 +149,7 @@ export function migrateLegacyCar(raw: unknown, playerColour = '#E8443A'): CarCon
   const parts = (o.parts && typeof o.parts === 'object' ? o.parts : {}) as Record<string, unknown>;
   const get = (...names: string[]) => { for (const n of names) { if (o[n] !== undefined) return o[n]; if (parts[n] !== undefined) return parts[n]; } return undefined; };
   const num = Number(get('number', 'num', 'racingNumber'));
-  return {
+  const car: CarConfig = {
     colour: colourOf(get('colour', 'color', 'paint', 'bodyColour', 'bodyColor'), d.colour),
     body: pick(get('style', 'body', 'type', 'shape', 'model', 'bodyStyle'), BODY_ALIASES, d.body),
     spoiler: pick(get('spoiler', 'wing'), SPOILER_ALIASES, d.spoiler),
@@ -144,6 +159,10 @@ export function migrateLegacyCar(raw: unknown, playerColour = '#E8443A'): CarCon
     number: Number.isFinite(num) && num >= 0 && num < 100 ? Math.round(num) : d.number,
     horn: pick(get('horn'), { beep: 'beep', honk: 'honk', toot: 'toot', quack: 'quack' } as Record<string, Horn>, d.horn),
   };
+  // The old garage had one colour and no patterns: keep the car looking as it did
+  car.colour2 = partner(car.colour);
+  car.pattern = 'none';
+  return car;
 }
 
 export function isCar(v: unknown): v is CarConfig {

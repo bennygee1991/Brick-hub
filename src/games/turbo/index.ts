@@ -23,6 +23,7 @@ import { createTurboHud, EVENT_ICONS, FACES, type TurboHud } from './hud';
 import { buildIsland, makeTrack, TRACKS, type EventSpot, type Island, type Track } from './island';
 import { buildCar, character, getawayVan, type Character } from './models';
 import { trackRecord, turboSave, type TurboSave } from './progress';
+import { createStudio, STUDIO } from './studio';
 
 // ---------------------------------------------------------------- the cast
 
@@ -72,6 +73,8 @@ interface Session {
   t: number;
   cup: Cup | null;
   camOverride?: boolean;
+  /** Set while the garage showroom is open: the sun lights it instead of the car. */
+  studio?: { x: number; z: number };
   track?: Track;
 }
 
@@ -339,40 +342,60 @@ function backToRoam(s: Session, id: string) {
 
 function garage(s: Session) {
   const p = s.player;
-  const spot = { x: -30, z: 16.5 };
-  p.place(spot.x, spot.z, Math.PI); // nose out, so the camera sees the front
+  p.place(-30, 16.5, Math.PI);
+  p.vx = p.vz = 0;
   s.hud.setMap(false);
-  let swing = 0;
+  s.root.classList.add('in-garage');
+  const driver = { animal: s.profile.animal, colour: s.profile.colour };
+  const studio = createStudio(s.stage.scene);
+  studio.setCar(s.save.car, driver);
+  let turn = 0.6, spinV = 0, idle = 0;
+  const cam = s.stage.camera;
+  const fog = s.stage.scene.fog;
+  s.stage.scene.fog = null;
+  s.studio = STUDIO;
   const orbit: Mode = {
     name: 'garage',
     update(dt, t) {
-      // Swing gently round the front of the car (the garage is behind it),
-      // with the car on the left of the screen and the parts panel on the right
-      swing += dt * 0.35;
-      const a = Math.PI + Math.sin(swing) * 0.85, R = 7.5;
       s.camOverride = true;
-      const cam = s.stage.camera;
-      cam.position.set(spot.x + Math.sin(a) * R, 3, spot.z + Math.cos(a) * R);
-      const fx = -Math.sin(a), fz = -Math.cos(a);
-      const wide = s.root.clientWidth > s.root.clientHeight;
-      cam.lookAt(spot.x - fz * (wide ? 2.4 : 0), 0.9, spot.z + fx * (wide ? 2.4 : 0) - (wide ? 0 : 1.5));
-      p.vx = p.vz = 0;
+      // The turntable turns slowly by itself, and spins when you drag it
+      idle += dt;
+      turn += spinV + (idle > 1.5 ? dt * 0.35 : 0);
+      spinV *= Math.pow(0.02, dt);
+      studio.turntable.rotation.y = turn;
+      studio.car?.update(dt, 0, Math.sin(t * 0.8) * 0.3, false, t);
+      // Keep the car in the middle of the space the panel leaves free
+      const rw = s.root.clientWidth, rh = s.root.clientHeight;
+      const wide = rw > rh * 1.1;
+      const R = wide ? 8.2 : 10.5;
+      const panelLeft = (s.root.querySelector('.g2-panel') as HTMLElement | null)?.getBoundingClientRect().left ?? rw;
+      const frac = wide ? Math.max(0, Math.min(0.75, (rw - panelLeft) / rw)) : 0;
+      const viewW = 2 * R * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * (rw / Math.max(1, rh));
+      const off = (frac / 2) * viewW;
+      cam.position.set(STUDIO.x + off, 3.1, STUDIO.z + R);
+      cam.lookAt(STUDIO.x + off, wide ? 0.9 : -0.6, STUDIO.z);
       p.sync(dt, t);
     },
-    dispose() { s.camOverride = false; },
+    dispose() { s.camOverride = false; s.studio = undefined; s.stage.scene.fog = fog; studio.dispose(); s.root.classList.remove('in-garage'); },
   };
   setMode(s, orbit);
-  s.hud.say('hattie', 'Pick your parts! Every part changes how your car drives.', 3800);
-  openGarage(s.root, s.save.car, (cfg) => rebuildCar(s, cfg), (cfg) => {
-    rebuildCar(s, cfg);
-    s.save.car = cfg;
-    const first = !s.save.built;
-    s.save.built = true;
-    commit();
-    if (first || !(s.profile.town.stats.turbo?.car_built)) town.report({ game: 'turbo', event: 'car_built', data: { ...cfg } }, s.profile);
-    honk(s);
-    s.target = suggest(s);
-    setMode(s, freeRoam(s, { x: -30, z: 10, h: Math.PI / 2 }));
+  s.hud.say('hattie', 'Build your dream car! Every part changes how it drives.', 3800);
+  openGarage(s.root, s.save.car, {
+    driver,
+    onChange: (cfg) => { studio.setCar(cfg, driver); idle = 0; },
+    onSpin: (d) => { spinV = d * 0.6; turn += d; idle = 0; },
+    onDone: (cfg) => {
+      rebuildCar(s, cfg);
+      s.save.car = cfg;
+      const first = !s.save.built;
+      s.save.built = true;
+      commit();
+      if (first || !(s.profile.town.stats.turbo?.car_built)) town.report({ game: 'turbo', event: 'car_built', data: { ...cfg } }, s.profile);
+      honk(s);
+      s.target = suggest(s);
+      setMode(s, freeRoam(s, { x: -30, z: 10, h: Math.PI / 2 }));
+      s.cam.snap(s.player);
+    },
   });
 }
 
@@ -752,8 +775,9 @@ const turbo: GameModule = {
         arrow.rotation.y = a;
       } else arrow.visible = false;
       if (Math.floor(t * 10) % 2 === 0) sess.hud.drawMap(p.x, p.z, p.h, sess.mode?.others?.() ?? [], sess.target && !sess.target.includes(':') ? sess.target : null);
-      stage.sun.position.set(p.x + 30, 50, p.z + 20);
-      stage.sun.target.position.set(p.x, 0, p.z);
+      const lit = sess.studio ?? p;
+      stage.sun.position.set(lit.x + 30, 50, lit.z + 20);
+      stage.sun.target.position.set(lit.x, 0, lit.z);
       stage.sun.target.updateMatrixWorld();
     });
     stage.start();
@@ -777,7 +801,7 @@ const turbo: GameModule = {
     S.engine.stop();
     S.hud.dispose();
     S.stage.dispose();
-    document.querySelectorAll('.panel, .garage-panel').forEach((x) => x.remove());
+    document.querySelectorAll('.panel, .garage-panel, .garage2').forEach((x) => x.remove());
     S = null;
   },
 };
