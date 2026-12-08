@@ -14,7 +14,7 @@ import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
 import { mat, put, rbox } from '../../hub/toy';
 import { button, confetti, h, iconEl, toast } from '../../ui/dom';
-import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, PAINT_ICON, PAINTS, ROOM_ICONS, ROOMS, ROTATE_ICON, RX, RZ, WALL_H } from './catalog';
+import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, RX, RZ, WALL_H } from './catalog';
 import { addItem, clampItem, freeSpot, loadDream, MAX_ITEMS, removeItem, rotateItem, showTown, storeDream, type DreamSave, type Placed } from './house';
 
 interface Drag { it: Placed | null; k?: string; id: number; sx: number; sy: number; moved: boolean; off: THREE.Vector3; fromTray: boolean }
@@ -359,12 +359,23 @@ function popup(s: Session, label: string, choices: { swatch: string; label: stri
   (box.querySelector('.on') as HTMLElement | null ?? box.querySelector('button'))?.focus();
 }
 
+/** This room's own things first in the tray, then everything else as usual. */
+function orderTray(s: Session) {
+  const own = ROOM_THINGS[ROOMS[s.room].id] ?? [];
+  const rank = (k: string) => { const i = own.indexOf(k); return i < 0 ? own.length + ITEMS.findIndex((d) => d.id === k) : i; };
+  const kids = [...s.ui.tray.children] as HTMLElement[];
+  kids.sort((a, b) => rank(a.dataset.k ?? '') - rank(b.dataset.k ?? ''));
+  s.ui.tray.append(...kids);
+  s.ui.tray.scrollLeft = 0;
+}
+
 function goRoom(s: Session, i: number) {
   s.room = i;
   select(s, null);
   closePopup(s);
   buildRoom(s);
   s.ui.tabs.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); });
+  orderTray(s);
   tune([0, 4, 7].map((n) => n + i * 2), { step: 0.07, volume: 0.06 });
 }
 
@@ -397,7 +408,7 @@ function buildUi(s: Session) {
   const tray = h('div', { class: 'dream-tray', role: 'toolbar', 'aria-label': 'Furniture' });
   for (const def of ITEMS) {
     const pic = s.thumbs.get(def.id);
-    const t = h('button', { class: 'dream-thing', type: 'button', 'aria-label': `Add ${def.name}` }, pic ? h('img', { src: pic, alt: '', draggable: 'false' }) : h('span', { class: 'n' }, def.name));
+    const t = h('button', { class: 'dream-thing', type: 'button', 'aria-label': `Add ${def.name}`, 'data-k': def.id }, pic ? h('img', { src: pic, alt: '', draggable: 'false' }) : h('span', { class: 'n' }, def.name));
     t.addEventListener('pointerdown', (e) => {
       if (s.paused || s.drag) return;
       e.preventDefault();

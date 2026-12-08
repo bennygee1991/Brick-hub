@@ -151,7 +151,7 @@ describe('Dream House', () => {
     const d = loadDream(p);
     for (const [i, r] of d.rooms.entries()) for (let n = 0; n < 4; n++) addItem(r, freeSpot(r, ITEMS[(i * 4 + n) % ITEMS.length].id));
     const first = showTown(d);
-    expect(first.items).toBe(12);
+    expect(first.items).toBe(4 * ROOMS.length);
     expect(first.coins).toBeGreaterThan(3);
     expect(first.allRooms).toBe(true);
     expect(showTown(d).coins).toBe(1);
@@ -164,7 +164,7 @@ describe('Dream House', () => {
     expect(back.rooms[0].wall).toBe(ROOMS[0].wall);
     expect(back.rooms[0].items).toHaveLength(1);
     expect(back.rooms[0].items[0].x).toBeLessThan(RX);
-    expect(back.rooms).toHaveLength(3);
+    expect(back.rooms).toHaveLength(6);
   });
 });
 

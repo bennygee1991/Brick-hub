@@ -118,8 +118,9 @@ export function showTown(d: DreamSave): { coins: number; stars: number; items: n
 /** The colours the cottage windows show (bedroom, kitchen, living room). */
 export function windowColours(p?: Profile): string[] {
   const raw = p?.games.dream as Partial<DreamSave> | undefined;
-  if (!raw || !Array.isArray(raw.rooms)) return ROOMS.map((r) => r.wall);
-  return ROOMS.map((r, i) => raw.rooms?.[i]?.wall ?? r.wall);
+  const front = ROOMS.slice(0, 3); // the cottage has three windows
+  if (!raw || !Array.isArray(raw.rooms)) return front.map((r) => r.wall);
+  return front.map((r, i) => raw.rooms?.[i]?.wall ?? r.wall);
 }
 
 export { COLOURS, PAINTS, ITEMS };
