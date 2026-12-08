@@ -1,0 +1,467 @@
+/**
+ * The hillside in 3D: a cut-away doll's-house ant farm. Solid earth is clay
+ * blocks (instanced), dug rooms show a back wall (warm lamplight near the top,
+ * cool blue in the caves), with ladders in shafts, plans, farms, stores,
+ * furniture, finds, Pebblings, Gobblegrubs and visitors on top.
+ */
+import * as THREE from 'three';
+import { mat, put, rbox, sphere } from '../../hub/toy';
+import {
+  bubbleSprite, buildingModel, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, raft, storeRack,
+  type GrubModel, type PebblingModel,
+} from './models';
+import { FEEL_ICON } from './hud';
+import { feeling, hazelHere, isNight, readyStores, seasonOf, TEMPLATES, type HollowState, type TemplateId } from './sim';
+import { floorOf, H, idx, inside, PLACES, SOLID, standing, W, type Cell } from './world';
+
+export const wx = (x: number) => x - W / 2 + 0.5;
+export const wy = (y: number) => -y;
+/** The floor a thing stands on in cell row y. */
+export const floorY = (y: number) => -y - 0.5;
+const FRONT = 0.45;
+const DEPTH = 1.7;
+
+const BLOCK_COL: Partial<Record<Cell, string>> = { grass: '#7BAE4E', soil: '#8C5A3C', rock: '#8E8577', crystal: '#7E7488', glow: '#5FA8C8' };
+const WALL = ['#C9A27A', '#5E5A86', '#3B3F5E'];
+/** Rock is warm near the top, cool blue in the caves, deep blue by the lake. */
+const ROCK = ['#9A9184', '#8C8BA6', '#6F7893'];
+
+export interface View {
+  group: THREE.Group;
+  sync(s: HollowState, dt: number, t: number): void;
+  rebuild(s: HollowState): void;
+  cursor(x: number, y: number, tool: string, template: TemplateId | null, ok: boolean): void;
+  hideCursor(): void;
+  pebAt(id: number): THREE.Vector3 | null;
+  daylight(s: HollowState, sky: THREE.Color, hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight): void;
+  dispose(): void;
+}
+
+export function createView(scene: THREE.Scene): View {
+  const group = new THREE.Group();
+  scene.add(group);
+
+  // ------------------------------------------------ blocks (instanced, one mesh per kind)
+  const blockGeo = rbox(0.99, 0.99, DEPTH, 0.12, 2);
+  const blocks = new Map<Cell, THREE.InstancedMesh>();
+  for (const k of Object.keys(BLOCK_COL) as Cell[]) {
+    const m = new THREE.InstancedMesh(blockGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, emissive: k === 'glow' ? '#4CC9F0' : '#000000', emissiveIntensity: k === 'glow' ? 0.6 : 0 }), W * H);
+    m.receiveShadow = true; m.castShadow = false;
+    m.count = 0;
+    group.add(m);
+    blocks.set(k, m);
+  }
+  const wallGeo = new THREE.BoxGeometry(1.0, 1.0, 0.3);
+  const walls = new THREE.InstancedMesh(wallGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), W * H);
+  walls.receiveShadow = true;
+  group.add(walls);
+  const waterMat = new THREE.MeshStandardMaterial({ color: '#3AA6D8', transparent: true, opacity: 0.82, roughness: 0.08, emissive: '#16709A', emissiveIntensity: 0.4 });
+  const water = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.86, DEPTH), waterMat, W * H);
+  group.add(water);
+
+  // Fixed things around the hill
+  const outside = new THREE.Group();
+  group.add(outside);
+  // A long grass bank in the distance and the hill behind
+  put(outside, new THREE.BoxGeometry(60, 1, 30), mat('#8FC860', 0.95), 0, -2.0, -16, false);
+  const hill = put(outside, sphere(14, 32, 16), mat('#86BE58', 0.95), 4, -9, -14, false);
+  hill.scale.set(1.6, 0.8, 0.6);
+  // Earth sides and bottom so the cut-away looks like a slice
+  const sideWall = (x: number, fromRow: number) => {
+    const top = wy(fromRow) + 0.5, bottom = wy(H - 1) - 0.5;
+    put(outside, new THREE.BoxGeometry(1, top - bottom, DEPTH), mat('#6B4A33', 0.95), wx(x), (top + bottom) / 2, FRONT - DEPTH / 2, false);
+  };
+  sideWall(-1, 2);
+  sideWall(W, 2);
+  put(outside, new THREE.BoxGeometry(W + 2, 1, DEPTH), mat('#4A3A44', 0.95), 0, wy(H), FRONT - DEPTH / 2, false);
+  // Deep earth all around below the grass, so no sky shows under the hill
+  put(outside, new THREE.BoxGeometry(120, 40, 1), mat('#3A2A30', 1), 0, wy(H) - 19.5, FRONT - DEPTH / 2, false);
+  for (const side of [-1, 1]) put(outside, new THREE.BoxGeometry(40, H - 1.5, 1), mat('#6B4A33', 1), side * (W / 2 + 21), wy(2) + 0.5 - (H - 1.5) / 2, FRONT - DEPTH - 0.4, false);
+  for (let i = 0; i < 6; i++) {
+    const tr = new THREE.Group();
+    put(tr, new THREE.CylinderGeometry(0.12, 0.16, 1.2, 8), mat(PAL.woodDark, 0.9), 0, 0.6, 0);
+    put(tr, sphere(0.65, 14, 10), mat(i % 2 ? '#5DB143' : '#7BAE4E', 0.9), 0, 1.5, 0);
+    tr.position.set(wx(13 + i * 2.6), floorY(1), -1.6 - (i % 3) * 0.8);
+    tr.scale.setScalar(0.9 + (i % 3) * 0.25);
+    outside.add(tr);
+  }
+  const granite = oldGranite();
+  granite.position.set(wx(7), floorY(1), 0);
+  outside.add(granite);
+  const glow = glowStone();
+  glow.position.set(wx(23.5), floorY(18), -0.2);
+  glow.scale.setScalar(1.15);
+  group.add(glow);
+  const glowLight = new THREE.PointLight('#7FDBFF', 6, 9, 1.4);
+  glowLight.position.set(wx(23), wy(16.5), 1.2);
+  group.add(glowLight);
+  // Glowworms on the lake cavern ceiling
+  const wormPos: number[] = [];
+  for (let i = 0; i < 70; i++) wormPos.push(wx(5 + Math.random() * 19.5), wy(15) + 0.3 + Math.random() * 0.15, -1.1 + Math.random() * 1.4);
+  const wormGeo = new THREE.BufferGeometry();
+  wormGeo.setAttribute('position', new THREE.Float32BufferAttribute(wormPos, 3));
+  const worms = new THREE.Points(wormGeo, new THREE.PointsMaterial({ color: '#B5F5A8', size: 0.12, transparent: true, opacity: 0.95 }));
+  group.add(worms);
+  // A soft cave glow so the deep floors are lit even at night
+  const caveLight = new THREE.PointLight('#9BB8FF', 5, 16, 1.2);
+  caveLight.position.set(0, wy(11), 4);
+  group.add(caveLight);
+  const lakeLight = new THREE.PointLight('#7FDBFF', 4, 16, 1.2);
+  lakeLight.position.set(wx(10), wy(16.5), 4);
+  group.add(lakeLight);
+  // The dock
+  const dock = new THREE.Group();
+  for (let i = 0; i < 3; i++) put(dock, rbox(0.26, 0.08, 1.2, 0.03), mat(i % 2 ? PAL.wood : '#C8925C', 0.85), -0.3 + i * 0.3, 0, 0);
+  for (const x of [-0.4, 0.4]) put(dock, new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8), mat(PAL.woodDark, 0.85), x, -0.35, 0.55);
+  dock.position.set(wx(3), floorY(1) + 0.02, 0);
+  outside.add(dock);
+  const raftM = raft();
+  raftM.visible = false;
+  group.add(raftM);
+  const hazelM = hazel();
+  hazelM.position.set(wx(5), floorY(1), 0.1);
+  hazelM.visible = false;
+  outside.add(hazelM);
+
+  // Weather
+  const rainGeo = new THREE.BufferGeometry();
+  const rainN = 260;
+  const rainArr = new Float32Array(rainN * 3);
+  for (let i = 0; i < rainN; i++) { rainArr[i * 3] = (Math.random() - 0.5) * (W + 8); rainArr[i * 3 + 1] = Math.random() * 8 - 0.5; rainArr[i * 3 + 2] = Math.random() * 2 - 0.2; }
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainArr, 3));
+  const rainMat = new THREE.PointsMaterial({ color: '#BFE6FF', size: 0.09, transparent: true, opacity: 0.8 });
+  const rain = new THREE.Points(rainGeo, rainMat);
+  rain.visible = false;
+  group.add(rain);
+
+  // ------------------------------------------------ dynamic layers
+  const ladders = new THREE.Group(); group.add(ladders);
+  const crystals = new THREE.Group(); group.add(crystals);
+  const marks = new THREE.Group(); group.add(marks);
+  const sites = new THREE.Group(); group.add(sites);
+  const farms = new THREE.Group(); group.add(farms);
+  const stores = new THREE.Group(); group.add(stores);
+  const items = new THREE.Group(); group.add(items);
+  const snow = new THREE.Group(); group.add(snow);
+
+  const markMat = new THREE.MeshBasicMaterial({ color: '#F2C14E', transparent: true, opacity: 0.45, depthWrite: false });
+  const markEdge = new THREE.LineBasicMaterial({ color: '#FFF3C4' });
+  const markGeo = new THREE.PlaneGeometry(0.92, 0.92);
+  const markEdges = new THREE.EdgesGeometry(markGeo);
+  const tidyMat = new THREE.MeshBasicMaterial({ color: '#E6A0C4', transparent: true, opacity: 0.35, depthWrite: false });
+
+  const cursorG = new THREE.Group();
+  const cursorMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.28, depthWrite: false });
+  const cursorLine = new THREE.LineBasicMaterial({ color: '#FFFFFF' });
+  const cursorBox = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cursorMat);
+  const cursorEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), cursorLine);
+  cursorG.add(cursorBox, cursorEdge);
+  cursorG.position.z = FRONT + 0.05;
+  cursorG.renderOrder = 5;
+  cursorG.visible = false;
+  group.add(cursorG);
+
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  let gridKey = '';
+
+  function rebuildGrid(s: HollowState) {
+    const counts = new Map<Cell, number>();
+    for (const m of blocks.values()) m.count = 0;
+    let wc = 0, wa = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = s.grid[idx(x, y)];
+      const fl = floorOf(y);
+      if (c === 'water' || c === 'river') {
+        dummy.position.set(wx(x), wy(y) - 0.07, FRONT - DEPTH / 2); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        water.setMatrixAt(wa++, dummy.matrix);
+        if (c === 'water') { dummy.position.set(wx(x), wy(y), FRONT - DEPTH - 0.1); dummy.updateMatrix(); col.set(WALL[2]); walls.setColorAt(wc, col); walls.setMatrixAt(wc++, dummy.matrix); }
+        continue;
+      }
+      const m = blocks.get(c);
+      if (m) {
+        if (c === 'glow') continue; // the Glow Stone model stands here
+        const n = counts.get(c) ?? 0;
+        counts.set(c, n + 1);
+        dummy.position.set(wx(x), wy(y), FRONT - DEPTH / 2); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        m.setMatrixAt(n, dummy.matrix);
+        // Clay shades: a gentle wobble, deeper is darker
+        const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+        const k = 0.9 + ((h % 100) / 100) * 0.16 - (c === 'soil' ? y * 0.012 : 0);
+        col.set(c === 'rock' ? ROCK[fl] : BLOCK_COL[c]!).multiplyScalar(k);
+        if (c === 'grass' && seasonOf(s) === 2) col.lerp(new THREE.Color('#C99A3D'), 0.45);
+        m.setColorAt(n, col);
+        continue;
+      }
+      // Dug and outside cells: dug ones get a back wall
+      if (c === 'open' || c === 'bridge' || (c === 'air' && y >= 3)) {
+        dummy.position.set(wx(x), wy(y), FRONT - DEPTH - 0.1); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        const h = ((x * 7919) ^ (y * 104729)) >>> 0;
+        col.set(WALL[fl]).multiplyScalar(0.92 + (h % 10) / 60);
+        walls.setColorAt(wc, col); walls.setMatrixAt(wc++, dummy.matrix);
+      }
+    }
+    for (const [c, m] of blocks) { m.count = counts.get(c) ?? 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    walls.count = wc; walls.instanceMatrix.needsUpdate = true; if (walls.instanceColor) walls.instanceColor.needsUpdate = true;
+    water.count = wa; water.instanceMatrix.needsUpdate = true;
+
+    // Ladders up and down shafts; crystals poking out of their rock
+    ladders.clear();
+    const rail = mat(PAL.wood, 0.85), rung = mat('#C8925C', 0.85);
+    for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {
+      const c = s.grid[idx(x, y)], below = s.grid[idx(x, y + 1)];
+      const side = (dx: number) => !inside(x + dx, y) || SOLID.has(s.grid[idx(x + dx, y)]);
+      if (c === 'open' && below === 'open' && !standing(s.grid, x, y) && (side(-1) || side(1))) {
+        const l = new THREE.Group();
+        for (const dx of [-0.25, 0.25]) put(l, new THREE.BoxGeometry(0.06, 1.0, 0.06), rail, dx, 0, 0, false);
+        for (const dy of [-0.3, 0, 0.3]) put(l, new THREE.BoxGeometry(0.5, 0.05, 0.05), rung, 0, dy, 0, false);
+        l.position.set(wx(x), wy(y) - 0.5, -0.65);
+        ladders.add(l);
+      }
+    }
+    crystals.clear();
+    const cm = mat('#C9A7FF', 0.15, '#8E5BD0');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (s.grid[idx(x, y)] !== 'crystal') continue;
+      for (let k = 0; k < 3; k++) {
+        const c = put(crystals, new THREE.OctahedronGeometry(0.13 + k * 0.03, 0), cm, wx(x) + (k - 1) * 0.25, wy(y) + ((k * 37) % 5) * 0.06 - 0.1, FRONT + 0.02, false);
+        c.scale.set(0.8, 1.6, 0.8);
+        c.rotation.z = (k - 1) * 0.4;
+      }
+    }
+  }
+
+  const siteObjs = new Map<number, { obj: THREE.Object3D; built: boolean }>();
+  const itemObjs = new Map<number, THREE.Object3D>();
+  const pebObjs = new Map<number, { m: PebblingModel; bubble: THREE.Sprite | null; feel: string }>();
+  const grubObjs = new Map<number, GrubModel>();
+  const feelSprites = new Map<string, THREE.Sprite>();
+  const spriteFor = (k: string) => { let s = feelSprites.get(k); if (!s) { s = bubbleSprite(FEEL_ICON[k as keyof typeof FEEL_ICON], 0.8); feelSprites.set(k, s); } return s.clone(); };
+  let marksKey = '', farmsKey = '', storesKey = '';
+  let raftT = -1;
+
+  function rebuildMarks(s: HollowState) {
+    marks.clear();
+    for (const i of s.marks) {
+      const x = i % W, y = (i / W) | 0;
+      const m = new THREE.Mesh(markGeo, markMat);
+      m.position.set(wx(x), wy(y), FRONT + 0.03);
+      m.add(new THREE.LineSegments(markEdges, markEdge));
+      marks.add(m);
+    }
+    for (const i of s.tidy) {
+      const x = i % W, y = (i / W) | 0;
+      const m = new THREE.Mesh(markGeo, tidyMat);
+      m.position.set(wx(x), wy(y), FRONT + 0.03);
+      marks.add(m);
+    }
+  }
+
+  function rebuildFarms(s: HollowState) {
+    farms.clear();
+    for (const [i, f] of s.farms) {
+      const x = i % W, y = (i / W) | 0;
+      const p = plantModel(f.kind, f.stage, Math.round(f.grow * 4) / 4);
+      p.position.set(wx(x), floorY(y), -0.15);
+      farms.add(p);
+    }
+  }
+
+  function rebuildStores(s: HollowState) {
+    stores.clear();
+    const ready = new Set(readyStores(s));
+    const piles: ('food' | 'wood' | 'stone' | 'gem')[] = [];
+    const per = (n: number) => Math.min(6, Math.ceil(n / 3));
+    for (const k of ['food', 'wood', 'stone', 'gem'] as const) for (let j = 0; j < per(s.inv[k]); j++) piles.push(k);
+    let pi = 0;
+    for (const i of s.stores) {
+      const x = i % W, y = (i / W) | 0;
+      const r = storeRack();
+      r.position.set(wx(x), floorY(y), -0.1);
+      if (!ready.has(i)) r.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = markMat; } });
+      stores.add(r);
+      if (!ready.has(i)) continue;
+      // Show some of what's stored, on the floor and the shelf
+      for (let j = 0; j < 4 && pi < piles.length; j++, pi++) {
+        const it = itemModel(piles[pi]);
+        it.position.set(wx(x) - 0.3 + (j % 2) * 0.55, floorY(y) + (j >= 2 ? 0.58 : 0.06), j >= 2 ? -0.3 : 0.05);
+        it.scale.setScalar(0.9);
+        stores.add(it);
+      }
+    }
+  }
+
+  return {
+    group,
+    rebuild(s) { gridKey = ''; marksKey = ''; farmsKey = ''; storesKey = ''; this.sync(s, 0, 0); },
+    sync(s, dt, t) {
+      const gk = s.grid.join('') + seasonOf(s);
+      if (gk !== gridKey) { gridKey = gk; rebuildGrid(s); }
+      const mk = [...s.marks].join(',') + '|' + [...s.tidy].join(',');
+      if (mk !== marksKey) { marksKey = mk; rebuildMarks(s); }
+      const fk = [...s.farms].map(([i, f]) => `${i}:${f.kind}${f.stage}${Math.round(f.grow * 4)}`).join(',');
+      if (fk !== farmsKey) { farmsKey = fk; rebuildFarms(s); }
+      const sk = [...s.stores].join(',') + JSON.stringify(s.inv) + readyStores(s).length;
+      if (sk !== storesKey) { storesKey = sk; rebuildStores(s); }
+
+      // Buildings and their plans
+      const seen = new Set<number>();
+      for (const b of s.buildings) {
+        seen.add(b.id);
+        let o = siteObjs.get(b.id);
+        if (o && o.built !== b.built) { sites.remove(o.obj); o = undefined; }
+        if (!o) {
+          const real = buildingModel(b.kind);
+          const obj = b.built ? real : ghostOf(real);
+          obj.position.set(wx(b.x), b.kind === 'bridge' ? wy(b.y) + 0.45 : floorY(b.y), b.kind === 'bridge' ? -0.4 : -0.1);
+          if (b.kind === 'door') obj.position.z = 0.1;
+          sites.add(obj);
+          o = { obj, built: b.built };
+          siteObjs.set(b.id, o);
+        }
+      }
+      for (const [id, o] of siteObjs) if (!seen.has(id)) { sites.remove(o.obj); siteObjs.delete(id); }
+
+      // Loose finds
+      const seenI = new Set<number>();
+      for (const it of s.items) {
+        seenI.add(it.id);
+        let o = itemObjs.get(it.id);
+        if (!o) {
+          o = itemModel(it.kind);
+          const n = s.items.filter((q) => q.x === it.x && q.y === it.y && q.id < it.id).length;
+          o.position.set(wx(it.x) - 0.25 + (n % 4) * 0.17, floorY(it.y) + Math.floor(n / 4) * 0.12, 0.15 - (n % 2) * 0.2);
+          items.add(o);
+          itemObjs.set(it.id, o);
+        }
+        const spin = o.userData.spin as THREE.Object3D | undefined;
+        if (spin) spin.rotation.y += dt * 2;
+      }
+      for (const [id, o] of itemObjs) if (!seenI.has(id)) { items.remove(o); itemObjs.delete(id); }
+
+      // Pebblings
+      const seenP = new Set<number>();
+      for (const p of s.pebblings) {
+        seenP.add(p.id);
+        let o = pebObjs.get(p.id);
+        if (!o) {
+          const m = pebblingModel(p.hat, 1.1);
+          m.group.userData.pid = p.id;
+          group.add(m.group);
+          o = { m, bubble: null, feel: '' };
+          pebObjs.set(p.id, o);
+          m.group.position.set(wx(p.x), floorY(p.y), 0.05);
+        }
+        const g = o.m.group;
+        const tx = wx(p.x), ty = floorY(p.y);
+        const dx = tx - g.position.x;
+        g.position.set(tx, ty, 0.05 + (p.id % 3) * 0.08);
+        const walking = p.path.length > 0;
+        const working = !walking && !!p.task && ['dig', 'build', 'plant', 'harvest', 'tidy', 'eat', 'play'].includes(p.task.kind);
+        const f = feeling(p);
+        o.m.update(dt, t, { walking, working, asleep: p.asleep, feeling: f, face: dx < -0.001 ? -1 : 1 });
+        // The carried thing
+        const want = p.carry ?? '';
+        if (o.m.carry.userData.k !== want) {
+          o.m.carry.clear();
+          o.m.carry.userData.k = want;
+          if (p.carry) o.m.carry.add(itemModel(p.carry));
+        }
+        // A feeling bubble when it isn't a happy one, a music note when singing
+        const fk = p.asleep ? 'sleepy' : f !== 'happy' ? f : p.sing > 0 ? 'sing' : '';
+        if (fk !== o.feel) {
+          if (o.bubble) g.remove(o.bubble);
+          o.bubble = fk ? spriteFor(fk) : null;
+          if (o.bubble) { o.bubble.position.set(0, 1.15, 0); g.add(o.bubble); }
+          o.feel = fk;
+        }
+        if (o.bubble) o.bubble.position.y = 1.15 + Math.sin(t * 3 + p.id) * 0.05;
+      }
+      for (const [id, o] of pebObjs) if (!seenP.has(id)) { group.remove(o.m.group); pebObjs.delete(id); }
+
+      // Gobblegrubs
+      const seenG = new Set<number>();
+      for (const gr of s.grubs) {
+        seenG.add(gr.id);
+        let m = grubObjs.get(gr.id);
+        if (!m) { m = gobblegrub(); m.group.scale.setScalar(1.3); m.group.userData.grub = gr.id; group.add(m.group); grubObjs.set(gr.id, m); m.group.position.set(wx(gr.x), floorY(gr.y), 0.2); }
+        const nx = wx(gr.x);
+        const dir = nx - m.group.position.x;
+        m.group.position.set(nx, floorY(gr.y), 0.2);
+        if (Math.abs(dir) > 0.001) m.group.rotation.y = dir > 0 ? 0 : Math.PI;
+        m.update(dt, t, gr.state === 'munch', gr.state === 'out');
+      }
+      for (const [id, m] of grubObjs) if (!seenG.has(id)) { group.remove(m.group); grubObjs.delete(id); }
+
+      // Visitors and the world
+      hazelM.visible = hazelHere(s);
+      hazelM.position.y = floorY(1) + Math.abs(Math.sin(t * 2)) * 0.03;
+      const gp = granite.userData.peb as PebblingModel;
+      gp.update(dt, t, { walking: false, working: false, asleep: false, feeling: 'happy', face: 1 });
+      for (const e of s.events) if (e.type === 'arrived') raftT = 0;
+      if (raftT >= 0) {
+        raftT += dt;
+        raftM.visible = true;
+        const k = Math.min(1, raftT / 3);
+        raftM.position.set(wx(-3 + k * 4.5), wy(1) - 0.45 + Math.sin(t * 3) * 0.03, 0);
+        if (raftT > 9) { raftT = -1; raftM.visible = false; }
+      }
+      const spinG = glow.userData.spin as THREE.Object3D;
+      spinG.rotation.y += dt * 0.4;
+      glowLight.intensity = (s.flags.lake ? 6 : 2.5) + Math.sin(t * 2) * 0.8;
+      (worms.material as THREE.PointsMaterial).opacity = 0.7 + Math.sin(t * 1.7) * 0.25;
+      waterMat.emissiveIntensity = 0.3 + Math.sin(t * 1.3) * 0.08;
+      // Weather
+      const raining = s.time < s.rainUntil;
+      const snowy = seasonOf(s) === 3;
+      rain.visible = raining || snowy;
+      if (rain.visible) {
+        rainMat.color.set(snowy ? '#FFFFFF' : '#BFE6FF');
+        rainMat.size = snowy ? 0.16 : 0.09;
+        const a = rainGeo.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < rainN; i++) {
+          let y = a.getY(i) - dt * (snowy ? 1.2 : 9);
+          if (y < floorY(1)) y += 8;
+          a.setY(i, y);
+          if (snowy) a.setX(i, a.getX(i) + Math.sin(t + i) * dt * 0.3);
+        }
+        a.needsUpdate = true;
+      }
+      if (snow.userData.on !== snowy) {
+        snow.userData.on = snowy;
+        snow.clear();
+        if (snowy) for (let x = 3; x < W; x++) if (s.grid[idx(x, 2)] === 'grass') put(snow, rbox(1.0, 0.12, DEPTH, 0.05), mat('#FFFFFF', 0.9), wx(x), wy(2) + 0.53, FRONT - DEPTH / 2, false);
+      }
+    },
+    cursor(x, y, tool, template, ok) {
+      cursorG.visible = true;
+      const t = template ? TEMPLATES.find((q) => q.id === template)! : null;
+      const w = t?.w ?? 1, hh = t?.h ?? 1;
+      cursorG.position.set(wx(x) + (w - 1) / 2, wy(y) + (hh - 1) / 2, FRONT + 0.05);
+      cursorG.scale.set(w, hh, 1);
+      const c = !ok ? '#E5484D' : tool === 'dig' ? '#F2C14E' : tool === 'tidy' ? '#E6A0C4' : tool === 'farm' ? '#7BAE4E' : '#FFFFFF';
+      cursorMat.color.set(c);
+      cursorLine.color.set(c);
+    },
+    hideCursor() { cursorG.visible = false; },
+    pebAt(id) { const o = pebObjs.get(id); return o ? o.m.group.position.clone() : null; },
+    daylight(s, sky, hemi, sun) {
+      const day = (s.time % 150) / 150;
+      // Gentle dusk and dawn, a starry blue night
+      const night = isNight(s) ? 1 : day > 0.62 ? (day - 0.62) / 0.1 : day < 0.05 ? 1 - day / 0.05 : 0;
+      const k = Math.min(1, Math.max(0, night));
+      const season = seasonOf(s);
+      sky.set(['#BFE6FF', '#A8DCFF', '#F5D7A8', '#DDE8F2'][season]).lerp(new THREE.Color('#1E2550'), k * 0.85);
+      hemi.intensity = 1.15 - k * 0.55;
+      sun.intensity = 2.3 - k * 1.8;
+      sun.color.set(k > 0.5 ? '#AFC4FF' : '#FFF1D6');
+    },
+    dispose() { scene.remove(group); feelSprites.forEach((s) => s.material.map?.dispose()); },
+  };
+}
+
+/** World point to a cell. */
+export function cellAt(p: THREE.Vector3): [number, number] {
+  return [Math.floor(p.x + W / 2), Math.round(-p.y)];
+}
+export const GLOW_AT = PLACES.glowVisit;

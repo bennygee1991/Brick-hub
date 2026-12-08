@@ -256,10 +256,13 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       if (old) old.visible = false;
       d.obj.position.set(0.8, 0.4, -0.4);
       pad.add(d.obj);
-    } else if (u.spot === 'crooked_tower') {
-      placed.find((p) => p.def.id === 'tower')?.model.group.add(d.obj);
+    } else if (u.spot === 'crooked_tower' || u.spot === 'burrow') {
+      placed.find((p) => p.def.id === (u.spot === 'burrow' ? 'burrow' : 'tower'))?.model.group.add(d.obj);
       const nm = d.obj.userData.nightMats as [THREE.Material, number][] | undefined;
       if (nm) nightMats.push(...nm);
+    } else if (u.spot === 'fountain') {
+      // Sits in the fountain bowl, which is already in the way
+      scene.add(d.obj);
     } else if (u.spot === 'sky') {
       const at = SPOTS.sky;
       d.obj.position.set(at[0], at[1], at[2]);
@@ -667,6 +670,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     pending.forEach((u, i) => {
       setTimeout(() => {
         const obj = spawnUnlock(u);
+        applyDaylight(); // night-only glows start at the right brightness
         const spot = SPOTS[u.spot] ?? [0, 0, 0];
         const at = u.spot === 'workshop_roof' ? new THREE.Vector3(-18, 4, -9) : u.spot === 'crooked_tower' ? new THREE.Vector3(-27, 9, -9) : new THREE.Vector3(...spot);
         reveal(at, u.label, obj);
@@ -778,6 +782,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       teleport: (x: number, z: number) => { pos.set(x, 0, z); path = []; },
       state: () => ({ x: pos.x, z: pos.z, path: path.length, unlocks: [...unlockObjs.keys()], decos: player.shop.length, night: isNight }),
       setZoom: (z: number) => (zoom = z),
+      scene,
     };
   }
 

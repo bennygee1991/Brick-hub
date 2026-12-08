@@ -104,7 +104,7 @@ function boards(players: Profile[], me: Profile): HTMLElement {
   const wrap = h('div', { class: 'boards' });
   const games = [...new Set(BOARDS.map((b) => b.game))];
   for (const g of games) {
-    wrap.append(h('div', { class: 'board-game' }, htmlEl(BUILDING_ICONS[g === 'bolt' ? 'workshop' : g === 'turbo' ? 'garage' : g === 'comet' ? 'launchpad' : g] ?? BUILDING_ICONS.townhall), h('span', {}, GAME_NAMES[g] ?? g)));
+    wrap.append(h('div', { class: 'board-game' }, htmlEl(BUILDING_ICONS[g === 'bolt' ? 'workshop' : g === 'turbo' ? 'garage' : g === 'comet' ? 'launchpad' : g === 'hollow' ? 'burrow' : g] ?? BUILDING_ICONS.townhall), h('span', {}, GAME_NAMES[g] ?? g)));
     for (const b of BOARDS.filter((x) => x.game === g)) {
       const top = familyTop(players, b).slice(0, 3);
       const mine = personalBest(me, b);

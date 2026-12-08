@@ -10,6 +10,7 @@ import { buildShip } from '../games/comet/ship';
 import { cometSave } from '../games/comet/progress';
 import { magpie } from '../games/comet/models';
 import { bramble, mrsTeacup, prop } from '../games/tower/models';
+import { pebblingModel } from '../games/hollow/models';
 import { cone, cyl, mat, put, rbox, sphere } from './toy';
 
 export interface Decor { obj: THREE.Object3D; anim?: (dt: number, t: number) => void }
@@ -167,6 +168,10 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
     case 'teacup_stall': return towerStall('teacup');
     case 'bramble_stall': return towerStall('bramble');
     case 'tower_glow': return towerGlow();
+    case 'pebbling_garden': return pebblingGarden(player);
+    case 'fountain_crystals': return fountainCrystals();
+    case 'hillside_glow': return hillsideGlow();
+    case 'harvest_festival': return harvestFestival();
     case 'balloon': { const b = balloon(); return { obj: b, anim: (_dt, t) => (b.children[0].position.y = 2.2 + Math.sin(t * 1.5) * 0.08) }; }
     case 'bunting': return { obj: bunting(6) };
     case 'tinkerbot_painter': return worker('#F2729B', 'paint');
@@ -459,4 +464,97 @@ function magpieNest(): Decor {
       b.position.y = seats[i][1] + (k < 0.4 ? Math.sin(k / 0.4 * Math.PI) * 0.25 : 0);
     }),
   };
+}
+
+// ---------------------------------------------------------------- Pebble Hollow
+
+const HATS = ['#7BAE4E', '#E6A0C4', '#C9A86A', '#E8A33D', '#6C9BD2', '#B48CF2'];
+/** Pebblings potter about the garden by the Burrow Door: one for every five in the Hollow. */
+function pebblingGarden(player?: Profile): Decor {
+  const g = new THREE.Group();
+  const raw = player?.games.hollow as { pebblings?: { hat?: string }[] } | undefined;
+  const size = raw?.pebblings?.length ?? 5;
+  const n = Math.max(1, Math.min(6, Math.floor(size / 5)));
+  // A little vegetable patch and a fence
+  put(g, rbox(3.2, 0.12, 1.6, 0.05), mat('#8C5A3C', 0.95), 0, 0.06, -0.3);
+  for (let i = 0; i < 6; i++) put(g, sphere(0.2, 10, 8), mat(i % 2 ? '#5DB143' : '#7BAE4E', 0.9), -1.2 + i * 0.48, 0.25, -0.5);
+  for (let i = 0; i < 5; i++) put(g, rbox(0.1, 0.5, 0.1, 0.03), mat('#B98552', 0.85), -1.6 + i * 0.8, 0.25, -1.2);
+  put(g, rbox(3.3, 0.08, 0.06, 0.02), mat('#B98552', 0.85), 0, 0.4, -1.2);
+  const pebs = Array.from({ length: n }, (_, i) => {
+    const m = pebblingModel(raw?.pebblings?.[i]?.hat ?? HATS[i % HATS.length], 1.2);
+    m.group.position.set(-1.2 + i * 0.5, 0, 0.5 + (i % 2) * 0.4);
+    g.add(m.group);
+    return m;
+  });
+  return {
+    obj: g,
+    anim: (dt, t) => pebs.forEach((m, i) => {
+      const walking = Math.sin(t * 0.5 + i * 1.7) > 0.3;
+      if (walking) m.group.position.x = -1.2 + i * 0.5 + Math.sin(t * 0.4 + i) * 0.3;
+      m.update(dt, t, { walking, working: !walking && i % 2 === 0, asleep: false, feeling: 'happy', face: Math.cos(t * 0.4 + i) > 0 ? 1 : -1 });
+    }),
+  };
+}
+
+/** Purple crystals from the Crystal Caves, glinting in the fountain bowl. */
+function fountainCrystals(): Decor {
+  const outer = new THREE.Group();
+  const g = new THREE.Group();
+  g.scale.setScalar(1.4); // the village fountain is drawn 1.4 times its model size
+  outer.add(g);
+  const m = new THREE.MeshStandardMaterial({ color: '#C9A7FF', emissive: '#8E5BD0', emissiveIntensity: 0.6, roughness: 0.15, metalness: 0.1 });
+  const bits: THREE.Mesh[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const c = put(g, new THREE.OctahedronGeometry(0.22 + (i % 3) * 0.06, 0), m, Math.cos(a) * 1.55, 0.75, Math.sin(a) * 1.55);
+    c.scale.y = 1.8;
+    c.rotation.z = Math.cos(a) * 0.3;
+    bits.push(c);
+  }
+  return { obj: outer, anim: (_dt, t) => { m.emissiveIntensity = 0.5 + Math.sin(t * 2) * 0.25; bits.forEach((b, i) => (b.rotation.y = t * 0.5 + i)); } };
+}
+
+/** The Deep Glow: the burrow's hill sparkles with glowworm light at night. */
+function hillsideGlow(): Decor {
+  const g = new THREE.Group();
+  const pts: number[] = [];
+  // On the skin of the burrow's grassy hill (radius 3.6, squashed to 0.75 high)
+  for (let i = 0; i < 80; i++) {
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(Math.random() * 0.9);
+    pts.push(Math.sin(ph) * Math.cos(th) * 3.75, Math.cos(ph) * 3.6 * 0.75 + 0.15, Math.sin(ph) * Math.sin(th) * 3.75 - 0.6);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const pm = new THREE.PointsMaterial({ color: '#C8FFB0', size: 0.34, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, map: haloTex() });
+  const p = new THREE.Points(geo, pm);
+  g.add(p);
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#9FE8FF', emissive: '#4CC9F0', emissiveIntensity: 0.9, roughness: 0.25 });
+  put(g, new THREE.DodecahedronGeometry(0.35, 1), stoneMat, 2.6, 0.35, 2.2).scale.y = 1.2;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#7FDBFF', transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, map: haloTex() }));
+  halo.scale.setScalar(8); halo.position.set(0, 3.2, -0.6);
+  g.add(halo);
+  g.userData.nightMats = [[pm, 1], [halo.material, 0.45]];
+  return { obj: g, anim: (_dt, t) => { pm.size = 0.46 + Math.sin(t * 3) * 0.1; } };
+}
+
+/** The Harvest Festival: a snack table, bunting and paper lanterns by the burrow. */
+function harvestFestival(): Decor {
+  const g = new THREE.Group();
+  put(g, rbox(2.4, 0.12, 1.1, 0.05), mat('#B98552', 0.85), 0, 0.8, 0);
+  for (const x of [-1, 1]) for (const z of [-0.4, 0.4]) put(g, cyl(0.05, 0.05, 0.8, 8), mat('#7A5233', 0.85), x, 0.4, z);
+  put(g, rbox(2.5, 0.04, 1.2, 0.02), mat('#FAF6EC', 0.9), 0, 0.88, 0);
+  const snacks = ['#E5484D', '#8E5BD0', '#E8A33D', '#7BAE4E', '#E6A0C4'];
+  for (let i = 0; i < 8; i++) put(g, sphere(0.13, 10, 8), mat(snacks[i % snacks.length], 0.5), -0.9 + i * 0.26, 0.98, (i % 2) * 0.3 - 0.15);
+  put(g, cyl(0.28, 0.2, 0.3, 14), mat('#E8A33D', 0.7), 0.7, 1.05, -0.2);
+  for (const x of [-1.4, 1.4]) put(g, cyl(0.05, 0.05, 2.2, 8), mat('#7A5233', 0.85), x, 1.1, -0.6);
+  const flags = bunting(2.8);
+  flags.position.set(0, 2.1, -0.6);
+  g.add(flags);
+  const lamps: THREE.MeshStandardMaterial[] = [];
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.MeshStandardMaterial({ color: ['#F2C14E', '#E6A0C4', '#7BAE4E'][i], emissive: ['#E8A33D', '#F2729B', '#5DB143'][i], emissiveIntensity: 0.6, roughness: 0.4 });
+    lamps.push(m);
+    put(g, sphere(0.17, 12, 10), m, -0.8 + i * 0.8, 1.75, -0.6).scale.y = 1.2;
+  }
+  return { obj: g, anim: (_dt, t) => lamps.forEach((m, i) => (m.emissiveIntensity = 0.5 + Math.sin(t * 2 + i) * 0.3)) };
 }

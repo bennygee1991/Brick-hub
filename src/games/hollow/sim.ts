@@ -1,0 +1,822 @@
+/**
+ * Pebble Hollow's little world ticking along: Pebblings choose jobs, eat,
+ * nap and play; farms grow; seasons turn; Hazel visits; Gobblegrubs sneak
+ * in for snacks; new friends arrive by raft. No 3D here, so it can be run
+ * and tested without a screen. Nobody ever gets hurt, leaves or dies.
+ */
+import {
+  canStep, DIGGABLE, digSpots, distances, decodeGrid, encodeGrid, floorOf, H, idx, inside, makeGrid, pathFrom, PLACES, rng, standing, W, walkMap, type Cell,
+} from './world';
+
+// ---------------------------------------------------------------- the rules
+
+export type Res = 'stone' | 'wood' | 'food' | 'gem';
+export const RES: Res[] = ['food', 'wood', 'stone', 'gem'];
+
+export type BuildingKind = 'bed' | 'lamp' | 'table' | 'rug' | 'door' | 'kitchen' | 'stove' | 'toybox' | 'broom' | 'bridge';
+export const BUILDINGS: { id: BuildingKind; name: string; says: string; cost: Partial<Record<Res, number>> }[] = [
+  { id: 'bed', name: 'Bed', says: 'A cosy bed. Spare beds bring new friends!', cost: { wood: 2 } },
+  { id: 'lamp', name: 'Lamp', says: 'Warm light. Farms grow faster near it', cost: { stone: 1 } },
+  { id: 'table', name: 'Snack table', says: 'Snacks taste better at a table', cost: { wood: 2 } },
+  { id: 'rug', name: 'Rug', says: 'Makes a room cosy', cost: { wood: 1 } },
+  { id: 'door', name: 'Door', says: 'Keeps Gobblegrubs out', cost: { wood: 2 } },
+  { id: 'kitchen', name: 'Kitchen', says: 'Cooked snacks fill you up for longer', cost: { stone: 3 } },
+  { id: 'stove', name: 'Warm stove', says: 'Keeps everyone cosy in winter', cost: { stone: 3 } },
+  { id: 'toybox', name: 'Toy box', says: 'Playtime! No more bored faces', cost: { wood: 2 } },
+  { id: 'broom', name: 'Broom cupboard', says: 'Pebblings shoo Gobblegrubs by themselves', cost: { wood: 1 } },
+  { id: 'bridge', name: 'Bridge', says: 'Planks across the water', cost: { wood: 1 } },
+];
+export const building = (k: BuildingKind) => BUILDINGS.find((b) => b.id === k)!;
+
+export type TemplateId = 'bedroom' | 'kitchen' | 'pantry' | 'farm' | 'playroom' | 'warm';
+export interface Template { id: TemplateId; name: string; w: number; h: number; build: [BuildingKind, number][]; store?: number[]; farm?: number[] }
+/** Room templates: stamp a whole room. Built along the floor row, left to right. */
+export const TEMPLATES: Template[] = [
+  { id: 'bedroom', name: 'Bedroom', w: 4, h: 2, build: [['bed', 0], ['bed', 1], ['lamp', 3]] },
+  { id: 'kitchen', name: 'Kitchen', w: 4, h: 2, build: [['kitchen', 0], ['table', 2], ['lamp', 3]] },
+  { id: 'pantry', name: 'Pantry', w: 3, h: 1, build: [], store: [0, 1, 2] },
+  { id: 'farm', name: 'Mushroom farm', w: 4, h: 1, build: [['lamp', 3]], farm: [0, 1, 2] },
+  { id: 'playroom', name: 'Playroom', w: 3, h: 2, build: [['toybox', 0], ['rug', 1], ['lamp', 2]] },
+  { id: 'warm', name: 'Warm room', w: 3, h: 2, build: [['stove', 0], ['rug', 1], ['bed', 2]] },
+];
+
+export type IdeaId = 'shovels' | 'pillows' | 'glowshrooms' | 'rafts' | 'socks' | 'barrows';
+export const IDEAS: { id: IdeaId; name: string; says: string; cost: number }[] = [
+  { id: 'shovels', name: 'Sharp shovels', says: 'Dig faster', cost: 2 },
+  { id: 'pillows', name: 'Comfy pillows', says: 'Naps are quicker and cosier', cost: 2 },
+  { id: 'barrows', name: 'Wheelbarrows', says: 'Everyone walks faster', cost: 3 },
+  { id: 'glowshrooms', name: 'Glowshrooms', says: 'Mushrooms grow faster', cost: 3 },
+  { id: 'socks', name: 'Warm socks', says: 'Stay cosy in winter', cost: 2 },
+  { id: 'rafts', name: 'Bigger rafts', says: 'New friends arrive sooner', cost: 4 },
+];
+
+export const TRADES: { give: Partial<Record<Res, number>>; get: Partial<Record<Res, number>> }[] = [
+  { give: { gem: 1 }, get: { wood: 5 } },
+  { give: { stone: 5 }, get: { food: 4 } },
+  { give: { food: 4 }, get: { wood: 3 } },
+  { give: { stone: 6 }, get: { gem: 1 } },
+];
+
+export type Feeling = 'happy' | 'hungry' | 'sleepy' | 'bored' | 'cold';
+export type Job = 'dig' | 'build' | 'farm';
+export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
+/** One day is 2.5 minutes; a season is 3 days. */
+export const DAY = 150;
+export const SEASON_DAYS = 3;
+
+const NAMES = ['Pip', 'Clover', 'Tumble', 'Fern', 'Button', 'Juniper', 'Sprout', 'Cobble', 'Dot', 'Marble', 'Bean', 'Twig', 'Poppy', 'Rolo', 'Hazelnut', 'Moss', 'Sorrel', 'Biscuit'];
+const HATS = ['#7BAE4E', '#E8A33D', '#E6A0C4', '#6C9BD2', '#C9A86A', '#B48CF2', '#F2729B', '#4CC9F0', '#E5484D'];
+
+export interface Goal { id: string; text: string; tool: 'dig' | 'store' | 'farm' | 'build' | 'room' | 'look'; need: number; have(s: HollowState): number }
+/** Old Granite's 10 goals, which teach the game one step at a time. */
+export const GOALS: Goal[] = [
+  { id: 'dig', text: 'Dig a home! Paint 6 tunnels with the shovel.', tool: 'dig', need: 6, have: (s) => s.stats.dug },
+  { id: 'store', text: 'Paint a bigger store, and keep 6 stones in it.', tool: 'store', need: 6, have: (s) => s.inv.stone },
+  { id: 'farm', text: 'Plant 3 farm patches. Berries grow outside, mushrooms underground.', tool: 'farm', need: 3, have: (s) => [...s.farms.values()].filter((f) => f.stage > 0).length },
+  { id: 'harvest', text: 'Harvest 6 snacks.', tool: 'farm', need: 6, have: (s) => s.stats.harvested },
+  { id: 'beds', text: 'Build 3 cosy beds.', tool: 'build', need: 3, have: (s) => s.buildings.filter((b) => b.kind === 'bed' && b.built).length },
+  { id: 'room', text: 'Stamp a whole room with a template.', tool: 'room', need: 1, have: (s) => s.stats.stamped },
+  { id: 'friend', text: 'A spare bed brings a new friend by raft. Welcome a 4th Pebbling!', tool: 'build', need: 4, have: (s) => s.pebblings.length },
+  { id: 'caves', text: 'Dig down to the Crystal Caves and find a gem.', tool: 'dig', need: 1, have: (s) => (s.flags.caves ? Math.min(1, s.stats.gems) : 0) },
+  { id: 'grubs', text: 'Gobblegrubs! Tap them to shoo them away, then build a door.', tool: 'build', need: 3, have: (s) => Math.min(2, s.stats.shooed) + (s.buildings.some((b) => b.kind === 'door' && b.built) ? 1 : 0) },
+  { id: 'lake', text: 'Find Glowworm Lake and build a bridge to the Glow Stone.', tool: 'build', need: 1, have: (s) => (s.flags.crossed ? 1 : 0) },
+];
+
+// ---------------------------------------------------------------- the state
+
+export interface Pebbling {
+  id: number; name: string; hat: string; fav: Job; snack: 'berries' | 'mushrooms';
+  x: number; y: number; path: [number, number][]; task: Task | null;
+  hunger: number; sleep: number; fun: number; cold: number;
+  carry: Res | 'mess' | null; bed: number; asleep: boolean; sing: number; face: number;
+}
+export interface Farm { kind: 'berries' | 'mushrooms'; stage: 0 | 1 | 2; grow: number }
+export interface Building { id: number; kind: BuildingKind; x: number; y: number; built: boolean; paid: boolean; progress: number }
+export interface Item { id: number; kind: Res | 'mess'; x: number; y: number }
+export interface Grub { id: number; x: number; y: number; path: [number, number][]; state: 'in' | 'munch' | 'out'; t: number; munched: number }
+
+type TaskKind = 'dig' | 'build' | 'fetch' | 'plant' | 'harvest' | 'haul' | 'deliver' | 'tidy' | 'eat' | 'sleep' | 'play' | 'warm' | 'wander' | 'shoo';
+export interface Task { kind: TaskKind; tx: number; ty: number; work: number; target: number }
+
+export interface SimEvent { type: string; x?: number; y?: number; text?: string; n?: number }
+
+export interface HollowState {
+  seed: number;
+  grid: Cell[];
+  marks: Set<number>;
+  stores: Set<number>;
+  tidy: Set<number>;
+  farms: Map<number, Farm>;
+  buildings: Building[];
+  items: Item[];
+  pebblings: Pebbling[];
+  grubs: Grub[];
+  inv: Record<Res, number>;
+  time: number;
+  nextId: number;
+  goal: number;
+  stats: { dug: number; harvested: number; gems: number; stamped: number; shooed: number; arrived: number; stoneStored: number };
+  flags: { caves: boolean; lake: boolean; crossed: boolean; festival: boolean };
+  ideas: IdeaId[];
+  raftT: number; grubT: number; hazelUntil: number; season: number; rainUntil: number; day: number;
+  /** Not saved: what happened this tick, for the screen. */
+  events: SimEvent[];
+  walk: Uint8Array;
+  dirty: boolean;
+  assignT: number;
+  r: () => number;
+}
+
+function pebbling(s: HollowState, name: string, x: number, y: number, fav: Job, hat?: string): Pebbling {
+  return {
+    id: s.nextId++, name, hat: hat ?? HATS[s.pebblings.length % HATS.length], fav, snack: s.r() < 0.5 ? 'berries' : 'mushrooms',
+    x, y, path: [], task: null, hunger: 0.1, sleep: 0.1, fun: 0.1, cold: 0, carry: null, bed: -1, asleep: false, sing: 0, face: 0,
+  };
+}
+
+export function newHollow(seed = (Math.random() * 2 ** 31) >>> 0): HollowState {
+  const s: HollowState = {
+    seed, grid: makeGrid(seed), marks: new Set(), stores: new Set([idx(10, 3), idx(11, 3)]), tidy: new Set(), farms: new Map(),
+    buildings: [], items: [], pebblings: [], grubs: [], inv: { food: 8, wood: 6, stone: 2, gem: 0 },
+    time: DAY * 0.05, nextId: 1, goal: 0,
+    stats: { dug: 0, harvested: 0, gems: 0, stamped: 0, shooed: 0, arrived: 0, stoneStored: 0 },
+    flags: { caves: false, lake: false, crossed: false, festival: false }, ideas: [],
+    raftT: 20, grubT: 60, hazelUntil: 0, season: 0, rainUntil: 0, day: 0,
+    events: [], walk: new Uint8Array(0), dirty: true, assignT: 0, r: rng(seed ^ 0x5eed),
+  };
+  s.pebblings.push(pebbling(s, 'Flint', 8, 3, 'dig', '#7BAE4E'));
+  s.pebblings.push(pebbling(s, 'Mossy', 9, 3, 'farm', '#E6A0C4'));
+  s.pebblings.push(pebbling(s, 'Nugget', 10, 3, 'build', '#C9A86A'));
+  s.pebblings[1].snack = 'berries';
+  refresh(s);
+  return s;
+}
+
+export function refresh(s: HollowState) { if (s.dirty) { s.walk = walkMap(s.grid); s.dirty = false; } }
+
+// ---------------------------------------------------------------- saving
+
+export interface HollowSave {
+  v: 1; seed: number; grid: string; marks: number[]; stores: number[]; tidy: number[]; farms: [number, Farm][];
+  buildings: Building[]; items: Item[]; pebblings: Pick<Pebbling, 'id' | 'name' | 'hat' | 'fav' | 'snack' | 'x' | 'y' | 'hunger' | 'sleep' | 'fun' | 'cold'>[];
+  inv: Record<Res, number>; time: number; nextId: number; goal: number; stats: HollowState['stats']; flags: HollowState['flags']; ideas: IdeaId[];
+  raftT: number; grubT: number; hazelUntil: number; season: number; day: number;
+}
+
+export function saveHollow(s: HollowState): HollowSave {
+  return {
+    v: 1, seed: s.seed, grid: encodeGrid(s.grid), marks: [...s.marks], stores: [...s.stores], tidy: [...s.tidy], farms: [...s.farms.entries()],
+    buildings: s.buildings.map((b) => ({ ...b })), items: s.items.map((i) => ({ ...i })),
+    pebblings: s.pebblings.map((p) => ({ id: p.id, name: p.name, hat: p.hat, fav: p.fav, snack: p.snack, x: Math.round(p.x), y: Math.round(p.y), hunger: p.hunger, sleep: p.sleep, fun: p.fun, cold: p.cold })),
+    inv: { ...s.inv }, time: s.time, nextId: s.nextId, goal: s.goal, stats: { ...s.stats }, flags: { ...s.flags }, ideas: [...s.ideas],
+    raftT: s.raftT, grubT: s.grubT, hazelUntil: s.hazelUntil, season: s.season, day: s.day,
+  };
+}
+
+/** Loads a save, mending anything broken; a missing or broken hill starts fresh. */
+export function loadHollow(raw: unknown): HollowState {
+  const d = raw as Partial<HollowSave> | null;
+  if (!d || d.v !== 1 || typeof d.seed !== 'number') return newHollow();
+  const grid = decodeGrid(d.grid ?? '');
+  if (!grid) return newHollow(d.seed);
+  const s = newHollow(d.seed);
+  const okCell = (i: unknown): i is number => typeof i === 'number' && i >= 0 && i < W * H;
+  const num = (v: unknown, def = 0) => (typeof v === 'number' && isFinite(v) ? v : def);
+  s.grid = grid;
+  s.marks = new Set((d.marks ?? []).filter(okCell));
+  s.stores = new Set((d.stores ?? []).filter(okCell));
+  s.tidy = new Set((d.tidy ?? []).filter(okCell));
+  s.farms = new Map((d.farms ?? []).filter(([i, f]) => okCell(i) && f && (f.kind === 'berries' || f.kind === 'mushrooms')));
+  s.buildings = (d.buildings ?? []).filter((b) => b && BUILDINGS.some((x) => x.id === b.kind) && inside(b.x, b.y)).map((b) => ({ ...b, progress: num(b.progress) }));
+  s.items = (d.items ?? []).filter((i) => i && inside(i.x, i.y));
+  for (const k of RES) s.inv[k] = Math.max(0, Math.floor(num(d.inv?.[k], s.inv[k])));
+  s.time = num(d.time, s.time); s.nextId = Math.max(num(d.nextId, 1), 1); s.goal = Math.min(GOALS.length, Math.max(0, Math.floor(num(d.goal))));
+  s.stats = { ...s.stats, ...(d.stats ?? {}) };
+  s.flags = { ...s.flags, ...(d.flags ?? {}) };
+  s.ideas = (d.ideas ?? []).filter((i) => IDEAS.some((x) => x.id === i));
+  s.raftT = num(d.raftT, 20); s.grubT = num(d.grubT, 60); s.hazelUntil = num(d.hazelUntil); s.season = num(d.season); s.day = num(d.day);
+  const peb = (d.pebblings ?? []).filter((p) => p && typeof p.name === 'string' && inside(p.x, p.y));
+  if (peb.length) {
+    s.pebblings = peb.map((p) => ({
+      ...pebbling(s, p.name, p.x, p.y, p.fav === 'dig' || p.fav === 'build' || p.fav === 'farm' ? p.fav : 'dig', p.hat),
+      id: p.id, snack: p.snack === 'mushrooms' ? 'mushrooms' : 'berries', hunger: num(p.hunger), sleep: num(p.sleep), fun: num(p.fun), cold: num(p.cold),
+    }));
+  }
+  for (const p of s.pebblings) p.id = Math.max(p.id, 1);
+  s.nextId = Math.max(s.nextId, ...s.pebblings.map((p) => p.id + 1), ...s.buildings.map((b) => b.id + 1), ...s.items.map((i) => i.id + 1));
+  s.dirty = true;
+  refresh(s);
+  // Anyone stuck somewhere they can't stand goes back to the first room
+  for (const p of s.pebblings) if (!s.walk[idx(p.x, p.y)]) { p.x = 9; p.y = 3; }
+  return s;
+}
+
+// ---------------------------------------------------------------- helpers
+
+export const isNight = (s: HollowState) => (s.time % DAY) / DAY > 0.72;
+export const seasonOf = (s: HollowState) => Math.floor(s.time / (DAY * SEASON_DAYS)) % 4;
+export const winter = (s: HollowState) => seasonOf(s) === 3;
+export const has = (s: HollowState, id: IdeaId) => s.ideas.includes(id);
+const cell = (p: { x: number; y: number }) => [Math.round(p.x), Math.round(p.y)] as [number, number];
+
+export function feeling(p: Pebbling): Feeling {
+  if (p.hunger > 0.7) return 'hungry';
+  if (p.sleep > 0.75) return 'sleepy';
+  if (p.cold > 0.6) return 'cold';
+  if (p.fun > 0.75) return 'bored';
+  return 'happy';
+}
+
+export function canAfford(s: HollowState, cost: Partial<Record<Res, number>>): boolean {
+  return (Object.entries(cost) as [Res, number][]).every(([k, n]) => s.inv[k] >= n);
+}
+function pay(s: HollowState, cost: Partial<Record<Res, number>>) { for (const [k, n] of Object.entries(cost) as [Res, number][]) s.inv[k] -= n; }
+function give(s: HollowState, got: Partial<Record<Res, number>>) { for (const [k, n] of Object.entries(got) as [Res, number][]) s.inv[k] += n; }
+
+const buildingAt = (s: HollowState, x: number, y: number) => s.buildings.find((b) => b.x === x && b.y === y);
+const builtOf = (s: HollowState, k: BuildingKind) => s.buildings.filter((b) => b.built && b.kind === k);
+/** Store cells that are dug out and ready. */
+export const readyStores = (s: HollowState) => [...s.stores].filter((i) => standing(s.grid, i % W, (i / W) | 0) && s.grid[i] !== 'air');
+export const STORE_PER_CELL = 20;
+export const storeRoom = (s: HollowState) => readyStores(s).length * STORE_PER_CELL - (s.inv.food + s.inv.wood + s.inv.stone + s.inv.gem);
+const flat = (s: HollowState, x: number, y: number) => standing(s.grid, x, y) && s.grid[idx(x, y)] === 'open';
+
+// ---------------------------------------------------------------- what the child paints
+
+/** Something sits on top of this cell (furniture, a store or a farm), so digging it would leave it hanging. */
+export function holdsUp(s: HollowState, x: number, y: number): boolean {
+  if (!inside(x, y - 1)) return false;
+  const above = idx(x, y - 1);
+  return !!buildingAt(s, x, y - 1) || s.stores.has(above) || s.farms.has(above);
+}
+
+export function paintDig(s: HollowState, x: number, y: number, on: boolean): boolean {
+  if (!inside(x, y) || !DIGGABLE.has(s.grid[idx(x, y)])) return false;
+  if (on && holdsUp(s, x, y) && !s.marks.has(idx(x, y - 1))) return false;
+  if (on) s.marks.add(idx(x, y)); else s.marks.delete(idx(x, y));
+  return true;
+}
+
+export function paintStore(s: HollowState, x: number, y: number, on: boolean): boolean {
+  if (!inside(x, y)) return false;
+  const i = idx(x, y);
+  if (!on) return s.stores.delete(i);
+  if (!flat(s, x, y) || buildingAt(s, x, y) || s.farms.has(i)) return false;
+  s.stores.add(i);
+  return true;
+}
+
+export function paintFarm(s: HollowState, x: number, y: number, on: boolean): boolean {
+  if (!inside(x, y)) return false;
+  const i = idx(x, y);
+  if (!on) return s.farms.delete(i);
+  if (s.farms.has(i) || buildingAt(s, x, y) || s.stores.has(i) || !standing(s.grid, x, y)) return false;
+  const c = s.grid[i];
+  if (c === 'air' && s.grid[idx(x, y + 1)] === 'grass') { s.farms.set(i, { kind: 'berries', stage: 0, grow: 0 }); return true; }
+  if (c === 'open') { s.farms.set(i, { kind: 'mushrooms', stage: 0, grow: 0 }); return true; }
+  return false;
+}
+
+/** Where a building can go (template sites may wait for digging first). */
+export function canPlace(s: HollowState, kind: BuildingKind, x: number, y: number, planned = false): boolean {
+  if (!inside(x, y) || buildingAt(s, x, y)) return false;
+  const i = idx(x, y);
+  if (kind === 'bridge') return s.grid[i] === 'water' && y === PLACES.lakeRow;
+  if (s.farms.has(i) || s.stores.has(i)) return false;
+  if (planned) return DIGGABLE.has(s.grid[i]) || flat(s, x, y);
+  return flat(s, x, y);
+}
+
+export function placeBuilding(s: HollowState, kind: BuildingKind, x: number, y: number, planned = false): Building | null {
+  if (!canPlace(s, kind, x, y, planned)) return null;
+  const b: Building = { id: s.nextId++, kind, x, y, built: false, paid: false, progress: 0 };
+  s.buildings.push(b);
+  if (DIGGABLE.has(s.grid[idx(x, y)])) s.marks.add(idx(x, y));
+  return b;
+}
+
+/** The broom: sweeps away plans at a cell, and asks Pebblings to clean up mess there. */
+export function paintTidy(s: HollowState, x: number, y: number): string | null {
+  if (!inside(x, y)) return null;
+  const i = idx(x, y);
+  const site = s.buildings.find((b) => b.x === x && b.y === y && !b.built);
+  if (site) { if (site.paid) give(s, building(site.kind).cost); s.buildings.splice(s.buildings.indexOf(site), 1); release(s, 'build', site.id); return 'site'; }
+  if (s.marks.delete(i)) { release(s, 'dig', i); return 'dig'; }
+  if (s.farms.has(i) && s.farms.get(i)!.stage === 0) { s.farms.delete(i); return 'farm'; }
+  s.tidy.add(i);
+  return 'tidy';
+}
+
+export function canStamp(s: HollowState, id: TemplateId, x: number, y: number): boolean {
+  const t = TEMPLATES.find((q) => q.id === id)!;
+  for (let dy = 0; dy < t.h; dy++) for (let dx = 0; dx < t.w; dx++) {
+    const cx = x + dx, cy = y - dy;
+    if (!inside(cx, cy) || cy < 3) return false;
+    const c = s.grid[idx(cx, cy)];
+    if (!(DIGGABLE.has(c) || c === 'open')) return false;
+    if (dy === t.h - 1 && DIGGABLE.has(c) && holdsUp(s, cx, cy)) return false;
+  }
+  return true;
+}
+
+/** Stamps a whole room: x, y is the bottom-left cell (the floor row). */
+export function stamp(s: HollowState, id: TemplateId, x: number, y: number): boolean {
+  if (!canStamp(s, id, x, y)) return false;
+  const t = TEMPLATES.find((q) => q.id === id)!;
+  for (let dy = 0; dy < t.h; dy++) for (let dx = 0; dx < t.w; dx++) paintDig(s, x + dx, y - dy, true);
+  for (const [k, dx] of t.build) placeBuilding(s, k, x + dx, y, true);
+  for (const dx of t.store ?? []) s.stores.add(idx(x + dx, y));
+  for (const dx of t.farm ?? []) if (!buildingAt(s, x + dx, y)) s.farms.set(idx(x + dx, y), { kind: 'mushrooms', stage: 0, grow: 0 });
+  s.stats.stamped++;
+  s.events.push({ type: 'stamp', x, y, text: t.name });
+  return true;
+}
+
+export function buyIdea(s: HollowState, id: IdeaId): boolean {
+  const idea = IDEAS.find((i) => i.id === id)!;
+  if (has(s, id) || s.inv.gem < idea.cost) return false;
+  s.inv.gem -= idea.cost;
+  s.ideas.push(id);
+  return true;
+}
+
+export const hazelHere = (s: HollowState) => s.time < s.hazelUntil;
+export function trade(s: HollowState, i: number): boolean {
+  const t = TRADES[i];
+  if (!t || !hazelHere(s) || !canAfford(s, t.give)) return false;
+  pay(s, t.give); give(s, t.get);
+  return true;
+}
+
+/** Tap a Gobblegrub: off it scuttles, empty-handed. */
+export function shooAt(s: HollowState, x: number, y: number, reach = 1.2): boolean {
+  const g = s.grubs.find((q) => q.state !== 'out' && Math.hypot(q.x - x, q.y - y) <= reach);
+  if (!g) return false;
+  shoo(s, g);
+  return true;
+}
+function shoo(s: HollowState, g: Grub) {
+  if (g.state === 'out') return;
+  g.state = 'out';
+  g.path = [];
+  s.stats.shooed++;
+  s.events.push({ type: 'shoo', x: g.x, y: g.y });
+}
+
+// ---------------------------------------------------------------- jobs
+
+const claims = new WeakMap<HollowState, Map<string, number>>();
+function claimMap(s: HollowState) { let m = claims.get(s); if (!m) { m = new Map(); claims.set(s, m); } return m; }
+const claimed = (s: HollowState, kind: string, id: number) => claimMap(s).has(`${kind}:${id}`);
+function claim(s: HollowState, kind: string, id: number, pid: number) { claimMap(s).set(`${kind}:${id}`, pid); }
+function release(s: HollowState, kind: string, id: number) { claimMap(s).delete(`${kind}:${id}`); }
+function releaseAll(s: HollowState, pid: number) { const m = claimMap(s); for (const [k, v] of [...m]) if (v === pid && !k.startsWith('bed:')) m.delete(k); }
+
+function speedOf(s: HollowState, p: Pebbling) {
+  return (feeling(p) === 'happy' ? 1.15 : p.hunger > 0.9 ? 0.75 : 1) * (has(s, 'barrows') ? 1.25 : 1);
+}
+
+function workTime(s: HollowState, p: Pebbling, kind: TaskKind, target: number): number {
+  const fav = (kind === 'dig' && p.fav === 'dig') || (kind === 'build' && p.fav === 'build') || ((kind === 'plant' || kind === 'harvest') && p.fav === 'farm');
+  const happy = feeling(p) === 'happy' ? 0.8 : 1;
+  let base = 1;
+  switch (kind) {
+    case 'dig': { const c = s.grid[target]; base = c === 'rock' || c === 'crystal' ? 4.2 : 2.4; if (has(s, 'shovels')) base *= 0.65; break; }
+    case 'build': base = 3.4; break;
+    case 'plant': case 'harvest': base = 1.6; break;
+    case 'tidy': base = 1.2; break;
+    case 'eat': base = 2; break;
+    case 'play': base = 3; break;
+    case 'warm': base = 2.5; break;
+    case 'haul': case 'deliver': case 'fetch': base = 0.3; break;
+    default: base = 0.2;
+  }
+  return base * happy * (fav ? 0.7 : 1);
+}
+
+function setTask(s: HollowState, p: Pebbling, kind: TaskKind, tx: number, ty: number, target: number, d?: Int16Array): boolean {
+  const dist = d ?? distances(s.grid, s.walk, ...cell(p));
+  const path = pathFrom(dist, tx, ty);
+  if (!path) return false;
+  p.path = path.slice(1);
+  p.task = { kind, tx, ty, work: workTime(s, p, kind, target), target };
+  return true;
+}
+
+function nearestStore(s: HollowState, d: Int16Array): number | null {
+  let best: number | null = null, bd = 1e9;
+  for (const i of readyStores(s)) if (d[i] >= 0 && d[i] < bd) { bd = d[i]; best = i; }
+  return best;
+}
+
+/** Pick the best thing for an idle Pebbling to do: feelings first, then a job (favourites first, then nearest). */
+function choose(s: HollowState, p: Pebbling) {
+  const [px, py] = cell(p);
+  const d = distances(s.grid, s.walk, px, py);
+  const night = isNight(s);
+  // Bedtime
+  if ((night && p.sleep > 0.3) || p.sleep > 0.8) {
+    let bed = s.buildings.find((b) => b.id === p.bed && b.built);
+    if (!bed) {
+      bed = builtOf(s, 'bed').find((b) => !claimed(s, 'bed', b.id) && d[idx(b.x, b.y)] >= 0);
+      if (bed) { p.bed = bed.id; claim(s, 'bed', bed.id, p.id); }
+    }
+    if (bed && setTask(s, p, 'sleep', bed.x, bed.y, bed.id, d)) return;
+    p.task = { kind: 'sleep', tx: px, ty: py, work: 0, target: -1 }; p.path = [];
+    return;
+  }
+  // Snack time
+  if (p.hunger > 0.65 && s.inv.food > 0) {
+    const tables = builtOf(s, 'table').filter((b) => d[idx(b.x, b.y)] >= 0).sort((a, b) => d[idx(a.x, a.y)] - d[idx(b.x, b.y)]);
+    const at = tables[0] ? idx(tables[0].x, tables[0].y) : nearestStore(s, d);
+    if (at !== null && at !== undefined && setTask(s, p, 'eat', at % W, (at / W) | 0, tables[0] ? 1 : 0, d)) return;
+  }
+  if (p.hunger > 0.65 && s.inv.food <= 0) {
+    const snack = s.items.filter((it) => it.kind === 'food' && !claimed(s, 'item', it.id) && d[idx(it.x, it.y)] >= 0).sort((a, b) => d[idx(a.x, a.y)] - d[idx(b.x, b.y)])[0];
+    if (snack && setTask(s, p, 'eat', snack.x, snack.y, -2 - snack.id, d)) { claim(s, 'item', snack.id, p.id); return; }
+  }
+  // Too chilly
+  if (p.cold > 0.6) {
+    const stove = builtOf(s, 'stove').filter((b) => d[idx(b.x, b.y)] >= 0).sort((a, b) => d[idx(a.x, a.y)] - d[idx(b.x, b.y)])[0];
+    if (stove && setTask(s, p, 'warm', stove.x, stove.y, stove.id, d)) return;
+  }
+  // Playtime
+  if (p.fun > 0.75) {
+    const toy = builtOf(s, 'toybox').filter((b) => d[idx(b.x, b.y)] >= 0).sort((a, b) => d[idx(a.x, a.y)] - d[idx(b.x, b.y)])[0];
+    if (toy && setTask(s, p, 'play', toy.x, toy.y, toy.id, d)) return;
+    if (wander(s, p, d, 'play')) return;
+  }
+  // Someone always wants to go and see the Glow Stone once it can be reached
+  const [gx, gy] = PLACES.glowVisit;
+  if (!s.flags.crossed && s.flags.lake && d[idx(gx, gy)] >= 0 && !s.pebblings.some((q) => q.task?.kind === 'wander' && q.task.tx === gx && q.task.ty === gy)) {
+    if (setTask(s, p, 'wander', gx, gy, -1, d)) return;
+  }
+  // Work
+  let best: { kind: TaskKind; x: number; y: number; target: number; score: number } | null = null;
+  const consider = (kind: TaskKind, x: number, y: number, target: number, fav: boolean, bonus = 0) => {
+    const dd = d[idx(x, y)];
+    if (dd < 0) return;
+    const score = dd - (fav ? 8 : 0) - bonus;
+    if (!best || score < best.score) best = { kind, x, y, target, score };
+  };
+  for (const g of s.grubs) {
+    if (g.state === 'out' || !builtOf(s, 'broom').length || claimed(s, 'shoo', g.id)) continue;
+    const [gx, gy] = cell(g);
+    consider('shoo', gx, gy, g.id, false, 20);
+  }
+  for (const i of s.marks) {
+    if (claimed(s, 'dig', i)) continue;
+    const x = i % W, y = (i / W) | 0;
+    for (const [sx, sy] of digSpots(s.grid, s.walk, x, y)) consider('dig', sx, sy, i, p.fav === 'dig');
+  }
+  for (const b of s.buildings) {
+    if (b.built || claimed(s, 'build', b.id)) continue;
+    const ready = b.kind === 'bridge' ? s.grid[idx(b.x, b.y)] === 'water' : flat(s, b.x, b.y);
+    if (!ready || (!b.paid && !canAfford(s, building(b.kind).cost))) continue;
+    if (b.kind === 'bridge') { for (const [sx, sy] of digSpots(s.grid, s.walk, b.x, b.y)) consider('build', sx, sy, b.id, p.fav === 'build', 6); }
+    else consider('build', b.x, b.y, b.id, p.fav === 'build', 6);
+  }
+  const looseFood = s.items.filter((it) => it.kind === 'food').length;
+  for (const [i, f] of s.farms) {
+    if (claimed(s, 'farm', i) || f.stage === 1) continue;
+    const x = i % W, y = (i / W) | 0;
+    if (!standing(s.grid, x, y)) continue;
+    if (f.stage === 0 && f.kind === 'berries' && winter(s)) continue;
+    if (f.stage === 2 && (looseFood > 4 || s.inv.food >= 6 * s.pebblings.length + 6)) continue;
+    consider(f.stage === 0 ? 'plant' : 'harvest', x, y, i, p.fav === 'farm', f.stage === 2 ? 3 : 0);
+  }
+  const room = storeRoom(s);
+  for (const it of s.items) {
+    if (claimed(s, 'item', it.id)) continue;
+    if (it.kind === 'mess') { if (s.tidy.has(idx(it.x, it.y))) consider('tidy', it.x, it.y, it.id, false, 2); continue; }
+    if (room > 0) consider('haul', it.x, it.y, it.id, false);
+  }
+  if (best) {
+    const b = best as { kind: TaskKind; x: number; y: number; target: number };
+    if (setTask(s, p, b.kind, b.x, b.y, b.target, d)) {
+      claim(s, b.kind === 'dig' ? 'dig' : b.kind === 'build' ? 'build' : b.kind === 'plant' || b.kind === 'harvest' ? 'farm' : b.kind === 'shoo' ? 'shoo' : 'item', b.target, p.id);
+      // Builders fetch the materials from the store first
+      if (b.kind === 'build') {
+        const site = s.buildings.find((q) => q.id === b.target)!;
+        if (!site.paid) {
+          pay(s, building(site.kind).cost); site.paid = true;
+          const st = nearestStore(s, d);
+          if (st !== null) { setTask(s, p, 'fetch', st % W, (st / W) | 0, site.id, d); p.carry = building(site.kind).cost.stone ? 'stone' : 'wood'; }
+        }
+      }
+      return;
+    }
+  }
+  // Nothing to do: a little stroll now and then
+  if (s.r() < 0.15) wander(s, p, d, 'wander');
+}
+
+function wander(s: HollowState, p: Pebbling, d: Int16Array, kind: 'wander' | 'play'): boolean {
+  const [px, py] = cell(p);
+  for (let k = 0; k < 12; k++) {
+    const x = px + Math.floor(s.r() * 9) - 4, y = py + Math.floor(s.r() * 3) - 1;
+    if (inside(x, y) && d[idx(x, y)] > 0 && standing(s.grid, x, y) && s.grid[idx(x, y)] !== 'air') return setTask(s, p, kind === 'play' ? 'play' : 'wander', x, y, -1, d);
+  }
+  return false;
+}
+
+function dropItem(s: HollowState, kind: Res | 'mess', x: number, y: number) {
+  // Items rest on the nearest floor below
+  let yy = y;
+  while (yy < H - 1 && !standing(s.grid, x, yy) && s.grid[idx(x, yy + 1)] !== 'water') yy++;
+  s.items.push({ id: s.nextId++, kind, x, y: yy });
+}
+
+function complete(s: HollowState, p: Pebbling) {
+  const t = p.task!;
+  p.task = null;
+  switch (t.kind) {
+    case 'dig': {
+      release(s, 'dig', t.target);
+      if (!s.marks.has(t.target)) break;
+      const c = s.grid[t.target];
+      if (!DIGGABLE.has(c)) { s.marks.delete(t.target); break; }
+      const x = t.target % W, y = (t.target / W) | 0;
+      s.grid[t.target] = 'open';
+      s.marks.delete(t.target);
+      s.dirty = true;
+      refresh(s);
+      s.stats.dug++;
+      const r = s.r();
+      const got: Res | null = c === 'crystal' ? 'gem' : c === 'rock' ? 'stone' : r < 0.45 ? 'stone' : r < 0.9 ? 'wood' : null;
+      if (got) dropItem(s, got, x, y);
+      if (got === 'gem') { s.stats.gems++; s.events.push({ type: 'gem', x, y }); }
+      s.events.push({ type: 'dug', x, y, text: got ?? '' });
+      reveal(s, y);
+      break;
+    }
+    case 'fetch': {
+      const site = s.buildings.find((b) => b.id === t.target);
+      if (!site || site.built) { p.carry = null; release(s, 'build', t.target); break; }
+      const ok = site.kind === 'bridge'
+        ? digSpots(s.grid, s.walk, site.x, site.y).some(([sx, sy]) => setTask(s, p, 'build', sx, sy, site.id))
+        : setTask(s, p, 'build', site.x, site.y, site.id);
+      if (!ok) { p.carry = null; release(s, 'build', site.id); }
+      break;
+    }
+    case 'build': {
+      release(s, 'build', t.target);
+      p.carry = null;
+      const b = s.buildings.find((q) => q.id === t.target);
+      if (!b || b.built) break;
+      b.built = true; b.progress = 1;
+      if (b.kind === 'bridge') { s.grid[idx(b.x, b.y)] = 'bridge'; s.dirty = true; refresh(s); }
+      s.events.push({ type: 'built', x: b.x, y: b.y, text: b.kind });
+      break;
+    }
+    case 'plant': {
+      release(s, 'farm', t.target);
+      const f = s.farms.get(t.target);
+      if (f && f.stage === 0) { f.stage = 1; f.grow = 0; s.events.push({ type: 'plant', x: t.tx, y: t.ty }); }
+      break;
+    }
+    case 'harvest': {
+      release(s, 'farm', t.target);
+      const f = s.farms.get(t.target);
+      if (f && f.stage === 2) {
+        f.stage = 0; f.grow = 0;
+        for (let k = 0; k < 2; k++) dropItem(s, 'food', t.tx, t.ty);
+        s.stats.harvested += 2;
+        s.events.push({ type: 'harvest', x: t.tx, y: t.ty, text: f.kind });
+      }
+      break;
+    }
+    case 'haul': {
+      const it = s.items.find((q) => q.id === t.target);
+      if (!it) { release(s, 'item', t.target); break; }
+      const d = distances(s.grid, s.walk, ...cell(p));
+      const st = nearestStore(s, d);
+      if (st === null || storeRoom(s) <= 0) { release(s, 'item', t.target); break; }
+      s.items.splice(s.items.indexOf(it), 1);
+      p.carry = it.kind;
+      if (!setTask(s, p, 'deliver', st % W, (st / W) | 0, -1, d)) { dropItem(s, it.kind, ...cell(p)); p.carry = null; }
+      release(s, 'item', t.target);
+      break;
+    }
+    case 'deliver': {
+      if (p.carry && p.carry !== 'mess') {
+        s.inv[p.carry] += 1;
+        if (p.carry === 'stone') s.stats.stoneStored++;
+      }
+      p.carry = null;
+      break;
+    }
+    case 'tidy': {
+      release(s, 'item', t.target);
+      const it = s.items.find((q) => q.id === t.target);
+      if (it) { s.items.splice(s.items.indexOf(it), 1); s.events.push({ type: 'tidy', x: it.x, y: it.y }); }
+      if (!s.items.some((q) => q.kind === 'mess' && q.x === t.tx && q.y === t.ty)) s.tidy.delete(idx(t.tx, t.ty));
+      break;
+    }
+    case 'eat':
+      if (t.target <= -2) {
+        const it = s.items.find((q) => q.id === -2 - t.target);
+        release(s, 'item', -2 - t.target);
+        if (it) { s.items.splice(s.items.indexOf(it), 1); p.hunger = 0; s.events.push({ type: 'eat', x: t.tx, y: t.ty }); }
+      } else if (s.inv.food > 0) {
+        s.inv.food -= 1;
+        p.hunger = builtOf(s, 'kitchen').length ? -0.4 : 0;
+        if (t.target === 1) p.fun = Math.max(0, p.fun - 0.3);
+        s.events.push({ type: 'eat', x: t.tx, y: t.ty });
+      }
+      break;
+    case 'play': p.fun = 0; p.sing = 3; break;
+    case 'warm': p.cold = 0; break;
+    case 'shoo': {
+      release(s, 'shoo', t.target);
+      const g = s.grubs.find((q) => q.id === t.target);
+      if (g && Math.hypot(g.x - p.x, g.y - p.y) < 2.2) shoo(s, g);
+      break;
+    }
+    default: break;
+  }
+}
+
+// ---------------------------------------------------------------- the tick
+
+export function step(s: HollowState, dt: number) {
+  refresh(s);
+  s.time += dt;
+  const night = isNight(s);
+  const season = seasonOf(s);
+  const day = Math.floor(s.time / DAY);
+  if (day !== s.day) {
+    s.day = day;
+    s.events.push({ type: 'morning', n: day });
+    if ((season === 0 || season === 2) && s.r() < 0.4) { s.rainUntil = s.time + 40; s.events.push({ type: 'rain' }); }
+  }
+  if (season !== s.season) {
+    s.season = season;
+    s.hazelUntil = s.time + DAY;
+    s.events.push({ type: 'season', n: season, text: SEASONS[season] });
+    s.events.push({ type: 'hazel' });
+  }
+  // Rain makes muddy puddles just inside the doorways
+  if (s.time < s.rainUntil && s.r() < dt / 9) {
+    const spots: number[] = [];
+    for (let x = 0; x < W; x++) for (let y = 2; y <= 4; y++) if (s.grid[idx(x, y)] === 'open' && standing(s.grid, x, y)) spots.push(idx(x, y));
+    if (spots.length && s.items.filter((i) => i.kind === 'mess').length < 8) { const i = spots[Math.floor(s.r() * spots.length)]; dropItem(s, 'mess', i % W, (i / W) | 0); }
+  }
+
+  // Farms grow (lamps help; berries sleep through winter)
+  for (const [i, f] of s.farms) {
+    if (f.stage !== 1) continue;
+    if (f.kind === 'berries' && winter(s)) continue;
+    const x = i % W, y = (i / W) | 0;
+    const lamp = builtOf(s, 'lamp').some((b) => Math.abs(b.x - x) + Math.abs(b.y - y) <= 3);
+    const rate = (1 / 45) * (lamp ? 1.3 : 1) * (f.kind === 'mushrooms' && has(s, 'glowshrooms') ? 1.6 : 1);
+    f.grow += dt * rate;
+    if (f.grow >= 1) { f.stage = 2; f.grow = 1; }
+  }
+
+  // Pebblings
+  for (const p of s.pebblings) {
+    const asleepNow = p.task?.kind === 'sleep' && p.path.length === 0 && Math.hypot(p.x - p.task.tx, p.y - p.task.ty) < 0.1;
+    p.asleep = asleepNow;
+    if (!asleepNow) p.sleep += dt / 170;
+    p.hunger += dt / 120;
+    p.fun += dt / 140;
+    const nearMess = s.items.some((i) => i.kind === 'mess' && Math.abs(i.x - p.x) + Math.abs(i.y - p.y) <= 2);
+    if (nearMess) p.fun += dt / 200;
+    if (winter(s)) {
+      const warm = builtOf(s, 'stove').some((b) => Math.abs(b.x - p.x) + Math.abs(b.y - p.y) <= 6 && floorOf(b.y) === floorOf(Math.round(p.y)));
+      p.cold = warm ? Math.max(0, p.cold - dt / 15) : p.cold + dt / (has(s, 'socks') ? 120 : 60);
+    } else p.cold = Math.max(0, p.cold - dt / 20);
+    p.sing = Math.max(0, p.sing - dt);
+    if (feeling(p) === 'happy' && s.r() < dt / 40) p.sing = 2.5;
+    p.face = Math.max(0, p.face - dt);
+    // Moving
+    if (p.path.length) {
+      const [nx, ny] = p.path[0];
+      const [cx, cy] = cell(p);
+      if ((nx !== cx || ny !== cy) && !canStep(s.grid, s.walk, cx, cy, nx, ny)) { p.path = []; releaseAll(s, p.id); p.task = null; if (p.carry) { dropItem(s, p.carry, cx, cy); p.carry = null; } continue; }
+      const sp = 2.6 * speedOf(s, p) * dt;
+      const dx = nx - p.x, dy = ny - p.y, dd = Math.hypot(dx, dy);
+      if (dd <= sp) { p.x = nx; p.y = ny; p.path.shift(); } else { p.x += (dx / dd) * sp; p.y += (dy / dd) * sp; }
+      continue;
+    }
+    if (!p.task) continue;
+    // Working
+    if (p.task.kind === 'sleep') {
+      const inBed = p.task.target >= 0;
+      p.sleep -= dt / (inBed ? 12 : 25) * (has(s, 'pillows') ? 1.5 : 1);
+      if (p.sleep <= 0.02 && (!night || p.sleep < -0.2)) { p.sleep = 0; p.task = null; }
+      continue;
+    }
+    if (p.task.kind === 'shoo') {
+      const g = s.grubs.find((q) => q.id === p.task!.target);
+      if (!g || g.state === 'out') { release(s, 'shoo', p.task.target); p.task = null; continue; }
+      if (Math.hypot(g.x - p.x, g.y - p.y) < 2.2) { complete(s, p); continue; }
+      const [gx, gy] = cell(g);
+      if (!setTask(s, p, 'shoo', gx, gy, g.id)) { release(s, 'shoo', g.id); p.task = null; }
+      continue;
+    }
+    p.task.work -= dt;
+    if (p.task.work <= 0) complete(s, p);
+  }
+
+  // New jobs for idle Pebblings, a few times a second
+  s.assignT -= dt;
+  if (s.assignT <= 0) {
+    s.assignT = 0.4;
+    for (const p of s.pebblings) if (!p.task && !p.path.length) choose(s, p);
+  }
+
+  updateGrubs(s, dt);
+  updateRaft(s, dt);
+  checkFloors(s);
+  checkGoals(s);
+}
+
+function updateRaft(s: HollowState, dt: number) {
+  s.raftT -= dt;
+  const beds = builtOf(s, 'bed').length;
+  if (s.raftT > 0 || beds <= s.pebblings.length || s.pebblings.length >= 20) return;
+  s.raftT = has(s, 'rafts') ? 25 : 40;
+  const used = new Set(s.pebblings.map((p) => p.name));
+  const name = NAMES.find((n) => !used.has(n)) ?? `Pebble ${s.pebblings.length + 1}`;
+  const favs: Job[] = ['dig', 'build', 'farm'];
+  const p = pebbling(s, name, PLACES.dock[0], PLACES.dock[1], favs[Math.floor(s.r() * 3)]);
+  s.pebblings.push(p);
+  s.stats.arrived++;
+  dropItem(s, 'wood', PLACES.dock[0] + 1, PLACES.dock[1]);
+  dropItem(s, 'food', PLACES.dock[0] + 1, PLACES.dock[1]);
+  s.events.push({ type: 'arrived', text: name, n: s.pebblings.length });
+}
+
+function updateGrubs(s: HollowState, dt: number) {
+  const doors = (x: number, y: number) => s.buildings.some((b) => b.kind === 'door' && b.built && b.x === x && b.y === y);
+  const grubTime = s.goal === 8 || (s.goal > 8 && s.day >= 4);
+  s.grubT -= dt;
+  if (grubTime && s.grubT <= 0 && s.grubs.length < 2) {
+    s.grubT = s.goal === 8 ? 25 : 110;
+    const sx = W - 1, sy = 1;
+    const d = distances(s.grid, s.walk, sx, sy, doors);
+    const st = readyStores(s).find((i) => d[i] >= 0);
+    if (st !== undefined) {
+      s.grubs.push({ id: s.nextId++, x: sx, y: sy, path: pathFrom(d, st % W, (st / W) | 0)!.slice(1), state: 'in', t: 0, munched: 0 });
+      s.events.push({ type: 'grub' });
+    } else if (readyStores(s).length) {
+      s.events.push({ type: 'grubBlocked' });
+    }
+  }
+  for (const g of [...s.grubs]) {
+    const sp = (g.state === 'out' ? 3.2 : 1.5) * dt;
+    if (g.state === 'out' && !g.path.length) {
+      const d = distances(s.grid, s.walk, Math.round(g.x), Math.round(g.y));
+      g.path = pathFrom(d, W - 1, 1)?.slice(1) ?? [];
+      if (!g.path.length) { s.grubs.splice(s.grubs.indexOf(g), 1); continue; }
+    }
+    if (g.path.length) {
+      const [nx, ny] = g.path[0];
+      const dx = nx - g.x, dy = ny - g.y, dd = Math.hypot(dx, dy);
+      if (dd <= sp) { g.x = nx; g.y = ny; g.path.shift(); } else { g.x += (dx / dd) * sp; g.y += (dy / dd) * sp; }
+      if (!g.path.length && g.state === 'in') { g.state = 'munch'; g.t = 0; }
+      if (!g.path.length && g.state === 'out' && Math.round(g.x) === W - 1 && Math.round(g.y) === 1) s.grubs.splice(s.grubs.indexOf(g), 1);
+      continue;
+    }
+    if (g.state === 'munch') {
+      g.t += dt;
+      if (g.t > 5) {
+        g.t = 0;
+        if (s.inv.food > 0) { s.inv.food--; g.munched++; s.events.push({ type: 'munch', x: g.x, y: g.y }); dropItem(s, 'mess', Math.round(g.x), Math.round(g.y)); }
+        if (g.munched >= 3 || s.inv.food <= 0) { g.state = 'out'; g.path = []; }
+      }
+    }
+  }
+}
+
+/** Digging into a new floor opens it up. */
+function reveal(s: HollowState, y: number) {
+  if (!s.flags.caves && y >= 8) { s.flags.caves = true; s.events.push({ type: 'floor', text: 'caves' }); }
+  if (!s.flags.lake && y >= 14) { s.flags.lake = true; s.events.push({ type: 'floor', text: 'lake' }); }
+}
+
+function checkFloors(s: HollowState) {
+  for (const p of s.pebblings) {
+    const y = Math.round(p.y), x = Math.round(p.x);
+    reveal(s, y);
+    if (!s.flags.crossed && y >= 14 && x >= PLACES.farShore) { s.flags.crossed = true; s.events.push({ type: 'crossed' }); }
+  }
+}
+
+function checkGoals(s: HollowState) {
+  // One goal at a time, so each gets its own cheer
+  if (s.goal < GOALS.length && GOALS[s.goal].have(s) >= GOALS[s.goal].need) {
+    s.events.push({ type: 'goal', n: s.goal });
+    s.inv.food += 3;
+    s.goal++;
+    if (s.goal === GOALS.length && !s.flags.festival) { s.flags.festival = true; s.events.push({ type: 'festival' }); }
+  }
+}
+
+/** Run the world forward quickly (used by tests and when the Hollow was left alone). */
+export function fastForward(s: HollowState, seconds: number, dt = 0.1) {
+  for (let t = 0; t < seconds; t += dt) step(s, dt);
+  s.events = [];
+}

@@ -1,0 +1,367 @@
+/**
+ * Pebble Hollow's little things, in felt, clay and wood: Pebblings, Old
+ * Granite, Hazel the hedgehog trader, Gobblegrubs, furniture, snacks and
+ * finds. All built from simple shapes, cell-sized (1 unit = 1 cell).
+ */
+import * as THREE from 'three';
+import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
+import type { BuildingKind, Feeling, Res } from './sim';
+
+export const PAL = {
+  moss: '#7BAE4E', amber: '#E8A33D', pebble: '#B9B1A3', earth: '#8C5A3C', cream: '#FAF6EC',
+  ink: '#2B2320', cheek: '#F2A0A8', pom: '#F28C28', wood: '#B98552', woodDark: '#7A5233', crystal: '#B48CF2', water: '#4CC9F0',
+};
+
+// ---------------------------------------------------------------- Pebblings
+
+export interface PebblingModel {
+  group: THREE.Group;
+  body: THREE.Object3D;
+  mouth: THREE.Mesh;
+  eyes: THREE.Mesh[];
+  carry: THREE.Group;
+  /** bob: 0..1 walking, work: swinging a tool, asleep: lying down */
+  update(dt: number, t: number, o: { walking: boolean; working: boolean; asleep: boolean; feeling: Feeling; face: -1 | 1 }): void;
+}
+
+const eyeGeo = () => sphere(0.045, 10, 8);
+
+export function pebblingModel(hat: string, scale = 1): PebblingModel {
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  group.add(body);
+  // A grey dome, flat underneath
+  const dome = put(body, new THREE.SphereGeometry(0.3, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), mat(PAL.pebble, 0.75), 0, 0, 0);
+  dome.scale.set(1, 1.15, 0.92);
+  put(body, cyl(0.3, 0.29, 0.06, 22), mat('#A39A8B', 0.8), 0, 0.02, 0).scale.set(1, 1, 0.92);
+  // Mossy hat with an orange pompom
+  const hatG = new THREE.Group();
+  hatG.position.set(0, 0.3, 0);
+  body.add(hatG);
+  put(hatG, cyl(0.25, 0.3, 0.08, 20), mat(hat, 0.9), 0, 0, 0);
+  const crown = put(hatG, cone(0.24, 0.28, 18), mat(hat, 0.9), 0, 0.16, 0);
+  crown.rotation.z = -0.25;
+  put(hatG, sphere(0.075, 12, 10), mat(PAL.pom, 0.9), 0.07, 0.3, 0);
+  // Face
+  const eyes = [-0.09, 0.09].map((x) => put(body, eyeGeo(), mat(PAL.ink, 0.3), x, 0.2, 0.26, false));
+  for (const x of [-0.16, 0.16]) put(body, sphere(0.05, 10, 8), mat(PAL.cheek, 0.9), x, 0.13, 0.23, false).scale.set(1, 0.6, 0.4);
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.016, 6, 12, Math.PI), mat(PAL.ink, 0.5));
+  mouth.position.set(0, 0.12, 0.27);
+  mouth.rotation.z = Math.PI;
+  body.add(mouth);
+  // Little feet
+  for (const x of [-0.12, 0.12]) put(body, sphere(0.07, 10, 8), mat('#8E8577', 0.8), x, 0.02, 0.08).scale.set(1, 0.6, 1.3);
+  const carry = new THREE.Group();
+  carry.position.set(0, 0.62, 0);
+  body.add(carry);
+  group.scale.setScalar(scale);
+  let walkT = 0, blink = 2 + Math.random() * 3;
+  return {
+    group, body, mouth, eyes, carry,
+    update(dt, t, o) {
+      walkT += dt * (o.walking ? 12 : o.working ? 9 : 0);
+      blink -= dt;
+      const shut = blink < 0.12 || o.asleep;
+      if (blink < 0) blink = 2 + Math.random() * 4;
+      for (const e of eyes) e.scale.y = shut ? 0.2 : 1;
+      body.position.y = o.walking ? Math.abs(Math.sin(walkT)) * 0.06 : 0;
+      body.rotation.z = o.asleep ? Math.PI / 2 * 0.9 : o.working ? Math.sin(walkT) * 0.18 : o.walking ? Math.sin(walkT) * 0.06 : Math.sin(t * 1.4) * 0.02;
+      body.position.x = o.asleep ? -0.1 : 0;
+      group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, o.asleep ? 0 : o.face * 0.5, Math.min(1, dt * 8));
+      // A smile when happy, a little wobbly line otherwise
+      const happy = o.feeling === 'happy';
+      mouth.rotation.z = happy ? Math.PI : 0;
+      mouth.position.y = happy ? 0.12 : 0.1;
+    },
+  };
+}
+
+/** Old Granite: a big, wise elder pebble with a mossy beard and a walking stick. */
+export function oldGranite(): THREE.Group {
+  const g = new THREE.Group();
+  const m = pebblingModel('#5E7F3C', 1.35);
+  g.add(m.group);
+  const beard = put(m.body, sphere(0.16, 14, 10), mat('#9CC56E', 0.95), 0, 0.06, 0.22);
+  beard.scale.set(1.3, 1, 0.6);
+  const stick = put(g, cyl(0.025, 0.03, 0.8, 8), mat(PAL.woodDark, 0.8), 0.45, 0.4, 0.1);
+  stick.rotation.z = -0.1;
+  put(g, sphere(0.06, 10, 8), mat(PAL.moss, 0.9), 0.49, 0.8, 0.1);
+  g.userData.peb = m;
+  return g;
+}
+
+/** Hazel, the hedgehog trader with her red bag. */
+export function hazel(): THREE.Group {
+  const g = new THREE.Group();
+  const body = put(g, sphere(0.36, 18, 14), mat('#C9A27A', 0.9), 0, 0.34, 0);
+  body.scale.set(1.1, 1, 0.9);
+  // Spines: little brown cones over the back
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 1.6 - Math.PI * 0.3, b = (i % 3) * 0.35 - 0.35;
+    const s = put(g, cone(0.07, 0.22, 6), mat('#6B4A33', 0.9), Math.cos(a) * -0.3 - 0.05, 0.38 + Math.sin(a) * 0.3, b * 0.6 - 0.1);
+    s.lookAt(new THREE.Vector3(Math.cos(a) * -2, 0.38 + Math.sin(a) * 2, b * 2));
+    s.rotateX(Math.PI / 2);
+  }
+  const snout = put(g, cone(0.13, 0.3, 12), mat('#E6CBA8', 0.9), 0.36, 0.3, 0.1);
+  snout.rotation.z = -Math.PI / 2;
+  put(g, sphere(0.045, 10, 8), mat(PAL.ink, 0.4), 0.52, 0.3, 0.1);
+  for (const z of [0.0, 0.2]) put(g, sphere(0.035, 8, 6), mat(PAL.ink, 0.3), 0.27, 0.42, z);
+  put(g, sphere(0.04, 8, 6), mat(PAL.cheek, 0.9), 0.24, 0.32, 0.26);
+  // The red bag on a strap
+  put(g, rbox(0.28, 0.24, 0.14, 0.05), mat('#E5484D', 0.7), -0.05, 0.3, 0.32);
+  put(g, rbox(0.3, 0.06, 0.16, 0.03), mat('#B8323A', 0.7), -0.05, 0.42, 0.32);
+  const strap = put(g, new THREE.TorusGeometry(0.3, 0.02, 6, 20), mat('#B8323A', 0.7), 0, 0.42, 0.12);
+  strap.rotation.set(0.3, 0, 0.6);
+  for (const x of [-0.18, 0.18]) put(g, sphere(0.08, 8, 6), mat('#8C6A4E', 0.9), x, 0.06, 0.15);
+  return g;
+}
+
+export interface GrubModel { group: THREE.Group; ball: THREE.Mesh; update(dt: number, t: number, munch: boolean, flee: boolean): void }
+/** A Gobblegrub: a round green beetle pushing an orange ball. Cheeky, never scary. */
+export function gobblegrub(): GrubModel {
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  group.add(body);
+  const shell = put(body, sphere(0.24, 16, 12), mat('#5DB143', 0.35), 0, 0.2, 0);
+  shell.scale.set(1.2, 0.85, 0.9);
+  put(body, new THREE.BoxGeometry(0.02, 0.2, 0.36), mat('#2F6B2A', 0.5), 0, 0.3, 0);
+  const head = put(body, sphere(0.13, 12, 10), mat('#2F6B2A', 0.5), 0.27, 0.16, 0);
+  head.scale.set(0.9, 0.9, 1);
+  for (const z of [-0.06, 0.06]) put(body, sphere(0.04, 8, 6), mat('#FFFFFF', 0.3), 0.36, 0.2, z + 0.04);
+  for (const z of [-0.06, 0.06]) put(body, sphere(0.022, 8, 6), mat(PAL.ink, 0.3), 0.39, 0.2, z + 0.06);
+  for (const z of [-0.06, 0.06]) { const a = put(body, cyl(0.01, 0.01, 0.18, 5), mat('#2F6B2A', 0.6), 0.32, 0.32, z); a.rotation.z = -0.5; }
+  for (let i = 0; i < 3; i++) for (const z of [-0.18, 0.18]) { const l = put(body, cyl(0.018, 0.018, 0.14, 5), mat('#2F6B2A', 0.6), -0.12 + i * 0.12, 0.06, z); l.rotation.x = z > 0 ? 0.5 : -0.5; }
+  const ball = put(group, sphere(0.16, 14, 10), mat('#F28C28', 0.5), 0.6, 0.16, 0);
+  let wob = 0;
+  return {
+    group, ball,
+    update(dt, t, munch, flee) {
+      wob += dt * (flee ? 22 : 10);
+      body.position.y = Math.abs(Math.sin(wob)) * 0.03;
+      head.position.y = munch ? 0.14 + Math.sin(t * 18) * 0.03 : 0.16;
+      ball.rotation.z -= dt * (flee ? 6 : 3);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- furniture
+
+/** Each building, about one cell wide, sitting on the floor at 0. */
+export function buildingModel(kind: BuildingKind): THREE.Group {
+  const g = new THREE.Group();
+  const wood = mat(PAL.wood, 0.85), dark = mat(PAL.woodDark, 0.85);
+  switch (kind) {
+    case 'bed': {
+      put(g, rbox(0.9, 0.22, 0.6, 0.06), wood, 0, 0.16, 0);
+      put(g, rbox(0.86, 0.12, 0.56, 0.06), mat(PAL.cream, 0.95), 0, 0.31, 0);
+      put(g, rbox(0.56, 0.1, 0.58, 0.05), mat('#6C9BD2', 0.95), 0.14, 0.36, 0);
+      put(g, rbox(0.24, 0.1, 0.4, 0.05), mat('#FFFFFF', 0.95), -0.3, 0.38, 0);
+      put(g, rbox(0.08, 0.5, 0.6, 0.03), dark, -0.46, 0.25, 0);
+      break;
+    }
+    case 'lamp': {
+      put(g, cyl(0.12, 0.16, 0.08, 14), mat('#8E8577', 0.7), 0, 0.04, 0);
+      put(g, cyl(0.03, 0.03, 0.5, 8), dark, 0, 0.3, 0);
+      put(g, sphere(0.14, 14, 10), mat('#FFE4A0', 0.3, '#FFC35A'), 0, 0.62, 0).scale.set(1, 1.15, 1);
+      put(g, cone(0.22, 0.16, 14), mat(PAL.moss, 0.9), 0, 0.78, 0);
+      g.userData.glow = true;
+      break;
+    }
+    case 'table': {
+      put(g, cyl(0.38, 0.38, 0.07, 18), wood, 0, 0.42, 0);
+      put(g, cyl(0.06, 0.1, 0.4, 8), dark, 0, 0.2, 0);
+      put(g, sphere(0.07, 10, 8), mat('#E5484D', 0.6), -0.12, 0.5, 0.1);
+      put(g, sphere(0.06, 10, 8), mat('#8E5BD0', 0.6), 0.1, 0.5, 0.05);
+      put(g, cyl(0.09, 0.07, 0.06, 12), mat(PAL.cream, 0.6), 0.05, 0.48, -0.15);
+      break;
+    }
+    case 'rug': {
+      put(g, cyl(0.44, 0.44, 0.03, 24), mat('#E6A0C4', 0.95), 0, 0.015, 0).scale.set(1, 1, 0.7);
+      put(g, cyl(0.3, 0.3, 0.035, 24), mat('#F2C14E', 0.95), 0, 0.02, 0).scale.set(1, 1, 0.7);
+      put(g, cyl(0.15, 0.15, 0.04, 24), mat('#7BAE4E', 0.95), 0, 0.025, 0).scale.set(1, 1, 0.7);
+      break;
+    }
+    case 'door': {
+      const d = put(g, rbox(0.7, 0.92, 0.12, 0.08), wood, 0, 0.46, -0.1);
+      d.scale.set(1, 1, 1);
+      for (const x of [-0.18, 0, 0.18]) put(g, new THREE.BoxGeometry(0.03, 0.86, 0.14), dark, x, 0.46, -0.1);
+      put(g, sphere(0.05, 10, 8), mat(PAL.amber, 0.3), 0.22, 0.46, -0.02);
+      put(g, cyl(0.35, 0.35, 0.12, 20, ), wood, 0, 0.92, -0.1).rotation.x = Math.PI / 2;
+      break;
+    }
+    case 'kitchen': {
+      put(g, rbox(0.86, 0.5, 0.5, 0.05), mat(PAL.cream, 0.7), 0, 0.25, -0.05);
+      put(g, rbox(0.9, 0.06, 0.54, 0.03), wood, 0, 0.52, -0.05);
+      put(g, cyl(0.13, 0.12, 0.14, 14), mat('#5B6B7A', 0.4), -0.18, 0.62, -0.05);
+      put(g, cyl(0.1, 0.08, 0.08, 14), mat('#E5484D', 0.5), 0.2, 0.59, -0.05);
+      for (const x of [-0.2, 0.2]) put(g, rbox(0.32, 0.34, 0.03, 0.02), mat('#E8D7B8', 0.7), x, 0.25, 0.21);
+      break;
+    }
+    case 'stove': {
+      put(g, rbox(0.66, 0.6, 0.5, 0.12), mat('#8C5A3C', 0.75), 0, 0.3, -0.05);
+      put(g, rbox(0.34, 0.24, 0.05, 0.06), mat('#3A2A22', 0.8), 0, 0.26, 0.21);
+      put(g, sphere(0.12, 12, 8), mat('#FFB347', 0.4, '#FF8A1F'), 0, 0.24, 0.18).scale.set(1, 0.8, 0.4);
+      put(g, cyl(0.07, 0.07, 0.4, 10), mat('#5B4A40', 0.7), 0.18, 0.78, -0.1);
+      g.userData.glow = true;
+      break;
+    }
+    case 'toybox': {
+      put(g, rbox(0.7, 0.38, 0.46, 0.06), mat('#F2C14E', 0.6), 0, 0.19, 0);
+      put(g, rbox(0.74, 0.08, 0.5, 0.04), mat('#E5484D', 0.6), 0, 0.42, 0);
+      put(g, sphere(0.11, 12, 10), mat('#4CC9F0', 0.4), -0.2, 0.56, 0);
+      put(g, rbox(0.14, 0.14, 0.14, 0.03), mat('#7BAE4E', 0.5), 0.16, 0.54, 0.05).rotation.y = 0.5;
+      break;
+    }
+    case 'broom': {
+      put(g, rbox(0.5, 0.86, 0.36, 0.06), wood, 0, 0.43, -0.1);
+      put(g, rbox(0.4, 0.74, 0.04, 0.03), dark, 0, 0.43, 0.09);
+      const handle = put(g, cyl(0.025, 0.025, 0.8, 8), mat('#C9A86A', 0.8), 0.34, 0.42, 0.1);
+      handle.rotation.z = -0.25;
+      put(g, cone(0.12, 0.26, 10), mat('#E8C46A', 0.95), 0.42, 0.06, 0.1);
+      break;
+    }
+    case 'bridge': {
+      for (let i = 0; i < 4; i++) put(g, rbox(0.23, 0.08, 1.1, 0.03), i % 2 ? wood : mat('#C8925C', 0.85), -0.36 + i * 0.24, -0.04, 0);
+      for (const z of [-0.5, 0.5]) put(g, cyl(0.025, 0.025, 1, 6), mat('#E8D7B8', 0.9), 0, 0.12, z).rotation.z = Math.PI / 2;
+      break;
+    }
+  }
+  return g;
+}
+
+/** A see-through planning ghost for a building waiting to be made. */
+export function ghostOf(obj: THREE.Object3D): THREE.Object3D {
+  const c = obj.clone(true);
+  const ghost = new THREE.MeshStandardMaterial({ color: '#FAF6EC', transparent: true, opacity: 0.45, depthWrite: false });
+  c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = ghost; m.castShadow = false; } });
+  return c;
+}
+
+// ---------------------------------------------------------------- finds, snacks and farms
+
+export function itemModel(kind: Res | 'mess'): THREE.Object3D {
+  const g = new THREE.Group();
+  switch (kind) {
+    case 'stone': put(g, new THREE.DodecahedronGeometry(0.12, 0), mat('#A39A8B', 0.85), 0, 0.1, 0); break;
+    case 'wood': {
+      const l = put(g, cyl(0.07, 0.07, 0.34, 10), mat(PAL.wood, 0.85), 0, 0.07, 0);
+      l.rotation.z = Math.PI / 2;
+      put(g, cyl(0.055, 0.055, 0.345, 10), mat('#E8C9A0', 0.85), 0, 0.07, 0).rotation.z = Math.PI / 2;
+      break;
+    }
+    case 'food': {
+      put(g, sphere(0.08, 10, 8), mat('#E5484D', 0.5), -0.05, 0.08, 0);
+      put(g, sphere(0.07, 10, 8), mat('#8E5BD0', 0.5), 0.06, 0.07, 0.03);
+      put(g, sphere(0.06, 10, 8), mat('#E5484D', 0.5), 0.02, 0.15, -0.02);
+      break;
+    }
+    case 'gem': {
+      const gem = put(g, new THREE.OctahedronGeometry(0.13, 0), mat('#C9A7FF', 0.15, '#8E5BD0'), 0, 0.16, 0);
+      gem.scale.y = 1.4;
+      g.userData.spin = gem;
+      break;
+    }
+    case 'mess': {
+      put(g, cyl(0.3, 0.3, 0.02, 14), mat('#6B4A33', 0.95), 0, 0.01, 0).scale.set(1, 1, 0.6);
+      for (const [x, z] of [[-0.12, 0.05], [0.1, -0.04], [0.02, 0.1]]) put(g, sphere(0.05, 8, 6), mat('#5A3E2B', 0.95), x, 0.03, z).scale.y = 0.5;
+      break;
+    }
+  }
+  return g;
+}
+
+/** Berries (outside) or mushrooms (underground), at stage 0 bare, 1 growing, 2 ready. */
+export function plantModel(kind: 'berries' | 'mushrooms', stage: 0 | 1 | 2, grow: number): THREE.Group {
+  const g = new THREE.Group();
+  // A tilled patch
+  put(g, rbox(0.9, 0.08, 0.7, 0.04), mat(kind === 'berries' ? '#6B4A33' : '#4A3A44', 0.95), 0, 0.04, 0);
+  if (stage === 0) return g;
+  const k = stage === 2 ? 1 : 0.35 + grow * 0.6;
+  if (kind === 'berries') {
+    const bush = new THREE.Group();
+    put(bush, sphere(0.26, 14, 10), mat('#4E9A2A', 0.9), 0, 0.24, 0);
+    put(bush, sphere(0.18, 12, 8), mat('#5DB143', 0.9), -0.18, 0.18, 0.05);
+    put(bush, sphere(0.18, 12, 8), mat('#5DB143', 0.9), 0.18, 0.18, -0.03);
+    if (stage === 2) for (const [x, y, z] of [[-0.12, 0.34, 0.2], [0.1, 0.4, 0.18], [0.2, 0.24, 0.16], [-0.22, 0.2, 0.16], [0.02, 0.22, 0.24]]) put(bush, sphere(0.055, 8, 6), mat('#E5484D', 0.4), x, y, z);
+    bush.scale.setScalar(k);
+    g.add(bush);
+  } else {
+    const caps = ['#E8A33D', '#E6A0C4', '#B48CF2'];
+    [[-0.22, 0.9], [0.05, 1.2], [0.26, 0.8]].forEach(([x, s], i) => {
+      const m = new THREE.Group();
+      put(m, cyl(0.04, 0.05, 0.22, 8), mat(PAL.cream, 0.8), 0, 0.11, 0);
+      put(m, new THREE.SphereGeometry(0.12, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(caps[i], 0.6, stage === 2 ? caps[i] : undefined), 0, 0.2, 0).scale.y = 0.8;
+      m.position.x = x;
+      m.scale.setScalar(s * k);
+      g.add(m);
+    });
+  }
+  return g;
+}
+
+/** A store spot: a wooden crate rack that fills up as things are stored. */
+export function storeRack(): THREE.Group {
+  const g = new THREE.Group();
+  put(g, rbox(0.92, 0.06, 0.6, 0.02), mat(PAL.woodDark, 0.85), 0, 0.03, -0.1);
+  for (const x of [-0.43, 0.43]) put(g, rbox(0.06, 0.8, 0.06, 0.02), mat(PAL.woodDark, 0.85), x, 0.4, -0.36);
+  put(g, rbox(0.92, 0.05, 0.3, 0.02), mat(PAL.wood, 0.85), 0, 0.55, -0.3);
+  return g;
+}
+
+// ---------------------------------------------------------------- the world around
+
+export function raft(): THREE.Group {
+  const g = new THREE.Group();
+  for (let i = 0; i < 5; i++) put(g, cyl(0.09, 0.09, 1.1, 10), mat(i % 2 ? PAL.wood : '#C8925C', 0.85), -0.36 + i * 0.18, 0, 0).rotation.x = Math.PI / 2;
+  put(g, cyl(0.025, 0.025, 0.9, 6), mat(PAL.woodDark, 0.8), 0, 0.45, 0);
+  const sail = put(g, new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshStandardMaterial({ color: PAL.cream, side: THREE.DoubleSide, roughness: 0.9 }), 0.05, 0.55, 0.02);
+  sail.rotation.y = Math.PI / 2;
+  return g;
+}
+
+/** The Glow Stone on the far shore of Glowworm Lake. */
+export function glowStone(): THREE.Group {
+  const g = new THREE.Group();
+  const glowMat = new THREE.MeshStandardMaterial({ color: '#7FE3FF', emissive: '#1FA9DD', emissiveIntensity: 0.9, roughness: 0.2, flatShading: true });
+  const stone = put(g, new THREE.DodecahedronGeometry(0.6, 0), glowMat, 0, 0.55, 0);
+  stone.scale.set(1, 1.2, 0.8);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const c = put(g, new THREE.OctahedronGeometry(0.16, 0), glowMat, Math.cos(a) * 0.62, 0.15, Math.sin(a) * 0.3);
+    c.scale.y = 1.8;
+  }
+  g.userData.spin = stone;
+  return g;
+}
+
+/** Old Granite's pointer: a bouncing arrow over the next thing to do. */
+export function pointer(): THREE.Group {
+  const g = new THREE.Group();
+  const a = put(g, cone(0.2, 0.34, 4), mat('#F2C14E', 0.4, '#C98A12'), 0, 0, 0, false);
+  a.rotation.x = Math.PI;
+  return g;
+}
+
+/** A floating picture bubble (a feeling, a find) drawn onto a sprite. */
+export function bubbleSprite(svgMarkup: string, size = 0.7): THREE.Sprite {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const img = new Image();
+  img.onload = () => {
+    const c = cv.getContext('2d')!;
+    c.fillStyle = '#FAF6EC';
+    c.beginPath(); c.arc(64, 58, 52, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(52, 104); c.lineTo(64, 126); c.lineTo(76, 104); c.fill();
+    c.strokeStyle = 'rgba(43,35,32,.25)'; c.lineWidth = 4;
+    c.beginPath(); c.arc(64, 58, 52, 0, Math.PI * 2); c.stroke();
+    c.drawImage(img, 22, 16, 84, 84);
+    tex.needsUpdate = true;
+  };
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup.replace('class="icon" ', ''))}`;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  s.scale.set(size, size, 1);
+  s.renderOrder = 10;
+  return s;
+}

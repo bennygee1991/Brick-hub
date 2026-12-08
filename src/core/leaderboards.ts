@@ -35,6 +35,8 @@ export const BOARDS: BoardDef[] = [
   { game: 'turbo', board: 'chase-time', name: 'Cop Chase: all caught', lowerIsBetter: true, format: 'time' },
   { game: 'tower', board: 'highest-floor', name: 'Highest floor climbed', lowerIsBetter: false, format: 'number' },
   { game: 'tower', board: 'daily', name: "Today's Daily Tower", lowerIsBetter: false, format: 'number', today: true },
+  { game: 'hollow', board: 'hollow-size', name: 'Biggest Hollow', lowerIsBetter: false, format: 'number' },
+  { game: 'hollow', board: 'goals', name: 'Goals done', lowerIsBetter: false, format: 'number' },
   { game: 'comet', board: 'deliveries', name: 'Parcels delivered', lowerIsBetter: false, format: 'number' },
   { game: 'comet', board: 'jellybean-rings', name: 'Jellybean ring race', lowerIsBetter: true, format: 'time' },
   { game: 'comet', board: 'hootle-rings', name: 'Hootle Moon ring race', lowerIsBetter: true, format: 'time' },
@@ -59,6 +61,10 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'tower_mop', game: 'tower', name: 'Calmed Big Mop', when: (p) => count(p, 'tower', 'boss_beaten') >= 1 },
   { id: 'tower_lantern', game: 'tower', name: 'Relit the Great Lantern', when: (p) => count(p, 'tower', 'great_lantern_lit') >= 1 },
   { id: 'tower_charms', game: 'tower', name: 'Found 10 charms', when: (p) => count(p, 'tower', 'charm_found') >= 10 },
+  { id: 'hollow_caves', game: 'hollow', name: 'Reached the Crystal Caves', when: (p) => count(p, 'hollow', 'crystal_caves_reached') >= 1 },
+  { id: 'hollow_lake', game: 'hollow', name: 'Found Glowworm Lake', when: (p) => count(p, 'hollow', 'glowworm_lake_reached') >= 1 },
+  { id: 'hollow_ten', game: 'hollow', name: 'Ten Pebblings at home', when: (p) => count(p, 'hollow', 'pebbling_arrived') >= 7 },
+  { id: 'hollow_festival', game: 'hollow', name: 'Held the Harvest Festival', when: (p) => count(p, 'hollow', 'festival') >= 1 },
   { id: 'comet_first', game: 'comet', name: 'First parcel delivered', when: (p) => count(p, 'comet', 'delivery_done') >= 1 },
   { id: 'comet_planets', game: 'comet', name: 'Visited all 3 planets', when: (p) => count(p, 'comet', 'planet_visited') >= 3 },
   { id: 'comet_nest', game: 'comet', name: 'Found the Magpie nest', when: (p) => count(p, 'comet', 'magpie_nest_found') >= 1 },
@@ -129,7 +135,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'racer', game: 'turbo', title: 'Fastest Racer', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'sunny-lap')!; const e = personalBest(p, b, since); return e ? 1000 / e.value : 0; } },
   { id: 'climber', game: 'tower', title: 'Tower Climber', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'highest-floor')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'pilot', game: 'comet', title: 'Star Pilot', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'patrol')!; return personalBest(p, b, since)?.value ?? 0; } },
-  { id: 'builder', game: 'hollow', title: 'Master Builder', score: () => 0 },
+  { id: 'builder', game: 'hollow', title: 'Master Builder', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'hollow-size')!; return personalBest(p, b, since)?.value ?? 0; } },
 ];
 
 export function weeklyBadges(players: Profile[], now = new Date()): { badge: BadgeDef; holder: Profile }[] {

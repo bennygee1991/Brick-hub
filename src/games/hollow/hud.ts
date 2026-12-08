@@ -1,0 +1,293 @@
+/**
+ * Pebble Hollow's screen bits: what's in the store, Old Granite's goal card,
+ * the big picture tool bar (Look, Dig, Build, Farm, Store, Tidy, Rooms,
+ * Ideas), floor buttons, zoom, picture pickers and the inspect card.
+ * Pictures first, very few words.
+ */
+import { sfx } from '../../core/audio';
+import { button, h } from '../../ui/dom';
+import { BUILDINGS, IDEAS, TEMPLATES, TRADES, type BuildingKind, type Feeling, type IdeaId, type Res, type TemplateId } from './sim';
+
+export const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+export const el = (m: string) => { const t = document.createElement('template'); t.innerHTML = m.trim(); return t.content.firstElementChild as HTMLElement; };
+const eyes = (y = 32, gap = 8, x = 32) => `<circle cx="${x - gap}" cy="${y}" r="3.6" fill="#2B2320"/><circle cx="${x + gap}" cy="${y}" r="3.6" fill="#2B2320"/>`;
+
+export const PEBBLING = (hat = '#7BAE4E', mood: Feeling = 'happy') => svg(
+  `<path d="M8 56a24 26 0 0 1 48 0z" fill="#B9B1A3"/><path d="M10 26q22-10 44 0l-4 6H14z" fill="${hat}"/><path d="M16 26q16-26 30-4z" fill="${hat}"/><circle cx="44" cy="14" r="6" fill="#F28C28"/>`
+  + `${mood === 'sleepy' ? '<path d="M20 40h8M36 40h8" stroke="#2B2320" stroke-width="3" stroke-linecap="round"/>' : eyes(40, 8)}`
+  + `<ellipse cx="17" cy="47" rx="4" ry="2.6" fill="#F2A0A8"/><ellipse cx="47" cy="47" rx="4" ry="2.6" fill="#F2A0A8"/>`
+  + (mood === 'happy' ? '<path d="M26 47q6 5 12 0" stroke="#2B2320" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    : mood === 'hungry' ? '<ellipse cx="32" cy="49" rx="4" ry="3.4" fill="#2B2320"/>'
+      : '<path d="M27 49h10" stroke="#2B2320" stroke-width="3" stroke-linecap="round"/>'),
+);
+export const GRANITE = svg(`<path d="M4 60a28 30 0 0 1 56 0z" fill="#9C9486"/><path d="M8 26q24-12 48 0l-4 6H12z" fill="#5E7F3C"/><path d="M14 26q18-28 34-4z" fill="#5E7F3C"/><circle cx="46" cy="13" r="6" fill="#F28C28"/>${eyes(38, 9)}<path d="M18 46q14 20 28 0q-14 6-28 0z" fill="#9CC56E"/>`);
+export const HAZEL = svg(`<path d="M6 46q2-30 30-30q18 0 22 22l-10 12H12z" fill="#6B4A33"/><path d="M28 36q12-10 26 4l6 6-6 4H28z" fill="#E6CBA8"/><circle cx="60" cy="46" r="3.5" fill="#2B2320"/><circle cx="44" cy="38" r="3" fill="#2B2320"/><rect x="10" y="40" width="20" height="16" rx="4" fill="#E5484D"/><rect x="10" y="40" width="20" height="5" rx="2" fill="#B8323A"/>`);
+export const GRUB = svg(`<ellipse cx="26" cy="38" rx="20" ry="15" fill="#5DB143"/><path d="M26 23v30" stroke="#2F6B2A" stroke-width="2"/><circle cx="46" cy="36" r="9" fill="#2F6B2A"/><circle cx="49" cy="33" r="3.4" fill="#fff"/><circle cx="50" cy="33" r="1.8" fill="#2B2320"/><circle cx="56" cy="50" r="7" fill="#F28C28"/>`);
+
+export const RES_ICON: Record<Res, string> = {
+  food: svg(`<circle cx="24" cy="38" r="12" fill="#E5484D"/><circle cx="40" cy="40" r="11" fill="#8E5BD0"/><circle cx="32" cy="24" r="10" fill="#E5484D"/><path d="M32 14q4-8 12-8" stroke="#4E9A2A" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="28" cy="20" r="3" fill="#fff" opacity=".6"/>`),
+  wood: svg(`<rect x="6" y="22" width="44" height="20" rx="10" fill="#B98552"/><ellipse cx="50" cy="32" rx="8" ry="10" fill="#E8C9A0"/><ellipse cx="50" cy="32" rx="4" ry="5" fill="none" stroke="#B98552" stroke-width="2"/><path d="M14 28h22M18 36h20" stroke="#7A5233" stroke-width="2.5" stroke-linecap="round"/>`),
+  stone: svg(`<path d="M10 44l6-18 16-8 16 6 6 18-12 10H20z" fill="#A39A8B"/><path d="M16 26l16-8 16 6-14 6z" fill="#C9C2B6"/>`),
+  gem: svg(`<path d="M32 6l18 18-18 34-18-34z" fill="#B48CF2"/><path d="M14 24h36L32 58z" fill="#8E5BD0"/><path d="M24 14l8 10 8-10" fill="#E0CCFF"/>`),
+};
+
+export type Tool = 'look' | 'dig' | 'build' | 'farm' | 'store' | 'tidy' | 'room' | 'ideas';
+export const TOOL_ICON: Record<Tool, string> = {
+  look: svg(`<circle cx="27" cy="27" r="16" fill="#E0F2FE" stroke="#2B2320" stroke-width="6"/><path d="M39 39l15 15" stroke="#2B2320" stroke-width="9" stroke-linecap="round"/><circle cx="22" cy="22" r="5" fill="#fff"/>`),
+  dig: svg(`<path d="M44 6l14 14-6 4-12-12z" fill="#7A5233"/><path d="M42 14L20 36" stroke="#B98552" stroke-width="7" stroke-linecap="round"/><path d="M8 40l12-8 12 12-8 12q-14 2-16-16z" fill="#A9B4C0" stroke="#5B6B7A" stroke-width="3"/>`),
+  build: svg(`<rect x="28" y="26" width="8" height="32" rx="3" fill="#B98552"/><rect x="10" y="8" width="38" height="20" rx="6" fill="#8E8577"/><rect x="44" y="12" width="12" height="12" rx="3" fill="#6B6458"/>`),
+  farm: svg(`<path d="M32 58V28" stroke="#4E9A2A" stroke-width="5" stroke-linecap="round"/><path d="M32 34q-20-2-20-20 20 0 20 20z" fill="#7BAE4E"/><path d="M32 30q18-2 18-18-18 0-18 18z" fill="#9CC56E"/><rect x="10" y="52" width="44" height="8" rx="4" fill="#8C5A3C"/>`),
+  store: svg(`<rect x="8" y="22" width="48" height="34" rx="5" fill="#B98552"/><path d="M8 34h48M8 46h48" stroke="#7A5233" stroke-width="3"/><path d="M14 22l6-12h24l6 12z" fill="#E8A33D"/>`),
+  tidy: svg(`<path d="M42 6L28 34" stroke="#B98552" stroke-width="6" stroke-linecap="round"/><path d="M18 30l20 8-6 20q-16 0-22-10z" fill="#E8C46A"/><path d="M20 40l-6 12M28 42l-4 14M34 42l0 14" stroke="#C9A040" stroke-width="2.5"/>`),
+  room: svg(`<rect x="6" y="10" width="52" height="44" rx="6" fill="#FAF6EC" stroke="#8C5A3C" stroke-width="5"/><path d="M32 10v44M6 32h26" stroke="#8C5A3C" stroke-width="4" stroke-dasharray="5 4"/><rect x="38" y="38" width="14" height="10" rx="3" fill="#6C9BD2"/><circle cx="19" cy="22" r="5" fill="#F2C14E"/>`),
+  ideas: svg(`<path d="M32 58V34" stroke="#7A5233" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="24" r="18" fill="#7BAE4E"/><circle cx="18" cy="32" r="10" fill="#9CC56E"/><circle cx="46" cy="32" r="10" fill="#9CC56E"/><path d="M32 12l5 9-5 9-5-9z" fill="#B48CF2"/><circle cx="22" cy="20" r="4" fill="#F2C14E"/><circle cx="44" cy="18" r="4" fill="#F2C14E"/>`),
+};
+export const TOOL_NAME: Record<Tool, string> = { look: 'Look', dig: 'Dig', build: 'Build', farm: 'Farm', store: 'Store', tidy: 'Tidy', room: 'Rooms', ideas: 'Ideas' };
+
+export const FEEL_ICON: Record<Feeling | 'sing', string> = {
+  happy: PEBBLING('#7BAE4E', 'happy'),
+  hungry: RES_ICON.food,
+  sleepy: svg(`<path d="M40 8a22 22 0 1 0 16 36A18 18 0 0 1 40 8z" fill="#6C9BD2"/><path d="M14 12h12L14 26h12" stroke="#2B2320" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`),
+  bored: svg(`<circle cx="32" cy="34" r="22" fill="#F2C14E"/><path d="M32 34m-12 0a12 12 0 1 1 12 12a7 7 0 1 1 -7-7" stroke="#2B2320" stroke-width="4" fill="none" stroke-linecap="round"/>`),
+  cold: svg(`${[0, 60, 120].map((a) => `<path d="M32 8v48" stroke="#4CC9F0" stroke-width="6" stroke-linecap="round" transform="rotate(${a} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="7" fill="#E0F7FF"/>`),
+  sing: svg(`<path d="M24 46V14l26-6v32" stroke="#8E5BD0" stroke-width="5" fill="none" stroke-linejoin="round"/><ellipse cx="18" cy="46" rx="9" ry="7" fill="#8E5BD0"/><ellipse cx="44" cy="40" rx="9" ry="7" fill="#8E5BD0"/>`),
+};
+
+export const BUILD_ICON: Record<BuildingKind, string> = {
+  bed: svg(`<rect x="6" y="30" width="52" height="16" rx="4" fill="#B98552"/><rect x="8" y="24" width="48" height="10" rx="4" fill="#FAF6EC"/><rect x="26" y="22" width="30" height="12" rx="4" fill="#6C9BD2"/><rect x="10" y="20" width="14" height="9" rx="4" fill="#fff"/><rect x="4" y="16" width="6" height="36" rx="2" fill="#7A5233"/>`),
+  lamp: svg(`<path d="M18 22l14-14 14 14z" fill="#7BAE4E"/><circle cx="32" cy="30" r="10" fill="#FFE4A0"/><rect x="30" y="38" width="4" height="16" fill="#7A5233"/><rect x="22" y="52" width="20" height="6" rx="3" fill="#8E8577"/>`),
+  table: svg(`<ellipse cx="32" cy="28" rx="26" ry="8" fill="#B98552"/><rect x="28" y="30" width="8" height="24" fill="#7A5233"/><circle cx="24" cy="22" r="5" fill="#E5484D"/><circle cx="36" cy="22" r="5" fill="#8E5BD0"/>`),
+  rug: svg(`<ellipse cx="32" cy="36" rx="28" ry="16" fill="#E6A0C4"/><ellipse cx="32" cy="36" rx="18" ry="10" fill="#F2C14E"/><ellipse cx="32" cy="36" rx="8" ry="5" fill="#7BAE4E"/>`),
+  door: svg(`<path d="M14 58V26a18 18 0 0 1 36 0v32z" fill="#B98552"/><path d="M26 14v44M38 14v44" stroke="#7A5233" stroke-width="3"/><circle cx="43" cy="40" r="3.5" fill="#E8A33D"/>`),
+  kitchen: svg(`<rect x="8" y="26" width="48" height="30" rx="4" fill="#FAF6EC" stroke="#B98552" stroke-width="3"/><rect x="6" y="22" width="52" height="6" rx="2" fill="#B98552"/><rect x="14" y="10" width="16" height="12" rx="3" fill="#5B6B7A"/><rect x="36" y="14" width="14" height="8" rx="3" fill="#E5484D"/>`),
+  stove: svg(`<rect x="10" y="20" width="44" height="38" rx="10" fill="#8C5A3C"/><rect x="20" y="34" width="24" height="16" rx="5" fill="#3A2A22"/><path d="M32 36q6 6 0 12q-6-6 0-12z" fill="#FFB347"/><rect x="40" y="4" width="8" height="18" fill="#5B4A40"/>`),
+  toybox: svg(`<rect x="8" y="30" width="48" height="26" rx="4" fill="#F2C14E"/><rect x="6" y="26" width="52" height="7" rx="3" fill="#E5484D"/><circle cx="22" cy="18" r="9" fill="#4CC9F0"/><rect x="36" y="10" width="14" height="14" rx="3" fill="#7BAE4E" transform="rotate(15 43 17)"/>`),
+  broom: svg(`<rect x="10" y="6" width="30" height="52" rx="4" fill="#B98552"/><rect x="14" y="10" width="22" height="44" rx="2" fill="#7A5233"/><path d="M50 6L46 40" stroke="#C9A86A" stroke-width="4" stroke-linecap="round"/><path d="M40 40h12l4 16H36z" fill="#E8C46A"/>`),
+  bridge: svg(`<rect x="4" y="44" width="56" height="12" rx="3" fill="#4CC9F0" opacity=".7"/>${[6, 20, 34, 48].map((x) => `<rect x="${x}" y="30" width="11" height="14" rx="2" fill="#B98552"/>`).join('')}<path d="M4 26h56" stroke="#E8D7B8" stroke-width="3"/>`),
+};
+
+export const ROOM_ICON: Record<TemplateId, string> = {
+  bedroom: BUILD_ICON.bed,
+  kitchen: BUILD_ICON.kitchen,
+  pantry: TOOL_ICON.store,
+  farm: svg(`${[12, 32, 52].map((x, i) => `<rect x="${x - 3}" y="36" width="6" height="18" fill="#FAF6EC"/><path d="M${x - 11} 38a11 10 0 0 1 22 0z" fill="${['#E8A33D', '#E6A0C4', '#B48CF2'][i]}"/>`).join('')}<rect x="2" y="52" width="60" height="8" rx="3" fill="#4A3A44"/>`),
+  playroom: BUILD_ICON.toybox,
+  warm: BUILD_ICON.stove,
+};
+
+export const IDEA_ICON: Record<IdeaId, string> = {
+  shovels: TOOL_ICON.dig,
+  pillows: svg(`<rect x="8" y="18" width="48" height="30" rx="14" fill="#FAF6EC" stroke="#E6A0C4" stroke-width="4"/><path d="M24 33h16" stroke="#E6A0C4" stroke-width="3" stroke-linecap="round"/>`),
+  barrows: svg(`<path d="M8 22h36l-6 20H14z" fill="#E8A33D"/><circle cx="42" cy="48" r="8" fill="#5B6B7A"/><path d="M8 22l-4-8M38 42l14-16h8" stroke="#7A5233" stroke-width="4" stroke-linecap="round"/>`),
+  glowshrooms: ROOM_ICON.farm,
+  socks: svg(`<path d="M20 6h18v28l12 10a8 8 0 0 1-10 12L22 42z" fill="#E5484D"/><path d="M20 12h18M20 20h18" stroke="#fff" stroke-width="4"/>`),
+  rafts: svg(`<rect x="4" y="44" width="56" height="12" rx="3" fill="#4CC9F0" opacity=".7"/>${[10, 20, 30, 40, 50].map((x) => `<rect x="${x - 4}" y="38" width="8" height="10" rx="4" fill="#B98552"/>`).join('')}<path d="M32 38V8" stroke="#7A5233" stroke-width="3"/><path d="M33 10l18 14H33z" fill="#FAF6EC"/>`),
+};
+
+export const SEASON_ICON = [
+  svg(`<circle cx="32" cy="32" r="10" fill="#F2C14E"/>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="32" cy="14" rx="8" ry="11" fill="#F2A0C4" transform="rotate(${a} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="8" fill="#F2C14E"/>`),
+  svg(`${[0, 40, 80, 120, 160, 200, 240, 280, 320].map((a) => `<ellipse cx="32" cy="12" rx="6" ry="10" fill="#F2C14E" transform="rotate(${a} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="11" fill="#8C5A3C"/><circle cx="29" cy="29" r="3" fill="#B98552"/>`),
+  svg(`<path d="M32 6q20 12 18 30-2 16-18 22-16-6-18-22-2-18 18-30z" fill="#E8A33D"/><path d="M32 12v46M32 28l10-8M32 38l-10-8" stroke="#B4652A" stroke-width="3" stroke-linecap="round"/>`),
+  FEEL_ICON.cold,
+];
+export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const MOON = svg(`<path d="M40 8a24 24 0 1 0 16 40A20 20 0 0 1 40 8z" fill="#FFE9A8"/>`);
+const SUN = svg(`<circle cx="32" cy="32" r="14" fill="#F2C14E"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M32 4v8" stroke="#F2C14E" stroke-width="5" stroke-linecap="round" transform="rotate(${a} 32 32)"/>`).join('')}`);
+const ZOOM_IN = svg(`<circle cx="28" cy="28" r="16" fill="none" stroke="#fff" stroke-width="6"/><path d="M40 40l14 14M20 28h16M28 20v16" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`);
+const ZOOM_OUT = svg(`<circle cx="28" cy="28" r="16" fill="none" stroke="#fff" stroke-width="6"/><path d="M40 40l14 14M20 28h16" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`);
+const FLOOR_ICON = [
+  svg(`<path d="M4 34q28-20 56 0v26H4z" fill="#8C5A3C"/><path d="M4 34q28-20 56 0" stroke="#7BAE4E" stroke-width="8" fill="none"/><circle cx="32" cy="12" r="7" fill="#F2C14E"/>`),
+  svg(`<path d="M8 58l8-28 8 16 8-34 8 30 8-14 8 30z" fill="#B48CF2"/><path d="M32 12l4 18-4 6-4-6z" fill="#E0CCFF"/>`),
+  svg(`<rect x="4" y="38" width="56" height="20" rx="6" fill="#4CC9F0"/><path d="M8 46q6-4 12 0t12 0 12 0 12 0" stroke="#E0F7FF" stroke-width="3" fill="none"/>${[[14, 14], [30, 8], [46, 16], [22, 26], [40, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#B5F5A8"/>`).join('')}`),
+];
+export const FLOOR_NAMES = ['Topsoil', 'Crystal Caves', 'Glowworm Lake'];
+const COST = (cost: Partial<Record<Res, number>>) => h('span', { class: 'hollow-cost' }, ...Object.entries(cost).map(([k, n]) => h('span', {}, el(RES_ICON[k as Res]), h('b', {}, String(n)))));
+
+export interface InspectInfo { title: string; icon: string; lines: string[]; colour?: string }
+export interface PickerItem { id: string; icon: string; name: string; says: string; cost?: Partial<Record<Res, number>>; can: boolean; done?: boolean; costGem?: number }
+
+export interface HollowHud {
+  root: HTMLElement;
+  inv(inv: Record<Res, number>, room: number, pebblings: number, beds: number): void;
+  time(season: number, night: boolean, day: number): void;
+  goal(index: number, total: number, text: string, have: number, need: number, tool: Tool | null): void;
+  tool(t: Tool, sub?: string): void;
+  floors(open: boolean[], current: number): void;
+  say(face: string, text: string, ms?: number): void;
+  big(text: string, colour?: string): void;
+  inspect(info: InspectInfo | null): void;
+  hazel(on: boolean): void;
+  picker(title: string, icon: string, items: PickerItem[], onPick: (id: string) => void): void;
+  closePicker(): boolean;
+  dispose(): void;
+}
+
+export function createHollowHud(parent: HTMLElement, o: {
+  onHome: () => void; onTool: (t: Tool) => void; onFloor: (i: number) => void; onZoom: (k: number) => void; onHazel: () => void; onGoal: () => void;
+}): HollowHud {
+  const top = h('div', { class: 'topbar hollow-top' });
+  const pills = (Object.keys(RES_ICON) as Res[]).map((k) => {
+    const p = h('div', { class: `pill hollow-res res-${k}`, 'aria-label': k }, el(RES_ICON[k]), h('b', {}, '0'));
+    return [k, p] as const;
+  });
+  const pebPill = h('div', { class: 'pill hollow-res res-peb', 'aria-label': 'Pebblings' }, el(PEBBLING()), h('b', {}, '3'));
+  const timePill = h('div', { class: 'pill hollow-time', 'aria-label': 'season' });
+  const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', round: true, onClick: o.onHome });
+  top.append(...pills.map(([, p]) => p), pebPill, timePill, h('div', { class: 'spacer' }), home);
+  parent.append(top);
+
+  // Old Granite's goal card
+  const goalCard = h('button', { class: 'hollow-goal', type: 'button', 'aria-label': 'Goal' });
+  const goalText = h('span', { class: 'text' });
+  const goalBar = h('i', {});
+  const goalNum = h('span', { class: 'num' });
+  const goalTool = h('span', { class: 'gtool' });
+  goalCard.append(h('span', { class: 'face', html: GRANITE }), h('span', { class: 'body' }, h('span', { class: 'line' }, goalNum, goalText), h('span', { class: 'bar' }, goalBar)), goalTool);
+  goalCard.addEventListener('click', () => { sfx('tap'); o.onGoal(); });
+  parent.append(goalCard);
+
+  // Tool bar
+  const tools = h('div', { class: 'hollow-tools', role: 'toolbar', 'aria-label': 'Tools' });
+  const toolBtns = new Map<Tool, HTMLButtonElement>();
+  (Object.keys(TOOL_ICON) as Tool[]).forEach((t) => {
+    const b = h('button', { class: `hollow-tool tool-${t}`, type: 'button', 'aria-label': TOOL_NAME[t] }, h('span', { class: 'pic', html: TOOL_ICON[t] }), h('span', { class: 'lbl' }, TOOL_NAME[t])) as HTMLButtonElement;
+    b.addEventListener('click', () => { sfx('tap'); o.onTool(t); });
+    tools.append(b);
+    toolBtns.set(t, b);
+  });
+  parent.append(tools);
+
+  // Floors and zoom on the right
+  const side = h('div', { class: 'hollow-side' });
+  const floorBtns = FLOOR_ICON.map((ic, i) => {
+    const b = h('button', { class: 'hollow-floor', type: 'button', 'aria-label': FLOOR_NAMES[i], html: ic }) as HTMLButtonElement;
+    b.addEventListener('click', () => { if (b.classList.contains('locked')) { sfx('oops'); return; } sfx('whoosh'); o.onFloor(i); });
+    return b;
+  });
+  const zin = h('button', { class: 'hollow-zoom', type: 'button', 'aria-label': 'Zoom in', html: ZOOM_IN });
+  const zout = h('button', { class: 'hollow-zoom', type: 'button', 'aria-label': 'Zoom out', html: ZOOM_OUT });
+  zin.addEventListener('click', () => o.onZoom(-1));
+  zout.addEventListener('click', () => o.onZoom(1));
+  side.append(...floorBtns, zin, zout);
+  parent.append(side);
+
+  const hazelBtn = h('button', { class: 'hollow-hazel', type: 'button', 'aria-label': 'Trade with Hazel', html: HAZEL });
+  hazelBtn.addEventListener('click', () => { sfx('tap'); o.onHazel(); });
+  hazelBtn.style.display = 'none';
+  parent.append(hazelBtn);
+
+  const bubble = h('div', { class: 'turbo-bubble hollow-bubble', role: 'status' });
+  const face = h('span', { class: 'face' });
+  const text = h('span', {});
+  bubble.append(face, text);
+  parent.append(bubble);
+  let bubbleT = 0, inspT = 0;
+  const bigText = h('div', { class: 'turbo-big hollow-big' });
+  parent.append(bigText);
+
+  const insp = h('div', { class: 'hollow-inspect', role: 'status' });
+  parent.append(insp);
+
+  let picker: HTMLElement | null = null;
+  let lastInv = '';
+  let lastTime = '';
+  return {
+    root: parent,
+    inv(inv, room, peb, beds) {
+      const key = JSON.stringify([inv, room <= 0, peb, beds]);
+      if (key === lastInv) return;
+      lastInv = key;
+      for (const [k, p] of pills) (p.querySelector('b') as HTMLElement).textContent = String(inv[k]);
+      pills.find(([k]) => k === 'gem')![1].style.display = inv.gem > 0 || room < -999 ? '' : 'none';
+      (pebPill.querySelector('b') as HTMLElement).textContent = `${peb}`;
+      pebPill.classList.toggle('spare', beds > peb);
+      top.classList.toggle('full', room <= 0);
+    },
+    time(season, night, day) {
+      const key = `${season}/${night}/${day}`;
+      if (key === lastTime) return;
+      lastTime = key;
+      timePill.replaceChildren(el(SEASON_ICON[season]), el(night ? MOON : SUN));
+      timePill.setAttribute('aria-label', `${SEASON_NAMES[season]}, ${night ? 'night' : 'day'}`);
+    },
+    goal(i, total, t, have, need, tool) {
+      goalCard.style.display = i >= total ? 'none' : '';
+      goalNum.textContent = `${i + 1}`;
+      goalText.textContent = t;
+      goalBar.style.width = `${Math.min(1, have / need) * 100}%`;
+      goalTool.innerHTML = tool ? TOOL_ICON[tool] : '';
+    },
+    tool(t, sub) {
+      for (const [k, b] of toolBtns) b.classList.toggle('on', k === t);
+      const b = toolBtns.get(t)!;
+      const pic = b.querySelector('.pic') as HTMLElement;
+      pic.innerHTML = sub ?? TOOL_ICON[t];
+    },
+    floors(open, cur) {
+      floorBtns.forEach((b, i) => { b.classList.toggle('locked', !open[i]); b.classList.toggle('on', i === cur); });
+    },
+    say(f, t, ms = 4200) {
+      face.innerHTML = f;
+      text.textContent = t;
+      bubble.classList.add('on');
+      insp.classList.remove('on');
+      clearTimeout(bubbleT);
+      bubbleT = window.setTimeout(() => bubble.classList.remove('on'), ms);
+    },
+    big(t, colour = '#FAF6EC') {
+      bigText.textContent = t;
+      bigText.style.color = colour;
+      bigText.classList.remove('pop'); void bigText.offsetWidth; bigText.classList.add('pop');
+    },
+    inspect(info) {
+      insp.classList.toggle('on', !!info);
+      clearTimeout(inspT);
+      if (!info) return;
+      bubble.classList.remove('on');
+      inspT = window.setTimeout(() => insp.classList.remove('on'), 7000);
+      insp.replaceChildren(h('span', { class: 'pic', html: info.icon }), h('span', { class: 'body' }, h('b', {}, info.title), ...info.lines.map((l) => h('span', {}, l))));
+      insp.style.setProperty('--c', info.colour ?? '#7BAE4E');
+    },
+    hazel(on) { hazelBtn.style.display = on ? '' : 'none'; },
+    picker(title, icon, items, onPick) {
+      picker?.remove();
+      const wrap = h('div', { class: 'panel hollow-pick' });
+      const card = h('div', { class: 'card hollow-pick-card', role: 'dialog', 'aria-label': title });
+      const close = button({ icon: 'cross', aria: 'Close', colour: 'grey', round: true, onClick: () => { wrap.remove(); picker = null; } });
+      card.append(h('div', { class: 'panel-head' }, h('div', { class: 'panel-title' }, el(icon), h('h2', {}, title)), close));
+      const grid = h('div', { class: 'hollow-grid' });
+      for (const it of items) {
+        const b = h('button', { class: `hollow-tile${it.can ? '' : ' cant'}${it.done ? ' done' : ''}`, type: 'button', 'aria-label': `${it.name}: ${it.says}` },
+          h('span', { class: 'pic', html: it.icon }), h('b', {}, it.name), h('span', { class: 'says' }, it.says));
+        if (it.cost) b.append(COST(it.cost));
+        if (it.costGem !== undefined) b.append(it.done ? h('span', { class: 'hollow-cost done' }, 'Got it!') : COST({ gem: it.costGem }));
+        b.addEventListener('click', () => {
+          if (!it.can) { sfx('oops'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+          sfx('pop');
+          wrap.remove(); picker = null;
+          onPick(it.id);
+        });
+        grid.append(b);
+      }
+      card.append(grid);
+      wrap.append(card);
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) { wrap.remove(); picker = null; } });
+      parent.append(wrap);
+      picker = wrap;
+    },
+    closePicker() { if (!picker) return false; picker.remove(); picker = null; return true; },
+    dispose() {
+      clearTimeout(bubbleT); clearTimeout(inspT);
+      for (const x of [top, goalCard, tools, side, hazelBtn, bubble, bigText, insp]) x.remove();
+      picker?.remove();
+    },
+  };
+}
+
+export const buildItems = (can: (k: BuildingKind) => boolean): PickerItem[] => BUILDINGS.map((b) => ({ id: b.id, icon: BUILD_ICON[b.id], name: b.name, says: b.says, cost: b.cost, can: can(b.id) }));
+export const roomItems = (): PickerItem[] => TEMPLATES.map((t) => ({ id: t.id, icon: ROOM_ICON[t.id], name: t.name, says: `${t.w} by ${t.h}`, can: true }));
+export const ideaItems = (gems: number, got: IdeaId[]): PickerItem[] => IDEAS.map((i) => ({ id: i.id, icon: IDEA_ICON[i.id], name: i.name, says: i.says, costGem: i.cost, can: !got.includes(i.id) && gems >= i.cost, done: got.includes(i.id) }));
+export const tradeItems = (can: (i: number) => boolean): PickerItem[] => TRADES.map((t, i) => {
+  const [gk, gn] = Object.entries(t.get)[0] as [Res, number];
+  return { id: String(i), icon: RES_ICON[gk], name: `${gn} ${gk}`, says: 'Swap for', cost: t.give, can: can(i) };
+});

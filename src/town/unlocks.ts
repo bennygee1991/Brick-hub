@@ -64,4 +64,6 @@ export const UNLOCKS: Unlock[] = [
   // Pebble Hollow
   { id: 'hollow_garden', game: 'hollow', label: 'Pebblings in the garden!', when: (s) => (s.last<{ size: number }>('hollow', 'hollow_size')?.size ?? 0) >= 5, spawn: 'pebbling_garden', spot: 'burrow_garden' },
   { id: 'hollow_crystals', game: 'hollow', label: 'Crystals in the fountain!', when: (s) => s.count('hollow', 'crystal_caves_reached') >= 1, spawn: 'fountain_crystals', spot: 'fountain' },
+  { id: 'hollow_glow', game: 'hollow', label: 'The hillside sparkles at night!', when: (s) => s.count('hollow', 'glowworm_lake_reached') >= 1, spawn: 'hillside_glow', spot: 'burrow' },
+  { id: 'hollow_festival', game: 'hollow', label: 'A Harvest Festival by the burrow!', when: (s) => s.count('hollow', 'festival') >= 1, spawn: 'harvest_festival', spot: 'burrow_side' },
 ];

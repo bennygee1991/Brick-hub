@@ -437,3 +437,79 @@ button.tower-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 #E6D9
 .tower-tile .cost.done { color: #4E9A2A; }
 .tower-empty { display: flex; justify-content: center; gap: 24px; padding: 20px; }
 .tower-empty .icon { width: 110px; height: 110px; }
+
+/* ---------------------------------------------------------------- Pebble Hollow */
+.game-hollow .stage-canvas { touch-action: none; }
+.hollow-top { flex-wrap: wrap; gap: 8px; }
+.hollow-res { gap: 4px; padding: 4px 14px 4px 6px; }
+.hollow-res .icon { width: 34px; height: 34px; }
+.hollow-res b { font-size: 24px; min-width: 22px; }
+.hollow-res.spare { box-shadow: 0 5px 0 rgba(0,0,0,.18), inset 0 0 0 4px #7BAE4E; }
+.hollow-top.full .res-stone, .hollow-top.full .res-wood { box-shadow: 0 5px 0 rgba(0,0,0,.18), inset 0 0 0 4px #E5484D; animation: bump 1.2s infinite; }
+.hollow-time { gap: 0; padding: 4px 8px; }
+.hollow-time .icon { width: 34px; height: 34px; }
+.hollow-goal { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(84px, calc(env(safe-area-inset-top) + 72px)); z-index: 15; display: flex; align-items: center; gap: 10px; max-width: min(520px, 58vw); min-height: 64px; padding: 6px 14px 6px 6px; border: 0; border-radius: 26px; background: #FAF6EC; box-shadow: 0 6px 0 rgba(0,0,0,.2); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.hollow-goal .face .icon { width: 56px; height: 56px; display: block; }
+.hollow-goal .body { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.hollow-goal .line { display: flex; gap: 8px; align-items: flex-start; font-size: 17px; font-weight: 600; line-height: 1.15; }
+.hollow-goal .num { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #7BAE4E; color: #fff; font-size: 16px; }
+.hollow-goal .bar { height: 10px; border-radius: 5px; background: #E7DCCB; overflow: hidden; }
+.hollow-goal .bar i { display: block; height: 100%; background: linear-gradient(90deg, #7BAE4E, #E8A33D); transition: width .3s; }
+.hollow-goal .gtool .icon { width: 40px; height: 40px; display: block; }
+.hollow-tools { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 15; display: flex; gap: 8px; padding: 8px; border-radius: 30px; background: rgba(140, 90, 60, .82); box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+.hollow-tool { position: relative; width: 74px; height: 78px; border: 0; border-radius: 22px; background: #FAF6EC; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; box-shadow: 0 5px 0 #D9C9A8; }
+.hollow-tool .pic .icon { width: 44px; height: 44px; display: block; }
+.hollow-tool:active { transform: translateY(3px); box-shadow: 0 2px 0 #D9C9A8; }
+.hollow-tool.on { background: #FFE9A8; box-shadow: 0 5px 0 #D9A63D, inset 0 0 0 4px #E8A33D; }
+.hollow-tool.hint::after { content: ''; position: absolute; inset: -6px; border-radius: 26px; border: 4px solid #F2C14E; animation: hollowhint 1.2s ease-in-out infinite; pointer-events: none; }
+@keyframes hollowhint { 50% { transform: scale(1.08); opacity: .4; } }
+.hollow-side { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 15; display: flex; flex-direction: column; gap: 8px; }
+.hollow-floor, .hollow-zoom { width: 60px; height: 60px; border: 0; border-radius: 20px; background: #FAF6EC; display: grid; place-items: center; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.22); }
+.hollow-floor .icon { width: 44px; height: 44px; }
+.hollow-floor.on { box-shadow: 0 5px 0 rgba(0,0,0,.22), inset 0 0 0 4px #E8A33D; }
+.hollow-floor.locked { opacity: .4; filter: grayscale(1); }
+.hollow-zoom { background: #6C9BD2; }
+.hollow-zoom .icon { width: 36px; height: 36px; }
+.hollow-hazel { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: 120px; z-index: 15; width: 84px; height: 84px; border: 0; border-radius: 50%; background: #FAF6EC; display: grid; place-items: center; box-shadow: 0 6px 0 rgba(0,0,0,.22), inset 0 0 0 5px #E5484D; cursor: pointer; animation: playpulse 1.6s ease-in-out infinite; }
+.hollow-hazel .icon { width: 64px; height: 64px; }
+.hollow-bubble { bottom: 116px; background: #FAF6EC; font-size: 21px; max-width: min(760px, 84vw); border-radius: 30px; }
+.hollow-bubble:not(.on) { opacity: 0; }
+.hollow-big { -webkit-text-stroke-color: #5A3E2B; font-size: clamp(48px, 9vw, 110px); white-space: nowrap; }
+.hollow-inspect { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: 116px; z-index: 15; display: flex; gap: 10px; align-items: center; padding: 8px 18px 8px 8px; border-radius: 26px; background: #FAF6EC; box-shadow: 0 6px 0 rgba(0,0,0,.2), inset 0 0 0 4px var(--c, #7BAE4E); max-width: min(380px, 60vw); pointer-events: none; opacity: 0; transform: translateY(12px); transition: opacity .2s, transform .2s; }
+.hollow-inspect.on { opacity: 1; transform: none; }
+.hollow-inspect .pic .icon { width: 64px; height: 64px; display: block; }
+.hollow-inspect .body { display: flex; flex-direction: column; font-size: 15px; line-height: 1.2; color: #5B4A40; }
+.hollow-inspect .body b { font-size: 21px; color: var(--ink); }
+.hollow-pick-card { width: min(760px, 96vw) !important; background: linear-gradient(180deg, #E8F2D8, #FAF6EC 45%) !important; }
+.hollow-pick-card .panel-title { display: flex; align-items: center; gap: 10px; }
+.hollow-pick-card .panel-title .icon { width: 56px; height: 56px; }
+.hollow-pick-card .panel-title h2 { margin: 0; }
+.hollow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px; }
+.hollow-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border: 0; border-radius: 22px; background: #fff; font: inherit; font-weight: 700; font-size: 16px; color: var(--ink); cursor: pointer; box-shadow: 0 6px 0 #DCCFB4; min-height: 150px; text-align: center; }
+.hollow-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 #DCCFB4; }
+.hollow-tile .pic .icon { width: 64px; height: 64px; }
+.hollow-tile .says { font-size: 13px; font-weight: 500; color: #64748B; line-height: 1.1; }
+.hollow-tile.cant { opacity: .6; }
+.hollow-tile.cant .pic { filter: grayscale(.6); }
+.hollow-tile.done { box-shadow: 0 6px 0 #DCCFB4, inset 0 0 0 4px #7BAE4E; }
+.hollow-tile.shake { animation: shake .3s; }
+.hollow-cost { display: inline-flex; gap: 8px; align-items: center; font-size: 18px; }
+.hollow-cost > span { display: inline-flex; align-items: center; gap: 2px; }
+.hollow-cost .icon { width: 24px; height: 24px; }
+.hollow-cost.done { color: #4E9A2A; }
+@media (max-height: 520px) {
+  .hollow-tool { width: 58px; height: 60px; font-size: 11px; border-radius: 18px; }
+  .hollow-tool .pic .icon { width: 34px; height: 34px; }
+  .hollow-tools { gap: 5px; padding: 6px; }
+  .hollow-floor, .hollow-zoom { width: 56px; height: 56px; }
+  .hollow-side { gap: 6px; top: max(72px, calc(env(safe-area-inset-top) + 62px)); transform: none; right: max(8px, env(safe-area-inset-right)); }
+  .hollow-zoom { display: none; }
+  .hollow-goal { top: max(70px, calc(env(safe-area-inset-top) + 60px)); min-height: 56px; max-width: 46vw; }
+  .hollow-goal .line { font-size: 14px; }
+  .hollow-goal .face .icon { width: 44px; height: 44px; }
+  .hollow-goal .gtool { display: none; }
+  .hollow-res .icon { width: 28px; height: 28px; }
+  .hollow-res b { font-size: 20px; }
+  .hollow-bubble, .hollow-inspect, .hollow-hazel { bottom: 84px; }
+  .hollow-bubble { font-size: 16px; }
+}
