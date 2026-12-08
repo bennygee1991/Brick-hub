@@ -1,0 +1,250 @@
+/**
+ * The family's home server: one small Node program, no outside packages.
+ *
+ * - Serves the built app (dist/): the launcher at /, Homework Hub at /homework/,
+ *   Brick Town at /bricktown/.
+ * - Keeps the family's data in two SQLite files (data/hh.db and data/bt.db):
+ *   settings, train tickets, homework progress and Brick Town players.
+ * - Never contacts anything outside the house. A strict Content Security
+ *   Policy stops the tablets from contacting anything else either.
+ *
+ * Run:  node server/server.ts   (Node 22.18 or newer)
+ * Env:  PORT (8080), HOST (0.0.0.0), DATA_DIR (./data), STATIC_DIR (./dist)
+ */
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { mkdirSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
+
+interface FamilyDocLike { updatedAt: string; pin: string | null; children: { key: string; displayName: string; animal: string; colour: string; yearGroup: string; pid: string }[]; settings: Record<string, { ticketMinutes?: number }> }
+
+export const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "media-src 'self' data: blob:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff',
+  '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json',
+  '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.tmj': 'application/json',
+};
+
+export interface ServerOptions { port?: number; host?: string; dataDir?: string; staticDir?: string; quiet?: boolean }
+
+export function startServer(o: ServerOptions = {}) {
+  const dataDir = resolve(o.dataDir ?? process.env.DATA_DIR ?? 'data');
+  const staticDir = resolve(o.staticDir ?? process.env.STATIC_DIR ?? 'dist');
+  mkdirSync(dataDir, { recursive: true });
+
+  // ---------------------------------------------------------------- storage
+  const hh = new DatabaseSync(join(dataDir, 'hh.db'));
+  const bt = new DatabaseSync(join(dataDir, 'bt.db'));
+  for (const db of [hh, bt]) db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;');
+  hh.exec(`CREATE TABLE IF NOT EXISTS docs (kind TEXT NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY (kind, key))`);
+  bt.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
+           CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL)`);
+
+  const getDocs = <T>(kind: string): Map<string, T> => {
+    const rows = hh.prepare('SELECT key, json FROM docs WHERE kind = ?').all(kind) as { key: string; json: string }[];
+    return new Map(rows.map((r) => [r.key, JSON.parse(r.json) as T]));
+  };
+  const putDoc = hh.prepare('INSERT INTO docs (kind, key, json, updated) VALUES (?, ?, ?, ?) ON CONFLICT(kind, key) DO UPDATE SET json = excluded.json, updated = excluded.updated');
+  const now = () => new Date().toISOString();
+  const tx = (db: DatabaseSync, fn: () => void) => { db.exec('BEGIN'); try { fn(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } };
+
+  const family = () => getDocs<FamilyDocLike>('family').get('family') ?? null;
+  const tickets = () => [...getDocs<TicketLike>('ticket').values()];
+  const left = (t: TicketLike) => (t.endedAt ? 0 : Math.max(0, t.minutes * 60 - t.usedSeconds));
+  const saveTicket = (t: TicketLike) => putDoc.run('ticket', t.id, JSON.stringify(t), now());
+
+  // ---------------------------------------------------------------- Homework Hub API
+  function hhSync(body: any) {
+    const reply: Record<string, unknown> = {};
+    tx(hh, () => {
+      if (body.family && Array.isArray(body.family.children) && typeof body.family.updatedAt === 'string') {
+        const merged = newer(family() ?? undefined, body.family as FamilyDocLike)!;
+        putDoc.run('family', 'family', JSON.stringify(merged), now());
+      }
+      if (Array.isArray(body.tickets)) {
+        const have = tickets();
+        for (const t of mergeTickets(have, body.tickets.filter(validTicket))) saveTicket(t);
+      }
+      if (body.progress && typeof body.progress === 'object') {
+        const have = getDocs<ProgressLike>('progress');
+        for (const [k, p] of Object.entries(body.progress as Record<string, ProgressLike>)) {
+          if (!p || typeof p.updatedAt !== 'string') continue;
+          putDoc.run('progress', k, JSON.stringify(mergeProgress(have.get(k), p)), now());
+        }
+      }
+      if (Array.isArray(body.deletedPlayers)) for (const id of body.deletedPlayers) if (typeof id === 'string') markDeleted(id);
+    });
+    reply.family = family();
+    reply.tickets = tickets();
+    reply.progress = Object.fromEntries(getDocs<ProgressLike>('progress'));
+    reply.deletedPlayers = deletedIds();
+    return reply;
+  }
+  const validTicket = (t: any): t is TicketLike => t && typeof t.id === 'string' && typeof t.child === 'string' && typeof t.minutes === 'number' && typeof t.usedSeconds === 'number' && typeof t.earnedAt === 'string' && typeof t.updatedAt === 'string';
+
+  const activeFor = (childKey: string) => {
+    const t = tickets().filter((x) => x.child === childKey && left(x) > 0).sort((a, b) => (a.earnedAt < b.earnedAt ? -1 : 1))[0];
+    if (!t) return null;
+    return { id: t.id, minutes: t.minutes, secondsLeft: left(t), startedAt: t.startedAt, expiresAt: null };
+  };
+
+  // ---------------------------------------------------------------- Brick Town API
+  const markDeleted = (id: string) => {
+    bt.prepare('INSERT OR IGNORE INTO deleted (id, at) VALUES (?, ?)').run(id, now());
+    bt.prepare('DELETE FROM players WHERE id = ?').run(id);
+  };
+  const deletedIds = () => (bt.prepare('SELECT id FROM deleted').all() as { id: string }[]).map((r) => r.id);
+  const players = () => (bt.prepare('SELECT json FROM players').all() as { json: string }[]).map((r) => JSON.parse(r.json) as PlayerLike);
+  function btSync(body: any) {
+    tx(bt, () => {
+      if (Array.isArray(body.deleted)) for (const id of body.deleted) if (typeof id === 'string') markDeleted(id);
+      if (Array.isArray(body.players)) {
+        const incoming = body.players.filter((p: any) => p && typeof p.id === 'string' && typeof p.name === 'string');
+        const merged = mergePlayers(players(), incoming, deletedIds());
+        const put = bt.prepare('INSERT INTO players (id, json, updated) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json, updated = excluded.updated');
+        for (const p of merged) put.run(p.id, JSON.stringify(p), now());
+      }
+    });
+    return { players: players(), deleted: deletedIds() };
+  }
+
+  // ---------------------------------------------------------------- routes
+  async function route(req: IncomingMessage, url: URL): Promise<[number, unknown]> {
+    const p = url.pathname.replace(/^.*?\/api\//, '/');
+    const m = req.method ?? 'GET';
+    const body = m === 'POST' ? await readJson(req) : null;
+    if (m === 'GET' && (p === '/hh/ping' || p === '/bt/ping')) return [200, { ok: true, app: 'learn-and-play' }];
+    if (m === 'POST' && p === '/hh/sync') return [200, hhSync(body ?? {})];
+    if (m === 'POST' && p === '/bt/sync') return [200, btSync(body ?? {})];
+    if (m === 'GET' && p === '/hh/family/children') {
+      return [200, (family()?.children ?? []).map((c) => ({ key: c.key, displayName: c.displayName, avatar: { animal: c.animal, colour: c.colour }, yearGroup: c.yearGroup, pid: c.pid }))];
+    }
+    if (m === 'GET' && (p === '/hh/tickets/active' || p === '/bt/tickets/active')) return [200, activeFor(url.searchParams.get('child') ?? '')];
+    let t = p.match(/^\/hh\/tickets\/([\w-]+)\/(start|end)$/);
+    if (m === 'POST' && t) {
+      const ticket = tickets().find((x) => x.id === t![1]);
+      if (!ticket) return [404, { error: 'No such ticket' }];
+      if (t[2] === 'start') ticket.startedAt ??= now();
+      else ticket.endedAt ??= now();
+      ticket.updatedAt = now();
+      saveTicket(ticket);
+      return [200, activeFor(ticket.child)];
+    }
+    if (m === 'POST' && p === '/hh/tickets/grant') {
+      const f = family();
+      const { child, minutes, pin } = (body ?? {}) as { child?: string; minutes?: number; pin?: string };
+      if (!f || !f.children.some((c) => c.key === child)) return [400, { error: 'Unknown child' }];
+      if (f.pin && f.pin !== pin) return [403, { error: 'Grown-ups PIN needed' }];
+      const mins = Math.max(5, Math.min(240, Math.round(Number(minutes) || 30)));
+      const ticket: TicketLike & { reason: string } = { id: `ticket-${Math.random().toString(36).slice(2, 10)}`, child: child!, minutes: mins, reason: 'grant', earnedAt: now(), usedSeconds: 0, startedAt: null, endedAt: null, updatedAt: now() };
+      saveTicket(ticket);
+      return [200, ticket];
+    }
+    return [404, { error: 'Not found' }];
+  }
+
+  // ---------------------------------------------------------------- static files
+  function serveFile(res: ServerResponse, url: URL) {
+    let rel = decodeURIComponent(url.pathname);
+    if (rel.endsWith('/')) rel += 'index.html';
+    const file = normalize(join(staticDir, rel));
+    if (!file.startsWith(staticDir + sep) && file !== staticDir) return send(res, 403, 'Forbidden', 'text/plain');
+    let target = file;
+    try {
+      if (statSync(target).isDirectory()) { res.writeHead(301, { location: `${url.pathname}/${url.search}` }); return res.end(); }
+    } catch {
+      return send(res, 404, 'Not found', 'text/plain');
+    }
+    const ext = extname(target);
+    const headers: Record<string, string> = { 'content-type': TYPES[ext] ?? 'application/octet-stream' };
+    if (rel.includes('/assets/') && /-[\w-]{8,}\.\w+$/.test(rel)) headers['cache-control'] = 'public, max-age=31536000, immutable';
+    else headers['cache-control'] = 'no-cache';
+    res.writeHead(200, headers);
+    res.end(readFileSync(target));
+  }
+
+  const server = createServer(async (req, res) => {
+    res.setHeader('content-security-policy', CSP);
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('referrer-policy', 'no-referrer');
+    res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    try {
+      const url = new URL(req.url ?? '/', 'http://home.local');
+      if (url.pathname.includes('/api/')) {
+        const [code, data] = await route(req, url);
+        return send(res, code, JSON.stringify(data), 'application/json', { 'cache-control': 'no-store' });
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
+      serveFile(res, url);
+    } catch (e) {
+      const bad = e instanceof BadRequest;
+      if (!bad && !o.quiet) console.error(e);
+      send(res, bad ? 400 : 500, JSON.stringify({ error: bad ? e.message : 'Server error' }), 'application/json');
+    }
+  });
+
+  const port = o.port ?? Number(process.env.PORT ?? 8080);
+  const host = o.host ?? process.env.HOST ?? '0.0.0.0';
+  const ready = new Promise<number>((ok) => server.listen(port, host, () => {
+    const a = server.address();
+    const actual = typeof a === 'object' && a ? a.port : port;
+    if (!o.quiet) console.log(`Learn & Play family server on http://${host}:${actual} (data in ${dataDir})`);
+    ok(actual);
+  }));
+  return {
+    server,
+    ready,
+    close: () => new Promise<void>((ok) => server.close(() => { hh.close(); bt.close(); ok(); })),
+  };
+}
+
+class BadRequest extends Error {}
+
+function send(res: ServerResponse, code: number, body: string, type: string, extra: Record<string, string> = {}) {
+  res.writeHead(code, { 'content-type': type, ...extra });
+  res.end(body);
+}
+
+const MAX_BODY = 8 * 1024 * 1024;
+function readJson(req: IncomingMessage): Promise<unknown> {
+  return new Promise((ok, fail) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_BODY) { fail(new BadRequest('Too big')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!chunks.length) return ok(null);
+      try { ok(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { fail(new BadRequest('Bad JSON')); }
+    });
+    req.on('error', fail);
+  });
+}
+
+// Started directly (not imported by a test)
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('server.ts')) {
+  const s = startServer();
+  const stop = () => { void s.close().then(() => process.exit(0)); };
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+}

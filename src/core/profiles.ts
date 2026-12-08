@@ -1,6 +1,7 @@
 import { MAX_PLAYERS, newProfile } from './save';
 import { commit, getSave } from './state';
 import type { AnimalId, Profile } from './types';
+import { fam, saveFamily } from '../family/family';
 
 export function listPlayers(): Profile[] {
   return getSave().players;
@@ -29,6 +30,8 @@ export function updatePlayer(id: string, patch: Partial<Pick<Profile, 'name' | '
 export function removePlayer(id: string): void {
   const s = getSave();
   s.players = s.players.filter((p) => p.id !== id);
+  // Remember it, so the home server's copy doesn't bring it back.
+  if (!fam().deletedPlayers.includes(id)) { fam().deletedPlayers.push(id); saveFamily(); }
   if (s.activePlayerId === id) s.activePlayerId = null;
   commit();
 }

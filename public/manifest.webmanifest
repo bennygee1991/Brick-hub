@@ -1,6 +1,6 @@
 {
-  "name": "Brick Town",
-  "short_name": "Brick Town",
+  "name": "Learn & Play",
+  "short_name": "Learn & Play",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

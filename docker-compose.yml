@@ -1,0 +1,12 @@
+# Learn & Play on the home server. Start with:  docker compose up -d --build
+# Then share it on the tailnet with HTTPS:      tailscale serve --bg 8080
+services:
+  learn-and-play:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"   # only this machine; tailscale serve gives the tablets HTTPS
+    volumes:
+      - ./data:/data            # hh.db and bt.db live here; back this folder up

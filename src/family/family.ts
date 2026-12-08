@@ -1,0 +1,366 @@
+/**
+ * The family's shared data, used by the launcher, Homework Hub and Brick Town:
+ * the children, the grown-ups' homework and ticket settings, train tickets and
+ * each child's homework progress. Kept in localStorage on the tablet and
+ * joined with the home server's copy by sync.ts when the server is reachable.
+ */
+import type { AnimalId } from '../core/types';
+import { mergeProgress, mergeTickets, newer } from './merge';
+
+export const FAMILY_KEY = 'learnplay_family_v1';
+
+export type ChildKey = string;
+export type GoalKind = 'correct' | 'minutes' | 'rounds';
+export type TicketRule = 'on' | 'gentle' | 'off';
+
+export interface Child {
+  key: ChildKey;
+  displayName: string;
+  /** 'R' for Reception, then '1' to '6'. */
+  yearGroup: string;
+  animal: AnimalId;
+  colour: string;
+  /** Random id for anything that might ever leave the home server. Never the name. */
+  pid: string;
+  /** Which classroom look and which tables. */
+  track: 'rocket' | 'quest';
+}
+
+export interface HomeworkSettings {
+  /** What earns a ticket: this many right answers, minutes of practice or finished rounds today. */
+  goal: { kind: GoalKind; target: number };
+  /** Times tables used by the Times Tables table. */
+  tables: number[];
+  /** Highest Number Rocket stage allowed (1 to 8). */
+  maxStage: number;
+  /** This week's spellings from school, typed by a grown-up. */
+  spellings: string[];
+  ticketMinutes: number;
+  rule: TicketRule;
+  /** Saturday and Sunday need no ticket. */
+  weekendFree: boolean;
+  /** Doing the goal twice in a day earns one extra ticket. */
+  bonus: boolean;
+}
+
+export interface FamilyDoc {
+  children: Child[];
+  settings: Record<ChildKey, HomeworkSettings>;
+  /** Grown-ups PIN (hashed), or null for the hold-the-button lock only. */
+  pin: string | null;
+  updatedAt: string;
+}
+
+export interface Ticket {
+  id: string;
+  child: ChildKey;
+  minutes: number;
+  reason: 'homework' | 'bonus' | 'grant';
+  earnedAt: string;
+  /** Brick Town play time used so far. The clock only runs while Brick Town is open. */
+  usedSeconds: number;
+  /** First arrival in Brick Town with this ticket. */
+  startedAt: string | null;
+  endedAt: string | null;
+  updatedAt: string;
+}
+
+export interface SkillState {
+  /** Last answers, newest last (true = right first time). */
+  recent: boolean[];
+  /** Seconds taken on the last answers. */
+  times: number[];
+  mastered: boolean;
+  /** Spaced review box (0 to 4) and the day it is next due. */
+  box: number;
+  due: string | null;
+  seen: number;
+}
+
+export interface DayStats {
+  correct: number;
+  wrong: number;
+  seconds: number;
+  rounds: number;
+  ticket: boolean;
+  bonus: boolean;
+  [k: string]: number | boolean;
+}
+
+export interface Progress {
+  skills: Record<string, SkillState>;
+  days: Record<string, DayStats>;
+  /** Best scores, e.g. speed run answers in a minute. */
+  bests: Record<string, number>;
+  /** Spelling words: right and wrong counts per word. */
+  words: Record<string, { right: number; wrong: number }>;
+  /** Last few tricky questions, for the grown-ups' report. */
+  tricky: { q: string; day: string }[];
+  updatedAt: string;
+}
+
+export interface FamilyState {
+  family: FamilyDoc;
+  tickets: Ticket[];
+  progress: Record<ChildKey, Progress>;
+  /** Brick Town player ids a grown-up deleted, so the server copy doesn't bring them back. */
+  deletedPlayers: string[];
+  /** Random id for this tablet. */
+  device: string;
+  /** Last successful sync with the home server. */
+  lastSync: string | null;
+}
+
+// ---------------------------------------------------------------- defaults
+
+export const nowIso = () => new Date().toISOString();
+const rid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`;
+
+export function defaultSettings(track: Child['track']): HomeworkSettings {
+  return track === 'rocket'
+    ? { goal: { kind: 'correct', target: 15 }, tables: [2, 5, 10], maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true }
+    : { goal: { kind: 'correct', target: 25 }, tables: [3, 4, 8], maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true };
+}
+
+/** The two children, as first set up. A grown-up can rename them and change everything else. */
+export function defaultFamily(): FamilyDoc {
+  const children: Child[] = [
+    { key: 'ezra', displayName: 'Ezra', yearGroup: 'R', animal: 'robot', colour: '#3BA7E8', pid: rid('child'), track: 'rocket' },
+    { key: 'ebony', displayName: 'Ebony-Rose', yearGroup: '3', animal: 'unicorn', colour: '#C9A7FF', pid: rid('child'), track: 'quest' },
+  ];
+  return {
+    children,
+    settings: Object.fromEntries(children.map((c) => [c.key, defaultSettings(c.track)])),
+    pin: null,
+    // Old date, so a copy already on the server always wins over a fresh tablet.
+    updatedAt: '2000-01-01T00:00:00.000Z',
+  };
+}
+
+export function emptyProgress(): Progress {
+  return { skills: {}, days: {}, bests: {}, words: {}, tricky: [], updatedAt: '2000-01-01T00:00:00.000Z' };
+}
+
+export function emptyDay(): DayStats {
+  return { correct: 0, wrong: 0, seconds: 0, rounds: 0, ticket: false, bonus: false };
+}
+
+// ---------------------------------------------------------------- the live copy
+
+/** `quiet` is true when the change came from the server (no need to send it back). */
+type Listener = (s: FamilyState, quiet: boolean) => void;
+let state: FamilyState | null = null;
+const listeners = new Set<Listener>();
+let storage: Pick<Storage, 'getItem' | 'setItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null;
+
+/** For tests: use a different storage (or none). */
+export function useFamilyStorage(s: Pick<Storage, 'getItem' | 'setItem'> | null): void {
+  storage = s;
+  state = null;
+}
+
+function load(): FamilyState {
+  const fresh: FamilyState = { family: defaultFamily(), tickets: [], progress: {}, deletedPlayers: [], device: rid('tablet'), lastSync: null };
+  try {
+    const raw = storage?.getItem(FAMILY_KEY);
+    if (!raw) return fresh;
+    const s = JSON.parse(raw) as Partial<FamilyState>;
+    const family = s.family && Array.isArray(s.family.children) ? s.family : fresh.family;
+    for (const c of family.children) family.settings[c.key] = { ...defaultSettings(c.track), ...(family.settings[c.key] ?? {}) };
+    return {
+      family,
+      tickets: Array.isArray(s.tickets) ? s.tickets : [],
+      progress: s.progress ?? {},
+      deletedPlayers: s.deletedPlayers ?? [],
+      device: s.device ?? fresh.device,
+      lastSync: s.lastSync ?? null,
+    };
+  } catch {
+    return fresh;
+  }
+}
+
+export function fam(): FamilyState {
+  if (!state) state = load();
+  return state;
+}
+
+/** Saves and tells listeners (screens and the sync). */
+export function saveFamily(quiet = false): void {
+  const s = fam();
+  try { storage?.setItem(FAMILY_KEY, JSON.stringify(s)); } catch { /* storage full: keep going in memory */ }
+  listeners.forEach((l) => l(s, quiet));
+}
+
+/** Joins the server's copy into this tablet's copy (see merge.ts for the rules). */
+export function mergeIn(r: Partial<FamilyState>): void {
+  const s = fam();
+  if (r.family && Array.isArray(r.family.children)) {
+    s.family = newer(s.family, r.family)!;
+    for (const c of s.family.children) s.family.settings[c.key] = { ...defaultSettings(c.track), ...(s.family.settings[c.key] ?? {}) };
+  }
+  if (Array.isArray(r.tickets)) s.tickets = mergeTickets(s.tickets, r.tickets);
+  if (r.progress) for (const [k, p] of Object.entries(r.progress)) s.progress[k] = mergeProgress(s.progress[k], p) as Progress;
+  if (Array.isArray(r.deletedPlayers)) s.deletedPlayers = [...new Set([...s.deletedPlayers, ...r.deletedPlayers])];
+  saveFamily(true);
+}
+
+export function onFamily(l: Listener): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+/** Call after changing the family document (children, settings, PIN). */
+export function touchFamily(): void {
+  fam().family.updatedAt = nowIso();
+  saveFamily();
+}
+
+export const child = (key: ChildKey | null | undefined): Child | undefined => fam().family.children.find((c) => c.key === key);
+export const settingsFor = (key: ChildKey): HomeworkSettings => fam().family.settings[key] ?? defaultSettings(child(key)?.track ?? 'quest');
+
+export function progressFor(key: ChildKey): Progress {
+  const s = fam();
+  if (!s.progress[key]) s.progress[key] = emptyProgress();
+  const p = s.progress[key];
+  p.words ??= {}; p.tricky ??= []; p.bests ??= {}; p.skills ??= {}; p.days ??= {};
+  return p;
+}
+
+export function touchProgress(key: ChildKey): void {
+  progressFor(key).updatedAt = nowIso();
+  saveFamily();
+}
+
+/** yyyy-mm-dd in the tablet's own time zone. */
+export function dayKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function today(key: ChildKey, now = new Date()): DayStats {
+  const p = progressFor(key);
+  const k = dayKey(now);
+  p.days[k] = { ...emptyDay(), ...(p.days[k] ?? {}) };
+  return p.days[k];
+}
+
+// ---------------------------------------------------------------- goal and tickets
+
+/** How far through today's goal, 0 to 1 (can go past 1 towards the bonus). */
+export function goalProgress(key: ChildKey, now = new Date()): { done: number; target: number; kind: GoalKind; frac: number } {
+  const g = settingsFor(key).goal;
+  const d = today(key, now);
+  const done = g.kind === 'correct' ? d.correct : g.kind === 'minutes' ? Math.floor(d.seconds / 60) : d.rounds;
+  const target = Math.max(1, g.target);
+  return { done, target, kind: g.kind, frac: done / target };
+}
+
+const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
+
+/** The rule that applies right now (weekend free play counts as Off). */
+export function ruleNow(key: ChildKey, now = new Date()): TicketRule {
+  const s = settingsFor(key);
+  if (s.rule === 'on' && s.weekendFree && isWeekend(now)) return 'off';
+  return s.rule;
+}
+
+const ticketLeft = (t: Ticket) => (t.endedAt ? 0 : Math.max(0, t.minutes * 60 - t.usedSeconds));
+
+export function activeTickets(key: ChildKey): Ticket[] {
+  return fam().tickets.filter((t) => t.child === key && ticketLeft(t) > 0);
+}
+
+/** Seconds of Brick Town time left on all of a child's tickets together. */
+export function ticketSeconds(key: ChildKey): number {
+  return activeTickets(key).reduce((n, t) => n + ticketLeft(t), 0);
+}
+
+export const hasTicket = (key: ChildKey) => ticketSeconds(key) > 0;
+
+function addTicket(key: ChildKey, minutes: number, reason: Ticket['reason']): Ticket {
+  const t: Ticket = { id: rid('ticket'), child: key, minutes, reason, earnedAt: nowIso(), usedSeconds: 0, startedAt: null, endedAt: null, updatedAt: nowIso() };
+  fam().tickets.push(t);
+  // Keep the list short: drop used-up tickets older than a fortnight.
+  const cutoff = new Date(Date.now() - 14 * 864e5).toISOString();
+  fam().tickets = fam().tickets.filter((x) => ticketLeft(x) > 0 || x.earnedAt > cutoff);
+  saveFamily();
+  return t;
+}
+
+/**
+ * Checks today's goal and hands out a ticket the first time it is reached,
+ * and a bonus ticket at twice the goal (when the grown-ups allow it).
+ * Returns the new ticket, if any.
+ */
+export function checkTicket(key: ChildKey, now = new Date()): Ticket | null {
+  const d = today(key, now);
+  const s = settingsFor(key);
+  const g = goalProgress(key, now);
+  if (!d.ticket && g.frac >= 1) {
+    d.ticket = true;
+    touchProgress(key);
+    return addTicket(key, s.ticketMinutes, 'homework');
+  }
+  if (s.bonus && d.ticket && !d.bonus && g.frac >= 2) {
+    d.bonus = true;
+    touchProgress(key);
+    return addTicket(key, Math.max(10, Math.round(s.ticketMinutes / 2)), 'bonus');
+  }
+  return null;
+}
+
+export function grantTicket(key: ChildKey, minutes: number): Ticket {
+  return addTicket(key, minutes, 'grant');
+}
+
+/**
+ * Uses up Brick Town time from the oldest ticket first. `seconds` is capped so
+ * a tablet that slept doesn't eat the ticket. Returns the seconds left in all.
+ */
+export function useTicketTime(key: ChildKey, seconds: number): number {
+  let left = Math.min(Math.max(0, seconds), 15);
+  for (const t of activeTickets(key)) {
+    if (left <= 0) break;
+    t.startedAt ??= nowIso();
+    const take = Math.min(left, ticketLeft(t));
+    t.usedSeconds += take;
+    left -= take;
+    if (ticketLeft(t) <= 0) t.endedAt = nowIso();
+    t.updatedAt = nowIso();
+  }
+  saveFamily();
+  return ticketSeconds(key);
+}
+
+/** Marks the oldest ticket as started (the child just arrived by train). */
+export function startTicket(key: ChildKey): void {
+  const t = activeTickets(key)[0];
+  if (t && !t.startedAt) { t.startedAt = nowIso(); t.updatedAt = nowIso(); saveFamily(); }
+}
+
+/** Can this child go into a Brick Town game now? */
+export function gamesOpen(key: ChildKey | null | undefined, now = new Date()): boolean {
+  if (!key || !child(key)) return true;
+  return ruleNow(key, now) !== 'on' || hasTicket(key);
+}
+
+/** Gentle rule with a ticket: a gold carriage and double coins. */
+export function goldCarriage(key: ChildKey | null | undefined, now = new Date()): boolean {
+  return !!key && !!child(key) && ruleNow(key, now) === 'gentle' && hasTicket(key);
+}
+
+// ---------------------------------------------------------------- grown-ups PIN
+
+/** Not strong security: it keeps a curious 8-year-old out of the settings. */
+export function hashPin(pin: string): string {
+  let h = 2166136261;
+  for (const c of `learnplay:${pin}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+
+export function setPin(pin: string | null): void {
+  fam().family.pin = pin ? hashPin(pin) : null;
+  touchFamily();
+}
+
+export const pinMatches = (pin: string) => fam().family.pin === hashPin(pin);

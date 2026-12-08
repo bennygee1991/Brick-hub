@@ -9,11 +9,13 @@ function serviceWorker(): Plugin {
     name: 'brick-town-sw',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
+      // Pages are cached by their folder address (./, ./homework/, ./bricktown/).
+      const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'))
+        .map((f) => (f.endsWith('index.html') ? f.slice(0, -'index.html'.length) || './' : f));
       const version = Date.now().toString(36);
       const source = `// Generated at build time. Do not edit.
 const CACHE = 'bricktown-${version}';
-const PRECACHE = ${JSON.stringify(['./', ...files])};
+const PRECACHE = ${JSON.stringify([...new Set(['./', ...files])])};
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -29,13 +31,17 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  // The family server's API is never cached: the app keeps its own copy of what it needs.
+  if (url.pathname.includes('/api/')) return;
   if (req.mode === 'navigate') {
-    // Network first for the page, so a new build shows up; cached copy when offline.
+    // Network first for each page, so a new build shows up; cached copy when offline.
+    const page = url.origin + url.pathname.replace(/index\.html$/, '');
     event.respondWith(
       fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./', copy)); return res; })
-        .catch(() => caches.match('./'))
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(page, copy)); } return res; })
+        .catch(() => caches.match(page).then((hit) => hit || caches.match('./')))
     );
     return;
   }
@@ -59,6 +65,14 @@ export default defineConfig({
   plugins: [serviceWorker()],
   build: {
     target: 'es2022',
+    // Three pages: the family launcher, Homework Hub and Brick Town.
+    rollupOptions: {
+      input: {
+        launcher: 'index.html',
+        homework: 'homework/index.html',
+        bricktown: 'bricktown/index.html',
+      },
+    },
     chunkSizeWarningLimit: 900,
   },
   test: {

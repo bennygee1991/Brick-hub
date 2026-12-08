@@ -67,6 +67,12 @@ export interface Profile {
   extraMinutes?: { day: string; minutes: number };
   /** Weekly Challenges won (week = the Monday it started). */
   weeklyWins?: { week: string; challenge: string; value: number }[];
+  /** Homework Hub child this player belongs to (uses their train tickets). */
+  child?: string;
+  /** Where they were when the ticket ran out, so the train brings them back there. */
+  lastPlace?: string;
+  /** Last change, for joining copies from different tablets. */
+  updatedAt?: string;
   createdAt: string;
 }
 
