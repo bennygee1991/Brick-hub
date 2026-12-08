@@ -2,7 +2,7 @@
 import type { Tune } from '../../core/difficulty';
 import type { Ghost } from '../../core/timing';
 import type { Profile } from '../../core/types';
-import { LEVELS, ORDER, PEAK, WORLDS } from './levels';
+import { levelById, LEVELS, ORDER, PEAK, WORLDS } from './levels';
 
 export type EndingId = 'wake' | 'secret' | 'golden';
 
@@ -62,9 +62,14 @@ export const hasCoin = (prog: DragonProgress, world: number) => prog.coins.inclu
 /** A level is open when the one before it is done; the mountain needs all six coins. */
 export function isOpen(prog: DragonProgress, id: string): boolean {
   if (id === PEAK) return WORLDS.every((w) => hasCoin(prog, w.n));
-  const i = ORDER.indexOf(id);
+  const def = levelById(id);
+  // A bonus level opens once its world's castle is beaten
+  if (def?.bonus) return levelProg(prog, `${def.world}-3`).done;
+  // Bonus levels are never in the way: the next world follows the castle
+  const main = ORDER.filter((x) => !levelById(x)?.bonus);
+  const i = main.indexOf(id);
   if (i <= 0) return true;
-  return levelProg(prog, ORDER[i - 1]).done;
+  return levelProg(prog, main[i - 1]).done;
 }
 
 export interface LoseResult { lives: number; gameOver: boolean; worldReset: boolean }

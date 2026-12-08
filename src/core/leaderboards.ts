@@ -29,12 +29,12 @@ const BOBBIN_LEVELS: [string, string][] = [
 
 /** Dragon's Secret levels, kept here so the Town Hall need not load the game. */
 const DRAGON_LEVELS: [string, string][] = [
-  ['1-1', 'Hello, Meadow'], ['1-2', 'Treetop Trail'], ['1-3', "Sir Bristle's Castle"],
-  ['2-1', 'Dune Hop'], ['2-2', 'Crumbly Canyon'], ['2-3', "Queen Pinchy's Castle"],
-  ['3-1', 'Slippy Slopes'], ['3-2', 'Icicle Ridge'], ['3-3', "Big Brrr's Castle"],
-  ['4-1', 'Lily Pad Lake'], ['4-2', 'Vine Tangle'], ['4-3', "Captain Croak's Castle"],
-  ['5-1', 'Glowcap Tunnels'], ['5-2', 'Echo Chasm'], ['5-3', "Professor Spore's Castle"],
-  ['6-1', 'Cloud Steps'], ['6-2', 'Windy Way'], ['6-3', "Baron Bluster's Castle"],
+  ['1-1', 'Hello, Meadow'], ['1-2', 'Treetop Trail'], ['1-3', "Sir Bristle's Castle"], ['1-4', 'Bumblebee Bluff'],
+  ['2-1', 'Dune Hop'], ['2-2', 'Crumbly Canyon'], ['2-3', "Queen Pinchy's Castle"], ['2-4', 'Cactus Climb'],
+  ['3-1', 'Slippy Slopes'], ['3-2', 'Icicle Ridge'], ['3-3', "Big Brrr's Castle"], ['3-4', 'Snowball Slide'],
+  ['4-1', 'Lily Pad Lake'], ['4-2', 'Vine Tangle'], ['4-3', "Captain Croak's Castle"], ['4-4', 'Froggy Falls'],
+  ['5-1', 'Glowcap Tunnels'], ['5-2', 'Echo Chasm'], ['5-3', "Professor Spore's Castle"], ['5-4', 'Crystal Climb'],
+  ['6-1', 'Cloud Steps'], ['6-2', 'Windy Way'], ['6-3', "Baron Bluster's Castle"], ['6-4', 'Rainbow Run'],
   ['peak', 'Ember Mountain'],
 ];
 

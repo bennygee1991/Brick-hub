@@ -35,17 +35,20 @@ export const WORLDS: WorldDef[] = [
 export interface LevelDef {
   id: string;
   world: number;
-  /** 1, 2 or 3 (the castle). 0 for Ember Mountain. */
+  /** 1, 2 or 3 (the castle), 4 for the bonus level. 0 for Ember Mountain. */
   n: number;
   name: string;
   chunks: string[];
   /** What the Clue Stones say, in order along the level. */
   clues: string[];
   castle?: boolean;
+  /** A bonus level: opens once the world's castle is beaten, never needed to go on. */
+  bonus?: boolean;
   intro: string;
 }
 
 const L = (id: string, world: number, n: number, name: string, chunks: string[], clues: string[], intro: string, castle = false): LevelDef => ({ id, world, n, name, chunks, clues, intro, castle });
+const BONUS = (world: number, name: string, chunks: string[], intro: string): LevelDef => ({ id: `${world}-4`, world, n: 4, name, chunks, clues: [], intro, bonus: true });
 
 export const LEVELS: LevelDef[] = [
   // World 1: learning everything
@@ -56,6 +59,7 @@ export const LEVELS: LevelDef[] = [
     ['That wall looks a bit wobbly. Some walls are only pretend!', 'Bump the gold crates from underneath. Some crates are invisible until you bump them!'],
     'Some walls are only pretend...'),
   L('1-3', 1, 3, "Sir Bristle's Castle", ['castle_door', 'castle_thorns', 'flag', 'castle_lift', 'arena'], [], 'Sir Bristle guards the first Dragon Coin!', true),
+  BONUS(1, 'Bumblebee Bluff', ['start', 'gem_arch', 'crates', 'spring_garden', 'walkers', 'flag', 'crate_stairs', 'hopper_hill', 'zigzag', 'goal'], 'A bonus level! Springs, stairs and zigzag ledges.'),
   // World 2
   L('2-1', 2, 1, 'Dune Hop', ['start', 'brambles', 'terrace', 'sec_sky', 'bubblers', 'flag', 'pillars', 'crumble_bridge', 'ledges_s', 'scale_crate', 'goal'],
     ['Birds always look up here. What is up in the sky?'],
@@ -64,6 +68,7 @@ export const LEVELS: LevelDef[] = [
     ['Prickly bugs can\'t be jumped on. Jump over them instead!'],
     'Keep moving on the crumbly stones!'),
   L('2-3', 2, 3, "Queen Pinchy's Castle", ['castle_door', 'castle_goo', 'flag', 'castle_thorns', 'castle_lift', 'arena'], [], 'Queen Pinchy guards the second Dragon Coin!', true),
+  BONUS(2, 'Cactus Climb', ['start', 'brambles', 'lift_tower', 'bubblers', 'flag', 'crate_stairs', 'crumble_bridge', 'gem_arch', 'slide_chain', 'goal'], 'A bonus level! Ride the lift up the sandstone tower.'),
   // World 3 (slippy)
   L('3-1', 3, 1, 'Slippy Slopes', ['start', 'flat_gems', 'gap3', 'stairs_down', 'flag', 'pillars', 'bubblers', 'scale_crate', 'two_sliders', 'goal'],
     [], 'Ice! Let go early to stop.'),
@@ -71,6 +76,7 @@ export const LEVELS: LevelDef[] = [
     ['High walls can hide secrets too. Climb up and look!'],
     'Flappy birds and crumbly ice.'),
   L('3-3', 3, 3, "Big Brrr's Castle", ['castle_door', 'castle_thorns', 'castle_goo', 'flag', 'castle_lift', 'castle_goo', 'arena'], [], 'Big Brrr guards the third Dragon Coin!', true),
+  BONUS(3, 'Snowball Slide', ['start', 'flat_gems', 'zigzag', 'gem_arch', 'flag', 'slide_chain', 'stairs_down', 'crate_stairs', 'goal'], 'A bonus level! Slippy ledges and sliding ice.'),
   // World 4 (water)
   L('4-1', 4, 1, 'Lily Pad Lake', ['start', 'lilies', 'sec_wall', 'lily_slider', 'flag', 'vine_climb', 'lilies', 'scale_crate', 'two_sliders', 'goal'],
     ['Pretend walls again! Can you spot this one?'],
@@ -78,6 +84,7 @@ export const LEVELS: LevelDef[] = [
   L('4-2', 4, 2, 'Vine Tangle', ['start', 'vine_climb', 'gap4_flyers', 'lily_slider', 'flag', 'bubblers', 'bramble_steps', 'acorn_crate', 'stairs_down', 'lilies', 'spring_up', 'goal'],
     [], 'Bubbles and buzzers in the vines.'),
   L('4-3', 4, 3, "Captain Croak's Castle", ['castle_door', 'castle_goo', 'castle_lift', 'flag', 'castle_thorns', 'castle_goo', 'arena'], [], 'Captain Croak guards the fourth Dragon Coin!', true),
+  BONUS(4, 'Froggy Falls', ['start', 'lilies', 'spring_garden', 'lily_slider', 'flag', 'vine_climb', 'gem_arch', 'zigzag', 'goal'], 'A bonus level! Bounce over the falls.'),
   // World 5 (caves)
   L('5-1', 5, 1, 'Glowcap Tunnels', ['start', 'low_cave', 'cave_drop', 'cave_lift', 'flag', 'low_cave', 'crumble_stairs', 'scale_crate', 'pillars', 'ledges_s', 'goal'],
     [], 'Follow the glowing mushrooms.'),
@@ -85,6 +92,7 @@ export const LEVELS: LevelDef[] = [
     ['A secret is hiding high on a wall. Look for wobbly stones!'],
     'A deep, echoing chasm.'),
   L('5-3', 5, 3, "Professor Spore's Castle", ['castle_door', 'castle_goo', 'castle_thorns', 'flag', 'castle_lift', 'castle_goo', 'castle_thorns', 'arena'], [], 'Professor Spore guards the fifth Dragon Coin!', true),
+  BONUS(5, 'Crystal Climb', ['start', 'low_cave', 'lift_tower', 'cave_drop', 'flag', 'crate_stairs', 'cave_lift', 'slide_chain', 'goal'], 'A bonus level! Up the glowing tower.'),
   // World 6 (sky)
   L('6-1', 6, 1, 'Cloud Steps', ['start', 'cloud_hops', 'sec_sky', 'cloud_flyers', 'flag', 'sky_slider', 'cloud_spring', 'scale_crate', 'cloud_hops', 'goal'],
     ['Even in the sky, there is something higher up!'],
@@ -92,6 +100,7 @@ export const LEVELS: LevelDef[] = [
   L('6-2', 6, 2, 'Windy Way', ['start', 'cloud_flyers', 'two_sliders', 'cloud_hops', 'flag', 'crumble_stairs', 'sky_slider', 'acorn_crate', 'cloud_spring', 'gap4_flyers', 'ledges_s', 'goal_high'],
     [], 'The highest, windiest path of all.'),
   L('6-3', 6, 3, "Baron Bluster's Castle", ['castle_door', 'castle_goo', 'castle_lift', 'castle_thorns', 'flag', 'castle_goo', 'castle_lift', 'castle_thorns', 'arena'], [], 'Baron Bluster guards the last Dragon Coin!', true),
+  BONUS(6, 'Rainbow Run', ['start', 'cloud_hops', 'spring_garden', 'cloud_flyers', 'flag', 'slide_chain', 'sky_slider', 'zigzag', 'goal_high'], 'A bonus level! The longest run in the sky.'),
   // The mountain
   L('peak', 7, 0, 'Ember Mountain', ['start', 'peak_steps', 'crumble_stairs', 'bramble_steps', 'flag', 'two_sliders', 'pillars', 'cloud_flyers', 'flag', 'thorn_ceiling', 'sky_slider', 'scale_crate', 'stairs_down', 'ledges_s', 'peak'],
     [], 'Climb Ember Mountain and open the Dragon\'s door!'),

@@ -23,6 +23,16 @@ describe("Dragon's Secret progress", () => {
     expect(isOpen(p, PEAK)).toBe(true);
   });
 
+  it('a bonus level opens with its castle and is never needed to go on', () => {
+    const p = fresh();
+    for (const id of ['1-1', '1-2']) levelProg(p, id).done = true;
+    expect(isOpen(p, '1-4')).toBe(false);
+    levelProg(p, '1-3').done = true;
+    expect(isOpen(p, '1-4')).toBe(true);
+    expect(isOpen(p, '2-1')).toBe(true);
+    expect(levelProg(p, '1-4').done).toBe(false);
+  });
+
   it('lives per world by difficulty; running out sends you back to the start of the world', () => {
     const p = fresh();
     expect(livesIn(p, 1, TUNES.easy)).toBe(8);

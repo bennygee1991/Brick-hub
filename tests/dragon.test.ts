@@ -12,12 +12,13 @@ describe("Dragon's Secret levels", () => {
     }
   });
 
-  it('6 worlds of 3 levels, each castle last, then Ember Mountain', () => {
+  it('6 worlds of 3 levels with the castle third, then a bonus level, then Ember Mountain', () => {
     expect(WORLDS.length).toBe(6);
     for (const w of WORLDS) {
       const ls = LEVELS.filter((l) => l.world === w.n);
-      expect(ls.map((l) => l.n)).toEqual([1, 2, 3]);
+      expect(ls.map((l) => l.n)).toEqual([1, 2, 3, 4]);
       expect(ls[2].castle).toBe(true);
+      expect(ls[3].bonus).toBe(true);
     }
     expect(LEVELS.at(-1)!.id).toBe('peak');
   });
