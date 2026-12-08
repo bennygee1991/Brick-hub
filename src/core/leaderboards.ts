@@ -108,6 +108,7 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'blocks_gems', game: 'blocks', name: 'Found 10 gems', when: (p) => count(p, 'blocks', 'gem_found') >= 10 },
   { id: 'blocks_boom', game: 'blocks', name: 'Ten TNT booms', when: (p) => count(p, 'blocks', 'tnt_boom') >= 10 },
   { id: 'blocks_lamp', game: 'blocks', name: 'Lit a lamp at night', when: (p) => count(p, 'blocks', 'lamp_night') >= 1 },
+  { id: 'blocks_challenges', game: 'blocks', name: 'Every build challenge', when: (p) => count(p, 'blocks', 'all_challenges') >= 1 },
   { id: 'dream_first', game: 'dream', name: 'Showed off your home', when: (p) => count(p, 'dream', 'room_done') >= 1 },
   { id: 'dream_all', game: 'dream', name: 'Decorated every room', when: (p) => count(p, 'dream', 'all_rooms') >= 1 },
   { id: 'dream_twenty', game: 'dream', name: 'Twenty things at home', when: (p) => ((p.town.last['dream:room_done'] as { items?: number } | undefined)?.items ?? 0) >= 20 },

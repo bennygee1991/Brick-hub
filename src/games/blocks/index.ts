@@ -11,7 +11,7 @@ import { buildAvatar, type Avatar } from '../../core/avatar3d';
 import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
 import { input } from '../../core/input';
-import { addScore } from '../../core/rewards';
+import { addCoins, addScore } from '../../core/rewards';
 import { commit } from '../../core/state';
 import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
@@ -20,6 +20,7 @@ import { touchControls } from '../../ui/touchControls';
 import { createBlocksHud, JUMP_ICON, type BlocksHud, type Tool } from './hud';
 import { freshSave, loadBlocks, storeBlocks, type BlocksSave } from './save';
 import { createView, type View } from './view';
+import { CHALLENGE_COINS, CHALLENGES, checkChallenges } from './challenges';
 import {
   B, BLOCKS, blast, canDig, canPlace, dig, flowWater, get, H, idx, inside, PALETTE, place, placedCount, settleSand, snapshot, solidAt, W, type World,
 } from './world';
@@ -118,6 +119,7 @@ function act(s: Session, x: number, y: number, drag = false): boolean {
     if (here === B.Gem) gemFound(s);
     else sfx('pop');
     s.dirty = true;
+    challenges(s);
     return true;
   }
   if (!canPlace(s.world, x, y, s.block as B, s.p)) { if (!drag) sfx('oops'); return false; }
@@ -125,7 +127,21 @@ function act(s: Session, x: number, y: number, drag = false): boolean {
   sfx('land'); tune([7 + (y % 5)], { step: 0.06, volume: 0.04 });
   if (s.block === B.Lamp && daylightAt(s.save.time) < 0.25 && !s.lampAtNight) { s.lampAtNight = true; town.report({ game: 'blocks', event: 'lamp_night' }, s.profile); }
   s.dirty = true;
+  challenges(s);
   return true;
+}
+
+/** Cheers any build challenge just done, with a few coins. */
+function challenges(s: Session) {
+  const fresh = checkChallenges(s.world, s.save);
+  for (const c of fresh) {
+    addCoins(CHALLENGE_COINS, s.profile);
+    town.report({ game: 'blocks', event: 'challenge_done', data: { id: c.id } }, s.profile);
+    s.hud.challengeDone(c, s.save.challenges?.length ?? 0, CHALLENGES.length);
+    tune([0, 4, 7, 12], { step: 0.08, volume: 0.08 });
+    if (s.save.challenges?.length === CHALLENGES.length) town.report({ game: 'blocks', event: 'all_challenges' }, s.profile);
+  }
+  if (fresh.length) persist(s);
 }
 
 function gemFound(s: Session) {
@@ -151,7 +167,9 @@ function boom(s: Session, l: Lit) {
   const d = Math.hypot(dx, dy);
   if (d < 4.5) { s.p.vx += Math.sign(dx || 1) * 7; s.p.vy = Math.max(s.p.vy, 9); s.p.ground = false; sfx('boing'); }
   town.report({ game: 'blocks', event: 'tnt_boom' }, s.profile);
+  s.save.booms = (s.save.booms ?? 0) + 1;
   s.dirty = true;
+  challenges(s);
 }
 
 /** The block in front of the child, for keyboard and buttons. */
@@ -299,7 +317,7 @@ function newWorld(s: Session) {
       button({ icon: 'cross', aria: 'No, keep this world', colour: 'grey', big: true, onClick: close }),
       button({ icon: 'tick', aria: 'Yes, a new world', colour: 'green', big: true, onClick: () => {
         const f = freshSave();
-        f.save.snap = s.save.snap; f.save.gems = s.save.gems; f.save.snaps = s.save.snaps;
+        f.save.snap = s.save.snap; f.save.gems = s.save.gems; f.save.snaps = s.save.snaps; f.save.booms = s.save.booms; f.save.challenges = s.save.challenges;
         s.save = f.save;
         s.world.cells.set(f.world.cells); s.world.placed.set(f.world.placed); s.world.seed = f.world.seed;
         s.p.x = f.save.px; s.p.y = f.save.py; s.p.vx = s.p.vy = 0;
@@ -414,9 +432,11 @@ const game: GameModule = {
       onBlock: (k) => { setBlock(s, k); setTool(s, 'build'); },
       onSnap: () => snap(s),
       onNewWorld: () => newWorld(s),
+      onChallenges: () => { s.paused = true; s.hud.openChallenges(CHALLENGES, s.world, s.save, () => { s.paused = false; }); },
     });
     setTool(s, 'dig'); setBlock(s, B.Red);
     s.hud.setGems(save.gems);
+    s.hud.setChallengeCount(save.challenges?.length ?? 0);
     s.hud.setNight(daylightAt(save.time) < 0.25);
     view.setDaylight(daylightAt(save.time));
     // Touch: the stick walks, a quick tap on its side still digs or builds
@@ -442,6 +462,7 @@ const game: GameModule = {
       setTime: (t: number) => { s.save.time = t; },
       cellToScreen: (x: number, y: number) => cellToScreen(s, x, y),
       snap: () => snap(s),
+      challenges: () => [...(s.save.challenges ?? [])],
       names: BLOCKS.map((b) => b.name),
     };
   },
