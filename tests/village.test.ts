@@ -108,6 +108,6 @@ describe('village buildings', () => {
       expect(b.teaser.length).toBeGreaterThan(5);
       if (b.kind === 'game' && b.built) expect(GAMES.some((g) => g.id === b.game)).toBe(true);
     }
-    expect(BUILDINGS.filter((b) => b.kind === 'game' && b.built).map((b) => b.id)).toEqual(['tower', 'workshop', 'garage', 'burrow', 'launchpad']);
+    expect(BUILDINGS.filter((b) => b.kind === 'game' && b.built).map((b) => b.id)).toEqual(['tower', 'workshop', 'garage', 'cottage', 'burrow', 'launchpad', 'quarry']);
   });
 });

@@ -2,6 +2,7 @@
  * Grown-ups area, behind a hold-for-3-seconds button: play report (copy as
  * text), daily time limit, sound, graphics, and player management.
  */
+import { musicOn, setMusicOn } from '../core/music';
 import { isMuted, setMuted } from '../core/audio';
 import { gameEntry } from '../core/game';
 import { removePlayer } from '../core/profiles';
@@ -91,6 +92,7 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
   const rerender = () => {
     settings.replaceChildren(
       h('div', { class: 'setting' }, 'Sound', seg([['On', !isMuted(), () => setMuted(false)], ['Off', isMuted(), () => setMuted(true)]])),
+      h('div', { class: 'setting' }, 'Music', seg([['On', musicOn(), () => setMusicOn(true)], ['Off', !musicOn(), () => setMusicOn(false)]])),
       h('div', { class: 'setting' }, 'Daily play time (each player)', seg(LIMIT_CHOICES.map((m) => [m ? `${m} min` : 'No limit', (save.settings.dailyLimitMinutes || 0) === m, () => { save.settings.dailyLimitMinutes = m; commit(); renderPlayers(); }] as [string, boolean, () => void]))),
       h('div', { class: 'setting' }, 'Graphics', seg([
         ['Fancy', save.settings.graphics === 'fancy', () => { save.settings.graphics = 'fancy'; commit(); }],

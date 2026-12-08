@@ -11,6 +11,9 @@ import { cometSave } from '../games/comet/progress';
 import { magpie } from '../games/comet/models';
 import { bramble, mrsTeacup, prop } from '../games/tower/models';
 import { pebblingModel } from '../games/hollow/models';
+import { latestBuild } from '../games/blocks/save';
+import { BLOCKS } from '../games/blocks/world';
+import { windowColours } from '../games/dream/house';
 import { cone, cyl, mat, put, rbox, sphere } from './toy';
 
 export interface Decor { obj: THREE.Object3D; anim?: (dt: number, t: number) => void }
@@ -172,6 +175,10 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
     case 'fountain_crystals': return fountainCrystals();
     case 'hillside_glow': return hillsideGlow();
     case 'harvest_festival': return harvestFestival();
+    case 'quarry_build': return quarryBuild(player);
+    case 'gem_heap': return gemHeap();
+    case 'cottage_windows': return cottageWindows(player);
+    case 'window_boxes': return windowBoxes(player);
     case 'balloon': { const b = balloon(); return { obj: b, anim: (_dt, t) => (b.children[0].position.y = 2.2 + Math.sin(t * 1.5) * 0.08) }; }
     case 'bunting': return { obj: bunting(6) };
     case 'tinkerbot_painter': return worker('#F2729B', 'paint');
@@ -557,4 +564,87 @@ function harvestFestival(): Decor {
     put(g, sphere(0.17, 12, 10), m, -0.8 + i * 0.8, 1.75, -0.6).scale.y = 1.2;
   }
   return { obj: g, anim: (_dt, t) => lamps.forEach((m, i) => (m.emissiveIntensity = 0.5 + Math.sin(t * 2 + i) * 0.3)) };
+}
+
+// ---------------------------------------------------------------- Block Builder and Dream House
+
+/** A tiny copy of the child's latest Block Builder snap, on a plinth in the quarry yard. */
+function quarryBuild(player?: Profile): Decor {
+  const g = new THREE.Group();
+  const snap = latestBuild(player);
+  // Big enough to see from the village camera, never wider than the plinth
+  const S = snap ? Math.min(0.34, 3.0 / snap.w) : 0.2;
+  put(g, rbox(3.2, 0.24, 0.9, 0.08), mat('#66768D', 0.5), 0, 0.12, 0);
+  if (snap) {
+    const n = snap.cells.replace(/\./g, '').length;
+    const im = new THREE.InstancedMesh(rbox(S * 0.94, S * 0.94, S * 0.94, 0.025, 2), new THREE.MeshStandardMaterial({ roughness: 0.4 }), Math.max(1, n));
+    const dummy = new THREE.Object3D();
+    let i = 0;
+    for (let y = 0; y < snap.h; y++) for (let x = 0; x < snap.w; x++) {
+      const ch = snap.cells[y * snap.w + x];
+      if (!ch || ch === '.') continue;
+      const def = BLOCKS[ch.charCodeAt(0) - 65];
+      if (!def) continue;
+      dummy.position.set((x - (snap.w - 1) / 2) * S, 0.24 + S / 2 + y * S, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+      im.setColorAt(i, new THREE.Color(def.colour));
+      i++;
+    }
+    im.count = i;
+    im.castShadow = true;
+    g.add(im);
+  }
+  // On the yard side the village camera looks at (the quarry's back faces the camera)
+  g.position.set(-1.0, 0, -2.7);
+  g.rotation.y = Math.PI;
+  return { obj: g };
+}
+
+function gemHeap(): Decor {
+  const g = new THREE.Group();
+  const gem = new THREE.OctahedronGeometry(0.16);
+  const cols = ['#FF6FB5', '#7DD3FC', '#C9A7FF', '#FFD84D'];
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.4, r = 0.1 + (i % 5) * 0.09;
+    const m = put(g, gem, mat(cols[i % 4], 0.1, cols[i % 4]), Math.cos(a) * r, 0.14 + (i < 5 ? 0.2 : 0) + (i < 2 ? 0.18 : 0), Math.sin(a) * r * 0.7);
+    m.rotation.set(i, i * 0.7, 0);
+  }
+  g.position.set(1.4, 0, -2.6);
+  return { obj: g, anim: (_dt, t) => { g.children.forEach((c, i) => (c.rotation.y = t * 0.6 + i)); } };
+}
+
+const COTTAGE_PANES: [number, number, number, number][] = [[0, 3.25, 1.96, 0.34], [1.4, 1.5, 1.81, 0.78], [-1.4, 1.5, 1.81, 0.78]];
+
+/** The Dream Cottage's windows tinted with the rooms' wall colours (bedroom upstairs, kitchen, living room). */
+function cottageWindows(player?: Profile): Decor {
+  const g = new THREE.Group();
+  const cols = windowColours(player);
+  const night: [THREE.Material, number][] = [];
+  COTTAGE_PANES.forEach(([x, y, z, s], i) => {
+    // Pastel paints would vanish on a cream cottage: show them a little brighter
+    const c = '#' + new THREE.Color(cols[i]).offsetHSL(0, 0.2, -0.12).getHexString();
+    const pane = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.15 });
+    if (i === 0) {
+      put(g, new THREE.TorusGeometry(s, 0.06, 8, 24), mat('#FFF8EC', 0.5), x, y, z - 0.02, false);
+      put(g, cyl(s, s, 0.06, 24), pane, x, y, z, false).rotation.x = Math.PI / 2;
+    } else put(g, rbox(s, s, 0.06, 0.04), pane, x, y, z, false);
+    put(g, rbox(0.05, s, 0.03, 0.01), mat('#FFF8EC', 0.5), x, y, z + 0.04, false);
+    put(g, rbox(s, 0.05, 0.03, 0.01), mat('#FFF8EC', 0.5), x, y, z + 0.04, false);
+    const glow = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    put(g, new THREE.CircleGeometry(s * 1.3, 24), glow, x, y, z + 0.06, false);
+    night.push([glow, 0.55]);
+  });
+  g.userData.nightMats = night;
+  return { obj: g };
+}
+
+function windowBoxes(player?: Profile): Decor {
+  const g = new THREE.Group();
+  const cols = windowColours(player);
+  for (const [i, x] of [[1, 1.4], [2, -1.4]] as const) {
+    put(g, rbox(1.0, 0.26, 0.3, 0.06), mat('#A86B3C', 0.6), x, 0.98, 1.95);
+    for (let k = 0; k < 4; k++) put(g, sphere(0.1, 10, 8), mat(k % 2 ? cols[i] : '#FFFFFF', 0.5), x - 0.33 + k * 0.22, 1.18, 1.95);
+  }
+  return { obj: g };
 }

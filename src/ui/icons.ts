@@ -26,6 +26,8 @@ export const icons = {
   chart: svg(`<rect x="8" y="34" width="12" height="22" rx="3" fill="#3BA7E8"/><rect x="26" y="16" width="12" height="40" rx="3" fill="#7BC74D"/><rect x="44" y="26" width="12" height="30" rx="3" fill="#F2729B"/>`),
   versus: svg(`<circle cx="18" cy="24" r="12" fill="#3BA7E8"/><circle cx="46" cy="24" r="12" fill="#F2729B"/><path d="M24 44l8 12 8-12z" fill="#FFD84D" stroke="#C98A12" stroke-width="3" stroke-linejoin="round"/>`),
   medal: svg(`<path d="M20 4h10l6 18H26zM44 4H34l-6 18h10z" fill="#3BA7E8"/><circle cx="32" cy="40" r="18" fill="#FFD84D" stroke="#C98A12" stroke-width="3"/><path d="M32 30l3 6 6.5 1-4.7 4.5 1.1 6.5L32 45l-5.9 3 1.1-6.5L22.5 37l6.5-1z" fill="#F5A524"/>`),
+  book: svg(`<path d="M8 14c8-4 16-4 24 2v40c-8-6-16-6-24-2z" fill="#F2729B"/><path d="M56 14c-8-4-16-4-24 2v40c8-6 16-6 24-2z" fill="#3BA7E8"/><circle cx="20" cy="30" r="6" fill="#FFD84D"/><circle cx="44" cy="30" r="6" fill="#fff" opacity=".7"/>`),
+  calendar: svg(`<rect x="8" y="14" width="48" height="42" rx="8" fill="#fff" stroke="#E5484D" stroke-width="4"/><rect x="8" y="14" width="48" height="12" rx="6" fill="#E5484D"/><rect x="18" y="6" width="6" height="14" rx="3" fill="#2F3B52"/><rect x="40" y="6" width="6" height="14" rx="3" fill="#2F3B52"/><path d="M32 30l3.5 7.2 8 1-5.8 5.6 1.4 8L32 48l-7.1 3.8 1.4-8-5.8-5.6 8-1z" fill="#FFD84D"/>`),
   helper: svg(`<circle cx="32" cy="32" r="24" fill="#7BC74D"/><path d="M32 18v28M18 32h28" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`),
 };
 

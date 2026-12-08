@@ -19,7 +19,7 @@ export function defaultSave(): SaveData {
     version: 2,
     players: [],
     activePlayerId: null,
-    settings: { muted: false, graphics: 'fancy', dailyLimitMinutes: 0 },
+    settings: { muted: false, graphics: 'fancy', music: true, dailyLimitMinutes: 0 },
   };
 }
 

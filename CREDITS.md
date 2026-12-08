@@ -15,6 +15,8 @@ to its licence file.
 
 ## Art and sound
 
-None yet. All models are built in code from rounded shapes, and sound effects are
-synthesised in code. CC0 packs from Kenney, Quaternius and KayKit are planned
+None yet. All models are built in code from rounded shapes, sound effects are
+synthesised in code, and the background music (one little tune per game, plus
+day and night tunes for the village) is original, composed in code in
+`src/core/music.ts`. CC0 packs from Kenney, Quaternius and KayKit are planned
 (see BRIEF.md) and will be listed here as they are added.

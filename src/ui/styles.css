@@ -15,7 +15,7 @@
   --pink: #F2729B;
   --pink-dark: #C94F78;
   --grey: #94A3B8;
-  --grey-dark: #66768D;
+  --grey-dark: #56657C;
   --red: #E5484D;
   --red-dark: #B42F35;
   --touch: 56px;
@@ -48,7 +48,9 @@ body { touch-action: manipulation; user-select: none; -webkit-user-select: none;
   transform: translateY(0); transition: transform .06s, box-shadow .06s; cursor: pointer;
 }
 .btn:active, .btn.down { transform: translateY(5px); box-shadow: 0 1px 0 var(--d), 0 4px 8px rgba(20, 40, 70, .2); }
-.btn:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.btn:focus-visible { outline: 4px solid #1F5FD0; outline-offset: 3px; }
+/* Every control shows where the keyboard is, on light and dark backgrounds */
+button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 4px solid #1F5FD0; outline-offset: 3px; box-shadow: 0 0 0 9px rgba(255, 255, 255, .85); }
 .btn.green { --c: var(--green); --d: var(--green-dark); }
 .btn.orange { --c: var(--orange); --d: var(--orange-dark); }
 .btn.pink { --c: var(--pink); --d: var(--pink-dark); }
@@ -202,8 +204,8 @@ body { touch-action: manipulation; user-select: none; -webkit-user-select: none;
 @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
 .price { display: inline-flex; align-items: center; gap: 4px; color: var(--orange-dark); font-size: 20px; }
 .price .icon { width: 26px; height: 26px; }
-.tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-.tab { flex: 1; min-width: 110px; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 20px; background: #fff; font-family: inherit; font-weight: 700; font-size: 17px; color: var(--ink); cursor: pointer; box-shadow: 0 5px 0 #D6DEE8; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.tab { min-width: 0; min-height: 64px; padding: 4px 6px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 20px; background: #fff; font-family: inherit; font-weight: 700; font-size: 17px; color: var(--ink); cursor: pointer; box-shadow: 0 5px 0 #D6DEE8; }
 .tab .icon { width: 36px; height: 36px; }
 .tab.on { background: var(--blue); color: #fff; box-shadow: 0 5px 0 var(--blue-dark); }
 .board-game { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px; margin: 6px 0; }
@@ -513,3 +515,92 @@ button.tower-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 #E6D9
   .hollow-bubble, .hollow-inspect, .hollow-hazel { bottom: 84px; }
   .hollow-bubble { font-size: 16px; }
 }
+
+/* ---------------------------------------------------------------- Block Builder */
+.blocks-root, .dream-root { position: absolute; inset: 0; overflow: hidden; }
+.blocks-bar { z-index: 15; }
+.blocks-bar .pill .icon { width: 36px; height: 36px; }
+.blocks-sky { padding: 6px 10px; }
+.blocks-sky.night { background: #2B3460; }
+.blocks-tools { display: flex; gap: 8px; padding: 6px; border-radius: 24px; background: rgba(79, 83, 112, .78); box-shadow: 0 5px 0 rgba(0, 0, 0, .2); }
+.blocks-tool { width: 64px; height: 64px; border: 0; border-radius: 18px; background: #FAF6EC; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 0 #CFC6B4; padding: 4px; }
+.blocks-tool .icon { width: 48px; height: 48px; }
+.blocks-tool.on { background: #FFE38A; box-shadow: 0 4px 0 #D9A92B, 0 0 0 4px #fff inset; }
+.blocks-tool:active { transform: translateY(3px); box-shadow: 0 1px 0 #CFC6B4; }
+.blocks-tool .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.blocks-tool .grid4 .icon { width: 24px; height: 24px; }
+.blocks-snap { width: 76px; padding: 0; }
+.blocks-snap .icon { width: 46px; height: 46px; }
+.blocks-picker { position: absolute; z-index: 30; top: max(92px, calc(env(safe-area-inset-top) + 82px)); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(7, 64px); gap: 8px; padding: 12px; border-radius: 26px; background: #FFF8EC; box-shadow: 0 8px 0 #D6DEE8, 0 16px 30px rgba(0, 0, 0, .25); animation: pop .3s cubic-bezier(.2, 1.6, .4, 1); }
+.blocks-pick { width: 64px; height: 64px; border: 0; border-radius: 16px; background: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 0 #D6DEE8; padding: 4px; }
+.blocks-pick .icon { width: 50px; height: 50px; }
+.blocks-pick.on { background: #FFE38A; }
+@media (max-width: 760px) {
+  .blocks-picker { grid-template-columns: repeat(5, 60px); }
+  .blocks-pick { width: 60px; height: 60px; }
+  .blocks-bar .blocks-sky { display: none; }
+  .blocks-tool { width: 58px; height: 58px; }
+}
+
+/* ---------------------------------------------------------------- Dream House */
+.dream-bar { z-index: 15; }
+.dream-tabs { display: flex; gap: 6px; padding: 5px; border-radius: 24px; background: rgba(242, 114, 155, .8); box-shadow: 0 5px 0 rgba(0, 0, 0, .15); }
+.dream-tab { width: 64px; height: 60px; border: 0; border-radius: 18px; background: #FFF4F7; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 0 #E8B4C4; }
+.dream-tab .icon { width: 46px; height: 46px; }
+.dream-tab.on { background: #FFE38A; box-shadow: 0 4px 0 #D9A92B, 0 0 0 4px #fff inset; }
+.dream-done { width: 76px; padding: 0; }
+.dream-bar .btn.white.round .icon { width: 38px; height: 38px; }
+.dream-tray { position: absolute; z-index: 15; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 10px 14px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: thin; background: linear-gradient(0deg, rgba(255, 228, 238, .95), rgba(255, 228, 238, .75)); border-top: 4px solid #fff; }
+.dream-thing { flex: 0 0 auto; width: 88px; height: 88px; border: 0; border-radius: 22px; background: #fff; display: grid; place-items: center; cursor: grab; box-shadow: 0 5px 0 #E8B4C4; padding: 4px; touch-action: none; }
+.dream-thing img { width: 80px; height: 80px; pointer-events: none; -webkit-user-drag: none; }
+.dream-thing .n { font-weight: 700; font-size: 14px; }
+.dream-thing:active { transform: translateY(3px); box-shadow: 0 2px 0 #E8B4C4; cursor: grabbing; }
+.dream-sel { position: absolute; z-index: 16; left: 50%; transform: translateX(-50%); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 124px); display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 30px; background: rgba(255, 255, 255, .92); box-shadow: 0 6px 0 #E8B4C4, 0 12px 24px rgba(0, 0, 0, .15); }
+.dream-sel[hidden], .dream-bin[hidden] { display: none; }
+.dream-sel .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.dream-sel .swatch { width: 56px; min-width: 56px; height: 56px; border-width: 4px; }
+.dream-sel .swatch.on { outline: 4px solid #2F3B52; }
+.dream-sel .rotate .icon { width: 36px; height: 36px; }
+.dream-bin { position: absolute; z-index: 16; right: max(16px, env(safe-area-inset-right)); bottom: 132px; width: 84px !important; height: 84px; }
+.dream-bin .icon { width: 46px; height: 46px; }
+.dream-bin.hot { transform: scale(1.2); }
+.dream-popup { position: absolute; z-index: 30; top: max(92px, calc(env(safe-area-inset-top) + 82px)); right: max(14px, env(safe-area-inset-right)); display: grid; grid-template-columns: repeat(4, 64px); gap: 10px; padding: 14px; border-radius: 26px; background: #fff; box-shadow: 0 8px 0 #E8B4C4, 0 16px 30px rgba(0, 0, 0, .2); animation: pop .3s cubic-bezier(.2, 1.6, .4, 1); }
+.dream-swatch { width: 64px; height: 64px; border-radius: 18px; border: 5px solid #fff; box-shadow: 0 4px 0 rgba(0, 0, 0, .15); cursor: pointer; }
+.dream-swatch.on { outline: 4px solid #2F3B52; }
+@media (max-width: 760px) {
+  .dream-sel { bottom: 120px; left: 12px; transform: none; flex-wrap: wrap; max-width: calc(100% - 130px); }
+  .dream-tab { width: 56px; height: 56px; }
+  .dream-tab .icon { width: 40px; height: 40px; }
+}
+@media (max-height: 520px) {
+  .dream-thing { width: 72px; height: 72px; }
+  .dream-thing img { width: 64px; height: 64px; }
+  .dream-bin { bottom: 104px; }
+  .dream-sel { bottom: 98px; left: 12px; transform: none; max-width: calc(100% - 120px); padding: 6px 10px; }
+}
+
+/* ---------------------------------------------------------------- Town Book and Weekly Challenge */
+.book-count { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; margin-bottom: 8px; }
+.book-count .icon { width: 36px; height: 36px; }
+.book-page { margin-bottom: 10px; }
+.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.sticker { border: 0; background: #fff; border-radius: 22px; padding: 8px 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 5px 0 #D6DEE8; font: inherit; color: var(--ink); min-height: 140px; }
+.sticker .pic { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: #EEF2F8; overflow: hidden; border: 4px dashed #C3CCDA; }
+.sticker .pic img { width: 92px; height: 92px; }
+.sticker .pic .icon { width: 48px; height: 48px; opacity: .4; }
+.sticker.got .pic { background: radial-gradient(circle at 50% 40%, #FFFFFF, #FFF1C2); border: 4px solid #FFD84D; box-shadow: 0 0 0 3px #fff; }
+.sticker .lbl { font-size: 14px; font-weight: 700; line-height: 1.15; text-align: center; }
+.sticker:not(.got) .lbl { font-size: 26px; color: #94A3B8; }
+.weekly-card { display: flex; gap: 16px; align-items: center; padding: 14px; border-radius: 24px; background: linear-gradient(135deg, #FFF1C2, #FFE0EA); margin-bottom: 12px; }
+.weekly-pic { position: relative; flex: 0 0 auto; }
+.weekly-pic > svg { width: 84px; height: 84px; }
+.weekly-pic .cup { position: absolute; right: -10px; bottom: -8px; }
+.weekly-pic .cup .icon, .weekly-past .cup .icon { width: 40px; height: 40px; }
+.weekly-text { display: flex; flex-direction: column; gap: 4px; }
+.weekly-text h3 { margin: 0; font-size: 24px; }
+.weekly-game { font-weight: 700; color: var(--grey-dark); }
+.weekly-left { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #B4472F; }
+.weekly-left .icon { width: 26px; height: 26px; }
+.weekly-top { justify-content: center; margin-bottom: 10px; }
+.weekly-win .rest-pic .icon { width: 120px; height: 120px; }
+@media (max-width: 760px) { .tabs { grid-template-columns: repeat(3, 1fr); } .tab { font-size: 15px; } .tab .icon { width: 30px; height: 30px; } }

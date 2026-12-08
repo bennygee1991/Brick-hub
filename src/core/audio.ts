@@ -22,6 +22,9 @@ function audioCtx(): AudioContext | null {
   return ctx;
 }
 
+/** The shared Web Audio context (null where there is no audio, e.g. tests). */
+export function audioContext(): AudioContext | null { return audioCtx(); }
+
 export function unlockAudio(): void {
   const c = audioCtx();
   if (c && c.state === 'suspended') void c.resume();

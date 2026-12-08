@@ -1,6 +1,7 @@
 /** Shared shape and material helpers for the village. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toyMaterial } from '../core/engine';
 
 const geoCache = new Map<string, THREE.BufferGeometry>();
@@ -38,4 +39,49 @@ export function put(parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.
 export function freeze(o: THREE.Object3D): void {
   o.updateMatrixWorld(true);
   o.traverse((c) => { c.matrixAutoUpdate = false; });
+}
+
+/**
+ * Bake every plain mesh under `root` into one mesh per material (performance:
+ * hundreds of little paving stones, trees and lamp posts become a handful of
+ * draw calls). Only for things that never move or change on their own.
+ * Returns how many meshes were merged away.
+ */
+export function mergeStatic(root: THREE.Object3D, shallow = false): number {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const buckets = new Map<string, { mat: THREE.Material; cast: boolean; receive: boolean; geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || Array.isArray(m.material) || m.userData.keep || m.name) return;
+    // Shallow: only the root's own pieces, so doors, arms and carts that move keep working
+    if (shallow && m.parent !== root) return;
+    if (m.material.transparent) return;
+    const src = m.geometry;
+    if (!src.attributes.position || !src.attributes.normal) return;
+    let g = src.index ? src.toNonIndexed() : src.clone();
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.clearGroups();
+    g = g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    const key = `${m.material.uuid}|${m.castShadow}|${m.receiveShadow}`;
+    let b = buckets.get(key);
+    if (!b) { b = { mat: m.material, cast: m.castShadow, receive: m.receiveShadow, geos: [], meshes: [] }; buckets.set(key, b); }
+    b.geos.push(g);
+    b.meshes.push(m);
+  });
+  let gone = 0;
+  for (const b of buckets.values()) {
+    // A lone mesh saves nothing (and may be one an animation moves): leave it
+    if (b.meshes.length < 2) { b.geos.forEach((g) => g.dispose()); continue; }
+    const merged = mergeGeometries(b.geos, false);
+    b.geos.forEach((g) => g.dispose());
+    if (!merged) continue;
+    b.meshes.forEach((m) => m.parent?.remove(m));
+    gone += b.meshes.length;
+    const mesh = new THREE.Mesh(merged, b.mat);
+    mesh.castShadow = b.cast; mesh.receiveShadow = b.receive;
+    root.add(mesh);
+  }
+  return gone;
 }

@@ -1,0 +1,500 @@
+/**
+ * Dream House, re-skinned. A cut-away toy room the child decorates by
+ * dragging furniture from the tray: move it, turn it, recolour it, drop it
+ * in the bin. Three rooms, wall paints and floors. "Show the town" saves it,
+ * and the Dream Cottage's windows take on the rooms' colours.
+ */
+import * as THREE from 'three';
+import { sfx, tune } from '../../core/audio';
+import { createStage, type Stage } from '../../core/engine';
+import type { GameContext, GameModule } from '../../core/game';
+import { addScore } from '../../core/rewards';
+import { commit } from '../../core/state';
+import { town } from '../../core/town';
+import type { Profile } from '../../core/types';
+import { mat, put, rbox } from '../../hub/toy';
+import { button, confetti, h, iconEl, toast } from '../../ui/dom';
+import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, PAINT_ICON, PAINTS, ROOM_ICONS, ROOMS, ROTATE_ICON, RX, RZ, WALL_H } from './catalog';
+import { addItem, clampItem, freeSpot, loadDream, MAX_ITEMS, removeItem, rotateItem, showTown, storeDream, type DreamSave, type Placed } from './house';
+
+interface Drag { it: Placed | null; k?: string; id: number; sx: number; sy: number; moved: boolean; off: THREE.Vector3; fromTray: boolean }
+
+interface Session {
+  root: HTMLElement; profile: Profile; ctx: GameContext; stage: Stage; save: DreamSave;
+  room: number; roomGroup: THREE.Group; objs: Map<Placed, THREE.Object3D>;
+  selected: Placed | null; drag: Drag | null; paused: boolean;
+  ui: { tabs: HTMLElement; tray: HTMLElement; sel: HTMLElement; bin: HTMLElement; popup: HTMLElement | null; count: HTMLElement };
+  thumbs: Map<string, string>;
+  highlight: THREE.Mesh; offs: (() => void)[]; t: number;
+}
+
+let S: Session | null = null;
+
+// ---------------------------------------------------------------- pictures of the furniture
+
+function makeThumbs(): Map<string, string> {
+  const out = new Map<string, string>();
+  let r: THREE.WebGLRenderer | null = null;
+  try {
+    r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  } catch { return out; }
+  r.setSize(120, 120, false);
+  r.setPixelRatio(1);
+  r.outputColorSpace = THREE.SRGBColorSpace;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight('#FFFFFF', '#D9C7A8', 1.6));
+  const sun = new THREE.DirectionalLight('#FFF1D6', 2.2);
+  sun.position.set(3, 6, 5);
+  scene.add(sun);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+  for (const def of ITEMS) {
+    const g = def.build(COLOURS[def.colour]);
+    scene.add(g);
+    const box = new THREE.Box3().setFromObject(g);
+    const sph = box.getBoundingSphere(new THREE.Sphere());
+    const dir = def.wall ? new THREE.Vector3(0, 0, 1) : def.flat ? new THREE.Vector3(0.4, 1.4, 1).normalize() : new THREE.Vector3(0.9, 0.7, 1.4).normalize();
+    const dist = sph.radius / Math.sin((cam.fov * Math.PI) / 360) * 1.05;
+    cam.position.copy(sph.center).addScaledVector(dir, dist);
+    cam.lookAt(sph.center);
+    r.render(scene, cam);
+    out.set(def.id, r.domElement.toDataURL('image/png'));
+    scene.remove(g);
+  }
+  r.dispose();
+  r.forceContextLoss();
+  return out;
+}
+
+// ---------------------------------------------------------------- the room
+
+function floorTexture(a: string, b: string): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  if (g) {
+    g.fillStyle = a; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = b;
+    g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(RX, RZ);
+  t.magFilter = THREE.NearestFilter;
+  return t;
+}
+
+function buildRoom(s: Session) {
+  const r = s.save.rooms[s.room];
+  const g = s.roomGroup;
+  g.clear();
+  s.objs.clear();
+  const floorDef = FLOORS.find((f) => f.id === r.floor) ?? FLOORS[0];
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(RX * 2, 0.3, RZ * 2), new THREE.MeshStandardMaterial({ map: floorTexture(floorDef.a, floorDef.b), roughness: 0.7 }));
+  floor.position.y = -0.15;
+  floor.receiveShadow = true;
+  g.add(floor);
+  const wallMat = new THREE.MeshStandardMaterial({ color: r.wall, roughness: 0.85 });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(RX * 2 + 0.3, WALL_H, 0.3), wallMat);
+  back.position.set(-0.15, WALL_H / 2, -RZ - 0.15);
+  const left = new THREE.Mesh(new THREE.BoxGeometry(0.3, WALL_H, RZ * 2), wallMat);
+  left.position.set(-RX - 0.15, WALL_H / 2, 0);
+  back.receiveShadow = left.receiveShadow = true;
+  g.add(back, left);
+  // Skirting boards and a window with a garden view
+  put(g, rbox(RX * 2, 0.24, 0.08, 0.03), mat('#FFFFFF', 0.5), 0, 0.12, -RZ + 0.04, false);
+  put(g, rbox(0.08, 0.24, RZ * 2, 0.03), mat('#FFFFFF', 0.5), -RX + 0.04, 0.12, 0, false);
+  put(g, rbox(0.1, 1.7, 1.9, 0.06), mat('#FFFFFF', 0.4), -RX + 0.02, 2.5, -0.2, false);
+  put(g, rbox(0.12, 1.4, 1.6, 0.05), mat('#9ED8FF', 0.1, '#5FA8E0'), -RX + 0.03, 2.5, -0.2, false);
+  put(g, rbox(0.14, 1.4, 0.07, 0.02), mat('#FFFFFF', 0.4), -RX + 0.04, 2.5, -0.2, false);
+  put(g, rbox(0.14, 0.07, 1.6, 0.02), mat('#FFFFFF', 0.4), -RX + 0.04, 2.5, -0.2, false);
+  // The base the room sits on, like a dolls' house tray
+  put(g, rbox(RX * 2 + 1, 0.5, RZ * 2 + 1, 0.2), mat('#E7D3B5', 0.6), -0.2, -0.55, 0.2, false);
+  for (const it of r.items) addObj(s, it);
+  g.add(s.highlight);
+  s.ui.count.textContent = `${r.items.length}`;
+}
+
+function addObj(s: Session, it: Placed): THREE.Object3D {
+  const def = item(it.k)!;
+  const o = def.build(COLOURS[it.c] ?? COLOURS[def.colour]);
+  o.traverse((c) => (c.userData.placed = it));
+  s.roomGroup.add(o);
+  s.objs.set(it, o);
+  poseObj(s, it);
+  return o;
+}
+
+function poseObj(s: Session, it: Placed) {
+  const o = s.objs.get(it);
+  if (!o) return;
+  const def = item(it.k)!;
+  if (def.wall) o.position.set(it.x, it.y ?? 2.6, -RZ + 0.06);
+  else o.position.set(it.x, def.flat ? 0.005 : 0, it.z);
+  o.rotation.y = -it.r * Math.PI / 2;
+}
+
+function select(s: Session, it: Placed | null) {
+  s.selected = it;
+  s.ui.sel.hidden = !it;
+  s.ui.bin.hidden = !it && !s.drag;
+  if (it) {
+    const def = item(it.k)!;
+    s.ui.sel.querySelector('.rotate')?.toggleAttribute('hidden', !!def.wall);
+    s.ui.sel.querySelectorAll('.swatch').forEach((b, i) => b.classList.toggle('on', i === it.c));
+  }
+}
+
+function recolour(s: Session, it: Placed, c: number) {
+  it.c = c;
+  const o = s.objs.get(it);
+  if (o) { s.roomGroup.remove(o); s.objs.delete(it); }
+  addObj(s, it);
+  select(s, it);
+  persist(s);
+  sfx('pop');
+}
+
+function binIt(s: Session, it: Placed) {
+  const r = s.save.rooms[s.room];
+  removeItem(r, it);
+  const o = s.objs.get(it);
+  if (o) { s.roomGroup.remove(o); s.objs.delete(it); }
+  select(s, null);
+  s.ui.count.textContent = `${r.items.length}`;
+  persist(s);
+  sfx('whoosh');
+}
+
+function placeNew(s: Session, k: string, at?: { x: number; z: number; y?: number }): Placed | null {
+  const r = s.save.rooms[s.room];
+  if (r.items.length >= MAX_ITEMS) { sfx('oops'); toast(s.root, 'This room is full!', 'home', 1600); return null; }
+  const spot = freeSpot(r, k);
+  if (at) { spot.x = at.x; spot.z = at.z; if (at.y !== undefined) spot.y = at.y; clampItem(spot); }
+  const it = addItem(r, spot);
+  if (!it) return null;
+  const o = addObj(s, it);
+  // A little drop-in bounce
+  o.scale.setScalar(0.3);
+  o.userData.pop = 0;
+  select(s, it);
+  s.ui.count.textContent = `${r.items.length}`;
+  sfx('pop');
+  persist(s);
+  return it;
+}
+
+function persist(s: Session) { storeDream(s.profile, s.save); commit(); }
+
+// ---------------------------------------------------------------- pointer
+
+const ray = new THREE.Raycaster();
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const wallPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), RZ - 0.05);
+
+function ndc(s: Session, x: number, y: number) {
+  const r = s.stage.renderer.domElement.getBoundingClientRect();
+  return new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+}
+function hitPlane(s: Session, x: number, y: number, wall: boolean): THREE.Vector3 | null {
+  ray.setFromCamera(ndc(s, x, y), s.stage.camera);
+  return ray.ray.intersectPlane(wall ? wallPlane : floorPlane, new THREE.Vector3());
+}
+function pickItem(s: Session, x: number, y: number): Placed | null {
+  ray.setFromCamera(ndc(s, x, y), s.stage.camera);
+  const hits = ray.intersectObjects([...s.objs.values()], true);
+  // Prefer things standing up over rugs underneath them
+  const solid = hits.find((h) => !item((h.object.userData.placed as Placed).k)?.flat) ?? hits[0];
+  return (solid?.object.userData.placed as Placed | undefined) ?? null;
+}
+const overEl = (el: HTMLElement, x: number, y: number) => { const r = el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+const overCanvas = (s: Session, x: number, y: number) => document.elementFromPoint(x, y) === s.stage.renderer.domElement;
+
+function moveTo(s: Session, it: Placed, x: number, y: number, off: THREE.Vector3) {
+  const def = item(it.k)!;
+  const p = hitPlane(s, x, y, !!def.wall);
+  if (!p) return;
+  p.add(off);
+  it.x = p.x;
+  if (def.wall) it.y = p.y; else it.z = p.z;
+  clampItem(it);
+  poseObj(s, it);
+}
+
+function bindPointer(s: Session) {
+  const el = s.stage.renderer.domElement;
+  const down = (e: PointerEvent) => {
+    if (s.paused || s.drag) return;
+    closePopup(s);
+    const it = pickItem(s, e.clientX, e.clientY);
+    if (!it) { select(s, null); return; }
+    select(s, it);
+    sfx('tap');
+    const def = item(it.k)!;
+    const p = hitPlane(s, e.clientX, e.clientY, !!def.wall);
+    const off = p ? new THREE.Vector3(it.x - p.x, def.wall ? (it.y ?? 2.6) - p.y : 0, def.wall ? 0 : it.z - p.z) : new THREE.Vector3();
+    s.drag = { it, id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, off, fromTray: false };
+    s.ui.bin.hidden = false;
+  };
+  const move = (e: PointerEvent) => {
+    const d = s.drag;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) d.moved = true;
+    if (!d.moved) return;
+    if (d.fromTray && !d.it) {
+      if (!overCanvas(s, e.clientX, e.clientY)) return;
+      const def = item(d.k!)!;
+      const p = hitPlane(s, e.clientX, e.clientY, !!def.wall);
+      d.it = placeNew(s, d.k!, p ? { x: p.x, z: p.z, y: def.wall ? p.y : undefined } : undefined);
+      if (!d.it) { s.drag = null; return; }
+    }
+    if (d.it) moveTo(s, d.it, e.clientX, e.clientY, d.off);
+    s.ui.bin.classList.toggle('hot', overEl(s.ui.bin, e.clientX, e.clientY));
+  };
+  const up = (e: PointerEvent) => {
+    const d = s.drag;
+    if (!d || d.id !== e.pointerId) return;
+    s.drag = null;
+    s.ui.bin.classList.remove('hot');
+    if (d.fromTray && !d.moved) { placeNew(s, d.k!); return; }
+    if (!d.it) { select(s, s.selected); return; }
+    if (overEl(s.ui.bin, e.clientX, e.clientY) || (d.fromTray && overEl(s.ui.tray, e.clientX, e.clientY))) { binIt(s, d.it); return; }
+    if (d.moved) { sfx('land'); persist(s); }
+    select(s, d.it);
+  };
+  el.addEventListener('pointerdown', down);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+  s.offs.push(() => {
+    el.removeEventListener('pointerdown', down);
+    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+  });
+
+  // Keys: arrows move, R turns, C recolours, Delete bins, N picks the next piece, Escape lets go (or leaves)
+  const key = (e: KeyboardEvent) => {
+    if (s.paused || s.ui.popup) { if (e.key === 'Escape' && s.ui.popup) closePopup(s); return; }
+    const it = s.selected;
+    const items = s.save.rooms[s.room].items;
+    if (e.key === 'Escape') { e.preventDefault(); if (it) select(s, null); else s.ctx.exit(); return; }
+    if (e.code === 'KeyN' && items.length) { const i = it ? items.indexOf(it) : -1; select(s, items[(i + 1) % items.length]); sfx('tap'); return; }
+    if (!it) return;
+    const def = item(it.k)!;
+    const step = 0.25;
+    const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const m = moves[e.key];
+    if (m) {
+      e.preventDefault();
+      it.x += m[0];
+      if (def.wall) it.y = (it.y ?? 2.6) - m[1]; else it.z += m[1];
+      clampItem(it); poseObj(s, it); persist(s);
+    } else if (e.code === 'KeyR') { rotateItem(it); poseObj(s, it); persist(s); sfx('tap'); }
+    else if (e.code === 'KeyC') recolour(s, it, (it.c + 1) % COLOURS.length);
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); binIt(s, it); }
+  };
+  window.addEventListener('keydown', key);
+  s.offs.push(() => window.removeEventListener('keydown', key));
+}
+
+// ---------------------------------------------------------------- screen furniture
+
+function closePopup(s: Session) { s.ui.popup?.remove(); s.ui.popup = null; }
+
+function popup(s: Session, label: string, choices: { swatch: string; label: string; on: boolean; pick: () => void; pattern?: string }[]) {
+  if (s.ui.popup) { closePopup(s); return; }
+  const box = h('div', { class: 'dream-popup', role: 'dialog', 'aria-label': label });
+  for (const c of choices) {
+    const b = h('button', { class: `dream-swatch${c.on ? ' on' : ''}`, type: 'button', 'aria-label': c.label });
+    b.style.background = c.pattern ?? c.swatch;
+    b.addEventListener('click', () => { c.pick(); closePopup(s); });
+    box.append(b);
+  }
+  s.ui.popup = box;
+  s.root.append(box);
+  (box.querySelector('.on') as HTMLElement | null ?? box.querySelector('button'))?.focus();
+}
+
+function goRoom(s: Session, i: number) {
+  s.room = i;
+  select(s, null);
+  closePopup(s);
+  buildRoom(s);
+  s.ui.tabs.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); });
+  tune([0, 4, 7].map((n) => n + i * 2), { step: 0.07, volume: 0.06 });
+}
+
+function buildUi(s: Session) {
+  const home = button({ icon: 'home', aria: 'Back to town', colour: 'white', round: true, onClick: () => s.ctx.exit() });
+  const tabs = h('div', { class: 'dream-tabs', role: 'group', 'aria-label': 'Rooms' });
+  ROOMS.forEach((r, i) => {
+    const b = h('button', { class: 'dream-tab', type: 'button', 'aria-label': r.name, 'aria-pressed': 'false', html: ROOM_ICONS[r.id] });
+    b.addEventListener('click', () => { sfx('tap'); goRoom(s, i); });
+    tabs.append(b);
+  });
+  const paint = h('button', { class: 'btn white round', type: 'button', 'aria-label': 'Paint the walls', html: PAINT_ICON });
+  paint.addEventListener('click', () => {
+    sfx('tap');
+    const r = s.save.rooms[s.room];
+    popup(s, 'Wall colours', PAINTS.map((c, i) => ({ swatch: c, label: `Paint ${i + 1}`, on: r.wall === c, pick: () => { r.wall = c; buildRoom(s); select(s, s.selected); persist(s); sfx('sparkle'); } })));
+  });
+  const floor = h('button', { class: 'btn white round', type: 'button', 'aria-label': 'Change the floor', html: FLOOR_ICON });
+  floor.addEventListener('click', () => {
+    sfx('tap');
+    const r = s.save.rooms[s.room];
+    popup(s, 'Floors', FLOORS.map((f) => ({ swatch: f.a, pattern: `repeating-conic-gradient(${f.a} 0 25%, ${f.b} 0 50%) 0 0 / 24px 24px`, label: f.name, on: r.floor === f.id, pick: () => { r.floor = f.id; buildRoom(s); select(s, s.selected); persist(s); sfx('sparkle'); } })));
+  });
+  const done = h('button', { class: 'btn green dream-done', type: 'button', 'aria-label': 'Show the town' }, iconEl('tick'));
+  done.addEventListener('click', () => { sfx('tap'); finish(s); });
+  const count = h('span', {}, '0');
+  s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), paint, floor, done));
+
+  // The tray of furniture
+  const tray = h('div', { class: 'dream-tray', role: 'toolbar', 'aria-label': 'Furniture' });
+  for (const def of ITEMS) {
+    const pic = s.thumbs.get(def.id);
+    const t = h('button', { class: 'dream-thing', type: 'button', 'aria-label': `Add ${def.name}` }, pic ? h('img', { src: pic, alt: '', draggable: 'false' }) : h('span', { class: 'n' }, def.name));
+    t.addEventListener('pointerdown', (e) => {
+      if (s.paused || s.drag) return;
+      e.preventDefault();
+      closePopup(s);
+      s.drag = { it: null, k: def.id, id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, off: new THREE.Vector3(), fromTray: true };
+      try { t.releasePointerCapture(e.pointerId); } catch { /* not captured */ }
+    });
+    // Keyboard (Enter or Space): drop it somewhere sensible
+    t.addEventListener('click', (e) => { if ((e as MouseEvent).detail === 0) placeNew(s, def.id); });
+    tray.append(t);
+  }
+
+  // Selected piece: turn, colours, bin
+  const rotate = h('button', { class: 'btn blue round rotate', type: 'button', 'aria-label': 'Turn it', html: ROTATE_ICON });
+  rotate.addEventListener('click', () => { if (s.selected) { rotateItem(s.selected); poseObj(s, s.selected); persist(s); sfx('tap'); } });
+  const swatches = COLOURS.map((c, i) => {
+    const b = h('button', { class: 'swatch', type: 'button', 'aria-label': `Colour ${i + 1}` });
+    b.style.background = c;
+    b.addEventListener('click', () => { if (s.selected) recolour(s, s.selected, i); });
+    return b;
+  });
+  const sel = h('div', { class: 'dream-sel', role: 'toolbar', 'aria-label': 'Change this thing' }, rotate, h('div', { class: 'swatches' }, ...swatches));
+  sel.hidden = true;
+  const bin = h('button', { class: 'btn red round dream-bin', type: 'button', 'aria-label': 'Put it in the bin' }, iconEl('bin'));
+  bin.hidden = true;
+  bin.addEventListener('click', () => { if (s.selected) binIt(s, s.selected); });
+  s.root.append(sel, bin, tray);
+  s.ui = { tabs, tray, sel, bin, popup: null, count };
+}
+
+// ---------------------------------------------------------------- finish
+
+function finish(s: Session) {
+  if (!s.save.rooms.some((r) => r.items.length)) { sfx('oops'); toast(s.root, 'Add some things first!', 'plus', 1800); return; }
+  select(s, null);
+  const res = showTown(s.save);
+  persist(s);
+  town.report({ game: 'dream', event: 'room_done', data: { walls: s.save.rooms.map((r) => r.wall), items: res.items } }, s.profile);
+  if (res.allRooms) town.report({ game: 'dream', event: 'all_rooms' }, s.profile);
+  s.paused = true;
+  confetti(s.root, 60);
+  tune([0, 4, 7, 12, 7, 12, 16], { step: 0.09, volume: 0.08 });
+  addScore({ game: 'dream', board: 'dream-rooms', value: s.save.rooms.filter((r) => r.items.length >= 4).length, lowerIsBetter: false, assist: s.ctx.assist }, s.profile);
+  s.ctx.finish({
+    coins: res.coins, stars: res.stars, headline: 'What a lovely home!',
+    score: { board: 'dream-items', value: res.items, lowerIsBetter: false, label: `${res.items} things` },
+  }, { continueLabel: 'Keep decorating', onContinue: () => { s.paused = false; }, onAgain: () => { s.paused = false; } });
+}
+
+// ---------------------------------------------------------------- camera and frame
+
+function placeCamera(s: Session) {
+  const cam = s.stage.camera;
+  const a = cam.aspect || 1.6;
+  const k = Math.max(1, 1.45 / a);
+  cam.position.set(4.2 * k, 6.4 * k, 10.2 * k);
+  cam.lookAt(0.3, 0.9 - (k - 1) * 0.8, 0);
+}
+
+function frame(s: Session, dt: number, t: number) {
+  s.t = t;
+  placeCamera(s);
+  const it = s.selected;
+  const hl = s.highlight;
+  hl.visible = !!it;
+  if (it) {
+    const o = s.objs.get(it);
+    const def = item(it.k)!;
+    if (def.wall) { hl.position.set(it.x, it.y ?? 2.6, -RZ + 0.02); hl.scale.set(def.size[0] + 0.3, 1.1, 0.05); hl.rotation.set(Math.PI / 2, 0, 0); }
+    else { hl.position.set(it.x, 0.02, it.z); const r = it.r % 2; hl.scale.set((r ? def.size[1] : def.size[0]) + 0.2, 1, (r ? def.size[0] : def.size[1]) + 0.2); hl.rotation.set(0, 0, 0); }
+    (hl.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(t * 5) * 0.12;
+    if (o && !def.wall && !def.flat) o.position.y = s.drag?.moved ? 0.25 : Math.abs(Math.sin(t * 3)) * 0.04;
+  }
+  for (const o of s.objs.values()) {
+    if (o.userData.pop !== undefined) {
+      o.userData.pop += dt * 4;
+      const p = Math.min(1, o.userData.pop);
+      o.scale.setScalar(p < 1 ? 0.3 + p * 0.7 + Math.sin(p * Math.PI) * 0.25 : 1);
+      if (p >= 1) delete o.userData.pop;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- module
+
+const game: GameModule = {
+  start(container, profile, ctx) {
+    const root = h('div', { class: 'dream-root' });
+    container.append(root);
+    const stage = createStage(root, { sky: '#FFE9F0', fov: 36 });
+    stage.scene.fog = null;
+    stage.renderer.domElement.setAttribute('role', 'img');
+    stage.renderer.domElement.setAttribute('aria-label', 'Your room');
+    const sh = stage.sun.shadow.camera;
+    sh.left = -7; sh.right = 7; sh.top = 7; sh.bottom = -7; sh.updateProjectionMatrix();
+    stage.sun.position.set(5, 11, 8);
+    // A garden outside the room
+    const garden = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: '#BDE6A0', roughness: 1 }));
+    garden.rotation.x = -Math.PI / 2; garden.position.y = -0.8; garden.receiveShadow = true;
+    stage.scene.add(garden);
+    const roomGroup = new THREE.Group();
+    stage.scene.add(roomGroup);
+    const highlight = new THREE.Mesh(rbox(1, 0.04, 1, 0.02), new THREE.MeshBasicMaterial({ color: '#FFD84D', transparent: true, opacity: 0.4, depthWrite: false }));
+    const s: Session = {
+      root, profile, ctx, stage, save: loadDream(profile), room: 0, roomGroup, objs: new Map(), selected: null, drag: null, paused: false,
+      ui: null as unknown as Session['ui'], thumbs: makeThumbs(), highlight, offs: [], t: 0,
+    };
+    S = s;
+    buildUi(s);
+    bindPointer(s);
+    goRoom(s, 0);
+    placeCamera(s);
+    stage.onFrame((dt, t) => frame(s, dt, t));
+    stage.start();
+    if (!s.save.shown) toast(root, 'Drag things into your room!', 'home', 2600);
+
+    (window as unknown as { __dream?: unknown }).__dream = {
+      get state() { return { room: s.room, items: s.save.rooms.map((r) => r.items.length), selected: s.selected?.k ?? null, walls: s.save.rooms.map((r) => r.wall) }; },
+      add: (k: string, x?: number, z?: number) => placeNew(s, k, x === undefined ? undefined : { x, z: z ?? 0 }),
+      room: (i: number) => goRoom(s, i),
+      paint: (c: string) => { s.save.rooms[s.room].wall = c; buildRoom(s); persist(s); },
+      floor: (f: string) => { s.save.rooms[s.room].floor = f; buildRoom(s); persist(s); },
+      select: (i: number) => select(s, s.save.rooms[s.room].items[i] ?? null),
+      toScreen: (x: number, y: number, z: number) => {
+        const v = new THREE.Vector3(x, y, z).project(s.stage.camera);
+        const r = s.stage.renderer.domElement.getBoundingClientRect();
+        return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+      },
+      finish: () => finish(s),
+    };
+  },
+  stop() {
+    const s = S;
+    if (!s) return;
+    persist(s);
+    s.offs.forEach((f) => f());
+    s.stage.dispose();
+    s.root.remove();
+    S = null;
+    delete (window as unknown as { __dream?: unknown }).__dream;
+  },
+};
+
+export default game;

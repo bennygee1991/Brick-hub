@@ -61,12 +61,16 @@ export interface Profile {
   assist?: boolean;
   /** Extra minutes a grown-up added for one day. */
   extraMinutes?: { day: string; minutes: number };
+  /** Weekly Challenges won (week = the Monday it started). */
+  weeklyWins?: { week: string; challenge: string; value: number }[];
   createdAt: string;
 }
 
 export interface Settings {
   muted: boolean;
   graphics: 'fancy' | 'fast';
+  /** Background tunes (sound effects follow `muted`). */
+  music: boolean;
   /** Daily minutes, 0 = no limit. Used from Milestone 2. */
   dailyLimitMinutes: number;
 }
@@ -79,6 +83,8 @@ export interface SaveData {
   /** The untouched old save, kept so nothing is ever lost. */
   legacyV1?: unknown;
   migratedFromV1?: string;
+  /** Weekly Challenge weeks already handed out. */
+  weeklySettled?: string[];
 }
 
 export interface TownEvent {

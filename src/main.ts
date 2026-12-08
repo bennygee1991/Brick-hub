@@ -6,7 +6,7 @@ import { activePlayer, initState } from './core/state';
 import { grownupsLock } from './app/grownups';
 import { makePlayer, whoIsPlaying } from './app/profiles';
 import { townSquare } from './app/square';
-import { restCard, shopPanel, soonCard, townHallPanel } from './app/panels';
+import { restCard, shopPanel, soonCard, townHallPanel, weeklyWinners } from './app/panels';
 import { secondsLeft } from './core/timelimit';
 import { requirePlayer } from './core/state';
 import { village } from './hub/village';
@@ -54,6 +54,7 @@ function home(returnFrom?: string) {
     canPlay: () => secondsLeft(requirePlayer()) > 0,
     onTimeUp: rest,
   }));
+  weeklyWinners(root.firstElementChild as HTMLElement ?? root);
 }
 
 function rest() {

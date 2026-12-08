@@ -66,4 +66,12 @@ export const UNLOCKS: Unlock[] = [
   { id: 'hollow_crystals', game: 'hollow', label: 'Crystals in the fountain!', when: (s) => s.count('hollow', 'crystal_caves_reached') >= 1, spawn: 'fountain_crystals', spot: 'fountain' },
   { id: 'hollow_glow', game: 'hollow', label: 'The hillside sparkles at night!', when: (s) => s.count('hollow', 'glowworm_lake_reached') >= 1, spawn: 'hillside_glow', spot: 'burrow' },
   { id: 'hollow_festival', game: 'hollow', label: 'A Harvest Festival by the burrow!', when: (s) => s.count('hollow', 'festival') >= 1, spawn: 'harvest_festival', spot: 'burrow_side' },
+
+  // Block Builder
+  { id: 'blocks_build', game: 'blocks', label: 'Your build sits in the quarry!', when: (s) => s.count('blocks', 'build_saved') >= 1, spawn: 'quarry_build', spot: 'quarry' },
+  { id: 'blocks_gems', game: 'blocks', label: 'A heap of gems at the quarry!', when: (s) => s.count('blocks', 'gem_found') >= 10, spawn: 'gem_heap', spot: 'quarry' },
+
+  // Dream House
+  { id: 'dream_windows', game: 'dream', label: "The cottage windows show your rooms' colours!", when: (s) => s.count('dream', 'room_done') >= 1, spawn: 'cottage_windows', spot: 'cottage' },
+  { id: 'dream_garden', game: 'dream', label: 'Window boxes full of flowers!', when: (s) => s.count('dream', 'all_rooms') >= 1, spawn: 'window_boxes', spot: 'cottage' },
 ];

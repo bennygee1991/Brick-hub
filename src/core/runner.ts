@@ -4,6 +4,7 @@
  */
 import { gameEntry, type FinishOptions, type GameModule, type GameResult } from './game';
 import { input } from './input';
+import { setMusic, type MoodId } from './music';
 import { addCoins, addScore, logPlay } from './rewards';
 import { requirePlayer } from './state';
 import { secondsLeft } from './timelimit';
@@ -62,6 +63,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     startedAt = Date.now();
     coinsThisSession = 0;
     container.replaceChildren();
+    setMusic(id as MoodId);
     mod = await entry.load();
     await mod.start(container, player, ctx);
   };

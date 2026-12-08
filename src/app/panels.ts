@@ -12,6 +12,8 @@ import { BUILDING_ICONS } from '../hub/signs';
 import type { BuildingDef } from '../town/buildings';
 import { SHOP, buy, freeSpots } from '../town/shop';
 import { avatarIcon } from '../ui/avatarIcon';
+import { gameIcon, townBook, weeklyPage } from './townbook';
+import { settleWeekly, type WeeklyAward } from '../core/weekly';
 import { button, confetti, h, holdButton, htmlEl, iconEl, toast } from '../ui/dom';
 import { icons, type IconName } from '../ui/icons';
 
@@ -76,7 +78,7 @@ export function shopPanel(parent: HTMLElement, done: (bought: ShopItem | null) =
 
 // ---------------------------------------------------------------- Town Hall
 
-type HallTab = 'boards' | 'champion' | 'versus' | 'badges';
+type HallTab = 'boards' | 'champion' | 'versus' | 'badges' | 'weekly' | 'book';
 
 export function townHallPanel(parent: HTMLElement): void {
   const save = getSave();
@@ -84,7 +86,9 @@ export function townHallPanel(parent: HTMLElement): void {
   const { card, close } = overlay(parent, 'hall-card');
   const body = h('div', { class: 'hall-body' });
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
-  const defs: [HallTab, IconName, string][] = [['boards', 'chart', 'Boards'], ['champion', 'podium', 'Champion'], ['versus', 'versus', 'Head to head'], ['badges', 'trophy', 'Trophies']];
+  settleWeekly(save);
+  commit();
+  const defs: [HallTab, IconName, string][] = [['boards', 'chart', 'Boards'], ['champion', 'podium', 'Champion'], ['weekly', 'calendar', 'This week'], ['versus', 'versus', 'Head to head'], ['badges', 'trophy', 'Trophies'], ['book', 'book', 'Town Book']];
   let current: HallTab = 'boards';
   const render = () => {
     tabs.replaceChildren(...defs.map(([id, icon, label]) => {
@@ -92,7 +96,8 @@ export function townHallPanel(parent: HTMLElement): void {
       b.addEventListener('click', () => { sfx('tap'); current = id; render(); });
       return b;
     }));
-    body.replaceChildren(current === 'boards' ? boards(save.players, me) : current === 'champion' ? champion(save.players) : current === 'versus' ? versus(save.players, me) : badges(save.players));
+    body.replaceChildren(current === 'boards' ? boards(save.players, me) : current === 'champion' ? champion(save.players) : current === 'versus' ? versus(save.players, me)
+      : current === 'weekly' ? weeklyPage(save.players) : current === 'book' ? townBook(me) : badges(save.players));
   };
   card.append(h('div', { class: 'panel-head' }, h('div', { class: 'panel-title' }, htmlEl(BUILDING_ICONS.townhall), h('h2', {}, 'Town Hall')), closeBtn(close)), tabs, body);
   render();
@@ -104,7 +109,7 @@ function boards(players: Profile[], me: Profile): HTMLElement {
   const wrap = h('div', { class: 'boards' });
   const games = [...new Set(BOARDS.map((b) => b.game))];
   for (const g of games) {
-    wrap.append(h('div', { class: 'board-game' }, htmlEl(BUILDING_ICONS[g === 'bolt' ? 'workshop' : g === 'turbo' ? 'garage' : g === 'comet' ? 'launchpad' : g === 'hollow' ? 'burrow' : g] ?? BUILDING_ICONS.townhall), h('span', {}, GAME_NAMES[g] ?? g)));
+    wrap.append(h('div', { class: 'board-game' }, htmlEl(gameIcon(g)), h('span', {}, GAME_NAMES[g] ?? g)));
     for (const b of BOARDS.filter((x) => x.game === g)) {
       const top = familyTop(players, b).slice(0, 3);
       const mine = personalBest(me, b);
@@ -133,7 +138,7 @@ function champion(players: Profile[]): HTMLElement {
   wrap.append(h('h3', {}, rows[0] && rows[0].points > 0 ? `Town Champion: ${rows[0].player.name}!` : 'Play to become Town Champion!'), podium);
   const list = h('div', { class: 'champ-list' });
   rows.forEach((r, i) => list.append(h('div', { class: 'champ-row' }, h('b', {}, String(i + 1)), avatar(r.player, 40), h('span', { class: 'n' }, r.player.name), h('span', { class: 'pts' }, iconEl('star'), String(r.points)))));
-  wrap.append(list, h('p', { class: 'install-hint' }, 'Points for top places on every board and for trophies. Never for how long you play.'));
+  wrap.append(list, h('p', { class: 'install-hint' }, 'Points for top places on every board, trophies and Weekly Challenge wins. Never for how long you play.'));
   return wrap;
 }
 
@@ -179,7 +184,7 @@ function badges(players: Profile[]): HTMLElement {
   const grid = h('div', { class: 'badge-grid' });
   for (const b of BADGES) {
     const holder = held.find((x) => x.badge.id === b.id)?.holder;
-    grid.append(h('div', { class: `badge-tile${holder ? '' : ' none'}` }, h('span', { class: 'medal', html: icons.medal }), h('b', {}, b.title), holder ? avatar(holder, 44) : h('span', { class: 'soon' }, ['bolt', 'turbo', 'comet'].includes(b.game) ? 'Up for grabs!' : 'Coming soon')));
+    grid.append(h('div', { class: `badge-tile${holder ? '' : ' none'}` }, h('span', { class: 'medal', html: icons.medal }), h('b', {}, b.title), holder ? avatar(holder, 44) : h('span', { class: 'soon' }, 'Up for grabs!')));
   }
   wrap.append(grid, h('h3', {}, 'Trophies'));
   const shelf = h('div', { class: 'shelf' });
@@ -191,6 +196,27 @@ function badges(players: Profile[]): HTMLElement {
   }
   wrap.append(shelf, h('p', { class: 'install-hint' }, TROPHIES.map((t) => t.name).join(' · ')));
   return wrap;
+}
+
+// ---------------------------------------------------------------- Weekly Challenge winner
+
+/** Hands out any Weekly Challenge trophies that are due and shows who won. */
+export function weeklyWinners(parent: HTMLElement): WeeklyAward[] {
+  const won = settleWeekly(getSave());
+  commit();
+  if (!won.length) return won;
+  const latest = won[won.length - 1];
+  const { card, close } = overlay(parent, 'weekly-win');
+  card.append(
+    h('div', { class: 'rest-pic', html: icons.trophy }),
+    h('h2', {}, `${latest.player.name} won the Weekly Challenge!`),
+    avatar(latest.player, 110),
+    h('p', { style: 'font-size:22px;margin:8px 0 0' }, latest.challenge.title),
+    h('div', { class: 'row' }, button({ icon: 'tick', label: 'Hooray!', colour: 'green', big: true, onClick: close })),
+  );
+  confetti(parent, 80);
+  sfx('cheer');
+  return won;
 }
 
 // ---------------------------------------------------------------- Coming soon

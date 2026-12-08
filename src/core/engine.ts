@@ -32,11 +32,14 @@ export function graphicsFancy(): boolean {
 export function createStage(container: HTMLElement, opts: StageOptions = {}): Stage {
   const fancy = graphicsFancy();
   const renderer = new THREE.WebGLRenderer({ antialias: fancy, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, fancy ? 2 : 1.25));
+  // Pixel ratio capped at 2 (Fancy) or 1 (Fast); lowered further on its own if frames run slow
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, fancy ? 2 : 1);
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true;
+  // Fast mode skips real-time shadows: the biggest saving on a cheap tablet
+  renderer.shadowMap.enabled = fancy;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.domElement.className = 'stage-canvas';
   container.appendChild(renderer.domElement);
@@ -86,13 +89,35 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
 
   renderer.setAnimationLoop(null);
   let elapsed = 0;
+  // Frame-rate watch: if the last few seconds ran under 45 fps, draw fewer pixels
+  const perf = { frames: 0, since: 0, slow: 0, fps: 60, cpu: 0 };
+  const watch = (raw: number) => {
+    perf.frames++; perf.since += raw;
+    if (perf.since < 1) return;
+    perf.fps = perf.frames / perf.since;
+    const cpuMs = perf.cpu / perf.frames;
+    perf.frames = 0; perf.since = 0; perf.cpu = 0;
+    perf.slow = perf.fps < 45 ? perf.slow + 1 : 0;
+    if (perf.slow >= 3 && pixelRatio > 1) {
+      pixelRatio = Math.max(1, Math.round((pixelRatio - 0.25) * 4) / 4);
+      renderer.setPixelRatio(pixelRatio);
+      resize();
+      perf.slow = 0;
+    }
+    (globalThis as { __perf?: unknown }).__perf = { fps: Math.round(perf.fps), cpuMs: Math.round(cpuMs * 10) / 10, pixelRatio, shadows: renderer.shadowMap.enabled, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+  };
   const tick = (now: number) => {
     timer.update(now);
-    const dt = Math.min(timer.getDelta(), 1 / 20);
+    const raw = timer.getDelta();
+    // Only judge speed while frames are flowing (not the first frame after a pause)
+    if (raw < 2) watch(raw);
+    const c0 = performance.now();
+    const dt = Math.min(raw, 1 / 20);
     elapsed += dt;
     const t = elapsed;
     frames.forEach((f) => f(dt, t));
     renderer.render(scene, camera);
+    perf.cpu += performance.now() - c0;
   };
   const onVis = () => {
     if (document.hidden) renderer.setAnimationLoop(null);

@@ -42,6 +42,10 @@ export const BOARDS: BoardDef[] = [
   { game: 'comet', board: 'hootle-rings', name: 'Hootle Moon ring race', lowerIsBetter: true, format: 'time' },
   { game: 'comet', board: 'fizz-rings', name: 'Fizz ring race', lowerIsBetter: true, format: 'time' },
   { game: 'comet', board: 'patrol', name: 'Asteroid Patrol high score', lowerIsBetter: false, format: 'number' },
+  { game: 'blocks', board: 'biggest-build', name: 'Biggest build', lowerIsBetter: false, format: 'number' },
+  { game: 'blocks', board: 'gems', name: 'Gems found', lowerIsBetter: false, format: 'number' },
+  { game: 'dream', board: 'dream-items', name: 'Most things at home', lowerIsBetter: false, format: 'number' },
+  { game: 'dream', board: 'dream-rooms', name: 'Rooms decorated', lowerIsBetter: false, format: 'number' },
 ];
 
 export interface TrophyDef { id: string; game: GameId; name: string; when: (p: Profile) => boolean }
@@ -69,6 +73,14 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'comet_planets', game: 'comet', name: 'Visited all 3 planets', when: (p) => count(p, 'comet', 'planet_visited') >= 3 },
   { id: 'comet_nest', game: 'comet', name: 'Found the Magpie nest', when: (p) => count(p, 'comet', 'magpie_nest_found') >= 1 },
   { id: 'comet_all', game: 'comet', name: 'All 12 courier jobs', when: (p) => count(p, 'comet', 'all_jobs_done') >= 1 },
+  { id: 'blocks_first', game: 'blocks', name: 'Snapped a build', when: (p) => count(p, 'blocks', 'build_saved') >= 1 },
+  { id: 'blocks_gems', game: 'blocks', name: 'Found 10 gems', when: (p) => count(p, 'blocks', 'gem_found') >= 10 },
+  { id: 'blocks_boom', game: 'blocks', name: 'Ten TNT booms', when: (p) => count(p, 'blocks', 'tnt_boom') >= 10 },
+  { id: 'blocks_lamp', game: 'blocks', name: 'Lit a lamp at night', when: (p) => count(p, 'blocks', 'lamp_night') >= 1 },
+  { id: 'dream_first', game: 'dream', name: 'Showed off your home', when: (p) => count(p, 'dream', 'room_done') >= 1 },
+  { id: 'dream_all', game: 'dream', name: 'Decorated every room', when: (p) => count(p, 'dream', 'all_rooms') >= 1 },
+  { id: 'dream_twenty', game: 'dream', name: 'Twenty things at home', when: (p) => ((p.town.last['dream:room_done'] as { items?: number } | undefined)?.items ?? 0) >= 20 },
+  { id: 'weekly_winner', game: 'demo', name: 'Won a Weekly Challenge', when: (p) => (p.weeklyWins?.length ?? 0) >= 1 },
 ];
 
 export interface BoardRow { player: Profile; entry: ScoreEntry }
@@ -107,7 +119,7 @@ export function trophiesOf(p: Profile): TrophyDef[] {
   return TROPHIES.filter((t) => { try { return t.when(p); } catch { return false; } });
 }
 
-/** Town Champion: places on every board (5, 3, 2, then 1 for joining in) plus 3 per trophy. Never playing time. */
+/** Town Champion: places on every board (5, 3, 2, then 1 for joining in), 3 per trophy, 5 per Weekly Challenge won. Never playing time. */
 export const PLACE_POINTS = [5, 3, 2];
 export interface ChampionRow { player: Profile; points: number; firsts: number; trophies: number }
 
@@ -120,7 +132,7 @@ export function championTable(players: Profile[], boards: BoardDef[] = BOARDS): 
       if (i === 0) row.firsts++;
     });
   }
-  for (const p of players) { const row = rows.get(p.id)!; row.trophies = trophiesOf(p).length; row.points += row.trophies * 3; }
+  for (const p of players) { const row = rows.get(p.id)!; row.trophies = trophiesOf(p).length; row.points += row.trophies * 3 + (p.weeklyWins?.length ?? 0) * 5; }
   return [...rows.values()].sort((a, b) => b.points - a.points || b.firsts - a.firsts);
 }
 
@@ -136,6 +148,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'climber', game: 'tower', title: 'Tower Climber', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'highest-floor')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'pilot', game: 'comet', title: 'Star Pilot', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'patrol')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'builder', game: 'hollow', title: 'Master Builder', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'hollow-size')!; return personalBest(p, b, since)?.value ?? 0; } },
+  { id: 'digger', game: 'blocks', title: 'Brick Builder', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'biggest-build')!; return personalBest(p, b, since)?.value ?? 0; } },
+  { id: 'decorator', game: 'dream', title: 'Home Maker', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'dream-items')!; return personalBest(p, b, since)?.value ?? 0; } },
 ];
 
 export function weeklyBadges(players: Profile[], now = new Date()): { badge: BadgeDef; holder: Profile }[] {

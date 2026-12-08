@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { sfx, startAmbient, tune } from '../core/audio';
+import { setMusic } from '../core/music';
 import { buildAvatar } from '../core/avatar3d';
 import { createStage, graphicsFancy } from '../core/engine';
 import { input } from '../core/input';
@@ -23,7 +24,7 @@ import { daylight } from './daynight';
 import { shopModel, unlockModel, type Decor } from './decor3d';
 import { bush, fountain, sparkleBurst, tree } from './props';
 import { signSprite, BUILDING_ICONS } from './signs';
-import { cyl, freeze, mat, put, rbox, sphere } from './toy';
+import { cyl, freeze, mat, mergeStatic, put, rbox, sphere } from './toy';
 
 export interface VillageOpts {
   /** Pop out of this building's door (coming back from its game). */
@@ -219,6 +220,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     model.group.position.set(def.x, 0, def.z);
     if (def.facing === 'north') model.group.rotation.y = Math.PI;
     scene.add(model.group);
+    mergeStatic(model.group, true);
     model.group.traverse((c) => (c.userData.building = def.id));
     pickables.push(model.group);
     if (model.anim) anims.push(model.anim);
@@ -256,8 +258,9 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       if (old) old.visible = false;
       d.obj.position.set(0.8, 0.4, -0.4);
       pad.add(d.obj);
-    } else if (u.spot === 'crooked_tower' || u.spot === 'burrow') {
-      placed.find((p) => p.def.id === (u.spot === 'burrow' ? 'burrow' : 'tower'))?.model.group.add(d.obj);
+    } else if (u.spot === 'crooked_tower' || u.spot === 'burrow' || u.spot === 'quarry' || u.spot === 'cottage') {
+      // Belongs to the building itself (glow, a model in the yard, its windows)
+      placed.find((p) => p.def.id === (u.spot === 'crooked_tower' ? 'tower' : u.spot))?.model.group.add(d.obj);
       const nm = d.obj.userData.nightMats as [THREE.Material, number][] | undefined;
       if (nm) nightMats.push(...nm);
     } else if (u.spot === 'fountain') {
@@ -304,6 +307,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   }
   player.shop.forEach(placeDeco);
 
+  mergeStatic(statics);
   freeze(statics);
 
   // ---------------------------------------------------------------- avatar
@@ -415,6 +419,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     nightMats.forEach(([m, full]) => (m.opacity = Math.max(0, night - 0.25) / 0.75 * full));
     isNight = d < 0.4;
     ambient.setNight(isNight);
+    setMusic(isNight ? 'night' : 'village');
   }
   applyDaylight();
   const dayTimer = window.setInterval(applyDaylight, 30000);
