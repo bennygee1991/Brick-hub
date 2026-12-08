@@ -2,7 +2,7 @@
  * Pebble Hollow v1. A cosy cut-away hillside where little Pebblings live.
  * The child paints jobs (Dig, Build, Farm, Store, Tidy, room templates) and
  * the Pebblings choose what to do, fetch things, eat snacks, nap and play on
- * their own. Old Granite's 10 goals teach the game, floor by floor: Topsoil,
+ * their own. Old Granite's 15 goals teach the game, floor by floor: Topsoil,
  * the Crystal Caves and Glowworm Lake. Nobody is ever hurt, leaves or dies.
  */
 import * as THREE from 'three';
@@ -22,7 +22,7 @@ import {
   type HollowHud, type Tool,
 } from './hud';
 import {
-  building, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, feeling, GOALS, hazelHere, IDEAS, isNight, loadHollow, paintDig, paintFarm, paintStore, paintTidy, placeBuilding,
+  building, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, feeling, FESTIVAL_GOAL, GOALS, hazelHere, IDEAS, isNight, loadHollow, paintDig, paintFarm, paintStore, paintTidy, placeBuilding,
   readyStores, saveHollow, seasonOf, shooAt, stamp, step, storeRoom, TEMPLATES, trade, TRADES,
   type BuildingKind, type HollowState, type SimEvent, type TemplateId,
 } from './sim';
@@ -330,6 +330,9 @@ function onEvents(s: Session, events: SimEvent[]) {
       case 'festival':
         town.report({ game: 'hollow', event: 'festival' }, s.profile);
         break;
+      case 'party':
+        town.report({ game: 'hollow', event: 'glow_party' }, s.profile);
+        break;
       case 'morning':
         if (st.inv.food <= 1 && st.pebblings.some((p) => p.hunger > 0.5)) s.hud.say(GRANITE, 'We are low on snacks! Plant some more farm patches.');
         else if (storeRoom(st) <= 0) s.hud.say(GRANITE, 'The store is full! Paint some more store spots.');
@@ -349,21 +352,23 @@ function goalDone(s: Session, n: number) {
   town.report({ game: 'hollow', event: 'goal_done', data: { goal: n + 1 } }, s.profile);
   saveNow(s);
   sfx('cheer');
-  s.hud.big(n === GOALS.length - 1 ? 'Harvest Festival!' : 'Goal done!', '#F2C14E');
+  const festival = n === FESTIVAL_GOAL - 1, last = n === GOALS.length - 1;
+  const party = festival ? 'Harvest Festival!' : last ? 'Glow Party!' : null;
+  s.hud.big(party ?? 'Goal done!', '#F2C14E');
   s.paused = true;
-  const last = n === GOALS.length - 1;
   window.setTimeout(() => {
     if (S !== s) return;
     const resume = () => {
       s.paused = false;
       const next = GOALS[s.s.goal];
-      if (next) s.hud.say(GRANITE, next.text, 6000);
+      if (next && festival) s.hud.say(GRANITE, `What a party! There is more to do in the Hollow. ${next.text}`, 7000);
+      else if (next) s.hud.say(GRANITE, next.text, 6000);
       else s.hud.say(GRANITE, 'The whole Hollow is having a party! Keep building, and look after everyone.', 6000);
     };
     s.ctx.finish({
       stars: 3,
-      coins: 12 + 3 * n + (last ? 20 : 0),
-      headline: last ? 'Harvest Festival!' : `Goal ${n + 1} done!`,
+      coins: 12 + 3 * n + (party ? 20 : 0),
+      headline: party ?? `Goal ${n + 1} done!`,
       score: { board: 'goals', value: n + 1, label: `${n + 1} of ${GOALS.length} goals` },
     }, { continueLabel: 'Keep building', onContinue: resume, onAgain: resume });
   }, 1400);

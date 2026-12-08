@@ -68,7 +68,10 @@ const NAMES = ['Pip', 'Clover', 'Tumble', 'Fern', 'Button', 'Juniper', 'Sprout',
 const HATS = ['#7BAE4E', '#E8A33D', '#E6A0C4', '#6C9BD2', '#C9A86A', '#B48CF2', '#F2729B', '#4CC9F0', '#E5484D'];
 
 export interface Goal { id: string; text: string; tool: 'dig' | 'store' | 'farm' | 'build' | 'room' | 'look'; need: number; have(s: HollowState): number }
-/** Old Granite's 10 goals, which teach the game one step at a time. */
+/**
+ * Old Granite's goals. The first 10 teach the game one step at a time and end
+ * in the Harvest Festival; the next 5 grow the Hollow and end in a Glow Party.
+ */
 export const GOALS: Goal[] = [
   { id: 'dig', text: 'Dig a home! Paint 6 tunnels with the shovel.', tool: 'dig', need: 6, have: (s) => s.stats.dug },
   { id: 'store', text: 'Paint a bigger store, and keep 6 stones in it.', tool: 'store', need: 6, have: (s) => s.inv.stone },
@@ -80,7 +83,15 @@ export const GOALS: Goal[] = [
   { id: 'caves', text: 'Dig down to the Crystal Caves and find a gem.', tool: 'dig', need: 1, have: (s) => (s.flags.caves ? Math.min(1, s.stats.gems) : 0) },
   { id: 'grubs', text: 'Gobblegrubs! Tap them to shoo them away, then build a door.', tool: 'build', need: 3, have: (s) => Math.min(2, s.stats.shooed) + (s.buildings.some((b) => b.kind === 'door' && b.built) ? 1 : 0) },
   { id: 'lake', text: 'Find Glowworm Lake and build a bridge to the Glow Stone.', tool: 'build', need: 1, have: (s) => (s.flags.crossed ? 1 : 0) },
+  // After the Harvest Festival
+  { id: 'kitchen', text: 'Stamp a Kitchen room. Cooked snacks fill everyone up for longer!', tool: 'room', need: 1, have: (s) => builtOf(s, 'kitchen').length },
+  { id: 'stove', text: 'Winter gets chilly! Build a warm stove so nobody gets cold.', tool: 'build', need: 1, have: (s) => builtOf(s, 'stove').length },
+  { id: 'gems', text: 'Dig out 5 gems. Look for the purple crystals in the caves.', tool: 'dig', need: 5, have: (s) => s.stats.gems },
+  { id: 'play', text: 'Bored faces? Stamp a Playroom with a toy box.', tool: 'room', need: 1, have: (s) => builtOf(s, 'toybox').length },
+  { id: 'six', text: 'Build more beds, and welcome 6 Pebblings for the Glow Party!', tool: 'build', need: 6, have: (s) => s.pebblings.length },
 ];
+/** The goal that ends in the Harvest Festival. */
+export const FESTIVAL_GOAL = 10;
 
 // ---------------------------------------------------------------- the state
 
@@ -116,7 +127,7 @@ export interface HollowState {
   nextId: number;
   goal: number;
   stats: { dug: number; harvested: number; gems: number; stamped: number; shooed: number; arrived: number; stoneStored: number };
-  flags: { caves: boolean; lake: boolean; crossed: boolean; festival: boolean };
+  flags: { caves: boolean; lake: boolean; crossed: boolean; festival: boolean; party: boolean };
   ideas: IdeaId[];
   raftT: number; grubT: number; hazelUntil: number; season: number; rainUntil: number; day: number;
   /** Not saved: what happened this tick, for the screen. */
@@ -140,7 +151,7 @@ export function newHollow(seed = (Math.random() * 2 ** 31) >>> 0): HollowState {
     buildings: [], items: [], pebblings: [], grubs: [], inv: { food: 8, wood: 6, stone: 2, gem: 0 },
     time: DAY * 0.05, nextId: 1, goal: 0,
     stats: { dug: 0, harvested: 0, gems: 0, stamped: 0, shooed: 0, arrived: 0, stoneStored: 0 },
-    flags: { caves: false, lake: false, crossed: false, festival: false }, ideas: [],
+    flags: { caves: false, lake: false, crossed: false, festival: false, party: false }, ideas: [],
     raftT: 20, grubT: 60, hazelUntil: 0, season: 0, rainUntil: 0, day: 0,
     events: [], walk: new Uint8Array(0), dirty: true, assignT: 0, r: rng(seed ^ 0x5eed),
   };
@@ -811,7 +822,8 @@ function checkGoals(s: HollowState) {
     s.events.push({ type: 'goal', n: s.goal });
     s.inv.food += 3;
     s.goal++;
-    if (s.goal === GOALS.length && !s.flags.festival) { s.flags.festival = true; s.events.push({ type: 'festival' }); }
+    if (s.goal === FESTIVAL_GOAL && !s.flags.festival) { s.flags.festival = true; s.events.push({ type: 'festival' }); }
+    if (s.goal === GOALS.length && !s.flags.party) { s.flags.party = true; s.events.push({ type: 'party' }); }
   }
 }
 
