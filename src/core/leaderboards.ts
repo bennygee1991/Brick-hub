@@ -17,8 +17,19 @@ export interface BoardDef {
 
 export const GAME_NAMES: Partial<Record<GameId, string>> = {
   bolt: "Bolt's Big Rescue", tower: 'Tumbledown Tower', comet: 'Comet Couriers', turbo: 'Turbo Town',
-  hollow: 'Pebble Hollow', blocks: 'Block Builder', dream: 'Dream House',
+  hollow: 'Pebble Hollow', blocks: 'Block Builder', dream: 'Dream House', dragon: "Dragon's Secret",
 };
+
+/** Dragon's Secret levels, kept here so the Town Hall need not load the game. */
+const DRAGON_LEVELS: [string, string][] = [
+  ['1-1', 'Hello, Meadow'], ['1-2', 'Treetop Trail'], ['1-3', "Sir Bristle's Castle"],
+  ['2-1', 'Dune Hop'], ['2-2', 'Crumbly Canyon'], ['2-3', "Queen Pinchy's Castle"],
+  ['3-1', 'Slippy Slopes'], ['3-2', 'Icicle Ridge'], ['3-3', "Big Brrr's Castle"],
+  ['4-1', 'Lily Pad Lake'], ['4-2', 'Vine Tangle'], ['4-3', "Captain Croak's Castle"],
+  ['5-1', 'Glowcap Tunnels'], ['5-2', 'Echo Chasm'], ['5-3', "Professor Spore's Castle"],
+  ['6-1', 'Cloud Steps'], ['6-2', 'Windy Way'], ['6-3', "Baron Bluster's Castle"],
+  ['peak', 'Ember Mountain'],
+];
 
 const boltLevels: [string, string][] = [['w1-1', 'Windmill Walk'], ['w1-2', 'Mushroom Hops'], ['w1-3', 'Rolling Ridge']];
 
@@ -50,6 +61,7 @@ export const BOARDS: BoardDef[] = [
   { game: 'blocks', board: 'gems', name: 'Gems found', lowerIsBetter: false, format: 'number' },
   { game: 'dream', board: 'dream-items', name: 'Most things at home', lowerIsBetter: false, format: 'number' },
   { game: 'dream', board: 'dream-rooms', name: 'Rooms decorated', lowerIsBetter: false, format: 'number' },
+  ...DRAGON_LEVELS.map(([id, name]) => ({ game: 'dragon' as GameId, board: `${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const })),
 ];
 
 export interface TrophyDef { id: string; game: GameId; name: string; when: (p: Profile) => boolean }
@@ -84,6 +96,10 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'dream_first', game: 'dream', name: 'Showed off your home', when: (p) => count(p, 'dream', 'room_done') >= 1 },
   { id: 'dream_all', game: 'dream', name: 'Decorated every room', when: (p) => count(p, 'dream', 'all_rooms') >= 1 },
   { id: 'dream_twenty', game: 'dream', name: 'Twenty things at home', when: (p) => ((p.town.last['dream:room_done'] as { items?: number } | undefined)?.items ?? 0) >= 20 },
+  { id: 'dragon_coin', game: 'dragon', name: 'Won a Dragon Coin', when: (p) => count(p, 'dragon', 'dragon_coin') >= 1 },
+  { id: 'dragon_scales', game: 'dragon', name: 'Found 20 Dragon Scales', when: (p) => count(p, 'dragon', 'dragon_scale') >= 20 },
+  { id: 'dragon_awake', game: 'dragon', name: 'Woke up Ember', when: (p) => count(p, 'dragon', 'ending') >= 1 },
+  { id: 'dragon_shards', game: 'dragon', name: 'All 6 Star Shards', when: (p) => count(p, 'dragon', 'star_shard') >= 6 },
   { id: 'weekly_winner', game: 'demo', name: 'Won a Weekly Challenge', when: (p) => (p.weeklyWins?.length ?? 0) >= 1 },
 ];
 
@@ -153,6 +169,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'pilot', game: 'comet', title: 'Star Pilot', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'patrol')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'builder', game: 'hollow', title: 'Master Builder', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'hollow-size')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'digger', game: 'blocks', title: 'Brick Builder', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'biggest-build')!; return personalBest(p, b, since)?.value ?? 0; } },
+  { id: 'explorer', game: 'dragon', title: 'Dragon Explorer', score: (p, since) => BOARDS.filter((b) => b.game === 'dragon' && personalBest(p, b, since)).length },
   { id: 'decorator', game: 'dream', title: 'Home Maker', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'dream-items')!; return personalBest(p, b, since)?.value ?? 0; } },
 ];
 

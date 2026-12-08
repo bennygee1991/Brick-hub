@@ -63,6 +63,7 @@ const LEGACY_GAME: Record<string, GameId> = {
   star: 'comet', starpatrol: 'comet', space: 'comet', shooter: 'comet',
   block: 'blocks', blocks: 'blocks', blockbuilder: 'blocks', builder: 'blocks', mine: 'blocks',
   dream: 'dream', dreamhouse: 'dream', house: 'dream',
+  dragon: 'dragon', dragonssecret: 'dragon', ember: 'dragon', wren: 'dragon',
 };
 
 function gameFromLegacy(name: string): { game: GameId; board: string } {

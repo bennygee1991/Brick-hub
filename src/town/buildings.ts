@@ -47,7 +47,7 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'soon_ice', name: 'Ice Rink', kind: 'soon', model: 'soon', x: 18, z: 9, facing: 'north', colour: '#7DD3FC', teaser: 'Whee! Slippy sliding fun.', tune: [12, 16, 19, 24] },
   { id: 'soon_dino', name: 'Dino Park', kind: 'soon', model: 'soon', x: 27, z: 9, facing: 'north', colour: '#7BC74D', teaser: 'Friendly dinosaurs need looking after!', tune: [-5, 0, -5, 0, 4] },
   // Over the river
-  { id: 'soon_castle', name: 'Fairy Castle', kind: 'soon', model: 'soon', x: -24, z: 28, facing: 'north', colour: '#C9A7FF', teaser: 'Sparkly wands and a dragon who loves tea.', tune: [12, 14, 16, 19, 21] },
+  { id: 'mountain', name: 'Dragon Mountain', kind: 'game', game: 'dragon', built: true, model: 'mountain', x: -24, z: 28, facing: 'north', colour: '#F28C28', teaser: 'A sleeping dragon and six Dragon Coins to find!', tune: [0, 4, 7, 12, 7, 12] },
   { id: 'soon_farm', name: 'Farm', kind: 'soon', model: 'soon', x: -12, z: 28, facing: 'north', colour: '#F5A524', teaser: 'Feed the animals and grow giant carrots!', tune: [0, 4, 0, 4, 7] },
   { id: 'station', name: 'Train Station', kind: 'station', model: 'station', x: 12, z: 28, facing: 'north', colour: '#E5484D', teaser: 'The train to Homework Hub. Toot toot!', tune: [7, 7, 7, 4] },
   { id: 'soon_football', name: 'Football Pitch', kind: 'soon', model: 'soon', x: 24, z: 28, facing: 'north', colour: '#4CC38A', teaser: 'Score the winning goal!', tune: [0, 0, 4, 7, 12] },

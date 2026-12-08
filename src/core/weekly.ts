@@ -18,6 +18,7 @@ export const CHALLENGES: WeeklyDef[] = [
   { id: 'dream', game: 'dream', board: 'dream-items', title: 'Most things in your Dream House' },
   { id: 'sunny-lap', game: 'turbo', board: 'sunny-lap', title: 'Fastest lap on Sunny Circuit' },
   { id: 'hollow', game: 'hollow', board: 'hollow-size', title: 'Biggest Pebble Hollow' },
+  { id: 'meadow', game: 'dragon', board: '1-1-time', title: "Quickest Hello, Meadow in Dragon's Secret" },
   { id: 'rings', game: 'comet', board: 'jellybean-rings', title: 'Jellybean ring race' },
 ];
 

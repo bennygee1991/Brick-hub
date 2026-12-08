@@ -380,6 +380,43 @@ export function station(): BuildingModel {
   };
 }
 
+/** Dragon Mountain: a snowy peak with a round door and a sleepy dragon curled on a ledge. */
+export function dragonMountain(): BuildingModel {
+  const g = new THREE.Group();
+  const w = windowMat();
+  const rock = mat('#8E7AA6', 0.85);
+  put(g, cone(3.4, 5.2, 7), rock, 0, 2.6, -0.6);
+  put(g, cone(2.2, 3.6, 7), mat('#A795BD', 0.85), -2.2, 1.8, -1.2);
+  put(g, cone(1.9, 3, 7), mat('#7C6A96', 0.85), 2.4, 1.5, -1.3);
+  put(g, cone(1.15, 1.7, 7), mat('#F2EAF6', 0.6), 0, 4.35, -0.6);
+  // Round door in the rock, with gold rim and six coin slots
+  put(g, new THREE.TorusGeometry(0.95, 0.16, 12, 32), mat('#FFD84D', 0.3, '#7A5A00'), 0, 1.05, 2.42);
+  const d = door(g, 1.7, 1.7, '#B9461F', 0, 2.5, true);
+  for (let i = 0; i < 6; i++) { const a = Math.PI * (0.15 + (i / 5) * 0.7); put(g, cyl(0.13, 0.13, 0.08, 14), mat('#FFD84D', 0.3, '#7A5A00'), Math.cos(a) * 1.35, 1.05 + Math.sin(a) * 1.35, 2.3).rotation.x = Math.PI / 2; }
+  win(g, w, -1.6, 2.3, 1.7, 0.45, 0.45, '#5B3FA8');
+  // Ember, asleep on a ledge
+  const ember = new THREE.Group();
+  const orange = mat('#F28C28', 0.5);
+  const body = put(ember, sphere(0.55, 16, 12), orange, 0, 0, 0); body.scale.set(1.3, 0.8, 1);
+  put(ember, sphere(0.34, 14, 10), orange, 0.7, 0.05, 0.2);
+  put(ember, cone(0.09, 0.3, 8), mat('#FFF1C9', 0.5), 0.6, 0.38, 0.2);
+  put(ember, cone(0.09, 0.3, 8), mat('#FFF1C9', 0.5), 0.82, 0.36, 0.2);
+  const wing = put(ember, rbox(0.7, 0.08, 0.5, 0.04), mat('#FFB347', 0.5), -0.1, 0.42, 0); wing.rotation.z = 0.4;
+  put(ember, cyl(0.12, 0.04, 0.8, 8), orange, -0.75, -0.2, 0.3).rotation.z = 1.3;
+  ember.position.set(1.7, 2.75, 0.6);
+  put(g, cyl(1, 1.1, 0.3, 16), rock, 1.7, 2.2, 0.5);
+  g.add(ember);
+  const zzz = put(g, sphere(0.12, 8, 6), mat('#FFFFFF', 0.9), 2.4, 3.3, 0.8, false);
+  return {
+    group: g, door: d, windows: [w], half: [3.4, 2.6],
+    anim: (_dt, t) => {
+      ember.scale.y = 1 + Math.sin(t * 1.6) * 0.04;
+      const k = (t * 0.4) % 1;
+      zzz.position.set(2.4 + k * 0.5, 3.3 + k * 1.3, 0.8); zzz.scale.setScalar(0.5 + k * 1.2);
+    },
+  };
+}
+
 export function buildingModel(model: string, colour: string, playerColours: string[]): BuildingModel {
   switch (model) {
     case 'station': return station();
@@ -392,6 +429,7 @@ export function buildingModel(model: string, colour: string, playerColours: stri
     case 'burrow': return burrow();
     case 'launchpad': return launchPad();
     case 'quarry': return quarry();
+    case 'mountain': return dragonMountain();
     default: return comingSoon(colour);
   }
 }
