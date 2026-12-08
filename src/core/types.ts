@@ -5,7 +5,7 @@ export type AnimalId =
   | 'koala' | 'unicorn' | 'octopus' | 'dragon' | 'robot' | 'penguin';
 
 export type GameId =
-  | 'bolt' | 'tower' | 'comet' | 'turbo' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'demo';
+  | 'bolt' | 'tower' | 'comet' | 'turbo' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'bobbin' | 'demo';
 
 export interface ScoreEntry {
   game: GameId;

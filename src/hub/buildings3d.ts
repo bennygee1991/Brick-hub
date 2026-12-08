@@ -417,6 +417,56 @@ export function dragonMountain(): BuildingModel {
   };
 }
 
+/** Dragon Gate: a round stone door in a grassy hill, fifteen moon-slots round it, a stone dragon asleep on top. */
+export function dragonGate(): BuildingModel {
+  const g = new THREE.Group();
+  const w = windowMat();
+  const hill = put(g, new THREE.SphereGeometry(3.3, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat('#86CC63', 0.9), 0, 0, -0.4);
+  hill.scale.set(1.05, 0.95, 0.8);
+  const stone = mat('#B8B0A2', 0.85);
+  // The round door's stone ring and its fifteen moon slots
+  put(g, cyl(1.55, 1.55, 0.5, 40), stone, 0, 1.55, 2.05).rotation.x = Math.PI / 2;
+  put(g, new THREE.TorusGeometry(1.25, 0.09, 10, 40), mat('#FFD84D', 0.3, '#7A5A00'), 0, 1.55, 2.33);
+  const d = door(g, 1.7, 1.7, '#2EC4B6', 0, 2.36, true);
+  for (let i = 0; i < 15; i++) {
+    const a = Math.PI * (-0.12 + (i / 14) * 1.24);
+    put(g, cyl(0.1, 0.1, 0.06, 12), mat('#E9F1FF', 0.3, '#3A4A6A'), Math.cos(a) * 1.4, 1.55 + Math.sin(a) * 1.4, 2.32).rotation.x = Math.PI / 2;
+  }
+  // The back of the hill (what the village sees across the river): a stone moon ring and flowers
+  put(g, new THREE.TorusGeometry(1.2, 0.22, 10, 36), stone, 0, 1.5, -2.75).rotation.x = 0.35;
+  put(g, sphere(0.55, 18, 12), mat('#FFF3B0', 0.4, '#8A7A20'), 0, 1.5, -2.8).scale.set(1, 1, 0.35);
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.39, r = 2.2 + (i % 3) * 0.35;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.8 - 0.4;
+    const y = Math.sqrt(Math.max(0, 1 - (x * x) / (3.47 * 3.47) - ((z + 0.4) * (z + 0.4)) / (2.64 * 2.64))) * 3.1;
+    put(g, sphere(0.13, 8, 6), mat(['#FFD23F', '#F2729B', '#FFFFFF'][i % 3], 0.5), x, y + 0.08, z);
+  }
+  // Steps and a little lamp
+  put(g, rbox(2.2, 0.16, 0.7, 0.05), stone, 0, 0.08, 2.6);
+  put(g, cyl(0.06, 0.06, 1.3, 8), mat('#5A4A3A'), 1.9, 0.65, 2.3);
+  win(g, w, 1.9, 1.4, 2.3, 0.3, 0.3, '#FFD84D');
+  // The sleeping stone dragon, curled along the top of the hill
+  const dragon = new THREE.Group();
+  const grey = mat('#9AA39A', 0.9);
+  const body = put(dragon, sphere(0.7, 16, 12), grey, 0, 0, 0); body.scale.set(1.5, 0.7, 0.9);
+  const head = put(dragon, sphere(0.38, 14, 10), grey, 1.05, 0.05, 0.25); head.scale.set(1.3, 0.85, 1);
+  for (const sx of [-1, 1]) put(dragon, cone(0.08, 0.3, 6), grey, 0.95, 0.38, 0.25 + sx * 0.14).rotation.z = -0.5;
+  put(dragon, rbox(0.26, 0.03, 0.03, 0.01), mat('#4A4A4A'), 1.3, 0.1, 0.5, false);
+  for (let i = 0; i < 4; i++) put(dragon, cone(0.12, 0.28, 5), mat('#7F8A80', 0.9), -0.6 + i * 0.4, 0.5, 0);
+  const tail = put(dragon, cyl(0.16, 0.05, 1.3, 8), grey, -1.2, -0.2, 0.5); tail.rotation.set(1.2, 0, 1.2);
+  dragon.position.set(0, 3.0, -0.2);
+  g.add(dragon);
+  const zzz = put(g, sphere(0.12, 8, 6), mat('#FFFFFF', 0.9), 1.4, 3.5, 0.2, false);
+  return {
+    group: g, door: d, windows: [w], half: [3.4, 2.6],
+    anim: (_dt, t) => {
+      dragon.scale.y = 1 + Math.sin(t * 1.2) * 0.03;
+      const k = (t * 0.35) % 1;
+      zzz.position.set(1.4 + k * 0.5, 3.5 + k * 1.2, 0.2); zzz.scale.setScalar(0.5 + k * 1.2);
+    },
+  };
+}
+
 export function buildingModel(model: string, colour: string, playerColours: string[]): BuildingModel {
   switch (model) {
     case 'station': return station();
@@ -430,6 +480,7 @@ export function buildingModel(model: string, colour: string, playerColours: stri
     case 'launchpad': return launchPad();
     case 'quarry': return quarry();
     case 'mountain': return dragonMountain();
+    case 'dragongate': return dragonGate();
     default: return comingSoon(colour);
   }
 }

@@ -1,0 +1,264 @@
+/**
+ * Bobbin and the Moonscale Door: tiles, collision and Bobbin's movement.
+ * Hand-written 2D platformer physics with no drawing, so the level
+ * validator and the tests use exactly the same rules as the game.
+ *
+ * Units are tiles. x grows to the right, y grows downwards.
+ */
+
+export enum B {
+  Empty = 0,
+  /** Grassy earth (drawn with a grass top where open to the sky). */
+  Ground = 1,
+  /** Deep earth, for burrows and the underground. */
+  Dirt = 2,
+  /** A hay bale. */
+  Hay = 3,
+  /** Wooden plank or crate. */
+  Wood = 4,
+  /** A wooden shelf: jump up through it, stand on top. */
+  Ledge = 5,
+  /** A cloud: jump up through it, stand on top. */
+  Cloud = 6,
+  /** A hay bale with a crack: looks solid, but you can walk into it. */
+  CrackHay = 7,
+  /** A curtain of roots: looks solid, but you can walk into it. */
+  Roots = 8,
+  /** Pond water: falling in sends Bobbin back to the last spool. */
+  Pond = 9,
+  /** A puddle on the ground: looks like water, but you drop straight through. */
+  Puddle = 10,
+  /** Mossy stone. */
+  Stone = 11,
+}
+
+export const TILE_NAMES: Record<B, string> = {
+  [B.Empty]: 'empty', [B.Ground]: 'ground', [B.Dirt]: 'dirt', [B.Hay]: 'hay', [B.Wood]: 'wood', [B.Ledge]: 'ledge', [B.Cloud]: 'cloud',
+  [B.CrackHay]: 'crackhay', [B.Roots]: 'roots', [B.Pond]: 'pond', [B.Puddle]: 'puddle', [B.Stone]: 'stone',
+};
+
+export interface Grid { w: number; h: number; t: Uint8Array }
+
+export const tileAt = (g: Grid, x: number, y: number): B => {
+  if (x < 0 || x >= g.w) return B.Stone; // the ends of a level are walls
+  if (y < 0 || y >= g.h) return B.Empty;
+  return g.t[y * g.w + x] as B;
+};
+
+export const setTile = (g: Grid, x: number, y: number, t: B): void => {
+  if (x >= 0 && x < g.w && y >= 0 && y < g.h) g.t[y * g.w + x] = t;
+};
+
+export const isSolid = (t: B): boolean => t === B.Ground || t === B.Dirt || t === B.Hay || t === B.Wood || t === B.Stone;
+export const isOneWay = (t: B): boolean => t === B.Ledge || t === B.Cloud;
+/** Tiles that look solid but are not: the secret walls. */
+export const isPretend = (t: B): boolean => t === B.CrackHay || t === B.Roots || t === B.Puddle;
+const standable = (t: B): boolean => isSolid(t) || isOneWay(t);
+
+export interface Box { x: number; y: number; w: number; h: number }
+export interface Body extends Box { vx: number; vy: number; onGround: boolean }
+
+export interface MoveResult {
+  hitWall: -1 | 0 | 1;
+  hitHead: boolean;
+  /** The tile stood on after the move. */
+  landedOn: [number, number] | null;
+}
+
+const EPS = 1e-4;
+
+/**
+ * Move a body by its velocity, stopping at solid tiles. One-way tiles hold a
+ * body that was above them. `extraFloor` lets moving platforms join in: it
+ * returns the top y if the body's feet cross one this step.
+ */
+export function moveBody(b: Body, g: Grid, dt: number, extraFloor?: (b: Body, prevBottom: number) => number | null, dropping = false): MoveResult {
+  const res: MoveResult = { hitWall: 0, hitHead: false, landedOn: null };
+  b.x += b.vx * dt;
+  const top = Math.floor(b.y + EPS), bottom = Math.floor(b.y + b.h - EPS);
+  if (b.vx > 0) {
+    const col = Math.floor(b.x + b.w - EPS);
+    for (let r = top; r <= bottom; r++) if (isSolid(tileAt(g, col, r))) { b.x = col - b.w; b.vx = 0; res.hitWall = 1; break; }
+  } else if (b.vx < 0) {
+    const col = Math.floor(b.x + EPS);
+    for (let r = top; r <= bottom; r++) if (isSolid(tileAt(g, col, r))) { b.x = col + 1; b.vx = 0; res.hitWall = -1; break; }
+  }
+  const prevBottom = b.y + b.h;
+  b.y += b.vy * dt;
+  const left = Math.floor(b.x + EPS), right = Math.floor(b.x + b.w - EPS);
+  b.onGround = false;
+  if (b.vy >= 0) {
+    const row = Math.floor(b.y + b.h - EPS);
+    for (let c = left; c <= right; c++) {
+      const t = tileAt(g, c, row);
+      if (isSolid(t) || (!dropping && isOneWay(t) && prevBottom <= row + EPS * 10)) {
+        b.y = row - b.h; b.vy = 0; b.onGround = true; res.landedOn = [c, row]; break;
+      }
+    }
+    if (!b.onGround && extraFloor && !dropping) {
+      const ft = extraFloor(b, prevBottom);
+      if (ft !== null) { b.y = ft - b.h; b.vy = 0; b.onGround = true; }
+    }
+  } else {
+    const row = Math.floor(b.y + EPS);
+    for (let c = left; c <= right; c++) if (isSolid(tileAt(g, c, row))) { b.y = row + 1; b.vy = 0; res.hitHead = true; break; }
+  }
+  return res;
+}
+
+export function groundBelow(b: Box, g: Grid): boolean {
+  const row = Math.floor(b.y + b.h + 0.02);
+  for (let c = Math.floor(b.x + EPS); c <= Math.floor(b.x + b.w - EPS); c++) if (standable(tileAt(g, c, row))) return true;
+  return false;
+}
+
+export const overlaps = (a: Box, b: Box): boolean => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/** Is the box in pond water? */
+export function inPond(b: Box, g: Grid): boolean {
+  const x0 = Math.floor(b.x + 0.15), x1 = Math.floor(b.x + b.w - 0.15);
+  const y = Math.floor(b.y + b.h - 0.25);
+  for (let x = x0; x <= x1; x++) if (tileAt(g, x, y) === B.Pond) return true;
+  return false;
+}
+
+// ---------------------------------------------------------------- Bobbin
+
+export interface Feel {
+  gravity: number;
+  /** Gravity is gentler on the way down, so little players can steer. */
+  fallGravity: number;
+  jumpSpeed: number;
+  /** Letting go of Jump early cuts the rise to this fraction. */
+  jumpCut: number;
+  maxRun: number;
+  accel: number;
+  airAccel: number;
+  friction: number;
+  maxFall: number;
+  coyote: number;
+  buffer: number;
+  /** Fall speed while gliding on the scarf. */
+  glideFall: number;
+  /** Fall speed while floating on a Dandelion Puff. */
+  puffFall: number;
+  /** Wall scamper: how long Bobbin can run up a wall, and how fast. */
+  scamperTime: number;
+  scamperSpeed: number;
+  bonkSpeed: number;
+  bonkHeld: number;
+  bloomSpeed: number;
+}
+
+export const BOBBIN_FEEL: Feel = {
+  gravity: 52, fallGravity: 44, jumpSpeed: 18.2, jumpCut: 0.45, maxRun: 7.2, accel: 62, airAccel: 44, friction: 58,
+  maxFall: 15, coyote: 0.12, buffer: 0.14, glideFall: 2.6, puffFall: 1.1, scamperTime: 0.28, scamperSpeed: 7.5,
+  bonkSpeed: 13, bonkHeld: 18, bloomSpeed: 27,
+};
+
+export interface Hero extends Body {
+  facing: 1 | -1;
+  coyote: number;
+  buffer: number;
+  jumping: boolean;
+  gliding: boolean;
+  scamper: number;
+  scampering: boolean;
+  /** Seconds left in a Bubble Berry bubble. */
+  bubble: number;
+  /** Floating on a Dandelion Puff until landing. */
+  puff: boolean;
+  dropT: number;
+}
+
+export const HERO_W = 0.62, HERO_H = 0.86;
+
+export function newHero(tx: number, ty: number): Hero {
+  return {
+    x: tx + 0.5 - HERO_W / 2, y: ty + 1 - HERO_H, w: HERO_W, h: HERO_H, vx: 0, vy: 0, onGround: false, facing: 1,
+    coyote: 0, buffer: 0, jumping: false, gliding: false, scamper: 0, scampering: false, bubble: 0, puff: false, dropT: 0,
+  };
+}
+
+export interface HeroInput {
+  /** -1..1 */
+  x: number;
+  jumpHeld: boolean;
+  jumpPressed: boolean;
+  down?: boolean;
+}
+
+export interface StepOpts {
+  feel?: Feel;
+  extraFloor?: (b: Body, prevBottom: number) => number | null;
+  /** The validator turns the scamper off so levels never need it in World 1. */
+  noScamper?: boolean;
+}
+
+export interface StepResult extends MoveResult { jumped: boolean; landed: boolean; scampered: boolean }
+
+export function stepHero(h: Hero, inp: HeroInput, g: Grid, dt: number, o: StepOpts = {}): StepResult {
+  const f = o.feel ?? BOBBIN_FEEL;
+  const wasGround = h.onGround;
+  if (inp.jumpPressed) h.buffer = f.buffer; else h.buffer = Math.max(0, h.buffer - dt);
+  h.coyote = h.onGround ? f.coyote : Math.max(0, h.coyote - dt);
+  h.dropT = Math.max(0, h.dropT - dt);
+  if (h.onGround) { h.scamper = f.scamperTime; h.puff = false; }
+
+  // Running
+  const target = inp.x * f.maxRun;
+  const accel = h.onGround ? f.accel : f.airAccel;
+  if (Math.abs(inp.x) > 0.05) {
+    h.facing = inp.x > 0 ? 1 : -1;
+    const dv = target - h.vx;
+    h.vx += Math.sign(dv) * Math.min(Math.abs(dv), accel * dt);
+  } else if (h.onGround) {
+    const fr = f.friction * dt;
+    h.vx = Math.abs(h.vx) <= fr ? 0 : h.vx - Math.sign(h.vx) * fr;
+  } else {
+    h.vx *= Math.max(0, 1 - dt * 1.5);
+  }
+
+  // Jumping
+  let jumped = false;
+  if (h.buffer > 0 && h.coyote > 0) {
+    h.vy = -f.jumpSpeed; h.jumping = true; h.coyote = 0; h.buffer = 0; jumped = true;
+  }
+  if (h.jumping && !inp.jumpHeld && h.vy < 0) { h.vy *= f.jumpCut; h.jumping = false; }
+  if (h.vy >= 0) h.jumping = false;
+
+  // Bubble Berry: float gently upwards
+  if (h.bubble > 0) {
+    h.bubble = Math.max(0, h.bubble - dt);
+    h.vy += (-2.4 - h.vy) * Math.min(1, dt * 3);
+    h.gliding = false;
+  } else {
+    h.vy += (h.vy > 0 ? f.fallGravity : f.gravity) * dt;
+    h.gliding = inp.jumpHeld && h.vy > 0 && !h.onGround;
+    const maxFall = h.puff && inp.jumpHeld ? f.puffFall : h.gliding ? f.glideFall : f.maxFall;
+    if (h.vy > maxFall) h.vy = Math.max(maxFall, h.vy - 60 * dt);
+  }
+
+  // Drop through a ledge
+  let dropping = h.dropT > 0;
+  if (inp.down && h.onGround && !inp.jumpPressed) {
+    const row = Math.floor(h.y + h.h + 0.02);
+    let oneWayOnly = true;
+    for (let c = Math.floor(h.x + EPS); c <= Math.floor(h.x + h.w - EPS); c++) if (isSolid(tileAt(g, c, row))) oneWayOnly = false;
+    if (oneWayOnly && groundBelow(h, g)) { h.y += 0.15; h.dropT = 0.22; dropping = true; }
+  }
+
+  const res = moveBody(h, g, dt, o.extraFloor, dropping);
+
+  // Wall scamper: keep pushing into a wall in the air to run a little way up it
+  let scampered = false;
+  h.scampering = false;
+  if (!o.noScamper && !h.onGround && res.hitWall !== 0 && Math.sign(inp.x) === res.hitWall && h.scamper > 0 && h.bubble <= 0) {
+    h.vy = Math.min(h.vy, -f.scamperSpeed);
+    h.scamper = Math.max(0, h.scamper - dt);
+    h.scampering = true;
+    scampered = true;
+    if (h.scamper === 0) h.vy = Math.min(h.vy, -f.jumpSpeed * 0.55); // a little hop over the top
+  }
+  return { ...res, jumped, landed: !wasGround && h.onGround, scampered };
+}

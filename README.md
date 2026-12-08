@@ -34,6 +34,7 @@ Hosting on the home server, with Docker and Tailscale: see `docs/hosting.md`.
 - [x] **Milestone 9, Homework Hub and the train** (front door, a 3D classroom for each child, adaptive maths, times tables, Year 3 maths, spellings, train tickets, the station, the family server and syncing) – see `docs/milestone-9.md`
 - [x] **Milestone 10, Dragon's Secret** (a 2D platformer: 6 worlds of 3 levels, six Keepers and Dragon Coins, Dragon Scales, Star Shards and Clue Stones, lives per world, three endings, then every level again as Ember the dragon) – see `docs/milestone-10.md`
 - [x] **Art pass** (brighter tone and sky, toy-like materials, livelier characters, more colourful settings in every game) – see `docs/art-pass.md`
+- [x] **Milestone 11, Bobbin and the Moonscale Door** (a pop-up storybook side-scroller: World 1 with 4 levels, a hidden glade and the hay-cart finale, 15 Dragon Coins, 6 Story Pages, secrets with clues, Mrs Thimbleby's outfit shop, the Counting Bridge, Tiled levels checked by a validator, the Dragon Gate in Brick Town) – see `docs/milestone-11.md`
 
 ## Code map
 

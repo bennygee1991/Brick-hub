@@ -922,3 +922,48 @@ body:has(.ticket-badge) .panel .card { max-height: calc(100vh - 72px); }
   .dragon-story .story-card { padding: 12px 18px; }
   .dragon-story .story-card .btn { min-height: 56px; }
 }
+
+/* ---------------------------------------------------------------- Bobbin and the Moonscale Door */
+.bb-stage { position: absolute; inset: 0; }
+.bb-top .btn.round .icon { width: 30px; height: 30px; }
+.bb-hearts { gap: 2px; padding: 4px 10px; }
+.bb-gate { position: absolute; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 15; font-size: 22px; gap: 6px; }
+.bb-shop-btn .icon { width: 40px; height: 40px; }
+.bb-bubble .ds-ic canvas { width: 100%; height: 100%; border-radius: 12px; }
+.bobbin-game .tbtn.bb-ready { box-shadow: 0 0 0 5px #FFE14D, 0 6px 0 rgba(0, 0, 0, .18); }
+.bobbin-game .bb-story .story-pic { background: #FFF1D6; }
+.bobbin-game .bb-story .story-dots i.on { background: #2EC4B6; }
+body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-area-inset-top)) + 62px); }
+
+.bb-shop-card { display: grid; gap: 14px; max-width: min(860px, 94vw); }
+.bb-shop-head { align-items: center; gap: 12px; }
+.bb-shop-head h2 { margin: 0; }
+.bb-outfits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.bb-outfit { display: grid; justify-items: center; gap: 4px; min-height: 160px; padding: 10px; border-radius: 22px; border: 4px solid #E9DCC6;
+  background: #FFF8EC; font: inherit; font-size: 18px; color: var(--ink); cursor: pointer; box-shadow: 0 5px 0 #E9DCC6; }
+.bb-outfit .icon { width: 96px; height: 96px; }
+.bb-outfit.on { border-color: #2EC4B6; box-shadow: 0 5px 0 #1FA396; background: #E6FAF7; }
+.bb-outfit.dim { opacity: .6; }
+.bb-outfit:active { transform: translateY(3px); box-shadow: 0 2px 0 #E9DCC6; }
+.bb-tag { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; padding: 2px 12px; border-radius: 999px; background: #fff; }
+.bb-tag.on { background: #2EC4B6; color: #fff; }
+
+.bb-bridge-card { display: grid; justify-items: center; gap: 14px; text-align: center; max-width: min(760px, 94vw); }
+.bb-bridge-card h2 { margin: 0; }
+.bb-planks { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.bb-plank { position: relative; width: 84px; height: 72px; border: 0; border-radius: 16px; background: #FFF1D6; cursor: pointer; padding: 6px; box-shadow: 0 5px 0 #E9DCC6; }
+.bb-plank .icon { width: 100%; height: 100%; }
+.bb-plank.on { background: #FFE14D; box-shadow: 0 5px 0 #C98A12; }
+.bb-plank b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; color: #2B2320; }
+.bb-answers .btn { min-width: 96px; font-size: 32px; }
+.bb-answers .btn.glow { box-shadow: 0 0 0 6px #FFE14D, 0 6px 0 rgba(0, 0, 0, .15); }
+.bb-sum { font-size: 44px; font-weight: 800; color: var(--ink); }
+.bb-visual:empty { display: none; }
+.bb-visual svg { max-width: min(420px, 80vw); max-height: 30vh; }
+.bb-hint { margin: 0; font-size: 20px; color: var(--grey-dark); min-height: 1em; }
+@media (max-height: 520px) {
+  .bb-outfits { grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .bb-outfit { min-height: 120px; font-size: 14px; padding: 6px; }
+  .bb-outfit .icon { width: 64px; height: 64px; }
+  .bb-sum { font-size: 32px; }
+}

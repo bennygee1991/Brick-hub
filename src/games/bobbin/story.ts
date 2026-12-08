@@ -1,0 +1,298 @@
+/**
+ * The story of Bobbin and the Moonscale Door: the opening, the six Story
+ * Pages of World 1 and the end of World 1. Every card is a little moving
+ * picture with one line, read aloud.
+ */
+import { sfx } from '../../core/audio';
+import { button, h } from '../../ui/dom';
+import { hush, speak } from '../../homework/speech';
+
+export type Scene =
+  | 'valley' | 'door' | 'cold' | 'geese' | 'bobbin' | 'wisp'
+  | 'p1' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6'
+  | 'cart' | 'flapaway' | 'onward' | 'shop' | 'bridge';
+
+export interface Card { scene: Scene; text: string; coins?: number }
+
+export const INTRO: Card[] = [
+  { scene: 'valley', text: 'High above the cosy village of Puddlewick lives Marmalade, a big, soft, orange dragon. Her warm hum keeps the whole valley cosy all winter.' },
+  { scene: 'door', text: 'One autumn morning, Marmalade flew up to her cave on Cloudpeak, and the great round Moonscale Door rolled shut behind her.' },
+  { scene: 'cold', text: 'Now the valley is getting chilly. The door only opens with Dragon Coins: Marmalade gave them to the valley folk, long ago.' },
+  { scene: 'geese', text: 'But Countess Honkington, a very grand goose, is sure the dragon wants to gobble her goslings. Her goose gang has hidden every Dragon Coin!' },
+  { scene: 'bobbin', text: 'Bobbin, a little mouse from the sewing shop, puts on a thimble helmet and a long teal scarf. Tiny feet, big leap!' },
+  { scene: 'wisp', text: 'And Wisp the firefly comes along to help. Wisp glows brighter near a secret. Off we go!' },
+];
+
+/** One Story Page for each level of World 1, in order of the levels. */
+export const PAGES: Record<string, Card> = {
+  '1-1': { scene: 'p1', text: 'Story Page: Long ago, Marmalade gave a Dragon Coin to every family in the valley, for luck.' },
+  '1-2': { scene: 'p2', text: 'Story Page: Every winter evening, Marmalade hummed, and the whole valley felt as warm as toast.' },
+  '1-3': { scene: 'p3', text: 'Story Page: Last autumn, someone saw Marmalade carrying something round and speckly up the mountain. What could it be?' },
+  '1-4': { scene: 'p4', text: 'Story Page: The geese saw it too. "She has stolen a goose egg!" honked the Countess.' },
+  '1-g': { scene: 'p5', text: 'Story Page: Wisp\'s grandma says that dragons hum their warmest when they are looking after something precious.' },
+  '1-f': { scene: 'p6', text: 'Story Page: A letter in curly writing. "Dear Countess, please do not worry. Love, M." The rest got rained on!' },
+};
+export const PAGE_ORDER = ['1-1', '1-2', '1-3', '1-4', '1-g', '1-f'];
+
+export const FINALE: Card[] = [
+  { scene: 'flapaway', text: '"Honk! You will never catch me!" Countess Honkington flaps away over the Goose Gate, and drops something as she goes.' },
+  { scene: 'onward', text: 'Buttercup Meadows is done! Whistlewood is next, with giant trees and rope bridges. The bridge needs 6 Dragon Coins. Coming soon!' },
+];
+
+export const GLADE_FOUND: Card = { scene: 'p5', text: 'You found a secret way! The rabbit\'s burrow leads to Buttercup Glade, a hidden garden full of Buttons.' };
+
+// ---------------------------------------------------------------- drawing
+
+const INK = '#2B2320';
+type C = CanvasRenderingContext2D;
+const circle = (c: C, x: number, y: number, r: number, f: string) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
+const ellipse = (c: C, x: number, y: number, rx: number, ry: number, f: string, rot = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); c.fill(); };
+
+function sky(c: C, W: number, H: number, top: string, bottom: string) {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, top); g.addColorStop(1, bottom);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+}
+function hills(c: C, W: number, H: number, cols: string[], t: number) {
+  cols.forEach((col, i) => {
+    c.fillStyle = col;
+    c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W; x += W / 40) c.lineTo(x, H * (0.62 + i * 0.1) + Math.sin(x / W * 6 + i * 2 + t * 0.05) * H * 0.04);
+    c.lineTo(W, H); c.fill();
+  });
+}
+function mouse(c: C, x: number, y: number, s: number, t: number, scarf = '#2EC4B6') {
+  const b = Math.abs(Math.sin(t * 3)) * s * 0.04;
+  // scarf tail
+  c.strokeStyle = scarf; c.lineWidth = s * 0.12; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - s * 0.1, y - s * 0.55 - b); c.quadraticCurveTo(x - s * 0.6, y - s * 0.5 + Math.sin(t * 6) * s * 0.1, x - s * 0.9, y - s * 0.7 + Math.sin(t * 6 + 1) * s * 0.12); c.stroke();
+  ellipse(c, x, y - s * 0.35 - b, s * 0.32, s * 0.36, '#B08968');
+  ellipse(c, x + s * 0.04, y - s * 0.3 - b, s * 0.2, s * 0.24, '#FFF1DC');
+  circle(c, x + s * 0.05, y - s * 0.85 - b, s * 0.3, '#B08968');
+  for (const dx of [-0.24, 0.3]) { circle(c, x + s * dx, y - s * 1.12 - b, s * 0.16, '#B08968'); circle(c, x + s * dx, y - s * 1.12 - b, s * 0.1, '#F7A8B8'); }
+  c.fillStyle = '#C0C7D1'; c.beginPath(); c.roundRect(x - s * 0.18, y - s * 1.28 - b, s * 0.42, s * 0.3, s * 0.1); c.fill();
+  c.fillStyle = scarf; c.beginPath(); c.roundRect(x - s * 0.3, y - s * 0.62 - b, s * 0.66, s * 0.12, s * 0.06); c.fill();
+  circle(c, x + s * 0.17, y - s * 0.88 - b, s * 0.05, INK);
+  circle(c, x + s * 0.33, y - s * 0.8 - b, s * 0.05, '#E86A8A');
+}
+function dragon(c: C, x: number, y: number, s: number, t: number, asleep = false) {
+  ellipse(c, x, y, s * 1.2, s * 0.75, '#F28C28');
+  ellipse(c, x + s * 0.1, y + s * 0.15, s * 0.7, s * 0.45, '#FFD9A0');
+  c.fillStyle = '#E2731C'; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(x - s * 0.8 + i * s * 0.35, y - s * 0.6); c.lineTo(x - s * 0.65 + i * s * 0.35, y - s * 0.95); c.lineTo(x - s * 0.5 + i * s * 0.35, y - s * 0.65); c.fill(); }
+  circle(c, x + s * 1.1, y - s * 0.3, s * 0.5, '#F28C28');
+  ellipse(c, x + s * 1.45, y - s * 0.18, s * 0.28, s * 0.2, '#FFB066');
+  if (asleep) { c.strokeStyle = INK; c.lineWidth = s * 0.06; c.beginPath(); c.arc(x + s * 1.15, y - s * 0.42, s * 0.1, 0, Math.PI); c.stroke(); }
+  else { circle(c, x + s * 1.18, y - s * 0.45, s * 0.12, '#FFFFFF'); circle(c, x + s * 1.22, y - s * 0.45, s * 0.07, INK); }
+  c.fillStyle = '#FFF1C9'; c.beginPath(); c.moveTo(x + s * 0.9, y - s * 0.7); c.lineTo(x + s * 0.85, y - s * 1.1); c.lineTo(x + s * 1.05, y - s * 0.75); c.fill();
+  // hum notes
+  // Hum notes (or sleepy puffs) float up
+  for (let i = 0; i < 3; i++) {
+    const k = (t * 0.4 + i / 3) % 1, nx = x + s * 1.6 + k * s, ny = y - s - k * s * 1.4;
+    c.globalAlpha = 1 - k;
+    if (asleep) circle(c, nx, ny, s * (0.08 + k * 0.1), 'rgba(255,255,255,.9)');
+    else { circle(c, nx, ny, s * 0.1, '#FFFFFF'); c.fillStyle = '#FFFFFF'; c.fillRect(nx + s * 0.07, ny - s * 0.4, s * 0.04, s * 0.4); }
+  }
+  c.globalAlpha = 1;
+}
+function goose(c: C, x: number, y: number, s: number, t: number, crown = false, flap = 0) {
+  const w = Math.sin(t * 14) * flap;
+  ellipse(c, x, y, s * 0.75, s * 0.5, '#FFFFFF');
+  ellipse(c, x - s * 0.15, y - s * 0.1 - w * s * 0.4, s * 0.5, s * 0.22, '#EEEEEE', -0.3 - w);
+  c.strokeStyle = '#FFFFFF'; c.lineWidth = s * 0.25; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x + s * 0.5, y - s * 0.2); c.quadraticCurveTo(x + s * 0.7, y - s * 0.8, x + s * 0.6, y - s * 1.1); c.stroke();
+  circle(c, x + s * 0.62, y - s * 1.15, s * 0.25, '#FFFFFF');
+  c.fillStyle = '#F5A524'; c.beginPath(); c.moveTo(x + s * 0.8, y - s * 1.2); c.lineTo(x + s * 1.15, y - s * 1.1); c.lineTo(x + s * 0.8, y - s * 1.02); c.fill();
+  circle(c, x + s * 0.7, y - s * 1.22, s * 0.05, INK);
+  if (crown) {
+    c.fillStyle = '#FFC93C'; c.beginPath(); c.moveTo(x + s * 0.42, y - s * 1.35); for (let i = 0; i < 4; i++) { c.lineTo(x + s * (0.47 + i * 0.1), y - s * 1.6); c.lineTo(x + s * (0.52 + i * 0.1), y - s * 1.38); } c.lineTo(x + s * 0.82, y - s * 1.35); c.fill();
+    for (let i = 0; i < 5; i++) circle(c, x + s * (0.38 + i * 0.07), y - s * (0.62 - Math.sin(i / 4 * Math.PI) * 0.08), s * 0.04, '#FFF8F0');
+  }
+  c.fillStyle = '#F5A524'; c.fillRect(x - s * 0.1, y + s * 0.45, s * 0.08, s * 0.2); c.fillRect(x + s * 0.15, y + s * 0.45, s * 0.08, s * 0.2);
+}
+function gosling(c: C, x: number, y: number, s: number, t: number) {
+  const b = Math.abs(Math.sin(t * 8 + x)) * s * 0.08;
+  ellipse(c, x, y - b, s * 0.4, s * 0.34, '#FFE27A');
+  circle(c, x + s * 0.25, y - s * 0.4 - b, s * 0.24, '#FFE27A');
+  c.fillStyle = '#8A5A34'; c.beginPath(); c.arc(x + s * 0.25, y - s * 0.5 - b, s * 0.22, Math.PI, 0); c.fill();
+  c.fillStyle = '#F5A524'; c.beginPath(); c.moveTo(x + s * 0.45, y - s * 0.42 - b); c.lineTo(x + s * 0.65, y - s * 0.36 - b); c.lineTo(x + s * 0.45, y - s * 0.3 - b); c.fill();
+  circle(c, x + s * 0.33, y - s * 0.42 - b, s * 0.04, INK);
+}
+function roundDoor(c: C, x: number, y: number, r: number, filled: number, slots: number, t: number, open = 0) {
+  circle(c, x, y, r * 1.15, '#8E8577');
+  circle(c, x + open * r * 2.2, y, r, '#C9C1B2');
+  c.strokeStyle = '#A89F90'; c.lineWidth = r * 0.06; c.beginPath(); c.arc(x + open * r * 2.2, y, r * 0.6, 0, Math.PI * 2); c.stroke();
+  for (let i = 0; i < slots; i++) {
+    const a = (i / slots) * Math.PI * 2 - Math.PI / 2;
+    const sx = x + open * r * 2.2 + Math.cos(a) * r * 0.8, sy = y + Math.sin(a) * r * 0.8;
+    circle(c, sx, sy, r * 0.09, i < filled ? '#FFC93C' : '#6E665A');
+    if (i < filled) { c.globalAlpha = 0.4 + Math.sin(t * 3 + i) * 0.2; circle(c, sx, sy, r * 0.14, '#FFF3B0'); c.globalAlpha = 1; }
+  }
+  // the moon in the middle
+  circle(c, x + open * r * 2.2, y, r * 0.35, '#FFF6D6');
+  circle(c, x + open * r * 2.2 + r * 0.12, y - r * 0.06, r * 0.3, '#C9C1B2');
+}
+function snow(c: C, W: number, H: number, t: number) {
+  c.fillStyle = '#FFFFFF';
+  for (let i = 0; i < 40; i++) { const x = ((i * 97) % W + Math.sin(t + i) * 20 + W) % W, y = ((i * 61 + t * 40) % H); c.beginPath(); c.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); c.fill(); }
+}
+function village(c: C, W: number, H: number) {
+  for (let i = 0; i < 4; i++) {
+    const x = W * (0.12 + i * 0.12), y = H * 0.74;
+    c.fillStyle = ['#FFF1DC', '#FFE0E8', '#E8F4FF', '#FFF6C9'][i]; c.fillRect(x, y - H * 0.1, W * 0.08, H * 0.1);
+    c.fillStyle = '#F2C75C'; c.beginPath(); c.moveTo(x - W * 0.01, y - H * 0.1); c.lineTo(x + W * 0.04, y - H * 0.17); c.lineTo(x + W * 0.09, y - H * 0.1); c.fill();
+    c.fillStyle = '#2EC4B6'; c.fillRect(x + W * 0.03, y - H * 0.05, W * 0.02, H * 0.05);
+  }
+}
+function wisp(c: C, x: number, y: number, s: number, t: number) {
+  c.globalAlpha = 0.35 + Math.sin(t * 5) * 0.1; circle(c, x, y, s * 1.6, '#FFE88A'); c.globalAlpha = 1;
+  c.fillStyle = '#7A5233'; c.fillRect(x - s * 0.5, y - s * 0.9, s, s * 0.2); c.fillRect(x - s * 0.5, y + s * 0.7, s, s * 0.2);
+  c.fillStyle = 'rgba(255,248,208,.6)'; c.fillRect(x - s * 0.45, y - s * 0.7, s * 0.9, s * 1.4);
+  circle(c, x, y, s * 0.35, '#FFF27A');
+  ellipse(c, x - s * 0.5, y - s * 0.9, s * 0.4, s * 0.15, 'rgba(230,247,255,.8)', Math.sin(t * 30) * 0.4);
+  ellipse(c, x + s * 0.5, y - s * 0.9, s * 0.4, s * 0.15, 'rgba(230,247,255,.8)', -Math.sin(t * 30) * 0.4);
+}
+function coin(c: C, x: number, y: number, r: number, t: number) {
+  const sx = Math.abs(Math.cos(t * 2));
+  c.save(); c.translate(x, y); c.scale(Math.max(0.15, sx), 1);
+  circle(c, 0, 0, r, '#FFC93C'); c.strokeStyle = '#C98A12'; c.lineWidth = r * 0.15; c.beginPath(); c.arc(0, 0, r * 0.85, 0, Math.PI * 2); c.stroke();
+  ellipse(c, 0, r * 0.05, r * 0.45, r * 0.35, '#C98A12');
+  c.restore();
+}
+function paperFrame(c: C, W: number, H: number) {
+  c.strokeStyle = '#E0C9A0'; c.lineWidth = Math.min(W, H) * 0.03; c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, W - c.lineWidth, H - c.lineWidth);
+}
+
+export function drawScene(c: C, card: Card, W: number, H: number, t: number) {
+  const S = Math.min(W, H);
+  c.clearRect(0, 0, W, H);
+  switch (card.scene) {
+    case 'valley':
+      sky(c, W, H, '#8FD3FF', '#FFF3DC'); hills(c, W, H, ['#C7EBA8', '#A8DC84', '#86CC63'], t); village(c, W, H);
+      c.fillStyle = '#B7B2C9'; c.beginPath(); c.moveTo(W * 0.55, H * 0.66); c.lineTo(W * 0.8, H * 0.12); c.lineTo(W * 1.05, H * 0.66); c.fill();
+      c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(W * 0.73, H * 0.27); c.lineTo(W * 0.8, H * 0.12); c.lineTo(W * 0.87, H * 0.27); c.fill();
+      dragon(c, W * 0.74, H * 0.36, S * 0.09, t);
+      break;
+    case 'door':
+      sky(c, W, H, '#B7C6F2', '#FFE8D6'); c.fillStyle = '#9E97B6'; c.fillRect(0, H * 0.12, W, H);
+      roundDoor(c, W * 0.5, H * 0.56, S * 0.3, 0, 15, t, Math.max(0, 0.6 - t * 0.3));
+      break;
+    case 'cold':
+      sky(c, W, H, '#AFC9E6', '#EEF6FF'); hills(c, W, H, ['#E8F2FA', '#D6E6F2', '#C7DBEA'], t); village(c, W, H); snow(c, W, H, t);
+      for (let i = 0; i < 4; i++) coin(c, W * (0.2 + i * 0.2), H * 0.3 + Math.sin(t * 2 + i) * 8, S * 0.05, t + i);
+      break;
+    case 'geese':
+      sky(c, W, H, '#FFD3A6', '#FFF3DC'); hills(c, W, H, ['#E9B98C', '#B9D98A'], t);
+      goose(c, W * 0.3, H * 0.62, S * 0.16, t, true);
+      for (let i = 0; i < 3; i++) gosling(c, W * (0.56 + i * 0.12), H * 0.8, S * 0.1, t);
+      coin(c, W * 0.78, H * 0.28, S * 0.05, t);
+      break;
+    case 'bobbin': case 'shop':
+      sky(c, W, H, '#FFE0E8', '#FFF8EC');
+      c.fillStyle = '#C98A55'; c.fillRect(0, H * 0.8, W, H * 0.2);
+      for (let i = 0; i < 5; i++) { circle(c, W * (0.1 + i * 0.07), H * 0.25, S * 0.04, ['#F2545B', '#2EC4B6', '#FFD23F', '#8B5CF6', '#FF9F5A'][i]); }
+      c.fillStyle = '#E8D6B0'; c.fillRect(W * 0.62, H * 0.3, W * 0.25, H * 0.5);
+      mouse(c, W * 0.42, H * 0.82, S * 0.4, t);
+      break;
+    case 'wisp':
+      sky(c, W, H, '#9ED8FF', '#FFF6D6'); hills(c, W, H, ['#C7EBA8', '#A8DC84'], t);
+      c.fillStyle = '#F2C75C'; c.beginPath(); c.roundRect(W * 0.58, H * 0.5, W * 0.26, H * 0.3, 20); c.fill();
+      coin(c, W * 0.71, H * 0.45 - Math.min(1, t * 0.5) * H * 0.12, S * 0.07, t);
+      mouse(c, W * 0.35, H * 0.85, S * 0.3, t);
+      wisp(c, W * 0.5, H * 0.35 + Math.sin(t * 2) * 10, S * 0.05, t);
+      break;
+    case 'p1':
+      sky(c, W, H, '#FFF8EC', '#FFF1DC'); paperFrame(c, W, H); village(c, W, H);
+      dragon(c, W * 0.5, H * 0.32, S * 0.08, t);
+      for (let i = 0; i < 4; i++) coin(c, W * (0.18 + i * 0.12), H * 0.58 - ((t * 0.3 + i * 0.25) % 1) * 40, S * 0.03, t + i);
+      break;
+    case 'p2':
+      sky(c, W, H, '#3B4BA8', '#F6B4A0'); hills(c, W, H, ['#5E6FB8', '#4B5BA0'], t); village(c, W, H);
+      dragon(c, W * 0.72, H * 0.32, S * 0.08, t);
+      for (let i = 0; i < 4; i++) { c.globalAlpha = 0.5; circle(c, W * (0.16 + i * 0.12), H * 0.68, S * 0.04, '#FFD27A'); c.globalAlpha = 1; }
+      break;
+    case 'p3':
+      sky(c, W, H, '#F6C9A0', '#FFF1DC'); paperFrame(c, W, H);
+      c.fillStyle = '#B7B2C9'; c.beginPath(); c.moveTo(W * 0.3, H); c.lineTo(W * 0.7, H * 0.15); c.lineTo(W * 1.1, H); c.fill();
+      dragon(c, W * 0.45 + t * 6, H * 0.45 - t * 4, S * 0.07, t);
+      ellipse(c, W * 0.47 + t * 6 + S * 0.12, H * 0.52 - t * 4, S * 0.05, S * 0.065, '#FFF6E8');
+      for (let i = 0; i < 5; i++) circle(c, W * 0.47 + t * 6 + S * 0.12 + Math.cos(i * 2) * S * 0.025, H * 0.52 - t * 4 + Math.sin(i * 2) * S * 0.03, S * 0.008, '#C98A55');
+      break;
+    case 'p4':
+      sky(c, W, H, '#FFD3A6', '#FFF3DC'); paperFrame(c, W, H); hills(c, W, H, ['#E9B98C', '#B9D98A'], t);
+      goose(c, W * 0.42, H * 0.62, S * 0.17, t, true);
+      c.fillStyle = INK; c.font = `bold ${Math.round(S * 0.08)}px sans-serif`; c.fillText('HONK!', W * 0.62, H * 0.28 + Math.sin(t * 8) * 4);
+      break;
+    case 'p5':
+      sky(c, W, H, '#FFE6A8', '#FFF8EC'); hills(c, W, H, ['#F4D27A', '#B9E07A'], t);
+      for (let i = 0; i < 5; i++) { const x = W * (0.12 + i * 0.18); c.fillStyle = '#4FAE3C'; c.fillRect(x - 3, H * (0.45 + (i % 2) * 0.1), 6, H); for (let k = 0; k < 10; k++) ellipse(c, x + Math.cos(k * 0.63) * S * 0.06, H * (0.45 + (i % 2) * 0.1) + Math.sin(k * 0.63) * S * 0.04, S * 0.03, S * 0.012, '#FFD23F', k * 0.63); circle(c, x, H * (0.45 + (i % 2) * 0.1), S * 0.035, '#7A4A26'); }
+      wisp(c, W * 0.5, H * 0.3, S * 0.05, t);
+      break;
+    case 'p6':
+      sky(c, W, H, '#FFF8EC', '#FFF1DC'); paperFrame(c, W, H);
+      c.save(); c.translate(W / 2, H / 2); c.rotate(-0.05);
+      c.fillStyle = '#FFFDF6'; c.fillRect(-S * 0.35, -S * 0.3, S * 0.7, S * 0.6);
+      c.strokeStyle = '#5A6FB0'; c.lineWidth = 3;
+      for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-S * 0.28, -S * 0.18 + i * S * 0.1); for (let k = 0; k < 10; k++) c.lineTo(-S * 0.28 + k * S * 0.05, -S * 0.18 + i * S * 0.1 + Math.sin(k * 2 + i) * 4); c.stroke(); }
+      c.fillStyle = 'rgba(120,170,230,.35)'; c.beginPath(); c.ellipse(S * 0.15, S * 0.18, S * 0.18, S * 0.1, 0.3, 0, Math.PI * 2); c.fill();
+      c.restore();
+      break;
+    case 'cart': case 'flapaway':
+      sky(c, W, H, '#FFD3A6', '#FFF3DC'); hills(c, W, H, ['#E9B98C', '#B9D98A'], t);
+      c.fillStyle = '#E8E1D3'; c.fillRect(W * 0.68, H * 0.35, W * 0.05, H * 0.5); c.fillRect(W * 0.88, H * 0.35, W * 0.05, H * 0.5);
+      c.strokeStyle = '#E8E1D3'; c.lineWidth = W * 0.04; c.beginPath(); c.arc(W * 0.805, H * 0.38, W * 0.1, Math.PI, 0); c.stroke();
+      goose(c, W * 0.5 + t * 30, H * 0.4 - t * 20, S * 0.12, t, true, 0.6);
+      mouse(c, W * 0.25, H * 0.88, S * 0.25, t);
+      c.save(); c.translate(W * 0.45, H * 0.5 + Math.min(t, 3) * 30); c.rotate(Math.sin(t * 3) * 0.3); c.fillStyle = '#FFF8EC'; c.fillRect(-S * 0.04, -S * 0.05, S * 0.08, S * 0.1); c.restore();
+      break;
+    case 'onward': case 'bridge': {
+      sky(c, W, H, '#9ED8FF', '#FFF3DC'); hills(c, W, H, ['#8FC98A', '#5BAA5B'], t);
+      for (let i = 0; i < 4; i++) { c.fillStyle = '#7A5233'; c.fillRect(W * (0.6 + i * 0.1), H * 0.25, 10, H * 0.5); circle(c, W * (0.6 + i * 0.1) + 5, H * 0.25, S * 0.12, '#4E9A4E'); }
+      c.strokeStyle = '#B98552'; c.lineWidth = 6; c.beginPath(); c.moveTo(W * 0.2, H * 0.66); c.quadraticCurveTo(W * 0.4, H * 0.74, W * 0.6, H * 0.66); c.stroke();
+      for (let i = 0; i < 6; i++) { const filled = i < (card.coins ?? 0); circle(c, W * (0.27 + i * 0.05), H * 0.55, S * 0.025, filled ? '#FFC93C' : 'rgba(255,255,255,.6)'); }
+      mouse(c, W * 0.15, H * 0.7, S * 0.22, t);
+      break;
+    }
+  }
+}
+
+/** Shows cards one after another. Returns a function that closes them. */
+export function storyCards(parent: HTMLElement, cards: Card[], onDone: () => void): () => void {
+  const wrap = h('div', { class: 'panel dragon-story bb-story', role: 'dialog', 'aria-label': 'Story' });
+  const canvas = h('canvas', { class: 'story-pic', 'aria-hidden': 'true' }) as HTMLCanvasElement;
+  const text = h('p', { class: 'story-text', 'aria-live': 'polite' });
+  const dots = h('div', { class: 'story-dots', 'aria-hidden': 'true' });
+  let i = 0, t0 = performance.now(), raf = 0, closed = false;
+  const sayBtn = button({ icon: 'soundOn', aria: 'Read it again', colour: 'white', round: true, onClick: () => speak(cards[i].text) });
+  const next = button({ icon: 'play', label: 'Next', colour: 'green', big: true, onClick: () => go(i + 1) });
+  const card = h('div', { class: 'card story-card' }, canvas, text, h('div', { class: 'row' }, sayBtn, next), dots);
+  wrap.append(card);
+  parent.append(wrap);
+  const c = canvas.getContext('2d')!;
+  const fit = () => {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr));
+  };
+  const frame = () => {
+    if (closed) return;
+    if (canvas.width < 2) fit();
+    drawScene(c, cards[i], canvas.width, canvas.height, (performance.now() - t0) / 1000);
+    raf = requestAnimationFrame(frame);
+  };
+  const go = (n: number) => {
+    if (n >= cards.length) { close(); onDone(); return; }
+    i = n; t0 = performance.now();
+    text.textContent = cards[i].text;
+    dots.replaceChildren(...cards.map((_, k) => h('i', { class: k === i ? 'on' : '' })));
+    (next.lastChild as Text).textContent = i === cards.length - 1 ? 'OK' : 'Next';
+    sfx('whoosh');
+    speak(cards[i].text);
+    next.focus({ preventScroll: true });
+  };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); close(); onDone(); } };
+  const close = () => { if (closed) return; closed = true; cancelAnimationFrame(raf); hush(); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fit); wrap.remove(); };
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('resize', fit);
+  requestAnimationFrame(() => { fit(); go(0); frame(); });
+  return close;
+}

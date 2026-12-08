@@ -74,4 +74,8 @@ export const UNLOCKS: Unlock[] = [
   // Dream House
   { id: 'dream_windows', game: 'dream', label: "The cottage windows show your rooms' colours!", when: (s) => s.count('dream', 'room_done') >= 1, spawn: 'cottage_windows', spot: 'cottage' },
   { id: 'dream_garden', game: 'dream', label: 'Window boxes full of flowers!', when: (s) => s.count('dream', 'all_rooms') >= 1, spawn: 'window_boxes', spot: 'cottage' },
+
+  // Bobbin and the Moonscale Door
+  { id: 'bobbin_paper_tree', game: 'bobbin', label: 'A paper tree grows by the Dragon Gate!', when: (s) => s.count('bobbin', 'level_finished') >= 1, spawn: 'paper_tree', spot: 'gate_side' },
+  { id: 'bobbin_goslings', game: 'bobbin', label: 'Goslings paddle on the pond!', when: (s) => s.count('bobbin', 'world_done') >= 1, spawn: 'pond_goslings', spot: 'pond' },
 ];

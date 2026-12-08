@@ -20,6 +20,7 @@ import { familySettings, homeworkReport } from '../family/settingsPanel';
 const GAME_NAMES: Record<string, string> = {
   bolt: "Bolt's Big Rescue", tower: 'Tumbledown Tower', comet: 'Comet Couriers', turbo: 'Turbo Town',
   hollow: 'Pebble Hollow', blocks: 'Block Builder', dream: 'Dream House', dragon: "Dragon's Secret",
+  bobbin: 'Bobbin and the Moonscale Door',
 };
 const gameName = (id: string) => GAME_NAMES[id] ?? gameEntry(id as any)?.name ?? id;
 const mins = (s: number) => (s < 60 ? `${s}s` : `${Math.round(s / 60)} min`);

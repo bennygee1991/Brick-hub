@@ -58,6 +58,7 @@ export const GAMES: GameEntry[] = [
   { id: 'blocks', name: 'Block Builder', colour: '#94A3B8', load: () => import('../games/blocks/index').then((m) => m.default) },
   { id: 'dream', name: 'Dream House', colour: '#FFB4C8', load: () => import('../games/dream/index').then((m) => m.default) },
   { id: 'dragon', name: "Dragon's Secret", colour: '#F28C28', load: () => import('../games/dragon/index').then((m) => m.default) },
+  { id: 'bobbin', name: 'Bobbin and the Moonscale Door', colour: '#2EC4B6', load: () => import('../games/bobbin/index').then((m) => m.default) },
   { id: 'demo', name: 'Coin Garden', colour: '#7BC74D', test: true, load: () => import('../games/demo/index').then((m) => m.default) },
 ];
 

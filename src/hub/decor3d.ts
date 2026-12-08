@@ -179,6 +179,8 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
     case 'gem_heap': return gemHeap();
     case 'cottage_windows': return cottageWindows(player);
     case 'window_boxes': return windowBoxes(player);
+    case 'paper_tree': return paperTree();
+    case 'pond_goslings': return pondGoslings();
     case 'balloon': { const b = balloon(); return { obj: b, anim: (_dt, t) => (b.children[0].position.y = 2.2 + Math.sin(t * 1.5) * 0.08) }; }
     case 'bunting': return { obj: bunting(6) };
     case 'tinkerbot_painter': return worker('#F2729B', 'paint');
@@ -647,4 +649,45 @@ function windowBoxes(player?: Profile): Decor {
     for (let k = 0; k < 4; k++) put(g, sphere(0.1, 10, 8), mat(k % 2 ? cols[i] : '#FFFFFF', 0.5), x - 0.33 + k * 0.22, 1.18, 1.95);
   }
   return { obj: g };
+}
+
+/** A pop-up-book tree from Bobbin's world: flat card layers that sway. */
+function paperTree(): Decor {
+  const g = new THREE.Group();
+  const card = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, side: THREE.DoubleSide });
+  put(g, rbox(0.3, 1.6, 0.1, 0.03), mat('#8A5A3B', 0.9), 0, 0.8, 0);
+  const crowns: THREE.Mesh[] = [];
+  for (const [i, c] of ['#46A83E', '#6FC04A', '#9AD65C'].entries()) {
+    for (const rot of [0, Math.PI / 2]) {
+      const m = put(g, new THREE.CircleGeometry(1.1 - i * 0.25, 7), card(c), 0, 2.1 + i * 0.45, 0);
+      m.rotation.y = rot;
+      crowns.push(m);
+    }
+  }
+  for (let i = 0; i < 5; i++) put(g, sphere(0.09, 8, 6), mat('#F2729B', 0.5), Math.cos(i * 1.3) * 0.7, 2.0 + (i % 3) * 0.35, Math.sin(i * 1.3) * 0.7);
+  return { obj: g, anim: (_dt, t) => crowns.forEach((m, i) => (m.rotation.z = Math.sin(t * 1.4 + i) * 0.05)) };
+}
+
+/** Countess Honkington's goslings, paddling round the duck pond in a line. */
+function pondGoslings(): Decor {
+  const g = new THREE.Group();
+  const kids: THREE.Group[] = [];
+  for (let i = 0; i < 4; i++) {
+    const k = new THREE.Group();
+    const s = i === 0 ? 1.3 : 0.8;
+    put(k, sphere(0.3), mat(i === 0 ? '#FBFBF8' : '#FFE27A', 0.5), 0, 0.18, 0).scale.set(1, 0.7, 1.3);
+    put(k, sphere(0.18), mat(i === 0 ? '#FBFBF8' : '#FFE27A', 0.5), 0, 0.45, 0.28);
+    put(k, rbox(0.12, 0.05, 0.16, 0.02), mat('#F28C28'), 0, 0.43, 0.48);
+    for (const sx of [-1, 1]) put(k, sphere(0.03, 6, 5), mat('#23324A'), 0.08 * sx, 0.5, 0.4, false);
+    k.scale.setScalar(s);
+    g.add(k); kids.push(k);
+  }
+  return {
+    obj: g,
+    anim: (_dt, t) => kids.forEach((k, i) => {
+      const a = -t * 0.35 - i * 0.42;
+      k.position.set(Math.cos(a) * 2.2, Math.sin(t * 4 + i) * 0.03, Math.sin(a) * 2.2);
+      k.rotation.y = -a;
+    }),
+  };
 }

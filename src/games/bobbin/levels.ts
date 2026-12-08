@@ -1,0 +1,204 @@
+/**
+ * Bobbin's levels are Tiled maps (`levels/*.tmj`, made in the free Tiled
+ * editor, tileset `levels/puddlewick.tsj`). This file knows the list of
+ * levels, checks a map with a schema, and turns it into plain level data.
+ *
+ * A map has:
+ * - a tile layer `tiles` (the level itself; tile ids are `B` + 1);
+ * - a tile layer `helpers` (extra ledges shown only to players whose
+ *   difficulty profile has helpers on);
+ * - an object layer `objects` (start, bell, Buttons, Dragon Coins, the Story
+ *   Page, spools, baddies, secrets and their clues, doors, power-ups, the
+ *   learning bridge, moving platforms and scenery).
+ * Map properties: `version`, `name`, `theme`, `intro`.
+ */
+import { z } from 'zod';
+import { B, type Grid } from './physics';
+
+export type Theme = 'meadow' | 'burrow' | 'glade' | 'cart';
+export type BaddieKind = 'beetle' | 'puffball' | 'gosling' | 'thistlehog' | 'crow';
+export type ClueKind = 'trail' | 'crack' | 'birds' | 'rabbit' | 'chimes' | 'stone' | 'reflection' | 'wobble' | 'wisp';
+export type ItemKind = 'seed' | 'berry' | 'puff';
+export type DecoKind = 'windmill' | 'tree' | 'sunflower' | 'fence' | 'flowers' | 'mushroom' | 'lantern' | 'haystack' | 'sign' | 'cottage' | 'honkington' | 'hayPile' | 'reeds' | 'goosegate';
+
+export interface LevelInfo {
+  id: string;
+  n: number;
+  name: string;
+  /** What this level teaches, for the map card. */
+  teaches: string;
+  /** Hidden levels open through a secret exit. */
+  hidden?: boolean;
+  finale?: boolean;
+}
+
+export const WORLD1: LevelInfo[] = [
+  { id: '1-1', n: 1, name: 'Hello, Meadow', teaches: 'Run, jump and glide' },
+  { id: '1-2', n: 2, name: 'Windmill Hop', teaches: 'Windmill sails and Bumblebeetles' },
+  { id: '1-3', n: 3, name: 'Under the Hill', teaches: 'Burrows and the Bounce Bloom' },
+  { id: '1-4', n: 4, name: 'Puddle Fields', teaches: 'Puffballs, Sleepy Snails and a bridge' },
+  { id: '1-g', n: 5, name: 'Buttercup Glade', teaches: 'A hidden Button garden', hidden: true },
+  { id: '1-f', n: 6, name: 'Goose Gate', teaches: 'The runaway hay cart', finale: true },
+];
+
+export const levelInfo = (id: string) => WORLD1.find((l) => l.id === id);
+
+export interface Pt { x: number; y: number }
+export interface Rect extends Pt { w: number; h: number }
+
+export interface Clue extends Pt { id: string; kind: ClueKind; text?: string; pic?: string }
+export interface Secret extends Rect { id: string; clues: string[] }
+export interface BaddieDef extends Pt { kind: BaddieKind; range: number; speed: number }
+export interface PlatformDef extends Pt {
+  kind: 'snail' | 'sail' | 'cart';
+  w: number;
+  /** snail and cart: tiles to travel right (snail goes back and forth). */
+  range: number;
+  speed: number;
+  /** sail: the hub and radius of the windmill, and which of the four sails. */
+  cx?: number; cy?: number; r?: number; phase?: number;
+}
+export interface DoorDef extends Pt { id: string; to?: string; exit?: string; kind: 'burrow' | 'log' }
+export interface BridgeDef extends Pt { w: number }
+export interface Deco extends Pt { kind: DecoKind; s: number }
+
+export interface LevelData {
+  id: string;
+  version: number;
+  name: string;
+  theme: Theme;
+  intro: string;
+  grid: Grid;
+  /** Helper ledges: [x, y]. */
+  helpers: [number, number][];
+  start: Pt;
+  bell: Pt | null;
+  buttons: Pt[];
+  coins: (Pt & { i: number })[];
+  page: Pt | null;
+  spools: Pt[];
+  secrets: Secret[];
+  clues: Clue[];
+  baddies: BaddieDef[];
+  platforms: PlatformDef[];
+  items: (Pt & { kind: ItemKind })[];
+  doors: DoorDef[];
+  bridges: BridgeDef[];
+  /** Where a Bounce Bloom seed is meant to be planted (for Wisp and the validator). */
+  plantSpots: Pt[];
+  deco: Deco[];
+}
+
+// ---------------------------------------------------------------- the Tiled schema
+
+const Prop = z.object({ name: z.string(), type: z.string().optional(), value: z.union([z.string(), z.number(), z.boolean()]) });
+const Obj = z.object({
+  id: z.number(),
+  name: z.string().optional().default(''),
+  type: z.string().optional(),
+  class: z.string().optional(),
+  x: z.number(), y: z.number(),
+  width: z.number().optional().default(0), height: z.number().optional().default(0),
+  properties: z.array(Prop).optional().default([]),
+});
+const TileLayer = z.object({ type: z.literal('tilelayer'), name: z.string(), width: z.number(), height: z.number(), data: z.array(z.number()) });
+const ObjLayer = z.object({ type: z.literal('objectgroup'), name: z.string(), objects: z.array(Obj) });
+export const TmjSchema = z.object({
+  type: z.literal('map'),
+  width: z.number().int().min(10).max(400),
+  height: z.number().int().min(8).max(60),
+  tilewidth: z.number(), tileheight: z.number(),
+  layers: z.array(z.union([TileLayer, ObjLayer])),
+  properties: z.array(Prop),
+});
+
+const OBJ_TYPES = ['start', 'bell', 'button', 'coin', 'page', 'spool', 'secret', 'clue', 'baddie', 'platform', 'item', 'door', 'bridge', 'plant', 'deco'] as const;
+const BADDIES: BaddieKind[] = ['beetle', 'puffball', 'gosling', 'thistlehog', 'crow'];
+const CLUES: ClueKind[] = ['trail', 'crack', 'birds', 'rabbit', 'chimes', 'stone', 'reflection', 'wobble', 'wisp'];
+const ITEMS: ItemKind[] = ['seed', 'berry', 'puff'];
+const THEMES: Theme[] = ['meadow', 'burrow', 'glade', 'cart'];
+
+/** Turn a Tiled map into level data. Throws a readable error if the map is not right. */
+export function parseLevel(id: string, text: string): LevelData {
+  const raw = TmjSchema.parse(JSON.parse(text));
+  const props = Object.fromEntries(raw.properties.map((p) => [p.name, p.value]));
+  const T = raw.tilewidth;
+  const tiles = raw.layers.find((l): l is z.infer<typeof TileLayer> => l.type === 'tilelayer' && l.name === 'tiles');
+  if (!tiles) throw new Error(`${id}: no "tiles" layer`);
+  if (tiles.data.length !== raw.width * raw.height) throw new Error(`${id}: the tiles layer is the wrong size`);
+  const grid: Grid = { w: raw.width, h: raw.height, t: Uint8Array.from(tiles.data.map((g) => Math.max(0, g - 1))) };
+  for (const v of grid.t) if (v > B.Stone) throw new Error(`${id}: unknown tile ${v + 1}`);
+  const helperLayer = raw.layers.find((l): l is z.infer<typeof TileLayer> => l.type === 'tilelayer' && l.name === 'helpers');
+  const helpers: [number, number][] = [];
+  helperLayer?.data.forEach((g, i) => { if (g) helpers.push([i % raw.width, Math.floor(i / raw.width)]); });
+  const objs = raw.layers.filter((l): l is z.infer<typeof ObjLayer> => l.type === 'objectgroup').flatMap((l) => l.objects);
+
+  const d: LevelData = {
+    id, version: Number(props.version ?? 1), name: String(props.name ?? id), theme: (THEMES.includes(props.theme as Theme) ? props.theme : 'meadow') as Theme,
+    intro: String(props.intro ?? ''), grid, helpers, start: { x: 1, y: 1 }, bell: null, buttons: [], coins: [], page: null, spools: [], secrets: [], clues: [],
+    baddies: [], platforms: [], items: [], doors: [], bridges: [], plantSpots: [], deco: [],
+  };
+  let hasStart = false;
+  for (const o of objs) {
+    const kind = (o.class || o.type || o.name) as (typeof OBJ_TYPES)[number];
+    const p = Object.fromEntries(o.properties.map((q) => [q.name, q.value]));
+    const x = Math.floor(o.x / T), y = Math.floor(o.y / T);
+    const w = Math.max(1, Math.round(o.width / T)), h = Math.max(1, Math.round(o.height / T));
+    const str = (k: string, def = '') => (p[k] === undefined ? def : String(p[k]));
+    const num = (k: string, def: number) => (p[k] === undefined ? def : Number(p[k]));
+    switch (kind) {
+      case 'start': d.start = { x, y }; hasStart = true; break;
+      case 'bell': d.bell = { x, y }; break;
+      case 'button': d.buttons.push({ x, y }); break;
+      case 'coin': d.coins.push({ x, y, i: num('i', d.coins.length) }); break;
+      case 'page': d.page = { x, y }; break;
+      case 'spool': d.spools.push({ x, y }); break;
+      case 'secret': d.secrets.push({ id: o.name || `secret-${o.id}`, x, y, w, h, clues: str('clues').split(',').map((s) => s.trim()).filter(Boolean) }); break;
+      case 'clue': {
+        const k = str('kind', 'stone') as ClueKind;
+        if (!CLUES.includes(k)) throw new Error(`${id}: unknown clue kind ${k}`);
+        d.clues.push({ id: o.name || `clue-${o.id}`, kind: k, x, y, text: p.text === undefined ? undefined : String(p.text), pic: p.pic === undefined ? undefined : String(p.pic) });
+        break;
+      }
+      case 'baddie': {
+        const k = str('kind', 'beetle') as BaddieKind;
+        if (!BADDIES.includes(k)) throw new Error(`${id}: unknown baddie ${k}`);
+        d.baddies.push({ kind: k, x, y, range: num('range', 3), speed: num('speed', 1) });
+        break;
+      }
+      case 'platform': {
+        const k = str('kind', 'snail') as PlatformDef['kind'];
+        d.platforms.push({ kind: k, x, y, w: num('w', 2), range: num('range', 6), speed: num('speed', 1), cx: p.cx === undefined ? undefined : num('cx', 0), cy: p.cy === undefined ? undefined : num('cy', 0), r: p.r === undefined ? undefined : num('r', 4), phase: num('phase', 0) });
+        break;
+      }
+      case 'item': {
+        const k = str('kind', 'seed') as ItemKind;
+        if (!ITEMS.includes(k)) throw new Error(`${id}: unknown item ${k}`);
+        d.items.push({ kind: k, x, y });
+        break;
+      }
+      case 'door': d.doors.push({ id: o.name || `door-${o.id}`, x, y, to: p.to === undefined ? undefined : String(p.to), exit: p.exit === undefined ? undefined : String(p.exit), kind: str('kind', 'burrow') as DoorDef['kind'] }); break;
+      case 'bridge': d.bridges.push({ x, y, w }); break;
+      case 'plant': d.plantSpots.push({ x, y }); break;
+      case 'deco': d.deco.push({ kind: str('kind', 'tree') as DecoKind, x: o.x / T, y: o.y / T, s: num('s', 1) }); break;
+      default: throw new Error(`${id}: unknown object "${kind}"`);
+    }
+  }
+  if (!hasStart) throw new Error(`${id}: no start`);
+  const clueIds = new Set(d.clues.map((c) => c.id));
+  for (const s of d.secrets) for (const c of s.clues) if (!clueIds.has(c)) throw new Error(`${id}: secret ${s.id} points to a missing clue ${c}`);
+  for (const door of d.doors) if (door.to && !d.doors.some((o) => o.id === door.to)) throw new Error(`${id}: door ${door.id} leads to a missing door ${door.to}`);
+  d.coins.sort((a, b) => a.i - b.i);
+  return d;
+}
+
+// ---------------------------------------------------------------- loading
+
+const FILES = import.meta.glob('./levels/*.tmj', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
+
+/** Load and check a level. New map files are picked up the next time a level starts. */
+export async function loadLevel(id: string): Promise<LevelData> {
+  const f = FILES[`./levels/${id}.tmj`];
+  if (!f) throw new Error(`No level ${id}`);
+  return parseLevel(id, await f());
+}

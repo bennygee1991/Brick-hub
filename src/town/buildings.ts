@@ -48,7 +48,7 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'soon_dino', name: 'Dino Park', kind: 'soon', model: 'soon', x: 27, z: 9, facing: 'north', colour: '#7BC74D', teaser: 'Friendly dinosaurs need looking after!', tune: [-5, 0, -5, 0, 4] },
   // Over the river
   { id: 'mountain', name: 'Dragon Mountain', kind: 'game', game: 'dragon', built: true, model: 'mountain', x: -24, z: 28, facing: 'north', colour: '#F28C28', teaser: 'A sleeping dragon and six Dragon Coins to find!', tune: [0, 4, 7, 12, 7, 12] },
-  { id: 'soon_farm', name: 'Farm', kind: 'soon', model: 'soon', x: -12, z: 28, facing: 'north', colour: '#F5A524', teaser: 'Feed the animals and grow giant carrots!', tune: [0, 4, 0, 4, 7] },
+  { id: 'dragongate', name: 'Dragon Gate', kind: 'game', game: 'bobbin', built: true, model: 'dragongate', x: -12, z: 28, facing: 'north', colour: '#2EC4B6', teaser: 'Help Bobbin the mouse find the Moonscale Door!', tune: [7, 4, 7, 9, 12, 9] },
   { id: 'station', name: 'Train Station', kind: 'station', model: 'station', x: 12, z: 28, facing: 'north', colour: '#E5484D', teaser: 'The train to Homework Hub. Toot toot!', tune: [7, 7, 7, 4] },
   { id: 'soon_football', name: 'Football Pitch', kind: 'soon', model: 'soon', x: 24, z: 28, facing: 'north', colour: '#4CC38A', teaser: 'Score the winning goal!', tune: [0, 0, 4, 7, 12] },
 ];
@@ -87,6 +87,8 @@ export const SPOTS: Record<string, [number, number, number]> = {
   burrow: [27, 0, -10],
   quarry: [9, 0, 9],
   cottage: [18, 0, -9],
+  gate_side: [-7.4, 0, 25.4],
+  pond: [-12, 0, -20.5],
   fountain: [0, 0, 0],
   sky: [0, 8, -27],
   roads: [0, 0, 0],
