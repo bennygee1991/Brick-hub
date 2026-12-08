@@ -3,6 +3,7 @@
  * result into coins, scores and town unlocks before showing the results card.
  */
 import { gameEntry, type FinishOptions, type GameModule, type GameResult } from './game';
+import { difficultyOf, tuneFor } from './difficulty';
 import { input } from './input';
 import { setMusic, type MoodId } from './music';
 import { addCoins, addScore, logPlay } from './rewards';
@@ -68,14 +69,18 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     await mod.start(container, player, ctx);
   };
 
+  const difficulty = difficultyOf(player);
+  const tune = tuneFor(difficulty);
   const ctx = {
-    assist: opts.assist ?? player.assist ?? true,
+    assist: opts.assist ?? tune.assist,
+    difficulty,
+    tune,
     finish(result: GameResult, fo: FinishOptions = {}) {
       coinsThisSession += result.coins;
       addCoins(result.coins, player);
       let pb = false;
       if (result.score) {
-        pb = addScore({ game: id, board: result.score.board, value: result.score.value, lowerIsBetter: result.score.lowerIsBetter, assist: ctx.assist }, player).personalBest;
+        pb = addScore({ game: id, board: result.score.board, value: result.score.value, lowerIsBetter: result.score.lowerIsBetter, assist: ctx.assist, difficulty }, player).personalBest;
       }
       const fresh = town.checkUnlocks(player);
       showResults(container, {

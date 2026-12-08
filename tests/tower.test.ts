@@ -160,7 +160,7 @@ describe('Tumbledown Tower in the village', () => {
 
   it('has a highest-floor board, a today-only Daily Tower board, trophies and the Tower Climber badge', () => {
     const boards = BOARDS.filter((b) => b.game === 'tower');
-    expect(boards.map((b) => b.board)).toEqual(['highest-floor', 'daily']);
+    expect(boards.map((b) => b.board)).toEqual(['highest-floor', 'daily', 'climb-time', 'big_mop-time']);
     expect(TROPHIES.filter((t) => t.game === 'tower')).toHaveLength(4);
     const p = addPlayer('Mia', 'fox');
     const yesterday = new Date(Date.now() - 2 * 864e5).toISOString();

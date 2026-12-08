@@ -1,5 +1,6 @@
 /** Bolt's Big Rescue progress, saved per player in profile.games.bolt. */
 import { commit } from '../../core/state';
+import type { Ghost } from '../../core/timing';
 import type { Profile } from '../../core/types';
 import { LEVELS } from './levels';
 
@@ -10,6 +11,8 @@ export interface LevelProgress {
   gear: boolean;
   bestTime: number | null;
   bestStars: number;
+  /** Replay of this player's fastest run (see core/timing.ts). */
+  ghost?: Ghost;
 }
 
 export interface BoltProgress {
@@ -49,3 +52,17 @@ export function totals(p: Profile): { stars: number; maxStars: number; gears: nu
 }
 
 export function save(): void { commit(); }
+
+/**
+ * The run to race in a level: the fastest ghost by anyone in the family.
+ * `who` is the player's name when it isn't this player's own.
+ */
+export function ghostFor(me: Profile, players: Profile[], id: string): Ghost | null {
+  let best: Ghost | null = null;
+  for (const p of players) {
+    const g = (p.games.bolt as BoltProgress | undefined)?.levels?.[id]?.ghost;
+    if (!g || !Array.isArray(g.d) || !g.d.length) continue;
+    if (!best || g.t < best.t) best = { ...g, who: p.id === me.id ? undefined : p.name };
+  }
+  return best;
+}

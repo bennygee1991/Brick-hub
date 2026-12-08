@@ -4,6 +4,8 @@
  * Bolt with a Rapier character controller, runs the baddies, pickups, Pip and
  * the follow camera.
  */
+import { GhostRecorder, ghostAt, type Ghost } from '../../core/timing';
+import { tuneFor, type Tune } from '../../core/difficulty';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { sfx } from '../../core/audio';
@@ -33,6 +35,8 @@ export interface LevelRunStats {
   gear: boolean;
   time: number;
   heartsLost: number;
+  /** The run, for replaying as a ghost. */
+  ghost: Ghost | null;
 }
 
 export interface WorldOptions {
@@ -40,6 +44,8 @@ export interface WorldOptions {
   def: LevelDef;
   R: Rapier;
   assist: boolean;
+  /** Difficulty numbers (pace, hearts, checkpoints, restart). */
+  tune?: Tune;
   /** Ids already rescued in earlier tries (they show as rescued, no event). */
   alreadyRescued?: string[];
   gearAlready?: boolean;
@@ -53,6 +59,10 @@ export interface WorldOptions {
   /** In the hub: the next door to try. Pip's dots always point to it. */
   guideTo?: [number, number, number];
   say?: (text: string, ms?: number) => void;
+  /** A fastest run to race against (drawn see-through). */
+  ghost?: Ghost;
+  /** Run time so far, every frame until the finish. */
+  onTime?: (t: number) => void;
   /** Called once a frame, after the update. */
   onTick?: (dt: number) => void;
   /** Decorates the scene (hub extras). */
@@ -260,6 +270,22 @@ export function createWorld(o: WorldOptions): World {
   // ---------------------------------------------------------------- player
   const bolt = robot(PAL.boltBlue, 0.92);
   scene.add(bolt.group);
+  // Ghost: a see-through Bolt replaying the run to beat
+  const rec = new GhostRecorder();
+  let ghostBot: ReturnType<typeof robot> | null = null;
+  if (o.ghost && o.ghost.d.length) {
+    ghostBot = robot('#BFF7FF', 0.92);
+    ghostBot.group.traverse((m) => {
+      const mesh = m as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mm = (mesh.material as THREE.MeshStandardMaterial).clone();
+      mm.transparent = true; mm.opacity = 0.38; mm.depthWrite = false;
+      mm.emissive?.set('#5FD3FF'); mm.emissiveIntensity = 0.35;
+      mesh.material = mm; mesh.castShadow = false;
+    });
+    ghostBot.group.visible = false;
+    scene.add(ghostBot.group);
+  }
   const shadowBlob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false }));
   shadowBlob.rotation.x = -Math.PI / 2;
   scene.add(shadowBlob);
@@ -283,7 +309,10 @@ export function createWorld(o: WorldOptions): World {
   const lastSafe = start.clone();
   let safeTimer = 0;
   let respawnPoint = start.clone();
-  const maxHearts = 3;
+  const tune = o.tune ?? tuneFor(o.assist ? 'easy' : 'normal');
+  /** Enemies, buzzbees and the boss move at this speed (slower on Easy, quicker on Hard). */
+  const pace = o.assist ? 0.7 : tune.pace;
+  const maxHearts = o.assist ? 3 : tune.hearts;
   let hearts = maxHearts, heartsLost = 0;
   let frozen = false;
   let time = 0;
@@ -342,8 +371,15 @@ export function createWorld(o: WorldOptions): World {
     const c = checkpoint();
     c.group.position.set(...at);
     scene.add(c.group);
-    return { at: new THREE.Vector3(...at), c, on: false };
+    // Expert: no checkpoints at all
+    c.group.visible = tune.checkpoints || o.assist;
+    return { at: new THREE.Vector3(...at), c, on: false, lamp: c.lamp.color.getHex(), lampE: c.lamp.emissive.getHex(), flag: (c.flag.material as THREE.MeshStandardMaterial).color.getHex() };
   });
+  function resetCheckpoint(c: (typeof cps)[number]) {
+    c.on = false;
+    c.c.lamp.color.setHex(c.lamp); c.c.lamp.emissive.setHex(c.lampE);
+    (c.c.flag.material as THREE.MeshStandardMaterial).color.setHex(c.flag);
+  }
   let flag: ReturnType<typeof finishFlag> | null = null;
   if (def.finish) {
     flag = finishFlag();
@@ -359,7 +395,7 @@ export function createWorld(o: WorldOptions): World {
       const a = new THREE.Vector3(...d.at), b = new THREE.Vector3(...d.to);
       const e: Enemy = { def: d, group: g.group, pos: a.clone(), radius: 0.5, height: 0.8, alive: true, t: Math.random() * 4, popT: 0, blob: g.blob,
         update(e, dt) {
-          e.t += dt * (o.assist ? 0.7 : 1);
+          e.t += dt * pace;
           const len = a.distanceTo(b);
           const speed = 1.3 / Math.max(0.1, len);
           const k = (Math.sin(e.t * speed * Math.PI) + 1) / 2;
@@ -380,7 +416,7 @@ export function createWorld(o: WorldOptions): World {
       const c = new THREE.Vector3(...d.at);
       const e: Enemy = { def: d, group: b.group, pos: c.clone(), radius: 0.42, height: 0.7, alive: true, t: Math.random() * 6, popT: 0, wings: b.wings,
         update(e, dt, t) {
-          e.t += dt * (d.speed ?? 1) * (o.assist ? 0.7 : 1);
+          e.t += dt * (d.speed ?? 1) * pace;
           const x = c.x + Math.cos(e.t) * d.radius, z = c.z + Math.sin(e.t) * d.radius;
           e.pos.set(x, c.y + Math.sin(e.t * 2) * 0.35, z);
           e.group.position.copy(e.pos);
@@ -395,7 +431,7 @@ export function createWorld(o: WorldOptions): World {
     const a = new THREE.Vector3(...d.at), b2 = new THREE.Vector3(...d.to);
     const e: Enemy = { def: d, group: gg.group, pos: a.clone(), radius: 0.62, height: 1.25, alive: true, t: 0, popT: 0, wheel: gg.wheel,
       update(e, dt) {
-        e.t += dt * (o.assist ? 0.65 : 1);
+        e.t += dt * (o.assist ? 0.65 : pace);
         const len = a.distanceTo(b2);
         const k = (1 - Math.cos((e.t * 2.4 / len) * Math.PI)) / 2;
         const prev = e.pos.clone();
@@ -456,7 +492,7 @@ export function createWorld(o: WorldOptions): World {
   let boss: Boss | null = null;
   if (def.boss) {
     boss = createBoss({
-      scene, assist: o.assist, model: baronGloop(),
+      scene, assist: o.assist, pace, model: baronGloop(),
       say: (t, ms) => o.say?.(t, ms),
       puff, shake: (s) => (shake = Math.max(shake, s)),
       spawnGloopy: (at) => { const e = makeEnemy({ type: 'gloopy', at: [at.x - 1.5, 0, at.z], to: [at.x + 1.5, 0, at.z] }); enemies.push(e); },
@@ -495,16 +531,23 @@ export function createWorld(o: WorldOptions): World {
       hearts -= 1; heartsLost += 1;
       o.onHearts?.(hearts, maxHearts);
       if (hearts <= 0) {
-        // No game over: pop back to the last checkpoint with full hearts.
-        setTimeout(() => {
-          hearts = maxHearts;
-          o.onHearts?.(hearts, maxHearts);
-          setPlayer(respawnPoint);
-          puff(respawnPoint.clone().setY(respawnPoint.y + 0.6), '#FFFFFF', 12, 2, 2);
-          o.say?.('Beep! Let\'s try again!');
-        }, 500);
+        // No game over: pop back with full hearts (to the start of the level on Hard and Expert).
+        setTimeout(() => outOfHearts(), 500);
       }
     }
+  }
+
+  /** Out of hearts: Normal goes back to the last checkpoint; Hard and Expert start the level again. */
+  function outOfHearts() {
+    hearts = maxHearts;
+    o.onHearts?.(hearts, maxHearts);
+    if (tune.restartLevel && !def.boss) {
+      respawnPoint = start.clone();
+      for (const c of cps) resetCheckpoint(c);
+      o.say?.('Out of hearts! Back to the start!', 2200);
+    } else o.say?.('Beep! Let\'s try again!');
+    setPlayer(respawnPoint);
+    puff(respawnPoint.clone().setY(respawnPoint.y + 0.6), '#FFFFFF', 12, 2, 2);
   }
 
   function fellOff() {
@@ -513,9 +556,9 @@ export function createWorld(o: WorldOptions): World {
       setPlayer(lastSafe);
       o.say?.('Whoops! Pip caught you!', 1800);
     } else {
-      setPlayer(respawnPoint);
       hearts -= 1; heartsLost += 1;
-      if (hearts <= 0) hearts = maxHearts;
+      if (hearts <= 0) { outOfHearts(); hurtT = 1.0; return; }
+      setPlayer(respawnPoint);
       o.onHearts?.(hearts, maxHearts);
       o.say?.('Whoops!', 1400);
     }
@@ -529,7 +572,9 @@ export function createWorld(o: WorldOptions): World {
     finished = true;
     celebrate = 99;
     sfx('cheer');
-    setTimeout(() => o.onComplete?.({ bolts: boltsGot, rescued: [...runRescued], gear: gearGot, time, heartsLost }), 1400);
+    o.onTime?.(time);
+    const ghost = rec.done(time);
+    setTimeout(() => o.onComplete?.({ bolts: boltsGot, rescued: [...runRescued], gear: gearGot, time, heartsLost, ghost }), 1400);
   }
 
   // ---------------------------------------------------------------- frame
@@ -685,6 +730,15 @@ export function createWorld(o: WorldOptions): World {
     dr = Math.atan2(Math.sin(dr), Math.cos(dr));
     bolt.group.rotation.y += dr * Math.min(1, dt * 14);
     bolt.group.position.copy(feet);
+    if (!finished) {
+      rec.add(time, feet.x, feet.y, feet.z, bolt.group.rotation.y);
+      o.onTime?.(time);
+    }
+    if (ghostBot && o.ghost) {
+      const g = ghostAt(o.ghost, time);
+      ghostBot.group.visible = !!g;
+      if (g) { ghostBot.group.position.set(g.x, g.y, g.z); ghostBot.group.rotation.y = g.facing; }
+    }
     squash += (0 - squash) * Math.min(1, dt * 10);
     const s = squash;
     bolt.body.scale.set(1 + s * 0.6, 1 - s, 1 + s * 0.6);
@@ -804,7 +858,7 @@ export function createWorld(o: WorldOptions): World {
 
     // Checkpoints
     for (const c of cps) {
-      if (!c.on && c.at.distanceTo(feet) < 1.6) {
+      if (!c.on && c.c.group.visible && c.at.distanceTo(feet) < 1.6) {
         c.on = true; respawnPoint = c.at.clone(); sfx('checkpoint');
         c.c.lamp.color.set('#7BC74D'); c.c.lamp.emissive.set('#2E7D0F');
         (c.c.flag.material as THREE.MeshStandardMaterial).color.set(PAL.boltBlue);
@@ -932,7 +986,7 @@ export function createWorld(o: WorldOptions): World {
       teleport: (x: number, y: number, z: number) => setPlayer(new THREE.Vector3(x, y, z)),
       bossDrop: () => { if (boss) { const b = boss.position(); setPlayer(new THREE.Vector3(b.x, b.y + 4, b.z)); vel.y = -1; pounding = 1; poundHang = 0; } },
       platforms: () => platforms.filter((q) => q.moving).map((q) => [q.pos.x, q.pos.y, q.pos.z]),
-      state: () => ({ x: feet.x, y: feet.y, z: feet.z, grounded, bolts: boltsGot, rescued: [...runRescued], gear: gearGot, hearts, finished, time }),
+      state: () => ({ x: feet.x, y: feet.y, z: feet.z, grounded, bolts: boltsGot, rescued: [...runRescued], gear: gearGot, hearts, finished, time, ghost: ghostBot?.group.visible ? ghostBot.group.position.toArray() : null }),
     };
   }
 

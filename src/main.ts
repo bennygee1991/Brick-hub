@@ -1,6 +1,7 @@
 import './ui/styles.css';
 import { initAudio } from './core/audio';
 import { input } from './core/input';
+import { rotatePrompt } from './ui/rotate';
 import { runGame } from './core/runner';
 import { activePlayer, initState } from './core/state';
 import { grownupsLock } from './app/grownups';
@@ -16,6 +17,7 @@ const root = document.getElementById('app')!;
 initState();
 initAudio();
 input.attach();
+rotatePrompt(document.body);
 
 let dispose: (() => void) | null = null;
 const swap = (fn: () => (() => void) | void) => { dispose?.(); dispose = null; dispose = fn() ?? null; };

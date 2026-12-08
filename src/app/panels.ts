@@ -3,6 +3,7 @@
  * head-to-head, badges and trophies), "Coming soon" teasers and the
  * "Time for a rest" card. Big pictures first, few words.
  */
+import { DIFFICULTY_NAMES, difficultyIcon, type Difficulty } from '../core/difficulty';
 import { sfx } from '../core/audio';
 import { BADGES, BOARDS, GAME_NAMES, championTable, familyTop, formatScore, headToHead, personalBest, trophiesOf, TROPHIES, weeklyBadges } from '../core/leaderboards';
 import { commit, getSave, requirePlayer } from '../core/state';
@@ -104,6 +105,15 @@ export function townHallPanel(parent: HTMLElement): void {
 }
 
 const helperTag = () => h('span', { class: 'helper-tag', title: 'Played with helper on', 'aria-label': 'helper on' }, iconEl('helper'));
+/** Easy scores get the helper badge; Hard and Expert get a coloured dial so a tough time stands out. */
+const levelTag = (e?: { assist: boolean; difficulty?: Difficulty } | null) => {
+  if (!e) return null;
+  if (e.difficulty === 'hard' || e.difficulty === 'expert') {
+    const t = h('span', { class: `diff-tag ${e.difficulty}`, title: `Played on ${DIFFICULTY_NAMES[e.difficulty]}`, 'aria-label': DIFFICULTY_NAMES[e.difficulty], html: difficultyIcon(e.difficulty) });
+    return t;
+  }
+  return e.assist ? helperTag() : null;
+};
 
 function boards(players: Profile[], me: Profile): HTMLElement {
   const wrap = h('div', { class: 'boards' });
@@ -116,8 +126,8 @@ function boards(players: Profile[], me: Profile): HTMLElement {
       const row = h('div', { class: 'board' }, h('div', { class: 'board-name' }, b.format === 'time' ? iconEl('again') : iconEl('star'), b.name));
       const podium = h('div', { class: 'board-top' });
       if (!top.length) podium.append(h('span', { class: 'empty' }, 'Nobody yet. Be the first!'));
-      top.forEach((r, i) => podium.append(h('span', { class: `place p${i + 1}` }, h('b', {}, String(i + 1)), avatar(r.player, 40), h('span', {}, formatScore(b, r.entry.value)), r.entry.assist ? helperTag() : null)));
-      row.append(podium, h('div', { class: 'board-mine' }, avatar(me, 32), mine ? formatScore(b, mine.value) : '–', mine?.assist ? helperTag() : null));
+      top.forEach((r, i) => podium.append(h('span', { class: `place p${i + 1}` }, h('b', {}, String(i + 1)), avatar(r.player, 40), h('span', {}, formatScore(b, r.entry.value)), levelTag(r.entry))));
+      row.append(podium, h('div', { class: 'board-mine' }, avatar(me, 32), mine ? formatScore(b, mine.value) : '–', levelTag(mine)));
       wrap.append(row);
     }
   }

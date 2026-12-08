@@ -1,35 +1,110 @@
 /**
- * On-screen thumb stick (appears wherever the left thumb lands) and big
- * round A/B buttons. Feeds the shared input layer. Hidden when a keyboard or
- * gamepad is being used, shown again on the next touch.
+ * On-screen controls, the same in every game.
+ *
+ * Left: a thumb stick that is always visible, with arrows on it, so children
+ * know where their thumb goes. Touch anywhere in the left zone and it jumps to
+ * the thumb; let go and it slides home. A grown-up can swap it for an
+ * arrow pad (fixed in place, 8 directions, always full speed).
+ *
+ * Right: big round buttons, each with a picture of what it does and a word
+ * underneath. The first few times a child plays, a pulsing hand shows where
+ * the thumbs go.
+ *
+ * Hidden when a keyboard or gamepad is being used, shown again on the next touch.
  */
 import { input, type Button } from '../core/input';
+import { getSave } from '../core/state';
 import { h } from './dom';
 
-export interface TouchButtonDef { button: Button; label: string; colour: string; small?: boolean }
+export interface TouchButtonDef {
+  button: Button;
+  /** Spoken name and the word under the button. */
+  label: string;
+  colour: string;
+  small?: boolean;
+  /** Picture (SVG markup). If missing, a picture is chosen from the label. */
+  icon?: string;
+}
+
+export type ControlStyle = 'stick' | 'arrows';
+export const controlStyle = (): ControlStyle => (getSave().settings.controls === 'arrows' ? 'arrows' : 'stick');
+
+const svg = (body: string) => `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
+const W = '#fff';
+/** Pictures for the common actions. Games can pass their own. */
+export const ACTION_ICONS: Record<string, string> = {
+  jump: svg(`<path d="M32 8L14 30h11v14h14V30h11z" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/><path d="M16 54q16-8 32 0" fill="none" stroke="${W}" stroke-width="5" stroke-linecap="round" opacity=".75"/>`),
+  spin: svg(`<path d="M32 12a20 20 0 1 1-17.3 10" fill="none" stroke="${W}" stroke-width="7" stroke-linecap="round"/><path d="M8 14l7 12 11-7z" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="32" r="7" fill="${W}"/>`),
+  go: svg(`<path d="M22 14c0-3 3.2-4.8 5.8-3.3l24 15.6c2.4 1.5 2.4 5 0 6.5l-24 15.6C25.2 49.9 22 48 22 45z" fill="${W}"/>`),
+};
+const ICON_FOR: Record<string, string> = { jump: 'jump', hop: 'jump', spin: 'spin' };
+const iconFor = (d: TouchButtonDef) => d.icon ?? ACTION_ICONS[ICON_FOR[d.label.toLowerCase()] ?? 'go'];
+
+const HAND = svg(`<path d="M26 30V12a5 5 0 0 1 10 0v16l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H30c-3 0-5-1-7-4l-9-12c-2-3 0-7 4-7 2 0 4 1 5 3l3 4z" fill="#fff" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>`);
+const HINT_KEY = 'bricktown_touch_hints';
+/** How many times the "thumbs go here" hand shows before it stops. */
+export const HINT_TIMES = 3;
 
 export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
-  { button: 'b', label: 'B', colour: 'orange', small: true },
-  { button: 'a', label: 'A', colour: 'green' },
-], opts: { onTap?: (e: PointerEvent) => void } = {}): () => void {
-  const root = h('div', { class: 'touch' });
+  { button: 'b', label: 'Spin', colour: 'orange', small: true },
+  { button: 'a', label: 'Jump', colour: 'green' },
+], opts: { onTap?: (e: PointerEvent) => void; /** No stick (button-only games). */ noStick?: boolean } = {}): () => void {
+  const style = controlStyle();
+  const root = h('div', { class: `touch ${style === 'arrows' ? 'arrows' : ''}` });
   const zone = h('div', { class: 'stick-zone', 'aria-hidden': 'true' });
-  const stick = h('div', { class: 'stick' }, h('div', { class: 'knob' }));
-  stick.style.display = 'none';
+  const stick = h('div', { class: 'stick rest' },
+    h('span', { class: 'arr up' }), h('span', { class: 'arr down' }), h('span', { class: 'arr left' }), h('span', { class: 'arr right' }),
+    h('div', { class: 'knob' }));
   zone.append(stick);
-  const knob = stick.firstElementChild as HTMLElement;
+  const knob = stick.querySelector('.knob') as HTMLElement;
+  /** Stick throw in px; the arrow pad uses the same size. */
   const R = 60;
   let pid: number | null = null;
   let ox = 0, oy = 0, sx = 0, sy = 0, t0 = 0;
   /** Small wobbles of a resting thumb do nothing; past that the stick ramps up smoothly. */
   const DEAD = 0.14;
 
+  const home = () => {
+    // The resting place: bottom-left, clear of the screen edge and the iPhone notch
+    stick.style.left = ''; stick.style.top = '';
+    stick.classList.add('rest');
+  };
+  const lit = (x: number, y: number) => {
+    stick.querySelector('.up')!.classList.toggle('on', y > 0.3);
+    stick.querySelector('.down')!.classList.toggle('on', y < -0.3);
+    stick.querySelector('.left')!.classList.toggle('on', x < -0.3);
+    stick.querySelector('.right')!.classList.toggle('on', x > 0.3);
+  };
   const release = () => {
     if (pid !== null && zone.hasPointerCapture?.(pid)) { try { zone.releasePointerCapture(pid); } catch { /* already gone */ } }
     pid = null;
-    stick.style.display = 'none';
+    stick.classList.remove('held');
     knob.style.transform = '';
+    lit(0, 0);
     input.setTouchStick(0, 0);
+    if (style === 'stick') home();
+  };
+
+  const centre = () => {
+    const r = zone.getBoundingClientRect(), s = stick.getBoundingClientRect();
+    return { x: s.left + s.width / 2 - r.left, y: s.top + s.height / 2 - r.top };
+  };
+  const apply = (dx: number, dy: number) => {
+    if (style === 'arrows') {
+      // Arrow pad: 8 directions, full speed, nothing in the middle
+      const len = Math.hypot(dx, dy);
+      if (len < R * 0.22) { knob.style.transform = ''; lit(0, 0); input.setTouchStick(0, 0); return; }
+      const a = Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+      const x = Math.round(Math.cos(a) * 100) / 100, y = Math.round(Math.sin(a) * 100) / 100;
+      knob.style.transform = `translate(${x * R * 0.45}px, ${-y * R * 0.45}px)`;
+      lit(x, y); input.setTouchStick(x, y);
+      return;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const m = Math.min(1, Math.hypot(dx, dy) / R);
+    const k = m < DEAD ? 0 : (m - DEAD) / (1 - DEAD) / Math.max(m, 1e-6);
+    const x = (dx / R) * k, y = (-dy / R) * k;
+    lit(x, y); input.setTouchStick(x, y);
   };
 
   zone.addEventListener('pointerdown', (e) => {
@@ -40,27 +115,34 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     pid = e.pointerId;
     try { zone.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     const r = zone.getBoundingClientRect();
-    ox = e.clientX - r.left; oy = e.clientY - r.top;
     sx = e.clientX; sy = e.clientY; t0 = performance.now();
-    stick.style.left = `${ox}px`; stick.style.top = `${oy}px`;
-    stick.style.display = 'block';
+    stick.classList.add('held');
+    hideHint(0);
+    if (style === 'stick') {
+      ox = e.clientX - r.left; oy = e.clientY - r.top;
+      stick.classList.remove('rest');
+      stick.style.left = `${ox}px`; stick.style.top = `${oy}px`;
+      apply(0, 0);
+    } else {
+      const c = centre(); ox = c.x; oy = c.y;
+      apply(e.clientX - r.left - ox, e.clientY - r.top - oy);
+    }
   });
   zone.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pid) return;
     const r = zone.getBoundingClientRect();
     let dx = e.clientX - r.left - ox, dy = e.clientY - r.top - oy;
-    const len = Math.hypot(dx, dy);
-    if (len > R) {
-      // The stick slides along under the thumb, so it never gets stuck at the edge
-      const over = len - R;
-      ox += (dx / len) * over; oy += (dy / len) * over;
-      stick.style.left = `${ox}px`; stick.style.top = `${oy}px`;
-      dx = (dx / len) * R; dy = (dy / len) * R;
+    if (style === 'stick') {
+      const len = Math.hypot(dx, dy);
+      if (len > R) {
+        // The stick slides along under the thumb, so it never gets stuck at the edge
+        const over = len - R;
+        ox += (dx / len) * over; oy += (dy / len) * over;
+        stick.style.left = `${ox}px`; stick.style.top = `${oy}px`;
+        dx = (dx / len) * R; dy = (dy / len) * R;
+      }
     }
-    knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    const m = Math.min(1, Math.hypot(dx, dy) / R);
-    const k = m < DEAD ? 0 : (m - DEAD) / (1 - DEAD) / Math.max(m, 1e-6);
-    input.setTouchStick((dx / R) * k, (-dy / R) * k);
+    apply(dx, dy);
   });
   const end = (e: PointerEvent) => {
     if (e.pointerId !== pid) return;
@@ -83,24 +165,44 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
 
   const buttons = h('div', { class: 'buttons' });
   for (const d of defs) {
-    const b = h('button', { class: `btn round tbtn ${d.colour} ${d.small ? 'small' : ''}`, 'aria-label': d.label, type: 'button' }, d.label);
-    const down = (e: Event) => { e.preventDefault(); b.classList.add('down'); input.setTouchButton(d.button, true); };
+    const b = h('button', { class: `btn round tbtn ${d.colour} ${d.small ? 'small' : ''}`, 'aria-label': d.label, type: 'button', html: iconFor(d) });
+    const down = (e: Event) => { e.preventDefault(); b.classList.add('down'); input.setTouchButton(d.button, true); hideHint(1); };
     const up = () => { b.classList.remove('down'); input.setTouchButton(d.button, false); };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up);
     b.addEventListener('pointerleave', up);
     b.addEventListener('pointercancel', up);
     b.addEventListener('lostpointercapture', up);
-    buttons.append(b);
+    // The word sits outside the button, so games that swap the picture keep it
+    buttons.append(h('div', { class: `tcell ${d.small ? 'small' : ''}` }, b, h('span', { class: 'cap', 'aria-hidden': 'true' }, d.label)));
   }
+  if (opts.noStick) zone.style.display = 'none';
   root.append(zone, buttons);
+
+  // First-time hints: a hand on the stick and one on the main button
+  const hints: HTMLElement[] = [];
+  let shown = 0;
+  try { shown = Number(localStorage.getItem(HINT_KEY) ?? 0) || 0; } catch { /* private mode */ }
+  if (shown < HINT_TIMES) {
+    if (!opts.noStick) hints.push(h('div', { class: 'thint move', 'aria-hidden': 'true', html: HAND }, h('span', {}, style === 'arrows' ? 'Press the arrows' : 'Thumb here to move')));
+    const main = defs[defs.length - 1];
+    if (main) hints.push(h('div', { class: 'thint press', 'aria-hidden': 'true', html: HAND }, h('span', {}, `Tap to ${main.label.toLowerCase()}`)));
+    root.append(...hints);
+    try { localStorage.setItem(HINT_KEY, String(shown + 1)); } catch { /* private mode */ }
+  }
+  function hideHint(i: number) {
+    const el = opts.noStick ? hints[i - 1] : hints[i];
+    if (el) el.classList.add('gone');
+  }
+  const hintTimer = window.setTimeout(() => hints.forEach((x) => x.classList.add('gone')), 9000);
+
   parent.append(root);
 
   const show = () => { root.style.display = input.device === 'touch' ? '' : 'none'; };
   show();
   const off = input.onDeviceChange(show);
   return () => {
-    off(); release(); root.remove();
+    off(); release(); root.remove(); clearTimeout(hintTimer);
     window.removeEventListener('blur', letGo);
     document.removeEventListener('visibilitychange', onVis);
     window.removeEventListener('pointerup', winUp, true);

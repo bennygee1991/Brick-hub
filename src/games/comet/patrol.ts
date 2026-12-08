@@ -33,7 +33,7 @@ const W = 26, TOP = -46, BOTTOM = 22;
 const ROCK_R = { 1: 1.3, 2: 2.2, 3: 3.4 } as const;
 export const ROCK_POINTS = { 1: 30, 2: 20, 3: 10 } as const;
 
-export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks: PatrolHooks, opts: { autopilot: () => boolean; timeScale: () => number } = { autopilot: () => false, timeScale: () => 1 }) {
+export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks: PatrolHooks, opts: { autopilot: () => boolean; timeScale: () => number; /** Rock speed and spawn rate from difficulty. */ pace?: number } = { autopilot: () => false, timeScale: () => 1 }) {
   const group = new THREE.Group();
   stage.scene.add(group);
   const rocks: Rock[] = [], zaps: Zap[] = [], dust: Dust[] = [], powers: Power[] = [], birds: Bird[] = [];
@@ -59,7 +59,7 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
     o.scale.set(r, r * 0.85, r);
     o.castShadow = true;
     group.add(o);
-    const speed = (assist ? 7 : 9) + Math.random() * 5 + (PATROL_SECONDS - time) * 0.03;
+    const speed = ((assist ? 7 : 9) + Math.random() * 5 + (PATROL_SECONDS - time) * 0.03) * (opts.pace ?? 1);
     rocks.push({ obj: o, x: px, z: pz, vx: pvx, vz: pvz || speed, size, r, spin: new THREE.Vector3(Math.random() * 2, Math.random() * 2, Math.random() * 2) });
   };
   const zapGeo = new THREE.OctahedronGeometry(0.5, 0);
@@ -136,7 +136,7 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
       comboT -= dt; if (comboT <= 0) combo = 1;
       // Spawn rocks, faster as time goes on
       spawnT -= dt;
-      if (spawnT <= 0) { spawnRock(Math.random() < 0.55 ? 3 : 2); spawnT = Math.max(assist ? 0.9 : 0.6, 1.8 - (PATROL_SECONDS - time) * 0.008); }
+      if (spawnT <= 0) { spawnRock(Math.random() < 0.55 ? 3 : 2); spawnT = Math.max(assist ? 0.9 : 0.6, 1.8 - (PATROL_SECONDS - time) * 0.008) / (opts.pace ?? 1); }
       powerT -= dt;
       if (powerT <= 0) {
         powerT = 22 + Math.random() * 10;

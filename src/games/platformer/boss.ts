@@ -12,6 +12,8 @@ import type { baronGloop } from './models';
 export interface BossDeps {
   scene: THREE.Scene;
   assist: boolean;
+  /** Speed from difficulty (1 = Normal). */
+  pace?: number;
   model: ReturnType<typeof baronGloop>;
   say(text: string, ms?: number): void;
   puff(at: THREE.Vector3, colour: string, n: number, spread: number, up: number, life?: number, size?: number): void;
@@ -73,10 +75,11 @@ export function createBoss(d: BossDeps): Boss {
   stars.visible = false;
   scene.add(stars);
 
-  const hopTime = () => (d.assist ? 1.25 : 1.0) - hits * 0.08;
-  const waitTime = () => (d.assist ? 1.6 : 1.1) - hits * 0.1;
-  const waveSpeed = () => (d.assist ? 4.2 : 5.6) + hits * 0.6;
-  const dizzyTime = () => (d.assist ? 7 : 4.8);
+  const k = d.assist ? 1 : (d.pace ?? 1);
+  const hopTime = () => ((d.assist ? 1.25 : 1.0) - hits * 0.08) / k;
+  const waitTime = () => ((d.assist ? 1.6 : 1.1) - hits * 0.1) / k;
+  const waveSpeed = () => ((d.assist ? 4.2 : 5.6) + hits * 0.6) * k;
+  const dizzyTime = () => (d.assist ? 7 : 4.8) / k;
   const top = () => 2.05 * scale;
 
   d.say('Who dares un-stick my Tinkerbots?! Hmph!', 2600);

@@ -7,7 +7,8 @@ import { sfx } from '../../core/audio';
 import type { GameContext, GameModule } from '../../core/game';
 import { loadRapier, type Rapier } from '../../core/physics';
 import { addScore } from '../../core/rewards';
-import { commit } from '../../core/state';
+import { commit, getSave } from '../../core/state';
+import { fmtClock, runTimer, type RunTimer } from '../../core/timing';
 import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
 import { button, h, iconEl } from '../../ui/dom';
@@ -15,7 +16,7 @@ import { touchControls } from '../../ui/touchControls';
 import { createHud, gearIcon, lockIcon, robotHead, type Hud } from './hud';
 import { BOSS_1, HUB, LEVELS, levelById, type LevelDef } from './levels';
 import { PAL, baronGloop, mat, robot, workshop } from './models';
-import { isUnlocked, levelProgress, totals } from './progress';
+import { ghostFor, isUnlocked, levelProgress, totals } from './progress';
 import { createWorld, type World } from './world';
 import { mesh } from '../../core/engine';
 
@@ -23,6 +24,7 @@ let R: Rapier | null = null;
 let world: World | null = null;
 let hud: Hud | null = null;
 let offTouch: (() => void) | null = null;
+let timer: RunTimer | null = null;
 let card: HTMLElement | null = null;
 let root: HTMLElement | null = null;
 let player: Profile | null = null;
@@ -34,10 +36,11 @@ function clear() {
   world?.dispose(); world = null;
   hud?.dispose(); hud = null;
   offTouch?.(); offTouch = null;
+  timer?.dispose(); timer = null;
   card?.remove(); card = null;
 }
 
-const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const fmtTime = fmtClock;
 
 // ---------------------------------------------------------------- hub
 
@@ -207,7 +210,7 @@ function openHub() {
   extra.append(gi, `${tt.gears}/${tt.maxGears}`);
   hud.root.insertBefore(extra, hud.root.children[1]);
   world = createWorld({
-    container: root, def: HUB, R, assist: ctx.assist,
+    container: root, def: HUB, R, assist: ctx.assist, tune: ctx.tune,
     say: (t, ms) => hud?.say(t, ms),
     onPad: (id) => showLevelCard(id),
     onPadLeave: () => { card?.remove(); card = null; },
@@ -215,7 +218,7 @@ function openHub() {
     extras: padExtras(p),
     guideTo: nextPad(p)?.at,
   });
-  offTouch = touchControls(root, [{ button: 'b', label: 'B', colour: 'orange', small: true }, { button: 'a', label: 'A', colour: 'green' }]);
+  offTouch = touchControls(root, [{ button: 'b', label: 'Spin', colour: 'orange', small: true }, { button: 'a', label: 'Jump', colour: 'green' }]);
   const first = !levelProgress(p, LEVELS[0].id).done;
   setTimeout(() => hud?.say(first ? 'Beep-bop! Walk onto door 1 to start!' : tt.rescued.length >= 9 && levelProgress(p, BOSS_1.id).done ? 'World 1 done! More worlds coming soon!' : 'Pick a door, Bolt!', 3200), 700);
 }
@@ -232,8 +235,13 @@ function openLevel(id: string) {
   hud.setRescued([]);
   hud.setGear(false);
   sfx('whoosh');
+  const ghost = ghostFor(p, getSave().players, id);
+  timer?.dispose();
+  timer = runTimer(root, 'bolt', `${id}-time`, p);
   world = createWorld({
-    container: root, def: lv, R, assist: ctx.assist,
+    container: root, def: lv, R, assist: ctx.assist, tune: ctx.tune,
+    ghost: ghost ?? undefined,
+    onTime: (t) => timer?.set(t),
     alreadyRescued: lp.rescued, gearAlready: lp.gear,
     say: (t, ms) => hud?.say(t, ms),
     onBolt: (n) => hud?.setBolts(n),
@@ -256,6 +264,9 @@ function openLevel(id: string) {
       const stars = lv.boss ? (ctx!.assist ? 3 : Math.max(1, 3 - s.heartsLost)) : s.rescued.length;
       lp.bestStars = Math.max(lp.bestStars, stars);
       const t = Math.round(s.time * 10) / 10;
+      timer?.stop(t);
+      // Keep the run as this player's ghost when it's their fastest
+      if (s.ghost && (!lp.ghost || t < lp.ghost.t)) lp.ghost = { t, d: s.ghost.d };
       lp.bestTime = lp.bestTime === null ? t : Math.min(lp.bestTime, t);
       commit();
       town.report({ game: 'bolt', event: 'level_finished', data: { level: id, stars, time: t } }, p);
@@ -273,8 +284,8 @@ function openLevel(id: string) {
       }, { continueLabel: 'Workshop', onContinue: () => openHub(), onAgain: () => openLevel(id) });
     },
   });
-  offTouch = touchControls(root, [{ button: 'b', label: 'B', colour: 'orange', small: true }, { button: 'a', label: 'A', colour: 'green' }]);
-  setTimeout(() => hud?.say(lv.intro, 3200), 600);
+  offTouch = touchControls(root, [{ button: 'b', label: 'Spin', colour: 'orange', small: true }, { button: 'a', label: 'Jump', colour: 'green' }]);
+  setTimeout(() => hud?.say(ghost?.who ? `${lv.intro} Race ${ghost.who}'s ghost!` : lv.intro, 3200), 600);
 }
 
 // ---------------------------------------------------------------- module

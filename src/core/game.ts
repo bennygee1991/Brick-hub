@@ -2,6 +2,7 @@
  * The contract every game follows, and the list of games. Each game is its
  * own code-split chunk: it is only downloaded when a child opens it.
  */
+import type { Difficulty, Tune } from './difficulty';
 import type { GameId, Profile } from './types';
 
 export interface GameResult {
@@ -23,8 +24,11 @@ export interface FinishOptions {
 }
 
 export interface GameContext {
-  /** Assist mode (on by default for little ones). */
+  /** Helper features on (true only on Easy). */
   assist: boolean;
+  /** The player's difficulty and its numbers (see core/difficulty.ts). */
+  difficulty: Difficulty;
+  tune: Tune;
   /** Show the results screen; the runner records coins and scores. */
   finish(result: GameResult, opts?: FinishOptions): void;
   /** Leave straight back to town. */

@@ -7,6 +7,8 @@
  * Library stairs, Tick-Tock the Clock Loft. Puffing out just floats Wick
  * home, keeping every ember. The Daily Tower is the same for the family.
  */
+import { runTimer, type RunTimer } from '../../core/timing';
+import { addScore } from '../../core/rewards';
 import * as THREE from 'three';
 import { sfx, tune } from '../../core/audio';
 import { createStage, type Stage } from '../../core/engine';
@@ -81,11 +83,14 @@ interface Session {
 }
 
 let S: Session | null = null;
+/** The climb stopwatch (not on the Daily Tower, which is scored on rooms and embers). */
+let climbTimer: RunTimer | null = null;
+let climbT = 0;
 const TEST = { autopilot: false, god: false };
 
 const has = (s: Session, id: CharmId) => s.held.includes(id);
 const later = (s: Session, sec: number, fn: () => void) => s.later.push({ at: s.t + sec, fn });
-const speedK = (s: Session) => (s.ctx.assist ? 0.72 : 1);
+const speedK = (s: Session) => (s.ctx.assist ? 0.72 : s.ctx.tune.pace);
 
 // Templates cloned for every shot and pickup, so they share geometry and materials
 const tpl = new Map<string, THREE.Object3D>();
@@ -168,13 +173,15 @@ function newRun(s: Session, daily: boolean) {
   s.run = { seed, daily, floorIndex: 0, floor: genFloor(seed, 0), roomId: 0, visited: new Set(), cleared: new Set(), opened: new Set(), roomsCleared: 0, embers: 0, bossesBeaten: 0, lantern: false };
   s.held = [];
   if (s.save.upgrades.anvil > 0 && s.save.starter) s.held.push(s.save.starter);
-  s.maxHearts = startHearts(s.save, s.ctx.assist) + (has(s, 'tea') ? 1 : 0);
+  s.maxHearts = Math.max(1, startHearts(s.save, s.ctx.assist) + (s.ctx.assist ? 0 : s.ctx.tune.hearts - 3)) + (has(s, 'tea') ? 1 : 0);
   s.hearts = s.maxHearts;
   s.secondWind = false; s.powerCd = 0; s.dashLeft = has(s, 'socks') ? 2 : 1;
   s.save.runs += 1;
   if (s.save.bestFloor < 1) s.save.bestFloor = 1;
   commit();
   town.report({ game: 'tower', event: 'run_started', data: { daily } }, s.profile);
+  climbTimer?.dispose(); climbTimer = null; climbT = 0;
+  if (!daily) climbTimer = runTimer(s.root, 'tower', 'climb-time', s.profile);
   s.hud.showRunBits(true);
   s.hud.charms(s.held);
   refreshCharmBits(s);
@@ -418,6 +425,7 @@ function aimFrom(s: Session, from: THREE.Vector3, facing: THREE.Vector3 | null, 
 }
 
 function updateWick(s: Session, dt: number) {
+  if (s.run && s.state !== 'over') { climbT += dt; climbTimer?.set(climbT); }
   let mx = input.move.x, mz = -input.move.y;
   let puff = input.held('a'), dash = input.pressed('b'), power = input.pressed('c');
   if (TEST.autopilot) { const a = autopilot(s); mx = a.mx; mz = a.mz; puff = a.puff; dash = false; power = a.power; }
@@ -516,6 +524,7 @@ function puffOut(s: Session) {
 }
 
 function endRun(s: Session, won: boolean) {
+  climbTimer?.dispose(); climbTimer = null;
   const run = s.run!;
   const floor = run.floorIndex + 1;
   const reached = won ? 4 : Math.min(3, floor);
@@ -596,7 +605,7 @@ function hitBaddie(s: Session, b: Baddie, dmg: number, push: THREE.Vector3) {
   s.effects.push((dt) => { k += dt * 2.5; g.scale.setScalar(Math.max(0.01, (b.small ? 0.7 : 1) * BAD_SCALE * (1 - k))); g.rotation.y += dt * 12; g.position.y += dt * 1.5; if (k >= 1) { s.world.remove(g); return false; } return true; });
   const n = (b.small ? 0 : 1) + (Math.random() < 0.45 ? 1 : 0) + (has(s, 'penny') ? 1 : 0);
   for (let i = 0; i < n; i++) dropPickup(s, 'ember', b.p);
-  if (Math.random() < (s.ctx.assist ? 0.12 : 0.07) && s.hearts < s.maxHearts) dropPickup(s, 'heart', b.p);
+  if (Math.random() < (s.ctx.assist ? 0.12 : 0.07 / s.ctx.tune.pace) && s.hearts < s.maxHearts) dropPickup(s, 'heart', b.p);
   if (b.kind === 'ink' && !b.small) for (const sd of [-1, 1]) { const c = spawnBaddie(s, 'ink', b.p.clone().add(new THREE.Vector3(sd * 0.6, 0, 0)), true); c.spawn = 0.2; }
 }
 
@@ -705,7 +714,7 @@ function updateBaddies(s: Session, dt: number) {
 
 function startBoss(s: Session, kind: 'mop' | 'ticktock') {
   const model = kind === 'mop' ? bigMop() : tickTock();
-  const max = kind === 'mop' ? (s.ctx.assist ? 22 : 30) : (s.ctx.assist ? 28 : 38);
+  const max = Math.round((kind === 'mop' ? (s.ctx.assist ? 22 : 30) : (s.ctx.assist ? 28 : 38)) * (s.ctx.assist ? 1 : s.ctx.tune.pace));
   const p = new THREE.Vector3(0, 0, kind === 'mop' ? -2 : -3.9);
   model.group.position.copy(p);
   model.group.scale.setScalar(kind === 'mop' ? 0.85 : 0.72);
@@ -735,6 +744,7 @@ function hitBoss(s: Session, dmg: number) {
   for (let i = 0; i < 12; i++) dropPickup(s, 'ember', b.p);
   const id = b.kind === 'mop' ? 'big_mop' : 'tick_tock';
   s.run!.bossesBeaten += 1;
+  if (!s.run!.daily) addScore({ game: 'tower', board: `${id}-time`, value: Math.round(climbT * 10) / 10, lowerIsBetter: true, assist: s.ctx.assist }, s.profile);
   if (!s.save.bosses.includes(id)) { s.save.bosses.push(id); town.report({ game: 'tower', event: 'boss_beaten', data: { boss: id } }, s.profile); }
   commit();
 }
@@ -985,6 +995,8 @@ function updateTop(s: Session, dt: number) {
     s.state = 'over';
     const run = s.run!;
     run.lantern = true;
+    climbTimer?.stop(climbT);
+    if (!run.daily) addScore({ game: 'tower', board: 'climb-time', value: Math.round(climbT * 10) / 10, lowerIsBetter: true, assist: s.ctx.assist }, s.profile);
     s.save.lanternLit = true;
     commit();
     town.report({ game: 'tower', event: 'great_lantern_lit' }, s.profile);
@@ -1002,6 +1014,7 @@ function updateTop(s: Session, dt: number) {
 // ---------------------------------------------------------------- Cellar Camp
 
 function toCamp(s: Session, quiet = false) {
+  climbTimer?.dispose(); climbTimer = null;
   document.querySelectorAll('.tower-pick, .tower-shop').forEach((x) => x.remove());
   s.run = null;
   s.held = [];
@@ -1303,6 +1316,7 @@ const tower: GameModule = {
     }
   },
   stop() {
+    climbTimer?.dispose(); climbTimer = null;
     if (!S) return;
     S.hud.dispose();
     S.stage.dispose();

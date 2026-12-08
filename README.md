@@ -26,6 +26,7 @@ Hosting on the home server: see `docs/hosting.md`.
 - [x] **Milestone 5, Tumbledown Tower v1** – see `docs/milestone-5.md`
 - [x] **Milestone 6, Pebble Hollow v1** – see `docs/milestone-6.md`
 - [x] **Milestone 7, polish** (Block Builder and Dream House re-skinned, Weekly Challenge, Town Book, music, accessibility and performance) – see `docs/milestone-7.md`
+- [x] **Milestone 8, controls, difficulty and timers** (the same on-screen controls in every game, turn-sideways prompt, Easy/Normal/Hard/Expert per player, stopwatches, family times to beat, Bolt ghosts) – see `docs/milestone-8.md`
 
 ## Code map
 
@@ -36,6 +37,7 @@ Hosting on the home server: see `docs/hosting.md`.
 | `src/town` | Village data: buildings, unlocks, the shop |
 | `src/app` | Screens and cards: players, grown-ups, shop, Town Hall, coming soon, rest |
 | `src/games` | One folder per game, each code-split. `platformer/` is Bolt's Big Rescue; `turbo/` is Turbo Town; `comet/` is Comet Couriers; `tower/` is Tumbledown Tower; `hollow/` is Pebble Hollow; `blocks/` is Block Builder; `dream/` is Dream House; `demo/` is the Milestone 0 test game |
+| `src/core` | Saves, players, coins and scores, town events, Town Hall maths, music, `difficulty.ts` (Easy to Expert) and `timing.ts` (stopwatches, times to beat, ghosts) |
 | `src/ui` | Buttons, drawn icons, animal faces, results card, on-screen controls, styles |
 | `tests` | Vitest unit tests |
 
@@ -53,8 +55,11 @@ Everything Claude Code needs to start building the new Brick Town games for the 
 | --- | --- |
 | `BRIEF.md` | The overall build brief: rules, tech stack, art style, game specs, milestones |
 | `HUB_BRIEF.md` | The town home page: buildings, coming soon, the town growing as they play, Town Hall leaderboards |
-| `games/*.md` | One concept file per game: story, characters, places, how it plays, art direction |
+| `games/*.md` | One concept file per game: story, characters, places, how it plays, art direction. Game 6 is `06-bobbin-and-the-moonscale-door.md` |
 | `art/sketches/*.svg` | Simple character sketches showing shapes and colours (reference only, not final art) |
 | `decks/*.html` | The concept slides as web pages, for grown-ups to look through |
+| `BRIEF_V2.md` | Phase 2 brief (home server, the station and train to Homework Hub, learning moments, stats, Wish Box, Code Lab, game 6). Wins where it disagrees with the older files |
+| `FAMILY_LINK.md` | The shared contract with Homework Hub: one address, tickets, questions, stats, the weekly Night Shift job |
+| `docs/homework-hub/` | The Homework Hub briefs (Phase 1 and 2) |
 
 Optional: if you have the old Brick Town and Stonehold HTML files, put them in a `reference/` folder so Claude Code can read the old game logic.

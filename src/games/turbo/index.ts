@@ -4,6 +4,7 @@
  * and Rally Rhino; the 4-race Turbo Cup; Cop Chase with Chief Hattie to stop
  * the Sticky Paws gang; and the garage, where every old part still works.
  */
+import { timeTargetsEl } from '../../core/timing';
 import * as THREE from 'three';
 import { sfx, startEngine, tune, type Engine } from '../../core/audio';
 import { createStage, type Stage } from '../../core/engine';
@@ -256,7 +257,7 @@ function freeRoam(s: Session, at?: { x: number; z: number; h: number }): Mode {
   s.player.place(sp.x, sp.z, sp.h);
   s.player.model.siren.visible = false;
   s.cam.snap(s.player);
-  s.hud.race(null); s.hud.chase(null); s.hud.setMap(true);
+  s.hud.race(null); s.hud.chase(null); s.hud.targets(null); s.hud.setMap(true);
   s.target = s.target ?? suggest(s);
   const rings = eventRings(s);
   s.stage.scene.add(rings.group);
@@ -394,6 +395,7 @@ function raceMode(s: Session, tr: Track, cup: Cup | null): Mode {
   const n = tr.pts.length;
   const trackId = tr.def.id;
   const laps = tr.def.laps;
+  s.hud.targets(timeTargetsEl('turbo', `${trackId}-race`, s.profile));
   const assist = s.ctx.assist;
   // Grid: two by two behind the line, the player in the second row
   const grid = (row: number, col: number) => {
@@ -409,7 +411,7 @@ function raceMode(s: Session, tr: Track, cup: Cup | null): Mode {
     const g = grid(slots[k === 2 ? 3 : k][0], slots[k === 2 ? 3 : k][1]);
     car.place(g.x, g.z, g.h);
     s.stage.scene.add(car.model.group);
-    racers.push({ car, name: r.name, face: FACES[r.id], idx: g.i, lap: 0, half: true, lapStart: 0, best: Infinity, finish: 0, skill: r.skill[trackId] * (assist ? 0.86 : 1), lane: [-1.8, 1.8, 0][k], rival: r });
+    racers.push({ car, name: r.name, face: FACES[r.id], idx: g.i, lap: 0, half: true, lapStart: 0, best: Infinity, finish: 0, skill: r.skill[trackId] * (assist ? 0.86 : s.ctx.tune.rival), lane: [-1.8, 1.8, 0][k], rival: r });
   });
   const pg = grid(slots[2][0], slots[2][1]);
   s.player.place(pg.x, pg.z, pg.h);
@@ -442,6 +444,8 @@ function raceMode(s: Session, tr: Track, cup: Cup | null): Mode {
     done = true;
     const myPlace = place(me);
     const time = me.finish;
+    s.hud.targets(null);
+    addScore({ game: 'turbo', board: `${trackId}-race`, value: Math.round(time * 10) / 10, lowerIsBetter: true, assist }, s.profile);
     const best = me.best;
     const rec = trackRecord(s.save, trackId);
     rec.races += 1;
@@ -520,7 +524,7 @@ function raceMode(s: Session, tr: Track, cup: Cup | null): Mode {
         } else {
           // Rubber band: rivals wait a little for the player and catch up when behind
           const gap = progress(r) - progress(me);
-          const band = gap > 30 ? (assist ? 0.84 : 0.92) : gap < -40 ? 1.07 : 1;
+          const band = gap > 30 ? s.ctx.tune.catchUp : gap < -40 ? 1.07 : 1;
           r.car.step(aiControls(r.car, tr, r.idx, r.lane, r.finish ? 0.6 : r.skill * band), s.island, dt, false);
         }
         crossing(r, prev);
@@ -553,7 +557,7 @@ function chaseMode(s: Session): Mode {
   s.player.model.siren.visible = true;
   s.cam.snap(s.player);
   s.hud.setMap(true);
-  const TIME = assist ? 120 : 90;
+  const TIME = Math.round(90 * s.ctx.tune.time);
   let left = TIME;
   let over = false;
   const picks = [0, 3, 12].map((k) => k);
@@ -618,7 +622,7 @@ function chaseMode(s: Session): Mode {
         const tn = nodes[r.node];
         const want = Math.atan2(tn.x - r.car.x, tn.z - r.car.z);
         const diff = Math.atan2(Math.sin(want - r.car.h), Math.cos(want - r.car.h));
-        const top = (near ? (assist ? 14 : 18) : (assist ? 10 : 13)) * (Math.abs(diff) > 0.6 ? 0.55 : 1);
+        const top = (near ? (assist ? 14 : 18) : (assist ? 10 : 13)) * (assist ? 1 : s.ctx.tune.pace) * (Math.abs(diff) > 0.6 ? 0.55 : 1);
         r.car.step({ steer: THREE.MathUtils.clamp(-diff * 2.5, -1, 1), throttle: r.car.fwd < top ? 1 : -0.4, drift: false, nitro: false }, isl, dt, false);
         // A bump from the police car
         const rel = Math.hypot(p.vx - r.car.vx, p.vz - r.car.vz);

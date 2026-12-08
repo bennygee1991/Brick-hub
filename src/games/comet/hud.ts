@@ -47,6 +47,8 @@ export interface RadarDot { x: number; z: number; colour: string; size?: number;
 export interface CometHud {
   stars(n: number): void;
   job(info: { icon: string; text: string; time?: number } | null): void;
+  /** "Best · Beat Mia" line under the job clock (core/timing.ts). */
+  targets(el: HTMLElement | null): void;
   say(face: string, text: string, ms?: number): void;
   big(text: string, colour?: string): void;
   radar(px: number, pz: number, ph: number, dots: RadarDot[], target: { x: number; z: number } | null, t: number): void;
@@ -60,7 +62,8 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
   const starPill = h('div', { class: 'pill comet-stars', 'aria-label': 'stars' }, el(STAR), h('b', {}, '0'));
   const jobBox = h('div', { class: 'pill turbo-race comet-job', style: 'display:none' });
   const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', round: true, onClick: o.onHome });
-  top.append(starPill, jobBox, h('div', { class: 'spacer' }), home);
+  const targets = h('div', { class: 'hud-targets' });
+  top.append(starPill, h('div', { class: 'race-col' }, jobBox, targets), h('div', { class: 'spacer' }), home);
   parent.append(top);
 
   const R = 170;
@@ -88,6 +91,7 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
 
   return {
     stars(n) { (starPill.querySelector('b') as HTMLElement).textContent = String(n); },
+    targets(x) { targets.replaceChildren(...(x ? [x] : [])); },
     job(info) {
       if (!info) { jobBox.style.display = 'none'; return; }
       jobBox.style.display = '';

@@ -42,6 +42,8 @@ export interface TurboHud {
   setNitro(n: number, active: boolean): void;
   race(info: { place: number; of: number; lap: number; laps: number; time: number; faces: string[] } | null): void;
   chase(info: { time: number; caught: boolean[] } | null): void;
+  /** "Best · Beat Mia" line under the race clock (core/timing.ts). */
+  targets(el: HTMLElement | null): void;
   say(face: string, text: string, ms?: number): void;
   big(text: string, colour?: string): void;
   setMap(on: boolean): void;
@@ -56,7 +58,8 @@ export function createTurboHud(parent: HTMLElement, o: { island: Island; onHome:
   nitroPill.append(bars);
   const raceBox = h('div', { class: 'pill turbo-race', style: 'display:none' });
   const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', round: true, onClick: o.onHome });
-  top.append(nitroPill, raceBox, h('div', { class: 'spacer' }), home);
+  const targets = h('div', { class: 'hud-targets' });
+  top.append(nitroPill, h('div', { class: 'race-col' }, raceBox, targets), h('div', { class: 'spacer' }), home);
   parent.append(top);
 
   // Minimap
@@ -115,7 +118,7 @@ export function createTurboHud(parent: HTMLElement, o: { island: Island; onHome:
   const hornBtn = h('button', { class: 'btn round tbtn small pink', type: 'button', 'aria-label': 'Horn' });
   hornBtn.innerHTML = HORN; (hornBtn.firstElementChild as HTMLElement).style.cssText = 'width:60%;height:60%';
   hornBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); o.onHorn(); });
-  parent.querySelector('.touch .buttons')?.prepend(hornBtn);
+  parent.querySelector('.touch .buttons')?.prepend(h('div', { class: 'tcell small' }, hornBtn, h('span', { class: 'cap', 'aria-hidden': 'true' }, 'Horn')));
   // Keyboard: R rewind, H horn
   const onKey = (e: KeyboardEvent) => { if (e.repeat) return; if (e.code === 'KeyR') o.onRewind(); if (e.code === 'KeyH') o.onHorn(); };
   window.addEventListener('keydown', onKey);
@@ -135,6 +138,7 @@ export function createTurboHud(parent: HTMLElement, o: { island: Island; onHome:
       raceBox.innerHTML = `<b class="place p${info.place}">${ord}</b><span class="lap">${FLAG}<span>${Math.min(info.lap, info.laps)}/${info.laps}</span></span><span class="time">${m}:${s}</span><span class="faces">${info.faces.map((f) => f).join('')}</span>`;
       raceBox.querySelectorAll<HTMLElement>('.faces > *').forEach((x) => { x.style.width = '30px'; x.style.height = '30px'; });
     },
+    targets(x) { targets.replaceChildren(...(x ? [x] : [])); },
     chase(info) {
       if (!info) { raceBox.style.display = 'none'; return; }
       raceBox.style.display = '';

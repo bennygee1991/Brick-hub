@@ -14,6 +14,8 @@ export interface ScoreEntry {
   value: number;
   lowerIsBetter: boolean;
   assist: boolean;
+  /** Difficulty the score was set on (missing on old scores). */
+  difficulty?: 'easy' | 'normal' | 'hard' | 'expert';
   /** ISO date-time. */
   date: string;
 }
@@ -57,8 +59,10 @@ export interface Profile {
   log: PlayLogEntry[];
   /** Per-game saved progress, owned by each game. */
   games: Partial<Record<GameId, unknown>>;
-  /** Helper mode (auto-help, extra hearts, Pip shows the way). On unless a grown-up turns it off. */
+  /** Old helper switch (before difficulty). Kept so old saves map across: see core/difficulty.ts. */
   assist?: boolean;
+  /** Easy, Normal, Hard or Expert, set by a grown-up. */
+  difficulty?: 'easy' | 'normal' | 'hard' | 'expert';
   /** Extra minutes a grown-up added for one day. */
   extraMinutes?: { day: string; minutes: number };
   /** Weekly Challenges won (week = the Monday it started). */
@@ -71,6 +75,8 @@ export interface Settings {
   graphics: 'fancy' | 'fast';
   /** Background tunes (sound effects follow `muted`). */
   music: boolean;
+  /** On-screen movement control: a thumb stick (default) or an arrow pad. */
+  controls?: 'stick' | 'arrows';
   /** Daily minutes, 0 = no limit. Used from Milestone 2. */
   dailyLimitMinutes: number;
 }

@@ -1,4 +1,5 @@
 /** Coins, scores and the play log, shared by every game. */
+import { difficultyOf, type Difficulty } from './difficulty';
 import { commit, requirePlayer } from './state';
 import type { GameId, PlayLogEntry, Profile, ScoreEntry } from './types';
 
@@ -21,6 +22,8 @@ export interface ScoreInput {
   value: number;
   lowerIsBetter?: boolean;
   assist?: boolean;
+  /** Defaults to the player's current difficulty. */
+  difficulty?: Difficulty;
   date?: Date;
 }
 
@@ -52,6 +55,7 @@ export function addScore(input: ScoreInput, player: Profile = requirePlayer()): 
     value: input.value,
     lowerIsBetter: !!input.lowerIsBetter,
     assist: !!input.assist,
+    difficulty: input.difficulty ?? difficultyOf(player),
     date: (input.date ?? new Date()).toISOString(),
   };
   const prev = bestScore(player, entry.game, entry.board);

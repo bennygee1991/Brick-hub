@@ -2,6 +2,7 @@
  * Grown-ups area, behind a hold-for-3-seconds button: play report (copy as
  * text), daily time limit, sound, graphics, and player management.
  */
+import { DIFFICULTY_NAMES, DIFFICULTY_ORDER, difficultyOf } from '../core/difficulty';
 import { musicOn, setMusicOn } from '../core/music';
 import { isMuted, setMuted } from '../core/audio';
 import { gameEntry } from '../core/game';
@@ -56,14 +57,14 @@ export function grownupsLock(parent: HTMLElement, onClose: () => void, onEditPla
   const hold = holdButton({ icon: 'grownups', label: 'Hold me', colour: 'orange', big: true, onHold: () => { panel.remove(); grownups(parent, onClose, onEditPlayer); } });
   const close = button({ icon: 'cross', aria: 'Close', colour: 'grey', round: true, onClick: () => { panel.remove(); onClose(); } });
   card.append(h('div', { class: 'row' }, close, hold));
-  const panel = h('div', { class: 'panel' }, card);
+  const panel = h('div', { class: 'panel grownups-area' }, card);
   parent.append(panel);
 }
 
 function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Profile) => void): void {
   const save = getSave();
   const card = h('div', { class: 'card' });
-  const panel = h('div', { class: 'panel' }, card);
+  const panel = h('div', { class: 'panel grownups-area' }, card);
   const close = () => { panel.remove(); onClose(); };
 
   card.append(h('div', { style: 'display:flex;justify-content:space-between;align-items:center' },
@@ -94,6 +95,10 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
       h('div', { class: 'setting' }, 'Sound', seg([['On', !isMuted(), () => setMuted(false)], ['Off', isMuted(), () => setMuted(true)]])),
       h('div', { class: 'setting' }, 'Music', seg([['On', musicOn(), () => setMusicOn(true)], ['Off', !musicOn(), () => setMusicOn(false)]])),
       h('div', { class: 'setting' }, 'Daily play time (each player)', seg(LIMIT_CHOICES.map((m) => [m ? `${m} min` : 'No limit', (save.settings.dailyLimitMinutes || 0) === m, () => { save.settings.dailyLimitMinutes = m; commit(); renderPlayers(); }] as [string, boolean, () => void]))),
+      h('div', { class: 'setting' }, 'Touch controls', seg([
+        ['Thumb stick', save.settings.controls !== 'arrows', () => { save.settings.controls = 'stick'; commit(); }],
+        ['Arrow pad', save.settings.controls === 'arrows', () => { save.settings.controls = 'arrows'; commit(); }],
+      ])),
       h('div', { class: 'setting' }, 'Graphics', seg([
         ['Fancy', save.settings.graphics === 'fancy', () => { save.settings.graphics = 'fancy'; commit(); }],
         ['Fast', save.settings.graphics === 'fast', () => { save.settings.graphics = 'fast'; commit(); }],
@@ -110,7 +115,12 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
       h('span', { style: 'display:flex;align-items:center;gap:10px' }, htmlEl(avatarIcon(p.animal, p.colour)), `${p.name} · ${p.coins} coins`),
       h('span', { class: 'seg' },
         save.settings.dailyLimitMinutes ? button({ label: `+15 min today (${Math.max(0, Math.ceil(secondsLeft(p) / 60))} left)`, colour: 'orange', onClick: () => { addExtra(p, 15); renderPlayers(); report.value = playReport(); } }) : null,
-        button({ label: p.assist === false ? 'Helper off' : 'Helper on', colour: p.assist === false ? 'white' : 'green', onClick: () => { p.assist = p.assist === false; commit(); renderPlayers(); } }),
+        h('span', { class: 'seg diff-seg', role: 'group', 'aria-label': `${p.name}'s difficulty` }, ...DIFFICULTY_ORDER.map((d) => {
+          const on = difficultyOf(p) === d;
+          const b = button({ label: DIFFICULTY_NAMES[d], colour: on ? 'green' : 'white', onClick: () => { p.difficulty = d; commit(); renderPlayers(); } });
+          b.setAttribute('aria-pressed', String(on));
+          return b;
+        })),
         button({ icon: 'paint', aria: `Change ${p.name}`, colour: 'blue', round: true, onClick: () => { panel.remove(); onEditPlayer(p); } }),
         button({ icon: 'bin', aria: `Remove ${p.name}`, colour: 'red', round: true, onClick: () => {
           if (confirm(`Remove ${p.name}? Their coins and scores will be deleted.`)) { removePlayer(p.id); renderPlayers(); report.value = playReport(); }
@@ -119,7 +129,7 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
   };
   renderPlayers();
   card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Players'), list,
-    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Helper mode: Pip shows the way, falls put you back on the ledge, hearts never run out and baddies are slower. On by default.'));
+    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Difficulty, for each player. Easy: the helper is on (Pip shows the way, hearts never run out, baddies are slow). Normal: a fair challenge. Hard: quicker baddies and rivals, 2 hearts, and running out of hearts starts the level again. Expert: 1 heart, no checkpoints, less time.'));
 
   if (save.migratedFromV1) {
     card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, `Players and coins were brought over from the old Brick Town on ${new Date(save.migratedFromV1).toLocaleDateString('en-GB')}. The old save is kept unchanged.`));

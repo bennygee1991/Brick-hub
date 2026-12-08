@@ -5,6 +5,8 @@
  * Zap, towing the space bus, Magpie chases with the bubble beam, and the
  * Magpie nest. Plus Asteroid Patrol, the old Star Patrol shooter rebuilt.
  */
+import { timeTargetsEl } from '../../core/timing';
+import { addScore } from '../../core/rewards';
 import * as THREE from 'three';
 import { sfx, tune } from '../../core/audio';
 import { createStage, type Stage } from '../../core/engine';
@@ -114,7 +116,7 @@ function crossed(px: number, pz: number, nx: number, nz: number, ring: { x: numb
   const k = d0 / (d0 - d1);
   return Math.hypot(px + (nx - px) * k - ring.x, pz + (nz - pz) * k - ring.z) < radius;
 }
-const ringR = (s: Session) => (s.ctx.assist ? 7 : 5.2);
+const ringR = (s: Session) => (s.ctx.assist ? 7 : 5.2 / Math.sqrt(s.ctx.tune.pace));
 
 /** Flies one frame and returns the planet whose landing ring was crossed. */
 function flyAndLand(s: Session, dt: number, drag = 1): Planet | null {
@@ -156,6 +158,7 @@ function planetDots(s: Session): RadarDot[] {
 function roam(s: Session, msg?: [string, string]): Mode {
   setCargo(s, []);
   s.hud.job(null);
+  s.hud.targets(null);
   const next = openJobs(s.save.done).find((j) => !s.save.done[j.id]);
   s.target = next ? ringTarget(s, 'jellybean') : null;
   let card: (() => void) | null = null;
@@ -288,13 +291,17 @@ function startJob(s: Session, job: JobDef) {
 /** Common clock and the finish for every job. */
 function jobClock(s: Session, job: JobDef) {
   let t = 0, done = false;
+  // Best time for this job, and the family record to beat
+  s.hud.targets(timeTargetsEl('comet', `job-${job.id}`, s.profile));
   return {
     get t() { return t; },
     tick(dt: number) { if (!done) t += dt; },
     finish(thanksFace: string, place?: number, extra?: { board: string; value: number; lower: boolean; label: string }) {
       if (done) return;
       done = true;
-      const stars = jobStars(job, t, place);
+      s.hud.targets(null);
+      addScore({ game: 'comet', board: `job-${job.id}`, value: Math.round(t * 10) / 10, lowerIsBetter: true, assist: s.ctx.assist }, s.profile);
+      const stars = jobStars(job, t / (s.ctx.assist ? 1 : s.ctx.tune.time), place);
       const first = !s.save.done[job.id];
       const gain = recordJob(s.save, job.id, stars);
       s.hud.stars(s.save.stars);
@@ -406,7 +413,7 @@ function raceJob(s: Session, job: JobDef): Mode {
   let phase: 'goto' | 'count' | 'race' | 'done' = 'goto';
   let countT = 3.5, raceT = 0;
   const racers = (['zip', 'zap'] as const).map((w, i) => {
-    const f = new Flyer({ group: alienRacer(w), body: new THREE.Group(), update() {} } as never, 26 * (s.ctx.assist ? [0.88, 0.93][i] : [0.95, 1.0][i]), 40, 2.4);
+    const f = new Flyer({ group: alienRacer(w), body: new THREE.Group(), update() {} } as never, 26 * (s.ctx.assist ? [0.88, 0.93][i] : [0.95, 1.0][i] * s.ctx.tune.rival), 40, 2.4);
     group.add(f.model!.group);
     f.place(grid.x + (i ? 7 : -7) * Math.cos(startAt.dir), grid.z - (i ? 7 : -7) * Math.sin(startAt.dir), startAt.dir);
     return { f, gate: 0, finish: 0, who: w };
@@ -552,7 +559,7 @@ function magpieJob(s: Session, job: JobDef): Mode {
     const sh = parcel(job.parcel!); sh.scale.setScalar(0.9); sh.position.set(0, -2.2, 0); holder.add(sh);
     group.add(holder);
     const a = (i / job.magpies!) * Math.PI * 2;
-    const f = new Flyer({ group: holder, body: m, update() {} } as never, 26 * (s.ctx.assist ? 0.62 : 0.78), 30, 2.2);
+    const f = new Flyer({ group: holder, body: m, update() {} } as never, 26 * (s.ctx.assist ? 0.62 : 0.78 * s.ctx.tune.pace), 30, 2.2);
     f.place(centre.x + Math.cos(a) * 34, centre.z + Math.sin(a) * 34, a);
     return { f, home: { x: centre.x, z: centre.z }, state: 'free', t: 0, got: false, captain };
   });
@@ -716,7 +723,7 @@ function patrol(s: Session) {
         score: { board: 'patrol', value: score, lowerIsBetter: false, label: `${score} points` },
       }, { continueLabel: 'Couriers', onContinue: () => backToCouriers(s), onAgain: () => patrol(s) }), 1200);
     },
-  }, { autopilot: () => TEST.autopilot, timeScale: () => TEST.timeScale });
+  }, { autopilot: () => TEST.autopilot, timeScale: () => TEST.timeScale, pace: s.ctx.assist ? 1 : s.ctx.tune.pace });
   s.mode = { name: 'patrol', update: (dt, t) => pm.update(dt, t), dispose: () => { pm.dispose(); } };
   if (best) setTimeout(() => S === s && s.hud.say('nova', `Your best is ${best} points. Can you beat it?`, 3500), 3600);
 }
