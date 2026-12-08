@@ -50,6 +50,8 @@ export const BOARDS: BoardDef[] = [
   { game: 'turbo', board: 'forest-lap', name: 'Forest Rally best lap', lowerIsBetter: true, format: 'time' },
   { game: 'turbo', board: 'sunny-race', name: 'Sunny Circuit fastest race', lowerIsBetter: true, format: 'time' },
   { game: 'turbo', board: 'forest-race', name: 'Forest Rally fastest race', lowerIsBetter: true, format: 'time' },
+  { game: 'turbo', board: 'snow-lap', name: 'Snowy Peaks best lap', lowerIsBetter: true, format: 'time' },
+  { game: 'turbo', board: 'snow-race', name: 'Snowy Peaks fastest race', lowerIsBetter: true, format: 'time' },
   { game: 'turbo', board: 'cup-wins', name: 'Turbo Cups won', lowerIsBetter: false, format: 'number' },
   { game: 'turbo', board: 'chase-time', name: 'Cop Chase: all caught', lowerIsBetter: true, format: 'time' },
   { game: 'tower', board: 'highest-floor', name: 'Highest floor climbed', lowerIsBetter: false, format: 'number' },

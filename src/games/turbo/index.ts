@@ -20,18 +20,18 @@ import { HORNS, type CarConfig } from './car';
 import { aiControls, Car, ChaseCam, trackDir, trackIndex, type Controls } from './drive';
 import { openGarage } from './garage';
 import { createTurboHud, EVENT_ICONS, FACES, type TurboHud } from './hud';
-import { buildIsland, makeTrack, TRACKS, type EventSpot, type Island, type Track } from './island';
+import { buildIsland, makeTrack, TRACKS, type EventSpot, type Island, type Track, type TrackId } from './island';
 import { buildCar, character, getawayVan, type Character } from './models';
 import { trackRecord, turboSave, type TurboSave } from './progress';
 import { createStudio, STUDIO } from './studio';
 
 // ---------------------------------------------------------------- the cast
 
-interface RivalDef { id: Character; name: string; cfg: CarConfig; skill: { sunny: number; forest: number }; colour: string }
+interface RivalDef { id: Character; name: string; cfg: CarConfig; skill: Record<TrackId, number>; colour: string }
 export const RIVALS: RivalDef[] = [
-  { id: 'zebra', name: 'Zoom Zebra', colour: '#1F2430', skill: { sunny: 0.97, forest: 0.9 }, cfg: { colour: '#FBFBF8', body: 'racer', spoiler: 'wing', engine: 'rocket', wheels: 'road', sticker: 'bolt', number: 1, horn: 'toot' } },
-  { id: 'toad', name: 'Turbo Toad', colour: '#7BB661', skill: { sunny: 0.92, forest: 0.93 }, cfg: { colour: '#8AC926', body: 'buggy', spoiler: 'small', engine: 'zippy', wheels: 'snow', sticker: 'flower', number: 8, horn: 'quack' } },
-  { id: 'rhino', name: 'Rally Rhino', colour: '#94A3B8', skill: { sunny: 0.89, forest: 0.98 }, cfg: { colour: '#94A3B8', body: 'muscle', spoiler: 'big', engine: 'turbo', wheels: 'mud', sticker: 'flame', number: 4, horn: 'honk' } },
+  { id: 'zebra', name: 'Zoom Zebra', colour: '#1F2430', skill: { sunny: 0.97, forest: 0.9, snow: 0.85 }, cfg: { colour: '#FBFBF8', body: 'racer', spoiler: 'wing', engine: 'rocket', wheels: 'road', sticker: 'bolt', number: 1, horn: 'toot' } },
+  { id: 'toad', name: 'Turbo Toad', colour: '#7BB661', skill: { sunny: 0.92, forest: 0.93, snow: 1.02 }, cfg: { colour: '#8AC926', body: 'buggy', spoiler: 'small', engine: 'zippy', wheels: 'snow', sticker: 'flower', number: 8, horn: 'quack' } },
+  { id: 'rhino', name: 'Rally Rhino', colour: '#94A3B8', skill: { sunny: 0.89, forest: 0.98, snow: 0.91 }, cfg: { colour: '#94A3B8', body: 'muscle', spoiler: 'big', engine: 'turbo', wheels: 'mud', sticker: 'flame', number: 4, horn: 'honk' } },
 ];
 const RIVAL_LINES: Record<Character, string[]> = {
   zebra: ['Watch my winning pose!', 'Nobody beats me on tarmac!', 'Ooh, you are fast!'],
@@ -41,9 +41,11 @@ const RIVAL_LINES: Record<Character, string[]> = {
 };
 
 interface Cup { round: number; points: Map<string, number> }
-const CUP: { track: 'sunny' | 'forest'; reversed: boolean }[] = [
-  { track: 'sunny', reversed: false }, { track: 'forest', reversed: false }, { track: 'sunny', reversed: true }, { track: 'forest', reversed: true },
+const CUP: { track: TrackId; reversed: boolean }[] = [
+  { track: 'sunny', reversed: false }, { track: 'forest', reversed: false }, { track: 'snow', reversed: false }, { track: 'sunny', reversed: true },
 ];
+/** Who leads the talking on each track. */
+const HOST_RIVAL: Record<TrackId, number> = { sunny: 0, forest: 2, snow: 1 };
 const CUP_POINTS = [10, 6, 4, 3];
 
 // ---------------------------------------------------------------- session state
@@ -51,7 +53,7 @@ const CUP_POINTS = [10, 6, 4, 3];
 let S: Session | null = null;
 let autoIdx = 0;
 
-interface Mode { name: string; update(dt: number, t: number): void; dispose(): void; others?(): { x: number; z: number; colour: string }[] }
+interface Mode { name: string; update(dt: number, t: number): void; dispose(): void; others?(): { x: number; z: number; colour: string }[]; debug?(): unknown }
 
 interface Session {
   root: HTMLElement;
@@ -216,7 +218,7 @@ function eventCard(s: Session, e: EventSpot, onGo: () => void, onClose: () => vo
   card.style.background = `linear-gradient(180deg, color-mix(in srgb, ${e.colour} 28%, #FFF8EC), #FFF8EC 55%)`;
   card.append(h('div', { class: 'pic', html: EVENT_ICONS[e.icon] }), h('h2', {}, e.name));
   const close = () => { panel.remove(); onClose(); };
-  if (e.id === 'sunny' || e.id === 'forest') {
+  if (e.id === 'sunny' || e.id === 'forest' || e.id === 'snow') {
     const rec = s.save.tracks[e.id];
     card.append(h('div', { class: 'rivals' }, ...RIVALS.map((r) => htmlEl(FACES[r.id]))));
     card.append(h('div', { class: 'best' },
@@ -233,7 +235,7 @@ function eventCard(s: Session, e: EventSpot, onGo: () => void, onClose: () => vo
     if (s.save.chaseBest) card.append(h('div', { class: 'best' }, `Best: all caught in ${s.save.chaseBest.toFixed(0)}s`));
   } else {
     card.append(h('div', { class: 'soon-tag' }, 'Coming soon!'));
-    const teasers: Record<string, string> = { soon_stunt: 'Stunt challenges are coming. Try the ramps and knock the giant pins!', soon_snow: 'A snowy race is coming. Drive the icy loop round the snowmen!', soon_delivery: 'Deliveries are coming. Take parcels all over the island!' };
+    const teasers: Record<string, string> = { soon_stunt: 'Stunt challenges are coming. Try the ramps and knock the giant pins!', soon_delivery: 'Deliveries are coming. Take parcels all over the island!' };
     card.append(h('p', { class: 'soon-teaser' }, teasers[e.id] ?? ''));
     card.append(h('div', { class: 'row' }, button({ icon: 'tick', label: 'OK', colour: 'green', big: true, onClick: close })));
     s.root.append(panel);
@@ -253,6 +255,7 @@ function suggest(s: Session): string {
   if (!t.race_finished) return 'sunny';
   if (!s.save.tracks.forest?.races) return 'forest';
   if (!t.chase_won) return 'chase';
+  if (!s.save.tracks.snow?.races) return 'snow';
   return 'cup';
 }
 
@@ -282,6 +285,7 @@ function freeRoam(s: Session, at?: { x: number; z: number; h: number }): Mode {
       garage: ['hattie', 'Welcome to Turbo Town! Pop into your garage first.'],
       sunny: ['zebra', 'Race me at Sunny Circuit! Follow the arrow.'],
       forest: ['rhino', 'Come and race in my muddy forest!'],
+      snow: ['toad', 'Snowy Peaks is so slippy! Snow wheels help. Race me!'],
       chase: ['hattie', 'The Sticky Paws gang took the doughnuts! Come to the police station.'],
       cup: ['toad', 'The Turbo Cup is waiting at Sunny Circuit...'],
     };
@@ -324,7 +328,7 @@ function freeRoam(s: Session, at?: { x: number; z: number; h: number }): Mode {
 }
 
 function startEvent(s: Session, id: string) {
-  if (id === 'sunny' || id === 'forest') { s.cup = null; setMode(s, raceMode(s, makeTrack(TRACKS[id]), null)); }
+  if (id === 'sunny' || id === 'forest' || id === 'snow') { s.cup = null; setMode(s, raceMode(s, makeTrack(TRACKS[id]), null)); }
   else if (id === 'cup') { s.cup = { round: 0, points: new Map() }; setMode(s, raceMode(s, makeTrack(TRACKS[CUP[0].track], CUP[0].reversed), s.cup)); }
   else if (id === 'chase') setMode(s, chaseMode(s));
 }
@@ -446,7 +450,7 @@ function raceMode(s: Session, tr: Track, cup: Cup | null): Mode {
   let clock = -3.6;
   let shown = 4;
   let done = false;
-  s.hud.say(racers[trackId === 'forest' ? 2 : 0].rival!.id, RIVAL_LINES[racers[trackId === 'forest' ? 2 : 0].rival!.id][0], 2600);
+  s.hud.say(racers[HOST_RIVAL[trackId]].rival!.id, RIVAL_LINES[racers[HOST_RIVAL[trackId]].rival!.id][0], 2600);
   if (cup) s.hud.big(`Race ${cup.round + 1}`, '#FFC93C');
 
   const progress = (r: Racer) => r.lap * n + ((r.idx - (n - 4) + n) % n);
@@ -483,7 +487,7 @@ function raceMode(s: Session, tr: Track, cup: Cup | null): Mode {
     const coins = [25, 18, 12, 10][myPlace - 1] + (newBestLap ? 5 : 0);
     const stars = myPlace === 1 ? 3 : myPlace === 2 ? 2 : 1;
     const ord = ['1st', '2nd', '3rd', '4th'][myPlace - 1];
-    if (myPlace === 1) { sfx('cheer'); s.hud.say(racers[trackId === 'forest' ? 2 : 0].rival!.id, RIVAL_LINES[racers[trackId === 'forest' ? 2 : 0].rival!.id][2], 3000); }
+    if (myPlace === 1) { sfx('cheer'); s.hud.say(racers[HOST_RIVAL[trackId]].rival!.id, RIVAL_LINES[racers[HOST_RIVAL[trackId]].rival!.id][2], 3000); }
     const fmt = (v: number) => `${Math.floor(v / 60)}:${(v % 60).toFixed(1).padStart(4, '0')}`;
     // The runner saves result.score on the best-lap board and shows "New best!"
     const result: GameResult = { stars, coins, headline: myPlace === 1 ? 'You won!' : `${ord} place!`, score: isFinite(best) ? { board: `${trackId}-lap`, value: Math.round(best * 10) / 10, lowerIsBetter: true, label: `Time ${fmt(time)} · best lap ${best.toFixed(1)}s` } : undefined };
@@ -520,6 +524,7 @@ function raceMode(s: Session, tr: Track, cup: Cup | null): Mode {
   return {
     name: cup ? 'cup' : `race-${trackId}`,
     others: () => racers.filter((r) => r !== me).map((r) => ({ x: r.car.x, z: r.car.z, colour: r.rival!.colour })),
+    debug: () => ({ clock, racers: racers.map((r) => ({ name: r.name, lap: r.lap, idx: r.idx, finish: r.finish, best: r.best, surface: r.car.surface })) }),
     update(dt, t) {
       clock += dt;
       // Countdown
@@ -791,6 +796,8 @@ const turbo: GameModule = {
         save: () => sess.save,
         test: TEST,
         racers: () => sess.mode?.name,
+        // Step the current mode without drawing, for checking whole races quickly
+        sim: (seconds: number) => { for (let i = 0; i < seconds * 30; i++) sess.mode?.update(1 / 30, i / 30); return sess.mode?.debug?.(); },
       };
       const p = () => sess.player;
     }

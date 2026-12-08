@@ -328,6 +328,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-v
 .turbo-race .lap .icon { width: 32px; height: 32px; }
 .turbo-race .time { font-variant-numeric: tabular-nums; min-width: 80px; }
 .turbo-race .time.hurry { color: #E8443A; animation: bump .5s infinite; }
+@media (max-width: 900px) { .turbo-race { gap: 8px; padding: 6px 12px; font-size: 20px; } .turbo-race .place { font-size: 26px; min-width: 48px; } .turbo-race .time { min-width: 64px; } }
 .turbo-race .faces { display: inline-flex; gap: 4px; }
 .turbo-race .faces .icon { width: 36px; height: 36px; }
 .turbo-race .robber.caught .icon { animation: bump .4s; }
@@ -721,6 +722,7 @@ button.tower-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 #E6D9
 .ticket-badge.low { animation: playpulse 1.2s infinite; }
 .ticket-badge.gold { background: #FFF3C4; }
 body:has(.grownups-area) .ticket-badge, body:has(.train-ride) .ticket-badge { display: none !important; }
+body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96px; transform: none; }
 .goal-pill .icon.ring { width: 44px; height: 44px; }
 .ticket-pill .icon { width: 36px; height: 36px; }
 .conductor-wave { position: fixed; z-index: 40; right: 18px; top: 84px; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 28px; padding: 8px 18px 8px 8px; font-weight: 700; font-size: 22px; box-shadow: 0 8px 20px rgba(20, 40, 70, .25); animation: pop .3s; pointer-events: none; }

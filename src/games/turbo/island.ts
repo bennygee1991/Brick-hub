@@ -19,7 +19,7 @@ const S = { grass: 0, tarmac: 1, dirt: 2, mud: 3, snow: 4, sea: 5 } as const;
 const SURF: Surface[] = ['grass', 'tarmac', 'dirt', 'mud', 'snow', 'grass'];
 
 export interface TrackDef {
-  id: 'sunny' | 'forest';
+  id: TrackId;
   name: string;
   width: number;
   surface: Surface;
@@ -27,11 +27,16 @@ export interface TrackDef {
   laps: number;
 }
 
-export const TRACKS: Record<'sunny' | 'forest', TrackDef> = {
+export type TrackId = 'sunny' | 'forest' | 'snow';
+export const TRACK_IDS: TrackId[] = ['sunny', 'forest', 'snow'];
+export const TRACKS: Record<TrackId, TrackDef> = {
   sunny: { id: 'sunny', name: 'Sunny Circuit', width: 13, surface: 'tarmac', laps: 3,
     control: [[100, -50], [140, -50], [158, -42], [164, -20], [158, 4], [140, 16], [122, 10], [104, 22], [84, 30], [66, 22], [60, 0], [62, -30], [76, -48]] },
   forest: { id: 'forest', name: 'Forest Rally', width: 11, surface: 'dirt', laps: 2,
     control: [[-70, -62], [-74, -92], [-92, -118], [-118, -138], [-146, -128], [-156, -98], [-146, -70], [-128, -78], [-112, -66], [-96, -48], [-80, -48]] },
+  // Icy and twisty, round the snowman village under the mountains
+  snow: { id: 'snow', name: 'Snowy Peaks', width: 11, surface: 'snow', laps: 3,
+    control: [[-79, 96], [-80, 118], [-94, 134], [-114, 139], [-131, 128], [-141, 112], [-138, 92], [-124, 79], [-106, 76], [-90, 80]] },
 };
 
 export interface Track {
@@ -70,6 +75,7 @@ export interface Island {
   group: THREE.Group;
   sunny: Track;
   forest: Track;
+  snow: Track;
   events: EventSpot[];
   ramps: Ramp[];
   spawn: { x: number; z: number; h: number };
@@ -257,6 +263,7 @@ export function buildIsland(): Island {
   // ---- tracks
   const sunny = makeTrack(TRACKS.sunny);
   const forest = makeTrack(TRACKS.forest);
+  const snowy = makeTrack(TRACKS.snow);
   paint(sunny.pts, TRACKS.sunny.width + 2.4, S.tarmac, true);
   paint(forest.pts, TRACKS.forest.width, S.dirt, true);
   group.add(ribbon(sunny.pts, TRACKS.sunny.width, true, 0.04, tarmacMat));
@@ -291,7 +298,7 @@ export function buildIsland(): Island {
     group.add(gan);
     for (const s of [-1, 1]) circles.push({ x: p.x + Math.cos(ang) * (tr.def.width / 2 + 1.2) * s * -1, z: p.y + Math.sin(ang) * (tr.def.width / 2 + 1.2) * s, r: 0.6 });
   };
-  startLine(sunny); startLine(forest);
+  startLine(sunny); startLine(forest); startLine(snowy);
 
   // ---- town roads (grid) and links
   const W = 10;
@@ -309,9 +316,18 @@ export function buildIsland(): Island {
   // Pavement squares at crossings hide seams
   for (const x of TOWN_ROADS) for (const z of TOWN_ROADS) put(group, rbox(W, 0.02, W, 0.01, 1), plainTarmac, x, 0.045, z, false).receiveShadow = true;
   // Snowy Peaks ice loop
-  const iceLoop: V2[] = Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * Math.PI * 2; return [SNOW.x + Math.cos(a) * 30, SNOW.z + Math.sin(a) * 22] as V2; });
-  paint(iceLoop, 9, S.snow, true);
-  group.add(ribbon(iceLoop, 9, true, 0.04, iceMat));
+  paint(snowy.pts, TRACKS.snow.width, S.snow, true);
+  group.add(ribbon(snowy.pts, TRACKS.snow.width, true, 0.04, iceMat));
+  // Blue and white kerbs
+  const BLUE = new THREE.Color('#7DD3FC');
+  for (const side of [-1, 1]) {
+    const off = snowy.pts.map((p, i) => {
+      const a = snowy.pts[(i - 1 + snowy.pts.length) % snowy.pts.length], b = snowy.pts[(i + 1) % snowy.pts.length];
+      const t = new THREE.Vector2().subVectors(b, a).normalize();
+      return new THREE.Vector2(p.x - t.y * side * (TRACKS.snow.width / 2 + 0.5), p.y + t.x * side * (TRACKS.snow.width / 2 + 0.5));
+    });
+    group.add(ribbon(off, 1, true, 0.06, kerbMat, (i) => (i % 2 ? BLUE : WHITE)));
+  }
   // Stunt Park pad
   const STUNT = { x: 104, z: 104 };
   paint([[STUNT.x - 26, STUNT.z], [STUNT.x + 26, STUNT.z]], 52, S.tarmac, false);
@@ -497,6 +513,7 @@ export function buildIsland(): Island {
   for (let i = 0; i < 2600 && pines.length + roundTrees.length + snowPines.length < 700; i++) {
     const x = (rand() * 2 - 1) * (SIZE - 8), z = (rand() * 2 - 1) * (SIZE - 8);
     if (!insideIsland(x, z, 8) || near(x, z, 4) || blocked(x, z)) continue;
+    if (snowy.pts.some((p) => Math.hypot(p.x - x, p.y - z) < TRACKS.snow.width / 2 + 3)) continue;
     if (Math.abs(x) < 52 && Math.abs(z) < 52) continue; // town keeps its own trees
     if (x > STUNT.x - 32 && x < STUNT.x + 32 && z > STUNT.z - 32 && z < STUNT.z + 32) continue;
     const inForest = Math.hypot(x + 110, z + 98) < 70;
@@ -534,7 +551,7 @@ export function buildIsland(): Island {
     circles.push({ x, z, r: 1.1 * s });
   };
   for (const [x, z, s] of [[-112, 108, 1.8], [-100, 112, 1], [-122, 102, 1.1], [-108, 98, 0.9], [-118, 116, 0.8]] as const) snowman(x, z, s);
-  for (const [x, z] of [[-130, 86], [-94, 84], [-140, 112]] as V2[]) {
+  for (const [x, z] of [[-126, 98], [-96, 124], [-122, 121]] as V2[]) {
     const ig = new THREE.Group();
     put(ig, new THREE.SphereGeometry(3, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#EAF3FA', 0.5), 0, 0, 0);
     put(ig, new THREE.SphereGeometry(1.1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#EAF3FA', 0.5), 0, 0, 2.6);
@@ -558,6 +575,7 @@ export function buildIsland(): Island {
   };
   onTrack(sunny, 0.42, 1.2, 'stunt'); onTrack(sunny, 0.78, 1.0, 'stunt');
   onTrack(forest, 0.3, 1.1, 'wood'); onTrack(forest, 0.55, 1.4, 'wood'); onTrack(forest, 0.86, 1.0, 'wood');
+  onTrack(snowy, 0.36, 1.0, 'wood'); onTrack(snowy, 0.7, 1.2, 'wood');
   for (const [x, z, dir] of [[-45, 0, 0], [45, -30, Math.PI], [0, 45, Math.PI / 2], [-30, -45, -Math.PI / 2]] as [number, number, number][]) {
     ramps.push({ x, z, dir, len: 8, wid: 7, h: 1.1, kind: 'kicker', look: 'stunt' });
   }
@@ -653,7 +671,7 @@ export function buildIsland(): Island {
     { id: 'cup', x: 122, z: -37, colour: '#FFC93C', icon: 'cup', name: 'Turbo Cup' },
     { id: 'forest', x: -62, z: -55, colour: '#3A7D44', icon: 'forest', name: 'Forest Rally' },
     { id: 'soon_stunt', x: 78, z: 78, colour: '#FFC93C', icon: 'stunt', name: 'Stunt Park' },
-    { id: 'soon_snow', x: -88, z: 92, colour: '#7DD3FC', icon: 'snow', name: 'Snowy Peaks' },
+    { id: 'snow', x: -97, z: 100, colour: '#7DD3FC', icon: 'snow', name: 'Snowy Peaks' },
     { id: 'soon_delivery', x: 68, z: -118, colour: '#4CC9F0', icon: 'delivery', name: 'Deliveries' },
   ];
 
@@ -688,7 +706,7 @@ export function buildIsland(): Island {
   };
 
   return {
-    group, sunny, forest, events, ramps,
+    group, sunny, forest, snow: snowy, events, ramps,
     spawn: { x: -24, z: 15, h: Math.PI / 2 },
     surfaceAt: (x, z) => SURF[cellOf(x, z)],
     isRoad: (x, z) => { const c = cellOf(x, z); return c === S.tarmac || c === S.dirt || c === S.mud; },
