@@ -71,6 +71,8 @@ export interface Profile {
   child?: string;
   /** Where they were when the ticket ran out, so the train brings them back there. */
   lastPlace?: string;
+  /** Games whose how-to-play cards this player has seen. */
+  helpSeen?: string[];
   /** Last change, for joining copies from different tablets. */
   updatedAt?: string;
   createdAt: string;

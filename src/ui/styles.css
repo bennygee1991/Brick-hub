@@ -994,3 +994,24 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 }
 .no-pedals .pedals { display: none; }
 .has-pedals.no-pedals .touch .buttons { bottom: max(14px, env(safe-area-inset-bottom)); }
+
+/* How to play (ui/tutorial.ts) */
+.help-btn { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 38%; z-index: 14; width: 56px; height: 56px; min-height: 56px; padding: 0; opacity: .92; }
+.help-btn .icon { width: 34px; height: 34px; }
+.tut { z-index: 60; }
+.tut-card { text-align: center; display: grid; gap: 12px; justify-items: center; max-width: min(640px, 94vw); }
+.tut-card h2 { margin: 0; }
+.tut-pic { width: min(420px, 76vw); aspect-ratio: 16 / 10; border-radius: 22px; background: #EAF6FF; display: grid; place-items: center; padding: 10px; box-sizing: border-box; }
+.tut-pic > svg { width: 100%; height: 100%; }
+.tut-pair { display: flex; gap: 6px; width: 100%; height: 100%; align-items: center; justify-content: center; }
+.tut-pair > svg, .tut-pair > .tut-big { width: 50%; height: 100%; }
+.tut-big { display: grid; place-items: center; }
+.tut-big .icon { width: 70%; height: 70%; }
+.tut-text { font-size: 24px; line-height: 1.35; margin: 0; max-width: 560px; color: var(--ink); font-weight: 600; min-height: 2.7em; }
+@media (max-height: 520px) {
+  .tut-card { gap: 6px; }
+  .tut-card h2 { display: none; }
+  .tut-pic { width: min(300px, 50vw); }
+  .tut-text { font-size: 18px; }
+  .help-btn { top: 30%; }
+}

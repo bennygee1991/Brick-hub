@@ -7,12 +7,13 @@ import { difficultyOf, tuneFor } from './difficulty';
 import { input } from './input';
 import { setMusic, type MoodId } from './music';
 import { addCoins, addScore, logPlay } from './rewards';
-import { requirePlayer } from './state';
+import { commit, requirePlayer } from './state';
 import { secondsLeft } from './timelimit';
 import { town } from './town';
 import type { GameId } from './types';
 import { showResults } from '../ui/results';
 import { h, iconEl } from '../ui/dom';
+import { helpFor } from '../ui/tutorial';
 
 export interface RunOptions {
   root: HTMLElement;
@@ -85,6 +86,8 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     setMusic(id as MoodId);
     mod = await entry.load();
     await mod.start(container, player, ctx);
+    // How to play: the first time, and the "?" button
+    helpFor(container, id, () => !!player.helpSeen?.includes(id), () => { (player.helpSeen ??= []).push(id); commit(); });
   };
 
   const difficulty = difficultyOf(player);

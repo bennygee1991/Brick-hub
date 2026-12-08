@@ -1,0 +1,194 @@
+/**
+ * "How to play" cards for every game. Shown the first time each player opens
+ * a game (after any story cards), read aloud, picture first. The pictures of
+ * controls match how the child is playing: the thumb stick and buttons on a
+ * tablet, the keys on a keyboard. The "?" button in every game shows them again.
+ */
+import { input } from '../core/input';
+import type { GameId } from '../core/types';
+import { hush, speak } from '../homework/speech';
+import { button, h } from './dom';
+import { icons } from './icons';
+
+type Dev = 'touch' | 'keys';
+export interface HelpStep {
+  /** A picture (SVG markup), or one for touch and one for keys. */
+  pic: string | ((d: Dev) => string);
+  say: string | ((d: Dev) => string);
+}
+
+// ---------------------------------------------------------------- pictures
+
+const S = (b: string, vb = '0 0 160 100') => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${b}</svg>`;
+const INK = '#2F3B52';
+const STICK_BODY = `<circle cx="80" cy="50" r="40" fill="#CBD5E1" stroke="${INK}" stroke-width="4"/><circle cx="96" cy="50" r="18" fill="#fff" stroke="${INK}" stroke-width="4"/>
+  <path d="M80 16l-6 8h12zM80 84l-6-8h12zM46 50l8-6v12zM114 50l-8-6v12z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
+/** The thumb stick, pushed to one side. */
+const STICK = S(STICK_BODY);
+const ROUND = (fill: string, glyph: string, cx = 80, r = 34) => `<circle cx="${cx}" cy="54" r="${r}" fill="${fill}" stroke="rgba(0,0,0,.25)" stroke-width="4"/>
+  <g transform="translate(${cx - 18} 36) scale(.56)" fill="#fff" stroke="#fff">${glyph}</g>`;
+const UP = '<path d="M32 8L8 36h14v20h20V36h14z"/>';
+const SPIN = '<path d="M32 10a22 22 0 1 1-20 13" fill="none" stroke-width="9" stroke-linecap="round"/><path d="M4 12l10 16 14-10z" stroke-width="0"/>';
+const BOLT = '<path d="M36 4L12 36h16l-4 24 24-34H32z" stroke-width="0"/>';
+const HAND = '<path d="M26 54V22a5 5 0 0 1 10 0v18l14 3c4 1 6 4 5 8l-3 13H28z" stroke-width="0"/>';
+const PUFFS = '<circle cx="20" cy="34" r="10" stroke-width="0"/><circle cx="36" cy="26" r="13" stroke-width="0"/><circle cx="48" cy="38" r="9" stroke-width="0"/>';
+const DOOR = '<path d="M14 58V28a18 18 0 0 1 36 0v30z" stroke-width="0"/>';
+const BUBBLE = '<circle cx="32" cy="32" r="22" fill="none" stroke-width="7"/><circle cx="24" cy="24" r="5" stroke-width="0"/>';
+/** One button. */
+const BTN = (fill: string, glyph: string) => S(ROUND(fill, glyph));
+/** Two buttons side by side. */
+const BTN2 = (a: [string, string], b: [string, string]) => S(ROUND(a[0], a[1], 46, 30) + ROUND(b[0], b[1], 116, 30));
+const PEDALS = S(`<rect x="30" y="22" width="44" height="60" rx="14" fill="#E5484D" stroke="rgba(0,0,0,.25)" stroke-width="4"/><rect x="42" y="40" width="20" height="20" rx="3" fill="#fff"/>
+  <rect x="88" y="14" width="50" height="70" rx="16" fill="#4CC38A" stroke="rgba(0,0,0,.25)" stroke-width="4"/><path d="M104 34l20 15-20 15z" fill="#fff"/>`);
+/** A keyboard key with a word or letter on it. */
+const KEY = (label: string, x: number, y: number, w = 34) => `<rect x="${x}" y="${y}" width="${w}" height="30" rx="7" fill="#fff" stroke="${INK}" stroke-width="3"/>
+  <rect x="${x}" y="${y + 24}" width="${w}" height="6" rx="3" fill="#CBD5E1"/>
+  <text x="${x + w / 2}" y="${y + 20}" font-family="system-ui, sans-serif" font-size="${label.length > 2 ? 13 : 16}" font-weight="700" fill="${INK}" text-anchor="middle">${label}</text>`;
+const ARROWS = S(KEY('↑', 63, 14) + KEY('←', 25, 50) + KEY('↓', 63, 50) + KEY('→', 101, 50));
+const KEYS = (...k: string[]) => S(k.map((l, i) => KEY(l, 80 - (k.length * 66) / 2 + i * 66 + 4, 34, 58)).join(''));
+const BIG = (icon: string) => `<div class="tut-big">${icon}</div>`;
+const PAIR = (a: string, b: string) => `<div class="tut-pair">${a}${b}</div>`;
+
+const move = (word = 'run'): HelpStep => ({ pic: (d) => (d === 'touch' ? STICK : ARROWS), say: (d) => (d === 'touch' ? `Put your thumb on the circle and push to ${word}.` : `Use the arrow keys to ${word}.`) });
+const jump = (what = 'jump'): HelpStep => ({ pic: (d) => (d === 'touch' ? BTN('#4CC38A', UP) : KEYS('Space')), say: (d) => (d === 'touch' ? `Tap the green button to ${what}. Hold it to ${what} higher.` : `Press Space to ${what}. Hold it to ${what} higher.`) });
+
+// Goal pictures, drawn from the games' own colours
+const ROBOT = S('<rect x="52" y="22" width="56" height="48" rx="12" fill="#FFD84D" stroke="#2F3B52" stroke-width="4"/><circle cx="70" cy="44" r="7" fill="#2F3B52"/><circle cx="90" cy="44" r="7" fill="#2F3B52"/><path d="M80 10v12" stroke="#2F3B52" stroke-width="4"/><circle cx="80" cy="9" r="5" fill="#F2729B"/><rect x="66" y="56" width="28" height="6" rx="3" fill="#2F3B52"/>');
+const CAR = S('<rect x="24" y="44" width="112" height="30" rx="12" fill="#E8443A"/><path d="M48 44l14-20h38l14 20z" fill="#E8443A"/><rect x="64" y="28" width="32" height="14" rx="3" fill="#BFE6FF"/><circle cx="52" cy="76" r="12" fill="#2F3B52"/><circle cx="108" cy="76" r="12" fill="#2F3B52"/><path d="M8 34h14M4 50h16M8 66h12" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round"/>');
+const RINGS = S('<ellipse cx="80" cy="54" rx="40" ry="14" fill="none" stroke="#FFD84D" stroke-width="7"/><circle cx="80" cy="50" r="22" fill="#8B5CF6"/><path d="M60 54a40 14 0 0 0 40 0" fill="none" stroke="#FFD84D" stroke-width="7"/><rect x="110" y="16" width="26" height="20" rx="4" fill="#F5A524"/><path d="M110 22h26" stroke="#B7791F" stroke-width="3"/>');
+const CANDLE = S('<rect x="66" y="44" width="28" height="44" rx="8" fill="#FFF1D6" stroke="#2F3B52" stroke-width="4"/><path d="M80 12c12 12 12 24 0 30-12-6-12-18 0-30z" fill="#F5A524"/><path d="M80 24c5 6 5 12 0 15-5-3-5-9 0-15z" fill="#FFE14D"/>');
+const PEBBLE = S('<ellipse cx="80" cy="60" rx="34" ry="28" fill="#C9BBA8" stroke="#2F3B52" stroke-width="4"/><circle cx="70" cy="56" r="5" fill="#2F3B52"/><circle cx="90" cy="56" r="5" fill="#2F3B52"/><path d="M72 70q8 6 16 0" fill="none" stroke="#2F3B52" stroke-width="3"/><path d="M80 32c-4-10 4-18 14-16-2 10-8 14-14 16z" fill="#6FC04A"/>');
+const BRICKS = S('<rect x="30" y="54" width="34" height="26" rx="4" fill="#E5484D"/><rect x="64" y="54" width="34" height="26" rx="4" fill="#3BA7E8"/><rect x="98" y="54" width="34" height="26" rx="4" fill="#FFD84D"/><rect x="47" y="28" width="34" height="26" rx="4" fill="#4CC38A"/><rect x="81" y="28" width="34" height="26" rx="4" fill="#F2729B"/>');
+const ROOM = S('<path d="M20 86V30l60-18 60 18v56z" fill="#FFE4EC" stroke="#2F3B52" stroke-width="4"/><rect x="34" y="56" width="40" height="22" rx="6" fill="#8B5CF6"/><rect x="34" y="50" width="12" height="16" rx="4" fill="#8B5CF6"/><rect x="96" y="40" width="26" height="22" rx="3" fill="#BFE6FF" stroke="#2F3B52" stroke-width="3"/>');
+const DRAG = S('<rect x="24" y="40" width="40" height="30" rx="6" fill="#F5A524"/><path d="M70 56h40" stroke="#2F3B52" stroke-width="5" stroke-dasharray="6 6"/><path d="M110 46l14 10-14 10z" fill="#2F3B52"/><g transform="translate(36 30) scale(.9)" fill="#fff" stroke="#2F3B52" stroke-width="3">' + HAND + '</g>');
+const TAP = S('<rect x="50" y="40" width="60" height="44" rx="8" fill="#C98F5E" stroke="#2F3B52" stroke-width="4"/><g transform="translate(64 16) scale(.9)" fill="#fff" stroke="#2F3B52" stroke-width="3">' + HAND + '</g>');
+const SCALE = S('<path d="M80 12Q120 24 112 58Q104 86 80 90Q56 86 48 58Q40 24 80 12z" fill="#FF7A45" stroke="#B9461F" stroke-width="5"/><path d="M58 52Q80 72 102 52" fill="none" stroke="#FFC48A" stroke-width="6"/>');
+const MOON = S('<circle cx="80" cy="50" r="36" fill="#FFD84D" stroke="#C98A12" stroke-width="6"/><path d="M88 22a26 26 0 1 0 0 56a20 20 0 1 1 0-56z" fill="#C98A12"/>');
+const STONE = S('<rect x="56" y="14" width="48" height="72" rx="22" fill="#A7B0C0" stroke="#2F3B52" stroke-width="4"/><path d="M66 50q14-16 28 0q-14 16-28 0z" fill="none" stroke="#2BB3C0" stroke-width="5"/><circle cx="80" cy="50" r="5" fill="#2BB3C0"/>');
+const HEARTS = S([40, 80, 120].map((x) => `<path transform="translate(${x - 26} 22) scale(.8)" d="M32 54C14 41 6 32 6 21a12 12 0 0 1 26-6 12 12 0 0 1 26 6c0 11-8 20-26 33z" fill="#F2729B" stroke="#C94F78" stroke-width="4"/>`).join(''));
+
+export const HELP: Partial<Record<GameId, HelpStep[]>> = {
+  bolt: [
+    { pic: PAIR(ROBOT, BIG(icons.coin)), say: 'Help Bolt rescue the little Tinkerbots, and collect shiny bolts on the way.' },
+    move(),
+    jump(),
+    { pic: (d) => (d === 'touch' ? BTN('#F5A524', SPIN) : KEYS('Shift')), say: (d) => `${d === 'touch' ? 'Tap the orange button' : 'Press Shift'} to spin. Spin into baddies to bump them away!` },
+  ],
+  turbo: [
+    { pic: CAR, say: 'Drive anywhere on the island. Drive into a ring to start a race or a chase.' },
+    { pic: (d) => (d === 'touch' ? STICK : ARROWS), say: (d) => (d === 'touch' ? 'Push the circle left and right to steer.' : 'Left and right arrows steer. Up goes, down brakes.') },
+    { pic: (d) => (d === 'touch' ? PEDALS : KEYS('↑', '↓')), say: (d) => (d === 'touch' ? 'Hold the green Go pedal to drive. Hold the red Brake pedal to slow down.' : 'Hold the up arrow to go, and the down arrow to brake.') },
+    { pic: (d) => (d === 'touch' ? BTN2(['#3BA7E8', '<path d="M30 14L8 32l22 18zM56 14L34 32l22 18z" stroke-width="0"/>'], ['#F5A524', BOLT]) : KEYS('R', 'Space')), say: (d) => (d === 'touch' ? 'The orange button is Nitro for a burst of speed. The blue one rewinds if you crash.' : 'Space is Nitro for a burst of speed. R rewinds if you crash.') },
+  ],
+  tower: [
+    { pic: CANDLE, say: 'You are Wick, a brave little candle. Climb the tower room by room to light the Great Lantern.' },
+    move('walk'),
+    { pic: (d) => (d === 'touch' ? BTN2(['#3BA7E8', '<path d="M8 32h36M30 16l18 16-18 16" fill="none" stroke-width="8" stroke-linecap="round"/>'], ['#F5A524', PUFFS]) : KEYS('Space', 'Shift')), say: (d) => (d === 'touch' ? 'The orange button puffs warm air at the dust bunnies. The blue one whooshes you out of the way.' : 'Space puffs warm air at the dust bunnies. Shift whooshes you out of the way.') },
+    { pic: BIG(icons.star), say: 'Clear a room, pick a charm, then choose the next door. If your flame puffs out, you float home safe and keep your embers.' },
+  ],
+  hollow: [
+    { pic: PEBBLE, say: 'The Pebblings live in this cosy hillside. Give them jobs and they do them on their own.' },
+    { pic: TAP, say: (d) => (d === 'touch' ? 'Pick a job from the tray, like Dig or Build, then tap or drag on the hill to paint it.' : 'Pick a job from the tray, like Dig or Build, then click or drag on the hill to paint it.') },
+    { pic: BIG(icons.helper), say: 'Old Granite gives you goals, one at a time. Follow them to dig deeper and find new places.' },
+  ],
+  comet: [
+    { pic: RINGS, say: 'Fly the Little Dipper round the Sparkle System. Fly through a planet\'s ring to land and pick up jobs.' },
+    { pic: (d) => (d === 'touch' ? STICK : ARROWS), say: (d) => (d === 'touch' ? 'Push the circle left and right to turn.' : 'Left and right arrows turn. Up speeds up, down slows down.') },
+    { pic: (d) => (d === 'touch' ? PEDALS : KEYS('↑', '↓')), say: (d) => (d === 'touch' ? 'Hold Go to fly faster, and Brake to slow down.' : 'Hold the up arrow to fly faster, and the down arrow to slow down.') },
+    { pic: (d) => (d === 'touch' ? BTN2(['#3BA7E8', BUBBLE], ['#F5A524', BOLT]) : KEYS('Space', 'Shift')), say: (d) => (d === 'touch' ? 'The orange button is Boost. In a Magpie chase, the blue button blows a bubble.' : 'Space is Boost. In a Magpie chase, Shift blows a bubble.') },
+  ],
+  blocks: [
+    { pic: BRICKS, say: 'Dig into the hill and build with chunky bricks. Look for gems hidden in the stone!' },
+    move('walk'),
+    jump(),
+    { pic: TAP, say: (d) => (d === 'touch' ? 'Tap a block to dig it out, or tap a space to build. Pick Dig or Build and a colour at the bottom.' : 'Click a block to dig it out, or click a space to build. T swaps Dig and Build, Q and E change the colour.') },
+  ],
+  dream: [
+    { pic: ROOM, say: 'Make your dream house, one room at a time.' },
+    { pic: DRAG, say: (d) => (d === 'touch' ? 'Drag furniture from the tray into the room. Tap it to turn it, change its colour, or put it in the bin.' : 'Drag furniture from the tray into the room. Click it to turn it, change its colour, or put it in the bin.') },
+    { pic: BIG(icons.star), say: 'When you like it, press Show the town. Your cottage windows will glow in your colours!' },
+  ],
+  dragon: [
+    { pic: PAIR(SCALE, STONE), say: 'Help Wren find the Dragon Scales hidden in every level. Clue Stones tell you where to look.' },
+    move(),
+    jump(),
+    { pic: HEARTS, say: 'Jump on bugs to pop them into flowers. Reach the flag at the end of the level.' },
+  ],
+  bobbin: [
+    { pic: PAIR(MOON, BIG(icons.book)), say: 'Help Bobbin the mouse find the Dragon Coins and Story Pages, and ring the bell at the end.' },
+    move(),
+    jump(),
+    { pic: (d) => (d === 'touch' ? BTN('#4CC38A', PUFFS) : KEYS('Space')), say: (d) => `In the air, ${d === 'touch' ? 'hold the green button' : 'hold Space'} to glide on Bobbin's scarf. Push into a wall to scamper up it.` },
+    { pic: (d) => (d === 'touch' ? BTN('#F5A524', DOOR) : KEYS('E')), say: (d) => `${d === 'touch' ? 'The orange Action button' : 'E'} goes through doors and plants seeds. Wisp glows when a secret is near!` },
+  ],
+};
+
+const picOf = (s: HelpStep, d: Dev) => (typeof s.pic === 'function' ? s.pic(d) : s.pic);
+const sayOf = (s: HelpStep, d: Dev) => (typeof s.say === 'function' ? s.say(d) : s.say);
+
+/** Shows a game's how-to-play cards. Returns a function that closes them. */
+export function showHelp(parent: HTMLElement, game: GameId, onDone: () => void = () => {}): () => void {
+  const steps = HELP[game];
+  if (!steps?.length) { onDone(); return () => {}; }
+  const dev: Dev = input.device === 'keyboard' ? 'keys' : 'touch';
+  const wrap = h('div', { class: 'panel tut', role: 'dialog', 'aria-label': 'How to play' });
+  const pic = h('div', { class: 'tut-pic', 'aria-hidden': 'true' });
+  const text = h('p', { class: 'tut-text', 'aria-live': 'polite' });
+  const dots = h('div', { class: 'story-dots tut-dots', 'aria-hidden': 'true' });
+  let i = 0, closed = false;
+  const sayBtn = button({ icon: 'soundOn', aria: 'Read it again', colour: 'white', round: true, onClick: () => speak(sayOf(steps[i], dev)) });
+  const back = button({ icon: 'back', aria: 'Back', colour: 'white', round: true, onClick: () => go(i - 1) });
+  const next = button({ icon: 'play', label: 'Next', colour: 'green', big: true, onClick: () => go(i + 1) });
+  const card = h('div', { class: 'card tut-card' }, h('h2', {}, 'How to play'), pic, text, h('div', { class: 'row' }, back, sayBtn, next), dots);
+  wrap.append(card);
+  parent.append(wrap);
+  const go = (n: number) => {
+    if (n < 0) return;
+    if (n >= steps.length) { close(); onDone(); return; }
+    i = n;
+    pic.innerHTML = picOf(steps[i], dev);
+    text.textContent = sayOf(steps[i], dev);
+    dots.replaceChildren(...steps.map((_, k) => h('i', { class: k === i ? 'on' : '' })));
+    (next.lastChild as Text).textContent = i === steps.length - 1 ? "Let's play!" : 'Next';
+    back.style.visibility = i === 0 ? 'hidden' : '';
+    speak(sayOf(steps[i], dev));
+    next.focus({ preventScroll: true });
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); onDone(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(i - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); go(i + 1); }
+  };
+  const close = () => { if (closed) return; closed = true; hush(); window.removeEventListener('keydown', onKey, true); wrap.remove(); input.reset(); };
+  window.addEventListener('keydown', onKey, true);
+  go(0);
+  return close;
+}
+
+const HELP_BTN = `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><text x="32" y="46" font-family="system-ui, sans-serif" font-size="42" font-weight="800" fill="#2F3B52" text-anchor="middle">?</text></svg>`;
+
+/**
+ * The "?" button for a game, and the cards the first time a player opens it.
+ * Waits for any story cards or panels the game opens first.
+ */
+export function helpFor(container: HTMLElement, game: GameId, seen: () => boolean, markSeen: () => void): () => void {
+  if (!HELP[game]) return () => {};
+  let close: (() => void) | null = null;
+  const open = () => { if (close) return; close = showHelp(container, game, () => { close = null; }); };
+  const btn = h('button', { class: 'btn white round help-btn', type: 'button', 'aria-label': 'How to play', html: HELP_BTN });
+  btn.addEventListener('click', open);
+  container.append(btn);
+  let timer = 0;
+  if (!seen()) {
+    // After the game's own story or welcome cards
+    const busy = () => !!container.querySelector('.panel, .dragon-story, .results');
+    const wait = () => {
+      if (!container.isConnected) return;
+      if (busy()) { timer = window.setTimeout(wait, 400); return; }
+      markSeen();
+      open();
+    };
+    timer = window.setTimeout(wait, 700);
+  }
+  return () => { clearTimeout(timer); close?.(); btn.remove(); };
+}
