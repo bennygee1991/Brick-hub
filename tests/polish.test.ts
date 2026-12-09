@@ -179,7 +179,7 @@ describe('town unlocks for the re-skinned games', () => {
     expect(ids).not.toContain('dream_garden');
     for (const u of UNLOCKS.filter((x) => x.game === 'blocks' || x.game === 'dream')) expect(SPOTS[u.spot]).toBeDefined();
     expect(BUILDINGS.find((b) => b.id === 'quarry')?.built).toBe(true);
-    expect(BUILDINGS.find((b) => b.id === 'cottage')?.built).toBe(true);
+    expect(BUILDINGS.filter((b) => b.kind === 'house' && b.game === 'dream' && b.built)).toHaveLength(2);
   });
   it('has boards, trophies and badges for both', () => {
     for (const g of ['blocks', 'dream'] as const) {

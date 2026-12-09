@@ -8,7 +8,7 @@ import type { Store } from '../src/core/save';
 import type { Profile } from '../src/core/types';
 import { daylight } from '../src/hub/daynight';
 import { buy, DECO_SPOTS, freeSpots, moveItem, normaliseItemId, placeUnplaced } from '../src/town/shop';
-import { BUILDINGS } from '../src/town/buildings';
+import { BUILDINGS, buildingForGame, houseOf } from '../src/town/buildings';
 import { GAMES } from '../src/core/game';
 
 const mem = (): Store => { const d: Record<string, string> = {}; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = v; } }; };
@@ -108,6 +108,36 @@ describe('village buildings', () => {
       expect(b.teaser.length).toBeGreaterThan(5);
       if (b.kind === 'game' && b.built) expect(GAMES.some((g) => g.id === b.game)).toBe(true);
     }
-    expect(BUILDINGS.filter((b) => b.kind === 'game' && b.built).map((b) => b.id)).toEqual(['tower', 'workshop', 'garage', 'cottage', 'burrow', 'launchpad', 'quarry', 'mountain', 'dragongate']);
+    expect(BUILDINGS.filter((b) => b.kind === 'game' && b.built).map((b) => b.id).sort()).toEqual(['burrow', 'dragongate', 'garage', 'launchpad', 'mountain', 'quarry', 'tower', 'workshop'].sort());
+  });
+
+  it("Ezra's games are on the west side and Ebony-Rose's on the east", () => {
+    const side = (k: string) => BUILDINGS.filter((b) => b.side === k && b.kind === 'game').map((b) => b.game).sort();
+    expect(side('ezra')).toEqual(['blocks', 'bolt', 'comet', 'turbo']);
+    expect(side('ebony')).toEqual(['bobbin', 'dragon', 'hollow', 'tower']);
+    for (const b of BUILDINGS) {
+      if (b.side === 'ezra') expect(b.x).toBeLessThan(0);
+      if (b.side === 'ebony') expect(b.x).toBeGreaterThan(0);
+    }
+    // Shared places stay in the middle or belong to no side
+    for (const id of ['townhall', 'shop', 'station']) expect(BUILDINGS.find((b) => b.id === id)?.side).toBeUndefined();
+  });
+
+  it('each child has a house nearest the square that opens Dream House', () => {
+    for (const k of ['ezra', 'ebony']) {
+      const h = houseOf(k)!;
+      expect(h.kind).toBe('house');
+      expect(h.game).toBe('dream');
+      expect(h.side).toBe(k);
+      const sameSide = BUILDINGS.filter((b) => b.side === k && b.z === h.z && b.id !== h.id);
+      for (const b of sameSide) expect(Math.abs(b.x)).toBeGreaterThan(Math.abs(h.x));
+    }
+    expect(buildingForGame('dream')).toBeUndefined();
+    expect(buildingForGame('tower')?.id).toBe('tower');
+  });
+
+  it('no two buildings share a plot', () => {
+    const seen = new Set<string>();
+    for (const b of BUILDINGS) { const k = `${b.x},${b.z}`; expect(seen.has(k)).toBe(false); seen.add(k); }
   });
 });

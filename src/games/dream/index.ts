@@ -2,7 +2,10 @@
  * Dream House, re-skinned. A cut-away toy room the child decorates by
  * dragging furniture from the tray: move it, turn it, recolour it, drop it
  * in the bin. Three rooms, wall paints and floors. "Show the town" saves it,
- * and the Dream Cottage's windows take on the rooms' colours.
+ * and the house's windows in town take on the rooms' colours.
+ *
+ * Visiting the other child's house opens it look-only (ctx.viewOnly): the
+ * rooms can be walked through, but nothing can be moved and nothing is saved.
  */
 import * as THREE from 'three';
 import { sfx, tune } from '../../core/audio';
@@ -13,7 +16,8 @@ import { commit } from '../../core/state';
 import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
 import { mat, put, rbox } from '../../hub/toy';
-import { button, confetti, h, iconEl, toast } from '../../ui/dom';
+import { button, confetti, h, htmlEl, iconEl, toast } from '../../ui/dom';
+import { avatarIcon } from '../../ui/avatarIcon';
 import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, RX, RZ, WALL_H } from './catalog';
 import { addItem, clampItem, freeSpot, loadDream, MAX_ITEMS, removeItem, rotateItem, showTown, storeDream, type DreamSave, type Placed } from './house';
 
@@ -26,6 +30,8 @@ interface Session {
   ui: { tabs: HTMLElement; tray: HTMLElement; sel: HTMLElement; bin: HTMLElement; popup: HTMLElement | null; count: HTMLElement };
   thumbs: Map<string, string>;
   highlight: THREE.Mesh; offs: (() => void)[]; t: number;
+  /** Someone else's house: look, don't touch. */
+  view: boolean;
 }
 
 let S: Session | null = null;
@@ -201,6 +207,7 @@ function recolour(s: Session, it: Placed, c: number) {
 }
 
 function binIt(s: Session, it: Placed) {
+  if (s.view) return;
   const r = s.save.rooms[s.room];
   removeItem(r, it);
   const o = s.objs.get(it);
@@ -212,6 +219,7 @@ function binIt(s: Session, it: Placed) {
 }
 
 function placeNew(s: Session, k: string, at?: { x: number; z: number; y?: number }): Placed | null {
+  if (s.view) return null;
   const r = s.save.rooms[s.room];
   if (r.items.length >= MAX_ITEMS) { sfx('oops'); toast(s.root, 'This room is full!', 'home', 1600); return null; }
   const spot = freeSpot(r, k);
@@ -229,7 +237,7 @@ function placeNew(s: Session, k: string, at?: { x: number; z: number; y?: number
   return it;
 }
 
-function persist(s: Session) { storeDream(s.profile, s.save); commit(); }
+function persist(s: Session) { if (s.view) return; storeDream(s.profile, s.save); commit(); }
 
 // ---------------------------------------------------------------- pointer
 
@@ -268,7 +276,13 @@ function moveTo(s: Session, it: Placed, x: number, y: number, off: THREE.Vector3
 
 function bindPointer(s: Session) {
   const el = s.stage.renderer.domElement;
+  let hinted = 0;
   const down = (e: PointerEvent) => {
+    if (s.view) {
+      // Just looking: a friendly reminder now and then
+      if (pickItem(s, e.clientX, e.clientY) && performance.now() - hinted > 4000) { hinted = performance.now(); sfx('pop'); toast(s.root, 'Just looking! This is not your house.', 'home', 1800); }
+      return;
+    }
     if (s.paused || s.drag) return;
     closePopup(s);
     const it = pickItem(s, e.clientX, e.clientY);
@@ -322,6 +336,10 @@ function bindPointer(s: Session) {
     const it = s.selected;
     const items = s.save.rooms[s.room].items;
     if (e.key === 'Escape') { e.preventDefault(); if (it) select(s, null); else s.ctx.exit(); return; }
+    if (s.view) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); goRoom(s, (s.room + (e.key === 'ArrowLeft' ? ROOMS.length - 1 : 1)) % ROOMS.length); }
+      return;
+    }
     if (e.code === 'KeyN' && items.length) { const i = it ? items.indexOf(it) : -1; select(s, items[(i + 1) % items.length]); sfx('tap'); return; }
     if (!it) return;
     const def = item(it.k)!;
@@ -402,7 +420,12 @@ function buildUi(s: Session) {
   const done = h('button', { class: 'btn green dream-done', type: 'button', 'aria-label': 'Show the town' }, iconEl('tick'));
   done.addEventListener('click', () => { sfx('tap'); finish(s); });
   const count = h('span', {}, '0');
-  s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), paint, floor, done));
+  if (s.view) {
+    // Whose house this is: their face and name, and no tools
+    const face = htmlEl(avatarIcon(s.profile.animal, s.profile.colour));
+    const who = h('div', { class: 'dream-visit', role: 'status' }, face, h('b', {}, `${s.profile.name}'s House`));
+    s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), who));
+  } else s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), paint, floor, done));
 
   // The tray of furniture
   const tray = h('div', { class: 'dream-tray', role: 'toolbar', 'aria-label': 'Furniture' });
@@ -435,13 +458,14 @@ function buildUi(s: Session) {
   const bin = h('button', { class: 'btn red round dream-bin', type: 'button', 'aria-label': 'Put it in the bin' }, iconEl('bin'));
   bin.hidden = true;
   bin.addEventListener('click', () => { if (s.selected) binIt(s, s.selected); });
-  s.root.append(sel, bin, tray);
+  if (!s.view) s.root.append(sel, bin, tray);
   s.ui = { tabs, tray, sel, bin, popup: null, count };
 }
 
 // ---------------------------------------------------------------- finish
 
 function finish(s: Session) {
+  if (s.view) return;
   closePopup(s);
   if (!s.save.rooms.some((r) => r.items.length)) { sfx('oops'); toast(s.root, 'Add some things first!', 'plus', 1800); return; }
   select(s, null);
@@ -502,7 +526,8 @@ const game: GameModule = {
     const stage = createStage(root, { sky: '#FFE9F0', fov: 36 });
     stage.scene.fog = null;
     stage.renderer.domElement.setAttribute('role', 'img');
-    stage.renderer.domElement.setAttribute('aria-label', 'Your room');
+    const view = !!ctx.viewOnly;
+    stage.renderer.domElement.setAttribute('aria-label', view ? `${profile.name}'s room` : 'Your room');
     const sh = stage.sun.shadow.camera;
     sh.left = -7; sh.right = 7; sh.top = 7; sh.bottom = -7; sh.updateProjectionMatrix();
     stage.sun.position.set(5, 11, 8);
@@ -515,19 +540,21 @@ const game: GameModule = {
     const highlight = new THREE.Mesh(rbox(1, 0.04, 1, 0.02), new THREE.MeshBasicMaterial({ color: '#FFD84D', transparent: true, opacity: 0.4, depthWrite: false }));
     const s: Session = {
       root, profile, ctx, stage, save: loadDream(profile), room: 0, roomGroup, objs: new Map(), selected: null, drag: null, paused: false,
-      ui: null as unknown as Session['ui'], thumbs: makeThumbs(), highlight, offs: [], t: 0,
+      ui: null as unknown as Session['ui'], thumbs: makeThumbs(), highlight, offs: [], t: 0, view,
     };
     S = s;
     buildUi(s);
     bindPointer(s);
-    goRoom(s, 0);
+    // Visitors start in the first room with something in it
+    goRoom(s, view ? Math.max(0, s.save.rooms.findIndex((r) => r.items.length)) : 0);
     placeCamera(s);
     stage.onFrame((dt, t) => frame(s, dt, t));
     stage.start();
-    if (!s.save.shown) toast(root, 'Drag things into your room!', 'home', 2600);
+    if (view) toast(root, s.save.rooms.some((r) => r.items.length) ? `Welcome to ${profile.name}'s house!` : `${profile.name} has not decorated yet!`, 'home', 2600);
+    else if (!s.save.shown) toast(root, 'Drag things into your room!', 'home', 2600);
 
     (window as unknown as { __dream?: unknown }).__dream = {
-      get state() { return { room: s.room, items: s.save.rooms.map((r) => r.items.length), selected: s.selected?.k ?? null, walls: s.save.rooms.map((r) => r.wall) }; },
+      get state() { return { view: s.view, room: s.room, items: s.save.rooms.map((r) => r.items.length), selected: s.selected?.k ?? null, walls: s.save.rooms.map((r) => r.wall) }; },
       add: (k: string, x?: number, z?: number) => placeNew(s, k, x === undefined ? undefined : { x, z: z ?? 0 }),
       room: (i: number) => goRoom(s, i),
       paint: (c: string) => { s.save.rooms[s.room].wall = c; buildRoom(s); persist(s); },

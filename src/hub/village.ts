@@ -12,8 +12,9 @@ import { createStage, graphicsFancy } from '../core/engine';
 import { input } from '../core/input';
 import { getSave, requirePlayer } from '../core/state';
 import { town } from '../core/town';
-import type { GameId, ShopItem } from '../core/types';
-import { BUILDINGS, SPOTS, type BuildingDef } from '../town/buildings';
+import type { GameId, Profile, ShopItem } from '../core/types';
+import { child as familyChild } from '../family/family';
+import { BUILDINGS, houseOf, SPOTS, type BuildingDef } from '../town/buildings';
 import { DECO_SPOTS, moveItem, placeUnplaced } from '../town/shop';
 import { UNLOCKS, type Unlock } from '../town/unlocks';
 import { button, h, htmlEl, toast } from '../ui/dom';
@@ -23,7 +24,8 @@ import { buildingModel, type BuildingModel } from './buildings3d';
 import { daylight } from './daynight';
 import { shopModel, unlockModel, type Decor } from './decor3d';
 import { bush, fountain, sparkleBurst, tree, TREE_LOOKS } from './props';
-import { signSprite, BUILDING_ICONS } from './signs';
+import { signSprite, sideBanner, BUILDING_ICONS } from './signs';
+import { avatarIcon } from '../ui/avatarIcon';
 import { PADLOCK } from '../family/art';
 import { cyl, freeze, mat, mergeStatic, put, rbox, sphere } from './toy';
 
@@ -31,6 +33,8 @@ export interface VillageOpts {
   /** Pop out of this building's door (coming back from its game). */
   returnFrom?: string;
   onEnterGame(game: GameId, building: string): void;
+  /** Look round the other child's house (nothing can be moved). */
+  onVisit?(owner: Profile, building: string): void;
   onPlayer(): void;
   onGrownups(): void;
   onShop(done: (bought: ShopItem | null) => void): void;
@@ -266,7 +270,14 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const windowMats: THREE.MeshStandardMaterial[] = [];
   const pickables: THREE.Object3D[] = [];
   const playerColours = save.players.map((p) => p.colour);
+  // Whose side is whose, and who lives in each house
+  const sideChild = (key?: string) => familyChild(key);
+  const ownerOf = (def: BuildingDef) => (def.owner ? getSave().players.find((p) => p.child === def.owner) : undefined);
+  const myHouse = houseOf(player.child)?.id ?? null;
+  const faceOf = (key?: string) => { const c = sideChild(key); return c ? avatarIcon(c.animal, c.colour) : undefined; };
+  const houseName = (def: BuildingDef) => { const c = sideChild(def.owner); return c ? `${c.displayName}'s House` : def.name; };
   for (const def of BUILDINGS) {
+    if (def.kind === 'house') { const c = sideChild(def.owner); if (c) def.colour = c.colour; def.name = houseName(def); }
     const model = buildingModel(def.model, def.colour, playerColours);
     model.group.position.set(def.x, 0, def.z);
     if (def.facing === 'north') model.group.rotation.y = Math.PI;
@@ -282,13 +293,25 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     const door = new THREE.Vector3(def.x, 0, def.z + dz * (hz + 0.55));
     placed.push({ def, model, door, inside: false });
     // Picture sign
-    const sign = signSprite(def.id === 'townhall' ? 'townhall' : def.kind === 'soon' ? def.id : def.model === 'crooked_tower' ? 'tower' : def.model, def.name, def.colour, def.kind === 'soon' || (def.kind === 'game' && !def.built));
-    const signY: Record<string, number> = { townhall: 12.2, crooked_tower: 12, workshop: 7.6, burrow: 5.2, launchpad: 7 };
-    sign.position.set(def.x, signY[def.model] ?? 6.4, def.z + dz * 1.2);
+    const face = faceOf(def.side);
+    const icon = def.kind === 'house' ? (faceOf(def.owner) ?? 'cottage') : def.id === 'townhall' ? 'townhall' : def.kind === 'soon' ? def.id : def.model === 'crooked_tower' ? 'tower' : def.model;
+    const sign = signSprite(icon, def.name, def.colour, def.kind === 'soon' || (def.kind === 'game' && !def.built), face && def.kind !== 'house' ? { svg: face, colour: sideChild(def.side)!.colour } : undefined);
+    const signY: Record<string, number> = { townhall: 12.6, crooked_tower: 12.4, workshop: 8, burrow: 5.8, launchpad: 7.4, cottage: 6.8 };
+    sign.position.set(def.x, signY[def.model] ?? 6.8, def.z + dz * 1.2);
     sign.userData.building = def.id;
     scene.add(sign);
     signs.push(sign);
     pickables.push(sign);
+  }
+
+  // Banners over the high street where each child's side starts
+  for (const [key, x] of [['ezra', -13.5], ['ebony', 13.5]] as const) {
+    const c = sideChild(key);
+    if (!c) continue;
+    const b = sideBanner(avatarIcon(c.animal, c.colour), c.displayName, c.colour, x < 0);
+    b.position.set(x, 5.2, 0);
+    b.userData.side = key;
+    scene.add(b);
   }
 
   // ---------------------------------------------------------------- ticket padlocks over game doors
@@ -303,7 +326,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const lockMat = new THREE.SpriteMaterial({ map: lockTex, transparent: true, depthWrite: false });
   const locks: THREE.Sprite[] = [];
   for (const p of placed) {
-    if (p.def.kind !== 'game' || !p.def.built) continue;
+    if ((p.def.kind !== 'game' && p.def.kind !== 'house') || !p.def.built) continue;
     const l = new THREE.Sprite(lockMat);
     l.scale.setScalar(1.3);
     l.position.set(p.door.x, 2.6, p.door.z);
@@ -335,7 +358,8 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       pad.add(d.obj);
     } else if (u.spot === 'crooked_tower' || u.spot === 'burrow' || u.spot === 'quarry' || u.spot === 'cottage') {
       // Belongs to the building itself (glow, a model in the yard, its windows)
-      placed.find((p) => p.def.id === (u.spot === 'crooked_tower' ? 'tower' : u.spot))?.model.group.add(d.obj);
+      const id = u.spot === 'crooked_tower' ? 'tower' : u.spot === 'cottage' ? (myHouse ?? 'house_ezra') : u.spot;
+      placed.find((p) => p.def.id === id)?.model.group.add(d.obj);
       const nm = d.obj.userData.nightMats as [THREE.Material, number][] | undefined;
       if (nm) nightMats.push(...nm);
     } else if (u.spot === 'fountain') {
@@ -362,6 +386,18 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     return d.obj;
   }
   for (const id of player.town.unlocked) { const u = UNLOCKS.find((x) => x.id === id); if (u) spawnUnlock(u); }
+  // The other child's house shows their own window colours and window boxes
+  for (const p of placed) {
+    const owner = p.def.kind === 'house' ? ownerOf(p.def) : undefined;
+    if (!owner || owner.id === player.id) continue;
+    for (const u of UNLOCKS) {
+      if (u.spot !== 'cottage' || !owner.town.unlocked.includes(u.id)) continue;
+      const d = unlockModel(u.spawn, owner);
+      if (!d) continue;
+      p.model.group.add(d.obj);
+      if (d.anim) anims.push(d.anim);
+    }
+  }
 
   // ---------------------------------------------------------------- shop decorations
   const decoObjs = new Map<ShopItem, { decor: Decor; obstacle: Obstacle }>();
@@ -502,7 +538,11 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   // ---------------------------------------------------------------- finding the games
   // The next game to try glows: a bouncing star over its door and a trail of
   // golden dots from the child to it. A big Play button walks you there.
-  const gameDoors = placed.filter((p) => p.def.kind === 'game' && p.def.built && p.def.game);
+  // Your own side first, then your house, then the other side
+  const sideRank = (p: Placed) => (p.def.side && p.def.side === player.child ? 0 : p.def.id === myHouse ? 1 : 2);
+  const gameDoors = placed
+    .filter((p) => (p.def.kind === 'game' || (p.def.kind === 'house' && (p.def.id === myHouse || (!myHouse && !ownerOf(p.def))))) && p.def.built && p.def.game)
+    .sort((a, b) => sideRank(a) - sideRank(b));
   const played = (g: GameId) => !!player.games[g] || !!player.town.stats[g];
   const stationDoor = placed.find((p) => p.def.kind === 'station') ?? null;
   const suggested = (o.needsTicket?.() ? stationDoor : null)
@@ -579,7 +619,8 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const leftDock = h('div', { class: 'above-touch', style: 'left:16px;bottom:22px;display:flex;gap:12px' }, grown, decorate);
   if (player.shop.length === 0) decorate.style.display = 'none';
   // Big Play button: walks to the next game, or offers every game once all are tried
-  const playPic = (p: Placed) => htmlEl(BUILDING_ICONS[p.def.model] ?? BUILDING_ICONS.townhall);
+  const picOf = (def: BuildingDef) => (def.kind === 'house' ? faceOf(def.owner) : undefined) ?? BUILDING_ICONS[def.model === 'crooked_tower' ? 'tower' : def.model] ?? BUILDING_ICONS.townhall;
+  const playPic = (p: Placed) => htmlEl(picOf(p.def));
   const play = h('button', { class: 'btn green round big village-play', type: 'button', 'aria-label': suggested ? `Play ${suggested.def.name}` : 'Play a game' });
   play.append(suggested ? playPic(suggested) : htmlEl(BUILDING_ICONS.townhall), h('span', { class: 'go' }));
   if (!suggested) play.replaceChildren(htmlEl(`<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M20 12l34 20-34 20z" fill="#fff"/></svg>`));
@@ -611,6 +652,14 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     if (def.kind === 'townhall') { sfx('pop'); o.onTownHall(); return; }
     if (def.kind === 'station') { sfx('pop'); tune(def.tune, { step: 0.12 }); o.onStation?.(); return; }
     if (def.kind === 'soon' || !def.built || !def.game) { sfx('pop'); o.onSoon(def); return; }
+    // A house: your own opens Dream House; the other child's is look-only
+    let visit: Profile | null = null;
+    if (def.kind === 'house') {
+      const owner = ownerOf(def);
+      if (owner && owner.id !== player.id) visit = owner;
+      else if (!owner && myHouse) { sfx('pop'); toast(screen, 'Nobody has moved in yet!', 'home', 2200); return; }
+      if (visit && !o.onVisit) return;
+    }
     if (o.needsTicket?.()) { sfx('oops'); o.onNeedTicket?.(def); return; }
     if (!o.canPlay()) { o.onTimeUp(); return; }
     // Door swings, the camera flies in, then the game loads
@@ -629,10 +678,10 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     });
     setTimeout(() => {
       const cover = h('div', { style: `position:absolute;inset:0;z-index:50;background:${def.colour};display:grid;place-items:center;animation:fade .35s` });
-      const pic = h('div', { html: BUILDING_ICONS[def.model === 'crooked_tower' ? 'tower' : def.model] ?? '', style: 'width:180px;height:180px;animation:wobble .8s infinite' });
+      const pic = h('div', { html: picOf(def), style: 'width:180px;height:180px;animation:wobble .8s infinite' });
       cover.append(h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:16px' }, pic, h('div', { style: 'color:#fff;font-size:40px;font-weight:700;text-shadow:0 3px 0 rgba(0,0,0,.15)' }, def.name)));
       screen.append(cover);
-      setTimeout(() => { dispose(); o.onEnterGame(def.game!, def.id); }, 450);
+      setTimeout(() => { dispose(); if (visit) o.onVisit!(visit, def.id); else o.onEnterGame(def.game!, def.id); }, 450);
     }, 950);
   }
 

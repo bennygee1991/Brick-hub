@@ -10,7 +10,7 @@ import { addCoins, addScore, logPlay } from './rewards';
 import { commit, requirePlayer } from './state';
 import { secondsLeft } from './timelimit';
 import { town } from './town';
-import type { GameId } from './types';
+import type { GameId, Profile } from './types';
 import { showResults } from '../ui/results';
 import { h, iconEl } from '../ui/dom';
 import { helpFor } from '../ui/tutorial';
@@ -26,6 +26,8 @@ export interface RunOptions {
   onMustLeave?: () => void;
   /** Gentle ticket rule with a ticket: a gold carriage and double coins. */
   doubleCoins?: () => boolean;
+  /** Open the game look-only with someone else's save (the other child's house). */
+  visit?: Profile;
 }
 
 /** Minutes a level may run on after the train ticket ends before the game is saved and closed. */
@@ -85,6 +87,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     container.replaceChildren();
     setMusic(id as MoodId);
     mod = await entry.load();
+    if (opts.visit) { await mod.start(container, structuredClone(opts.visit), { ...ctx, viewOnly: true }); return; }
     await mod.start(container, player, ctx);
     // How to play: the first time, and the "?" button
     helpFor(container, id, () => !!player.helpSeen?.includes(id), () => { (player.helpSeen ??= []).push(id); commit(); });

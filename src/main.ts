@@ -134,6 +134,11 @@ function home(returnFrom?: string, suggest?: string) {
         doubleCoins: () => goldCarriage(linkedChild()?.key),
       });
     },
+    onVisit: (owner, building: string) => {
+      dispose = null;
+      inGame = true;
+      void runGame('dream', { root, visit: owner, onExit: () => home(building), onTimeUp: () => { home(building); rest(); }, mustLeave, onMustLeave: () => { home(building); allAboard(building); } });
+    },
     onPlayer: () => { dispose = null; players(); },
     onGrownups: () => grownupsLock(root, () => startClock(), (p) => editPlayer(p)),
     onShop: (done) => shopPanel(top(), done),

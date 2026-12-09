@@ -33,6 +33,8 @@ export interface GameContext {
   finish(result: GameResult, opts?: FinishOptions): void;
   /** Leave straight back to town. */
   exit(): void;
+  /** Looking round someone else's things: show them, but change and save nothing. */
+  viewOnly?: boolean;
 }
 
 export interface GameModule {

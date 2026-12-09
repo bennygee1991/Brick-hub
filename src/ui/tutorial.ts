@@ -106,7 +106,7 @@ export const HELP: Partial<Record<GameId, HelpStep[]>> = {
   dream: [
     { pic: ROOM, say: 'Make your dream house, one room at a time.' },
     { pic: DRAG, say: (d) => (d === 'touch' ? 'Drag furniture from the tray into the room. Tap it to turn it, change its colour, or put it in the bin.' : 'Drag furniture from the tray into the room. Click it to turn it, change its colour, or put it in the bin.') },
-    { pic: BIG(icons.star), say: 'When you like it, press Show the town. Your cottage windows will glow in your colours!' },
+    { pic: BIG(icons.star), say: 'When you like it, press Show the town. Your house windows in town will glow in your colours!' },
   ],
   dragon: [
     { pic: PAIR(SCALE, STONE), say: 'Help Wren find the Dragon Scales hidden in every level. Clue Stones tell you where to look.' },

@@ -200,13 +200,14 @@ export function garage(): BuildingModel {
   return { group: g, door: Object.assign(pivot, { userData: { roller } }), windows: [w], half: [3, 2.2] };
 }
 
-export function cottage(): BuildingModel {
+/** A little house; `colour` is its owner's colour (door, chimney and fence tips). */
+export function cottage(colour = '#F2729B'): BuildingModel {
   const g = new THREE.Group();
   const w = windowMat();
   put(g, rbox(4.4, 2.6, 3.4, 0.3), mat('#FFF8EC', 0.6), 0, 1.3, 0);
-  roofGable(g, 4.4, 3.4, 2.6, '#D9A066', 1.8);
+  roofGable(g, 4.4, 3.4, 2.6, colour === '#F2729B' ? '#D9A066' : colour, 1.8);
   put(g, rbox(0.6, 1.2, 0.6, 0.1), mat('#D9774B', 0.6), 1.2, 4.2, -0.5);
-  const d = door(g, 1.1, 1.9, '#F2729B', 0, 1.72);
+  const d = door(g, 1.1, 1.9, colour, 0, 1.72);
   win(g, w, -1.4, 1.5, 1.72, 0.8, 0.8); win(g, w, 1.4, 1.5, 1.72, 0.8, 0.8);
   // Garden
   for (let i = 0; i < 7; i++) {
@@ -475,7 +476,7 @@ export function buildingModel(model: string, colour: string, playerColours: stri
     case 'shop': return shop();
     case 'townhall': return townHall(playerColours);
     case 'garage': return garage();
-    case 'cottage': return cottage();
+    case 'cottage': return cottage(colour);
     case 'burrow': return burrow();
     case 'launchpad': return launchPad();
     case 'quarry': return quarry();

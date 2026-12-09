@@ -32,8 +32,25 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
 
-/** A camera-facing sign with a big picture and the name. */
-export function signSprite(id: string, name: string, colour: string, soon = false): THREE.Sprite {
+function svgImage(svg: string, then: (img: HTMLImageElement) => void) {
+  const img = new Image();
+  img.onload = () => then(img);
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** Shrinks the font until the text fits the width. */
+function fitText(c: CanvasRenderingContext2D, text: string, max: number, size: number) {
+  for (; size > 22; size -= 2) {
+    c.font = `700 ${size}px Fredoka, ui-rounded, sans-serif`;
+    if (c.measureText(text).width <= max) return;
+  }
+}
+
+/**
+ * A camera-facing sign with a big picture and the name. `badge` is the face
+ * of the child whose side of town it is on, in a circle in the corner.
+ */
+export function signSprite(id: string, name: string, colour: string, soon = false, badge?: { svg: string; colour: string }): THREE.Sprite {
   const W = 384, H = 340;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
@@ -41,6 +58,7 @@ export function signSprite(id: string, name: string, colour: string, soon = fals
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  let face: HTMLImageElement | undefined;
   const draw = (img?: HTMLImageElement) => {
     c.clearRect(0, 0, W, H);
     c.fillStyle = 'rgba(30,45,70,0.18)'; roundRect(c, 10, 18, W - 20, H - 24, 44); c.fill();
@@ -48,9 +66,14 @@ export function signSprite(id: string, name: string, colour: string, soon = fals
     c.lineWidth = 10; c.strokeStyle = colour; roundRect(c, 13, 11, W - 26, H - 34, 40); c.stroke();
     if (img) c.drawImage(img, W / 2 - 100, 24, 200, 200);
     c.fillStyle = '#23324A';
-    c.font = `700 ${name.length > 13 ? 40 : 46}px Fredoka, ui-rounded, sans-serif`;
+    fitText(c, name, W - 60, 46);
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(name, W / 2, 262);
+    if (badge && face) {
+      c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(62, 62, 52, 0, Math.PI * 2); c.fill();
+      c.lineWidth = 8; c.strokeStyle = badge.colour; c.stroke();
+      c.drawImage(face, 20, 18, 84, 84);
+    }
     if (soon) {
       c.save(); c.translate(W - 70, 60); c.rotate(0.25);
       c.fillStyle = '#F5A524'; roundRect(c, -78, -24, 156, 48, 24); c.fill();
@@ -60,16 +83,56 @@ export function signSprite(id: string, name: string, colour: string, soon = fals
     tex.needsUpdate = true;
   };
   draw();
+  let pic: HTMLImageElement | undefined;
   const svg = id.startsWith('<svg') ? id : BUILDING_ICONS[id];
   if (svg) {
-    const img = new Image();
-    img.onload = () => draw(img);
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    svgImage(svg, (img) => { pic = img; draw(pic); });
     // Redraw once fonts are ready so the name uses the rounded font
-    document.fonts?.ready.then(() => { if (img.complete) draw(img); });
+    document.fonts?.ready.then(() => { if (pic) draw(pic); });
   }
+  if (badge) svgImage(badge.svg, (img) => { face = img; draw(pic); });
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  sprite.scale.set(3.4, 3.0, 1);
+  sprite.scale.set(4.2, 3.7, 1);
+  sprite.renderOrder = 5;
+  return sprite;
+}
+
+/**
+ * A big banner over the high street at the start of a child's side of town:
+ * their face, their name and an arrow pointing the way.
+ */
+export function sideBanner(face: string, name: string, colour: string, pointLeft: boolean): THREE.Sprite {
+  const W = 512, H = 200;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const c = canvas.getContext('2d')!;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  let img: HTMLImageElement | undefined;
+  const draw = () => {
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = 'rgba(30,45,70,0.18)'; roundRect(c, 10, 16, W - 20, H - 22, 50); c.fill();
+    c.fillStyle = colour; roundRect(c, 8, 6, W - 16, H - 22, 50); c.fill();
+    c.fillStyle = '#FFFFFF'; roundRect(c, 20, 18, W - 40, H - 46, 40); c.fill();
+    // Arrow
+    const ax = pointLeft ? 64 : W - 64, dir = pointLeft ? -1 : 1;
+    c.fillStyle = colour; c.beginPath();
+    c.moveTo(ax + dir * 36, 89); c.lineTo(ax - dir * 10, 49); c.lineTo(ax - dir * 10, 73); c.lineTo(ax - dir * 34, 73);
+    c.lineTo(ax - dir * 34, 105); c.lineTo(ax - dir * 10, 105); c.lineTo(ax - dir * 10, 129); c.closePath(); c.fill();
+    const fx = pointLeft ? W - 104 : 104;
+    c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(fx, 89, 62, 0, Math.PI * 2); c.fill();
+    c.lineWidth = 8; c.strokeStyle = colour; c.stroke();
+    if (img) c.drawImage(img, fx - 54, 35, 108, 108);
+    c.fillStyle = '#23324A'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    fitText(c, name, 220, 50);
+    c.fillText(name, W / 2 + (pointLeft ? -24 : 24), 92);
+    tex.needsUpdate = true;
+  };
+  draw();
+  svgImage(face, (i) => { img = i; draw(); });
+  document.fonts?.ready.then(draw);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sprite.scale.set(5.6, 2.2, 1);
   sprite.renderOrder = 5;
   return sprite;
 }
