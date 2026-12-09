@@ -15,8 +15,16 @@ export interface JobStop { stop: string; platform: number }
 export interface Job {
   id: string;
   kind: 'run' | 'passengers' | 'freight';
-  /** Where to go, in order (the first is often the pick-up). */
+  /** Where to go, in order: the first is the pick-up, the last the drop-off. */
   stops: JobStop[];
+  /** How many passengers or loads. */
+  count?: number;
+  /** What is carried: people, bricks, flour, stone... */
+  cargo?: string;
+  /** The village goal this counts toward. */
+  goal?: string;
+  /** Who the passengers are (rabbits, hedgehogs...). */
+  rider?: string;
 }
 
 export interface JobResult { job: Job; stars: 1 | 2 | 3; careful: boolean; starStop: boolean; inZone: boolean; stops: StopResult[]; seconds: number }
@@ -55,6 +63,8 @@ export class JobRunner {
     this.cab.setTarget({ edge: p.edge, s: p.s });
     this.phase = 'drive';
     this.hooks.onLeg?.(s, i);
+    // Already standing at this platform (a pick-up where the train is): open up straight away.
+    if (this.cab.stopped && this.cab.inZone()) this.cab.settle();
   }
 
   /** Call every tick after the cab's update. */

@@ -338,7 +338,7 @@ export class Cab {
   }
 
   /** The train has come to rest: judge it if it is anywhere near the star. */
-  private rested(d: number) {
+  private rested(d: number, quiet = false) {
     if (!this.target || d > GLIDE_WINDOW + 2 || d < -4) return;
     if (this.mode === 'lever' && this.lever > 0 && !this.braking) return;
     const off = Math.abs(d);
@@ -348,7 +348,7 @@ export class Cab {
     this.mode = 'idle';
     this.lever = 0;
     if (inZone) {
-      this.cue(star ? 'star_stop' : 'in_zone', false);
+      if (!quiet) this.cue(star ? 'star_stop' : 'in_zone', false);
       if (this.stage === 3) { this.hint = 'doors'; this.cue('press_doors'); }
       else { this.doorsOpen = true; this.hint = null; }
     } else if (d < 0) {
@@ -359,6 +359,9 @@ export class Cab {
       this.cue('little_further', false);
     }
   }
+
+  /** Judge the train where it stands (it may already be at the platform). */
+  settle() { if (this.stopped) this.rested(this.toStar(), true); }
 
   /** When the doors close the train may set off for the next stop. */
   closeDoors() { this.doorsOpen = false; }

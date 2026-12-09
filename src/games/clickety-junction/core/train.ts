@@ -45,6 +45,10 @@ export interface Train {
   overspeedEdge: number;
   /** Moved last tick (to spot the moment it comes to rest). */
   moving: boolean;
+  /** A route asked for and refused: the blocks it needs and since when (so the signaller can take turns). */
+  wanted?: { blocks: number[]; since: number } | null;
+  /** The child's own train: the signaller lets it go first. */
+  priority?: boolean;
 }
 
 export function consistLength(spec: TrainSpec, cars: CarSpec[], gap: number) {

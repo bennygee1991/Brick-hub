@@ -16,7 +16,7 @@ export interface Route {
 
 const stateKey = (s: Step) => s.edge * 2 + (s.dir > 0 ? 1 : 0);
 
-function search(t: Track, front: Step, head: number, target: { edge: number; s: number }): { steps: Step[]; points: Route['points']; dist: number } | null {
+function search(t: Track, front: Step, head: number, target: { edge: number; s: number }, avoid?: Set<number>): { steps: Step[]; points: Route['points']; dist: number } | null {
   const starP = (s: Step) => (s.dir > 0 ? target.s : t.edges[s.edge].len - target.s);
   if (front.edge === target.edge && starP(front) >= head - 1e-9) return { steps: [front], points: [], dist: starP(front) - head };
   const startLeft = t.edges[front.edge].len - head;
@@ -36,6 +36,7 @@ function search(t: Track, front: Step, head: number, target: { edge: number; s: 
     if (best && cur.d >= best.d) break;
     const travelled = cur.key === stateKey(front) ? startLeft : cur.d + t.edges[cur.step.edge].len;
     for (const nx of nextSteps(t, cur.step)) {
+      if (avoid?.has(t.edges[nx.step.edge].block)) continue;
       const k = stateKey(nx.step);
       if (nx.step.edge === target.edge) {
         const d = travelled + starP(nx.step);
@@ -63,15 +64,19 @@ function search(t: Track, front: Step, head: number, target: { edge: number; s: 
   return { steps, points, dist: best.d };
 }
 
-/** The best route for a train to a place, going ahead or (if allowed) reversing first. */
-export function findRoute(t: Track, tr: Train, target: { edge: number; s: number }, allowReverse: boolean): Route | null {
+/**
+ * The best route for a train to a place, going ahead or (if allowed)
+ * reversing first. `avoid` lists blocks it must not pass through (ones other
+ * trains hold), so the signaller can send it round another way.
+ */
+export function findRoute(t: Track, tr: Train, target: { edge: number; s: number }, allowReverse: boolean, avoid?: Set<number>): Route | null {
   const options: Route[] = [];
-  const ahead = search(t, tr.trail[tr.trail.length - 1], tr.head, target);
+  const ahead = search(t, tr.trail[tr.trail.length - 1], tr.head, target, avoid);
   if (ahead) options.push({ reverse: false, ...ahead, blocks: [] });
   if (allowReverse) {
     const front = flip(tr.trail[0]);
     const head = t.edges[front.edge].len - tailProgress(t, tr);
-    const back = search(t, front, head, target);
+    const back = search(t, front, head, target, avoid);
     if (back) options.push({ reverse: true, ...back, blocks: [] });
   }
   options.sort((a, b) => a.dist - b.dist);

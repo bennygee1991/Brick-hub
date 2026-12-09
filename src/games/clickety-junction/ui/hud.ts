@@ -8,6 +8,7 @@ import type { Cab, Control } from '../core/cab';
 import type { Region } from '../data/schema';
 import { stopSignTexture } from '../scenes/signs';
 import { mountToot, type TootView } from './toot';
+import { COIN } from './jobs';
 
 const CSS = `
 .cj-hud{position:absolute;inset:0;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;color:#2B2B33;user-select:none;-webkit-user-select:none}
@@ -22,7 +23,7 @@ const CSS = `
 .cj-toot-face svg{width:100%;height:100%}
 .cj-toot[data-mode=on-request] .cj-toot-face{width:72px;height:72px;border-radius:22px;opacity:.9}
 .cj-toot[data-mode=off] {display:none}
-.cj-bubble{max-width:min(360px,40vw);min-height:64px;display:none;align-items:center;gap:8px;padding:10px 10px 10px 18px;background:#fff;border-radius:22px 6px 22px 22px;box-shadow:0 4px 0 #0002;font-size:24px;font-weight:600;line-height:1.2}
+.cj-bubble{max-width:min(360px,30vw);min-height:64px;display:none;align-items:center;gap:8px;padding:10px 10px 10px 18px;background:#fff;border-radius:22px 6px 22px 22px;box-shadow:0 4px 0 #0002;font-size:24px;font-weight:600;line-height:1.2}
 .cj-bubble.show{display:flex}
 .cj-ear{width:64px;height:64px;flex:none;border:0;border-radius:18px;background:#E8F0FF}
 .cj-ear svg{width:38px;height:38px}
@@ -54,6 +55,22 @@ const CSS = `
 .cj-notch.zero.on{background:#5B6B7A}
 .cj-col{display:flex;flex-direction:column;gap:12px;align-items:center}
 .cj-point::after{content:'';position:absolute;inset:-12px;border-radius:inherit;border:7px solid #FFD43B;animation:cjpulse 1s ease-in-out infinite;pointer-events:none}
+.cj-card .eq{font-size:44px;font-weight:700;padding:0 2px}
+.cj-card .pay{display:flex;align-items:center;gap:4px;font-size:40px;font-weight:700;color:#A85A2A}
+.cj-card svg{flex:none}
+.cj-tin{position:absolute;left:14px;top:136px;display:flex;align-items:center;gap:6px;padding:6px 16px 6px 8px;background:#fffffff2;border-radius:22px;box-shadow:0 4px 0 #0002;font-size:34px;font-weight:700;color:#A85A2A;min-height:56px}
+.cj-tin.bump{animation:cjbump .25s ease-out}
+@keyframes cjbump{50%{transform:scale(1.12)}}
+.cj-load{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 22px;background:#fffffff2;border-radius:28px;box-shadow:0 5px 0 #0002;pointer-events:auto}
+.cj-load .big{font-size:56px;font-weight:700;line-height:1}
+.cj-load .row{display:flex;align-items:center;gap:12px}
+.cj-sum{display:flex;align-items:center;gap:10px;font-size:48px;font-weight:700;color:#2B2B33}
+.cj-sum .c{color:#A85A2A}
+.cj-tinrow{display:flex;align-items:flex-end;gap:10px;min-height:84px}
+.cj-tinrow .drops{display:flex;flex-wrap:wrap;gap:3px;max-width:340px}
+.cj-goal{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:700}
+.cj-goal .bar{width:200px;height:22px;border-radius:11px;background:#E4E4EA;overflow:hidden}
+.cj-goal .fill{height:100%;background:#3E9B4F;border-radius:11px}
 @keyframes cjpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.08)}}
 @media (prefers-reduced-motion: reduce){.cj-point::after{animation:none}}
 .cj-done{position:absolute;inset:0;display:grid;place-items:center;background:#0004;pointer-events:auto}
@@ -95,6 +112,13 @@ export interface Hud {
   /** Redraw from the cab, every frame. */
   update(): void;
   showDone(stars: number, why: { careful: boolean; star: boolean }, extra: HTMLElement | null, onAgain: () => void): void;
+  /** The stop picture at the end of the strip. */
+  setGoalPicture(img: HTMLImageElement | null): void;
+  /** The Copper tin count (top left). */
+  setCoppers(n: number, bump?: boolean): void;
+  /** The counting panel while people or loads go on and off. */
+  showLoad(content: HTMLElement): void;
+  hideLoad(): void;
   hideDone(): void;
   /** Speak the card again (tap on the card). */
   onCard: () => void;
@@ -122,6 +146,14 @@ export function mountHud(parent: HTMLElement, cab: Cab, opts: { units: 'numbers'
   el.appendChild(card);
 
   const toot = mountToot(el);
+
+  const tin = document.createElement('div');
+  tin.className = 'cj-tin';
+  tin.setAttribute('role', 'img');
+  tin.innerHTML = `${COIN(44)}<span class="n">0</span>`;
+  el.appendChild(tin);
+  const tinNum = tin.querySelector<HTMLElement>('.n')!;
+  let load: HTMLElement | null = null;
 
   const dial = document.createElement('div');
   dial.className = 'cj-dial';
@@ -207,15 +239,24 @@ export function mountHud(parent: HTMLElement, cab: Cab, opts: { units: 'numbers'
     onCard: () => {},
     setCard(items, speakText) {
       card.replaceChildren();
-      items.forEach((it, i) => {
-        if (i) card.insertAdjacentHTML('beforeend', ICONS.arrow);
+      // Pictures read left to right with arrows between; '=' puts an equals sign before the pay.
+      let prev: unknown = null;
+      for (const it of items) {
+        if (it === '=') { card.insertAdjacentHTML('beforeend', '<span class="eq" aria-hidden="true">=</span>'); prev = it; continue; }
+        if (prev !== null && prev !== '=') card.insertAdjacentHTML('beforeend', ICONS.arrow);
         if (typeof it === 'string') card.insertAdjacentHTML('beforeend', it); else card.appendChild(it);
-      });
+        prev = it;
+      }
       card.dataset.say = speakText;
-      const last = items[items.length - 1];
-      goal.replaceChildren();
-      if (last instanceof HTMLImageElement) goal.appendChild(last.cloneNode() as HTMLElement);
     },
+    setGoalPicture(img) { goal.replaceChildren(); if (img) goal.appendChild(img.cloneNode() as HTMLElement); },
+    setCoppers(n, bump = false) {
+      tinNum.textContent = String(n);
+      tin.setAttribute('aria-label', `${n} Coppers`);
+      if (bump) { tin.classList.remove('bump'); void tin.offsetWidth; tin.classList.add('bump'); }
+    },
+    showLoad(content) { hud.hideLoad(); load = document.createElement('div'); load.className = 'cj-load'; load.setAttribute('role', 'status'); load.append(content); el.appendChild(load); },
+    hideLoad() { load?.remove(); load = null; },
     update() {
       if (cab.stage !== builtStage) { build(); builtStage = cab.stage; }
       const tr = cab.tr;

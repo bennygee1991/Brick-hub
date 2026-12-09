@@ -41,7 +41,9 @@ export type Input =
   | { train: number; kind: 'reverse' }
   | { train: number; kind: 'horn' }
   | { train: number; kind: 'points'; node: number; set: 0 | 1 }
-  | { train: number; kind: 'route'; target: { edge: number; s: number }; allowReverse: boolean };
+  | { train: number; kind: 'route'; target: { edge: number; s: number }; allowReverse: boolean }
+  /** The yard crane lifts a standing train to another platform (bots only, to clear a jam). */
+  | { train: number; kind: 'lift'; stop: string; platform: number; dir: 1 | -1 };
 
 export type SimEvent =
   | { tick: number; train: number; kind: 'route'; granted: boolean; leg?: number }
@@ -50,7 +52,8 @@ export type SimEvent =
   | { tick: number; train: number; kind: 'overspeed'; edge: number; limit: number; speed: number }
   | { tick: number; train: number; kind: 'stopped'; edge: number; s: number }
   | { tick: number; train: number; kind: 'points'; node: number; ok: boolean }
-  | { tick: number; train: number; kind: 'horn' };
+  | { tick: number; train: number; kind: 'horn' }
+  | { tick: number; train: number; kind: 'lift'; ok: boolean };
 
 export interface TrainSetup {
   spec: string | TrainSpec;
@@ -58,6 +61,8 @@ export interface TrainSetup {
   /** Front of the train at a platform's star, facing along the track (+1) or back (-1). */
   at: { stop: string; platform: number; dir: 1 | -1 };
   autoSignal?: boolean;
+  /** The child's own train: the signaller serves it first. */
+  priority?: boolean;
 }
 
 export class Sim {
@@ -102,7 +107,7 @@ export class Sim {
     if (!trail) throw new Error(`no room for the train at ${s.at.stop}`);
     const tr: Train = {
       id: this.trains.length, spec, cars, length, trail, head, v: 0, notch: 0, brake: false, engineFront: true,
-      held: [], entered: [], autoSignal: !!s.autoSignal, autoStopping: null, leg: null, legCount: 0, odometer: 0, overspeedEdge: -1, moving: false,
+      held: [], entered: [], autoSignal: !!s.autoSignal, priority: !!s.priority, autoStopping: null, leg: null, legCount: 0, odometer: 0, overspeedEdge: -1, moving: false,
     };
     if (!reserve(this.blocks, tr, blocksUnder(this.t, tr))) throw new Error(`another train is already at ${s.at.stop}`);
     tr.entered = [...tr.held];
@@ -143,12 +148,55 @@ export class Sim {
         break;
       }
       case 'route': this.route(tr, i.target, i.allowReverse); break;
+      case 'lift': this.emit({ tick: this.tick, train: tr.id, kind: 'lift', ok: this.lift(tr, i.stop, i.platform, i.dir) }); break;
     }
+  }
+
+  /** Where a train would stand at a platform, if it fits and the blocks are free. */
+  private placeAt(tr: Train, stop: string, platform: number, dir: 1 | -1) {
+    const p = this.platform(stop, platform);
+    const front = { edge: p.edge, dir };
+    const head = dir > 0 ? p.s : this.t.edges[p.edge].len - p.s;
+    const trail = layTrail(this.t, front, head, tr.length);
+    if (!trail) return null;
+    const blocks: number[] = [];
+    for (const st of trail) { const b = this.t.edges[st.edge].block; if (!blocks.includes(b)) blocks.push(b); }
+    if (blocks.some((k) => this.blocks.holder[k] !== -1 && this.blocks.holder[k] !== tr.id)) return null;
+    return { trail, head, blocks };
+  }
+
+  /** Could the crane put this train down here now? */
+  canLift(train: number, stop: string, platform: number, dir: 1 | -1, avoid?: Set<number>) {
+    const tr = this.trains[train];
+    const at = tr.v === 0 ? this.placeAt(tr, stop, platform, dir) : null;
+    return !!at && !at.blocks.some((k) => avoid?.has(k));
+  }
+
+  private lift(tr: Train, stop: string, platform: number, dir: 1 | -1) {
+    if (tr.v !== 0) return false;
+    const at = this.placeAt(tr, stop, platform, dir);
+    if (!at) return false;
+    for (const k of tr.held) this.blocks.holder[k] = -1;
+    tr.held = [];
+    tr.trail = at.trail;
+    tr.head = at.head;
+    tr.engineFront = true;
+    tr.leg = null;
+    tr.wanted = null;
+    tr.autoStopping = null;
+    reserve(this.blocks, tr, at.blocks);
+    tr.entered = [...tr.held];
+    return true;
   }
 
   /** Set a whole route at once (points and every block), or nothing. */
   private route(tr: Train, target: { edge: number; s: number }, allowReverse: boolean) {
-    const r = tr.v === 0 ? findRoute(this.t, tr, target, allowReverse) : null;
+    // The shortest way, or failing that a way round the blocks other trains hold.
+    let r = tr.v === 0 ? findRoute(this.t, tr, target, allowReverse) : null;
+    if (r && r.blocks.some((k) => this.blocks.holder[k] !== -1 && this.blocks.holder[k] !== tr.id)) {
+      const avoid = new Set(this.blocks.holder.flatMap((h, k) => (h !== -1 && h !== tr.id ? [k] : [])));
+      r = findRoute(this.t, tr, target, allowReverse, avoid) ?? r;
+    }
     const underTrain = new Set(this.trains.flatMap((x) => x.trail.map((s) => s.edge)));
     const ok = !!r
       && r.blocks.every((k) => this.blocks.holder[k] === -1 || this.blocks.holder[k] === tr.id)
@@ -158,7 +206,20 @@ export class Sim {
         // Never switch points a train is standing on.
         return ![n.toe.edge, n.legs[0].edge, n.legs[1].edge].some((e) => underTrain.has(e));
       });
-    if (!ok || !r) { this.emit({ tick: this.tick, train: tr.id, kind: 'route', granted: false }); return; }
+    // Take turns: a train that has waited a while goes before a newer request that would block it.
+    const since = tr.wanted?.since ?? this.tick;
+    const queued = !!r && this.trains.some((o) => o !== tr && o.wanted
+      && ((o.priority && !tr.priority) || (this.tick - o.wanted.since > this.physics.tickHz * 3 && o.wanted.since < since))
+      && o.wanted.blocks.some((k) => r!.blocks.includes(k))
+      // ...unless this train is standing in the waiting one's way and can clear off without taking any more of it.
+      && !(o.wanted.blocks.some((k) => this.blocks.holder[k] === tr.id)
+        && r!.blocks.every((k) => !o.wanted!.blocks.includes(k) || this.blocks.holder[k] === tr.id)));
+    if (!ok || !r || queued) {
+      tr.wanted = { blocks: r?.blocks ?? [], since };
+      this.emit({ tick: this.tick, train: tr.id, kind: 'route', granted: false });
+      return;
+    }
+    tr.wanted = null;
     releaseAhead(this.t, this.blocks, tr, r.blocks);
     reserve(this.blocks, tr, r.blocks);
     for (const p of r.points) this.t.nodes[p.node].points!.set = p.set;

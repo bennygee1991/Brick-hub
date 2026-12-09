@@ -24,7 +24,12 @@ export interface Model {
   glows: THREE.MeshStandardMaterial[];
   /** The driver's seat, for the cab view. */
   cab?: THREE.Object3D;
+  /** Crates or sacks in an open wagon, a five frame: show 0 to 5 of them. */
+  load?: THREE.InstancedMesh;
 }
+
+/** Colours for what a wagon carries. */
+export const LOAD_COLOUR: Record<string, string> = { bricks: '#B5523B', flour: '#F4EAD2', stone: '#9AA3AD', apples: '#D9483B', crates: '#C89A5A' };
 
 const BLACK = '#2B2B33';
 const BRASS = '#D9B24C';
@@ -227,6 +232,16 @@ function buildCar(car: CarSpec): Model {
     const c = car.load === 'stone' ? '#8D96A0' : car.load === 'milk' ? '#E8E8EE' : '#8E7A62';
     put(m.root, rbox(L, 0.2, 0.42, 0.03, 2), mat(c, 0.55), 0, 0.3, 0);
     put(m.root, rbox(L * 0.9, 0.02, 0.36, 0.01, 1), mat('#4A3C30', 0.8), 0, 0.395, 0);
+    if (car.holds === 5) {
+      // Five loads in a row: a five frame you can count from the chase camera.
+      const load = new THREE.InstancedMesh(rbox(0.1, 0.1, 0.26, 0.02, 1), new THREE.MeshStandardMaterial({ color: '#C89A5A', roughness: 0.7 }), 5);
+      const mtx = new THREE.Matrix4();
+      for (let i = 0; i < 5; i++) load.setMatrixAt(i, mtx.makeTranslation(-L * 0.4 + (i + 0.5) * (L * 0.8) / 5, 0.45, 0));
+      load.count = 0;
+      load.castShadow = true;
+      m.root.add(load);
+      m.load = load;
+    }
   }
   return m;
 }

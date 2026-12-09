@@ -55,6 +55,7 @@ export class BotDriver {
         // Refused: the way is busy. Wait a moment and try somewhere else.
         this.stats.refused++;
         this.waited++;
+        if (this.unjam()) { this.state = 'dwell'; this.timer = this.dwellTicks(); return; }
         this.state = 'dwell';
         this.timer = Math.round(this.sim.physics.tickHz * (1 + this.r.next() * 2));
       }
@@ -65,6 +66,31 @@ export class BotDriver {
     const c = aim(this.sim, tr, leg.remaining + this.aimOffset);
     apply(this.sim, this.train, c);
     if (c.stopped) this.arrive(leg.remaining);
+  }
+
+  /**
+   * Stuck in another train's way for a while (it waits for blocks this bot
+   * holds, and this bot can't get out): the yard crane lifts it to a free
+   * platform out of the way. Only bots are ever lifted.
+   */
+  private unjam(): boolean {
+    const sim = this.sim, me = sim.trains[this.train];
+    const hz = sim.physics.tickHz;
+    const blocked = sim.trains.find((o) => o !== me && o.wanted && sim.tick - o.wanted.since > hz * 6
+      && o.wanted.blocks.some((k) => sim.blocks.holder[k] === me.id));
+    if (!blocked || this.waited < 2) return false;
+    const avoid = new Set(blocked.wanted!.blocks);
+    for (const p of this.opts.platforms ?? sim.world.platforms) {
+      if (avoid.has(sim.t.edges[p.edge].block)) continue;
+      for (const dir of [1, -1] as const) {
+        if (!sim.canLift(this.train, p.stop, p.number, dir, avoid)) continue;
+        sim.input({ train: this.train, kind: 'lift', stop: p.stop, platform: p.number, dir });
+        this.at = p;
+        this.waited = 0;
+        return true;
+      }
+    }
+    return false;
   }
 
   private arrive(remaining: number) {

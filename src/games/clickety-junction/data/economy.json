@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "note": "Guesses for v1, to be tuned with the simulator (the brief: a typical job pays 6 to 15 Coppers).",
+  "passengers": { "base": 3, "each": 1, "min": 3, "max": 10 },
+  "freight": { "base": 3, "each": 1, "min": 5, "max": 10 },
+  "starBonus": 1,
+  "goals": [
+    { "id": "cottages", "load": "bricks", "from": "bricktown", "to": "village", "need": 20, "builds": "A new row of cottages at Hollyhock" },
+    { "id": "bakery", "load": "flour", "from": "mill", "to": "junction", "need": 30, "builds": "A bakery stall at the Junction" },
+    { "id": "bridge", "load": "stone", "from": "quarry", "to": "junction", "need": 15, "builds": "A new bridge" },
+    { "id": "waiting_room", "load": "people", "from": "junction", "to": "bluebell", "need": 50, "builds": "A waiting room and duck pond at Bluebell Halt" }
+  ],
+  "riders": ["rabbit", "hedgehog", "mouse", "duck"]
+}

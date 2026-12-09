@@ -10,7 +10,7 @@ import type { Region } from '../data/schema';
 import type { Sim } from '../core/sim';
 import { vehicles, type Vehicle } from '../core/train';
 import { buildDiorama, toTable, type Diorama } from './diorama';
-import { carModel, engineModel, type Model } from './trainModels';
+import { carModel, engineModel, LOAD_COLOUR, type Model } from './trainModels';
 import { sphere } from '../../../hub/toy';
 
 export type CameraMode = 'chase' | 'cab' | 'window' | 'bird';
@@ -32,6 +32,8 @@ export interface Railway3D {
   /** Fix the time of day (0 noon, 1 midnight), or null to let it go round. */
   setNight(k: number | null): void;
   readonly night: number;
+  /** Fill a train's wagons: how many loads in each car (front of the consist first, after the engine), and what. */
+  setLoads(train: number, counts: number[], kind: string): void;
   dispose(): void;
 }
 
@@ -260,6 +262,14 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
     follow(i) { followed = i; snap = true; },
     setNight(k) { fixedNight = k; },
     get night() { return night; },
+    setLoads(train, counts, kind) {
+      const cars = views[train]?.models.slice(1) ?? [];
+      cars.forEach((m, i) => {
+        if (!m.load) return;
+        m.load.count = Math.max(0, Math.min(5, counts[i] ?? 0));
+        (m.load.material as THREE.MeshStandardMaterial).color.set(LOAD_COLOUR[kind] ?? LOAD_COLOUR.crates);
+      });
+    },
     dispose() { offFrame(); stage.dispose(); },
   };
 }

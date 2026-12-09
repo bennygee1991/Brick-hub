@@ -12,7 +12,9 @@ import { flip, nextSteps, pointOn, type Step } from '../core/track';
 const PROP_CLEARANCE: Record<string, number> = {
   station: 1.3, brick_station: 1.0, signal_box: 0.8, shed: 1.2, turntable: 1.0, barn: 1.0, cows: 1.2, orchard: 1.2,
   milk_stand: 0.6, cottage: 0.8, market: 1.0, windmill: 0.8, mill: 0.9, rocks: 1.0, crane: 0.7, woods: 0, bench: 0.5,
-  lamp: 0.4, tractor: 0.5,
+  lamp: 0.4, tractor: 0.5, stall: 0.7, waiting_room: 0.9,
+  // The stone bridge goes over the river, not the line.
+  stone_bridge: 1.0,
   // A footbridge goes over the line.
   footbridge: 0,
 };

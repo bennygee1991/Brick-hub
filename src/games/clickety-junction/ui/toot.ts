@@ -30,6 +30,8 @@ export interface TootView {
   /** Toot's mode: talking and pointing, or a small button. */
   setMode(mode: 'points' | 'on-request' | 'off'): void;
   readonly mode: 'points' | 'on-request' | 'off';
+  /** Hide the speech bubble. */
+  clear(): void;
   /** Called when the child taps Toot in on-request mode. */
   onAsk: () => void;
   lastText: string;
@@ -56,6 +58,7 @@ export function mountToot(parent: HTMLElement): TootView {
       if (view.mode !== 'points') hideAt = window.setTimeout(() => bubble.classList.remove('show'), 4500);
       if (!opts.quiet) void speak(t);
     },
+    clear() { bubble.classList.remove('show'); },
     setMode(m) {
       (view as { mode: string }).mode = m;
       el.dataset.mode = m;

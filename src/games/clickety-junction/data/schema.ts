@@ -108,10 +108,12 @@ export const ScenerySchema = z.object({
   ponds: z.array(z.object({ at: xy, r: z.number().positive() })),
   fields: z.array(z.object({ at: xy, r: z.number().positive(), kind: z.enum(['sheep']) })),
   props: z.array(z.object({
-    kind: z.enum(['station', 'signal_box', 'footbridge', 'shed', 'turntable', 'barn', 'cows', 'orchard', 'milk_stand', 'cottage', 'market', 'windmill', 'mill', 'rocks', 'crane', 'woods', 'bench', 'lamp', 'brick_station', 'tractor']),
+    kind: z.enum(['station', 'signal_box', 'footbridge', 'shed', 'turntable', 'barn', 'cows', 'orchard', 'milk_stand', 'cottage', 'market', 'windmill', 'mill', 'rocks', 'crane', 'woods', 'bench', 'lamp', 'brick_station', 'tractor', 'stall', 'stone_bridge', 'waiting_room']),
     at: xy,
     turn: z.number(),
     size: z.number().positive().optional(),
+    /** Only appears once this village goal is built. */
+    goal: z.string().optional(),
   }).strict()),
 }).strict();
 

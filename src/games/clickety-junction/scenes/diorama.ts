@@ -70,6 +70,8 @@ export interface Diorama {
   /** 0 is full day, 1 is full night: lamps and windows glow. */
   setNight(k: number): void;
   stats: { meshes: number; instances: number };
+  /** Show what a finished village goal built (new cottages, the bakery stall...). */
+  showGoal(id: string, on?: boolean): void;
 }
 
 export function buildDiorama(world: World, region: Region): Diorama {
@@ -411,6 +413,7 @@ export function buildDiorama(world: World, region: Region): Diorama {
     put(parent, sphere(0.32 * s, 10, 8), mat('#4FA34A', 0.7), x, 0.55 * s, z);
     if (fruit) for (let i = 0; i < 4; i++) put(parent, sphere(0.045, 6, 5), mat('#E03C31', 0.4), x + Math.cos(i * 1.7) * 0.26 * s, 0.5 * s + (i % 2) * 0.12, z + Math.sin(i * 1.7) * 0.26 * s, false);
   };
+  const goalGroups = new Map<string, THREE.Group>();
   for (const pr of sc.props) {
     const g = new THREE.Group();
     const [px, py] = pr.at;
@@ -564,6 +567,28 @@ export function buildDiorama(world: World, region: Region): Diorama {
         lampSpots.push(new THREE.Vector3(px, heightAt(px, py) + 0.72, -py));
         r = 0.2;
         break;
+      case 'stall':
+        // One market stall with a striped awning: the bakery.
+        put(g, rbox(0.7, 0.28, 0.45, 0.03, 1), mat('#8B5E3C', 0.7), 0, 0.14, 0);
+        put(g, rbox(0.8, 0.05, 0.55, 0.02, 1), mat('#F2C230', 0.5), 0, 0.6, 0);
+        for (const s of [-0.34, 0.34]) put(g, cyl(0.015, 0.015, 0.6, 5), mat('#FFFFFF', 0.4), s, 0.3, 0.22);
+        for (let i = 0; i < 4; i++) put(g, sphere(0.06, 8, 6), mat('#D9A55B', 0.6), -0.22 + i * 0.15, 0.33, 0, false);
+        r = 0.6;
+        break;
+      case 'stone_bridge': {
+        // A little arched stone bridge over the river.
+        const stone = mat('#B8B2A6', 0.8);
+        put(g, rbox(2.2, 0.12, 0.6, 0.03, 1), stone, 0, 0.42, 0);
+        for (const s of [-1, 1]) put(g, rbox(0.4, 0.45, 0.6, 0.04, 1), stone, s * 0.9, 0.2, 0);
+        for (const s of [-1, 1]) put(g, rbox(2.2, 0.12, 0.06, 0.02, 1), mat('#9C9588', 0.8), 0, 0.53, s * 0.27);
+        r = 0;
+        break;
+      }
+      case 'waiting_room':
+        houseBox(g, 1.1, 0.7, 0.8, '#E8F0FF', '#8B5CC7');
+        put(g, rbox(1.3, 0.04, 0.4, 0.02, 1), mat('#8B5CC7', 0.5), 0, 0.62, 0.55);
+        r = 0.9;
+        break;
       case 'tractor':
         put(g, rbox(0.5, 0.25, 0.3, 0.05, 2), mat('#3E9B4F', 0.45), 0, 0.3, 0);
         put(g, rbox(0.2, 0.22, 0.28, 0.04, 2), mat('#3E9B4F', 0.45), -0.12, 0.52, 0);
@@ -575,7 +600,12 @@ export function buildDiorama(world: World, region: Region): Diorama {
         break;
     }
     if (r) blocked.push({ x: px, y: py, r });
-    statics.add(g);
+    if (pr.goal) {
+      // Built later: kept apart from the merged scenery, hidden until the goal is done.
+      let gg = goalGroups.get(pr.goal);
+      if (!gg) { gg = new THREE.Group(); gg.visible = false; goalGroups.set(pr.goal, gg); group.add(gg); }
+      gg.add(g);
+    } else statics.add(g);
   }
   // The garden lamps join the platform lamps.
   lamps.count = Math.min(lampSpots.length, lamps.instanceMatrix.count);
@@ -644,6 +674,7 @@ export function buildDiorama(world: World, region: Region): Diorama {
     group,
     bounds,
     heightAt,
+    showGoal(id, on = true) { const g = goalGroups.get(id); if (g) g.visible = on; },
     stats: { meshes: 0, instances },
     update(dt, _time, sim) {
       for (const s of sails) s.rotation.z += dt * 0.6;
