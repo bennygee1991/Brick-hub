@@ -5,6 +5,7 @@
 import '@fontsource/fredoka/latin-600.css';
 import '@fontsource/fredoka/latin-700.css';
 import { mountRailwayView } from './view';
+import { startDriving } from '../play';
 import { MEADOWMERE, PROFILES } from '../data/schema';
 import { Sim, type TrainSetup } from '../core/sim';
 import { BotDriver } from '../bot/driver';
@@ -20,6 +21,11 @@ const TRAINS: TrainSetup[] = [
 
 if (params.has('map')) {
   mountRailwayView(root);
+} else if (params.has('play')) {
+  const child = params.get('child') === 'ebony' ? 'ebony' : 'ezra';
+  const stage = params.get('stage');
+  const game = startDriving(root, { child, seed: Number(params.get('seed') ?? 1), stage: stage ? (Number(stage) as 1 | 2 | 3) : undefined });
+  (window as unknown as { __clickety: unknown }).__clickety = game;
 } else {
   root.style.cssText = 'position:fixed;inset:0;overflow:hidden;font-family:Fredoka,system-ui,sans-serif;touch-action:none';
   const seed = Number(params.get('seed') ?? 1);

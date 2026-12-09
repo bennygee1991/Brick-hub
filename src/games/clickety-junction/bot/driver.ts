@@ -7,7 +7,7 @@
 import type { Profile } from '../data/schema';
 import { rng, type Rng } from '../core/rng';
 import type { Platform, Sim } from '../core/sim';
-import { nextStep } from '../core/track';
+import { aim, apply } from '../core/control';
 
 export interface BotStats { trips: number; refused: number; starStops: number; zoneStops: number; maxWait: number }
 
@@ -62,39 +62,9 @@ export class BotDriver {
     }
     // Driving.
     const leg = tr.leg!;
-    const rem = leg.remaining + this.aimOffset;
-    const unit = this.sim.unit;
-    const plan = this.sim.physics.brake * 0.8;
-    let want = Math.min(tr.spec.speed * unit, Math.sqrt(2 * plan * Math.max(0, rem)));
-    // Look ahead for speed signs.
-    const t = this.sim.t;
-    let step = tr.trail[tr.trail.length - 1];
-    // Aim a little under each sign: the brake takes a moment to bite.
-    const sign = (lim: number) => lim * unit - 0.06;
-    const here = t.edges[step.edge].limit;
-    if (here !== undefined) want = Math.min(want, sign(here));
-    let ahead = t.edges[step.edge].len - tr.head;
-    while (ahead < 8) {
-      const n = nextStep(t, step);
-      if (!n) break;
-      const lim = t.edges[n.edge].limit;
-      if (lim !== undefined) want = Math.min(want, Math.sqrt(sign(lim) ** 2 + 2 * plan * ahead));
-      step = n;
-      ahead += t.edges[n.edge].len;
-    }
-    if (rem <= 0.01 || (rem < 0.06 && tr.v < 0.05)) {
-      this.set(0, true);
-      if (tr.v === 0) this.arrive(leg.remaining);
-      return;
-    }
-    if (tr.v > want + 0.01) this.set(0, true);
-    else this.set(Math.max(1, Math.ceil(want / unit - 0.15)), false);
-  }
-
-  private set(notch: number, brake: boolean) {
-    const tr = this.sim.trains[this.train];
-    if (tr.notch !== notch) this.sim.input({ train: this.train, kind: 'notch', value: notch });
-    if (tr.brake !== brake) this.sim.input({ train: this.train, kind: 'brake', value: brake });
+    const c = aim(this.sim, tr, leg.remaining + this.aimOffset);
+    apply(this.sim, this.train, c);
+    if (c.stopped) this.arrive(leg.remaining);
   }
 
   private arrive(remaining: number) {

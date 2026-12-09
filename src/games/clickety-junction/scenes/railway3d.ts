@@ -120,9 +120,9 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
     const want = new THREE.Vector3(), look = new THREE.Vector3();
     let fov = 42;
     if (mode === 'chase') {
-      want.copy(lead.position).addScaledVector(dir, -3.6).add(new THREE.Vector3(0, 2.4, 0));
+      want.copy(lead.position).addScaledVector(dir, -3.8).add(new THREE.Vector3(0, 2.9, 0));
       want.y = Math.max(want.y, diorama.heightAt(want.x, -want.z) + 1.2);
-      look.copy(lead.position).addScaledVector(dir, 1.6).add(new THREE.Vector3(0, 0.3, 0));
+      look.copy(lead.position).addScaledVector(dir, 2.4).add(new THREE.Vector3(0, -0.2, 0));
     } else if (mode === 'cab') {
       engine.cab!.getWorldPosition(want);
       const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(engine.root.quaternion);
