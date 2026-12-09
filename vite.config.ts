@@ -65,12 +65,14 @@ export default defineConfig({
   plugins: [serviceWorker()],
   build: {
     target: 'es2022',
-    // Three pages: the family launcher, Homework Hub and Brick Town.
+    // The family launcher, Homework Hub and Brick Town, plus a grown-ups'
+    // test view of the Clickety Junction railway (not linked from any child screen).
     rollupOptions: {
       input: {
         launcher: 'index.html',
         homework: 'homework/index.html',
         bricktown: 'bricktown/index.html',
+        railway: 'railway/index.html',
       },
     },
     chunkSizeWarningLimit: 900,

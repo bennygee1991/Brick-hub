@@ -1,0 +1,1 @@
+{ "version": 1, "id": "junior", "mode": "Junior Driver", "units": "numbers", "controlStage": 1, "toot": "points", "signals": "auto-stop", "stopZone": 0.9, "starZone": 0.25, "timers": false, "shuntWagons": [2, 3] }

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "cars": [
+    { "id": "coach", "name": "Little Coach", "price": 20, "holds": 10, "load": "people", "weight": 2, "length": 0.8 },
+    { "id": "big_coach", "name": "Big Coach", "price": 60, "holds": 20, "load": "people", "weight": 3, "length": 1.1 },
+    { "id": "observation", "name": "Observation Car", "price": 150, "holds": 10, "load": "people", "weight": 2, "length": 0.8 },
+    { "id": "open", "name": "Open Wagon", "price": 15, "holds": 5, "load": "goods", "weight": 2, "length": 0.6 },
+    { "id": "hopper", "name": "Hopper", "price": 30, "holds": 5, "load": "stone", "weight": 3, "length": 0.6 },
+    { "id": "milk", "name": "Milk Tank", "price": 30, "holds": 5, "load": "milk", "weight": 3, "length": 0.6 },
+    { "id": "logs", "name": "Log Flatbed", "price": 40, "holds": 5, "load": "logs", "weight": 3, "length": 0.8 },
+    { "id": "mail", "name": "Mail Van", "price": 50, "holds": 10, "load": "mail", "weight": 2, "length": 0.7 },
+    { "id": "guard", "name": "Guard's Van", "price": 10, "holds": 0, "load": "none", "weight": 1, "length": 0.5 }
+  ]
+}

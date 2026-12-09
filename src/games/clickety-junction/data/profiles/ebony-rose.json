@@ -1,0 +1,1 @@
+{ "version": 1, "id": "driver", "mode": "Driver", "units": "numbers", "controlStage": 3, "toot": "on-request", "signals": "auto-stop-lose-star", "stopZone": 0.6, "starZone": 0.15, "timers": true, "shuntWagons": [4, 6] }

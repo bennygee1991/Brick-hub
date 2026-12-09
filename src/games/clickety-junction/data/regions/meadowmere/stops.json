@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "home": "junction",
+  "stops": [
+    { "id": "junction", "name": "Clickety Junction", "shape": "circle", "colour": "#D94B3D", "pic": "clock",
+      "platforms": [ { "number": 1, "piece": 3 }, { "number": 2, "piece": 10 }, { "number": 3, "piece": 12 } ] },
+    { "id": "farm", "name": "Appleby Farm", "shape": "square", "colour": "#4FA34A", "pic": "apple",
+      "platforms": [ { "number": 1, "piece": 25 } ] },
+    { "id": "village", "name": "Hollyhock Village", "shape": "triangle", "colour": "#F2C230", "pic": "cottage",
+      "platforms": [ { "number": 1, "piece": 41 }, { "number": 2, "piece": 45 } ] },
+    { "id": "mill", "name": "Millpond Mill", "shape": "droplet", "colour": "#3B8EDB", "pic": "windmill",
+      "platforms": [ { "number": 1, "piece": 67 } ] },
+    { "id": "quarry", "name": "Pebbleford Quarry", "shape": "hexagon", "colour": "#8D96A0", "pic": "pickaxe",
+      "platforms": [ { "number": 1, "piece": 35 } ] },
+    { "id": "bluebell", "name": "Bluebell Halt", "shape": "star", "colour": "#8B5CC7", "pic": "flower",
+      "platforms": [ { "number": 1, "piece": 59 } ] },
+    { "id": "bricktown", "name": "Brick Town", "shape": "house", "colour": "#B5523B", "pic": "house",
+      "platforms": [ { "number": 1, "piece": 77 } ] }
+  ]
+}

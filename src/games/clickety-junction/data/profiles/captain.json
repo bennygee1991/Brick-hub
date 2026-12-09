@@ -1,0 +1,1 @@
+{ "version": 1, "id": "chief", "mode": "Chief Driver", "units": "mph", "controlStage": 3, "toot": "off", "signals": "stop-yourself", "stopZone": 0.35, "starZone": 0.08, "timers": true, "shuntWagons": [6, 8] }

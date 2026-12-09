@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tickHz": 20,
+  "cellsPerSecondPerNumber": 0.5,
+  "accel": 0.45,
+  "coast": 0.2,
+  "brake": 0.9,
+  "autoStop": 1.6,
+  "signalMargin": 0.2,
+  "carGap": 0.08,
+  "lookahead": 14
+}
