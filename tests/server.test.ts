@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { TRUSTED_SITES } from '../src/discovery/types';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -130,6 +131,13 @@ describe('Word lists and recordings', () => {
 });
 
 describe('No outside calls', () => {
+  it('Discovery source links are never fetched: only the grown-ups panel shows them, as text', () => {
+    for (const f of ['src/homework/discovery.ts', 'src/family/discoveryPanel.ts']) {
+      const text = readFileSync(join(__dirname, '..', f), 'utf8');
+      expect(text).not.toMatch(/fetch\(|<a\b|'a'|href/);
+    }
+    expect(readFileSync(join(__dirname, '..', 'src/homework/discovery.ts'), 'utf8')).not.toMatch(/\.url\b/);
+  });
   it('the source has no fetch, XHR, WebSocket or beacon to another host', () => {
     const files: string[] = [];
     const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|css|html)$/.test(f)) files.push(p); } };
@@ -138,7 +146,10 @@ describe('No outside calls', () => {
     for (const f of files) {
       const text = readFileSync(f, 'utf8');
       // Only the SVG namespace is allowed as a full address
-      const urls = [...text.matchAll(/https?:\/\/[^\s'"`)<>]+/g)].map((m) => m[0]).filter((u) => !u.startsWith('http://www.w3.org/') && !u.startsWith('http://home.local') && !u.startsWith('http://${'));
+      // Discovery packs list where their facts came from: shown to grown-ups as text, never fetched
+      const isPack = /src[\\/]discovery[\\/]packs[\\/]/.test(f);
+      const sourceUrls = isPack ? new Set([...text.matchAll(/url: '(https:\/\/[^']+)'/g)].map((m) => m[1]).filter((u) => TRUSTED_SITES.some((d) => new URL(u).hostname === d || new URL(u).hostname.endsWith('.' + d)))) : new Set<string>();
+      const urls = [...text.matchAll(/https?:\/\/[^\s'"`)<>]+/g)].map((m) => m[0]).filter((u) => !u.startsWith('http://www.w3.org/') && !u.startsWith('http://home.local') && !u.startsWith('http://${') && !sourceUrls.has(u));
       expect(urls, f).toEqual([]);
       expect(text, f).not.toMatch(/\bnew WebSocket\(|sendBeacon\(|XMLHttpRequest/);
     }

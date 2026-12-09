@@ -2,7 +2,7 @@
 import type { Child } from '../family/family';
 import { activeLists } from '../family/wordLists';
 
-export type ActivityId = 'rocket' | 'tables' | 'maths3' | 'spell' | 'speed' | 'tricky' | 'french';
+export type ActivityId = 'rocket' | 'tables' | 'maths3' | 'spell' | 'speed' | 'tricky' | 'french' | 'discover';
 
 export interface ActivityDef {
   id: ActivityId;
@@ -23,6 +23,7 @@ export const ACTIVITY_ICONS: Record<ActivityId, string> = {
   spell: svg(`<rect x="8" y="12" width="40" height="44" rx="6" fill="#FFF7C8" stroke="#C98A12" stroke-width="3"/><path d="M16 26h24M16 34h24M16 42h16" stroke="#C98A12" stroke-width="3" stroke-linecap="round"/><path d="M44 48L58 14c1-3 5-2 4 1L50 50l-6 4z" fill="#F2729B" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>`),
   tricky: svg(`<rect x="4" y="16" width="34" height="40" rx="6" fill="#FFF" stroke="#F5A524" stroke-width="4" transform="rotate(-8 21 36)"/><rect x="26" y="10" width="34" height="40" rx="6" fill="#FFF7C8" stroke="#F5A524" stroke-width="4" transform="rotate(8 43 30)"/><path d="M36 24h14M36 32h10" stroke="#C98A12" stroke-width="4" stroke-linecap="round" transform="rotate(8 43 30)"/><path d="M12 30a6 6 0 0 1 12 0c0 4-6 5-6 9M18 45v1" stroke="#F5A524" stroke-width="4" fill="none" stroke-linecap="round" transform="rotate(-8 21 36)"/>`),
   french: svg(`<rect x="6" y="12" width="52" height="36" rx="5" fill="#fff" stroke="#2F3B52" stroke-width="3"/><rect x="7.5" y="13.5" width="16" height="33" fill="#3B5BDB"/><rect x="40.5" y="13.5" width="16" height="33" fill="#E5484D"/><path d="M30 48l-4 10 10-10" fill="#fff" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>`),
+  discover: svg(`<circle cx="24" cy="26" r="18" fill="#3BA7E8" stroke="#2F3B52" stroke-width="3"/><path d="M12 20c6-6 12-2 10 4s-8 4-6 12M30 12c4 2 8 6 6 10" fill="none" stroke="#7BC74D" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="42" r="11" fill="#DFF3FF" fill-opacity="0.85" stroke="#2F3B52" stroke-width="4"/><path d="M50 50l9 9" stroke="#2F3B52" stroke-width="6" stroke-linecap="round"/>`),
   speed: svg(`<circle cx="32" cy="36" r="22" fill="#fff" stroke="#E5484D" stroke-width="6"/><rect x="26" y="4" width="12" height="8" rx="3" fill="#E5484D"/><path d="M32 36l10-12" stroke="#2F3B52" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="36" r="4" fill="#2F3B52"/><path d="M4 30h8M2 40h10" stroke="#F5A524" stroke-width="4" stroke-linecap="round"/>`),
 };
 
@@ -33,6 +34,7 @@ export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
   spell: { id: 'spell', name: 'Spellings', colour: '#F2729B', icon: ACTIVITY_ICONS.spell, say: 'Spellings!' },
   tricky: { id: 'tricky', name: 'Tricky Words', colour: '#F5A524', icon: ACTIVITY_ICONS.tricky, say: 'Tricky words! Listen, and find the word.' },
   french: { id: 'french', name: 'French', colour: '#3B5BDB', icon: ACTIVITY_ICONS.french, say: 'Bonjour! Let\'s learn some French.' },
+  discover: { id: 'discover', name: 'Discovery Table', colour: '#14A39A', icon: ACTIVITY_ICONS.discover, say: "The Discovery Table! Let's find out about something amazing." },
   speed: { id: 'speed', name: 'Speed Run', colour: '#E5484D', icon: ACTIVITY_ICONS.speed, say: 'Speed Run! How many can you get in one minute?' },
 };
 

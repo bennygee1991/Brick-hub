@@ -24,6 +24,7 @@ import { openTimesTables } from './timesTables';
 import { openTricky } from './trickyWords';
 import { openSpelling } from './spellingLists';
 import { openFrench } from './french';
+import { openDiscovery } from './discovery';
 import { testSoon } from '../family/wordLists';
 import { speak } from './speech';
 
@@ -110,10 +111,12 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   // ---------------------------------------------------------------- tables
   const ids = tablesFor(c);
   const gap = ids.length >= 4 ? 3.9 : 4.6;
-  const tables: TableSpot[] = ids.map((id, i) => {
+  const spots: { id: ActivityId; x: number; z: number }[] = ids.map((id, i) => ({ id, x: (i - (ids.length - 1) / 2) * gap, z: 0.4 }));
+  // The Discovery Table stands further back, in the gap between the first two tables
+  spots.push({ id: 'discover', x: spots.length >= 2 ? (spots[0].x + spots[1].x) / 2 : -4, z: -3.3 });
+  const tables: TableSpot[] = spots.map(({ id, x, z }) => {
     const a = ACTIVITIES[id];
     const g = new THREE.Group();
-    const x = (i - (ids.length - 1) / 2) * gap, z = 0.4;
     g.position.set(x, 0, z);
     put(g, cyl(1.15, 1.15, 0.16, 32), mat(a.colour, 0.45), 0, 0.82, 0);
     put(g, cyl(0.12, 0.18, 0.8, 12), mat('#2F3B52', 0.5), 0, 0.4, 0);
@@ -127,6 +130,15 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     prop.position.y = 0.9;
     if (id === 'rocket') { put(prop, cyl(0.16, 0.22, 0.6, 14), mat('#F2F5FA'), 0, 0.3, 0); put(prop, sphere(0.16, 12, 10), mat('#E5484D'), 0, 0.62, 0); }
     else if (id === 'tables' || id === 'maths3') { ['#F2729B', '#FFD84D', '#3BA7E8'].forEach((col, k) => put(prop, rbox(0.3, 0.3, 0.3, 0.05, 2), mat(col), -0.35 + k * 0.35, 0.15 + (k === 1 ? 0.3 : 0), 0)); }
+    else if (id === 'discover') {
+      // A globe on a stand and a magnifying glass
+      put(prop, cyl(0.05, 0.18, 0.3, 10), mat('#A0703C'), -0.3, 0.15, 0);
+      put(prop, sphere(0.32, 20, 16), mat('#3BA7E8', 0.4), -0.3, 0.62, 0);
+      put(prop, sphere(0.14, 12, 10), mat('#7BC74D', 0.6), -0.42, 0.72, 0.2);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 10, 24), mat('#2F3B52'));
+      ring.position.set(0.42, 0.32, 0.1); ring.rotation.x = -1.1; prop.add(ring);
+      put(prop, cyl(0.04, 0.04, 0.36, 8), mat('#A0703C'), 0.6, 0.12, 0.32).rotation.x = 1.2;
+    }
     else if (id === 'spell') { put(prop, cyl(0.2, 0.18, 0.36, 14), mat('#FFD84D'), 0, 0.18, 0); for (let k = 0; k < 3; k++) put(prop, cyl(0.03, 0.03, 0.5, 6), mat(['#E5484D', '#3BA7E8', '#7BC74D'][k]), -0.06 + k * 0.06, 0.45, 0); }
     else { put(prop, cyl(0.3, 0.3, 0.12, 20), mat('#FFFFFF'), 0, 0.25, 0).rotation.x = Math.PI / 2; put(prop, cyl(0.34, 0.34, 0.1, 20), mat('#E5484D'), 0, 0.25, -0.04).rotation.x = Math.PI / 2; }
     g.add(prop);
@@ -256,7 +268,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       drawHud();
       if (sum.ticket) showTicket();
     };
-    const opener = { tables: openTimesTables, tricky: openTricky, spell: openSpelling, french: openFrench }[id as 'tables'];
+    const opener = { tables: openTimesTables, tricky: openTricky, spell: openSpelling, french: openFrench, discover: openDiscovery }[id as 'tables'];
     closeRound = opener ? opener(screen, { child: c, onClose }) : openRound(screen, { child: c, activity: id, onClose });
   }
 

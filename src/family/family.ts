@@ -47,6 +47,8 @@ export interface HomeworkSettings {
   weekendFree: boolean;
   /** Doing the goal twice in a day earns one extra ticket. */
   bonus: boolean;
+  /** Discovery packs a grown-up has taken off this child's table. */
+  discoveryHidden?: string[];
 }
 
 /** A word list a grown-up pasted or uploaded: tricky words (to read) or spellings (to write). */
@@ -138,6 +140,8 @@ export interface Progress {
   facts?: Record<string, { miss: number; due: string }>;
   /** Last few tricky questions, for the grown-ups' report. */
   tricky: { q: string; day: string }[];
+  /** Discovery Table: best quiz score, when it was passed, and when last opened, by pack id. */
+  discovery?: Record<string, { best: number; passed?: string; opened?: string }>;
   updatedAt: string;
 }
 
@@ -278,7 +282,7 @@ export function progressFor(key: ChildKey): Progress {
   const s = fam();
   if (!s.progress[key]) s.progress[key] = emptyProgress();
   const p = s.progress[key];
-  p.words ??= {}; p.tricky ??= []; p.bests ??= {}; p.skills ??= {}; p.days ??= {};
+  p.words ??= {}; p.tricky ??= []; p.bests ??= {}; p.skills ??= {}; p.days ??= {}; p.discovery ??= {};
   return p;
 }
 

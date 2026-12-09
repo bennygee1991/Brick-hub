@@ -5,6 +5,7 @@
  */
 import { PICKER_TABLES, ROCKET, YEAR3, TABLE_SKILLS, skillById } from '../homework/questions';
 import { listsPanel } from './listsPanel';
+import { discoveryPanel } from './discoveryPanel';
 import { listsFor } from './wordLists';
 import { currentStage } from '../homework/adaptive';
 import { avatarIcon } from '../ui/avatarIcon';
@@ -129,6 +130,7 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
       h('div', { class: 'setting' }, 'Each table goes up to', seg([['× 10', !s.upTo12, save((x) => { x.upTo12 = false; })], ['× 12', s.upTo12, save((x) => { x.upTo12 = true; })]], 'Up to')),
       c.track === 'rocket' ? h('div', { class: 'setting' }, 'Number Rocket can go up to', seg([4, 5, 6, 7, 8].map((n) => [STAGE_LABELS[n], s.maxStage === n, save((x) => { x.maxStage = n; })] as Opt), 'Highest stage')) : null,
       listsPanel(c, render),
+      discoveryPanel(c, render),
       h('div', { class: 'label', style: 'margin-top:16px' }, 'Train tickets'),
       h('div', { class: 'setting' }, 'Ticket rule', seg((['on', 'gentle', 'off'] as TicketRule[]).map((r) => [RULE_NAMES[r], s.rule === r, save((x) => { x.rule = r; })] as Opt), 'Ticket rule')),
       h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, 'On: Brick Town games need a ticket (the village, shop and Town Hall are always open). Gentle: games are always open, and a ticket adds a gold carriage and double coins. Off: no tickets.'),
