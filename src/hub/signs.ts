@@ -25,6 +25,7 @@ export const BUILDING_ICONS: Record<string, string> = {
   dragongate: S(`<circle cx="32" cy="36" r="24" fill="#A89F91"/><circle cx="32" cy="36" r="17" fill="#6E5A4A"/><circle cx="32" cy="36" r="17" fill="none" stroke="#FFD84D" stroke-width="3"/><ellipse cx="32" cy="12" rx="14" ry="6" fill="#B8C0B0"/><circle cx="42" cy="10" r="4" fill="#B8C0B0"/><path d="M40 9h4" stroke="#2F3B52" stroke-width="1.6"/><circle cx="32" cy="40" r="4" fill="#2EC4B6"/>`),
   soon_farm: S(`<path d="M32 60L20 22h24z" fill="#F5A524"/><path d="M32 22c-6-10-2-16 0-18 2 2 6 8 0 18M32 22c6-8 12-8 14-6-2 4-8 8-14 6M32 22c-6-8-12-8-14-6 2 4 8 8 14 6" fill="#7BC74D"/>`),
   station: S(`<rect x="6" y="26" width="32" height="20" rx="4" fill="#E5484D"/><rect x="38" y="16" width="18" height="30" rx="4" fill="#E5484D"/><rect x="42" y="20" width="10" height="10" rx="2" fill="#BFE6FF"/><rect x="12" y="14" width="8" height="12" fill="#2F3B52"/><circle cx="16" cy="50" r="6" fill="#23324A"/><circle cx="46" cy="50" r="6" fill="#23324A"/>`),
+  engineshed: S(`<path d="M8 30L32 12l24 18v24H8z" fill="#B5523B"/><path d="M18 54V38a14 12 0 0128 0v16z" fill="#2F3B52"/><rect x="24" y="42" width="16" height="10" rx="2" fill="#E5484D"/><circle cx="28" cy="54" r="3" fill="#FFD84D"/><circle cx="36" cy="54" r="3" fill="#FFD84D"/>`),
   soon_football: S(`<circle cx="32" cy="32" r="26" fill="#FFFFFF" stroke="#23324A" stroke-width="3"/><path d="M32 20l10 7-4 12H26l-4-12z" fill="#23324A"/><path d="M32 20V8M42 27l11-4M38 39l7 10M26 39l-7 10M22 27l-11-4" stroke="#23324A" stroke-width="3"/>`),
 };
 

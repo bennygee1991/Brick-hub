@@ -9,7 +9,7 @@
 import { audioContext, isMuted } from './audio';
 import { commit, getSave } from './state';
 
-export type MoodId = 'village' | 'night' | 'bolt' | 'turbo' | 'tower' | 'comet' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'keeper' | 'bobbin' | 'goose' | 'demo';
+export type MoodId = 'village' | 'night' | 'bolt' | 'turbo' | 'tower' | 'comet' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'keeper' | 'bobbin' | 'clickety' | 'goose' | 'demo';
 
 interface Mood {
   bpm: number;
@@ -45,6 +45,7 @@ export const MOODS: Record<MoodId, Mood> = {
   dream: { bpm: 88, root: 65, scale: MAJOR, chords: [0, 2, 3, 4], lead: 'sine', arp: 'sine', drums: 0, seed: 97, busy: 0.45, volume: 1 },
   dragon: { bpm: 112, root: 57, scale: MIXO, chords: [0, 3, 4, 6], lead: 'triangle', arp: 'square', drums: 1, seed: 131, busy: 0.5, volume: 0.85 },
   keeper: { bpm: 120, root: 50, scale: MINOR, chords: [0, 5, 6, 4], lead: 'square', arp: 'triangle', drums: 2, seed: 149, busy: 0.55, volume: 0.75 },
+  clickety: { bpm: 96, root: 60, scale: MAJOR, chords: [0, 4, 3, 4], lead: 'triangle', arp: 'sine', drums: 1, seed: 211, busy: 0.4, volume: 0.8 },
   bobbin: { bpm: 104, root: 62, scale: MAJOR, chords: [0, 3, 4, 0], lead: 'triangle', arp: 'sine', drums: 1, seed: 167, busy: 0.55, volume: 0.9 },
   goose: { bpm: 132, root: 60, scale: MIXO, chords: [0, 6, 3, 4], lead: 'triangle', arp: 'square', drums: 2, seed: 173, busy: 0.6, volume: 0.8 },
   demo: { bpm: 96, root: 60, scale: MAJOR, chords: [0, 3, 4, 0], lead: 'triangle', arp: 'sine', drums: 1, seed: 5, busy: 0.4, volume: 1 },

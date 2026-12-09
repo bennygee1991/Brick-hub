@@ -18,7 +18,7 @@ export interface BoardDef {
 export const GAME_NAMES: Partial<Record<GameId, string>> = {
   bolt: "Bolt's Big Rescue", tower: 'Tumbledown Tower', comet: 'Comet Couriers', turbo: 'Turbo Town',
   hollow: 'Pebble Hollow', blocks: 'Block Builder', dream: 'Dream House', dragon: "Dragon's Secret",
-  bobbin: 'Bobbin and the Moonscale Door',
+  bobbin: 'Bobbin and the Moonscale Door', clickety: 'Clickety Junction',
 };
 
 /** Bobbin and the Moonscale Door levels, kept here so the Town Hall need not load the game. */

@@ -18,7 +18,7 @@ import { h, htmlEl, iconEl, toast } from '../ui/dom';
 import { icons } from '../ui/icons';
 
 export const GAME_BUILDING: Partial<Record<GameId, string>> = {
-  bolt: 'workshop', turbo: 'garage', comet: 'launchpad', hollow: 'burrow', tower: 'tower', blocks: 'quarry', dream: 'cottage', dragon: 'mountain', bobbin: 'dragongate',
+  bolt: 'workshop', turbo: 'garage', comet: 'launchpad', hollow: 'burrow', tower: 'tower', blocks: 'quarry', dream: 'cottage', dragon: 'mountain', bobbin: 'dragongate', clickety: 'engineshed',
 };
 export const gameIcon = (g: GameId) => BUILDING_ICONS[GAME_BUILDING[g] ?? g] ?? BUILDING_ICONS.townhall;
 const avatar = (p: Profile, size = 56) => { const a = htmlEl(avatarIcon(p.animal, p.colour)); a.style.width = a.style.height = `${size}px`; return a; };

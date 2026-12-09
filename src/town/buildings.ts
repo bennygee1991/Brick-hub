@@ -46,7 +46,7 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'quarry', name: 'Quarry', kind: 'game', game: 'blocks', built: true, model: 'quarry', x: -27, z: 9, facing: 'north', colour: '#94A3B8', teaser: 'Dig, build and blow things up with TNT!', tune: [0, -1, 0, 3, 0], side: 'ezra' },
   { id: 'launchpad', name: 'Launch Pad', kind: 'game', game: 'comet', built: true, model: 'launchpad', x: -18, z: 9, facing: 'north', colour: '#8B5CF6', teaser: 'Fly parcels round the Sparkle System!', tune: [0, 7, 14, 19, 24], side: 'ezra' },
   { id: 'soon_music', name: 'Music Hall', kind: 'soon', model: 'soon', x: -9, z: 9, facing: 'north', colour: '#F2729B', teaser: 'Bang the drums and make a band!', tune: [0, 4, 7, 4, 0], side: 'ezra' },
-  { id: 'soon_football', name: 'Football Pitch', kind: 'soon', model: 'soon', x: -24, z: 28, facing: 'north', colour: '#4CC38A', teaser: 'Score the winning goal!', tune: [0, 0, 4, 7, 12], side: 'ezra' },
+  { id: 'engineshed', name: 'Engine Shed', kind: 'game', game: 'clickety', built: true, model: 'engineshed', x: -24, z: 28, facing: 'north', colour: '#B5523B', teaser: 'Drive the train round Clickety Junction!', tune: [7, 4, 7, 4, 0] },
   { id: 'station', name: 'Train Station', kind: 'station', model: 'station', x: -12, z: 28, facing: 'north', colour: '#E5484D', teaser: 'The train to Homework Hub. Toot toot!', tune: [7, 7, 7, 4] },
   // The middle: Town Hall and the shop are for everyone
   { id: 'townhall', name: 'Town Hall', kind: 'townhall', model: 'townhall', x: 0, z: -16, facing: 'south', colour: '#F5A524', teaser: 'Who is best at what? Trophies and scores!', tune: [0, 7, 12, 16, 12, 19] },

@@ -325,6 +325,40 @@ export function comingSoon(colour: string): BuildingModel {
   };
 }
 
+/** Clickety Junction's Engine Shed: a brick shed with an arched door, rails and a little tank engine peeping out. */
+export function engineShed(): BuildingModel {
+  const g = new THREE.Group();
+  put(g, rbox(5.2, 0.25, 4.4, 0.1), mat('#D9C9A8', 0.8), 0, 0.12, 0);
+  const brick = mat('#B5523B', 0.75);
+  put(g, rbox(4.6, 2.6, 3.4, 0.2), brick, 0, 1.55, -0.3);
+  // Pitched roof with a smoke vent
+  const roof = mat('#6E3A2A', 0.6);
+  for (const s of [-1, 1]) { const r = put(g, rbox(2.75, 0.18, 3.9, 0.06), roof, s * 1.2, 3.35, -0.3); r.rotation.z = -s * 0.5; }
+  put(g, rbox(0.9, 0.5, 2.6, 0.08), mat('#2F3B52', 0.6), 0, 4.0, -0.3);
+  // Dark arched doorway
+  put(g, rbox(2.2, 1.9, 0.1, 0.1), mat('#23324A', 0.9), 0, 1.2, 1.42, false);
+  put(g, cyl(1.1, 1.1, 0.1, 24), mat('#23324A', 0.9), 0, 2.15, 1.40, false).rotation.x = Math.PI / 2;
+  // Rails out of the door
+  for (const x of [-0.45, 0.45]) put(g, rbox(0.1, 0.08, 2.4, 0.02), mat('#94A3B8', 0.3), x, 0.3, 2.0, false);
+  for (let i = 0; i < 5; i++) put(g, rbox(1.4, 0.07, 0.22, 0.02), mat('#7A5A3A', 0.8), 0, 0.27, 1.0 + i * 0.5, false);
+  // A little red tank engine nosing out (no face)
+  const eng = new THREE.Group();
+  put(eng, rbox(1.1, 0.75, 1.5, 0.15), mat('#E5484D', 0.35), 0, 0.85, 0);
+  put(eng, cyl(0.16, 0.16, 0.45, 12), mat('#2F3B52', 0.4), 0, 1.4, 0.45);
+  for (const x of [-0.5, 0.5]) for (const z of [-0.4, 0.4]) put(eng, cyl(0.22, 0.22, 0.12, 14), mat('#2F3B52', 0.4), x, 0.5, z).rotation.z = Math.PI / 2;
+  put(eng, sphere(0.1, 10, 8), mat('#FFD84D', 0.2, '#FFB800'), 0, 0.95, 0.77, false);
+  eng.position.set(0, 0, 1.6);
+  g.add(eng);
+  const windows: THREE.MeshStandardMaterial[] = [];
+  for (const x of [-1.7, 1.7]) { const w = windowMat(); windows.push(w); win(g, w, x, 1.9, 1.42, 0.6, 0.8); }
+  const pivot = new THREE.Group();
+  g.add(pivot);
+  return {
+    group: g, door: pivot, windows, half: [2.5, 2],
+    anim: (_dt, t) => { eng.position.z = 1.6 + Math.sin(t * 0.6) * 0.15; },
+  };
+}
+
 /** Brick Town Station: a little red-brick station with a clock, a platform and the Brainwave Express. */
 export function station(): BuildingModel {
   const g = new THREE.Group();
@@ -482,6 +516,7 @@ export function buildingModel(model: string, colour: string, playerColours: stri
     case 'quarry': return quarry();
     case 'mountain': return dragonMountain();
     case 'dragongate': return dragonGate();
+    case 'engineshed': return engineShed();
     default: return comingSoon(colour);
   }
 }

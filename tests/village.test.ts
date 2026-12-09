@@ -108,7 +108,7 @@ describe('village buildings', () => {
       expect(b.teaser.length).toBeGreaterThan(5);
       if (b.kind === 'game' && b.built) expect(GAMES.some((g) => g.id === b.game)).toBe(true);
     }
-    expect(BUILDINGS.filter((b) => b.kind === 'game' && b.built).map((b) => b.id).sort()).toEqual(['burrow', 'dragongate', 'garage', 'launchpad', 'mountain', 'quarry', 'tower', 'workshop'].sort());
+    expect(BUILDINGS.filter((b) => b.kind === 'game' && b.built).map((b) => b.id).sort()).toEqual(['burrow', 'dragongate', 'engineshed', 'garage', 'launchpad', 'mountain', 'quarry', 'tower', 'workshop'].sort());
   });
 
   it("Ezra's games are on the west side and Ebony-Rose's on the east", () => {
