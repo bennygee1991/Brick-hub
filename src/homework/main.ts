@@ -12,6 +12,7 @@ import { grownupsGate } from '../family/gate';
 import { familySettings } from '../family/settingsPanel';
 import { go, registerSW, startSync } from '../family/sync';
 import { classroom } from './classroom';
+import { moveOldSpellings } from '../family/wordLists';
 import { installDismiss } from '../ui/dismiss';
 
 installDismiss();
@@ -25,6 +26,7 @@ registerSW();
 startSync();
 
 const params = new URLSearchParams(location.search);
+moveOldSpellings();
 const c = child(params.get('child'));
 if (!c) go('launcher');
 else {

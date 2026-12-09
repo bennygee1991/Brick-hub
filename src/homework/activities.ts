@@ -1,7 +1,8 @@
 /** The tables in each classroom, and what each one practises. */
-import { settingsFor, type Child } from '../family/family';
+import type { Child } from '../family/family';
+import { activeLists } from '../family/wordLists';
 
-export type ActivityId = 'rocket' | 'tables' | 'maths3' | 'spell' | 'speed';
+export type ActivityId = 'rocket' | 'tables' | 'maths3' | 'spell' | 'speed' | 'tricky' | 'french';
 
 export interface ActivityDef {
   id: ActivityId;
@@ -20,6 +21,8 @@ export const ACTIVITY_ICONS: Record<ActivityId, string> = {
   tables: svg(`<rect x="6" y="8" width="52" height="48" rx="10" fill="#7BC74D"/><path d="M18 22l12 12M30 22L18 34" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M38 24h14M38 34h14" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="20" cy="46" r="3.5" fill="#fff"/><circle cx="30" cy="46" r="3.5" fill="#fff"/><circle cx="40" cy="46" r="3.5" fill="#fff"/>`),
   maths3: svg(`<rect x="6" y="10" width="52" height="44" rx="10" fill="#8B5CF6"/><path d="M14 24h10M19 19v10" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M36 24h12" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M14 42h10M15 38l8 8M23 38l-8 8" stroke="#fff" stroke-width="0" /><path d="M15 38l8 8M23 38l-8 8" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M36 38h12M36 46h12" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`),
   spell: svg(`<rect x="8" y="12" width="40" height="44" rx="6" fill="#FFF7C8" stroke="#C98A12" stroke-width="3"/><path d="M16 26h24M16 34h24M16 42h16" stroke="#C98A12" stroke-width="3" stroke-linecap="round"/><path d="M44 48L58 14c1-3 5-2 4 1L50 50l-6 4z" fill="#F2729B" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>`),
+  tricky: svg(`<rect x="4" y="16" width="34" height="40" rx="6" fill="#FFF" stroke="#F5A524" stroke-width="4" transform="rotate(-8 21 36)"/><rect x="26" y="10" width="34" height="40" rx="6" fill="#FFF7C8" stroke="#F5A524" stroke-width="4" transform="rotate(8 43 30)"/><path d="M36 24h14M36 32h10" stroke="#C98A12" stroke-width="4" stroke-linecap="round" transform="rotate(8 43 30)"/><path d="M12 30a6 6 0 0 1 12 0c0 4-6 5-6 9M18 45v1" stroke="#F5A524" stroke-width="4" fill="none" stroke-linecap="round" transform="rotate(-8 21 36)"/>`),
+  french: svg(`<rect x="6" y="12" width="52" height="36" rx="5" fill="#fff" stroke="#2F3B52" stroke-width="3"/><rect x="7.5" y="13.5" width="16" height="33" fill="#3B5BDB"/><rect x="40.5" y="13.5" width="16" height="33" fill="#E5484D"/><path d="M30 48l-4 10 10-10" fill="#fff" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>`),
   speed: svg(`<circle cx="32" cy="36" r="22" fill="#fff" stroke="#E5484D" stroke-width="6"/><rect x="26" y="4" width="12" height="8" rx="3" fill="#E5484D"/><path d="M32 36l10-12" stroke="#2F3B52" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="36" r="4" fill="#2F3B52"/><path d="M4 30h8M2 40h10" stroke="#F5A524" stroke-width="4" stroke-linecap="round"/>`),
 };
 
@@ -27,13 +30,20 @@ export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
   rocket: { id: 'rocket', name: 'Number Rocket', colour: '#3BA7E8', icon: ACTIVITY_ICONS.rocket, say: 'Number Rocket! Let\'s count and blast off.' },
   tables: { id: 'tables', name: 'Times Tables', colour: '#7BC74D', icon: ACTIVITY_ICONS.tables, say: 'Times tables!' },
   maths3: { id: 'maths3', name: 'Maths Quest', colour: '#8B5CF6', icon: ACTIVITY_ICONS.maths3, say: 'Maths Quest!' },
-  spell: { id: 'spell', name: 'Spellings', colour: '#F2729B', icon: ACTIVITY_ICONS.spell, say: 'This week\'s spellings!' },
+  spell: { id: 'spell', name: 'Spellings', colour: '#F2729B', icon: ACTIVITY_ICONS.spell, say: 'Spellings!' },
+  tricky: { id: 'tricky', name: 'Tricky Words', colour: '#F5A524', icon: ACTIVITY_ICONS.tricky, say: 'Tricky words! Listen, and find the word.' },
+  french: { id: 'french', name: 'French', colour: '#3B5BDB', icon: ACTIVITY_ICONS.french, say: 'Bonjour! Let\'s learn some French.' },
   speed: { id: 'speed', name: 'Speed Run', colour: '#E5484D', icon: ACTIVITY_ICONS.speed, say: 'Speed Run! How many can you get in one minute?' },
 };
 
-/** Tables in a child's classroom, left to right. */
+/**
+ * Tables in a child's classroom, left to right. Speed Run now lives inside
+ * the Times Tables area. Tricky Words and Spellings appear for whoever has a
+ * list (Ezra always has his Tricky Words table; Ebony-Rose her Spellings and French).
+ */
 export function tablesFor(c: Child): ActivityId[] {
-  const s = settingsFor(c.key);
-  if (c.track === 'rocket') return s.spellings.length ? ['rocket', 'tables', 'speed', 'spell'] : ['rocket', 'tables', 'speed'];
-  return ['tables', 'maths3', 'spell', 'speed'];
+  const tricky = activeLists(c.key, 'tricky').length > 0;
+  const spell = activeLists(c.key, 'spelling').length > 0;
+  if (c.track === 'rocket') return ['rocket', 'tables', 'tricky', ...(spell ? ['spell' as const] : [])];
+  return ['tables', 'maths3', 'spell', 'french', ...(tricky ? ['tricky' as const] : [])];
 }

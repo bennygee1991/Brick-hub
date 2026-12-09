@@ -18,6 +18,8 @@ export interface RoundOpts {
   child: Child;
   activity: ActivityId;
   rng?: Rng;
+  /** Times Tables area: the tables the child picked (Practise and Speed run). */
+  tables?: number[];
   onClose(summary: RoundSummary): void;
 }
 
@@ -42,7 +44,9 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const P = () => progressFor(c.key);
   const isSpeed = o.activity === 'speed';
   const spellings = o.activity === 'spell' ? spellingPlan(c) : [];
-  const total = o.activity === 'spell' ? spellings.length : isSpeed ? 0 : o.activity === 'rocket' && currentStage(P(), ROCKET, set.maxStage) <= 2 ? 6 : 8;
+  const total = o.activity === 'spell' ? spellings.length : isSpeed ? 0 : o.activity === 'tables' ? 10 : o.activity === 'rocket' && currentStage(P(), ROCKET, set.maxStage) <= 2 ? 6 : 8;
+  const picked = o.tables?.length ? o.tables : set.schoolTables.length ? set.schoolTables : [2, 5, 10];
+  const speedBoard = `speed:${[...picked].sort((a, b) => a - b).join('-')}`;
   const stageAtStart = currentStage(P(), ROCKET, set.maxStage);
 
   let right = 0, wrong = 0, index = 0, tries = 0, shownAt = 0, ticket: Ticket | null = null;
@@ -63,7 +67,9 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const picture = h('div', { class: 'hw-picture' });
   const text = h('div', { class: 'hw-text', 'aria-live': 'polite' });
   const help = h('div', { class: 'hw-help' });
-  const ask = h('div', { class: 'hw-ask' }, picture, text, help);
+  /** The question written out, for children who read. */
+  const asked = h('div', { class: 'hw-asked' });
+  const ask = h('div', { class: 'hw-ask' }, asked, picture, text, help);
   const pad = h('div', { class: 'hw-answer' });
   const main = h('div', { class: 'hw-main' }, ask, pad);
   box.append(head, main);
@@ -75,12 +81,12 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     if (o.activity === 'rocket') return rocketQ();
     if (o.activity === 'maths3') return pickSkill(P(), YEAR3, rng).gen(rng);
     if (o.activity === 'spell') return spellingQ(spellings[index].word);
-    // Times tables: tables not yet known come up more often
-    const tables = set.tables.length ? set.tables : [2, 5, 10];
-    const learning = tables.filter((t) => !mastered(P(), `tt-${t}`));
-    const use = learning.length && rng() < 0.7 ? learning : tables;
-    if (isSpeed && young && rng() < 0.3) return rocketQ();
-    return tablesQ(rng, use, c.track === 'quest', young && !isSpeed);
+    // Times tables (multiplication only): tables not yet known come up more often, and missed facts come back
+    const learning = picked.filter((t) => !mastered(P(), `tt-${t}`));
+    const use = learning.length && rng() < 0.7 ? learning : picked;
+    const today = new Date().toISOString().slice(0, 10);
+    const focus = Object.entries(P().facts ?? {}).filter(([, f]) => f.miss > 0 && f.due <= today).map(([k]) => k);
+    return tablesQ(rng, use, { upTo: set.upTo12 ? 12 : 10, pictures: young && !isSpeed, missing: !young, focus });
   };
 
   // ---------------------------------------------------------------- show a question
@@ -90,6 +96,10 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     shownAt = performance.now();
     picture.replaceChildren();
     help.textContent = '';
+    // Readers see the question written down too (Ezra hears it instead)
+    const written = young ? '' : q.ask ?? (q.text === '' && q.input !== 'letters' ? q.say : '');
+    asked.textContent = written;
+    asked.hidden = !written;
     text.classList.remove('shown-answer');
     box.classList.remove('right', 'wrong');
     [...pips.children].forEach((p, i) => p.classList.toggle('now', i === index));
@@ -99,7 +109,10 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       picture.append(pic);
       if (q.visual.kind === 'dots' && q.visual.flash) setTimeout(() => pic.classList.add('hidden-dots'), 1500);
     }
-    text.textContent = q.text;
+    if (q.mark !== undefined && q.text[q.mark]) {
+      // Place value: the digit the question is about stands out
+      text.replaceChildren(q.text.slice(0, q.mark), h('span', { class: 'hw-mark' }, q.text[q.mark]), q.text.slice(q.mark + 1));
+    } else text.textContent = q.text;
     text.classList.toggle('long', q.text.length > 14);
     if (young || q.text === '' || q.text.length > 18) speak(q.say);
     else if (index === 0 && !isSpeed) speak(q.say);
@@ -260,6 +273,12 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   function learnt(firstTry: boolean, secs: number) {
     if (!q) return;
     today(c.key).seconds += Math.min(secs, 45);
+    if (q.factKey) {
+      const facts = (P().facts ??= {});
+      const f = facts[q.factKey];
+      if (!firstTry) facts[q.factKey] = { miss: (f?.miss ?? 0) + 1, due: new Date().toISOString().slice(0, 10) };
+      else if (f) { f.miss -= 1; if (f.miss <= 0) delete facts[q.factKey]; }
+    }
     if (q.input !== 'letters' && record(P(), q, firstTry, secs, { young })) {
       const now = currentStage(P(), ROCKET, set.maxStage);
       if (o.activity === 'rocket' && now > stageAtStart) toastIn(`Blast off to ${STAGE_NAMES[now]}!`);
@@ -293,8 +312,8 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     if (!early || isSpeed) { today(c.key).rounds += early ? 0 : 1; touchProgress(c.key); const t = checkTicket(c.key); if (t) ticket = t; }
     let best: number | undefined, newBest = false;
     if (isSpeed && !early) {
-      best = P().bests.speed ?? 0;
-      if (right > best) { newBest = best > 0 || right > 0; P().bests.speed = right; touchProgress(c.key); }
+      best = P().bests[speedBoard] ?? 0;
+      if (right > best) { newBest = best > 0 || right > 0; P().bests[speedBoard] = right; P().bests.speed = Math.max(P().bests.speed ?? 0, right); touchProgress(c.key); }
     }
     if (early && !ticket) { box.remove(); o.onClose({ right, wrong, ticket }); return; }
     // Results card
@@ -304,7 +323,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     const shown = isSpeed ? Math.min(right, 30) : right;
     for (let i = 0; i < shown; i++) { const s = iconEl('star'); s.style.animationDelay = `${i * 0.08}s`; stars.append(s); }
     const card = h('div', { class: 'hw-end' },
-      h('div', { class: 'hw-big' }, isSpeed ? `${right} in a minute!` : right === total ? 'All right!' : right >= total / 2 ? 'Brilliant work!' : 'Good practice!'),
+      h('div', { class: 'hw-big' }, isSpeed ? `${right} in a minute!` : right === total ? 'Every one right!' : right >= total / 2 ? 'Brilliant work!' : 'Good practice!'),
       stars,
       isSpeed && best !== undefined ? h('div', { class: 'hw-best' }, newBest ? 'New best!' : `Best: ${Math.max(best, right)}`) : null,
     );
@@ -314,7 +333,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     box.append(card);
     if (right > 0) confetti(box, 50);
     sfx('cheer');
-    speak(isSpeed ? `${right} in a minute!${newBest ? ' A new best!' : ''}` : right === total ? 'All right! Amazing!' : 'Brilliant work!');
+    speak(isSpeed ? `${right} in a minute!${newBest ? ' A new best!' : ''}` : right === total ? 'Every one right! Amazing!' : 'Brilliant work!');
     if (ticket) more.remove();
     done.focus();
   }

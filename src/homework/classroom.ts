@@ -20,6 +20,11 @@ import { activeTickets, goalProgress, goldCarriage, onFamily, ruleNow, ticketSec
 import { clockFace, ticketCard, trainRide } from '../family/train';
 import { ACTIVITIES, tablesFor, type ActivityId } from './activities';
 import { openRound } from './round';
+import { openTimesTables } from './timesTables';
+import { openTricky } from './trickyWords';
+import { openSpelling } from './spellingLists';
+import { openFrench } from './french';
+import { testSoon } from '../family/wordLists';
 import { speak } from './speech';
 
 export interface ClassroomOpts {
@@ -178,6 +183,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     const a = ACTIVITIES[t.id];
     const b = h('button', { class: 'table-btn', type: 'button', 'aria-label': a.name, style: `--act:${a.colour}` }, htmlEl(a.icon));
     b.addEventListener('click', () => { sfx('tap'); walkTo(t.id); });
+    // A spelling test coming up: the Spellings table is today's quest
+    if (t.id === 'spell' && testSoon(c.key)) b.classList.add('quest');
     tableDock.append(b);
   }
   const trainBtn = h('button', { class: 'table-btn train-btn', type: 'button', 'aria-label': 'Train to Brick Town', style: '--act:#E5484D' }, htmlEl(TICKET_ICON));
@@ -231,7 +238,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   function explain() {
     const g = goalProgress(c.key);
     if (g.frac >= 1 || canRide()) speak('Go to the red door to catch the train to Brick Town! Or do some more practice.');
-    else speak(young ? 'Walk to a table to practise. Fill up the stars to get a train ticket!' : `Walk to a table to practise. ${g.target - g.done} more to earn your train ticket!`);
+    else speak(young ? 'Walk to a table to practise. Fill up the stars to get a train ticket!' : `Walk to a table to practise. ${g.target - g.done} more to earn your train ticket!${testSoon(c.key) ? ' Your spelling test is coming up, so try the Spellings table!' : ''}`);
   }
 
   // ---------------------------------------------------------------- tables and the door
@@ -243,16 +250,14 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     vel.set(0, 0, 0);
     input.reset();
     tune([0, 4, 7, 12], { step: 0.08 });
-    closeRound = openRound(screen, {
-      child: c,
-      activity: id,
-      onClose: (sum) => {
-        closeRound = null;
-        busy = false;
-        drawHud();
-        if (sum.ticket) showTicket();
-      },
-    });
+    const onClose = (sum: { ticket: unknown }) => {
+      closeRound = null;
+      busy = false;
+      drawHud();
+      if (sum.ticket) showTicket();
+    };
+    const opener = { tables: openTimesTables, tricky: openTricky, spell: openSpelling, french: openFrench }[id as 'tables'];
+    closeRound = opener ? opener(screen, { child: c, onClose }) : openRound(screen, { child: c, activity: id, onClose });
   }
 
   function showTicket() {

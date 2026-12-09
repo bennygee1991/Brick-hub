@@ -91,6 +91,44 @@ describe('Family server', () => {
 });
 
 /** Nothing the apps ship may contact another address: no http(s) links to other hosts in the built code. */
+describe('Word lists and recordings', () => {
+  const list = (id: string, upd: string, words: string[], extra = {}) => ({ id, child: 'ezra', kind: 'tricky', name: 'Phase 3 set 2', words, active: true, createdAt: upd, updatedAt: upd, ...extra });
+  it('keeps word lists from two tablets, newest copy of each, and deletions', async () => {
+    await post('api/hh/sync', { lists: [list('list-a', '2026-12-09T10:00:00.000Z', ['the', 'was'])] });
+    await post('api/hh/sync', { lists: [list('list-a', '2026-12-09T09:00:00.000Z', ['old']), list('list-b', '2026-12-09T11:00:00.000Z', ['said'], { kind: 'spelling', child: 'ebony' })] });
+    let r = await post('api/hh/sync', {});
+    const a = r.body.lists.find((l: any) => l.id === 'list-a');
+    expect(a.words).toEqual(['the', 'was']);
+    expect(r.body.lists.some((l: any) => l.id === 'list-b')).toBe(true);
+    await post('api/hh/sync', { lists: [list('list-b', '2026-12-09T12:00:00.000Z', ['said'], { kind: 'spelling', child: 'ebony', deleted: true })] });
+    r = await post('api/hh/sync', {});
+    expect(r.body.lists.find((l: any) => l.id === 'list-b').deleted).toBe(true);
+    // Junk is refused
+    await post('api/hh/sync', { lists: [{ id: 'x', child: 'ezra', kind: 'tricky', name: 'n', words: ['a'.repeat(500)], updatedAt: 'z' }, { id: 'y', kind: 'virus' }] });
+    r = await post('api/hh/sync', {});
+    expect(r.body.lists.map((l: any) => l.id).sort()).toEqual(['list-a', 'list-b']);
+  });
+  it('stores a grown-up\'s recording of a word and plays it back', async () => {
+    const data = Buffer.from('fake-opus-bytes').toString('base64');
+    expect((await post('api/hh/audio', { key: 'ezra:said', mime: 'audio/webm;codecs=opus', data })).status).toBe(200);
+    const res = await fetch(base + 'api/hh/audio/' + encodeURIComponent('ezra:said'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('audio/webm');
+    expect(Buffer.from(await res.arrayBuffer()).toString()).toBe('fake-opus-bytes');
+    expect((await post('api/hh/sync', {})).body.audioKeys).toContain('ezra:said');
+    expect((await post('api/hh/audio', { key: '../etc', mime: 'audio/webm', data })).status).toBe(400);
+    expect((await post('api/hh/audio', { key: 'ezra:x', mime: 'text/html', data })).status).toBe(400);
+    expect((await post('api/hh/audio', { key: 'ezra:big', mime: 'audio/webm', data: Buffer.alloc(500 * 1024).toString('base64') })).status).toBe(400);
+    await post('api/hh/audio', { key: 'ezra:said', data: null });
+    expect((await fetch(base + 'api/hh/audio/' + encodeURIComponent('ezra:said'))).status).toBe(404);
+  });
+  it('lets the page use the microphone for the recorder, and nothing else', async () => {
+    const pp = (await fetch(base + 'homework/')).headers.get('permissions-policy')!;
+    expect(pp).toContain('microphone=(self)');
+    expect(pp).toContain('camera=()');
+  });
+});
+
 describe('No outside calls', () => {
   it('the source has no fetch, XHR, WebSocket or beacon to another host', () => {
     const files: string[] = [];

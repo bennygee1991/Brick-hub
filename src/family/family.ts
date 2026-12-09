@@ -5,7 +5,7 @@
  * joined with the home server's copy by sync.ts when the server is reachable.
  */
 import type { AnimalId } from '../core/types';
-import { mergeProgress, mergeTickets, newer } from './merge';
+import { mergeById, mergeProgress, mergeTickets, newer } from './merge';
 
 export const FAMILY_KEY = 'learnplay_family_v1';
 
@@ -29,11 +29,17 @@ export interface Child {
 export interface HomeworkSettings {
   /** What earns a ticket: this many right answers, minutes of practice or finished rounds today. */
   goal: { kind: GoalKind; target: number };
-  /** Times tables used by the Times Tables table. */
+  /** Old setting (Phase 1): the tables being practised. Now copied into `schoolTables`. */
   tables: number[];
+  /** Times Tables picker: which of the 1 to 10 tables to show (null = all ten). */
+  showTables: number[] | null;
+  /** Tables they're doing at school: these glow on the picker. */
+  schoolTables: number[];
+  /** Each table goes up to × 12 instead of × 10. */
+  upTo12: boolean;
   /** Highest Number Rocket stage allowed (1 to 8). */
   maxStage: number;
-  /** This week's spellings from school, typed by a grown-up. */
+  /** Old single list of spellings (Phase 1). Moved into a word list on first load. */
   spellings: string[];
   ticketMinutes: number;
   rule: TicketRule;
@@ -41,6 +47,40 @@ export interface HomeworkSettings {
   weekendFree: boolean;
   /** Doing the goal twice in a day earns one extra ticket. */
   bonus: boolean;
+}
+
+/** A word list a grown-up pasted or uploaded: tricky words (to read) or spellings (to write). */
+export interface WordList {
+  id: string;
+  child: ChildKey;
+  kind: 'tricky' | 'spelling';
+  name: string;
+  words: string[];
+  /** Optional example sentences, by word (said in Hear and spell). Stay on the home server. */
+  sentences?: Record<string, string>;
+  /** The list's date, e.g. the week it is for (yyyy-mm-dd). */
+  date?: string;
+  /** Spelling test date (yyyy-mm-dd), for the daily quest slot. */
+  testDate?: string;
+  active: boolean;
+  /** Kept as a marker so a deleted list stays deleted on every tablet. */
+  deleted?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** How a single word is going (spellings and tricky words). */
+export interface WordState {
+  right: number;
+  wrong: number;
+  /** Right in a row. Five in a row and a tricky word is known. */
+  streak?: number;
+  known?: boolean;
+  /** Comes back first on or after this day (yyyy-mm-dd). */
+  due?: string;
+  /** Spelt wrong: on the "tricky for me" pile until spelt right twice. */
+  pile?: boolean;
+  last?: string;
 }
 
 export interface FamilyDoc {
@@ -92,8 +132,10 @@ export interface Progress {
   days: Record<string, DayStats>;
   /** Best scores, e.g. speed run answers in a minute. */
   bests: Record<string, number>;
-  /** Spelling words: right and wrong counts per word. */
-  words: Record<string, { right: number; wrong: number }>;
+  /** Spelling and tricky words: how each one is going, by lower-case word. */
+  words: Record<string, WordState>;
+  /** Times tables facts that were missed ("7x4"), so they come back sooner. */
+  facts?: Record<string, { miss: number; due: string }>;
   /** Last few tricky questions, for the grown-ups' report. */
   tricky: { q: string; day: string }[];
   updatedAt: string;
@@ -103,6 +145,8 @@ export interface FamilyState {
   family: FamilyDoc;
   tickets: Ticket[];
   progress: Record<ChildKey, Progress>;
+  /** Word lists from the grown-ups (tricky words and spellings). */
+  lists: WordList[];
   /** Brick Town player ids a grown-up deleted, so the server copy doesn't bring them back. */
   deletedPlayers: string[];
   /** Random id for this tablet. */
@@ -118,8 +162,17 @@ const rid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}${Date
 
 export function defaultSettings(track: Child['track']): HomeworkSettings {
   return track === 'rocket'
-    ? { goal: { kind: 'correct', target: 15 }, tables: [2, 5, 10], maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true }
-    : { goal: { kind: 'correct', target: 25 }, tables: [3, 4, 8], maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true };
+    ? { goal: { kind: 'correct', target: 15 }, tables: [2, 5, 10], showTables: null, schoolTables: [2, 5, 10], upTo12: false, maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true }
+    : { goal: { kind: 'correct', target: 25 }, tables: [3, 4, 8], showTables: null, schoolTables: [3, 4, 8], upTo12: false, maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true };
+}
+
+/** Fills in settings added since a copy was saved (keeps the grown-ups' old choices). */
+function upgradeSettings(track: Child['track'], old: Partial<HomeworkSettings> | undefined): HomeworkSettings {
+  const s = { ...defaultSettings(track), ...(old ?? {}) };
+  // Phase 1's picked tables become the "doing this at school" tables
+  if (old && old.schoolTables === undefined && Array.isArray(old.tables)) s.schoolTables = old.tables.filter((t) => t >= 1 && t <= 10);
+  if (s.showTables !== null && !Array.isArray(s.showTables)) s.showTables = null;
+  return s;
 }
 
 /** The two children, as first set up. A grown-up can rename them and change everything else. */
@@ -160,17 +213,18 @@ export function useFamilyStorage(s: Pick<Storage, 'getItem' | 'setItem'> | null)
 }
 
 function load(): FamilyState {
-  const fresh: FamilyState = { family: defaultFamily(), tickets: [], progress: {}, deletedPlayers: [], device: rid('tablet'), lastSync: null };
+  const fresh: FamilyState = { family: defaultFamily(), tickets: [], progress: {}, lists: [], deletedPlayers: [], device: rid('tablet'), lastSync: null };
   try {
     const raw = storage?.getItem(FAMILY_KEY);
     if (!raw) return fresh;
     const s = JSON.parse(raw) as Partial<FamilyState>;
     const family = s.family && Array.isArray(s.family.children) ? s.family : fresh.family;
-    for (const c of family.children) family.settings[c.key] = { ...defaultSettings(c.track), ...(family.settings[c.key] ?? {}) };
+    for (const c of family.children) family.settings[c.key] = upgradeSettings(c.track, family.settings[c.key]);
     return {
       family,
       tickets: Array.isArray(s.tickets) ? s.tickets : [],
       progress: s.progress ?? {},
+      lists: Array.isArray(s.lists) ? s.lists : [],
       deletedPlayers: s.deletedPlayers ?? [],
       device: s.device ?? fresh.device,
       lastSync: s.lastSync ?? null,
@@ -197,9 +251,10 @@ export function mergeIn(r: Partial<FamilyState>): void {
   const s = fam();
   if (r.family && Array.isArray(r.family.children)) {
     s.family = newer(s.family, r.family)!;
-    for (const c of s.family.children) s.family.settings[c.key] = { ...defaultSettings(c.track), ...(s.family.settings[c.key] ?? {}) };
+    for (const c of s.family.children) s.family.settings[c.key] = upgradeSettings(c.track, s.family.settings[c.key]);
   }
   if (Array.isArray(r.tickets)) s.tickets = mergeTickets(s.tickets, r.tickets);
+  if (Array.isArray(r.lists)) s.lists = mergeById(s.lists, r.lists);
   if (r.progress) for (const [k, p] of Object.entries(r.progress)) s.progress[k] = mergeProgress(s.progress[k], p) as Progress;
   if (Array.isArray(r.deletedPlayers)) s.deletedPlayers = [...new Set([...s.deletedPlayers, ...r.deletedPlayers])];
   saveFamily(true);
@@ -217,7 +272,7 @@ export function touchFamily(): void {
 }
 
 export const child = (key: ChildKey | null | undefined): Child | undefined => fam().family.children.find((c) => c.key === key);
-export const settingsFor = (key: ChildKey): HomeworkSettings => fam().family.settings[key] ?? defaultSettings(child(key)?.track ?? 'quest');
+export const settingsFor = (key: ChildKey): HomeworkSettings => (fam().family.settings[key] ??= defaultSettings(child(key)?.track ?? 'quest'));
 
 export function progressFor(key: ChildKey): Progress {
   const s = fam();

@@ -26,6 +26,10 @@ export interface Question {
   text: string;
   /** Read aloud. */
   say: string;
+  /** The question written out, for children who read (shown above the sum). */
+  ask?: string;
+  /** Highlight this character of `text` (e.g. the digit a place-value question is about). */
+  mark?: number;
   answer: string;
   input: 'choice' | 'pad' | 'letters';
   choices?: string[];
@@ -34,6 +38,8 @@ export interface Question {
   hint?: string;
   /** A fact to know by heart (counts answer speed for mastery). */
   fact?: boolean;
+  /** Times tables fact, as "7x4" (table x multiplier), so a miss can come back. */
+  factKey?: string;
 }
 
 export type Rng = () => number;
@@ -148,18 +154,24 @@ function fracOfQ(r: Rng, skill: string): Question {
   const each = int(r, 2, 10);
   const n = den * each;
   const frac = `${num}/${den}`;
-  return { skill, text: `${frac} of ${n}`, say: `What is ${num} ${den === 2 ? 'half' : den === 3 ? 'third' : den === 4 ? 'quarter' : den === 5 ? 'fifth' : 'tenth'}${num > 1 ? 's' : ''} of ${n}?`, answer: String(num * each), input: 'pad', visual: { kind: 'fraction', num, den }, hint: `${n} ÷ ${den} = ${each}, then × ${num} = ${num * each}` };
+  return { skill, text: `${frac} of ${n}`, ask: `What is ${num === 1 && den === 2 ? 'half' : `${num} ${fractionWord(den, num)}`} of ${n}?`, say: `What is ${num === 1 && den === 2 ? 'half' : `${num} ${fractionWord(den, num)}`} of ${n}?`, answer: String(num * each), input: 'pad', visual: { kind: 'fraction', num, den }, hint: `${n} ÷ ${den} = ${each}, then × ${num} = ${num * each}` };
 }
 
 const THINGS = ['stickers', 'marbles', 'conkers', 'shells', 'bricks', 'sweets', 'pencils', 'stamps'];
 function wordQ(r: Rng, skill: string): Question {
+  const q = storyQ(r);
+  // Year 3 reads the story itself, so the sum isn't given away; Number Rocket hears it and sees the sum
+  return skill === 'y3-word' ? { ...q, skill, ask: q.say, text: '', hint: `${q.text} = ${q.answer}` } : { ...q, skill };
+}
+
+function storyQ(r: Rng): Question {
   const thing = pick(r, THINGS);
   const kind = int(r, 0, 3);
-  if (kind === 0) { const a = int(r, 12, 60), b = int(r, 5, 30); return { skill, text: `${a} + ${b}`, say: `Sam has ${a} ${thing}. Gran gives Sam ${b} more. How many now?`, answer: String(a + b), input: 'pad' }; }
-  if (kind === 1) { const a = int(r, 30, 90), b = int(r, 5, a - 5); return { skill, text: `${a} − ${b}`, say: `There are ${a} ${thing}. ${b} roll away. How many are left?`, answer: String(a - b), input: 'pad' }; }
-  if (kind === 2) { const g = pick(r, [3, 4, 5, 8]), e = int(r, 2, 10); return { skill, text: `${g} × ${e}`, say: `There are ${g} bags with ${e} ${thing} in each. How many altogether?`, answer: String(g * e), input: 'pad' }; }
+  if (kind === 0) { const a = int(r, 12, 60), b = int(r, 5, 30); return { skill: '', text: `${a} + ${b}`, say: `Sam has ${a} ${thing}. Gran gives Sam ${b} more. How many now?`, answer: String(a + b), input: 'pad' }; }
+  if (kind === 1) { const a = int(r, 30, 90), b = int(r, 5, a - 5); return { skill: '', text: `${a} − ${b}`, say: `There are ${a} ${thing}. ${b} roll away. How many are left?`, answer: String(a - b), input: 'pad' }; }
+  if (kind === 2) { const g = pick(r, [3, 4, 5, 8]), e = int(r, 2, 10); return { skill: '', text: `${g} × ${e}`, say: `There are ${g} bags with ${e} ${thing} in each. How many altogether?`, answer: String(g * e), input: 'pad' }; }
   const g = pick(r, [2, 3, 4, 5]), e = int(r, 2, 10);
-  return { skill, text: `${g * e} ÷ ${g}`, say: `${g * e} ${thing} are shared between ${g} friends. How many each?`, answer: String(e), input: 'pad' };
+  return { skill: '', text: `${g * e} ÷ ${g}`, say: `${g * e} ${thing} are shared between ${g} friends. How many each?`, answer: String(e), input: 'pad' };
 }
 
 // ---------------------------------------------------------------- Year 3 Maths (Ebony-Rose)
@@ -167,22 +179,30 @@ function wordQ(r: Rng, skill: string): Question {
 const DIGIT_NAMES = ['hundreds', 'tens', 'ones'] as const;
 
 export const YEAR3: Skill[] = [
-  { id: 'y3-place', stage: 3, label: 'Place value to 1,000', gen: (r) => { const n = int(r, 101, 999); const s = String(n); const i = int(r, 0, 2); const d = Number(s[i]); const val = d * [100, 10, 1][i]; return { skill: 'y3-place', text: `${n}`, say: `In ${n}, what is the ${DIGIT_NAMES[i]} digit worth?`, answer: String(val), input: 'pad', hint: `The ${d} is in the ${DIGIT_NAMES[i]} place, so it is worth ${val}` }; } },
+  { id: 'y3-place', stage: 3, label: 'Place value to 1,000', gen: (r) => { const n = int(r, 101, 999); const s = String(n); const i = int(r, 0, 2); const d = Number(s[i]); const val = d * [100, 10, 1][i]; return { skill: 'y3-place', text: `${n}`, mark: i, ask: `What is the ${DIGIT_NAMES[i]} digit worth?`, say: `In ${n}, what is the ${DIGIT_NAMES[i]} digit worth?`, answer: String(val), input: 'pad', hint: `The ${d} is in the ${DIGIT_NAMES[i]} place, so it is worth ${val}` }; } },
   { id: 'y3-moreless', stage: 3, label: '10 or 100 more or less', gen: (r) => { const n = int(r, 110, 890); const step = pick(r, [10, 100]); const up = r() < 0.5; const ans = up ? n + step : n - step; return { skill: 'y3-moreless', text: `${step} ${up ? 'more' : 'less'} than ${n}`, say: `What is ${step} ${up ? 'more' : 'less'} than ${n}?`, answer: String(ans), input: 'pad' }; } },
-  { id: 'y3-count', stage: 3, label: 'Count in 4s, 8s, 50s and 100s', gen: (r) => { const s = pick(r, [4, 8, 50, 100]); const start = s * int(r, 0, 8); const gap = int(r, 1, 3); const seq = [0, 1, 2, 3, 4].map((i) => start + i * s); return { skill: 'y3-count', text: seq.map((v, i) => (i === gap ? '?' : v)).join(', '), say: `Counting in ${s}s. What is missing?`, answer: String(seq[gap]), input: 'pad' }; } },
+  { id: 'y3-count', stage: 3, label: 'Count in 4s, 8s, 50s and 100s', gen: (r) => { const s = pick(r, [4, 8, 50, 100]); const start = s * int(r, 0, 8); const gap = int(r, 1, 3); const seq = [0, 1, 2, 3, 4].map((i) => start + i * s); return { skill: 'y3-count', text: seq.map((v, i) => (i === gap ? '?' : v)).join(', '), ask: `Counting in ${s}s. What is missing?`, say: `Counting in ${s}s. What is missing?`, answer: String(seq[gap]), input: 'pad' }; } },
   { id: 'y3-add', stage: 3, label: 'Add three-digit numbers', gen: (r) => { const a = int(r, 100, 699); const b = pick(r, [int(r, 1, 9), int(r, 1, 9) * 10, int(r, 1, 3) * 100, int(r, 100, 299)]); return { skill: 'y3-add', text: `${a} + ${b}`, say: `What is ${a} add ${b}?`, answer: String(a + b), input: 'pad' }; } },
   { id: 'y3-sub', stage: 3, label: 'Subtract three-digit numbers', gen: (r) => { const a = int(r, 300, 999); const b = pick(r, [int(r, 1, 9), int(r, 1, 9) * 10, int(r, 1, 2) * 100, int(r, 100, a - 100)]); return { skill: 'y3-sub', text: `${a} − ${b}`, say: `What is ${a} subtract ${b}?`, answer: String(a - b), input: 'pad' }; } },
   { id: 'y3-t348', stage: 3, label: '3, 4 and 8 times tables', gen: (r) => tableQ(r, pick(r, [3, 4, 8]), 'y3-t348', false) },
   { id: 'y3-div', stage: 3, label: 'Dividing by 3, 4 and 8', gen: (r) => divQ(r, pick(r, [3, 4, 8]), 'y3-div') },
   { id: 'y3-fracof', stage: 3, label: 'Fractions of amounts', gen: (r) => fracOfQ(r, 'y3-fracof') },
-  { id: 'y3-fraceq', stage: 3, label: 'Equivalent fractions', gen: (r) => { const den = pick(r, [2, 3, 4, 5]); const num = int(r, 1, den - 1); const k = int(r, 2, 4); return { skill: 'y3-fraceq', text: `${num}/${den} = ?/${den * k}`, say: `${num} over ${den} is the same as how many ${den * k}ths?`, answer: String(num * k), input: 'pad', visual: { kind: 'fraction', num, den }, hint: `${den} × ${k} = ${den * k}, so ${num} × ${k} = ${num * k}` }; } },
-  { id: 'y3-money', stage: 3, label: 'Money and change', gen: (r) => { const from = pick(r, [100, 200, 500]); const cost = int(r, 3, from / 5 - 1) * 5; const coins: number[] = []; let left = cost; for (const c of [200, 100, 50, 20, 10, 5]) while (left >= c) { coins.push(c); left -= c; } return { skill: 'y3-money', text: `${pounds(from)} − ${pounds(cost)}`, say: `A comic costs ${pounds(cost)}. You pay with ${pounds(from)}. How much change, in pence?`, answer: String(from - cost), input: 'pad', visual: { kind: 'coins', pence: coins }, hint: `${from}p − ${cost}p = ${from - cost}p` }; } },
-  { id: 'y3-time', stage: 3, label: 'Telling the time', gen: (r) => { const h = int(r, 1, 12); const m = pick(r, [0, 15, 30, 45, int(r, 1, 11) * 5]); const ans = timeWords(h, m); const wrong = new Set<string>(); let guard = 0; while (wrong.size < 3 && guard++ < 60) { const w = timeWords(r() < 0.5 ? h : int(r, 1, 12), r() < 0.5 ? m : pick(r, [0, 15, 30, 45, int(r, 1, 11) * 5])); if (w !== ans) wrong.add(w); } return { skill: 'y3-time', text: '', say: 'What time does the clock show?', answer: ans, input: 'choice', choices: shuffle(r, [ans, ...wrong]), visual: { kind: 'clock', h, m } }; } },
-  { id: 'y3-roman', stage: 3, label: 'Roman numerals to XII', gen: (r) => { const n = int(r, 1, 12); return { skill: 'y3-roman', text: roman(n), say: `Which number is the Roman numeral ${roman(n).split('').join(' ')}?`, answer: String(n), input: 'pad' }; } },
-  { id: 'y3-perimeter', stage: 3, label: 'Perimeter', gen: (r) => { const w = int(r, 2, 12), h = int(r, 2, 9); return { skill: 'y3-perimeter', text: '', say: 'How far is it all the way round this rectangle, in centimetres?', answer: String(2 * (w + h)), input: 'pad', visual: { kind: 'rect', w, h, unit: 'cm' }, hint: `${w} + ${h} + ${w} + ${h} = ${2 * (w + h)}` }; } },
+  { id: 'y3-fraceq', stage: 3, label: 'Equivalent fractions', gen: (r) => { const den = pick(r, [2, 3, 4, 5]); const num = int(r, 1, den - 1); const k = int(r, 2, 4); return { skill: 'y3-fraceq', text: `${num}/${den} = ?/${den * k}`, say: `${num} ${fractionWord(den, num)} is the same as how many ${fractionWord(den * k, 2)}?`, answer: String(num * k), input: 'pad', visual: { kind: 'fraction', num, den }, hint: `${den} × ${k} = ${den * k}, so ${num} × ${k} = ${num * k}` }; } },
+  { id: 'y3-money', stage: 3, label: 'Money and change', gen: (r) => { const from = pick(r, [100, 200, 500]); const cost = int(r, 3, from / 5 - 1) * 5; const coins: number[] = []; let left = cost; for (const c of [200, 100, 50, 20, 10, 5]) while (left >= c) { coins.push(c); left -= c; } return { skill: 'y3-money', text: `${pounds(from)} − ${pounds(cost)}`, ask: `A comic costs ${pounds(cost)}. You pay with ${pounds(from)}. How much change, in pence?`, say: `A comic costs ${pounds(cost)}. You pay with ${pounds(from)}. How much change, in pence?`, answer: String(from - cost), input: 'pad', visual: { kind: 'coins', pence: coins }, hint: `${from}p − ${cost}p = ${from - cost}p` }; } },
+  { id: 'y3-time', stage: 3, label: 'Telling the time', gen: (r) => { const h = int(r, 1, 12); const m = pick(r, [0, 15, 30, 45, int(r, 1, 11) * 5]); const ans = timeWords(h, m); const wrong = new Set<string>(); let guard = 0; while (wrong.size < 3 && guard++ < 60) { const w = timeWords(r() < 0.5 ? h : int(r, 1, 12), r() < 0.5 ? m : pick(r, [0, 15, 30, 45, int(r, 1, 11) * 5])); if (w !== ans) wrong.add(w); } return { skill: 'y3-time', text: '', ask: 'What time does the clock show?', say: 'What time does the clock show?', answer: ans, input: 'choice', choices: shuffle(r, [ans, ...wrong]), visual: { kind: 'clock', h, m } }; } },
+  { id: 'y3-roman', stage: 3, label: 'Roman numerals to XII', gen: (r) => { const n = int(r, 1, 12); return { skill: 'y3-roman', text: roman(n), ask: 'Which number is this Roman numeral?', say: `Which number is the Roman numeral ${roman(n).split('').join(' ')}?`, answer: String(n), input: 'pad' }; } },
+  { id: 'y3-perimeter', stage: 3, label: 'Perimeter', gen: (r) => { const w = int(r, 2, 12), h = int(r, 2, 9); return { skill: 'y3-perimeter', text: '', ask: 'How far is it all the way round, in centimetres?', say: 'How far is it all the way round this rectangle, in centimetres?', answer: String(2 * (w + h)), input: 'pad', visual: { kind: 'rect', w, h, unit: 'cm' }, hint: `${w} + ${h} + ${w} + ${h} = ${2 * (w + h)}` }; } },
   { id: 'y3-measure', stage: 3, label: 'Length, mass and capacity', gen: (r) => { const [big, small, k] = pick(r, [['m', 'cm', 100], ['kg', 'g', 1000], ['l', 'ml', 1000], ['cm', 'mm', 10]] as const); const n = int(r, 1, 9); const half = k >= 100 && r() < 0.3; const amount = half ? `${n}½` : String(n); const ans = half ? n * k + k / 2 : n * k; return { skill: 'y3-measure', text: `${amount} ${big} = ? ${small}`, say: `How many ${small === 'ml' ? 'millilitres' : small === 'g' ? 'grams' : small === 'cm' ? 'centimetres' : 'millimetres'} are in ${amount} ${big === 'l' ? 'litres' : big === 'kg' ? 'kilograms' : big === 'm' ? 'metres' : 'centimetres'}?`, answer: String(ans), input: 'pad', hint: `1 ${big} = ${k} ${small}` }; } },
   { id: 'y3-word', stage: 3, label: 'Word problems', gen: (r) => wordQ(r, 'y3-word') },
 ];
+
+const ORDINALS: Record<number, string> = { 2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth', 6: 'sixth', 8: 'eighth', 9: 'ninth', 10: 'tenth', 12: 'twelfth', 15: 'fifteenth', 16: 'sixteenth', 20: 'twentieth' };
+/** "third" / "thirds", "half" / "halves": how a fraction is said out loud. */
+export function fractionWord(den: number, count: number): string {
+  const w = ORDINALS[den] ?? `${den}th`;
+  if (count === 1) return w;
+  return w === 'half' ? 'halves' : `${w}s`;
+}
 
 export function roman(n: number): string {
   const table: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
@@ -200,16 +220,46 @@ export function timeWords(h: number, m: number): string {
   return m < 30 ? `${m} past ${h}` : `${60 - m} to ${next}`;
 }
 
-// ---------------------------------------------------------------- times tables table
+// ---------------------------------------------------------------- the Times Tables area
 
-/** One times-tables question from the tables a grown-up picked. Older children also get division facts. */
-export function tablesQ(r: Rng, tables: number[], withDivision: boolean, pictures: boolean): Question {
-  const t = pick(r, tables.length ? tables : [2]);
-  const q = withDivision && r() < 0.25 ? divQ(r, t, `tt-${t}`) : tableQ(r, t, `tt-${t}`, pictures);
-  return { ...q, skill: `tt-${t}` };
+export interface TablesOpts {
+  /** Highest multiplier: 10, or 12 when a grown-up switches it on. */
+  upTo?: number;
+  /** Dots to count (for the youngest). */
+  pictures?: boolean;
+  /** Also ask "4 × ? = 28" and "? × 7 = 28". */
+  missing?: boolean;
+  /** Facts to bring back more often, as "7x4". */
+  focus?: string[];
 }
 
-export const TABLE_SKILLS: Skill[] = Array.from({ length: 11 }, (_, i) => i + 2).map((t) => ({ id: `tt-${t}`, stage: 0, label: `${t} times table`, gen: (r: Rng) => tablesQ(r, [t], false, false) }));
+export const factKey = (t: number, b: number) => `${t}x${b}`;
+
+/**
+ * One question for the Times Tables area. Multiplication only: never any
+ * division (that belongs to Number Rocket and Year 3 Maths).
+ */
+export function tablesQ(r: Rng, tables: number[], o: TablesOpts = {}): Question {
+  const upTo = o.upTo ?? 10;
+  let t = pick(r, tables.length ? tables : [2]);
+  let b = int(r, 1, upTo);
+  // Missed facts from these tables come back more often
+  const focus = (o.focus ?? []).map((f) => f.split('x').map(Number)).filter(([ft, fb]) => tables.includes(ft) && fb >= 1 && fb <= upTo);
+  if (focus.length && r() < 0.35) [t, b] = pick(r, focus);
+  const [x, y] = r() < 0.5 ? [t, b] : [b, t];
+  const ans = t * b;
+  const base = { skill: `tt-${t}`, fact: true, factKey: factKey(t, b), input: 'pad' as const, hint: `${b} lots of ${t} = ${ans}` };
+  const pic = o.pictures && ans <= 40 && ans > 0 ? { kind: 'array' as const, rows: Math.min(x, y), cols: Math.max(x, y) } : undefined;
+  const form = o.missing ? r() : 1;
+  if (form < 0.15) return { ...base, text: `${x} × ? = ${ans}`, say: `${x} times what makes ${ans}?`, answer: String(y), visual: undefined };
+  if (form < 0.3) return { ...base, text: `? × ${y} = ${ans}`, say: `What times ${y} makes ${ans}?`, answer: String(x), visual: undefined };
+  return { ...base, text: `${x} × ${y}`, say: times(x, y), answer: String(ans), visual: pic };
+}
+
+/** The tables on the picker: 1 to 10. */
+export const PICKER_TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+export const TABLE_SKILLS: Skill[] = Array.from({ length: 12 }, (_, i) => i + 1).map((t) => ({ id: `tt-${t}`, stage: 0, label: `${t} times table`, gen: (r: Rng) => tablesQ(r, [t], { missing: true, upTo: 12 }) }));
 
 // ---------------------------------------------------------------- spellings
 

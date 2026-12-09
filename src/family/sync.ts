@@ -7,6 +7,7 @@
  * nothing a child does leaves the house.
  */
 import { fam, mergeIn, saveFamily, onFamily, type FamilyState } from './family';
+import { setRecorded } from './recordings';
 
 export type Page = 'launcher' | 'homework' | 'bricktown';
 
@@ -80,7 +81,8 @@ export function syncNow(): Promise<boolean> {
   running = (async () => {
     try {
       const s = fam();
-      const reply = await api<Partial<FamilyState>>('hh/sync', { device: s.device, family: s.family, tickets: s.tickets, progress: s.progress, deletedPlayers: s.deletedPlayers });
+      const reply = await api<Partial<FamilyState> & { audioKeys?: string[] }>('hh/sync', { device: s.device, family: s.family, tickets: s.tickets, progress: s.progress, lists: s.lists, deletedPlayers: s.deletedPlayers });
+      if (Array.isArray(reply.audioKeys)) setRecorded(reply.audioKeys);
       mergeIn(reply);
       for (const e of extras) await e.run();
       server = 'online';

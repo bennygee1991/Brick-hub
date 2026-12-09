@@ -15,7 +15,16 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
+import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
+
+interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
+/** A word list as the dashboard sends it: plain words, nothing else. */
+export const validList = (l: any): l is WordListLike => !!l && typeof l.id === 'string' && l.id.length <= 60 && typeof l.child === 'string'
+  && (l.kind === 'tricky' || l.kind === 'spelling') && typeof l.name === 'string' && l.name.length <= 80 && typeof l.updatedAt === 'string'
+  && Array.isArray(l.words) && l.words.length <= 200 && l.words.every((w: unknown) => typeof w === 'string' && w.length <= 40);
+/** Recording keys: "child:word". */
+const AUDIO_KEY = /^[\w-]{1,20}:[\p{L}' -]{1,40}$/u;
+const MAX_AUDIO = 400 * 1024;
 
 interface FamilyDocLike { updatedAt: string; pin: string | null; children: { key: string; displayName: string; animal: string; colour: string; yearGroup: string; pid: string }[]; settings: Record<string, { ticketMinutes?: number }> }
 
@@ -54,7 +63,8 @@ export function startServer(o: ServerOptions = {}) {
   const hh = new DatabaseSync(join(dataDir, 'hh.db'));
   const bt = new DatabaseSync(join(dataDir, 'bt.db'));
   for (const db of [hh, bt]) db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;');
-  hh.exec(`CREATE TABLE IF NOT EXISTS docs (kind TEXT NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY (kind, key))`);
+  hh.exec(`CREATE TABLE IF NOT EXISTS docs (kind TEXT NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY (kind, key));
+           CREATE TABLE IF NOT EXISTS audio (key TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, updated TEXT NOT NULL)`);
   bt.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
            CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL)`);
 
@@ -90,8 +100,14 @@ export function startServer(o: ServerOptions = {}) {
           putDoc.run('progress', k, JSON.stringify(mergeProgress(have.get(k), p)), now());
         }
       }
+      if (Array.isArray(body.lists)) {
+        const have = [...getDocs<WordListLike>('wordlist').values()];
+        for (const l of mergeById(have, body.lists.filter(validList))) putDoc.run('wordlist', l.id, JSON.stringify(l), now());
+      }
       if (Array.isArray(body.deletedPlayers)) for (const id of body.deletedPlayers) if (typeof id === 'string') markDeleted(id);
     });
+    reply.lists = [...getDocs<WordListLike>('wordlist').values()];
+    reply.audioKeys = (hh.prepare('SELECT key FROM audio').all() as { key: string }[]).map((r) => r.key);
     reply.family = family();
     reply.tickets = tickets();
     reply.progress = Object.fromEntries(getDocs<ProgressLike>('progress'));
@@ -148,6 +164,16 @@ export function startServer(o: ServerOptions = {}) {
       saveTicket(ticket);
       return [200, activeFor(ticket.child)];
     }
+    if (m === 'POST' && p === '/hh/audio') {
+      const { key, mime, data } = (body ?? {}) as { key?: string; mime?: string; data?: string };
+      if (typeof key !== 'string' || !AUDIO_KEY.test(key)) return [400, { error: 'Bad key' }];
+      if (data === null || data === '') { hh.prepare('DELETE FROM audio WHERE key = ?').run(key); return [200, { ok: true }]; }
+      if (typeof mime !== 'string' || !/^audio\/[\w.+-]+(;.*)?$/.test(mime) || typeof data !== 'string') return [400, { error: 'Bad recording' }];
+      const bytes = Buffer.from(data, 'base64');
+      if (!bytes.length || bytes.length > MAX_AUDIO) return [400, { error: 'Recording too long' }];
+      hh.prepare('INSERT INTO audio (key, mime, data, updated) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated = excluded.updated').run(key, mime.split(';')[0], bytes, now());
+      return [200, { ok: true }];
+    }
     if (m === 'POST' && p === '/hh/tickets/grant') {
       const f = family();
       const { child, minutes, pin } = (body ?? {}) as { child?: string; minutes?: number; pin?: string };
@@ -185,9 +211,18 @@ export function startServer(o: ServerOptions = {}) {
     res.setHeader('content-security-policy', CSP);
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('referrer-policy', 'no-referrer');
-    res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    // The microphone is for the grown-ups' word recorder only (recordings stay on this server)
+    res.setHeader('permissions-policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
     try {
       const url = new URL(req.url ?? '/', 'http://home.local');
+      // A word recording comes back as sound, not JSON
+      const rec = url.pathname.match(/\/api\/hh\/audio\/(.+)$/);
+      if (rec && req.method === 'GET') {
+        const row = hh.prepare('SELECT mime, data FROM audio WHERE key = ?').get(decodeURIComponent(rec[1])) as { mime: string; data: Uint8Array } | undefined;
+        if (!row) return send(res, 404, 'Not found', 'text/plain');
+        res.writeHead(200, { 'content-type': row.mime, 'cache-control': 'no-cache' });
+        return res.end(Buffer.from(row.data));
+      }
       if (url.pathname.includes('/api/')) {
         const [code, data] = await route(req, url);
         return send(res, code, JSON.stringify(data), 'application/json', { 'cache-control': 'no-store' });

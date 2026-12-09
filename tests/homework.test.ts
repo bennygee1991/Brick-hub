@@ -50,7 +50,7 @@ describe('Question makers', () => {
   it('times tables come from the chosen tables', () => {
     const r = seeded(11);
     for (let i = 0; i < 100; i++) {
-      const q = tablesQ(r, [3, 4], true, false);
+      const q = tablesQ(r, [3, 4]);
       expect(['tt-3', 'tt-4']).toContain(q.skill);
       expect(q.text).toMatch(/\b(3|4)\b/);
     }

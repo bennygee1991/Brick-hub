@@ -3,7 +3,9 @@
  * which times tables, this week's spellings, ticket length and rule, grant a
  * ticket now, the homework report, the PIN and the home server's status.
  */
-import { ROCKET, YEAR3, TABLE_SKILLS, parseSpellings, skillById } from '../homework/questions';
+import { PICKER_TABLES, ROCKET, YEAR3, TABLE_SKILLS, skillById } from '../homework/questions';
+import { listsPanel } from './listsPanel';
+import { listsFor } from './wordLists';
 import { currentStage } from '../homework/adaptive';
 import { avatarIcon } from '../ui/avatarIcon';
 import { button, h, htmlEl, toast } from '../ui/dom';
@@ -41,8 +43,11 @@ export function homeworkReport(c: Child, now = new Date()): string {
   const learning = Object.entries(p.skills).filter(([, s]) => !s.mastered && s.seen >= 3).map(([id, s]) => `${skillById(id)?.label ?? id} (${Math.round((s.recent.filter(Boolean).length / Math.max(1, s.recent.length)) * 100)}%)`);
   if (learning.length) lines.push(`  Learning now: ${learning.join(', ')}`);
   if (p.tricky.length) lines.push(`  Tricky lately: ${[...new Set(p.tricky.slice(-8).map((t) => t.q))].join('; ')}`);
-  const words = Object.entries(p.words);
-  if (words.length) lines.push(`  Spellings: ${words.map(([w, s]) => `${w} ${s.right}/${s.right + s.wrong}`).join(', ')}`);
+  for (const l of listsFor(c.key).filter((x) => x.active)) {
+    lines.push(`  ${l.kind === 'tricky' ? 'Tricky words' : 'Spellings'} – ${l.name}: ${l.words.map((w) => { const st = p.words[w.toLowerCase()]; return `${w} ${st ? `${st.right}/${st.right + st.wrong}${st.known ? ' known' : st.pile ? ' (tricky)' : ''}` : '–'}`; }).join(', ')}`);
+  }
+  const ttDone = TABLE_SKILLS.filter((t) => p.bests[`speed:${t.id.slice(3)}`]).map((t) => `${t.id.slice(3)}×: ${p.bests[`speed:${t.id.slice(3)}`]}`);
+  if (ttDone.length) lines.push(`  Times tables speed runs: ${ttDone.join(', ')}`);
   if (p.bests.speed) lines.push(`  Speed Run best: ${p.bests.speed} in a minute`);
   return lines.join('\n');
 }
@@ -83,25 +88,22 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
     name.addEventListener('change', () => { c.displayName = name.value.trim().slice(0, 20) || c.displayName; touchFamily(); render(); });
     const year = seg(['R', '1', '2', '3', '4', '5', '6'].map((y) => [y === 'R' ? 'Reception' : `Year ${y}`, c.yearGroup === y, () => { c.yearGroup = y; touchFamily(); }] as Opt), 'School year');
 
-    const tables = h('div', { class: 'seg tables-pick', role: 'group', 'aria-label': 'Times tables' }, ...Array.from({ length: 11 }, (_, i) => i + 2).map((t) => {
-      const on = s.tables.includes(t);
-      const b = button({ label: `${t}×`, colour: on ? 'green' : 'white', onClick: () => {
-        const list = on ? s.tables.filter((x) => x !== t) : [...s.tables, t].sort((a, b2) => a - b2);
-        if (!list.length) return;
-        save((x) => { x.tables = list; })(); render();
-      } });
+    // Times Tables picker: which tables show, which glow (doing them at school), and how far each goes
+    const tableSeg = (label: string, isOn: (t: number) => boolean, flip: (t: number) => void) => h('div', { class: 'seg tables-pick', role: 'group', 'aria-label': label }, ...PICKER_TABLES.map((t) => {
+      const on = isOn(t);
+      const b = button({ label: `${t}×`, colour: on ? 'green' : 'white', onClick: () => { flip(t); touchFamily(); render(); } });
       b.setAttribute('aria-pressed', String(on));
       return b;
     }));
-
-    const words = h('textarea', { class: 'report spell-box', 'aria-label': 'This week\'s spellings', placeholder: 'One word per line, e.g.\nbecause\nbelieve\nFebruary' }) as HTMLTextAreaElement;
-    words.value = s.spellings.join('\n');
-    const saveWords = button({ label: 'Save spellings', colour: 'blue', onClick: () => {
-      const list = parseSpellings(words.value);
-      save((x) => { x.spellings = list; })();
-      words.value = list.join('\n');
-      toast(panel, `${list.length} spelling${list.length === 1 ? '' : 's'} saved`, 'tick');
-    } });
+    const shown = s.showTables;
+    const showSeg = tableSeg('Tables on the picker', (t) => !shown || shown.includes(t), (t) => {
+      const now = shown ?? [...PICKER_TABLES];
+      const next = now.includes(t) ? now.filter((x) => x !== t) : [...now, t].sort((a, b2) => a - b2);
+      if (next.length) s.showTables = next.length === PICKER_TABLES.length ? null : next;
+    });
+    const schoolSeg = tableSeg('Doing at school', (t) => s.schoolTables.includes(t), (t) => {
+      s.schoolTables = s.schoolTables.includes(t) ? s.schoolTables.filter((x) => x !== t) : [...s.schoolTables, t].sort((a, b2) => a - b2);
+    });
 
     const report = h('textarea', { class: 'report', readonly: true, 'aria-label': 'Homework report' }) as HTMLTextAreaElement;
     report.value = homeworkReport(c);
@@ -121,10 +123,12 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
       h('div', { class: 'label', style: 'margin-top:16px' }, 'What earns a train ticket'),
       h('div', { class: 'setting' }, 'Count', seg((Object.keys(GOAL_NAMES) as GoalKind[]).map((k) => [GOAL_NAMES[k], s.goal.kind === k, save((x) => { x.goal = { kind: k, target: GOAL_CHOICES[k].includes(x.goal.target) && x.goal.kind === k ? x.goal.target : GOAL_CHOICES[k][2] }; })] as Opt), 'What counts')),
       h('div', { class: 'setting' }, 'How many today', seg(GOAL_CHOICES[s.goal.kind].map((n) => [String(n), s.goal.target === n, save((x) => { x.goal.target = n; })] as Opt), 'How many')),
-      h('div', { class: 'setting' }, 'Times tables', tables),
+      h('div', { class: 'label', style: 'margin-top:16px' }, 'Times Tables (multiplication only)'),
+      h('div', { class: 'setting' }, 'Show on the picker', h('span', { class: 'seg' }, button({ label: 'All ten', colour: !shown ? 'green' : 'white', onClick: () => { s.showTables = null; touchFamily(); render(); } }), showSeg)),
+      h('div', { class: 'setting' }, 'Doing at school (these glow)', schoolSeg),
+      h('div', { class: 'setting' }, 'Each table goes up to', seg([['× 10', !s.upTo12, save((x) => { x.upTo12 = false; })], ['× 12', s.upTo12, save((x) => { x.upTo12 = true; })]], 'Up to')),
       c.track === 'rocket' ? h('div', { class: 'setting' }, 'Number Rocket can go up to', seg([4, 5, 6, 7, 8].map((n) => [STAGE_LABELS[n], s.maxStage === n, save((x) => { x.maxStage = n; })] as Opt), 'Highest stage')) : null,
-      h('div', { class: 'label', style: 'margin-top:16px' }, 'This week\'s spellings from school'),
-      words, h('div', { class: 'row', style: 'justify-content:flex-start;margin-top:8px' }, saveWords),
+      listsPanel(c, render),
       h('div', { class: 'label', style: 'margin-top:16px' }, 'Train tickets'),
       h('div', { class: 'setting' }, 'Ticket rule', seg((['on', 'gentle', 'off'] as TicketRule[]).map((r) => [RULE_NAMES[r], s.rule === r, save((x) => { x.rule = r; })] as Opt), 'Ticket rule')),
       h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, 'On: Brick Town games need a ticket (the village, shop and Town Hall are always open). Gentle: games are always open, and a ticket adds a gold carriage and double coins. Off: no tickets.'),
@@ -143,7 +147,7 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
         button({ label: fam().family.pin ? 'Change PIN' : 'Set a PIN', colour: 'blue', onClick: () => askPin(card, (pin) => { setPin(pin); toast(panel, 'PIN saved', 'tick'); render(); }, render, 'Choose a 4-digit PIN', false) }),
         fam().family.pin ? button({ label: 'Remove PIN', colour: 'white', onClick: () => { setPin(null); render(); } }) : null)),
       serverLine,
-      h('p', { class: 'install-hint', style: 'text-align:left' }, 'Names, answers and spellings stay on the tablets and your home server. Nothing is sent anywhere else.'),
+      h('p', { class: 'install-hint', style: 'text-align:left' }, 'Names, answers, word lists and recordings stay on the tablets and your home server. Nothing is sent anywhere else.'),
     ].filter((x) => x !== null) as HTMLElement[]);
     card.querySelectorAll<HTMLElement>('.family-tabs .avatar-icon').forEach((a) => { a.style.width = '36px'; a.style.height = '36px'; });
   }
