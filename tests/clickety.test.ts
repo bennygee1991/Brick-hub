@@ -221,3 +221,26 @@ describe('Clickety Junction: bots, soak and replay', () => {
     expect(again[again.length - 1]).toBe(a.sim.hash());
   });
 });
+
+describe('Clickety Junction: the diorama data', () => {
+  it('scenery stays off the line', async () => {
+    const { checkScenery } = await import('../src/games/clickety-junction/validate/layout');
+    expect(checkScenery(MEADOWMERE)).toEqual([]);
+    const bad: Region = structuredClone(MEADOWMERE);
+    bad.scenery!.props.push({ kind: 'barn', at: [4, 0], turn: 0 });
+    expect(checkScenery(bad).some((p) => p.includes('barn'))).toBe(true);
+  });
+
+  it('every stop has scenery near it, and the valley has its river and ponds', () => {
+    const sc = MEADOWMERE.scenery!;
+    expect(sc.river).toBeDefined();
+    expect(sc.ponds.length).toBeGreaterThan(0);
+    const kinds = new Set(sc.props.map((p) => p.kind));
+    for (const k of ['station', 'signal_box', 'footbridge', 'turntable', 'barn', 'cottage', 'windmill', 'rocks', 'brick_station']) expect(kinds.has(k as never), k).toBe(true);
+  });
+
+  it('nothing festive: no holiday props in the scenery kinds', () => {
+    const kinds = MEADOWMERE.scenery!.props.map((p) => p.kind).join(' ');
+    expect(kinds).not.toMatch(/tree_decorated|present|gift|cake|balloon|festive/);
+  });
+});

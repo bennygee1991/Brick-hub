@@ -1,0 +1,265 @@
+/**
+ * The 3D railway: the diorama, the trains drawn from the sim, puffs of
+ * steam, four camera views and a gentle day and night. The sim steps at a
+ * fixed 20 a second; trains are drawn between two ticks so they glide at
+ * the screen's own frame rate.
+ */
+import * as THREE from 'three';
+import { createStage, type Stage } from '../../../core/engine';
+import type { Region } from '../data/schema';
+import type { Sim } from '../core/sim';
+import { vehicles, type Vehicle } from '../core/train';
+import { buildDiorama, toTable, type Diorama } from './diorama';
+import { carModel, engineModel, type Model } from './trainModels';
+import { sphere } from '../../../hub/toy';
+
+export type CameraMode = 'chase' | 'cab' | 'window' | 'bird';
+export const CAMERA_MODES: CameraMode[] = ['chase', 'cab', 'window', 'bird'];
+
+/** TODO(guess): one whole day and night every 6 minutes of play. */
+const DAY_SECONDS = 360;
+
+interface TrainView { models: Model[]; prev: Vehicle[]; cur: Vehicle[]; odo: number; prevOdo: number; puffTimer: number }
+
+export interface Railway3D {
+  stage: Stage;
+  diorama: Diorama;
+  /** Call before each sim step, so trains can be drawn between ticks. */
+  beforeStep(): void;
+  setCamera(mode: CameraMode): void;
+  readonly camera: CameraMode;
+  follow(train: number): void;
+  /** Fix the time of day (0 noon, 1 midnight), or null to let it go round. */
+  setNight(k: number | null): void;
+  readonly night: number;
+  dispose(): void;
+}
+
+const lerpAngle = (a: number, b: number, t: number) => {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+};
+
+export interface Railway3DOptions {
+  reducedMotion?: boolean;
+  /**
+   * Called every frame with the seconds gone by: step the sim (calling
+   * beforeStep before each step) and return how far we are towards the next tick (0 to 1).
+   */
+  advance(dt: number): number;
+}
+
+export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region, opts: Railway3DOptions): Railway3D {
+  const stage = createStage(container, { sky: '#BFE6FF', ground: '#CFE8B0', fov: 42 });
+  const { scene, camera, sun, renderer } = stage;
+  const diorama = buildDiorama(sim.world, region);
+  scene.add(diorama.group);
+  const b = diorama.bounds;
+  const centre = new THREE.Vector3((b.minX + b.maxX) / 2, 0, -(b.minY + b.maxY) / 2);
+  scene.fog = new THREE.Fog(new THREE.Color('#BFE6FF'), 60, 180);
+  camera.far = 400;
+  camera.updateProjectionMatrix();
+  // One sun over the whole table.
+  const span = Math.max(b.maxX - b.minX, b.maxY - b.minY) / 2 + 4;
+  sun.shadow.camera.left = -span; sun.shadow.camera.right = span;
+  sun.shadow.camera.top = span; sun.shadow.camera.bottom = -span;
+  sun.shadow.camera.far = 120;
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.target.position.copy(centre);
+  scene.add(sun.target);
+  const hemi = scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight;
+  const reduced = opts.reducedMotion ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // ---------------------------------------------------------------- trains
+  const gap = sim.physics.carGap;
+  const views: TrainView[] = sim.trains.map((tr) => {
+    const models = [engineModel(tr.spec), ...tr.cars.map(carModel)];
+    models.forEach((m) => scene.add(m.root));
+    const v = vehicles(sim.t, tr, gap);
+    return { models, prev: v, cur: v, odo: tr.odometer, prevOdo: tr.odometer, puffTimer: 0 };
+  });
+  const order = (i: number, m: Model[]) => (sim.trains[i].engineFront ? m : [...m].reverse());
+
+  // ---------------------------------------------------------------- steam: soft round puffs, one draw call
+  const PUFFS = 90;
+  const puffMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.9, transparent: true, opacity: 0.75, depthWrite: false });
+  const puffMesh = new THREE.InstancedMesh(sphere(1, 10, 8), puffMat, PUFFS);
+  puffMesh.frustumCulled = false;
+  scene.add(puffMesh);
+  const puffs = Array.from({ length: PUFFS }, () => ({ life: 0, age: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), size: 0 }));
+  let nextPuff = 0;
+  const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < PUFFS; i++) puffMesh.setMatrixAt(i, hidden);
+  const emit = (at: THREE.Vector3, drift: THREE.Vector3, big: number) => {
+    const p = puffs[nextPuff];
+    nextPuff = (nextPuff + 1) % PUFFS;
+    p.p.copy(at);
+    p.v.set(drift.x * 0.4 + (Math.random() - 0.5) * 0.1, 0.55 + Math.random() * 0.2, drift.z * 0.4 + (Math.random() - 0.5) * 0.1);
+    p.age = 0;
+    p.life = reduced ? 1.0 : 1.6;
+    p.size = (reduced ? 0.09 : 0.12) * big;
+  };
+
+  // ---------------------------------------------------------------- cameras
+  let mode: CameraMode = 'chase';
+  let followed = 0;
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  let snap = true;
+  const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+
+  const placeCamera = (dt: number) => {
+    const vw = views[followed];
+    if (!vw) return;
+    const models = order(followed, vw.models);
+    const lead = models[0].root;
+    const engine = vw.models[0];
+    const dir = new THREE.Vector3(1, 0, 0).applyQuaternion(lead.quaternion);
+    if (!sim.trains[followed].engineFront && lead === engine.root) dir.negate();
+    const want = new THREE.Vector3(), look = new THREE.Vector3();
+    let fov = 42;
+    if (mode === 'chase') {
+      want.copy(lead.position).addScaledVector(dir, -3.6).add(new THREE.Vector3(0, 2.4, 0));
+      want.y = Math.max(want.y, diorama.heightAt(want.x, -want.z) + 1.2);
+      look.copy(lead.position).addScaledVector(dir, 1.6).add(new THREE.Vector3(0, 0.3, 0));
+    } else if (mode === 'cab') {
+      engine.cab!.getWorldPosition(want);
+      const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(engine.root.quaternion);
+      if (!sim.trains[followed].engineFront) fwd.negate();
+      look.copy(want).addScaledVector(fwd, 5).add(new THREE.Vector3(0, -0.45, 0));
+      fov = 62;
+    } else if (mode === 'window') {
+      const coach = vw.models[Math.min(1, vw.models.length - 1)].root;
+      const side = new THREE.Vector3(0, 0, 1).applyQuaternion(coach.quaternion);
+      // Just outside the window glass, looking out across the countryside.
+      want.copy(coach.position).add(new THREE.Vector3(0, 0.52, 0)).addScaledVector(side, 0.32);
+      look.copy(want).addScaledVector(side, 3).addScaledVector(dir, 0.6).add(new THREE.Vector3(0, -0.2, 0));
+      fov = 58;
+    } else {
+      want.copy(centre).add(new THREE.Vector3(0, span * 1.55, span * 1.3));
+      look.copy(centre).add(new THREE.Vector3(0, 0, -1));
+      fov = 40;
+    }
+    const k = snap || mode === 'cab' || mode === 'window' ? 1 : 1 - Math.exp(-dt * 4);
+    camPos.lerp(want, k);
+    camLook.lerp(look, k);
+    if (snap) { camPos.copy(want); camLook.copy(look); snap = false; }
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  };
+
+  // ---------------------------------------------------------------- day and night
+  let fixedNight: number | null = null;
+  let clock = DAY_SECONDS * 0.15;
+  let night = 0;
+  const day = new THREE.Color('#BFE6FF'), dusk = new THREE.Color('#F5B98E'), dark = new THREE.Color('#1B2547');
+  const skyNow = new THREE.Color();
+  const applyLight = () => {
+    // night 0..1; the sun swings low as it gets late.
+    const elev = 1 - night;
+    sun.position.copy(centre).add(new THREE.Vector3(Math.cos(night * 2) * 20, 8 + elev * 26, 18));
+    sun.intensity = 0.12 + 2.3 * Math.pow(elev, 1.3);
+    sun.color.set(night > 0.35 && night < 0.75 ? '#FFC48A' : night >= 0.75 ? '#9DB4FF' : '#FFF1D6');
+    hemi.intensity = 0.16 + 0.99 * elev;
+    scene.environmentIntensity = 0.08 + 0.37 * elev;
+    hemi.color.set(night > 0.7 ? '#7F95D6' : '#D6EEFF');
+    if (night < 0.5) skyNow.copy(day).lerp(dusk, night * 2); else skyNow.copy(dusk).lerp(dark, (night - 0.5) * 2);
+    (scene.background as THREE.Color).copy(skyNow);
+    (scene.fog as THREE.Fog).color.copy(skyNow);
+    renderer.toneMappingExposure = 0.92 - night * 0.2;
+    diorama.setNight(Math.max(0, (night - 0.45) / 0.55));
+    const lampK = Math.max(0, (night - 0.45) / 0.55);
+    for (const v of views) for (const m of v.models) for (const g of m.glows) g.emissiveIntensity = 0.15 + lampK * 1.8;
+  };
+
+  // ---------------------------------------------------------------- per frame
+  let dirty = false;
+  const frame = (dt: number, now: number, alpha: number) => {
+    // Trains, drawn between ticks.
+    if (dirty) {
+      dirty = false;
+      views.forEach((vw, i) => { vw.cur = vehicles(sim.t, sim.trains[i], gap); vw.odo = sim.trains[i].odometer; });
+    }
+    views.forEach((vw, i) => {
+      const models = order(i, vw.models);
+      const odo = vw.prevOdo + (vw.odo - vw.prevOdo) * alpha;
+      for (let k = 0; k < models.length; k++) {
+        const a = vw.prev[k] ?? vw.cur[k], c = vw.cur[k];
+        if (!c) continue;
+        const m = models[k];
+        const pos = toTable(a.x + (c.x - a.x) * alpha, a.y + (c.y - a.y) * alpha, a.z + (c.z - a.z) * alpha);
+        m.root.position.copy(pos);
+        let h = lerpAngle(a.heading, c.heading, alpha);
+        if (m === vw.models[0] && !sim.trains[i].engineFront) h += Math.PI;
+        m.root.rotation.y = h;
+        const spin = odo / m.wheelRadius;
+        for (const w of m.wheels) w.rotation.z = -spin * (m === vw.models[0] && !sim.trains[i].engineFront ? -1 : 1);
+        m.rods.forEach((r, j) => {
+          r.userData.base ??= r.position.clone();
+          const ph = -spin + j * Math.PI / 2;
+          r.position.set(r.userData.base.x + Math.cos(ph) * 0.05, r.userData.base.y + Math.sin(ph) * 0.05, r.userData.base.z);
+        });
+      }
+      // Steam from the chimney: more puffs when working hard.
+      const eng = vw.models[0];
+      if (eng.chimney) {
+        const v = sim.trains[i].v;
+        vw.puffTimer -= dt;
+        if (vw.puffTimer <= 0) {
+          eng.chimney.getWorldPosition(tmp);
+          const back = tmp2.set(-1, 0, 0).applyQuaternion(eng.root.quaternion).multiplyScalar(v);
+          emit(tmp, back, v > 0.05 ? 1 : 0.6);
+          const rate = v > 0.05 ? 2.5 + v * 5 : 0.8;
+          vw.puffTimer = (reduced ? 2 : 1) / rate;
+        }
+      }
+    });
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    for (let i = 0; i < PUFFS; i++) {
+      const p = puffs[i];
+      if (p.life <= 0) continue;
+      p.age += dt;
+      if (p.age >= p.life) { p.life = 0; puffMesh.setMatrixAt(i, hidden); continue; }
+      p.p.addScaledVector(p.v, dt);
+      p.v.multiplyScalar(1 - dt * 0.8);
+      const u = p.age / p.life;
+      const s = p.size * (u < 0.3 ? 0.5 + u / 0.3 * 0.7 : 1.2 * (1 - (u - 0.3) / 0.7) + 0.0001) * (1 + u);
+      puffMesh.setMatrixAt(i, m4.compose(p.p, q, sc.set(s, s, s)));
+    }
+    puffMesh.instanceMatrix.needsUpdate = true;
+    // Day and night.
+    if (fixedNight === null) {
+      clock = (clock + dt) % DAY_SECONDS;
+      // Mostly day, a short dusk, a night, and back.
+      const u = clock / DAY_SECONDS;
+      night = u < 0.55 ? 0 : u < 0.65 ? (u - 0.55) / 0.1 : u < 0.85 ? 1 : 1 - (u - 0.85) / 0.15;
+    } else night = fixedNight;
+    applyLight();
+    diorama.update(dt, now, sim);
+    placeCamera(dt);
+  };
+
+  const offFrame = stage.onFrame((dt, time) => frame(dt, time, opts.advance(dt)));
+  stage.start();
+
+  return {
+    stage,
+    diorama,
+    beforeStep() {
+      views.forEach((vw, i) => {
+        const tr = sim.trains[i];
+        vw.prev = vehicles(sim.t, tr, gap);
+        vw.prevOdo = tr.odometer;
+      });
+      dirty = true;
+    },
+    setCamera(m) { mode = m; snap = true; },
+    get camera() { return mode; },
+    follow(i) { followed = i; snap = true; },
+    setNight(k) { fixedNight = k; },
+    get night() { return night; },
+    dispose() { offFrame(); stage.dispose(); },
+  };
+}

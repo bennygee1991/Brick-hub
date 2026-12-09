@@ -6,7 +6,36 @@
  */
 import type { Region } from '../data/schema';
 import { buildWorld } from '../core/sim';
-import { flip, nextSteps, type Step } from '../core/track';
+import { flip, nextSteps, pointOn, type Step } from '../core/track';
+
+/** How much room each kind of scenery needs from the middle of the track. */
+const PROP_CLEARANCE: Record<string, number> = {
+  station: 1.3, brick_station: 1.0, signal_box: 0.8, shed: 1.2, turntable: 1.0, barn: 1.0, cows: 1.2, orchard: 1.2,
+  milk_stand: 0.6, cottage: 0.8, market: 1.0, windmill: 0.8, mill: 0.9, rocks: 1.0, crane: 0.7, woods: 0, bench: 0.5,
+  lamp: 0.4, tractor: 0.5,
+  // A footbridge goes over the line.
+  footbridge: 0,
+};
+
+/** Scenery must stay off the line (trains must never drive through a barn). */
+export function checkScenery(region: Region): string[] {
+  const sc = region.scenery;
+  if (!sc) return [];
+  const t = buildWorld(region).track;
+  const pts: { x: number; y: number }[] = [];
+  for (const e of t.edges) for (let i = 0; i <= 8; i++) pts.push(pointOn(t, e.id, (e.len * i) / 8));
+  const problems: string[] = [];
+  sc.props.forEach((p, i) => {
+    const need = PROP_CLEARANCE[p.kind] ?? 0.8;
+    const d = Math.min(...pts.map((q) => Math.hypot(q.x - p.at[0], q.y - p.at[1])));
+    if (d < need) problems.push(`scenery ${i} (${p.kind}) is ${d.toFixed(2)} from the track; it needs ${need}`);
+  });
+  for (const p of sc.ponds) {
+    const d = Math.min(...pts.map((q) => Math.hypot(q.x - p.at[0], q.y - p.at[1])));
+    if (d < p.r + 0.6) problems.push(`a pond at (${p.at}) is too close to the track`);
+  }
+  return problems;
+}
 
 export function checkRegion(region: Region): string[] {
   const problems: string[] = [];

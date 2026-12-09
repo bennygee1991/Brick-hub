@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import layoutJson from './regions/meadowmere/layout.json';
 import stopsJson from './regions/meadowmere/stops.json';
+import sceneryJson from './regions/meadowmere/scenery.json';
 import trainsJson from './trains.json';
 import carsJson from './cars.json';
 import physicsJson from './physics.json';
@@ -97,20 +98,38 @@ export const ProfileSchema = z.object({
   shuntWagons: z.tuple([z.number().int(), z.number().int()]),
 }).strict();
 
+const xy = z.tuple([z.number(), z.number()]);
+export const ScenerySchema = z.object({
+  version,
+  seed: z.number().int(),
+  trees: z.number().int().min(0).max(1000),
+  sheep: z.number().int().min(0).max(100),
+  river: z.object({ width: z.number().positive(), points: z.array(xy).min(2) }).optional(),
+  ponds: z.array(z.object({ at: xy, r: z.number().positive() })),
+  fields: z.array(z.object({ at: xy, r: z.number().positive(), kind: z.enum(['sheep']) })),
+  props: z.array(z.object({
+    kind: z.enum(['station', 'signal_box', 'footbridge', 'shed', 'turntable', 'barn', 'cows', 'orchard', 'milk_stand', 'cottage', 'market', 'windmill', 'mill', 'rocks', 'crane', 'woods', 'bench', 'lamp', 'brick_station', 'tractor']),
+    at: xy,
+    turn: z.number(),
+    size: z.number().positive().optional(),
+  }).strict()),
+}).strict();
+
 export type LayoutData = z.infer<typeof LayoutSchema>;
 export type StopsData = z.infer<typeof StopsSchema>;
+export type SceneryData = z.infer<typeof ScenerySchema>;
 export type TrainSpec = z.infer<typeof TrainSpecSchema>;
 export type CarSpec = z.infer<typeof CarSpecSchema>;
 export type Physics = z.infer<typeof PhysicsSchema>;
 export type Profile = z.infer<typeof ProfileSchema>;
 
-export interface Region { layout: LayoutData; stops: StopsData }
+export interface Region { layout: LayoutData; stops: StopsData; scenery?: SceneryData }
 
-export function loadRegion(layout: unknown, stops: unknown): Region {
-  return { layout: LayoutSchema.parse(layout), stops: StopsSchema.parse(stops) };
+export function loadRegion(layout: unknown, stops: unknown, scenery?: unknown): Region {
+  return { layout: LayoutSchema.parse(layout), stops: StopsSchema.parse(stops), scenery: scenery === undefined ? undefined : ScenerySchema.parse(scenery) };
 }
 
-export const MEADOWMERE: Region = loadRegion(layoutJson, stopsJson);
+export const MEADOWMERE: Region = loadRegion(layoutJson, stopsJson, sceneryJson);
 export const TRAINS: TrainSpec[] = z.object({ version, trains: z.array(TrainSpecSchema) }).parse(trainsJson).trains;
 export const CARS: CarSpec[] = z.object({ version, cars: z.array(CarSpecSchema) }).parse(carsJson).cars;
 export const PHYSICS: Physics = PhysicsSchema.parse(physicsJson);
