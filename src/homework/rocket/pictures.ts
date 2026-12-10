@@ -60,23 +60,36 @@ const DICE: Record<number, [number, number][]> = {
 };
 
 /** One hand with some fingers up (thumb first). */
+/**
+ * One hand, palm towards us, thumb on the left (mirrored for the other hand).
+ * Every finger and the thumb grow out of the palm: raised ones stand up from
+ * a point inside the palm, folded ones show only their knuckles, and a folded
+ * thumb lies across the palm. Raised ones are wrapped in `.it`, so the count
+ * highlight can scale them without undoing their tilt.
+ */
+const HAND_W = 170;
 function hand(ox: number, up: number, mirror: boolean): string {
+  const skin = '#FFCFA8', fold = '#F3B98C', line = 'stroke="#B9774A" stroke-width="3"';
+  const thumbUp = up >= 5;
   const fingers = [
-    { x: 14, y: 70, w: 22, h: 52, rot: -38 }, // thumb
-    { x: 40, y: 16, w: 22, h: 80, rot: -6 },
-    { x: 66, y: 6, w: 22, h: 90, rot: 0 },
-    { x: 92, y: 14, w: 22, h: 82, rot: 6 },
-    { x: 116, y: 34, w: 20, h: 64, rot: 14 },
+    { cx: 62, w: 20, h: 78, rot: -8 },
+    { cx: 84, w: 20, h: 88, rot: -2 },
+    { cx: 106, w: 20, h: 80, rot: 4 },
+    { cx: 126, w: 18, h: 62, rot: 10 },
   ];
   let body = '';
-  fingers.forEach((f, i) => {
-    const isUp = i < up;
-    const h = isUp ? f.h : 26;
-    const y = isUp ? f.y : 78;
-    body += `<rect class="${isUp ? 'it' : ''}" x="${f.x}" y="${y}" width="${f.w}" height="${h + 20}" rx="${f.w / 2}" fill="${isUp ? '#FFCFA8' : '#F3B98C'}" stroke="#B9774A" stroke-width="3" transform="rotate(${f.rot} ${f.x + f.w / 2} ${y + h + 20})"/>`;
+  // The thumb (last to go up, at 5), standing out from the side of the palm
+  if (thumbUp) body += `<g class="it"><rect x="40" y="70" width="22" height="72" rx="11" fill="${skin}" ${line} transform="rotate(-35 51 138)"/></g>`;
+  fingers.forEach((f, k) => {
+    const isUp = k < up;
+    body += isUp
+      ? `<g class="it"><rect x="${f.cx - f.w / 2}" y="${112 - f.h}" width="${f.w}" height="${f.h + 6}" rx="${f.w / 2}" fill="${skin}" ${line} transform="rotate(${f.rot} ${f.cx} 112)"/></g>`
+      : `<rect x="${f.cx - f.w / 2}" y="76" width="${f.w}" height="34" rx="${f.w / 2}" fill="${fold}" ${line}/>`;
   });
-  body += `<rect x="30" y="84" width="104" height="86" rx="36" fill="#FFCFA8" stroke="#B9774A" stroke-width="3"/><rect x="40" y="150" width="84" height="40" rx="10" fill="#F5841F"/>`;
-  return `<g transform="translate(${ox} 0)${mirror ? ' translate(150 0) scale(-1 1)' : ''}">${body}</g>`;
+  body += `<rect x="44" y="86" width="96" height="86" rx="34" fill="${skin}" ${line}/><rect x="52" y="152" width="80" height="38" rx="10" fill="#F5841F"/>`;
+  // A folded thumb lies across the palm
+  if (!thumbUp) body += `<rect x="52" y="118" width="58" height="22" rx="11" fill="${fold}" ${line} transform="rotate(-12 81 129)"/>`;
+  return `<g transform="translate(${ox} 0)${mirror ? ` translate(${HAND_W} 0) scale(-1 1)` : ''}">${body}</g>`;
 }
 
 const SHAPE_NAMES: Record<string, string> = { circle: 'circle', square: 'square', triangle: 'triangle', star: 'star', rect: 'rectangle', diamond: 'diamond' };
@@ -150,7 +163,7 @@ export function rocketVisual(v: Visual): string | null {
     }
     case 'fingers': {
       const a = Math.min(5, v.n), b = Math.max(0, v.n - 5);
-      return svg(v.n > 5 ? 330 : 160, 196, hand(4, a, false) + (v.n > 5 ? hand(170, b, true) : ''), `${v.n} fingers`, 'nr-hands');
+      return svg(v.n > 5 ? HAND_W * 2 + 10 : HAND_W, 196, hand(0, a, false) + (v.n > 5 ? hand(HAND_W + 10, b, true) : ''), `${v.n} fingers`, 'nr-hands');
     }
     case 'groups': {
       const A = rockRows(v.a, 14, 14, 22, 0, v.item), B = rockRows(v.b, 0, 14, 22, 0, v.item);
