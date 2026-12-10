@@ -218,7 +218,8 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    gaps and word parts or syllables (Ebony-Rose), footprint trails and homophone codes, cold cases,
    a casebook and a clue board. The school lists are built in: Ezra's booklet (49 words) and the
    Year 3 and 4 words with meanings ([word-detectives.md](word-detectives.md)).
-   *6b, next:* the Spellings workshop (Professor Quill and Pipkin, five stations).
+   *6b, done (10 Dec):* the Word Workshop (Professor Quill and Pipkin, five stations; phonics in
+   school's order for Ezra, Year 3 spelling for Ebony-Rose). See `docs/word-workshop.md`.
 7. **Speed Run** (optional arcade).
 8. **Then:** the learning journal, real-world missions, Code Lab (from the Phase 2 brief), and polish.
 

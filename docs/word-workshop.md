@@ -116,6 +116,27 @@ This follows the National Curriculum's Year 3 and 4 spelling appendix.
 - **Word records**: the stations don't change the tricky-word records. Only the spelling list
   games (the Letter Builder for Ebony-Rose) do, as before.
 
+## Tested
+
+- Ezra (844 x 390, touch only): opened the workshop, tapped a sound on the shelf, a wrong choice
+  shook and faded, and the close button went back to the workshop from inside a station. Then a
+  round at each of the five stations (9 to 16 s each), with every step type coming up: first
+  sound, rhyme, blending, building with sound tiles, reading with sound buttons, building a
+  sentence and fixing Pipkin's label. Three stars saved at every station, 18 words in the jar, the
+  sounds he answered tracked, everything still there after a reload, and back to the classroom.
+  No button smaller than 56 px, no errors. The shelf of 23 sounds is one row that scrolls
+  sideways, so most of it is off the screen until it is scrolled.
+- Ebony-Rose (1280 x 800, keyboard only): the same checks at four stations (21 to 38 s each), with
+  ways to spell a sound, prefixes and suffixes, word families, homophones, apostrophes,
+  dictation and both proofreading steps. The Letter Builder opened her spelling lists with the
+  Year 3 and 4 words, and closing them went back to the workshop. Three stars at each station,
+  24 words in the jar, still there after a reload. No button smaller than 56 px, no errors.
+- Opening the workshop from the classroom took 0.08 s (Ezra) and 0.22 s (Ebony-Rose).
+- This was in a desktop browser with software graphics and no speech voices; it has not been tried
+  on a real tablet. Spoken sounds and words were not heard, only timed.
+- Unit tests: `tests/wordWorkshop.test.ts` (15).
+- Screenshots: `docs/screenshots/ww-01` to `ww-07` (Ezra) and `ww-08` to `ww-12` (Ebony-Rose).
+
 ## Files
 
 - `src/homework/spell/workshop.ts`: the workshop, the stations for both children, and the end of
