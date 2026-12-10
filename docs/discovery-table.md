@@ -1,4 +1,6 @@
-# Discovery Table
+# Discovery Table (now the Discovery Museum)
+
+The table has grown into the museum: see [discovery-museum.md](discovery-museum.md). The packs, rules and checks below still apply.
 
 Each classroom has a **Discovery Table** at the back, with a globe and a magnifying glass. It has its own button in the side dock. It holds one object for each topic. Opening an object shows picture cards, then a "try it at home" idea, then a small quiz.
 

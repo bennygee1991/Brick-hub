@@ -7,6 +7,7 @@ export const monkeys: DiscoveryPack = {
     { site: 'Britannica Kids', title: 'Monkey', url: 'https://kids.britannica.com/kids/article/monkey/353485' },
     { site: 'Britannica Kids', title: 'Monkey (students)', url: 'https://kids.britannica.com/students/article/monkey/312546' },
     { site: 'Britannica Kids', title: 'Spider monkey', url: 'https://kids.britannica.com/students/article/spider-monkey/600409' },
+    { site: 'Britannica Kids', title: 'Ape', url: 'https://kids.britannica.com/kids/article/ape/352765' },
   ],
   cards: [
     {
@@ -28,9 +29,9 @@ export const monkeys: DiscoveryPack = {
       words: { prehensile: 'able to grab and hold, like a hand' },
     },
     {
-      pic: P.PIC_APE, src: [0, 1],
+      pic: P.PIC_APE, src: [0, 1, 3],
       young: { title: 'Monkey or ape?', text: ['Apes, like gorillas, have no tail.', 'Monkeys do have tails.'], wow: 'That is an easy way to tell them apart!' },
-      older: { title: 'Monkey or ape?', text: ['Monkeys and apes both belong to a group of animals called **primates**.', "The easiest way to tell them apart is the tail: monkeys have one and apes don't."], wow: 'Gorillas and chimpanzees are apes, not monkeys!' },
+      older: { title: 'Monkey or ape?', text: ['Monkeys and apes both belong to a group of animals called **primates**.', "The easiest way to tell them apart is the tail: monkeys have one and apes don't.", 'Gorillas, chimpanzees, orangutans and gibbons are all apes.'], wow: 'Gorillas and chimpanzees are apes, not monkeys!' },
       words: { primates: 'a group of animals that includes monkeys, apes and people' },
     },
     {

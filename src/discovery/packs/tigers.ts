@@ -17,9 +17,9 @@ export const tigers: DiscoveryPack = {
     },
     {
       pic: P.PIC_STRIPES, src: [2, 1],
-      young: { title: 'Every tiger is different', text: ['Every tiger has its own stripes.', 'No two tigers look the same.'], wow: 'Your fingerprints are just as special!' },
-      older: { title: 'Stripy coats', text: ['Tigers have dark stripes on their head, body and legs, and black rings on their tail.', "Every tiger's stripe **pattern** is different, just like your fingerprints."], wow: 'No two tigers in the world have the same stripes!' },
-      words: { pattern: 'shapes that are arranged in a special way' },
+      young: { title: 'Every tiger is different', text: ['Every tiger has its own stripes.', 'No two tigers look the same.', 'Stripes help tigers hide in long grass.'], wow: 'Your fingerprints are just as special!' },
+      older: { title: 'Stripy coats', text: ['Tigers have dark stripes on their head, body and legs, and black rings on their tail.', "Every tiger's stripe **pattern** is different, just like your fingerprints.", 'The stripes help a tiger hide in tall grass and reeds while it creeps up on its **prey**.'], wow: 'No two tigers in the world have the same stripes!' },
+      words: { pattern: 'shapes that are arranged in a special way', prey: 'an animal that is hunted for food' },
     },
     {
       pic: P.PIC_TIGER_SWIM, src: [2, 0],

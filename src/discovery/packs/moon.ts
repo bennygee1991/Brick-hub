@@ -9,6 +9,7 @@ export const moon: DiscoveryPack = {
     { site: 'National Geographic Kids', title: 'Facts about the Moon', url: 'https://www.natgeokids.com/uk/discover/science/space/facts-about-the-moon/' },
     { site: 'NASA Science', title: 'Moon facts', url: 'https://science.nasa.gov/moon/facts/' },
     { site: 'NASA Night Sky Network', title: 'Fun facts about the Moon', url: 'https://nightsky.jpl.nasa.gov/media/documents/attachments/Fun_Facts_About_the_Moon.pdf' },
+    { site: 'NASA Space Place', title: "What are the Moon's phases?", url: 'https://spaceplace.nasa.gov/moon-phases/en/' },
   ],
   cards: [
     {
@@ -24,10 +25,10 @@ export const moon: DiscoveryPack = {
       words: { reflects: 'bounces light back' },
     },
     {
-      pic: P.PIC_MOON_PHASES, src: [0, 2],
-      young: { title: 'Changing shape', text: ['The Moon seems to change shape.', "Sometimes it's round, sometimes it's thin."], wow: 'A full Moon is round like a ball.' },
-      older: { title: 'Phases', text: ["The Moon looks like it changes shape, but it doesn't really.", 'As it travels around the Earth, the Sun lights up different parts of it, so our view changes.', 'These shapes are called **phases**.'], wow: "It takes about four weeks to see all the Moon's phases." },
-      words: { phases: 'the different shapes the Moon seems to have' },
+      pic: P.PIC_MOON_PHASES, src: [0, 2, 5],
+      young: { title: 'Changing shape', text: ['The Moon seems to change shape.', "Sometimes it's round, sometimes it's thin.", 'It grows from thin, to half, to round.'], wow: 'A full Moon is round like a ball.' },
+      older: { title: 'Phases', text: ["The Moon looks like it changes shape, but it doesn't really.", 'As it travels around the Earth, the Sun lights up different parts of it, so our view changes.', 'These shapes are called **phases**.', 'Over about four weeks it grows from a thin **crescent**, to half, to full, then shrinks back again.'], wow: "It takes about four weeks to see all the Moon's phases." },
+      words: { phases: 'the different shapes the Moon seems to have', crescent: 'a thin curved shape, like a slice of melon' },
     },
     {
       pic: P.PIC_CRATER, src: [1, 4],

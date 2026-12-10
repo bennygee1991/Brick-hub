@@ -158,7 +158,7 @@ export interface Progress {
   /** Last few tricky questions, for the grown-ups' report. */
   tricky: { q: string; day: string }[];
   /** Discovery Table: best quiz score, when it was passed, and when last opened, by pack id. */
-  discovery?: Record<string, { best: number; passed?: string; opened?: string }>;
+  discovery?: Record<string, { best: number; passed?: string; opened?: string; stages?: Partial<Record<string, string>>; made?: number[] }>;
   /** Learning level per subject, as the Hub has learnt it (see homework/learning.ts). */
   levels?: Partial<Record<SubjectId, SubjectState>>;
   /** Number Rocket: what is done on each planet, by "track:planet" (see homework/rocket/planets.ts). */

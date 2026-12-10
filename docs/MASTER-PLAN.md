@@ -197,7 +197,11 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    are retold with acorns and Fidget instead of moon rocks. Explore mixes every open region.
    Grown-ups can open every region at once; the report has a Maths Quest line. Ezra now has Maths
    Quest in his homework list too. Still to come: testing with the children.
-4. **Discovery Museum** (grows from the Discovery Table and its packs).
+4. **Discovery Museum**: M1 done 10 Dec ([discovery-museum.md](discovery-museum.md)). The table
+   became a museum with galleries, Curio the owl guide, six stages per exhibit (Meet, Explore,
+   Investigate, Experiment, Create, Discover), My Museum, and public-domain real photos.
+   M2 next: new exhibitions (Plant Lab, Rocks, Light, Forces, Animal World; Year R senses,
+   weather, materials).
 5. **French Town.**
 6. **Spellings and Tricky Words** (moved here on 10 Dec at your request, so the school word lists
    can be found first).
