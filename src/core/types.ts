@@ -93,6 +93,8 @@ export interface Settings {
   lefty?: boolean;
   /** Show on-screen controls: auto (on touch), always, or never. */
   touchShow?: 'auto' | 'always' | 'off';
+  /** Battery saver: fewer frames and pixels so tablets stay cool (default on for touch screens). */
+  saver?: boolean;
   /** Daily minutes, 0 = no limit. Used from Milestone 2. */
   dailyLimitMinutes: number;
 }

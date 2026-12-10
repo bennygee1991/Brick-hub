@@ -92,7 +92,7 @@ export interface View {
 export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View {
   const d: LevelData = sim.d;
   const look = LOOKS[d.theme];
-  const stage = createStage(container, { sky: look.sky, fov: 34 });
+  const stage = createStage(container, { sky: look.sky, fov: 34 , action: true });
   const { scene, camera } = stage;
   scene.fog = new THREE.Fog(look.sky, look.fog[0], look.fog[1]);
   stage.sun.position.set(-6, 14, 10);

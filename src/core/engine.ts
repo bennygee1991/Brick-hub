@@ -23,6 +23,38 @@ export interface StageOptions {
   sky?: string;
   ground?: string;
   fov?: number;
+  /** A fast-moving game (racing, platforming, flying): keeps 60 fps even in Battery saver. */
+  action?: boolean;
+}
+
+/** Phones and tablets: a finger, not a mouse. */
+export const touchDevice = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+/** Battery saver: on by default on phones and tablets, unless a grown-up turns it off. */
+export function batterySaver(): boolean {
+  const s = getSave().settings.saver;
+  return s ?? touchDevice();
+}
+
+/**
+ * How hard the graphics chip works, worked out once per scene. Heat comes from
+ * pixels times frames: phones have 3x screens and some iPads run at 120 Hz, so
+ * both are capped. Calm scenes (the town, the classroom, building games) draw
+ * 30 frames a second in Battery saver; action games keep 60 with fewer pixels.
+ */
+export function renderBudget(fancy: boolean, saver: boolean, action: boolean, dpr: number) {
+  const pixelRatio = Math.min(dpr || 1, !fancy ? 1 : saver ? 1.5 : 2);
+  return {
+    pixelRatio,
+    fps: saver && !action ? 30 : 60,
+    // Antialiasing is wasted work once there are this many pixels
+    antialias: fancy && !(saver && pixelRatio >= 1.5),
+    shadowSize: fancy && !saver ? 2048 : 1024,
+    /** Frames a second behind a menu or card (the game is waiting). */
+    restFps: 12,
+    /** How often shadows are redrawn (0 = every frame). Shadows cost about as much as the picture. */
+    shadowHz: saver ? (action ? 30 : 15) : 0,
+  };
 }
 
 // ---------------------------------------------------------------- the house look
@@ -83,9 +115,11 @@ export function graphicsFancy(): boolean {
 
 export function createStage(container: HTMLElement, opts: StageOptions = {}): Stage {
   const fancy = graphicsFancy();
-  const renderer = new THREE.WebGLRenderer({ antialias: fancy, powerPreference: 'high-performance' });
-  // Pixel ratio capped at 2 (Fancy) or 1 (Fast); lowered further on its own if frames run slow
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, fancy ? 2 : 1);
+  const budget = renderBudget(fancy, batterySaver(), !!opts.action, window.devicePixelRatio || 1);
+  // 'default' lets laptops with two graphics chips use the cooler one
+  const renderer = new THREE.WebGLRenderer({ antialias: budget.antialias, powerPreference: 'default' });
+  // Pixel ratio from the budget; lowered further on its own if frames run slow
+  let pixelRatio = budget.pixelRatio;
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Neutral tone mapping keeps bright toy colours bright (ACES greys them out)
@@ -94,6 +128,8 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   // Fast mode skips real-time shadows: the biggest saving on a cheap tablet
   renderer.shadowMap.enabled = fancy;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  if (budget.shadowHz) renderer.shadowMap.autoUpdate = false;
+  let lastShadow = -1e9;
   renderer.domElement.className = 'stage-canvas';
   container.appendChild(renderer.domElement);
 
@@ -118,7 +154,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   const sun = new THREE.DirectionalLight('#FFF1D6', 2.4);
   sun.position.set(6, 12, 7);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(fancy ? 2048 : 1024, fancy ? 2048 : 1024);
+  sun.shadow.mapSize.set(budget.shadowSize, budget.shadowSize);
   sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
   sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 40;
@@ -152,16 +188,29 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     perf.fps = perf.frames / perf.since;
     const cpuMs = perf.cpu / perf.frames;
     perf.frames = 0; perf.since = 0; perf.cpu = 0;
-    perf.slow = perf.fps < 45 ? perf.slow + 1 : 0;
+    // Slow means well under the frame rate we asked for (not while resting behind a menu)
+    perf.slow = !resting && perf.fps < budget.fps * 0.75 ? perf.slow + 1 : 0;
     if (perf.slow >= 3 && pixelRatio > 1) {
       pixelRatio = Math.max(1, Math.round((pixelRatio - 0.25) * 4) / 4);
       renderer.setPixelRatio(pixelRatio);
       resize();
       perf.slow = 0;
     }
-    (globalThis as { __perf?: unknown }).__perf = { fps: Math.round(perf.fps), cpuMs: Math.round(cpuMs * 10) / 10, pixelRatio, shadows: renderer.shadowMap.enabled, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+    (globalThis as { __perf?: unknown }).__perf = { fps: Math.round(perf.fps), cap: resting ? budget.restFps : budget.fps, cpuMs: Math.round(cpuMs * 10) / 10, pixelRatio, shadows: renderer.shadowMap.enabled, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
   };
+  // Frame cap: skip screen refreshes we don't need (120 Hz screens, Battery saver, menus open)
+  let lastDraw = -1e9;
+  let resting = false;
+  let restCheck = 0;
   const tick = (now: number) => {
+    if (now - restCheck > 500) {
+      restCheck = now;
+      // A full-screen card or menu is up: the game behind is waiting, so draw it slowly
+      resting = !!document.querySelector('.panel, .hw-round, .hw-busy, .results');
+    }
+    const gap = 1000 / (resting ? budget.restFps : budget.fps);
+    if (now - lastDraw < gap - 3) return;
+    lastDraw = now;
     timer.update(now);
     const raw = timer.getDelta();
     // Only judge speed while frames are flowing (not the first frame after a pause)
@@ -172,6 +221,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     const t = elapsed;
     frames.forEach((f) => f(dt, t));
     if (scene.background instanceof THREE.Color) dome.update(scene.background, camera); else dome.mesh.visible = false;
+    if (budget.shadowHz && now - lastShadow >= 1000 / budget.shadowHz - 3) { renderer.shadowMap.needsUpdate = true; lastShadow = now; }
     renderer.render(scene, camera);
     perf.cpu += performance.now() - c0;
   };

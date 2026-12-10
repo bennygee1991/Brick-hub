@@ -1,3 +1,4 @@
+import { batterySaver } from '../../core/engine';
 /**
  * Dragon's Secret: a side-on platformer in six worlds of three levels.
  * Wren the explorer collects Dragon Scales, finds secrets with the help of
@@ -67,7 +68,7 @@ let S: Session | null = null;
 
 function fit(s: Session) {
   const r = s.canvas.getBoundingClientRect();
-  const dpr = Math.min(2, devicePixelRatio || 1);
+  const dpr = Math.min(batterySaver() ? 1.5 : 2, devicePixelRatio || 1);
   const w = Math.max(1, Math.round(r.width * dpr)), hgt = Math.max(1, Math.round(r.height * dpr));
   if (w !== s.canvas.width || hgt !== s.canvas.height) { s.canvas.width = w; s.canvas.height = hgt; clearTileCache(); }
   s.W = w; s.H = hgt;
@@ -187,6 +188,8 @@ function openMap() {
 
   let last = performance.now();
   const frame = (now: number) => {
+    // No more than 60 frames a second (some iPads refresh at 120)
+    if (now - last < 1000 / 60 - 3) { s.raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = (now - t0) / 1000;
     fit(s);
@@ -513,6 +516,8 @@ function openLevel(id: string) {
 
   let last = performance.now();
   const frame = (now: number) => {
+    // No more than 60 frames a second (some iPads refresh at 120)
+    if (now - last < 1000 / 60 - 3) { s.raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = (now - t0) / 1000;
     fit(s);

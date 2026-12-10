@@ -795,7 +795,7 @@ const comet: GameModule = {
   start(container, profile, ctx) {
     const root = h('div', { class: 'screen game-comet', style: 'position:absolute;inset:0' });
     container.append(root);
-    const stage = createStage(root, { sky: '#17154A', fov: 58 });
+    const stage = createStage(root, { sky: '#17154A', fov: 58 , action: true });
     stage.camera.far = 1500; stage.camera.updateProjectionMatrix();
     stage.sun.intensity = 2.2;
     stage.sun.shadow.camera.left = -40; stage.sun.shadow.camera.right = 40; stage.sun.shadow.camera.top = 40; stage.sun.shadow.camera.bottom = -40;

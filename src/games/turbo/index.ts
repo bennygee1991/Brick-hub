@@ -726,7 +726,7 @@ const turbo: GameModule = {
   start(container, profile, ctx) {
     const root = h('div', { class: 'screen game-turbo', style: 'position:absolute;inset:0' });
     container.append(root);
-    const stage = createStage(root, { sky: '#9ED7F5', fov: 55 });
+    const stage = createStage(root, { sky: '#9ED7F5', fov: 55 , action: true });
     stage.scene.fog = new THREE.Fog('#9ED7F5', 90, 260);
     stage.camera.far = 600; stage.camera.updateProjectionMatrix();
     stage.sun.shadow.camera.left = -40; stage.sun.shadow.camera.right = 40; stage.sun.shadow.camera.top = 40; stage.sun.shadow.camera.bottom = -40;

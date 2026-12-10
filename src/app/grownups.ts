@@ -1,3 +1,4 @@
+import { batterySaver } from '../core/engine';
 /**
  * Grown-ups area, behind a hold-for-3-seconds button: play report (copy as
  * text), daily time limit, sound, graphics, and player management.
@@ -116,6 +117,10 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
         ['On touch', (save.settings.touchShow ?? 'auto') === 'auto', () => { save.settings.touchShow = 'auto'; commit(); }],
         ['Always', save.settings.touchShow === 'always', () => { save.settings.touchShow = 'always'; commit(); }],
         ['Hide', save.settings.touchShow === 'off', () => { save.settings.touchShow = 'off'; commit(); }],
+      ])),
+      h('div', { class: 'setting' }, 'Battery saver (keeps tablets cool)', seg([
+        ['On', batterySaver(), () => { save.settings.saver = true; commit(); }],
+        ['Off', !batterySaver(), () => { save.settings.saver = false; commit(); }],
       ])),
       h('div', { class: 'setting' }, 'Graphics', seg([
         ['Fancy', save.settings.graphics === 'fancy', () => { save.settings.graphics = 'fancy'; commit(); }],

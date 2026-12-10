@@ -55,6 +55,29 @@ tested, and the report says what was really tested and what wasn't.
   - button words stay clear of the bottom edge;
   - the shared how-to-play card now fits on short phones, which fixes it in every game, Bolt included.
 
+## Step 0c: Phones and tablets running hot (first pass, 10 Dec)
+
+Heat is the graphics chip working flat out: pixels times frames times shadows. Changes in the
+shared engine, so every 3D game and the town get them:
+
+- **Battery saver** (Grown-ups → Settings). It is on by default on phones and tablets and off on
+  computers:
+  - calm scenes (town, classroom, Pebble Hollow, Block Builder, Dream House, Clickety) draw
+    30 frames a second; action games (Bolt, Turbo, Comet, Tower, Bobbin) keep 60;
+  - at most 1.5× screen pixels instead of 2× or 3×, and no antialiasing at that size;
+  - smaller shadow maps, and shadows redrawn 15–30 times a second instead of every frame.
+- **For everyone:**
+  - no more than 60 frames a second, even on 120 Hz iPads (this was doubling the work);
+  - only 12 frames a second while a menu, card or homework activity covers the screen;
+  - the cooler graphics chip is used on laptops that have two.
+- Dragon's Secret (its own 2D drawing) is also capped at 60 frames and fewer pixels in Battery saver.
+- **Checked in a test browser:** a phone gets the lower settings, a desktop is unchanged, and the
+  picture still looks right. **Not yet checked on a real phone** for heat: please tell me if it is
+  still hot.
+- **Standing rule from now on:** every world and game step checks its draw calls and triangles.
+  The town draws about 600 objects and 700,000 triangles a frame; merging static scenery is the
+  next saving, done as part of Step 3 (Brick Town).
+
 ## Step 1: Audit (what exists now)
 
 ### Games found: 11 entry points

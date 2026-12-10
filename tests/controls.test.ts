@@ -114,3 +114,20 @@ describe('Touch control choices', () => {
     expect(touchVisible()).toBe(false);
   });
 });
+
+describe('Render budget (keeps tablets cool)', () => {
+  it('caps pixels and frames in Battery saver, keeping action games smooth', async () => {
+    const { renderBudget } = await import('../src/core/engine');
+    const calm = renderBudget(true, true, false, 3);
+    expect(calm.pixelRatio).toBe(1.5);
+    expect(calm.fps).toBe(30);
+    expect(calm.antialias).toBe(false);
+    expect(calm.shadowSize).toBe(1024);
+    const action = renderBudget(true, true, true, 3);
+    expect(action.fps).toBe(60);
+    expect(action.pixelRatio).toBe(1.5);
+    const desktop = renderBudget(true, false, false, 2);
+    expect(desktop).toMatchObject({ pixelRatio: 2, fps: 60, antialias: true, shadowSize: 2048 });
+    expect(renderBudget(false, false, true, 3).pixelRatio).toBe(1);
+  });
+});
