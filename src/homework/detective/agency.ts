@@ -17,7 +17,7 @@
  */
 import { sfx } from '../../core/audio';
 import { progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
-import { activeWords, listsFor, practiseOrder, recordWord, wordState, type SchoolList } from '../../family/wordLists';
+import { activeWords, listsFor, practiseOrder, recordWord, type SchoolList } from '../../family/wordLists';
 import { button, confetti, h, htmlEl } from '../../ui/dom';
 import { animalPic } from '../french/art';
 import { levelFor, noteAnswer, teaching } from '../learning';
@@ -69,6 +69,9 @@ export function gapOf(sentence: string, word: string): string | null {
   return re.test(sentence) ? sentence.replace(re, '___') : null;
 }
 
+/** How a word is going, without starting a record for it (looking must not count as trying). */
+const peek = (c: Child, w: string) => progressFor(c.key).words[w.toLowerCase()];
+
 export const detectiveOf = (c: Child) => (progressFor(c.key).detective ??= { cases: 0, culprits: [] });
 
 export function openAgency(parent: HTMLElement, o: { child: Child; rng?: () => number; onClose(sum: { ticket: Ticket | null }): void }): () => void {
@@ -108,7 +111,7 @@ export function openAgency(parent: HTMLElement, o: { child: Child; rng?: () => n
       return;
     }
     const st = storyFor(d.cases);
-    const known = all.filter((w) => wordState(c.key, w).known).length;
+    const known = all.filter((w) => peek(c, w)?.known).length;
     const line = d.cases === 0
       ? (young ? "Hello, detective! I'm Dot. Can you help me solve word mysteries?" : "Hello, detective! I'm Detective Dot. Every word is a mystery. Let's solve some cases!")
       : (young ? `Case ${d.cases + 1}! ${st.intro}` : `Case ${d.cases + 1}: ${st.title}. ${st.intro}`);
@@ -139,10 +142,10 @@ export function openAgency(parent: HTMLElement, o: { child: Child; rng?: () => n
     const st = storyFor(d.cases);
     const today = new Date().toISOString().slice(0, 10);
     const all = words();
-    const order = practiseOrder(c.key, all).filter((w) => !wordState(c.key, w).known);
+    const order = practiseOrder(c.key, all).filter((w) => !peek(c, w)?.known);
     const pick = (order.length ? order : practiseOrder(c.key, all)).slice(0, caseSize());
     while (pick.length < Math.min(3, all.length)) { const x = all[Math.floor(r() * all.length)]; if (!pick.some((y) => same(y, x))) pick.push(x); }
-    const cold = all.filter((w) => { const ws = wordState(c.key, w); return ws.known && ws.due && ws.due <= today; }).slice(0, young ? 1 : 2);
+    const cold = all.filter((w) => { const ws = peek(c, w); return ws?.known && ws.due && ws.due <= today; }).slice(0, young ? 1 : 2);
     let right = 0, total = 0;
     const pips = h('div', { class: 'dt-pips', 'aria-hidden': 'true' }, ...pick.map(() => h('i')));
 
@@ -381,7 +384,7 @@ export function openAgency(parent: HTMLElement, o: { child: Child; rng?: () => n
     setView('book'); keys(null);
     const all = words();
     const solved: string[] = [], onCase: string[] = [], fresh: string[] = [];
-    for (const w of all) { const ws = progressFor(c.key).words[w.toLowerCase()]; (ws?.known ? solved : ws ? onCase : fresh).push(w); }
+    for (const w of all) { const ws = peek(c, w); (ws?.known ? solved : ws && ws.right + ws.wrong > 0 ? onCase : fresh).push(w); }
     const chip = (w: string, cls: string) => {
       const b = h('button', { class: `dt-chip ${cls}`, type: 'button' }, w);
       b.addEventListener('click', () => { sfx('tap'); void sayWord(c, w).then(() => { const sn = sentenceOf(c, w); if (sn && young) return speak(sn, { rate: 0.85 }); const m = word3(w); return m ? speak(`It means ${m.meaning}.`) : undefined; }); });

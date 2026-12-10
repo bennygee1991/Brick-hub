@@ -101,6 +101,8 @@ describe('The agency', () => {
       const opts = root.querySelectorAll('.dt-opts [data-right]');
       expect(opts.length).toBeGreaterThanOrEqual(2);
       expect(root.querySelectorAll('.dt-opts [data-right="true"]').length).toBe(1);
+      // Opening a case must not start a record for every word (only words actually tried)
+      expect(Object.keys(progressFor(c.key).words).length).toBe(0);
       close();
       expect(closed).toBe(true);
       expect(progressFor(c.key).detective).toBeTruthy();
