@@ -170,10 +170,11 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    all spoken. Year 3: place value to 1,000, column add and subtract, counting in 4s, 8s, 50s and
    100s, fractions and tenths, estimate then check. Picture first, then the question. Wrong answers
    get a clue and a second go.
-3. **Spellings and Tricky Words.**
-4. **Times Tables** (inventor's workshop) and **Maths Quest** (adventure map).
-5. **Discovery Museum** (grows from the Discovery Table and its packs).
-6. **French Town.**
+3. **Times Tables** (inventor's workshop) and **Maths Quest** (adventure map).
+4. **Discovery Museum** (grows from the Discovery Table and its packs).
+5. **French Town.**
+6. **Spellings and Tricky Words** (moved here on 10 Dec at your request, so the school word lists
+   can be found first).
 7. **Speed Run** (optional arcade).
 8. **Then:** the learning journal, real-world missions, Code Lab (from the Phase 2 brief), and polish.
 
