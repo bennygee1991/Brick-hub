@@ -132,7 +132,9 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void }): 
   const puffBtn = btn('Puff'), dashBtn = btn('Whoosh'), charmBtn = btn('Charm');
   puffBtn.innerHTML = PUFF; dashBtn.innerHTML = DASH;
   for (const b of [puffBtn, dashBtn]) (b.firstElementChild as HTMLElement).style.cssText = 'width:64%;height:64%';
-  charmBtn.style.display = 'none';
+  // Hide the whole cell, so its word goes too
+  const charmCell = charmBtn.parentElement as HTMLElement;
+  charmCell.style.display = 'none';
   let powerId: CharmId | null = null;
 
   let lastHearts = '';
@@ -184,7 +186,7 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void }): 
     power(id, ready) {
       if (id !== powerId) {
         powerId = id;
-        charmBtn.style.display = id ? '' : 'none';
+        charmCell.style.display = id ? '' : 'none';
         if (id) { charmBtn.innerHTML = charmIcon(id); (charmBtn.firstElementChild as HTMLElement).style.cssText = 'width:74%;height:74%'; }
       }
       charmBtn.style.opacity = ready >= 1 ? '1' : '0.45';

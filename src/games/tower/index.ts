@@ -234,6 +234,12 @@ function enterRoom(s: Session, id: number, from: Dir | null) {
   if (room.kind === 'start' || room.kind === 'treasure' || room.kind === 'tea') run.cleared.add(id);
   s.room!.setOpen(done);
   if (done) showHint(s);
+  // Say why the doors are shut, on the first floor and the first few rooms of a climb
+  const tipped = s as Session & { doorTips?: number };
+  if (!done && room.kind !== 'boss' && (run.floorIndex === 0 || (tipped.doorTips ?? 0) < 3)) {
+    tipped.doorTips = (tipped.doorTips ?? 0) + 1;
+    later(s, 1.2, () => s.hud.say('shuffle', 'The doors are shut! Puff the baddies to sleep and the doors will open.', 4200));
+  }
   if (room.kind === 'start') {
     const sh = shuffle(); sh.position.set(-3.2, 1.6, -3.6); s.world.add(sh); s.helpers.push(sh);
   }
@@ -281,7 +287,8 @@ function topRoom(s: Session) {
 
 function showHint(s: Session) {
   const run = s.run!;
-  if (!s.ctx.assist || !s.room) { s.room?.setHint(null); return; }
+  // The glowing path: always on Easy, and for everyone until they have reached floor 2
+  if (!(s.ctx.assist || s.save.bestFloor <= 1) || !s.room) { s.room?.setHint(null); return; }
   const room = run.floor.rooms[run.roomId];
   if (room.kind === 'stairs' || room.kind === 'boss') { s.room.setHint(null); return; }
   s.room.setHint(pathToEnd(run.floor, run.roomId));
@@ -318,6 +325,7 @@ function clearRoom(s: Session) {
   sfx('cheer');
   tune([0, 4, 7, 12], { step: 0.07, volume: 0.08 });
   s.hud.big('Clear!', '#F2C14E');
+  if (run.floorIndex === 0) later(s, 1.4, () => s.hud.say('shuffle', room.kind === 'stairs' ? 'The stairs are here! Walk onto them to go up.' : 'The doors are open! Find the room with the stairs.', 3800));
   if (has(s, 'scarf') && s.hearts < s.maxHearts) s.hearts += 1;
   town.report({ game: 'tower', event: 'room_cleared', data: { floor: run.floorIndex + 1 } }, s.profile);
   commit();
@@ -453,7 +461,7 @@ function updateWick(s: Session, dt: number) {
     s.vel.lerp(want, Math.min(1, dt * 14));
   }
   s.pos.addScaledVector(s.vel, dt);
-  const exit = s.room ? collideRoom(s.pos, WICK_R, s.room, s.state === 'room' && (s.run ? s.run.cleared.has(s.run.roomId) : true)) : null;
+  const exit = s.room ? collideRoom(s.pos, WICK_R, s.room, (s.state === 'room' || s.state === 'camp') && (s.run ? s.run.cleared.has(s.run.roomId) : true)) : null;
   // Puffs
   s.puffCd -= dt;
   if (puff && s.puffCd <= 0 && s.state === 'room') {
@@ -1053,6 +1061,15 @@ function toCamp(s: Session, quiet = false) {
   sh.name = 'shuffle';
   // Signs over the two ways out: a flame for the climb, a gold sun for the Daily Tower
   const climbSign = glowSprite('#FFB347', 3, 0.7); climbSign.position.set(0, 3.9, -ROOM.hd - 0.3); s.world.add(climbSign); s.helpers.push(climbSign);
+  // The way to climb, shown on the floor: glowing dots and a bouncing arrow to the top door
+  const guide = new THREE.Group(); guide.name = 'campGuide';
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#FFC861', transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 6; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.26, 18), dotMat.clone()); d.rotation.x = -Math.PI / 2; d.position.set(0, 0.04, 1.6 - i * 1.3); d.name = 'dot'; guide.add(d); }
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 4), new THREE.MeshStandardMaterial({ color: '#FFC93C', emissive: '#F2A23E', emissiveIntensity: 0.9 }));
+  arrow.rotation.x = -Math.PI / 2; arrow.position.set(0, 0.7, -ROOM.hd + 1.3); arrow.name = 'arrow'; guide.add(arrow);
+  s.world.add(guide); s.helpers.push(guide);
+  (s as Session & { campAt?: number; campNag?: number }).campAt = s.t;
+  (s as Session & { campAt?: number; campNag?: number }).campNag = 0;
   const daily = new THREE.Group();
   const sun = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.15, 20), new THREE.MeshStandardMaterial({ color: '#FFC93C', emissive: '#F2A23E', emissiveIntensity: 0.8 }));
   sun.rotation.z = Math.PI / 2; daily.add(sun);
@@ -1066,13 +1083,28 @@ function toCamp(s: Session, quiet = false) {
       s.save.introSeen = true; commit();
       later(s, 0.6, () => s.hud.say('shuffle', 'Hello, Wick! The Great Lantern went out. Climb up and relight it!', 4800));
       later(s, 5.6, () => s.hud.say('shuffle', 'Go through the top door to climb. The sunny door is the Daily Tower!', 4800));
-    } else later(s, 0.5, () => s.hud.say('shuffle', s.save.lanternLit ? 'The Lantern shines! Fancy another climb?' : 'Ready to climb, little flame?', 3000));
+    } else later(s, 0.5, () => s.hud.say('shuffle', s.save.lanternLit ? 'The Lantern shines! Fancy another climb? Walk through the top door.' : 'Ready to climb, little flame? Walk through the top door!', 3400));
   }
 }
 
 function updateCamp(s: Session, exit: Dir | null) {
   const sun = s.world.getObjectByName('dailySun');
   if (sun) sun.rotation.x = s.t * 0.8;
+  const guide = s.world.getObjectByName('campGuide');
+  if (guide) {
+    // Dots light up one after another towards the door, and the arrow bobs
+    guide.children.forEach((c, i) => {
+      if (c.name === 'dot') ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.6 * Math.max(0, Math.sin(s.t * 3 - i * 0.7));
+      else c.position.z = -ROOM.hd + 1.3 - Math.abs(Math.sin(s.t * 3)) * 0.4;
+    });
+    // Not climbed yet? Shuffle says where to go, now and then (never while a shop is open)
+    const c = s as Session & { campAt?: number; campNag?: number };
+    const waited = s.t - (c.campAt ?? s.t);
+    if (s.state === 'camp' && waited > 12 + (c.campNag ?? 0) * 20 && !document.querySelector('.tower-shop')) {
+      c.campNag = (c.campNag ?? 0) + 1;
+      s.hud.say('shuffle', c.campNag % 2 ? 'Follow the glowing dots! Walk through the top door to climb the tower.' : 'The sunny door on the right is the Daily Tower. The top door is the big climb!', 4600);
+    }
+  }
   const sh = s.world.getObjectByName('shuffle');
   if (sh) { sh.position.y = 1.7 + Math.sin(s.t * 2) * 0.15; sh.rotation.y = Math.sin(s.t * 0.8) * 0.4; }
   for (const f of s.friends) {
@@ -1251,6 +1283,7 @@ const tower: GameModule = {
     w.setHat(save.hat);
     const light = new THREE.PointLight('#FFB347', 7, 8, 1.4);
     stage.scene.add(light);
+    document.body.classList.add('tower-play');
     const sess: Session = {
       root, profile, ctx, save, stage, hud: null as unknown as TowerHud, world, room: null, theme: 'camp',
       wick: w, pos: new THREE.Vector3(), face: new THREE.Vector3(0, 0, -1), vel: new THREE.Vector3(),
@@ -1317,6 +1350,7 @@ const tower: GameModule = {
     }
   },
   stop() {
+    document.body.classList.remove('tower-play');
     climbTimer?.dispose(); climbTimer = null;
     if (!S) return;
     S.hud.dispose();

@@ -214,6 +214,10 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-v
   .touch .stick.rest, .touch.arrows .stick.rest { left: calc(max(16px, env(safe-area-inset-left)) + 140px); top: calc(100% - max(12px, env(safe-area-inset-bottom)) - 78px); }
   .touch.size-large .tbtn { width: 96px; height: 96px; } .touch.size-small .tbtn { width: 68px; height: 68px; }
 }
+/* The tower's top door is in the middle at the top: the ticket clock moves to the right */
+body.tower-play .ticket-badge { left: auto; right: calc(max(14px, env(safe-area-inset-right)) + 96px); transform: none; }
+/* Short phones: keep the button words clear of the bottom edge */
+@media (max-height: 430px) { .touch .buttons { bottom: max(18px, env(safe-area-inset-bottom)); } }
 /* Left-handed: stick on the right, buttons on the left */
 .touch.lefty .stick-zone { left: auto; right: 0; }
 .touch.lefty .stick.rest, .touch.lefty.arrows .stick.rest { left: calc(100% - max(24px, env(safe-area-inset-right)) - 168px); }
@@ -1051,6 +1055,14 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .tut-big { display: grid; place-items: center; }
 .tut-big .icon { width: 70%; height: 70%; }
 .tut-text { font-size: 24px; line-height: 1.35; margin: 0; max-width: 560px; color: var(--ink); font-weight: 600; min-height: 2.7em; }
+/* Short phones: the how-to-play card fits on screen with its buttons showing */
+@media (max-height: 430px) {
+  .tut-card { gap: 6px; padding-top: 10px; padding-bottom: 10px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+  .tut-card h2 { display: none; }
+  .tut-pic { width: auto; height: 34vh; height: 34dvh; padding: 6px; }
+  .tut-text { font-size: 18px; min-height: 0; }
+  .tut-card .btn { min-height: 64px; }
+}
 @media (max-height: 520px) {
   .tut-card { gap: 6px; }
   .tut-card h2 { display: none; }

@@ -36,6 +36,25 @@ tested, and the report says what was really tested and what wasn't.
 - Added a test-only hook (`?test` in the address, then `__runGame('clickety')`) so any game can be
   opened directly for testing without walking through the town.
 
+## Step 0b: Tumbledown Tower could not be left (fixed, 10 Dec)
+
+- **Bug:** in Cellar Camp, Wick walked into the top door and stopped as if it were a wall, so a climb
+  could never start. The doors only opened in "room" mode, never in "camp" mode. This was there
+  since the tower was first built. Fixed and checked in a browser: Wick walks through, the climb
+  starts, and the first fight room clears and offers a charm.
+- **Explaining what to do:**
+  - glowing dots and a bouncing arrow lead to the top door in camp;
+  - Shuffle reminds the child where to go if they haven't left after 12 seconds;
+  - in rooms Shuffle explains "the doors are shut, puff the baddies";
+  - after clearing a room Shuffle says where to go next;
+  - the glowing path to the next door now shows for everyone until they reach floor 2 (it used to
+    show on Easy only).
+- **Phone layout:**
+  - the ticket clock no longer covers the tower's top door;
+  - the hidden Charm button no longer leaves its word behind;
+  - button words stay clear of the bottom edge;
+  - the shared how-to-play card now fits on short phones, which fixes it in every game, Bolt included.
+
 ## Step 1: Audit (what exists now)
 
 ### Games found: 11 entry points
