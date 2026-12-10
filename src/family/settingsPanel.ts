@@ -6,6 +6,8 @@
 import { PICKER_TABLES, ROCKET, YEAR3, TABLE_SKILLS, skillById } from '../homework/questions';
 import { listsPanel } from './listsPanel';
 import { discoveryPanel } from './discoveryPanel';
+import { learningPanel } from './learningPanel';
+import { LEVEL_NAMES, LIVE_SUBJECTS, SUBJECTS, levelFor, signal } from '../homework/learning';
 import { listsFor } from './wordLists';
 import { currentStage } from '../homework/adaptive';
 import { avatarIcon } from '../ui/avatarIcon';
@@ -43,6 +45,9 @@ export function homeworkReport(c: Child, now = new Date()): string {
   lines.push(`  Mastered: ${done.length ? done.join(', ') : 'nothing yet'}`);
   const learning = Object.entries(p.skills).filter(([, s]) => !s.mastered && s.seen >= 3).map(([id, s]) => `${skillById(id)?.label ?? id} (${Math.round((s.recent.filter(Boolean).length / Math.max(1, s.recent.length)) * 100)}%)`);
   if (learning.length) lines.push(`  Learning now: ${learning.join(', ')}`);
+  const s = settingsFor(c.key);
+  const lv = SUBJECTS.filter((x) => LIVE_SUBJECTS.includes(x.id)).map((x) => `${x.name.replace(/ \(.*\)/, '')} ${LEVEL_NAMES[levelFor(p, s, x.id)]}${s.subjects?.[x.id]?.auto === false ? ' (set)' : ''}, ${signal(p.levels?.[x.id])}`);
+  lines.push(`  Levels: ${lv.join('; ')}`);
   if (p.tricky.length) lines.push(`  Tricky lately: ${[...new Set(p.tricky.slice(-8).map((t) => t.q))].join('; ')}`);
   for (const l of listsFor(c.key).filter((x) => x.active)) {
     lines.push(`  ${l.kind === 'tricky' ? 'Tricky words' : 'Spellings'} – ${l.name}: ${l.words.map((w) => { const st = p.words[w.toLowerCase()]; return `${w} ${st ? `${st.right}/${st.right + st.wrong}${st.known ? ' known' : st.pile ? ' (tricky)' : ''}` : '–'}`; }).join(', ')}`);
@@ -129,6 +134,7 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
       h('div', { class: 'setting' }, 'Doing at school (these glow)', schoolSeg),
       h('div', { class: 'setting' }, 'Each table goes up to', seg([['× 10', !s.upTo12, save((x) => { x.upTo12 = false; })], ['× 12', s.upTo12, save((x) => { x.upTo12 = true; })]], 'Up to')),
       c.track === 'rocket' ? h('div', { class: 'setting' }, 'Number Rocket can go up to', seg([4, 5, 6, 7, 8].map((n) => [STAGE_LABELS[n], s.maxStage === n, save((x) => { x.maxStage = n; })] as Opt), 'Highest stage')) : null,
+      learningPanel(c, render),
       listsPanel(c, render),
       discoveryPanel(c, render),
       h('div', { class: 'label', style: 'margin-top:16px' }, 'Train tickets'),

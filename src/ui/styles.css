@@ -823,6 +823,16 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .table-btn.locked { opacity: .8; }
 
 /* A practice round */
+/* Access needs (grown-ups' settings): bigger text and buttons; calm = no movement */
+.hw-round.access-big .hw-text { font-size: clamp(56px, 10vw, 112px); }
+.hw-round.access-big .hw-text.long { font-size: clamp(40px, 6.5vw, 76px); }
+.hw-round.access-big .hw-asked { font-size: clamp(26px, 3.3vw, 36px); }
+.hw-round.access-big .hw-help { font-size: 28px; }
+.hw-round.access-big .hw-choice { font-size: 54px; }
+.hw-round.access-big .hw-key { font-size: 46px; }
+.hw-round.access-big .hw-letter { font-size: 36px; height: 66px; }
+.hw-round.calm, .hw-round.calm * { animation: none !important; transition: none !important; }
+.learn-row { border-top: 2px dashed #0001; padding-top: 6px; margin-top: 6px; }
 .hw-round { --act: var(--blue); position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; background: color-mix(in srgb, var(--act) 18%, #FFF9EE); animation: fade .25s; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .hw-head { display: flex; align-items: center; gap: 12px; }
 .hw-title { display: flex; align-items: center; gap: 8px; font-size: 26px; }

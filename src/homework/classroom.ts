@@ -407,6 +407,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   if (location.search.includes('test')) {
     (window as any).__classroom = {
       walkTo: (g: ActivityId | 'door') => walkTo(g),
+      open: (id: ActivityId) => openTable(id),
       state: () => ({ x: pos.x, z: pos.z, busy, tables: tables.map((tb) => tb.id) }),
     };
   }

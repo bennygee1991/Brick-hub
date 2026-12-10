@@ -141,7 +141,14 @@ Done and unit-tested; to be checked on each game as it comes up:
 Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier Phase 2 brief
 (`homework-hub/homework-hub-brief-v2.md`).
 
-1. **Foundations** (no change the children can see):
+1. **Foundations** (built 10 Dec; at the default level nothing the children see changes):
+   - Done: `src/homework/learning.ts` (levels, automatic, teaching rules), `src/homework/curriculum.ts`
+     (a tag for every skill), `src/family/learningPanel.ts` (grown-ups: levels, Automatic or Stay here,
+     plain-words signal, skills and curriculum links, level over time, Access), report lines, and
+     `tests/learning.test.ts`. Levels drive Number Rocket, Maths Quest, Times Tables and Speed Run
+     rounds now (Spellings: number of goes only); Tricky Words, French and Discovery get level rules as each is
+     rebuilt. Old saves need nothing: a subject with no level is Develop, which is the old behaviour.
+   Original list:
    - a level for each subject per child (Explore → Extend), worked out from the existing skill data;
    - an automatic on/off switch and a start level for each subject;
    - curriculum tags (EYFS area or National Curriculum statement, year group, what must come first);

@@ -9,6 +9,7 @@ import { button, confetti, h, htmlEl, iconEl } from '../ui/dom';
 import { ACTIVITIES, type ActivityId } from './activities';
 import { currentStage, mastered, pickSkill, record } from './adaptive';
 import { ROCKET, YEAR3, spellingQ, tablesQ, type Question, type Rng } from './questions';
+import { DEFAULT_LEVEL, SUBJECT_OF, fitChoices, levelFor, noteAnswer, teaching } from './learning';
 import { hush, speak } from './speech';
 import { visualSvg } from './visuals';
 
@@ -44,7 +45,12 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const P = () => progressFor(c.key);
   const isSpeed = o.activity === 'speed';
   const spellings = o.activity === 'spell' ? spellingPlan(c) : [];
-  const total = o.activity === 'spell' ? spellings.length : isSpeed ? 0 : o.activity === 'tables' ? 10 : o.activity === 'rocket' && currentStage(P(), ROCKET, set.maxStage) <= 2 ? 6 : 8;
+  // The child's level in this subject shapes the teaching (Develop = as before levels)
+  const subject = SUBJECT_OF[o.activity];
+  const teach = teaching(subject ? levelFor(P(), set, subject) : DEFAULT_LEVEL, young);
+  const readAloud = !!set.access?.readAloud;
+  const base = o.activity === 'tables' ? 10 : o.activity === 'rocket' && currentStage(P(), ROCKET, set.maxStage) <= 2 ? 6 : 8;
+  const total = o.activity === 'spell' ? spellings.length : isSpeed ? 0 : Math.max(4, Math.round(base * teach.roundScale));
   const picked = o.tables?.length ? o.tables : set.schoolTables.length ? set.schoolTables : [2, 5, 10];
   const speedBoard = `speed:${[...picked].sort((a, b) => a - b).join('-')}`;
   const stageAtStart = currentStage(P(), ROCKET, set.maxStage);
@@ -58,7 +64,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   let closed = false;
 
   // ---------------------------------------------------------------- layout
-  const box = h('div', { class: `hw-round ${young ? 'young' : ''}`, role: 'dialog', 'aria-label': act.name, style: `--act:${act.colour}` });
+  const box = h('div', { class: `hw-round ${young ? 'young' : ''} ${set.access?.bigText ? 'access-big' : ''} ${set.access?.calm ? 'calm' : ''}`, role: 'dialog', 'aria-label': act.name, style: `--act:${act.colour}` });
   const close = button({ icon: 'cross', aria: 'Back to the classroom', colour: 'white', round: true, onClick: () => finish(true) });
   const pips = h('div', { class: 'hw-pips', 'aria-hidden': 'true' });
   const clock = h('div', { class: 'hw-speed-clock', role: 'timer' });
@@ -92,7 +98,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   // ---------------------------------------------------------------- show a question
   function show() {
     locked = false; tries = 0; typed = '';
-    q = nextQuestion();
+    q = fitQuestion(nextQuestion());
     shownAt = performance.now();
     picture.replaceChildren();
     help.textContent = '';
@@ -104,7 +110,8 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     box.classList.remove('right', 'wrong');
     [...pips.children].forEach((p, i) => p.classList.toggle('now', i === index));
     if (q.input === 'letters') return showSpelling();
-    if (q.visual) {
+    // A helper picture goes at the higher levels; a picture that IS the question stays
+    if (q.visual && (teach.pictures || q.text === '')) {
       const pic = htmlEl(visualSvg(q.visual));
       picture.append(pic);
       if (q.visual.kind === 'dots' && q.visual.flash) setTimeout(() => pic.classList.add('hidden-dots'), 1500);
@@ -114,10 +121,17 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       text.replaceChildren(q.text.slice(0, q.mark), h('span', { class: 'hw-mark' }, q.text[q.mark]), q.text.slice(q.mark + 1));
     } else text.textContent = q.text;
     text.classList.toggle('long', q.text.length > 14);
-    if (young || q.text === '' || q.text.length > 18) speak(q.say);
+    if (young || readAloud || q.text === '' || q.text.length > 18) speak(q.say);
     else if (index === 0 && !isSpeed) speak(q.say);
     if (q.input === 'choice') showChoices(q);
     else showPad();
+  }
+
+  /** Shapes a question to the level: fewer or more choices, or typing a number answer. */
+  function fitQuestion(qq: Question): Question {
+    if (qq.input !== 'choice' || !qq.choices) return qq;
+    if (teach.typeAnswers && /^\d+$/.test(qq.answer)) return { ...qq, input: 'pad', choices: undefined };
+    return { ...qq, choices: fitChoices(qq.choices, qq.answer, teach, rng) };
   }
 
   function showChoices(qq: Question) {
@@ -238,9 +252,11 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     box.classList.remove('wrong'); void box.offsetWidth; box.classList.add('wrong');
     if (choiceBtn) { choiceBtn.setAttribute('disabled', ''); choiceBtn.classList.add('bad'); }
     if (isSpeed) { wrong++; day.wrong += 1; learnt(false, secs); setTimeout(advance, 250); locked = true; return; }
-    if (tries === 1 && !(q.input === 'choice' && q.choices!.length <= 2)) {
-      speak(young ? 'Nearly! Have another go.' : 'Not quite. Try again!');
-      help.textContent = 'Try again';
+    const choicesLeft = q.input === 'choice' ? q.choices!.length - tries : Infinity;
+    if (tries < teach.tries && choicesLeft >= 2 && !(q.input === 'choice' && q.choices!.length <= 2)) {
+      const clue = teach.earlyHint && q.hint ? q.hint : '';
+      speak(`${young ? 'Nearly! Have another go.' : 'Not quite. Try again!'}${clue ? ` ${clue}.` : ''}`);
+      help.textContent = clue || 'Try again';
       typed = '';
       if (q.input === 'pad') display.textContent = '';
       if (q.input === 'letters') { drawSlots(markLetters(given, q.answer)); setTimeout(() => { if (!locked) { typed = ''; drawSlots(); } }, 1400); }
@@ -279,6 +295,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       if (!firstTry) facts[q.factKey] = { miss: (f?.miss ?? 0) + 1, due: new Date().toISOString().slice(0, 10) };
       else if (f) { f.miss -= 1; if (f.miss <= 0) delete facts[q.factKey]; }
     }
+    if (subject) noteAnswer(P(), set, subject, firstTry);
     if (q.input !== 'letters' && record(P(), q, firstTry, secs, { young })) {
       const now = currentStage(P(), ROCKET, set.maxStage);
       if (o.activity === 'rocket' && now > stageAtStart) toastIn(`Blast off to ${STAGE_NAMES[now]}!`);

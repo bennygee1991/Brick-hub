@@ -7,6 +7,8 @@
 import type { AnimalId } from '../core/types';
 import { mergeById, mergeProgress, mergeTickets, newer } from './merge';
 
+import type { SubjectId, SubjectSetting, SubjectState } from '../homework/learning';
+
 export const FAMILY_KEY = 'learnplay_family_v1';
 
 export type ChildKey = string;
@@ -49,6 +51,10 @@ export interface HomeworkSettings {
   bonus: boolean;
   /** Discovery packs a grown-up has taken off this child's table. */
   discoveryHidden?: string[];
+  /** Learning level per subject, set by a grown-up, and whether it adjusts itself (see homework/learning.ts). */
+  subjects?: Partial<Record<SubjectId, SubjectSetting>>;
+  /** Access needs, kept apart from learning level: they never make the work easier or harder. */
+  access?: { bigText?: boolean; readAloud?: boolean; calm?: boolean };
 }
 
 /** A word list a grown-up pasted or uploaded: tricky words (to read) or spellings (to write). */
@@ -142,6 +148,8 @@ export interface Progress {
   tricky: { q: string; day: string }[];
   /** Discovery Table: best quiz score, when it was passed, and when last opened, by pack id. */
   discovery?: Record<string, { best: number; passed?: string; opened?: string }>;
+  /** Learning level per subject, as the Hub has learnt it (see homework/learning.ts). */
+  levels?: Partial<Record<SubjectId, SubjectState>>;
   updatedAt: string;
 }
 
