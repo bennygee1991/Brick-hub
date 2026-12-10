@@ -1,7 +1,7 @@
 /** The tables in each classroom, and what each one practises. */
 import type { Child } from '../family/family';
 
-export type ActivityId = 'rocket' | 'tables' | 'maths3' | 'spell' | 'speed' | 'tricky' | 'french' | 'discover';
+export type ActivityId = 'rocket' | 'tables' | 'maths3' | 'spell' | 'speed' | 'tricky' | 'french' | 'discover' | 'arcade';
 
 export interface ActivityDef {
   id: ActivityId;
@@ -24,6 +24,7 @@ export const ACTIVITY_ICONS: Record<ActivityId, string> = {
   french: svg(`<rect x="6" y="12" width="52" height="36" rx="5" fill="#fff" stroke="#2F3B52" stroke-width="3"/><rect x="7.5" y="13.5" width="16" height="33" fill="#3B5BDB"/><rect x="40.5" y="13.5" width="16" height="33" fill="#E5484D"/><path d="M30 48l-4 10 10-10" fill="#fff" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>`),
   discover: svg(`<circle cx="24" cy="26" r="18" fill="#3BA7E8" stroke="#2F3B52" stroke-width="3"/><path d="M12 20c6-6 12-2 10 4s-8 4-6 12M30 12c4 2 8 6 6 10" fill="none" stroke="#7BC74D" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="42" r="11" fill="#DFF3FF" fill-opacity="0.85" stroke="#2F3B52" stroke-width="4"/><path d="M50 50l9 9" stroke="#2F3B52" stroke-width="6" stroke-linecap="round"/>`),
   speed: svg(`<circle cx="32" cy="36" r="22" fill="#fff" stroke="#E5484D" stroke-width="6"/><rect x="26" y="4" width="12" height="8" rx="3" fill="#E5484D"/><path d="M32 36l10-12" stroke="#2F3B52" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="36" r="4" fill="#2F3B52"/><path d="M4 30h8M2 40h10" stroke="#F5A524" stroke-width="4" stroke-linecap="round"/>`),
+  arcade: svg(`<rect x="12" y="4" width="40" height="56" rx="6" fill="#6C4BD8"/><rect x="12" y="4" width="40" height="9" rx="4.5" fill="#fff" opacity=".35"/><rect x="17" y="16" width="30" height="22" rx="4" fill="#1F2A44"/><circle cx="32" cy="27" r="7" fill="#FFCE3D"/><circle cx="32" cy="27" r="4" fill="none" stroke="#E0A21B" stroke-width="1.6"/><rect x="15" y="42" width="34" height="9" rx="3" fill="#2F3B52"/><circle cx="24" cy="46.5" r="2.8" fill="#E5484D"/><circle cx="32" cy="46.5" r="2.8" fill="#7BC74D"/><circle cx="40" cy="46.5" r="2.8" fill="#3BA7E8"/>`),
 };
 
 export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
@@ -34,15 +35,16 @@ export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
   tricky: { id: 'tricky', name: 'Word Detectives', colour: '#F5A524', icon: ACTIVITY_ICONS.tricky, say: 'The Word Detective Agency! Every word is a mystery.' },
   french: { id: 'french', name: 'French Town', colour: '#3B5BDB', icon: ACTIVITY_ICONS.french, say: 'Bonjour! Let\'s visit French Town.' },
   discover: { id: 'discover', name: 'Discovery Table', colour: '#14A39A', icon: ACTIVITY_ICONS.discover, say: "The Discovery Table! Let's find out about something amazing." },
+  arcade: { id: 'arcade', name: 'Learning Arcade', colour: '#6C4BD8', icon: ACTIVITY_ICONS.arcade, say: "The Learning Arcade! Pick a game and beat your own best." },
   speed: { id: 'speed', name: 'Speed Run', colour: '#E5484D', icon: ACTIVITY_ICONS.speed, say: 'Speed Run! How many can you get in one minute?' },
 };
 
 /**
  * Tables in a child's classroom, left to right. Speed Run now lives inside
  * the Times Tables area. Both children have the Word Detectives (tricky words),
- * the Word Workshop (spellings and phonics) and French Town.
+ * the Word Workshop (spellings and phonics), the Learning Arcade and French Town.
  */
 export function tablesFor(c: Child): ActivityId[] {
-  if (c.track === 'rocket') return ['rocket', 'tables', 'maths3', 'spell', 'tricky', 'french'];
-  return ['rocket', 'tables', 'maths3', 'spell', 'french', 'tricky'];
+  if (c.track === 'rocket') return ['rocket', 'tables', 'maths3', 'spell', 'tricky', 'arcade', 'french'];
+  return ['rocket', 'tables', 'maths3', 'spell', 'french', 'tricky', 'arcade'];
 }

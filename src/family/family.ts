@@ -181,6 +181,8 @@ export interface Progress {
   detective?: { cases: number; culprits: string[] };
   /** Word Workshop (Spellings): best stars per station, rounds played, Pipkin's word jar, and how each phonics sound is going. */
   wordWorkshop?: { stars: Partial<Record<'studio' | 'builder' | 'machine' | 'factory' | 'desk', number>>; rounds: number; jar: string[]; sounds: Record<string, { right: number; wrong: number }> };
+  /** Learning Arcade: per cabinet and mode, the best score, last score and plays; and questions to try again. */
+  arcade?: { scores: Record<string, { best: number; last: number; plays: number; acc: number }>; misses: unknown[] };
   updatedAt: string;
 }
 

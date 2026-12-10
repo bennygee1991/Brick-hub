@@ -50,7 +50,7 @@ export const levelAbout = (l: Level, young: boolean) => (young ? LEVEL_ABOUT_YOU
 export const DEFAULT_LEVEL: Level = 3;
 
 export const SUBJECT_OF: Partial<Record<ActivityId, SubjectId>> = {
-  rocket: 'number', maths3: 'number', tables: 'tables', speed: 'tables', spell: 'spelling', tricky: 'tricky', french: 'french', discover: 'discovery',
+  rocket: 'number', maths3: 'number', tables: 'tables', speed: 'tables', arcade: 'number', spell: 'spelling', tricky: 'tricky', french: 'french', discover: 'discovery',
 };
 
 /** What a grown-up chose for one subject (kept in the child's homework settings). */

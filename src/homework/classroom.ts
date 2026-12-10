@@ -25,6 +25,7 @@ import { openTimesTables } from './workshop/world';
 import { openMathsQuest } from './quest/world';
 import { openAgency as openTricky } from './detective/agency';
 import { openWordWorkshop } from './spell/workshop';
+import { openArcade } from './arcade/arcade';
 import { openFrench } from './french';
 import { openDiscovery } from './discovery';
 import { testSoon } from '../family/wordLists';
@@ -112,7 +113,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
 
   // ---------------------------------------------------------------- tables
   const ids = tablesFor(c);
-  const gap = ids.length >= 5 ? 3.3 : ids.length >= 4 ? 3.9 : 4.6;
+  const gap = ids.length >= 7 ? 2.9 : ids.length >= 5 ? 3.3 : ids.length >= 4 ? 3.9 : 4.6;
   const spots: { id: ActivityId; x: number; z: number }[] = ids.map((id, i) => ({ id, x: (i - (ids.length - 1) / 2) * gap, z: 0.4 }));
   // The Discovery Table stands further back, in the gap between the first two tables
   spots.push({ id: 'discover', x: spots.length >= 2 ? (spots[0].x + spots[1].x) / 2 : -4, z: -3.3 });
@@ -141,6 +142,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       ring.position.set(0.42, 0.32, 0.1); ring.rotation.x = -1.1; prop.add(ring);
       put(prop, cyl(0.04, 0.04, 0.36, 8), mat('#A0703C'), 0.6, 0.12, 0.32).rotation.x = 1.2;
     }
+    else if (id === 'arcade') { put(prop, rbox(0.46, 0.7, 0.36, 0.06, 2), mat('#6C4BD8'), 0, 0.35, 0); put(prop, rbox(0.34, 0.24, 0.04, 0.03, 2), mat('#1F2A44'), 0, 0.48, 0.18); put(prop, sphere(0.06, 10, 8), mat('#FFCE3D'), 0, 0.48, 0.21); }
     else if (id === 'spell') { put(prop, cyl(0.2, 0.18, 0.36, 14), mat('#FFD84D'), 0, 0.18, 0); for (let k = 0; k < 3; k++) put(prop, cyl(0.03, 0.03, 0.5, 6), mat(['#E5484D', '#3BA7E8', '#7BC74D'][k]), -0.06 + k * 0.06, 0.45, 0); }
     else { put(prop, cyl(0.3, 0.3, 0.12, 20), mat('#FFFFFF'), 0, 0.25, 0).rotation.x = Math.PI / 2; put(prop, cyl(0.34, 0.34, 0.1, 20), mat('#E5484D'), 0, 0.25, -0.04).rotation.x = Math.PI / 2; }
     g.add(prop);
@@ -273,7 +275,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       drawHud();
       if (sum.ticket) showTicket();
     };
-    const opener = { rocket: openNumberRocket, tables: openTimesTables, maths3: openMathsQuest, tricky: openTricky, spell: openWordWorkshop, french: openFrench, discover: openDiscovery }[id as 'tables'];
+    const opener = { rocket: openNumberRocket, tables: openTimesTables, maths3: openMathsQuest, tricky: openTricky, spell: openWordWorkshop, arcade: openArcade, french: openFrench, discover: openDiscovery }[id as 'tables'];
     closeRound = opener ? opener(screen, { child: c, onClose }) : openRound(screen, { child: c, activity: id, onClose });
   }
 
