@@ -98,6 +98,25 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
         ['Thumb stick', save.settings.controls !== 'arrows', () => { save.settings.controls = 'stick'; commit(); }],
         ['Arrow pad', save.settings.controls === 'arrows', () => { save.settings.controls = 'arrows'; commit(); }],
       ])),
+      h('div', { class: 'setting' }, 'Button size', seg([
+        ['Small', save.settings.controlSize === 'small', () => { save.settings.controlSize = 'small'; commit(); }],
+        ['Medium', (save.settings.controlSize ?? 'medium') === 'medium', () => { save.settings.controlSize = 'medium'; commit(); }],
+        ['Large', save.settings.controlSize === 'large', () => { save.settings.controlSize = 'large'; commit(); }],
+      ])),
+      h('div', { class: 'setting' }, 'Thumb stick feel', seg([
+        ['Gentle', save.settings.stickFeel === 'gentle', () => { save.settings.stickFeel = 'gentle'; commit(); }],
+        ['Normal', (save.settings.stickFeel ?? 'normal') === 'normal', () => { save.settings.stickFeel = 'normal'; commit(); }],
+        ['Quick', save.settings.stickFeel === 'quick', () => { save.settings.stickFeel = 'quick'; commit(); }],
+      ])),
+      h('div', { class: 'setting' }, 'Hands', seg([
+        ['Stick left', !save.settings.lefty, () => { save.settings.lefty = false; commit(); }],
+        ['Stick right', !!save.settings.lefty, () => { save.settings.lefty = true; commit(); }],
+      ])),
+      h('div', { class: 'setting' }, 'On-screen buttons', seg([
+        ['On touch', (save.settings.touchShow ?? 'auto') === 'auto', () => { save.settings.touchShow = 'auto'; commit(); }],
+        ['Always', save.settings.touchShow === 'always', () => { save.settings.touchShow = 'always'; commit(); }],
+        ['Hide', save.settings.touchShow === 'off', () => { save.settings.touchShow = 'off'; commit(); }],
+      ])),
       h('div', { class: 'setting' }, 'Graphics', seg([
         ['Fancy', save.settings.graphics === 'fancy', () => { save.settings.graphics = 'fancy'; commit(); }],
         ['Fast', save.settings.graphics === 'fast', () => { save.settings.graphics = 'fast'; commit(); }],

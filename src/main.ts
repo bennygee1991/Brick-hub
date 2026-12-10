@@ -107,6 +107,8 @@ function editPlayer(p: Parameters<typeof makePlayer>[1]) {
 
 /** The old M0 test square (with Coin Garden) is only reachable with ?test&square. */
 const useSquare = /[?&]square\b/.test(location.search) && location.search.includes('test');
+/** Test hook: open any game straight away (only with ?test in the address). */
+if (location.search.includes('test')) (window as unknown as { __runGame: (id: GameId) => void }).__runGame = (id) => { dispose?.(); dispose = null; inGame = true; void runGame(id, { root, onExit: () => home() }); };
 
 function home(returnFrom?: string, suggest?: string) {
   if (!activePlayer()) return players();

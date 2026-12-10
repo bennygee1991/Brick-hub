@@ -29,6 +29,23 @@ export interface TouchButtonDef {
 export type ControlStyle = 'stick' | 'arrows';
 export const controlStyle = (): ControlStyle => (getSave().settings.controls === 'arrows' ? 'arrows' : 'stick');
 
+/** The grown-up's control choices (size, stick feel, left-handed, show/hide), with defaults. */
+export function touchPrefs() {
+  const s = getSave().settings;
+  return {
+    size: s.controlSize ?? 'medium',
+    feel: s.stickFeel ?? 'normal',
+    lefty: !!s.lefty,
+    show: s.touchShow ?? 'auto',
+  } as const;
+}
+/** Stick throw in px for each feel: a longer throw is gentler. */
+export const STICK_THROW = { gentle: 80, normal: 60, quick: 44 } as const;
+/** Classes for any game's own on-screen pad, so size and handedness apply there too. */
+export const touchClasses = () => { const t = touchPrefs(); return `size-${t.size}${t.lefty ? ' lefty' : ''}`; };
+/** Whether on-screen controls should show right now (for games with their own pads). */
+export const touchVisible = () => { const t = touchPrefs(); return t.show === 'always' || (t.show === 'auto' && input.device === 'touch'); };
+
 const svg = (body: string) => `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
 const W = '#fff';
 /** Pictures for the common actions. Games can pass their own. */
@@ -50,7 +67,8 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   { button: 'a', label: 'Jump', colour: 'green' },
 ], opts: { onTap?: (e: PointerEvent) => void; /** No stick (button-only games). */ noStick?: boolean } = {}): () => void {
   const style = controlStyle();
-  const root = h('div', { class: `touch ${style === 'arrows' ? 'arrows' : ''}` });
+  const prefs = touchPrefs();
+  const root = h('div', { class: `touch ${style === 'arrows' ? 'arrows' : ''} ${touchClasses()}` });
   const zone = h('div', { class: 'stick-zone', 'aria-hidden': 'true' });
   const stick = h('div', { class: 'stick rest' },
     h('span', { class: 'arr up' }), h('span', { class: 'arr down' }), h('span', { class: 'arr left' }), h('span', { class: 'arr right' }),
@@ -58,7 +76,7 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   zone.append(stick);
   const knob = stick.querySelector('.knob') as HTMLElement;
   /** Stick throw in px; the arrow pad uses the same size. */
-  const R = 60;
+  const R = style === 'arrows' ? 60 : STICK_THROW[prefs.feel];
   let pid: number | null = null;
   let ox = 0, oy = 0, sx = 0, sy = 0, t0 = 0;
   /** Small wobbles of a resting thumb do nothing; past that the stick ramps up smoothly. */
@@ -198,7 +216,7 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
 
   parent.append(root);
 
-  const show = () => { root.style.display = input.device === 'touch' ? '' : 'none'; };
+  const show = () => { root.style.display = touchVisible() ? '' : 'none'; };
   show();
   const off = input.onDeviceChange(show);
   return () => {

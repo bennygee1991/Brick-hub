@@ -85,6 +85,14 @@ export interface Settings {
   music: boolean;
   /** On-screen movement control: a thumb stick (default) or an arrow pad. */
   controls?: 'stick' | 'arrows';
+  /** On-screen control size (default medium). */
+  controlSize?: 'small' | 'medium' | 'large';
+  /** How far the thumb stick moves for full speed: gentle needs a longer push. */
+  stickFeel?: 'gentle' | 'normal' | 'quick';
+  /** Left-handed: buttons on the left, stick on the right. */
+  lefty?: boolean;
+  /** Show on-screen controls: auto (on touch), always, or never. */
+  touchShow?: 'auto' | 'always' | 'off';
   /** Daily minutes, 0 = no limit. Used from Milestone 2. */
   dailyLimitMinutes: number;
 }

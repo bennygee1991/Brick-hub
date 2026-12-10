@@ -197,6 +197,30 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-v
 .touch .thint.gone { opacity: 0; animation: none; }
 @keyframes thumbtap { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-4px, -10px) scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .touch .thint { animation: none; } }
+/* Pressed: the button sinks, brightens and grows a ring, so a child sees the press land */
+.touch .tbtn.down { filter: brightness(1.12); outline: 5px solid rgba(255, 255, 255, .85); outline-offset: 3px; }
+/* Grown-up sizes (Small still keeps buttons over 64px) */
+.touch.size-small .tbtn { width: 80px; height: 80px; } .touch.size-small .tbtn.small { width: 66px; height: 66px; }
+.touch.size-small .stick { width: 126px; height: 126px; margin: -63px 0 0 -63px; } .touch.size-small .knob { width: 58px; height: 58px; margin: -29px 0 0 -29px; }
+.touch.size-large .tbtn { width: 116px; height: 116px; } .touch.size-large .tbtn.small { width: 90px; height: 90px; }
+.touch.size-large .stick { width: 176px; height: 176px; margin: -88px 0 0 -88px; } .touch.size-large .knob { width: 82px; height: 82px; margin: -41px 0 0 -41px; }
+.touch.size-large .stick.rest { left: calc(max(24px, env(safe-area-inset-left)) + 180px); top: calc(100% - max(20px, env(safe-area-inset-bottom)) - 110px); }
+/* Short landscape phones: a little smaller so the game stays visible (still 64px or more) */
+@media (max-height: 430px) {
+  .touch .tbtn { width: 80px; height: 80px; } .touch .tbtn.small { width: 66px; height: 66px; }
+  .touch .tcell.small { margin-bottom: 26px; }
+  .touch .cap { font-size: 14px; }
+  .touch .stick { width: 128px; height: 128px; margin: -64px 0 0 -64px; } .touch .knob { width: 60px; height: 60px; margin: -30px 0 0 -30px; }
+  .touch .stick.rest, .touch.arrows .stick.rest { left: calc(max(16px, env(safe-area-inset-left)) + 140px); top: calc(100% - max(12px, env(safe-area-inset-bottom)) - 78px); }
+  .touch.size-large .tbtn { width: 96px; height: 96px; } .touch.size-small .tbtn { width: 68px; height: 68px; }
+}
+/* Left-handed: stick on the right, buttons on the left */
+.touch.lefty .stick-zone { left: auto; right: 0; }
+.touch.lefty .stick.rest, .touch.lefty.arrows .stick.rest { left: calc(100% - max(24px, env(safe-area-inset-right)) - 168px); }
+.touch.lefty .buttons { right: auto; left: max(22px, env(safe-area-inset-left)); flex-direction: row-reverse; }
+.touch.lefty .thint.move { left: calc(100% - max(24px, env(safe-area-inset-right)) - 224px); }
+.touch.lefty .thint.press { right: auto; left: calc(max(22px, env(safe-area-inset-left)) + 14px); }
+@media (max-height: 430px) { .touch.lefty .stick.rest, .touch.lefty.arrows .stick.rest { left: calc(100% - max(16px, env(safe-area-inset-right)) - 140px); } }
 
 /* Hold-to-open for grown-ups */
 .hold { position: relative; overflow: hidden; }

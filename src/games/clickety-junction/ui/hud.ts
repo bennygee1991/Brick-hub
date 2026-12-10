@@ -58,6 +58,7 @@ const CSS = `
 .cj-card .eq{font-size:44px;font-weight:700;padding:0 2px}
 .cj-card .pay{display:flex;align-items:center;gap:4px;font-size:40px;font-weight:700;color:#A85A2A}
 .cj-card svg{flex:none}
+@media (max-height:430px){.cj-card{transform:scale(.6);transform-origin:top left}body.cj-driving .ticket-badge{left:calc(50% + 40px)}}
 .cj-tin{position:absolute;left:14px;top:136px;display:flex;align-items:center;gap:6px;padding:6px 16px 6px 8px;background:#fffffff2;border-radius:22px;box-shadow:0 4px 0 #0002;font-size:34px;font-weight:700;color:#A85A2A;min-height:56px}
 .cj-tin.bump{animation:cjbump .25s ease-out}
 @keyframes cjbump{50%{transform:scale(1.12)}}

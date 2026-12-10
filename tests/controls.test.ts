@@ -88,3 +88,29 @@ describe('Ghosts', () => {
     expect(g.who).toBe('Leo');
   });
 });
+
+describe('Touch control choices', () => {
+  it('default to medium, normal feel, right-handed, shown on touch', async () => {
+    initState(mem());
+    const { touchPrefs, touchClasses, STICK_THROW } = await import('../src/ui/touchControls');
+    expect(touchPrefs()).toEqual({ size: 'medium', feel: 'normal', lefty: false, show: 'auto' });
+    expect(touchClasses()).toBe('size-medium');
+    expect(STICK_THROW.gentle).toBeGreaterThan(STICK_THROW.normal);
+    expect(STICK_THROW.quick).toBeLessThan(STICK_THROW.normal);
+  });
+
+  it('follow what a grown-up picked, and keep it after a reload', async () => {
+    const store = mem();
+    const { getSave, commit } = await import('../src/core/state');
+    initState(store);
+    Object.assign(getSave().settings, { controlSize: 'large', stickFeel: 'gentle', lefty: true, touchShow: 'always' });
+    commit();
+    initState(store);
+    const { touchPrefs, touchClasses, touchVisible } = await import('../src/ui/touchControls');
+    expect(touchPrefs()).toEqual({ size: 'large', feel: 'gentle', lefty: true, show: 'always' });
+    expect(touchClasses()).toBe('size-large lefty');
+    expect(touchVisible()).toBe(true);
+    getSave().settings.touchShow = 'off';
+    expect(touchVisible()).toBe(false);
+  });
+});

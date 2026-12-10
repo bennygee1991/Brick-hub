@@ -44,11 +44,11 @@ const CSS = `
 .cj-works svg{width:100%}
 .cj-home{position:absolute;left:18px;top:18px;width:76px;height:76px;border:0;border-radius:50%;background:#fff;box-shadow:0 4px 0 #23324A33;cursor:pointer;padding:8px}
 .cj-home svg{width:100%;height:100%}
-.cj-card{position:absolute;inset:0;background:#23324A88;display:flex;align-items:center;justify-content:center}
-.cj-card>div{background:#fff;border-radius:32px;padding:24px 28px;max-width:min(520px,88vw);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:#23324A;font-size:clamp(20px,3vw,28px);font-weight:600}
-.cj-card .pic{width:min(260px,60vw)}
-.cj-card .ok{min-width:120px;min-height:72px;border:0;border-radius:36px;background:#4CC38A;color:#fff;font:inherit;font-size:28px;font-weight:700;cursor:pointer;box-shadow:0 5px 0 #2E8B5E}
-.cj-back{position:fixed;left:18px;top:18px;z-index:50;width:72px;height:72px;border:0;border-radius:50%;background:#E5484D;box-shadow:0 5px 0 #9E2B30;cursor:pointer;padding:12px}
+.cj-soon{position:absolute;inset:0;background:#23324A88;display:flex;align-items:center;justify-content:center}
+.cj-soon>div{background:#fff;border-radius:32px;padding:24px 28px;max-width:min(520px,88vw);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:#23324A;font-size:clamp(20px,3vw,28px);font-weight:600}
+.cj-soon .pic{width:min(260px,60vw)}
+.cj-soon .ok{min-width:120px;min-height:72px;border:0;border-radius:36px;background:#4CC38A;color:#fff;font:inherit;font-size:28px;font-weight:700;cursor:pointer;box-shadow:0 5px 0 #2E8B5E}
+.cj-back{position:fixed;right:max(18px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 112px);z-index:50;width:72px;height:72px;border:0;border-radius:50%;background:#E5484D;box-shadow:0 5px 0 #9E2B30;cursor:pointer;padding:12px}
 .cj-back svg{width:100%;height:100%}
 `;
 
@@ -73,6 +73,7 @@ let backBtn: HTMLButtonElement | null = null;
 let keyHandler: ((e: KeyboardEvent) => void) | null = null;
 
 function stopDriving() {
+  document.body.classList.remove('cj-driving');
   game?.dispose(); game = null;
   backBtn?.remove(); backBtn = null;
 }
@@ -113,7 +114,7 @@ const mod: GameModule = {
 
     const soon = (a: Area) => {
       sfx('pop');
-      const card = document.createElement('div'); card.className = 'cj-card';
+      const card = document.createElement('div'); card.className = 'cj-soon';
       card.innerHTML = `<div><div class="pic">${a.pic}</div><div class="pic">${WORKS}</div><div>${a.name}: being built!</div></div>`;
       const ok = document.createElement('button'); ok.className = 'ok'; ok.textContent = 'OK';
       const close = () => { hush(); card.remove(); };
@@ -133,6 +134,8 @@ const mod: GameModule = {
       const box = document.createElement('div');
       root.append(box);
       game = startDriving(box, { child, store, seed: (Date.now() % 997) + 1 });
+      if (location.search.includes('test')) (window as unknown as { __clickety: Game }).__clickety = game;
+      document.body.classList.add('cj-driving');
       backBtn = document.createElement('button');
       backBtn.className = 'cj-back'; backBtn.setAttribute('aria-label', 'Back to Clickety Junction'); backBtn.innerHTML = BACK;
       backBtn.onclick = () => leave();
