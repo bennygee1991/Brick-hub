@@ -7,6 +7,7 @@ import { PICKER_TABLES, ROCKET, YEAR3, TABLE_SKILLS, skillById } from '../homewo
 import { listsPanel } from './listsPanel';
 import { discoveryPanel } from './discoveryPanel';
 import { learningPanel, rocketLine, workshopLine } from './learningPanel';
+import { voicePanel } from './voicePanel';
 import { LEVEL_NAMES, LIVE_SUBJECTS, SUBJECTS, levelFor, signal } from '../homework/learning';
 import { listsFor } from './wordLists';
 import { currentStage } from '../homework/adaptive';
@@ -152,6 +153,7 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
         const all = fam().family.children.map((k) => homeworkReport(k)).join('\n\n');
         try { await navigator.clipboard.writeText(all); toast(panel, 'Copied', 'tick'); } catch { report.select(); document.execCommand('copy'); }
       } })),
+      voicePanel(render),
       h('div', { class: 'label', style: 'margin-top:16px' }, 'Grown-ups PIN'),
       h('div', { class: 'setting' }, fam().family.pin ? 'A PIN is set' : 'No PIN yet (only the hold button)', h('span', { class: 'seg' },
         button({ label: fam().family.pin ? 'Change PIN' : 'Set a PIN', colour: 'blue', onClick: () => askPin(card, (pin) => { setPin(pin); toast(panel, 'PIN saved', 'tick'); render(); }, render, 'Choose a 4-digit PIN', false) }),
