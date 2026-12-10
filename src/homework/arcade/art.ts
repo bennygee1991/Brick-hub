@@ -1,4 +1,5 @@
 /** Pictures for the Learning Arcade. All original, drawn as small SVGs. */
+const slice = (x: string) => x.replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
 const svg = (b: string, vb = '0 0 64 64') => `<svg viewBox="${vb}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
 
 /** Penny, the arcade's host: a cheerful golden token with a star stamped on her back. */
@@ -50,14 +51,14 @@ export const ROSETTE = svg(
 );
 
 /** The arcade room: a bright floor and light strips, behind the cabinets. */
-export const ROOM = svg(
+export const ROOM = slice(svg(
   `<rect width="400" height="220" fill="#2B2560"/>
   <rect y="150" width="400" height="70" fill="#3A3380"/>
   <g opacity=".5">${Array.from({ length: 10 }, (_, i) => `<rect x="${i * 40}" y="150" width="20" height="70" fill="#463E95"/>`).join('')}</g>
   <path d="M0 30h400" stroke="#F2729B" stroke-width="5" opacity=".7"/><path d="M0 42h400" stroke="#3BA7E8" stroke-width="3" opacity=".6"/>
   ${Array.from({ length: 14 }, (_, i) => `<circle cx="${14 + i * 29}" cy="14" r="4" fill="${['#FFCE3D', '#7BC74D', '#F2729B', '#3BA7E8'][i % 4]}"/>`).join('')}`,
   '0 0 400 220',
-);
+));
 
 /** A stopwatch, for the clock switch. */
 export const WATCH = svg(

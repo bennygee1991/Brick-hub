@@ -141,7 +141,9 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
       const st = arcadeOf(c);
       if (!st.misses.length) {
         const line = young ? 'Nothing to try again. Brilliant!' : 'Nothing to try again yet. Brilliant!';
-        s.toast(line); void speak(line); return;
+        const bubble = s.main.querySelector('.la-home .la-bubble');
+        if (bubble) bubble.textContent = line;
+        void speak(line); return;
       }
       play(cab, 'practice', false, shuffled(st.misses, r).slice(0, ROUND.practice), 'review');
       return;
@@ -264,7 +266,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
           });
           return b;
         });
-        answers = h('div', { class: `la-choices n${opts.length}` }, ...opts);
+        answers = h('div', { class: `la-choices n${opts.length} ${q.choiceVisuals ? 'pics' : ''}` }, ...opts);
         keys((e) => { if (/^[1-9]$/.test(e.key)) opts[Number(e.key) - 1]?.click(); });
         requestAnimationFrame(() => opts[0]?.focus());
       } else {
@@ -302,7 +304,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
         });
         requestAnimationFrame(() => (keysEls[0] as HTMLElement).focus());
       }
-      s.main.replaceChildren(h('div', { class: `la-step ${q.input === 'pad' ? 'padq' : ''}` }, head, h('div', { class: 'la-qbox' }, ...top, note), answers));
+      s.main.replaceChildren(h('div', { class: `la-step ${q.input === 'pad' ? 'padq' : ''} ${q.choiceVisuals ? 'pics' : ''}` }, head, h('div', { class: 'la-qbox' }, ...top, note), answers));
       s.setAgain(say);
       if (young || !timed || q.sound || q.hear) say();
     };

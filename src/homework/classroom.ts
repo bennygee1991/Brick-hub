@@ -113,7 +113,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
 
   // ---------------------------------------------------------------- tables
   const ids = tablesFor(c);
-  const gap = ids.length >= 7 ? 2.9 : ids.length >= 5 ? 3.3 : ids.length >= 4 ? 3.9 : 4.6;
+  const gap = ids.length >= 7 ? 2.7 : ids.length >= 5 ? 3.3 : ids.length >= 4 ? 3.9 : 4.6;
   const spots: { id: ActivityId; x: number; z: number }[] = ids.map((id, i) => ({ id, x: (i - (ids.length - 1) / 2) * gap, z: 0.4 }));
   // The Discovery Table stands further back, in the gap between the first two tables
   spots.push({ id: 'discover', x: spots.length >= 2 ? (spots[0].x + spots[1].x) / 2 : -4, z: -3.3 });

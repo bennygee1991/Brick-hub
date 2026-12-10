@@ -2321,3 +2321,16 @@ td.tw-fact { display: table-cell; text-align: center; }
   .la-cab-pic svg { width: 96px; height: 96px; }
   .la-visual svg { max-height: 240px; }
 }
+.la-choices.pics .la-choice.pic { padding: 8px; }
+.la-choices.pics .la-choice.pic span svg { width: 150px; height: 120px; }
+.la.young .la-rev-item { justify-content: center; }
+.la.young .la-rev-q { flex: 0 1 auto; }
+.la-home { min-height: 100%; justify-content: center; }
+@media (max-height: 480px) {
+  .la-step.pics { display: flex; flex-direction: column; }
+  .la-step.pics .la-qbox { flex-direction: row; gap: 14px; }
+  .la-step.pics .la-visual svg { max-height: 84px; }
+  .la-step.pics .la-choices { flex-direction: row; }
+  .la-choices.pics .la-choice.pic { min-height: 64px; }
+  .la-choices.pics .la-choice.pic span svg { width: 120px; height: 88px; }
+}
