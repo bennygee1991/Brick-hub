@@ -61,8 +61,11 @@ Each place has its own page:
   in), then every place: Learn cards with "Your turn", Listen in the park, and all six jobs. Six
   stamps, the passport shows them, still there after a reload, back to the classroom. No button
   smaller than 56 px, no errors.
-- Ebony-Rose (1280 x 800, keyboard only): walked into the market with the arrow keys; at the school
-  and bakery, Learn, Make a sentence, Read and the jobs, using the number keys, Tab, Enter and Escape.
+- Ebony-Rose (1280 x 800, keyboard only): walked into the market with the arrow keys, then every
+  place from the place buttons: Learn cards, Listen in the park, Make a sentence and Read at the
+  bakery, and all six jobs (number keys, Tab, Enter and Escape; in the park, Tab and Enter reach
+  the animals past 9). Six stamps, still there after a reload, back to the classroom. No button
+  smaller than 56 px, no errors.
 - Opening time, from tapping French to the town on screen: 1.9 s at 1280 x 800 and 1.6 s at
   844 x 390, with the whole page loading in about 2.5 s. This was in a desktop browser drawing with
   software graphics (no graphics chip), which is slower than a tablet. It has not been tried on a
