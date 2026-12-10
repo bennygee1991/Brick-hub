@@ -343,7 +343,7 @@ function rebuildView(s: Session) {
 
 function frame(s: Session, dt: number, t: number) {
   input.update();
-  if (input.pressed('pause') && !s.paused) { s.ctx.exit(); return; }
+  if (input.pressed('pause') && !s.paused) { s.ctx.menu(); return; }
   s.t = t;
   if (!s.paused) {
     stepPlayer(s, dt, input.move.x, input.held('a'), input.pressed('a'), s.ctx.assist);
@@ -427,7 +427,7 @@ const game: GameModule = {
     };
     S = s;
     s.hud = createBlocksHud(root, {
-      onHome: () => ctx.exit(),
+      onHome: () => ctx.menu(),
       onTool: (t) => setTool(s, t),
       onBlock: (k) => { setBlock(s, k); setTool(s, 'build'); },
       onSnap: () => snap(s),

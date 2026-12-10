@@ -1294,13 +1294,13 @@ const tower: GameModule = {
       state: 'camp', t: 0, later: [], effects: [], camX: 0, camZ: 0, light, auto: { phase: 0 },
     };
     S = sess;
-    sess.hud = createTowerHud(root, { onHome: () => ctx.exit() });
+    sess.hud = createTowerHud(root, { onHome: () => ctx.menu() });
     toCamp(sess);
 
     stage.onFrame((dt, t) => {
       sess.t = t;
       input.update();
-      if (input.pressed('pause')) { ctx.exit(); return; }
+      if (input.pressed('pause')) { ctx.menu(); return; }
       for (let i = sess.later.length - 1; i >= 0; i--) if (sess.later[i].at <= t) { const f = sess.later[i].fn; sess.later.splice(i, 1); f(); if (S !== sess) return; }
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       sess.room?.update(dt, t);

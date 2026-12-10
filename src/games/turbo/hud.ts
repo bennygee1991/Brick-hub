@@ -54,17 +54,17 @@ export interface TurboHud {
 
 export function createTurboHud(parent: HTMLElement, o: { island: Island; onHome: () => void; onRewind: () => void; onHorn: () => void; onPickTarget: (id: string) => void }): TurboHud {
   const top = h('div', { class: 'topbar' });
-  const nitroPill = h('div', { class: 'pill turbo-nitro', 'aria-label': 'nitro' }, el(NITRO));
-  const bars = h('span', { class: 'bars' }, h('i'), h('i'), h('i'));
-  nitroPill.append(bars);
+  // The nitro meter lives on the Nitro button itself (see below)
+  const mkBars = () => h('span', { class: 'nitro-bars', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+  const bars = mkBars(), chipBars = mkBars();
   const raceBox = h('div', { class: 'pill turbo-race', style: 'display:none' });
-  const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', round: true, onClick: o.onHome });
+  const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   const targets = h('div', { class: 'hud-targets' });
-  top.append(nitroPill, h('div', { class: 'race-col' }, raceBox, targets), h('div', { class: 'spacer' }), home);
+  top.append(h('div', { class: 'race-col' }, raceBox, targets), h('div', { class: 'spacer' }), home);
   parent.append(top);
 
   // Minimap
-  const MAP = 168;
+  const MAP = 140;
   const map = h('canvas', { class: 'turbo-map', width: MAP * 2, height: MAP * 2, 'aria-label': 'Map: tap a picture to choose where to go' }) as HTMLCanvasElement;
   const mapWrap = h('div', { class: 'turbo-map-wrap above-touch' }, map);
   parent.append(mapWrap);
@@ -116,7 +116,15 @@ export function createTurboHud(parent: HTMLElement, o: { island: Island; onHome:
   ]);
   const offPedals = pedals(parent);
   const tb = parent.querySelectorAll<HTMLElement>('.touch .buttons .tbtn');
-  tb.forEach((b) => { b.innerHTML = b.getAttribute('aria-label') === 'Nitro' ? NITRO : REWIND; (b.firstElementChild as HTMLElement).style.cssText = 'width:60%;height:60%'; });
+  let nitroBtn: HTMLElement | null = null;
+  tb.forEach((b) => {
+    const isNitro = b.getAttribute('aria-label') === 'Nitro';
+    b.innerHTML = isNitro ? NITRO : REWIND; (b.firstElementChild as HTMLElement).style.cssText = 'width:60%;height:60%';
+    if (isNitro) { nitroBtn = b; b.append(bars); }
+  });
+  // Playing with keys (touch buttons hidden): a small nitro chip in the corner instead
+  const nitroChip = h('div', { class: 'pill turbo-nitro', 'aria-hidden': 'true' }, el(NITRO), chipBars);
+  top.prepend(nitroChip);
   const hornBtn = h('button', { class: 'btn round tbtn small pink', type: 'button', 'aria-label': 'Horn' });
   hornBtn.innerHTML = HORN; (hornBtn.firstElementChild as HTMLElement).style.cssText = 'width:60%;height:60%';
   hornBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); o.onHorn(); });
@@ -129,8 +137,9 @@ export function createTurboHud(parent: HTMLElement, o: { island: Island; onHome:
   return {
     root: top,
     setNitro(n, active) {
-      bars.querySelectorAll('i').forEach((b, i) => { const f = Math.max(0, Math.min(1, n - i)); (b as HTMLElement).style.setProperty('--f', String(f)); b.classList.toggle('full', f >= 1); });
-      nitroPill.classList.toggle('active', active);
+      [...bars.querySelectorAll('i'), ...chipBars.querySelectorAll('i')].forEach((b, j) => { const f = Math.max(0, Math.min(1, n - (j % 3))); (b as HTMLElement).style.setProperty('--f', String(f)); b.classList.toggle('full', f >= 1); });
+      nitroChip.classList.toggle('active', active);
+      (nitroBtn as HTMLElement | null)?.classList.toggle('nitro-on', active);
     },
     race(info) {
       if (!info) { raceBox.style.display = 'none'; return; }

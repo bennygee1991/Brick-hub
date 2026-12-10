@@ -48,7 +48,7 @@ export interface BlocksHud {
 export function createBlocksHud(root: HTMLElement, o: {
   onHome(): void; onTool(t: Tool): void; onBlock(k: number): void; onSnap(): void; onNewWorld(): void; onChallenges(): void;
 }): BlocksHud {
-  const home = button({ icon: 'home', aria: 'Back to town', colour: 'white', round: true, onClick: o.onHome });
+  const home = button({ icon: 'pause', aria: 'Pause', colour: 'white', round: true, onClick: o.onHome });
   const gemText = h('span', {}, '0');
   const gems = h('div', { class: 'pill', 'aria-label': 'gems found' }, htmlEl(GEM_ICON), gemText);
   const sky = h('div', { class: 'pill blocks-sky', 'aria-hidden': 'true', html: SUN_ICON });

@@ -8,6 +8,8 @@ export const icons = {
   star: svg(`<path d="M32 6l7.6 16 17.4 2.2-12.8 12 3.3 17.3L32 45l-15.5 8.5 3.3-17.3L7 24.2 24.4 22z" fill="#FFD84D" stroke="#F5A524" stroke-width="4" stroke-linejoin="round"/><ellipse cx="25" cy="24" rx="5" ry="3" fill="#FFF7C8"/>`),
   play: svg(`<path d="M22 14c0-3 3.2-4.8 5.8-3.3l24 15.6c2.4 1.5 2.4 5 0 6.5l-24 15.6C25.2 49.9 22 48 22 45z" fill="#fff"/>`),
   again: svg(`<path d="M32 12a20 20 0 1 1-18.6 12.6" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M8 12l6 14 13-6z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`),
+  music: svg(`<path d="M24 46V16l26-6v30" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><ellipse cx="18" cy="47" rx="8" ry="6.5" fill="#fff"/><ellipse cx="44" cy="41" rx="8" ry="6.5" fill="#fff"/>`),
+  pause: svg(`<rect x="17" y="13" width="11" height="38" rx="4" fill="#fff"/><rect x="36" y="13" width="11" height="38" rx="4" fill="#fff"/>`),
   home: svg(`<path d="M10 30L32 11l22 19" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 28v22h30V28" fill="#fff"/><rect x="27" y="36" width="10" height="14" rx="3" fill="#3BA7E8"/>`),
   plus: svg(`<path d="M32 14v36M14 32h36" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`),
   tick: svg(`<path d="M14 34l12 12 24-26" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`),

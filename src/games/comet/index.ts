@@ -821,7 +821,7 @@ const comet: GameModule = {
       t: 0, effects: [], camOverride: false, told: new Set(), paused: false,
     };
     S = sess;
-    sess.hud = createCometHud(root, { onHome: () => ctx.exit(), beam: true });
+    sess.hud = createCometHud(root, { onHome: () => ctx.menu(), beam: true });
     sess.hud.stars(save.stars);
     if (save.done.nest) world.nest.visible = true;
     // A soft fill light so the night side of the planets isn't black
@@ -835,7 +835,7 @@ const comet: GameModule = {
     stage.onFrame((dt, t) => {
       sess.t = t;
       input.update();
-      if (input.pressed('pause')) ctx.exit();
+      if (input.pressed('pause')) ctx.menu();
       world.update(dt, t);
       for (let k = 0; k < TEST.timeScale; k++) sess.mode?.update(dt, t + k * dt);
       if (!sess.mode) player.sync(dt, t);

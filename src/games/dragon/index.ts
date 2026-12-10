@@ -1,4 +1,4 @@
-import { batterySaver } from '../../core/engine';
+import { batterySaver, gamePause } from '../../core/engine';
 /**
  * Dragon's Secret: a side-on platformer in six worlds of three levels.
  * Wren the explorer collects Dragon Scales, finds secrets with the help of
@@ -116,7 +116,8 @@ function openMap() {
 
   // HUD
   const top = h('div', { class: 'topbar ds-top' });
-  const home = button({ icon: 'home', aria: 'Back to Brick Town', colour: 'white', round: true, onClick: () => s.ctx.exit() });
+  const home = button({ icon: 'pause', aria: 'Pause', colour: 'white', round: true, onClick: () => s.ctx.menu() });
+  s.ctx.setMenuExtras(null);
   const title = h('div', { class: 'pill ds-title' });
   const livesP = h('div', { class: 'pill', 'aria-label': 'Lives' });
   const tt = totals(prog);
@@ -199,7 +200,7 @@ function openMap() {
       if (mx > 0.5 && prevX <= 0.5) walkTo(at + 1);
       if (mx < -0.5 && prevX >= -0.5) walkTo(at - 1);
       if (input.pressed('a')) enter();
-      if (input.pressed('pause')) { s.ctx.exit(); return; }
+      if (input.pressed('pause')) { s.ctx.menu(); return; }
     }
     prevX = mx;
     if (walking) {
@@ -315,7 +316,6 @@ function openLevel(id: string) {
   const theme = data.theme;
   const scalesRun = [false, false, false];
   let shardRun = false;
-  let paused = false;
   let ended = false;
   let poofHandled = false;
   let wonT = 0;
@@ -415,24 +415,12 @@ function openLevel(id: string) {
     }
   };
 
-  const pause = () => {
-    if (paused || ended) return;
-    paused = true;
-    timer.el.classList.add('paused');
-    const panel = h('div', { class: 'panel' });
-    const close = () => { panel.remove(); paused = false; last = performance.now(); };
-    const card = h('div', { class: 'card', style: 'text-align:center' },
-      h('h2', {}, 'Paused'),
-      h('p', { class: 'ds-pause-sub' }, `${def.name} · ${worldName(wn)}`),
-      h('div', { class: 'row' },
-        button({ icon: 'play', label: 'Keep going', colour: 'green', big: true, onClick: close }),
-        button({ icon: 'again', label: 'Start again', colour: 'orange', onClick: () => { panel.remove(); openLevel(id); } }),
-        button({ icon: 'back', label: 'Map', colour: 'blue', onClick: () => { panel.remove(); openMap(); } })));
-    panel.append(card);
-    s.root.append(panel);
-    s.screen.push(() => panel.remove());
-    (card.querySelector('button') as HTMLButtonElement).focus({ preventScroll: true });
-  };
+  // The shared pause card, with this level's own Start again and Map
+  s.ctx.setMenuExtras([
+    { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => openLevel(id) },
+    { label: 'Map', icon: 'back', colour: 'blue', onClick: () => openMap() },
+  ]);
+  const pause = () => { if (!ended) s.ctx.menu(); };
 
   const onPoofDone = () => {
     const r = loseLife(prog, wn, tune);
@@ -523,7 +511,7 @@ function openLevel(id: string) {
     fit(s);
     input.update();
     if (input.pressed('pause') && !ended) pause();
-    if (!paused && !ended) {
+    if (!ended && !gamePause.on) {
       sim.update(dt, { x: input.move.x, jumpHeld: input.held('a'), jumpPressed: false, down: input.move.y < -0.6, puff: input.held('b') });
       for (const e of sim.events) handle(e);
       if (sim.events.length) drawHud();

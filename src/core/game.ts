@@ -4,6 +4,7 @@
  */
 import type { Difficulty, Tune } from './difficulty';
 import type { GameId, Profile } from './types';
+import type { MenuExtra } from '../ui/pauseMenu';
 
 export interface GameResult {
   /** 0 to 3 stars; omit for games without stars. */
@@ -33,6 +34,10 @@ export interface GameContext {
   finish(result: GameResult, opts?: FinishOptions): void;
   /** Leave straight back to town. */
   exit(): void;
+  /** Open the shared pause card (the pause button, Escape and P). */
+  menu(): void;
+  /** Extra buttons on the pause card while they make sense (e.g. Start again and Map in a level); null for none. */
+  setMenuExtras(extras: MenuExtra[] | null): void;
   /** Looking round someone else's things: show them, but change and save nothing. */
   viewOnly?: boolean;
 }

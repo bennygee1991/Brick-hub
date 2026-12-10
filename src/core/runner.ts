@@ -13,7 +13,9 @@ import { town } from './town';
 import type { GameId, Profile } from './types';
 import { showResults } from '../ui/results';
 import { h, iconEl } from '../ui/dom';
-import { helpFor } from '../ui/tutorial';
+import { helpFor, hasHelp } from '../ui/tutorial';
+import { openPauseMenu, type MenuExtra } from '../ui/pauseMenu';
+import { setGamePaused } from './engine';
 
 export interface RunOptions {
   root: HTMLElement;
@@ -71,9 +73,25 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     if (left <= -GRACE_SECONDS) { stopGame(); clearInterval(watch); (opts.onTimeUp ?? opts.onExit)(); }
   }, 5000);
 
+  let menuClose: (() => void) | null = null;
+  let menuExtras: MenuExtra[] | null = null;
+  let openHelp: () => void = () => {};
+  const openMenu = () => {
+    if (menuClose || stopped || container.querySelector('.results, .tut')) return;
+    menuClose = openPauseMenu(container, {
+      title: entry.name,
+      extras: menuExtras ?? undefined,
+      help: hasHelp(id) ? () => openHelp() : undefined,
+      onHome: () => ctx.exit(),
+      onClose: () => { menuClose = null; },
+    });
+  };
+
   const stopGame = () => {
     if (stopped) return;
     stopped = true;
+    menuClose?.();
+    setGamePaused(false);
     if (limitReached) clearInterval(watch);
     mod?.stop();
     input.reset();
@@ -85,12 +103,13 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     startedAt = Date.now();
     coinsThisSession = 0;
     container.replaceChildren();
+    menuExtras = null;
     setMusic(id as MoodId);
     mod = await entry.load();
     if (opts.visit) { await mod.start(container, structuredClone(opts.visit), { ...ctx, viewOnly: true }); return; }
     await mod.start(container, player, ctx);
-    // How to play: the first time, and the "?" button
-    helpFor(container, id, () => !!player.helpSeen?.includes(id), () => { (player.helpSeen ??= []).push(id); commit(); });
+    // How to play: the first time, then from the pause card
+    openHelp = helpFor(container, id, () => !!player.helpSeen?.includes(id), () => { (player.helpSeen ??= []).push(id); commit(); });
   };
 
   const difficulty = difficultyOf(player);
@@ -125,8 +144,10 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
       });
     },
     exit() { stopGame(); clearInterval(watch); opts.onExit(); },
+    menu: openMenu,
+    setMenuExtras(x: MenuExtra[] | null) { menuExtras = x; },
   };
-  if (location.search.includes('test')) (window as any).__game = { id, finish: (r: GameResult) => ctx.finish(r), leaving: () => !!leaveSince };
+  if (location.search.includes('test')) (window as any).__game = { id, finish: (r: GameResult) => ctx.finish(r), leaving: () => !!leaveSince, menu: openMenu };
 
   await begin();
 }

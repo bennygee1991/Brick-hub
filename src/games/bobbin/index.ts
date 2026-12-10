@@ -311,7 +311,8 @@ function openMap() {
 
   // HUD
   const top = h('div', { class: 'topbar ds-top bb-top' });
-  const home = button({ icon: 'home', aria: 'Back to Brick Town', colour: 'white', round: true, onClick: () => s.ctx.exit() });
+  const home = button({ icon: 'pause', aria: 'Pause', colour: 'white', round: true, onClick: () => s.ctx.menu() });
+  s.ctx.setMenuExtras(null);
   const title = h('div', { class: 'pill ds-title' });
   top.append(home, title, h('div', { class: 'spacer' }),
     h('div', { class: 'pill', 'aria-label': `${prog.buttons} Buttons` }, iconSpan(BUTTON_ICON, 28), String(prog.buttons)),
@@ -390,7 +391,7 @@ function openMap() {
       if (mx > 0.5 && prevX <= 0.5) walkTo(at + 1);
       if (mx < -0.5 && prevX >= -0.5) walkTo(at - 1);
       if (input.pressed('a')) enter();
-      if (input.pressed('pause')) { s.ctx.exit(); return; }
+      if (input.pressed('pause')) { s.ctx.menu(); return; }
     }
     panelWas = panelOpen;
     prevX = mx;
@@ -622,7 +623,7 @@ async function openLevel(id: string) {
   s.screen.push(() => { view.dispose(); holder.remove(); });
   setMusic(info.finale ? 'goose' : 'bobbin');
   const board = `bb-${id}-time`;
-  let paused = false, ended = false, endT = -1;
+  let ended = false, endT = -1;
   let vt = 0;
 
   // HUD
@@ -724,25 +725,12 @@ async function openLevel(id: string) {
     if (how.mode === 'tap') tapBridge(s, Math.max(3, Math.min(8, w)), { done });
     else questionBridge(s, how.key, how.track, { done });
   }
-  const pause = () => {
-    if (paused || ended || sim.waiting) return;
-    paused = true;
-    timer.el.classList.add('paused');
-    const panel = h('div', { class: 'panel' });
-    const close = () => { panel.remove(); paused = false; timer.el.classList.remove('paused'); };
-    const card = h('div', { class: 'card', style: 'text-align:center' },
-      iconSpan(outfitPicture(outfitById(prog.outfit)), 96),
-      h('h2', {}, 'Paused'),
-      h('p', { class: 'ds-pause-sub' }, info.name),
-      h('div', { class: 'row' },
-        button({ icon: 'play', label: 'Keep going', colour: 'green', big: true, onClick: close }),
-        button({ icon: 'again', label: 'Start again', colour: 'orange', onClick: () => { panel.remove(); void openLevel(id); } }),
-        button({ icon: 'back', label: 'Map', colour: 'blue', onClick: () => { panel.remove(); openMap(); } })));
-    panel.append(card);
-    s.root.append(panel);
-    s.screen.push(() => panel.remove());
-    (card.querySelector('button') as HTMLButtonElement).focus({ preventScroll: true });
-  };
+  // The shared pause card, with this level's own Start again and Map
+  s.ctx.setMenuExtras([
+    { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => { void openLevel(id); } },
+    { label: 'Map', icon: 'back', colour: 'blue', onClick: () => openMap() },
+  ]);
+  const pause = () => { if (!ended && !sim.waiting) s.ctx.menu(); };
 
   const finish = () => {
     ended = true;
@@ -814,7 +802,7 @@ async function openLevel(id: string) {
     vt += dt;
     input.update();
     if (input.pressed('pause') && !ended && !sim.waiting) pause();
-    if (!paused && !ended) {
+    if (!ended) {
       if (!sim.waiting) {
         const inp: SimInput = { x: input.move.x, jumpHeld: input.held('a'), jumpPressed: input.pressed('a'), down: input.move.y < -0.6, action: input.held('b') || eHeld };
         const n = Math.max(1, Math.ceil(dt / (1 / 60)));
@@ -844,7 +832,7 @@ async function openLevel(id: string) {
       actionBtn.setAttribute('aria-label', mode === 'door' ? 'Go in' : mode === 'seed' ? 'Plant' : 'Action');
       actionBtn.classList.toggle('bb-ready', mode !== 'none');
     }
-    view.update(paused ? 0 : dt, vt);
+    view.update(dt, vt);
   });
   stage.start();
 

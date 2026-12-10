@@ -335,7 +335,7 @@ function bindPointer(s: Session) {
     if (s.paused || s.ui.popup) { if (e.key === 'Escape' && s.ui.popup) closePopup(s); return; }
     const it = s.selected;
     const items = s.save.rooms[s.room].items;
-    if (e.key === 'Escape') { e.preventDefault(); if (it) select(s, null); else s.ctx.exit(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (it) select(s, null); else s.ctx.menu(); return; }
     if (s.view) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); goRoom(s, (s.room + (e.key === 'ArrowLeft' ? ROOMS.length - 1 : 1)) % ROOMS.length); }
       return;
@@ -398,7 +398,7 @@ function goRoom(s: Session, i: number) {
 }
 
 function buildUi(s: Session) {
-  const home = button({ icon: 'home', aria: 'Back to town', colour: 'white', round: true, onClick: () => s.ctx.exit() });
+  const home = button({ icon: 'pause', aria: 'Pause', colour: 'white', round: true, onClick: () => s.ctx.menu() });
   const tabs = h('div', { class: 'dream-tabs', role: 'group', 'aria-label': 'Rooms' });
   ROOMS.forEach((r, i) => {
     const b = h('button', { class: 'dream-tab', type: 'button', 'aria-label': r.name, 'aria-pressed': 'false', html: ROOM_ICONS[r.id] });

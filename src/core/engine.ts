@@ -29,6 +29,13 @@ export interface StageOptions {
   rest?: () => boolean;
 }
 
+/**
+ * The shared pause (the pause card in every game): while it is on, stages
+ * keep drawing slowly but no game moves, and the clock time behind it is lost.
+ */
+export const gamePause = { on: false };
+export function setGamePaused(on: boolean): void { gamePause.on = on; }
+
 /** Phones and tablets: a finger, not a mouse. */
 export const touchDevice = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
@@ -208,7 +215,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     if (now - restCheck > 500) {
       restCheck = now;
       // A full-screen card or menu is up: the game behind is waiting, so draw it slowly
-      resting = opts.rest ? opts.rest() : !!document.querySelector('.panel, .hw-round, .hw-busy, .results');
+      resting = gamePause.on || (opts.rest ? opts.rest() : !!document.querySelector('.panel, .hw-round, .hw-busy, .results'));
     }
     const gap = 1000 / (resting ? budget.restFps : budget.fps);
     if (now - lastDraw < gap - 3) return;
@@ -219,9 +226,11 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     if (raw < 2) watch(raw);
     const c0 = performance.now();
     const dt = Math.min(raw, 1 / 20);
-    elapsed += dt;
-    const t = elapsed;
-    frames.forEach((f) => f(dt, t));
+    if (!gamePause.on) {
+      elapsed += dt;
+      const t = elapsed;
+      frames.forEach((f) => f(dt, t));
+    }
     if (scene.background instanceof THREE.Color) dome.update(scene.background, camera); else dome.mesh.visible = false;
     if (budget.shadowHz && now - lastShadow >= 1000 / budget.shadowHz - 3) { renderer.shadowMap.needsUpdate = true; lastShadow = now; }
     renderer.render(scene, camera);

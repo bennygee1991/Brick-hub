@@ -747,7 +747,7 @@ const turbo: GameModule = {
     S = sess;
     sess.hud = createTurboHud(root, {
       island,
-      onHome: () => ctx.exit(),
+      onHome: () => ctx.menu(),
       onRewind: () => { if (sess.player.canRewind()) { sess.player.startRewind(); sfx('whoosh'); } },
       onHorn: () => honk(sess),
       onPickTarget: (id) => { if (sess.mode && 'others' in sess.mode && !sess.target?.includes(':')) { sess.target = id; sfx('pop'); } },
@@ -762,7 +762,7 @@ const turbo: GameModule = {
       sess.t = t;
       input.update();
       if (input.pressed('c')) sess.player.startRewind();
-      if (input.pressed('pause')) ctx.exit();
+      if (input.pressed('pause')) ctx.menu();
       island.update(dt, t);
       for (let k = 0; k < TEST.timeScale; k++) sess.mode?.update(dt, t + k * dt);
       sess.player.sync(dt, t);

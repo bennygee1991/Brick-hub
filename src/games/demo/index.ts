@@ -70,7 +70,7 @@ const game: GameModule = {
     let got = 0, left = length, done = false;
     const count = h('span', {}, '0');
     const time = h('span', { class: 'hud-timer' }, String(length));
-    const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', round: true, onClick: () => ctx.exit() });
+    const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: () => ctx.menu() });
     const hud = h('div', { class: 'topbar' },
       h('div', { class: 'pill' }, iconEl('coin'), count),
       h('div', { class: 'spacer' }),
@@ -83,7 +83,7 @@ const game: GameModule = {
     let vy = 0, facing = 0;
     stage.onFrame((dt, t) => {
       input.update();
-      if (input.pressed('pause')) { ctx.exit(); return; }
+      if (input.pressed('pause')) { ctx.menu(); return; }
       av.update(dt, t);
       for (const c of coins) {
         c.g.rotation.y += dt * 3;

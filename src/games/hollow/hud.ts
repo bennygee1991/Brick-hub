@@ -132,7 +132,7 @@ export function createHollowHud(parent: HTMLElement, o: {
   });
   const pebPill = h('div', { class: 'pill hollow-res res-peb', 'aria-label': 'Pebblings' }, el(PEBBLING()), h('b', {}, '3'));
   const timePill = h('div', { class: 'pill hollow-time', 'aria-label': 'season' });
-  const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', round: true, onClick: o.onHome });
+  const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   top.append(...pills.map(([, p]) => p), pebPill, timePill, h('div', { class: 'spacer' }), home);
   parent.append(top);
 

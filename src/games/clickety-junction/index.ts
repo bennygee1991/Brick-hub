@@ -24,8 +24,8 @@ const ENGINE = svg(`${RAILS}<rect x="22" y="44" width="56" height="34" rx="6" fi
 const YARD = svg(`${RAILS}<rect x="86" y="10" width="8" height="76" fill="#F5A524"/><rect x="40" y="10" width="62" height="7" fill="#F5A524"/><path d="M48 17v22" stroke="#2F3B52" stroke-width="2.5"/><rect x="40" y="39" width="16" height="12" rx="2" fill="#B07A45"/><rect x="10" y="60" width="44" height="20" rx="3" fill="#6E8B5A"/><rect x="58" y="60" width="44" height="20" rx="3" fill="#3BA7E8"/><circle cx="20" cy="82" r="5" fill="#2F3B52"/><circle cx="44" cy="82" r="5" fill="#2F3B52"/><circle cx="68" cy="82" r="5" fill="#2F3B52"/><circle cx="92" cy="82" r="5" fill="#2F3B52"/>`);
 const SHED = svg(`${RAILS}<path d="M10 40L60 12l50 28v46H10z" fill="#B5523B"/><path d="M4 42L60 10l56 32" fill="none" stroke="#6E3A2A" stroke-width="7" stroke-linejoin="round"/><path d="M30 86V52a30 22 0 0160 0v34z" fill="#2F3B52"/><rect x="44" y="62" width="32" height="20" rx="4" fill="#3BA7E8"/><rect x="62" y="52" width="12" height="12" rx="2" fill="#3BA7E8"/><circle cx="52" cy="84" r="4" fill="#23324A"/><circle cx="68" cy="84" r="4" fill="#23324A"/>`);
 const MAP = svg(`<rect x="8" y="10" width="104" height="80" rx="8" fill="#BFE6A0"/><path d="M8 66c20-10 34 6 54-4s28-16 50-6v26a8 8 0 01-8 8H16a8 8 0 01-8-8z" fill="#7DD3FC"/><path d="M20 28c22 0 22 40 44 40s22-40 40-40" fill="none" stroke="#7A5A3A" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 9"/><path d="M20 28c22 0 22 40 44 40s22-40 40-40" fill="none" stroke="#2F3B52" stroke-width="2"/><circle cx="20" cy="28" r="7" fill="#E5484D"/><circle cx="64" cy="68" r="7" fill="#F5A524"/><circle cx="104" cy="28" r="7" fill="#8B5CF6"/><path d="M84 14l10 12h-20z" fill="#94A3B8"/>`);
-const HOME = svg(`<path d="M20 50L60 16l40 34" fill="none" stroke="#2F3B52" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="48" width="56" height="40" rx="5" fill="#F5A524"/><rect x="52" y="62" width="16" height="26" rx="3" fill="#2F3B52"/>`);
-const BACK = svg(`<path d="M74 20L36 50l38 30" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`);
+const PAUSE_OF = (c: string) => svg(`<rect x="37" y="18" width="18" height="64" rx="6" fill="${c}"/><rect x="65" y="18" width="18" height="64" rx="6" fill="${c}"/>`);
+const PAUSE = PAUSE_OF('#2F3B52');
 /** Yellow and black works tape with a little cone: "being built". */
 const WORKS = `<svg viewBox="0 0 120 34" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="cjstripe" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="16" fill="#23324A"/><rect x="8" width="8" height="16" fill="#FFD84D"/></pattern></defs><rect x="2" y="8" width="96" height="18" rx="4" fill="url(#cjstripe)" stroke="#23324A" stroke-width="2"/><path d="M110 4l9 26h-18z" fill="#F28C28"/><rect x="104" y="14" width="12" height="4" fill="#fff"/><rect x="99" y="28" width="22" height="5" rx="2" fill="#F28C28"/></svg>`;
 
@@ -49,6 +49,7 @@ const CSS = `
 .cj-soon .pic{width:min(260px,60vw)}
 .cj-soon .ok{min-width:120px;min-height:72px;border:0;border-radius:36px;background:#4CC38A;color:#fff;font:inherit;font-size:28px;font-weight:700;cursor:pointer;box-shadow:0 5px 0 #2E8B5E}
 .cj-back{position:fixed;right:max(18px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 112px);z-index:50;width:72px;height:72px;border:0;border-radius:50%;background:#E5484D;box-shadow:0 5px 0 #9E2B30;cursor:pointer;padding:12px}
+@media (max-height:520px){.cj-back{width:64px;height:64px;padding:10px;top:calc(max(8px,env(safe-area-inset-top)) + 82px);right:max(10px,env(safe-area-inset-right))}.cj-home{width:64px;height:64px;left:12px;top:max(8px,env(safe-area-inset-top))}}
 .cj-back svg{width:100%;height:100%}
 `;
 
@@ -94,8 +95,9 @@ const mod: GameModule = {
       if (!root) return;
       root.innerHTML = '';
       const hub = document.createElement('div'); hub.className = 'cj-hub';
-      const home = document.createElement('button'); home.className = 'cj-home'; home.setAttribute('aria-label', 'Back to Brick Town'); home.innerHTML = HOME;
-      home.onclick = () => { sfx('tap'); hush(); ctx.exit(); };
+      const home = document.createElement('button'); home.className = 'cj-home'; home.setAttribute('aria-label', 'Pause'); home.innerHTML = PAUSE;
+      home.onclick = () => { sfx('tap'); hush(); ctx.menu(); };
+      ctx.setMenuExtras(null);
       const title = document.createElement('h1'); title.textContent = 'Clickety Junction';
       const tiles = document.createElement('div'); tiles.className = 'cj-tiles';
       for (const a of AREAS) {
@@ -137,8 +139,9 @@ const mod: GameModule = {
       if (location.search.includes('test')) (window as unknown as { __clickety: Game }).__clickety = game;
       document.body.classList.add('cj-driving');
       backBtn = document.createElement('button');
-      backBtn.className = 'cj-back'; backBtn.setAttribute('aria-label', 'Back to Clickety Junction'); backBtn.innerHTML = BACK;
-      backBtn.onclick = () => leave();
+      backBtn.className = 'cj-back'; backBtn.setAttribute('aria-label', 'Pause'); backBtn.innerHTML = PAUSE_OF('#fff');
+      backBtn.onclick = () => { sfx('tap'); ctx.menu(); };
+      ctx.setMenuExtras([{ label: 'The junction', icon: 'back', colour: 'blue', onClick: () => leave() }]);
       document.body.append(backBtn);
       const leave = () => {
         sfx('tap');
@@ -150,7 +153,7 @@ const mod: GameModule = {
       };
     };
 
-    keyHandler = (e) => { if (e.key === 'Escape' && game) { e.preventDefault(); backBtn?.click(); } };
+    keyHandler = (e) => { if ((e.key === 'Escape' || e.code === 'KeyP') && !e.defaultPrevented && !root?.querySelector('.panel, .results')) { e.preventDefault(); ctx.menu(); } };
     window.addEventListener('keydown', keyHandler);
     showHub();
   },

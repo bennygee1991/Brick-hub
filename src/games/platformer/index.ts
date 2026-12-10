@@ -202,7 +202,8 @@ function openHub() {
   clear();
   const p = player;
   const tt = totals(p);
-  hud = createHud(root, { bots: [], gear: false, onHome: () => ctx!.exit(), homeLabel: 'Back to town' });
+  hud = createHud(root, { bots: [], gear: false, onHome: () => ctx!.menu(), homeLabel: 'Back to town' });
+  ctx.setMenuExtras(null);
   hud.setBolts(p.coins);
   const extra = h('div', { class: 'pill', 'aria-label': 'stars and gears' }, iconEl('star'), `${tt.stars}/${tt.maxStars}`);
   const gi = h('span', { html: gearIcon(tt.gears > 0) });
@@ -215,6 +216,7 @@ function openHub() {
     onPad: (id) => showLevelCard(id),
     onPadLeave: () => { card?.remove(); card = null; },
     onHearts: (n, m) => hud?.setHearts(n, m, ctx!.assist),
+    onPause: () => ctx?.menu(),
     extras: padExtras(p),
     guideTo: nextPad(p)?.at,
   });
@@ -237,7 +239,11 @@ function openLevel(id: string) {
   const p = player;
   const lv = levelById(id) as LevelDef;
   const lp = levelProgress(p, id);
-  hud = createHud(root, { bots: lv.tinkerbots.map((b) => ({ id: b.id, colour: b.colour })), gear: !!lv.gear, onHome: () => openHub(), homeLabel: 'Back to the workshop' });
+  hud = createHud(root, { bots: lv.tinkerbots.map((b) => ({ id: b.id, colour: b.colour })), gear: !!lv.gear, onHome: () => ctx!.menu(), homeLabel: 'Back to the workshop' });
+  ctx.setMenuExtras([
+    { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => openLevel(id) },
+    { label: 'Workshop', icon: 'back', colour: 'blue', onClick: () => openHub() },
+  ]);
   hud.setRescued([]);
   hud.setGear(false);
   sfx('whoosh');
@@ -252,6 +258,7 @@ function openLevel(id: string) {
     say: (t, ms) => hud?.say(t, ms),
     onBolt: (n) => hud?.setBolts(n),
     onHearts: (n, m) => hud?.setHearts(n, m, ctx!.assist),
+    onPause: () => ctx?.menu(),
     onRescue: (bid, first, run) => {
       hud?.setRescued(run);
       if (first) {

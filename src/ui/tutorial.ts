@@ -4,6 +4,7 @@
  * controls match how the child is playing: the thumb stick and buttons on a
  * tablet, the keys on a keyboard. The "?" button in every game shows them again.
  */
+import { setGamePaused } from '../core/engine';
 import { input } from '../core/input';
 import type { GameId } from '../core/types';
 import { hush, speak } from '../homework/speech';
@@ -132,6 +133,8 @@ export function showHelp(parent: HTMLElement, game: GameId, onDone: () => void =
   if (!steps?.length) { onDone(); return () => {}; }
   const dev: Dev = input.device === 'keyboard' ? 'keys' : 'touch';
   const wrap = h('div', { class: 'panel tut', role: 'dialog', 'aria-label': 'How to play' });
+  // The game waits while the cards are up (timers too)
+  setGamePaused(true);
   const pic = h('div', { class: 'tut-pic', 'aria-hidden': 'true' });
   const text = h('p', { class: 'tut-text', 'aria-live': 'polite' });
   const dots = h('div', { class: 'story-dots tut-dots', 'aria-hidden': 'true' });
@@ -159,36 +162,33 @@ export function showHelp(parent: HTMLElement, game: GameId, onDone: () => void =
     else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(i - 1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); go(i + 1); }
   };
-  const close = () => { if (closed) return; closed = true; hush(); window.removeEventListener('keydown', onKey, true); wrap.remove(); input.reset(); };
+  const close = () => { if (closed) return; closed = true; setGamePaused(false); hush(); window.removeEventListener('keydown', onKey, true); wrap.remove(); input.reset(); };
   window.addEventListener('keydown', onKey, true);
   go(0);
   return close;
 }
 
-const HELP_BTN = `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><text x="32" y="46" font-family="system-ui, sans-serif" font-size="42" font-weight="800" fill="#2F3B52" text-anchor="middle">?</text></svg>`;
+export const hasHelp = (game: GameId): boolean => !!HELP[game]?.length;
 
 /**
- * The "?" button for a game, and the cards the first time a player opens it.
- * Waits for any story cards or panels the game opens first.
+ * A game's how-to-play cards, shown by themselves the first time a player opens
+ * it (after any story cards or panels the game opens first), then only on
+ * request from the pause card. Returns the function that opens them.
  */
 export function helpFor(container: HTMLElement, game: GameId, seen: () => boolean, markSeen: () => void): () => void {
   if (!HELP[game]) return () => {};
   let close: (() => void) | null = null;
-  const open = () => { if (close) return; close = showHelp(container, game, () => { close = null; }); };
-  const btn = h('button', { class: 'btn white round help-btn', type: 'button', 'aria-label': 'How to play', html: HELP_BTN });
-  btn.addEventListener('click', open);
-  container.append(btn);
-  let timer = 0;
+  const open = () => { if (close || !container.isConnected) return; close = showHelp(container, game, () => { close = null; }); };
   if (!seen()) {
     // After the game's own story or welcome cards
     const busy = () => !!container.querySelector('.panel, .dragon-story, .results');
     const wait = () => {
       if (!container.isConnected) return;
-      if (busy()) { timer = window.setTimeout(wait, 400); return; }
+      if (busy()) { window.setTimeout(wait, 400); return; }
       markSeen();
       open();
     };
-    timer = window.setTimeout(wait, 700);
+    window.setTimeout(wait, 700);
   }
-  return () => { clearTimeout(timer); close?.(); btn.remove(); };
+  return open;
 }

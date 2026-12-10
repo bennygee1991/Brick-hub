@@ -64,7 +64,7 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
   const top = h('div', { class: 'topbar' });
   const starPill = h('div', { class: 'pill comet-stars', 'aria-label': 'stars' }, el(STAR), h('b', {}, '0'));
   const jobBox = h('div', { class: 'pill turbo-race comet-job', style: 'display:none' });
-  const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', round: true, onClick: o.onHome });
+  const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   const targets = h('div', { class: 'hud-targets' });
   top.append(starPill, h('div', { class: 'race-col' }, jobBox, targets), h('div', { class: 'spacer' }), home);
   parent.append(top);

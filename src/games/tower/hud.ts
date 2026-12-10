@@ -97,7 +97,7 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void }): 
   const heartsBox = h('div', { class: 'pill tower-hearts', 'aria-label': 'hearts' });
   const emberPill = h('div', { class: 'pill tower-embers', 'aria-label': 'embers' }, el(EMBER), h('b', {}, '0'));
   const charmRow = h('div', { class: 'tower-charms', 'aria-label': 'charms' });
-  const home = button({ icon: 'home', aria: 'Back to town', colour: 'blue', round: true, onClick: o.onHome });
+  const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   top.append(heartsBox, emberPill, charmRow, h('div', { class: 'spacer' }), home);
   parent.append(top);
 

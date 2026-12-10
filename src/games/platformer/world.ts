@@ -53,6 +53,8 @@ export interface WorldOptions {
   onRescue?: (id: string, first: boolean, rescued: string[]) => void;
   onGear?: (first: boolean) => void;
   onHearts?: (n: number, max: number) => void;
+  /** Escape or P: the shared pause card. */
+  onPause?: () => void;
   onComplete?: (s: LevelRunStats) => void;
   onPad?: (id: string) => void;
   onPadLeave?: () => void;
@@ -750,7 +752,7 @@ export function createWorld(o: WorldOptions): World {
 
   stage.onFrame((dtRaw, t) => {
     input.update();
-    if (input.pressed('pause')) { /* handled by the HUD home button */ }
+    if (input.pressed('pause')) o.onPause?.();
     acc += dtRaw;
     let steps = 0;
     while (acc >= FIXED && steps < 4) { step(FIXED); world.step(); acc -= FIXED; steps++; }

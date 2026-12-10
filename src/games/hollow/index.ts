@@ -543,7 +543,7 @@ const hollow: GameModule = {
     };
     S = sess;
     sess.hud = createHollowHud(root, {
-      onHome: () => { saveNow(sess); ctx.exit(); },
+      onHome: () => { saveNow(sess); ctx.menu(); },
       onTool: (t) => setTool(sess, t),
       onFloor: (i) => goFloor(sess, i),
       onZoom: (k) => { sess.cam.w *= k > 0 ? 1.25 : 0.8; placeCamera(sess); },
@@ -572,7 +572,7 @@ const hollow: GameModule = {
     stage.onFrame((dt, t) => {
       sess.t = t;
       input.update();
-      if (input.pressed('pause')) { if (!sess.hud.closePicker()) { saveNow(sess); ctx.exit(); } return; }
+      if (input.pressed('pause')) { if (!sess.hud.closePicker()) { saveNow(sess); ctx.menu(); } return; }
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       if (!sess.paused) {
         keys(sess, dt);

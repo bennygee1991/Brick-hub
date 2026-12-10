@@ -345,9 +345,9 @@ body.tower-play .ticket-badge { left: auto; right: calc(max(14px, env(safe-area-
 
 /* Turbo Town */
 .turbo-nitro { gap: 6px; padding: 6px 14px 6px 8px; }
-.turbo-nitro .bars { display: inline-flex; gap: 4px; }
-.turbo-nitro .bars i { width: 22px; height: 26px; border-radius: 7px; background: linear-gradient(to top, #FFC93C calc(var(--f, 0) * 100%), #E2E8F0 0); }
-.turbo-nitro .bars i.full { box-shadow: 0 0 10px #FFC93C; }
+.turbo-nitro .nitro-bars { display: inline-flex; gap: 4px; }
+.turbo-nitro .nitro-bars i { width: 22px; height: 26px; border-radius: 7px; background: linear-gradient(to top, #FFC93C calc(var(--f, 0) * 100%), #E2E8F0 0); }
+.turbo-nitro .nitro-bars i.full { box-shadow: 0 0 10px #FFC93C; }
 .turbo-nitro.active { animation: bump .3s infinite; }
 .turbo-race { gap: 14px; padding: 6px 18px; font-size: 24px; }
 .turbo-race .place { font-size: 32px; color: #94A3B8; min-width: 60px; }
@@ -1055,8 +1055,6 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .has-pedals.no-pedals .touch .buttons { bottom: max(14px, env(safe-area-inset-bottom)); }
 
 /* How to play (ui/tutorial.ts) */
-.help-btn { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 38%; z-index: 14; width: 56px; height: 56px; min-height: 56px; padding: 0; opacity: .92; }
-.help-btn .icon { width: 34px; height: 34px; }
 .tut { z-index: 60; }
 .tut-card { text-align: center; display: grid; gap: 12px; justify-items: center; max-width: min(640px, 94vw); }
 .tut-card h2 { margin: 0; }
@@ -1080,11 +1078,10 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
   .tut-card h2 { display: none; }
   .tut-pic { width: min(300px, 50vw); }
   .tut-text { font-size: 18px; }
-  .help-btn { top: 30%; }
 }
 
 /* ---------------------------------------------------------------- Turbo garage v2 */
-.in-garage .touch, .in-garage .pedals, .in-garage .turbo-map-wrap, .in-garage .turbo-nitro, .game:has(.in-garage) .help-btn { display: none !important; }
+.in-garage .touch, .in-garage .pedals, .in-garage .turbo-map-wrap, .in-garage .turbo-nitro { display: none !important; }
 .garage2 { position: absolute; inset: 0; z-index: 18; display: flex; pointer-events: none; }
 .g2-show { flex: 1; pointer-events: auto; touch-action: none; position: relative; cursor: grab; }
 .g2-show:active { cursor: grabbing; }
@@ -2335,3 +2332,109 @@ td.tw-fact { display: table-cell; text-align: center; }
   .la-choices.pics .la-choice.pic { min-height: 64px; }
   .la-choices.pics .la-choice.pic span svg { width: 120px; height: 88px; }
 }
+
+/* ---------------------------------------------------------------- HUD standard (step 8c, first part) */
+/* Game buttons: 64 px targets with a clear press */
+.screen.game .btn { min-height: 64px; }
+.screen.game .btn.round:not(.big) { width: 64px; height: 64px; }
+.screen.game .btn:active { transform: translateY(3px) scale(.97); }
+/* The ticket in a game: a small chip, so the game stays in view */
+body:has(.screen.game) .ticket-badge:not(.low) { top: max(8px, env(safe-area-inset-top)); font-size: 16px; gap: 2px; padding: 2px 10px 2px 4px; box-shadow: 0 3px 0 #D6DEE8; opacity: .94; }
+body:has(.screen.game) .ticket-badge:not(.low) .icon { width: 26px; height: 26px; }
+body:has(.screen.game) .ticket-badge:not(.low) small { font-size: 13px; }
+/* The shared pause card */
+.pause-sheet { z-index: 70; }
+.pause-card { width: min(560px, 94vw) !important; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.pause-card h2 { display: flex; align-items: center; gap: 10px; margin: 0 !important; }
+.pause-card h2 .icon { width: 34px; height: 34px; }
+.pause-card h2 .icon [fill="#fff"] { fill: var(--ink); }
+.pause-sub { margin: -6px 0 0; font-size: 18px; font-weight: 600; opacity: .75; }
+.pause-play { min-width: min(280px, 80vw); }
+.pause-grid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.pause-grid .btn { min-height: 64px; }
+.pause-grid .btn .icon { width: 30px; height: 30px; }
+@media (max-height: 430px) {
+  .pause-card { gap: 8px; padding: 12px 16px !important; }
+  .pause-card h2 { font-size: 24px !important; }
+  .pause-grid { gap: 8px; }
+  .pause-grid .btn { padding: 8px 14px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen.game .btn:active { transform: none; }
+}
+/* Turbo Town: the nitro meter on the Nitro button; the corner chip only when playing with keys */
+.screen.game:has(.touch:not([style*="none"])) .turbo-nitro { display: none; }
+.turbo-nitro { padding: 2px 10px 2px 4px; min-height: 44px; }
+.turbo-nitro .icon { width: 32px; height: 32px; }
+.turbo-nitro .nitro-bars i { width: 16px; height: 20px; }
+.touch .tbtn { position: relative; }
+.tbtn .nitro-bars { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); display: flex; gap: 3px; pointer-events: none; }
+.tbtn .nitro-bars i { width: 11px; height: 8px; border-radius: 3px; background: linear-gradient(to right, #FFF6C9 calc(var(--f, 0) * 100%), rgba(0, 0, 0, .25) 0); }
+.tbtn .nitro-bars i.full { background: #FFF6C9; box-shadow: 0 0 6px #FFF6C9; }
+.tbtn.nitro-on { animation: bump .3s infinite; }
+@media (prefers-reduced-motion: reduce) { .tbtn.nitro-on { animation: none; } }
+.turbo-map { width: 140px; height: 140px; border-radius: 22px; }
+@media (max-height: 520px) { .turbo-map, .comet-radar { width: 92px !important; height: 92px !important; border-width: 3px; border-radius: 16px; } .turbo-map-wrap { top: max(64px, calc(env(safe-area-inset-top) + 56px)); left: max(12px, env(safe-area-inset-left)); } }
+/* Status chips in games: small, so the game shows (buttons keep 64 px) */
+.screen.game .topbar .pill { min-height: 46px; font-size: 20px; padding: 3px 14px 3px 6px; gap: 6px; box-shadow: 0 3px 0 #D6DEE8, 0 6px 12px rgba(20, 40, 70, .14); }
+.screen.game .topbar .pill .icon { width: 32px; height: 32px; }
+@media (max-height: 520px) {
+  .screen.game .topbar { padding-top: max(8px, env(safe-area-inset-top)); gap: 8px; }
+  .screen.game .topbar .pill { min-height: 40px; font-size: 18px; padding: 2px 12px 2px 4px; }
+  .screen.game .topbar .pill .icon { width: 28px; height: 28px; }
+}
+/* Turbo Town and Tumbledown Tower: cast messages are a small card at the top, away from the player and the controls */
+.turbo-bubble { bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + 54px); transform: translateX(-50%) translateY(-24px); opacity: 0; font-size: 20px; line-height: 1.2; padding: 6px 14px 6px 6px; border-radius: 22px; max-width: min(520px, 62vw); transition: transform .3s cubic-bezier(.2, 1.5, .4, 1), opacity .2s; }
+.turbo-bubble.on { transform: translateX(-50%); opacity: 1; }
+.turbo-bubble .face .icon { width: 44px; height: 44px; }
+@media (max-height: 520px) {
+  .turbo-bubble { font-size: 17px; max-width: min(440px, 56vw); top: calc(max(8px, env(safe-area-inset-top)) + 48px); }
+  .turbo-bubble .face .icon { width: 36px; height: 36px; }
+  .turbo-bubble.on::after { width: 24px; height: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .turbo-bubble { transition: opacity .2s; } }
+/* Tumbledown Tower: a smaller map */
+.tower-map { width: 128px; height: 128px; border-width: 3px; border-radius: 20px; }
+@media (max-height: 520px) { .tower-map { width: 88px; height: 88px; border-radius: 16px; } .tower-map-wrap { top: max(62px, calc(env(safe-area-inset-top) + 54px)); } }
+/* Pebble Hollow: 64 px tools with readable words; only the next locked room shows */
+.hollow-floor.locked ~ .hollow-floor.locked { display: none; }
+@media (max-height: 520px) {
+  .hollow-tool { width: 64px; height: 66px; font-size: 14px; }
+  .hollow-tool .pic .icon { width: 36px; height: 36px; }
+  .hollow-tools { gap: 4px; padding: 5px; bottom: max(6px, env(safe-area-inset-bottom)); }
+  .hollow-floor, .hollow-zoom { width: 64px; height: 64px; }
+  .hollow-side { top: max(58px, calc(env(safe-area-inset-top) + 50px)); }
+  .hollow-goal { top: max(56px, calc(env(safe-area-inset-top) + 48px)); min-height: 48px; max-width: min(360px, 44vw); padding: 4px 12px 6px 6px; gap: 6px; }
+  .hollow-goal .face .icon { width: 36px; height: 36px; }
+  .hollow-goal .body { gap: 4px; }
+  .hollow-goal .bar { height: 7px; }
+  .hollow-bubble, .hollow-inspect, .hollow-hazel { bottom: 86px; }
+}
+@media (max-width: 700px) and (max-height: 520px) {
+  .hollow-tool { width: 62px; }
+  .hollow-tools { gap: 3px; }
+}
+/* Pebble Hollow keeps its messages at the bottom, above the tools (the goal card is at the top) */
+.hollow-bubble { top: auto; bottom: 116px; }
+@media (max-height: 520px) { .hollow-bubble { top: auto; bottom: 86px; } }
+/* The ticket chip moves out of the way where a game uses the top middle */
+body:has(.screen.game[data-game="blocks"]) .ticket-badge:not(.low) { top: auto; bottom: max(8px, env(safe-area-inset-bottom)); }
+body:has(.cj-hub) .ticket-badge:not(.low) { left: auto; right: max(16px, env(safe-area-inset-right)); transform: none; }
+/* Comet Couriers: the mode card fits a phone */
+@media (max-height: 520px) {
+  .comet-modes { gap: 10px; margin: 8px 0 0; }
+  .comet-mode-tile { min-height: 0; padding: 8px 6px; }
+  .comet-mode-tile .pic { min-height: 0; }
+  .comet-mode-tile .pic .icon { width: 72px; height: 72px; }
+  .comet-mode-tile .pic .icon + .icon { width: 52px; height: 52px; }
+  .comet-mode-tile b { font-size: 20px; }
+}
+/* Classroom on phones: the table shortcuts in three short columns, so the train button is never cut off */
+@media (max-height: 520px) {
+  .classroom .table-dock { top: max(76px, calc(env(safe-area-inset-top) + 66px)); grid-template-columns: repeat(3, 58px); gap: 8px; right: max(12px, env(safe-area-inset-right)); }
+  .classroom .table-dock .table-btn { width: 58px; height: 58px; }
+  .classroom .table-dock .table-btn .icon, .classroom .table-dock .table-btn svg { width: 38px; height: 38px; }
+}
+/* Word Workshop: readable station notes on phones */
+@media (max-height: 520px) { .ww-station i { font-size: 13.5px; } }
+.pause-grid .btn.off .icon { opacity: .45; }

@@ -31,7 +31,7 @@ export function createHud(parent: HTMLElement, o: { bots: { id: string; colour: 
   const gear = h('div', {});
   if (o.gear) bots.append(gear);
   const hearts = h('div', { class: 'pill', style: 'gap:0;padding:6px 10px', 'aria-label': 'hearts' });
-  const home = button({ icon: 'home', aria: o.homeLabel, colour: 'blue', round: true, onClick: o.onHome });
+  const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   root.append(bolts);
   if (o.bots.length) root.append(bots);
   root.append(h('div', { class: 'spacer' }), hearts, home);
