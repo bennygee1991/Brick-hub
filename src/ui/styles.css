@@ -2262,7 +2262,7 @@ td.tw-fact { display: table-cell; text-align: center; }
 .la-key.del { background: #FFE3E3; }
 .la-key svg { width: 30px; height: 30px; }
 /* The end of a round */
-.la-end { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(100%, 860px); padding: 16px; border-radius: 26px; background: #F3F0FF; }
+.la-end { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(100%, 860px); padding: 16px; border-radius: 26px; background: #F3F0FF; }
 .la-end-top { display: flex; align-items: center; gap: 16px; }
 .la-rosette svg { width: 110px; height: 110px; display: block; }
 .la-headline { margin: 0; font-size: 30px; font-weight: 800; color: #2F2766; }
@@ -2323,8 +2323,9 @@ td.tw-fact { display: table-cell; text-align: center; }
 }
 .la-choices.pics .la-choice.pic { padding: 8px; }
 .la-choices.pics .la-choice.pic span svg { width: 150px; height: 120px; }
-.la.young .la-rev-item { justify-content: center; }
-.la.young .la-rev-q { flex: 0 1 auto; }
+.la-rev-item { justify-content: center; }
+.la-rev-to { color: #A79BE0; font-weight: 800; }
+.la-rev-q { flex: 0 1 auto; }
 .la-home { min-height: 100%; justify-content: center; }
 @media (max-height: 480px) {
   .la-step.pics { display: flex; flex-direction: column; }

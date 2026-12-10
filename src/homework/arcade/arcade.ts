@@ -333,7 +333,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
       h('h3', {}, young ? "Let's look again" : 'The ones to practise'),
       h('ul', {}, ...missed.slice(0, 8).map((q) => {
         const prompt = q.sound ? 'The sound' : q.hear && young ? 'The word' : q.ask ?? (q.text || q.say);
-        const li = h('li', { class: 'la-rev-item' }, h('span', { class: 'la-rev-q' }, prompt), h('b', { class: 'la-rev-a' }, q.answer));
+        const li = h('li', { class: 'la-rev-item' }, h('span', { class: 'la-rev-q' }, prompt), h('span', { class: 'la-rev-to', 'aria-hidden': 'true' }, '→'), h('b', { class: 'la-rev-a' }, q.answer));
         if (young || q.hear || q.sound) {
           const hb = h('button', { class: 'la-rev-hear', type: 'button', 'aria-label': `Hear ${q.answer}` }, iconEl('soundOn'));
           hb.addEventListener('click', () => { if (q.sound) void playSound(c, q.sound); else if (q.hear) void sayWord(c, q.hear); else void speak(q.hint ?? q.answer); });

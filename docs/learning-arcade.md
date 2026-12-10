@@ -61,13 +61,37 @@ shows the right one before moving on. Ezra's arcade never has a clock.
 - Every answer counts towards the day's goal and tickets and the child's learning level, like
   everywhere else in the Hub.
 
+## Tested
+
+- Ezra (844 x 390, touch only): opened the arcade. Try Again with nothing in it said so and
+  stayed on the floor. Then a warm-up (Count & Match) and a practice round at Sound Pop, Word Pop
+  and Shape Parade, with one wrong answer on purpose in two of them: the end showed it under
+  "Let's look again". A score was kept for every cabinet, and a second go at Sound Pop gave
+  "A new best!". Try Again then had the 2 missed questions; getting them right emptied it.
+  He has no clock switch, and his big round was 12 questions with no clock. Scores and bests
+  were still there after a reload, then back to the classroom. No button smaller than 56 px, no
+  errors.
+- Ebony-Rose (1280 x 800, keyboard only): the same checks with Mental Maths (warm-up), Table
+  Blaster, Spelling Sprint, Word Meanings and Mixed Bag, using the number pad (digits, Backspace
+  and Enter) as well as choices. The clock was off until she switched it on; the timed challenge
+  showed the clock, ended after 61 s ("7 right in 60 seconds"), and its score was kept apart
+  from the untimed ones. Still there after a reload. No button smaller than 56 px, no errors.
+- Opening the arcade from the classroom took 0.09 s (Ezra) and 0.23 s (Ebony-Rose).
+- Fixed after those runs and checked again: the end card no longer stretches to the full height
+  on a big screen, and the review row sits together in the middle (screenshot `la-11`).
+- The classroom was checked at both sizes with the arcade in the back row (`la-12`).
+- This was in a desktop browser with software graphics and no speech voices; it has not been tried
+  on a real tablet. Sounds and spoken words were not heard, only timed.
+- Unit tests: `tests/learningArcade.test.ts` (12), with the full suite at 611 passing.
+- Screenshots: `docs/screenshots/la-01` to `la-06` (Ezra) and `la-07` to `la-12` (Ebony-Rose).
+
 ## Files
 
 - `src/homework/arcade/arcade.ts`: the arcade floor, choosing how to play, a round (choices and
   the number pad, clock), the end of a round, scores and Try Again.
 - `src/homework/arcade/cabinets.ts`: the cabinets and their questions.
 - `src/homework/arcade/art.ts`: Penny, the cabinets, the room, the rosette and the stopwatch.
-- `src/homework/activities.ts`, `classroom.ts`: the new `arcade` table (both children; the tables
-  sit a little closer together to fit seven).
+- `src/homework/activities.ts`, `classroom.ts`: the new `arcade` table for both children. It
+  stands in the back row like the Discovery Table, so the front row still fits the screen.
 - `tests/learningArcade.test.ts`: checks on every cabinet's questions, scores, Try Again, and a
   practice round played to the end for both children.

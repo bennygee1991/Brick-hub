@@ -112,11 +112,13 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   scene.add(doorSign);
 
   // ---------------------------------------------------------------- tables
-  const ids = tablesFor(c);
-  const gap = ids.length >= 7 ? 2.7 : ids.length >= 5 ? 3.3 : ids.length >= 4 ? 3.9 : 4.6;
+  // The front row; the Discovery Table and the Learning Arcade stand further back
+  const ids = tablesFor(c).filter((id) => id !== 'arcade');
+  const gap = ids.length >= 5 ? 3.3 : ids.length >= 4 ? 3.9 : 4.6;
   const spots: { id: ActivityId; x: number; z: number }[] = ids.map((id, i) => ({ id, x: (i - (ids.length - 1) / 2) * gap, z: 0.4 }));
   // The Discovery Table stands further back, in the gap between the first two tables
   spots.push({ id: 'discover', x: spots.length >= 2 ? (spots[0].x + spots[1].x) / 2 : -4, z: -3.3 });
+  if (tablesFor(c).includes('arcade')) { const n = spots.length - 1; spots.push({ id: 'arcade', x: n >= 5 ? (spots[3].x + spots[4].x) / 2 : n >= 2 ? (spots[n - 1].x + spots[n - 2].x) / 2 : 4, z: -3.3 }); }
   const tables: TableSpot[] = spots.map(({ id, x, z }) => {
     const a = ACTIVITIES[id];
     const g = new THREE.Group();

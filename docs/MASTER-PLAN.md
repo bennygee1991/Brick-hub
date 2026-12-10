@@ -220,8 +220,12 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    Year 3 and 4 words with meanings ([word-detectives.md](word-detectives.md)).
    *6b, done (10 Dec):* the Word Workshop (Professor Quill and Pipkin, five stations; phonics in
    school's order for Ezra, Year 3 spelling for Ebony-Rose). See `docs/word-workshop.md`.
-7. **Speed Run** (optional arcade).
-8. **Then:** the learning journal, real-world missions, Code Lab (from the Phase 2 brief), and polish.
+7. **Speed Run**, *done (10 Dec)* as the **Learning Arcade**: Penny's cabinets for both children,
+   warm-up, practice and challenge, personal bests, accuracy and a review of mistakes. Untimed
+   for Ezra; Ebony-Rose can switch on a 60-second clock. See `docs/learning-arcade.md`.
+8. **Then**, in three parts: *8a* the learning journal and real-world missions; *8b* Code Lab
+   (from the Phase 2 brief); *8c* the full Homework Hub polish (every activity, both children,
+   accessibility, saving, the grown-ups' progress report).
 
 Every Homework Hub area also gets the HUD and controls standard below.
 
