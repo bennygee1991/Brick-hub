@@ -232,6 +232,16 @@ Each game is one step. For each game, in this order:
 10. Dragon's Secret.
 11. **New games from the earlier plan:** Paintpot Studio (A1–A12), then Wildwhistle.
 
+## Later: once the home server is set up
+
+- **Reading voice: Kokoro "Emma" (chosen 10 Dec).** Run the Kokoro voice (Apache-2.0 licence, British
+  voice `bf_emma`) on the home server, so both tablets sound the same. Plan: the server makes each spoken
+  line and keeps it (fixed lines such as stories, examples and praise made ahead; questions made the
+  first time and kept); the tablets play the server's sound when it is reachable and fall back to the
+  tablet's own voice when it isn't. Nothing leaves the house. On a 4-core machine a short question took
+  about 0.7 s and a longer one 1.5 s; measure on the real server first. Use the smaller (q8) model if the
+  server is slow. Until then, grown-ups can pick the best voice on each tablet in "Reading voice".
+
 ## The HUD and controls standard (applies at every step)
 
 **HUD**
