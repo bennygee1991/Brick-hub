@@ -2022,7 +2022,7 @@ td.tw-fact { display: table-cell; text-align: center; }
 /* ---------------------------------------------------------------- Word Workshop (Spellings) */
 .ww { background: #2E2140; }
 .ww .hw-head { background: #3D2B4F; }
-.ww .hw-title b { white-space: nowrap; }
+.ww .hw-title b { white-space: nowrap; color: #FFF8EC; }
 .ww .hw-main { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; padding: 6px 0; position: relative; color: var(--ink); }
 .ww .hw-main > * { margin: auto 0; }
 .ww-home { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(100%, 1100px); padding: 14px; border-radius: 26px; overflow: hidden; }
@@ -2140,4 +2140,53 @@ td.tw-fact { display: table-cell; text-align: center; }
   .ww-tile { min-width: 68px; min-height: 68px; font-size: 38px; }
   .ww-gr { min-height: 76px; font-size: 44px; }
   .ww-end-stars span svg { width: 54px; height: 54px; }
+}
+/* Tall screens: bigger stations */
+@media (min-height: 700px) and (min-width: 900px) {
+  .ww-home { padding: 22px; gap: 18px; }
+  .ww-station { min-height: 200px; }
+  .ww-station svg { width: 86px; height: 86px; }
+  .ww-station b { font-size: 22px; }
+  .ww-station i { font-size: 17px; }
+  .ww-stars span svg { width: 28px; height: 28px; }
+  .ww-guide-pic svg { width: 130px; height: 130px; }
+}
+/* Short screens (a phone on its side): guide and picture on the left, choices on the right */
+@media (max-height: 480px) {
+  .ww-step { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-auto-flow: row dense; align-items: center; justify-items: center; gap: 6px 14px; width: 100%; }
+  .ww-step > .ww-head { grid-column: 1 / -1; font-size: 17px; }
+  .ww-step > .ww-head .ww-head-icon svg { width: 30px; height: 30px; }
+  .ww-step > .ww-guide, .ww-step > .ww-target, .ww-step > .ww-big-sound, .ww-step > .ww-hear, .ww-step > .dt-clue, .ww-step > .ww-machine, .ww-step > .ww-sum, .ww-step > .ww-page { grid-column: 1; }
+  .ww-step > :not(.ww-head):not(.ww-guide):not(.ww-target):not(.ww-big-sound):not(.ww-hear):not(.dt-clue):not(.ww-machine):not(.ww-sum):not(.ww-page) { grid-column: 2; }
+  .ww-step .ww-guide { align-items: center; }
+  .ww-step .ww-bubble { margin-bottom: 0; font-size: 15px; padding: 6px 10px; max-width: 300px; }
+  .ww-step .ww-guide-pic svg { width: 46px; height: 46px; }
+  .ww-target { padding: 4px 10px; gap: 8px; }
+  .ww-hear .btn { min-width: 64px; min-height: 60px; }
+  .ww-big-sound { padding: 4px 12px; }
+  .ww-machine { padding: 6px 10px; gap: 10px; }
+  .ww-gr { min-height: 70px; font-size: 40px; }
+  .ww-lever { min-width: 64px; min-height: 64px; }
+  .ww-lever svg { width: 50px; height: 50px; }
+  .ww-step .dt-opts { gap: 8px; }
+  .ww-step .dt-card { min-height: 64px; min-width: 96px; font-size: 30px; padding: 6px 14px; }
+  .ww-slot { min-width: 64px; min-height: 56px; font-size: 28px; }
+  .ww-sum { padding: 6px 12px; gap: 8px; }
+  .ww-sum b { font-size: 26px; min-width: 56px; }
+  .ww-step .dt-clue b { font-size: 20px; }
+  .ww-step .dt-why { font-size: 17px; grid-column: 1 / -1; }
+  .ww-step .dt-sword { min-height: 56px; font-size: 24px; }
+  .ww-shelf { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; width: 100%; padding: 6px; }
+  .ww-sound { flex: none; }
+  .ww-home-top .ww-bubble { font-size: 15px; padding: 6px 10px; margin-bottom: 8px; }
+  .ww-home-top .ww-guide-pic svg { width: 58px; height: 58px; }
+  .ww-jar { padding: 2px 8px; }
+  .ww-jar svg { width: 34px; height: 34px; }
+  .ww-jar b { font-size: 20px; }
+  .ww-end { gap: 4px; }
+  .ww-end-stars span svg { width: 40px; height: 40px; }
+  .ww-end-pair .ww-guide-pic svg { width: 54px; height: 54px; }
+  .ww-end-pair .ww-guide-pic.small svg { width: 40px; height: 40px; }
+  .ww-end .dt-reveal-line { font-size: 20px; margin: 0; }
+  .ww-end .dt-small { font-size: 16px; }
 }

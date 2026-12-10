@@ -224,9 +224,12 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
       };
     }
     /** Which picture rhymes with this one? */
-    function rhyme(p: PWord): Item {
+    function rhyme(p0: PWord): Item {
+      // A word with a rhyming partner (this one, if it has one)
+      const hasMate = (x: PWord) => pool.some((q) => q.w !== x.w && rime(q) === rime(x));
+      const p = hasMate(p0) ? p0 : shuffled(pool.filter(hasMate), r)[0];
+      if (!p) return blendByEar(p0);
       const mates = pool.filter((q) => q.w !== p.w && rime(q) === rime(p));
-      if (!mates.length) return blendByEar(p);
       return (done) => {
         const mate = pick(mates, r);
         const opts = shuffled([mate, ...others(p, nChoices() - 1, (q) => rime(q) !== rime(p) && q.w !== mate.w)], r);
@@ -417,7 +420,7 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
         const full = gap.replace('___', word);
         let typed = '', tries = 0, locked = false;
         const t0 = performance.now();
-        const out = h('div', { class: 'ww-typed', 'aria-live': 'polite' });
+        const out = h('div', { class: 'ww-typed', 'aria-live': 'polite', 'data-word': word });
         const draw = () => { out.replaceChildren(...Array.from({ length: Math.max(word.length, typed.length) }, (_, i) => h('span', { class: 'hw-slot' }, typed[i] ?? ''))); };
         const check = () => {
           if (locked || !typed) return;

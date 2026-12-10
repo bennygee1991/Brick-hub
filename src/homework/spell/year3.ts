@@ -48,7 +48,7 @@ const SOUNDS = `
 "zh" | treasure | treazure, treshure | sure says "zhuh" at the end of a word: treasure, measure, pleasure.
 "chuh" | picture | pikcher, pictcher | ture says "chuh" at the end of a word: picture, nature, adventure.
 "f" | phone | fone, ffone | ph can say "f": phone, dolphin, alphabet.
-"w" | whale | wale, wheil | wh can say "w": whale, wheel, white.
+"w" | whale | wayle, wheil | wh can say "w": whale, wheel, white.
 `;
 export const SOUND_ITEMS: SoundItem[] = SOUNDS.trim().split('\n').map((l) => {
   const [sound, right, wrong, tip] = l.split(' | ').map((x) => x.trim());
