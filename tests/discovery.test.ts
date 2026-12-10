@@ -3,8 +3,8 @@ import { DISCOVERY_PACKS } from '../src/discovery/packs';
 import { checkPack, TRUSTED_SITES, type DiscoveryPack } from '../src/discovery/types';
 
 describe('Discovery packs', () => {
-  it('has the seven first topics, then the science exhibitions', () => {
-    expect(DISCOVERY_PACKS.map((p) => p.id)).toEqual(['sunflowers', 'tigers', 'monkeys', 'hamsters', 'octopuses', 'moon', 'planets', 'light', 'magnets', 'rocks', 'weather']);
+  it('has the seven first topics, then the science exhibitions (two batches)', () => {
+    expect(DISCOVERY_PACKS.map((p) => p.id)).toEqual(['sunflowers', 'tigers', 'monkeys', 'hamsters', 'octopuses', 'moon', 'planets', 'light', 'magnets', 'rocks', 'weather', 'plants', 'skeleton', 'senses', 'materials']);
   });
   for (const p of DISCOVERY_PACKS) {
     it(`${p.title}: follows every rule (sources, short sentences, quiz answers on the cards, no links, safe pictures)`, () => {

@@ -8,11 +8,12 @@ The Discovery Table has grown into the **Discovery Museum**. Every topic pack (s
 
 | Gallery | Ezra sees | Ebony-Rose sees | Exhibits |
 |---|---|---|---|
-| Plants | Garden Room | Plant Lab | Sunflowers |
+| Plants | Garden Room | Plant Lab | Sunflowers, How plants grow, and the door to My Garden |
 | Animals | Animal House | Animal World | Tigers, Monkeys, Hamsters, Octopuses |
 | Space | Sky Room | Space Gallery | The Moon, The planets |
-| Science | Science Corner | Science Lab | Light and shadows, Magnets |
+| Science | Science Corner | Science Lab | Light and shadows, Magnets, Materials |
 | Earth | Rocks and Weather | Planet Earth | Rocks and fossils, Weather |
+| Human Body | All About Me | Human Body | Skeletons and muscles, My five senses |
 
 A new pack without an exhibit yet goes in **New Arrivals**, with Meet, Explore and Discover.
 
@@ -64,7 +65,36 @@ seasons). Facts were checked against:
 The Met Office and Natural History Museum pages were read in full. Britannica blocks automated
 reading, so its facts were checked from the passages quoted in search results.
 
-Still to come (batch 2): Plants, Skeletons and muscles, the Senses, and Materials.
+## The science exhibitions (M2, batch 2)
+
+Added 10 Dec: **How plants grow**, **Skeletons and muscles**, **My five senses** and
+**Materials**. Each has all six stages, with a new lab:
+
+- Plants: how seeds travel (blown by the wind, carried by animals, floating away).
+- Skeletons: bend and straighten an arm and watch the biceps and triceps take turns.
+- Senses: which sense finds out about a lemon, a bell, a rose, ice, a rainbow or a teddy.
+- Materials: pick a material for each job (see-through, waterproof, keeps heat in).
+
+Facts were checked against Britannica Kids and the RHS, as in batch 1.
+
+## My Garden (a 3D garden room)
+
+The Plants gallery has a door to **My Garden**: a real 3D garden behind the museum, one for each
+child, saved with their progress (so it is on every tablet).
+
+- The child's own animal walks round the garden: thumb stick, arrow keys, or tap where to go.
+- Six wooden planters (twelve once all six have grown). Each has a **glass front**, so the seed
+  and the roots can be seen growing down through the soil.
+- Walk up to a planter, or tap it, to plant a seed (picked from seed packets), water it, or look
+  closer. Looking closer brings the camera in to the planter, with the name, a fact for each
+  stage, a growing bar and "Next: leaves in about 40 seconds".
+- The **watering can** can be dragged with a finger and dropped on any planter. It also waters
+  the planter you are next to when tapped, or with Enter or Space.
+- Plants grow in real time, only while the soil is wet: seed, roots, shoot, leaves, bud, flower
+  (about four and a half minutes). One watering lasts two and a half minutes. A thirsty planter
+  shows a water drop and dry, pale soil, and the plant droops. It just waits; it never dies.
+- Five flowers (sunflower, daisy, poppy, cornflower, marigold). After three have grown, apple and
+  oak tree seeds open: sapling, young tree, then a tree with apples or acorns. Bees visit flowers.
 
 ## Real photos
 
@@ -108,6 +138,11 @@ Later, the home server's own offline Wikipedia could be a source for more.
 
 ## Tested
 
+- My Garden, Ezra (844 x 390, touch): tap a planter to walk there, plant, water, roots, shoot,
+  thirsty, drag the can onto the planter, leaves, bud, flower, all six grown, more room, an apple
+  tree, saved, back to the museum. Ebony-Rose (1280 x 800, keyboard): the same, walking with the
+  arrow keys and Enter. Time was skipped ahead with a test-only hook.
+
 - Ezra (phone size, 844 x 390, touch only): Tigers from the hall to My Museum, all six stages.
 - Ebony-Rose (1280 x 800, keyboard only): The planets, all six stages.
 - This was in a desktop browser emulating those sizes. It has not been tried on a real tablet.
@@ -123,3 +158,12 @@ Later, the home server's own offline Wikipedia could be a source for more.
 | ![](screenshots/mu-09-my-museum.jpg) My Museum | |
 | ![](screenshots/mu-10-hall-science.jpg) The hall with the new galleries | ![](screenshots/mu-11-magnets.jpg) Magnets: test each object |
 | ![](screenshots/mu-12-weather-ezra.jpg) Ezra's weather window (phone) | |
+
+## Screenshots: My Garden
+
+| | |
+|---|---|
+| ![](screenshots/mg-01-garden.jpg) The garden room (Ebony-Rose, 1280 x 800) | ![](screenshots/mg-02-seeds.jpg) Choosing a seed packet |
+| ![](screenshots/mg-03-roots-phone.jpg) Roots through the glass (Ezra, phone) | ![](screenshots/mg-04-drag-can-phone.jpg) Dragging the watering can |
+| ![](screenshots/mg-05-flower.jpg) A sunflower in flower, with a bee | ![](screenshots/mg-06-apple-tree-phone.jpg) An apple tree |
+| ![](screenshots/mg-07-big-garden-phone.jpg) The bigger garden | |

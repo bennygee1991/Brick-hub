@@ -15,5 +15,9 @@ import { light } from './light';
 import { magnets } from './magnets';
 import { rocks } from './rocks';
 import { weather } from './weather';
+import { plants } from './plants';
+import { skeleton } from './skeleton';
+import { senses } from './senses';
+import { materials } from './materials';
 
-export const DISCOVERY_PACKS: DiscoveryPack[] = [sunflowers, tigers, monkeys, hamsters, octopuses, moon, planets, light, magnets, rocks, weather];
+export const DISCOVERY_PACKS: DiscoveryPack[] = [sunflowers, tigers, monkeys, hamsters, octopuses, moon, planets, light, magnets, rocks, weather, plants, skeleton, senses, materials];

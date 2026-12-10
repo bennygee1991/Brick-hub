@@ -25,6 +25,8 @@ export interface StageOptions {
   fov?: number;
   /** A fast-moving game (racing, platforming, flying): keeps 60 fps even in Battery saver. */
   action?: boolean;
+  /** When to draw slowly (default: any card, menu or homework round is up). */
+  rest?: () => boolean;
 }
 
 /** Phones and tablets: a finger, not a mouse. */
@@ -206,7 +208,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     if (now - restCheck > 500) {
       restCheck = now;
       // A full-screen card or menu is up: the game behind is waiting, so draw it slowly
-      resting = !!document.querySelector('.panel, .hw-round, .hw-busy, .results');
+      resting = opts.rest ? opts.rest() : !!document.querySelector('.panel, .hw-round, .hw-busy, .results');
     }
     const gap = 1000 / (resting ? budget.restFps : budget.fps);
     if (now - lastDraw < gap - 3) return;

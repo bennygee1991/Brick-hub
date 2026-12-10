@@ -9,11 +9,12 @@ import { octopusBody, tigerBody } from '../../discovery/scenes';
 import { h } from '../../ui/dom';
 import { sfx } from '../../core/audio';
 import { LAB_NEED2, LABS2 } from './labs2';
+import { LAB_NEED3, LABS3 } from './labs3';
 
 const INK = '#2F3B52';
 export interface LabHost { young: boolean; say(text: string): void; seen(key: string): void }
 /** How many different things to try before the finding shows. */
-export const LAB_NEED: Record<LabId, number> = { ...LAB_NEED2, grow: 2, hide: 2, tail: 2, daynight: 3, octopus: 3, phases: 4, planets: 4 };
+export const LAB_NEED: Record<LabId, number> = { ...LAB_NEED2, ...LAB_NEED3, grow: 2, hide: 2, tail: 2, daynight: 3, octopus: 3, phases: 4, planets: 4 };
 
 const art = (body: string, label: string) => `<svg class="mu-lab-art" viewBox="0 0 200 130" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
@@ -233,4 +234,4 @@ function planets(host: LabHost): HTMLElement {
   return frame(scene, note, c.el);
 }
 
-export const LABS: Record<LabId, (host: LabHost) => HTMLElement> = { ...LABS2, grow, hide, tail, daynight, octopus, phases, planets };
+export const LABS: Record<LabId, (host: LabHost) => HTMLElement> = { ...LABS2, ...LABS3, grow, hide, tail, daynight, octopus, phases, planets };

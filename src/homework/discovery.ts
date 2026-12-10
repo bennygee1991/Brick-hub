@@ -25,6 +25,10 @@ import { CURIO } from './museum/curio';
 import { create, experiment, investigate, orderStrip, type StageCtx } from './museum/stages';
 import { orderSteps } from '../discovery/exhibits';
 import { htmlEl } from '../ui/dom';
+import { emptyGarden } from './museum/growGarden';
+import { openGardenRoom } from './museum/garden3d';
+import { WATER_CAN } from './museum/gardenRoomArt';
+import { getSave } from '../core/state';
 
 const REVIEW_DAYS = 21;
 const NEW_DAYS = 21;
@@ -57,11 +61,11 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
   let offKeys: (() => void) | null = null;
   let onArrow: ((dir: -1 | 1) => void) | null = null;
   const s = shell(parent, { title: 'Discovery Museum', icon: ACTIVITY_ICONS.discover, colour: '#14A39A', cls: 'discovery', young, onClose: () => leave() });
-  const leave = () => { if (closed) return; closed = true; offKeys?.(); window.removeEventListener('keydown', onKey); s.close(); o.onClose({ ticket }); };
+  const leave = () => { if (closed) return; closed = true; closeGarden?.(); offKeys?.(); window.removeEventListener('keydown', onKey); s.close(); o.onClose({ ticket }); };
   const clearPips = () => s.head.querySelector('.hw-pips')?.remove();
 
   // ---------------------------------------------------------------- the museum hall
-  let view: 'hall' | 'exhibit' | 'stage' | 'mine' = 'hall';
+  let view: 'hall' | 'exhibit' | 'stage' | 'mine' | 'garden' = 'hall';
   let here: DiscoveryPack | null = null;
   const rec = (p: DiscoveryPack) => (progressFor(c.key).discovery![p.id] ??= { best: 0 });
   /** The stages this pack has: all six with an exhibit, or Meet, Explore and Discover. */
@@ -89,7 +93,8 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
     const rooms = GALLERIES.map((g) => {
       const mine = packs.filter((p) => exhibitFor(p.id)?.gallery === g.id);
       mine.forEach((p) => placed.add(p.id));
-      return mine.length ? h('section', { class: 'mu-gallery', style: `--g:${g.colour}` }, h('h3', {}, young ? g.young : g.older), h('div', { class: 'mu-cases' }, ...mine.map(caseBtn))) : null;
+      const extraBtn = g.id === 'plants' ? gardenBtn() : null;
+      return mine.length || extraBtn ? h('section', { class: 'mu-gallery', style: `--g:${g.colour}` }, h('h3', {}, young ? g.young : g.older), h('div', { class: 'mu-cases' }, ...mine.map(caseBtn), extraBtn)) : null;
     }).filter(Boolean) as HTMLElement[];
     const extra = packs.filter((p) => !placed.has(p.id));
     if (extra.length) rooms.push(h('section', { class: 'mu-gallery', style: '--g:#8B5CF6' }, h('h3', {}, 'New Arrivals'), h('div', { class: 'mu-cases' }, ...extra.map(caseBtn))));
@@ -105,6 +110,26 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
     (all.find((b) => b.classList.contains('new')) ?? all.find((b) => !b.classList.contains('gold')) ?? all[0])?.focus();
   }
   const table = hall;
+
+  // ---------------------------------------------------------------- My Garden (seeds that grow in real time)
+  function gardenBtn() {
+    const b = h('button', { class: 'mu-case disc-obj mg-door', type: 'button', style: '--c:#4E9A2C', 'aria-label': 'My Garden: plant seeds and watch them grow' },
+      h('span', { class: 'disc-obj-pic', html: WATER_CAN }), h('b', {}, 'My Garden'));
+    b.addEventListener('click', () => { sfx('tap'); myGardenPage(); });
+    return b;
+  }
+  let closeGarden: (() => void) | null = null;
+  function myGardenPage() {
+    offKeys?.(); offKeys = null; onArrow = null; clearPips(); view = 'garden'; here = null;
+    // The child's own Brick Town animal walks round the garden
+    const pl = getSave().players.find((x) => x.child === c.key);
+    closeGarden = openGardenRoom({
+      parent: s.box, young, garden: () => (progressFor(c.key).myGarden ??= emptyGarden()),
+      look: pl ? { animal: pl.animal, colour: pl.colour } : { animal: c.animal, colour: c.colour },
+      save: () => touchProgress(c.key), say: (t) => void speak(t),
+      onClose: () => { closeGarden = null; hall(); },
+    });
+  }
 
   // ---------------------------------------------------------------- an exhibit
   function exhibitPage(p: DiscoveryPack, focus?: Stage) {
@@ -444,6 +469,8 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
   }
 
   const onKey = (e: KeyboardEvent) => {
+    // The garden room handles its own keys
+    if (view === 'garden') return;
     if (e.key === 'Escape') {
       e.preventDefault();
       if (view === 'hall') leave();
@@ -455,7 +482,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
     if (e.key === 'ArrowLeft' && onArrow) { e.preventDefault(); onArrow(-1); }
   };
   window.addEventListener('keydown', onKey);
-  if (location.search.includes('test')) (window as any).__disc = { hall, mine: () => myMuseum(), exhibit: (id: string) => exhibitPage(DISCOVERY_PACKS.find((x) => x.id === id)!), stage: (id: string, st: Stage) => runStage(DISCOVERY_PACKS.find((x) => x.id === id)!, st), open: (id: string) => openPack(DISCOVERY_PACKS.find((x) => x.id === id)!), card: (id: string, k: number) => card(DISCOVERY_PACKS.find((x) => x.id === id)!, k), tryIt: (id: string) => tryIt(DISCOVERY_PACKS.find((x) => x.id === id)!), quiz: (id: string) => quiz(DISCOVERY_PACKS.find((x) => x.id === id)!), table };
+  if (location.search.includes('test')) (window as any).__disc = { hall, mine: () => myMuseum(), garden: () => myGardenPage(), gardenData: () => progressFor(c.key).myGarden, resetGarden: () => { progressFor(c.key).myGarden = emptyGarden(); touchProgress(c.key); }, exhibit: (id: string) => exhibitPage(DISCOVERY_PACKS.find((x) => x.id === id)!), stage: (id: string, st: Stage) => runStage(DISCOVERY_PACKS.find((x) => x.id === id)!, st), open: (id: string) => openPack(DISCOVERY_PACKS.find((x) => x.id === id)!), card: (id: string, k: number) => card(DISCOVERY_PACKS.find((x) => x.id === id)!, k), tryIt: (id: string) => tryIt(DISCOVERY_PACKS.find((x) => x.id === id)!), quiz: (id: string) => quiz(DISCOVERY_PACKS.find((x) => x.id === id)!), table };
   table();
   return leave;
 }

@@ -4,6 +4,7 @@
  * picture, so it works by touch and by keyboard. All drawings are original.
  */
 import { SCIENCE_SCENES } from './scenes2';
+import { BATCH2_SCENES } from './scenes3';
 
 const INK = '#2F3B52';
 const st = (w = 2.5) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -160,4 +161,4 @@ export const SPACE_SCENE: Scene = {
   ],
 };
 
-export const SCENES: Record<string, Scene> = { sunflowers: SUNFLOWER_SCENE, tigers: TIGER_SCENE, monkeys: MONKEY_SCENE, hamsters: HAMSTER_SCENE, octopuses: OCTOPUS_SCENE, moon: MOON_SCENE, planets: SPACE_SCENE, ...SCIENCE_SCENES };
+export const SCENES: Record<string, Scene> = { sunflowers: SUNFLOWER_SCENE, tigers: TIGER_SCENE, monkeys: MONKEY_SCENE, hamsters: HAMSTER_SCENE, octopuses: OCTOPUS_SCENE, moon: MOON_SCENE, planets: SPACE_SCENE, ...SCIENCE_SCENES, ...BATCH2_SCENES };

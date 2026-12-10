@@ -201,12 +201,13 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    became a museum with galleries, Curio the owl guide, six stages per exhibit (Meet, Explore,
    Investigate, Experiment, Create, Discover), My Museum, and public-domain real photos.
    M2 batch 1 done 10 Dec: Light and shadows, Magnets, Rocks and fossils, Weather.
-   Batch 2 (later): Plants, Skeletons and muscles, the Senses, Materials.
+   Batch 2 done 10 Dec: How plants grow, Skeletons and muscles, My five senses, Materials, and
+   **My Garden**, a walk-around 3D garden where each child grows flowers and trees in real time.
    **Bible Quest** (added 10 Dec at your request, before the Plants garden): a third door on the
    home screen. Colouring Corner (ten original pictures for the family's scriptures), My pictures,
    saving, printing, and the Scripture Garden (ten plants grown through five learning steps, key
    scriptures as trees, spaced "watering" reviews, a grown-up confirms "Said it!"); completely
-   silent ([bible-quest.md](bible-quest.md)). Next: the Plants growing garden.
+   silent ([bible-quest.md](bible-quest.md)).
 5. **French Town.**
 6. **Spellings and Tricky Words** (moved here on 10 Dec at your request, so the school word lists
    can be found first).
