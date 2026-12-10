@@ -1,0 +1,107 @@
+/* ================================================================ Bible Quest and Colouring Corner
+   Calm and still: no animations or moving parts. Every control is at least 64px. */
+
+.bq-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: linear-gradient(#FFF6E4, #FDEBD3 60%, #F6E2C6); color: var(--ink); }
+.bq-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); background: rgba(255, 255, 255, .7); box-shadow: 0 2px 0 rgba(47, 59, 82, .08); flex: none; }
+.bq-title { flex: 1; margin: 0; font-size: clamp(22px, 3.2vw, 34px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bq-me svg { width: 60px; height: 60px; display: block; }
+.bq-status { font-weight: 600; color: #3E7A2A; font-size: 16px; white-space: nowrap; }
+
+.bq-btn { min-width: 64px; min-height: 64px; padding: 6px 10px; border: 3px solid transparent; border-radius: 18px; background: #fff; color: var(--ink); font-family: inherit; font-weight: 600; font-size: 14px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; box-shadow: 0 4px 0 #E1D6C4; }
+.bq-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #E1D6C4; }
+.bq-btn:focus-visible, .bq-swatch:focus-visible, .bq-card:focus-visible, .bq-lines:focus-visible { outline: 4px solid #1F5FD0; outline-offset: 3px; }
+.bq-btn[aria-pressed="true"] { border-color: #3B6FE0; background: #EAF1FF; }
+.bq-btn:disabled { opacity: .38; cursor: default; }
+.bq-ico svg { width: 36px; height: 36px; display: block; }
+.bq-word { line-height: 1; }
+.bq-danger { background: #FFE8E8; }
+
+/* ---- Bible Quest's front room */
+.bq-home .bq-doors { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 70px); padding: 12px; }
+.bq-door { width: clamp(200px, 30vw, 300px); }
+.bq-door .bq-door-art svg { width: 100%; height: auto; max-height: 42vh; display: block; }
+.bq-door small { font-size: 16px; font-weight: 600; color: var(--grey-dark); }
+
+/* ---- picture lists */
+.bq-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.bq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; padding: 16px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.bq-card { width: 100%; border: 0; border-radius: 22px; background: #fff; padding: 10px 10px 12px; font-family: inherit; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 5px 0 #E1D6C4; }
+.bq-card b { font-size: 18px; text-align: center; }
+.bq-card small { font-size: 15px; color: var(--grey-dark); font-weight: 600; }
+.bq-thumb { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #fff; border: 2px solid #EFE6D6; }
+.bq-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bq-thumb img.lines { mix-blend-mode: multiply; }
+.bq-keep { position: relative; }
+.bq-bin { position: absolute; top: 4px; right: 4px; padding: 4px; }
+.bq-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; text-align: center; font-size: 20px; font-weight: 600; }
+.bq-empty svg { width: 160px; height: auto; }
+.bq-confirm { position: fixed; inset: 0; background: rgba(35, 50, 74, .35); display: flex; align-items: center; justify-content: center; z-index: 20; }
+.bq-confirm-card { background: #fff; border-radius: 26px; padding: 20px 24px; text-align: center; font-size: 22px; font-weight: 600; max-width: 90vw; }
+.bq-confirm-row { display: flex; gap: 16px; justify-content: center; margin-top: 12px; }
+
+/* ---- the colouring screen: the picture fills the screen; a corner button opens the menu */
+.bq-editor { background: #F3E6CF; }
+.bq-full { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
+.bq-stage { position: relative; width: min(100cqw, 100cqh * 4 / 3); aspect-ratio: 4 / 3; background: #fff; overflow: hidden; flex: none; }
+.bq-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bq-lines { touch-action: none; cursor: crosshair; }
+.bq-cursor { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 4px solid var(--ink); background: color-mix(in srgb, var(--pick, #fff) 55%, transparent); pointer-events: none; }
+.bq-cursor.down { border-style: dashed; }
+
+.bq-corner { position: absolute; display: flex; gap: 10px; z-index: 5; }
+.bq-tl { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); }
+.bq-tr { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
+.bq-br { bottom: max(10px, env(safe-area-inset-bottom)); right: max(10px, env(safe-area-inset-right)); }
+.bq-fab { min-width: 68px; min-height: 68px; background: rgba(255, 255, 255, .94); box-shadow: 0 4px 0 #E1D6C4, 0 6px 16px rgba(47, 59, 82, .18); }
+.bq-back { border-radius: 50%; width: 68px; }
+.bq-menu-btn { position: relative; width: 84px; height: 84px; border-radius: 50%; border: 4px solid #fff; padding: 0; cursor: pointer; background: #fff; box-shadow: 0 4px 0 #E1D6C4, 0 6px 16px rgba(47, 59, 82, .22); }
+.bq-menu-btn:focus-visible { outline: 4px solid #1F5FD0; outline-offset: 3px; }
+.bq-menu-dot { position: absolute; inset: 6px; border-radius: 50%; border: 3px solid var(--ink); }
+.bq-menu-tool { position: absolute; right: -6px; bottom: -6px; width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(47, 59, 82, .3); padding: 4px; }
+.bq-menu-tool svg { width: 100%; height: 100%; display: block; }
+.bq-done-btn { background: #E9F7DF; padding: 6px 14px; }
+.bq-status { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(255, 255, 255, .94); border-radius: 999px; padding: 6px 16px; z-index: 5; }
+.bq-status:empty { display: none; }
+
+.bq-scrim { position: absolute; inset: 0; background: rgba(35, 50, 74, .25); z-index: 9; }
+.bq-menu { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); max-height: calc(100% - 20px); overflow-y: auto; background: #fff; border-radius: 26px; padding: 14px; z-index: 10; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 30px rgba(47, 59, 82, .3); }
+.bq-menu[hidden], .bq-scrim[hidden] { display: none; }
+.bq-menu-row { display: flex; gap: 8px; align-items: center; }
+.bq-menu-extra { justify-content: flex-end; }
+.bq-tools, .bq-sizes { display: flex; gap: 8px; }
+.bq-sizes { padding-left: 10px; border-left: 3px solid #EFE6D6; }
+.bq-sizes.off { opacity: .5; }
+.bq-palette { display: grid; grid-template-columns: repeat(8, var(--sw)); grid-auto-rows: var(--sw); gap: 6px; --sw: clamp(56px, 5.4vw, 66px); }
+.bq-swatch { width: var(--sw); height: var(--sw); border-radius: 50%; border: 4px solid #fff; background: var(--c); cursor: pointer; box-shadow: 0 0 0 2px #D8CCB8; padding: 0; }
+.bq-swatch[aria-pressed="true"] { box-shadow: 0 0 0 5px var(--ink); }
+
+/* ---- finished: the picture with its scripture underneath */
+.bq-finished { align-items: center; justify-content: center; }
+.bq-done-wrap { flex: 1; display: flex; gap: clamp(14px, 3vw, 36px); align-items: center; justify-content: center; padding: 12px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); min-height: 0; width: 100%; }
+.bq-done-frame { background: #fff; padding: 8px; border-radius: 18px; box-shadow: 0 6px 20px rgba(47, 59, 82, .22); flex: none; }
+.bq-done-pic { display: block; height: auto; width: min(56vw, (100vh - 60px) * 4 / 3); border-radius: 10px; }
+.bq-done-card { background: #fff; border-radius: 26px; padding: clamp(12px, 2vw, 24px); max-width: 420px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 5px 0 #E1D6C4; }
+.bq-done-card h1 { margin: 0; font-size: clamp(22px, 3vw, 34px); }
+.bq-done-ref { margin: 0; font-size: clamp(22px, 2.8vw, 30px); font-weight: 700; color: #6A45C9; }
+.bq-done-q { margin: 0 0 6px; font-size: clamp(16px, 2vw, 22px); font-weight: 600; }
+.bq-done-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Short screens (a phone on its side) */
+@media (max-height: 460px) {
+  .bq-bar { padding-top: 4px; padding-bottom: 4px; }
+  .bq-btn { padding: 4px 6px; }
+  .bq-menu { padding: 10px; gap: 8px; }
+  .bq-done-row .bq-btn { min-height: 56px; }
+  .bq-done-card { gap: 2px; }
+}
+
+/* ---- printing: uses the app's shared .print-sheet (only the sheet prints) */
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  .bq-print { text-align: center; }
+  .bq-print h1 { margin: 0 0 4mm; font-size: 26pt; }
+  .bq-print img { display: block; margin: 0 auto; width: auto; max-width: 100%; max-height: 150mm; }
+  .bq-print .ref { margin: 4mm 0 1mm; font-size: 18pt; font-weight: 700; }
+  .bq-print .q { margin: 0; font-size: 15pt; }
+}

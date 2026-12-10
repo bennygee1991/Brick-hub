@@ -9,13 +9,13 @@ function serviceWorker(): Plugin {
     name: 'brick-town-sw',
     apply: 'build',
     generateBundle(_options, bundle) {
-      // Pages are cached by their folder address (./, ./homework/, ./bricktown/).
+      // Pages are cached by their folder address (./, ./homework/, ./bricktown/, ./bible/).
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'))
         .map((f) => (f.endsWith('index.html') ? f.slice(0, -'index.html'.length) || './' : f));
       const version = Date.now().toString(36);
       const source = `// Generated at build time. Do not edit.
 const CACHE = 'bricktown-${version}';
-const PRECACHE = ${JSON.stringify([...new Set(['./', 'homework/', 'bricktown/', ...files])])};
+const PRECACHE = ${JSON.stringify([...new Set(['./', 'homework/', 'bricktown/', 'bible/', ...files])])};
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -65,13 +65,14 @@ export default defineConfig({
   plugins: [serviceWorker()],
   build: {
     target: 'es2022',
-    // The family launcher, Homework Hub and Brick Town, plus a grown-ups'
+    // The family launcher, Homework Hub, Brick Town and Bible Quest, plus a grown-ups'
     // test view of the Clickety Junction railway (not linked from any child screen).
     rollupOptions: {
       input: {
         launcher: 'index.html',
         homework: 'homework/index.html',
         bricktown: 'bricktown/index.html',
+        bible: 'bible/index.html',
         railway: 'railway/index.html',
       },
     },

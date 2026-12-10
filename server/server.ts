@@ -25,6 +25,10 @@ export const validList = (l: any): l is WordListLike => !!l && typeof l.id === '
 /** Recording keys: "child:word". */
 const AUDIO_KEY = /^[\w-]{1,20}:[\p{L}' -]{1,40}$/u;
 const MAX_AUDIO = 400 * 1024;
+/** Colouring pictures (Bible Quest): ids, child keys and page ids are plain words. */
+const ART_ID = /^[\w-]{1,60}$/;
+const MAX_ART = 4 * 1024 * 1024;
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47];
 
 interface FamilyDocLike { updatedAt: string; pin: string | null; children: { key: string; displayName: string; animal: string; colour: string; yearGroup: string; pid: string }[]; settings: Record<string, { ticketMinutes?: number }> }
 
@@ -64,7 +68,8 @@ export function startServer(o: ServerOptions = {}) {
   const bt = new DatabaseSync(join(dataDir, 'bt.db'));
   for (const db of [hh, bt]) db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;');
   hh.exec(`CREATE TABLE IF NOT EXISTS docs (kind TEXT NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY (kind, key));
-           CREATE TABLE IF NOT EXISTS audio (key TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, updated TEXT NOT NULL)`);
+           CREATE TABLE IF NOT EXISTS audio (key TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, updated TEXT NOT NULL);
+           CREATE TABLE IF NOT EXISTS art (id TEXT PRIMARY KEY, child TEXT NOT NULL, page TEXT NOT NULL, updated TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, data BLOB)`);
   bt.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
            CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL)`);
 
@@ -174,6 +179,26 @@ export function startServer(o: ServerOptions = {}) {
       hh.prepare('INSERT INTO audio (key, mime, data, updated) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated = excluded.updated').run(key, mime.split(';')[0], bytes, now());
       return [200, { ok: true }];
     }
+    if (m === 'GET' && p === '/hh/art') {
+      const child = url.searchParams.get('child') ?? '';
+      const rows = hh.prepare('SELECT id, page, updated, deleted FROM art WHERE child = ?').all(child) as { id: string; page: string; updated: string; deleted: number }[];
+      return [200, rows.map((r) => ({ id: r.id, page: r.page, updated: r.updated, deleted: !!r.deleted }))];
+    }
+    if (m === 'POST' && p === '/hh/art') {
+      const { id, child, page, updated, data } = (body ?? {}) as { id?: string; child?: string; page?: string; updated?: string; data?: string | null };
+      if (![id, child, page].every((v) => typeof v === 'string' && ART_ID.test(v)) || typeof updated !== 'string' || updated.length > 40) return [400, { error: 'Bad picture' }];
+      const have = hh.prepare('SELECT updated FROM art WHERE id = ?').get(id!) as { updated: string } | undefined;
+      if (have && have.updated >= updated) return [200, { ok: true, kept: 'newer' }];
+      if (data === null || data === undefined || data === '') {
+        hh.prepare('INSERT INTO art (id, child, page, updated, deleted, data) VALUES (?, ?, ?, ?, 1, NULL) ON CONFLICT(id) DO UPDATE SET updated = excluded.updated, deleted = 1, data = NULL').run(id!, child!, page!, updated);
+        return [200, { ok: true }];
+      }
+      if (typeof data !== 'string') return [400, { error: 'Bad picture' }];
+      const bytes = Buffer.from(data, 'base64');
+      if (!bytes.length || bytes.length > MAX_ART || !PNG_MAGIC.every((b, i) => bytes[i] === b)) return [400, { error: 'Bad picture' }];
+      hh.prepare('INSERT INTO art (id, child, page, updated, deleted, data) VALUES (?, ?, ?, ?, 0, ?) ON CONFLICT(id) DO UPDATE SET page = excluded.page, updated = excluded.updated, deleted = 0, data = excluded.data').run(id!, child!, page!, updated, bytes);
+      return [200, { ok: true }];
+    }
     if (m === 'POST' && p === '/hh/tickets/grant') {
       const f = family();
       const { child, minutes, pin } = (body ?? {}) as { child?: string; minutes?: number; pin?: string };
@@ -221,6 +246,14 @@ export function startServer(o: ServerOptions = {}) {
         const row = hh.prepare('SELECT mime, data FROM audio WHERE key = ?').get(decodeURIComponent(rec[1])) as { mime: string; data: Uint8Array } | undefined;
         if (!row) return send(res, 404, 'Not found', 'text/plain');
         res.writeHead(200, { 'content-type': row.mime, 'cache-control': 'no-cache' });
+        return res.end(Buffer.from(row.data));
+      }
+      // A saved colouring picture comes back as a PNG
+      const art = url.pathname.match(/\/api\/hh\/art\/([\w-]{1,60})$/);
+      if (art && req.method === 'GET') {
+        const row = hh.prepare('SELECT data FROM art WHERE id = ? AND deleted = 0').get(art[1]) as { data: Uint8Array } | undefined;
+        if (!row?.data) return send(res, 404, 'Not found', 'text/plain');
+        res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
         return res.end(Buffer.from(row.data));
       }
       if (url.pathname.includes('/api/')) {

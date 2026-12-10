@@ -130,6 +130,32 @@ describe('Word lists and recordings', () => {
   });
 });
 
+describe('Bible Quest pictures', () => {
+  const png = (tag: string) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(tag)]).toString('base64');
+  it('keeps a child\'s coloured picture, gives it back, and keeps the newest copy', async () => {
+    const id = 'ezra-abc123';
+    expect((await post('api/hh/art', { id, child: 'ezra', page: 'ps-23-1', updated: '2026-12-10T10:00:00.000Z', data: png('one') })).status).toBe(200);
+    // An older copy from another tablet does not win
+    await post('api/hh/art', { id, child: 'ezra', page: 'ps-23-1', updated: '2026-12-10T09:00:00.000Z', data: png('old') });
+    const res = await fetch(base + 'api/hh/art/' + id);
+    expect(res.headers.get('content-type')).toBe('image/png');
+    expect(Buffer.from(await res.arrayBuffer()).subarray(8).toString()).toBe('one');
+    const list = await get('api/hh/art?child=ezra');
+    expect(list.body).toEqual([{ id, page: 'ps-23-1', updated: '2026-12-10T10:00:00.000Z', deleted: false }]);
+    expect((await get('api/hh/art?child=ebony')).body).toEqual([]);
+  });
+  it('forgets a thrown-away picture and refuses anything that is not a picture', async () => {
+    await post('api/hh/art', { id: 'ezra-gone', child: 'ezra', page: 'eph-4-32', updated: '2026-12-10T10:00:00.000Z', data: png('x') });
+    await post('api/hh/art', { id: 'ezra-gone', child: 'ezra', page: 'eph-4-32', updated: '2026-12-10T11:00:00.000Z', data: null });
+    expect((await fetch(base + 'api/hh/art/ezra-gone')).status).toBe(404);
+    expect((await get('api/hh/art?child=ezra')).body.find((a: any) => a.id === 'ezra-gone').deleted).toBe(true);
+    const bad = (b: object) => post('api/hh/art', { id: 'ezra-bad', child: 'ezra', page: 'ps-23-1', updated: '2026-12-10T10:00:00.000Z', ...b });
+    expect((await bad({ data: Buffer.from('<script>').toString('base64') })).status).toBe(400);
+    expect((await bad({ id: '../x', data: png('x') })).status).toBe(400);
+    expect((await bad({ data: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(4.5 * 1024 * 1024)]).toString('base64') })).status).toBe(400);
+  });
+});
+
 describe('No outside calls', () => {
   it('Discovery source links are never fetched: only the grown-ups panel shows them, as text', () => {
     for (const f of ['src/homework/discovery.ts', 'src/family/discoveryPanel.ts']) {

@@ -757,6 +757,8 @@ button.tower-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 #E6D9
 .door-ticket .icon { width: 44px; height: 44px; }
 .door-goal { position: absolute; top: 10px; right: 10px; }
 .door-goal .icon { width: 64px; height: 64px; }
+.door-row.three { gap: clamp(14px, 3vw, 44px); }
+.door-row.three .big-door { width: clamp(180px, 25vw, 280px); font-size: clamp(22px, 2.6vw, 28px); }
 
 /* Ticket clock badge in Brick Town (and the pills in the classroom) */
 .ticket-badge { position: fixed; z-index: 16; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 999px; padding: 4px 14px 4px 6px; font-weight: 700; font-size: 22px; color: var(--ink); box-shadow: 0 5px 0 #D6DEE8, 0 8px 16px rgba(20, 40, 70, .18); pointer-events: none; }

@@ -1,7 +1,8 @@
 /**
  * The family launcher (the installed app's front door): "Who's here?", then
- * two big doors, Homework Hub and Brick Town. Brick Town's door has a padlock
- * and a ticket until today's homework is done (when the grown-ups' rule is On).
+ * three big doors: Homework Hub, Brick Town and Bible Quest. Brick Town's door
+ * has a padlock and a ticket until today's homework is done (when the
+ * grown-ups' rule is On). Bible Quest is always open and makes no sound.
  */
 import '../ui/styles.css';
 import { initAudio, sfx } from '../core/audio';
@@ -16,6 +17,7 @@ import { go, registerSW, startSync } from '../family/sync';
 import { clockFace, trainRide } from '../family/train';
 import { PADLOCK, TICKET_ICON, progressRing } from '../family/art';
 import { speak } from '../homework/speech';
+import { BIBLE_QUEST_ART } from '../bible/art';
 import { installDismiss } from '../ui/dismiss';
 
 installDismiss();
@@ -100,10 +102,12 @@ function doors(c: Child) {
       if (left > 0) trainRide(screen, { to: 'bricktown', child: c, onDone: () => go('bricktown', { child: c.key, arrive: 'train' }) });
       else go('bricktown', { child: c.key });
     });
+    const bq = h('button', { class: 'big-door bible-door', type: 'button', 'aria-label': 'Bible Quest' }, htmlEl(BIBLE_QUEST_ART), h('b', {}, 'Bible Quest'));
+    bq.addEventListener('click', () => go('bible', { child: c.key }));
     const back = button({ icon: 'back', aria: "Back to Who's here", colour: 'white', round: true, onClick: whoIsHere });
     screen.replaceChildren(
       h('div', { class: 'doors-head' }, back, h('div', { class: 'doors-me', html: avatarIcon(c.animal, c.colour) }), h('h1', { class: 'launcher-title' }, `Hello ${c.displayName}!`)),
-      h('div', { class: 'door-row' }, hw, bt),
+      h('div', { class: 'door-row three' }, hw, bt, bq),
     );
   };
   render();

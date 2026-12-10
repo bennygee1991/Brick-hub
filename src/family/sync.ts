@@ -9,13 +9,13 @@
 import { fam, mergeIn, saveFamily, onFamily, type FamilyState } from './family';
 import { setRecorded } from './recordings';
 
-export type Page = 'launcher' | 'homework' | 'bricktown';
+export type Page = 'launcher' | 'homework' | 'bricktown' | 'bible';
 
 /** The family app's top folder (works at the top of a site or in a sub-folder). */
 export function appRoot(href = location.href): URL {
   const u = new URL(href);
   u.search = ''; u.hash = '';
-  const m = u.pathname.match(/^(.*\/)(homework|bricktown)\/(index\.html)?$/);
+  const m = u.pathname.match(/^(.*\/)(homework|bricktown|bible)\/(index\.html)?$/);
   u.pathname = m ? m[1] : u.pathname.replace(/[^/]*$/, '');
   return u;
 }
