@@ -173,6 +173,8 @@ export interface Progress {
   garden?: Record<string, GardenPlant>;
   /** Discovery Museum's My Garden: seeds growing in real time (see homework/museum/growGarden.ts). */
   myGarden?: MyGarden;
+  /** French Town: passport stamps, one per place whose job is done (see homework/french/place.ts). */
+  frenchTown?: { stamps: string[] };
   updatedAt: string;
 }
 

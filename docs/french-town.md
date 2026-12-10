@@ -1,0 +1,56 @@
+# French Town
+
+French is now **French Town**: a sunny town square to walk round, for both children. It takes
+the place of the old French topic list. Ebony-Rose (Year 3) and Ezra (Year R) both have it in the
+classroom.
+
+**Lucie** is the guide. She is a girl in a beret and a striped top. She says hello, explains
+each place, and asks the questions in the jobs.
+
+## The square
+
+- The square is 3D, with pastel town houses (slate roofs, shutters, flower boxes, striped
+  awnings), a fountain, lamp posts, a café terrace, red, white and blue bunting, and rooftops
+  beyond.
+- You walk with the thumb stick, the arrow keys, or by tapping where to go. Tapping a building
+  walks you to its door. Walking into a door takes you inside.
+- The row of place buttons at the bottom does the same, for touch and for the keyboard (Tab,
+  then Enter).
+- **My passport** (top bar) shows a stamp for each place whose job is done (0 to 6).
+- The train at the station has no face.
+
+## Six places
+
+Each place has its own page:
+
+- **Learn** cards. Each card has the picture, the French, the English and a "say it like" guide
+  (Year 3). **Hear it** says it in French. **Your turn** says it, then waits while the child
+  says it out loud. Nothing is recorded: the tablet never listens.
+- **Listen**: hear a word, then tap its picture.
+- **Read** (Year 3): read the French and pick the picture, or see a picture and pick the French.
+- **Make a sentence** (Year 3): tap word tiles in order. After two slips, the next tile glows.
+- **The job**: a little scene. Doing it gives a stamp.
+
+| Place | Words | Ezra's job | Ebony-Rose's job |
+|---|---|---|---|
+| L'école (school) | hello and goodbye, how are you, numbers, my name | Lucie says Bonjour, Comment ça va? and Au revoir. Tap what each means. | Answer Lucie: your name, how you feel, your age, what you like. Then "Ma carte" shows it all written in French. |
+| La boulangerie (bakery) | croissant, pain au chocolat, baguette, cake, tart, macaron | Lucie would like… Tap it on the shelf. | "Vous désirez ?" Pick the right "Je voudrais …, s'il vous plaît." |
+| Le marché (market) | apple, banana, strawberry, pear, orange, cherries | Listen for how many, and fill the basket. | Read and listen ("Je voudrais sept fraises…"), fill the basket, then say "Voilà !" |
+| Le parc (park) | dog, cat, duck, bird, rabbit, fish; colours | Find the animal in the park picture. | Find the animal of the right colour ("le chat noir"). |
+| La gare (station) | left, right, straight on, train, ticket, station | Left or right? Follow Lucie along the map. | Follow five directions to the station. |
+| La maison (house) | the family | Où est maman? Tap them on the photo wall. | Où est…? and Qui est-ce? ("C'est ma sœur.") |
+
+- Answers count towards today's goal, like every other table. A round can earn a train ticket.
+- Best scores are kept per place (`ft-…`). Stamps are kept in the child's progress
+  (`frenchTown.stamps`) and sync through the home server.
+- French is spoken by the tablet's own French voice. If the tablet has none, the place page says
+  so, and the "say it like" guides are there for reading aloud.
+
+## Files
+
+- `src/homework/french/town.ts`: the 3D square, walking, the passport, the dock.
+- `src/homework/french/place.ts`: a place's page, Learn, Listen, Read, Make a sentence, and the six jobs.
+- `src/homework/french/words.ts`: the places, their word sets and sentences.
+- `src/homework/french/topics.ts`: the first word topics (numbers, greetings, colours, how are you, names).
+- `src/homework/french/art.ts`: Lucie, the food, fruit, animals, people, arrows, signs and stamps (all drawn for this app).
+- `tests/frenchTown.test.ts`: word data, safe pictures, sentences, each place and job opens for both children.

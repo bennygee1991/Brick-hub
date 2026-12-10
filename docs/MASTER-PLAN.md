@@ -208,7 +208,9 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    saving, printing, and the Scripture Garden (ten plants grown through five learning steps, key
    scriptures as trees, spaced "watering" reviews, a grown-up confirms "Said it!"); completely
    silent ([bible-quest.md](bible-quest.md)).
-5. **French Town.**
+5. **French Town** (done 10 Dec, both children): a 3D town square with Lucie as guide, six places
+   (school, bakery, market, park, station, house), Learn / Listen / Read / Make a sentence, a job in
+   each place and a passport stamp for each ([french-town.md](french-town.md)).
 6. **Spellings and Tricky Words** (moved here on 10 Dec at your request, so the school word lists
    can be found first).
 7. **Speed Run** (optional arcade).

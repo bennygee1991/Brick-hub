@@ -177,10 +177,10 @@ describe('French', () => {
     expect(FRENCH_TOPICS[0].items('x').map((x) => x.fr)).toEqual(['un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix']);
     expect(FRENCH_TOPICS[4].items('Ebony-Rose').map((x) => x.fr)).toContain("Je m'appelle Ebony-Rose");
   });
-  it('Ebony-Rose has a French table; Ezra does not', () => {
+  it('both children have French Town', () => {
     const [ezra, ebony] = defaultFamily().children;
     expect(tablesFor(ebony)).toContain('french');
-    expect(tablesFor(ezra)).not.toContain('french');
+    expect(tablesFor(ezra)).toContain('french');
     expect(tablesFor(ezra)).not.toContain('speed');
   });
 });

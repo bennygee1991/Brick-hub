@@ -1,0 +1,578 @@
+/**
+ * One place in French Town: Lucie's welcome, then the things to do there.
+ *
+ * - Learn: picture cards, said by the tablet's French voice, with a
+ *   "your turn" pause to say it out loud (nothing is recorded).
+ * - Listen: hear the French, tap the picture.
+ * - Read (Year 3): see the French, tap the picture, or the other way round.
+ * - Build (Year 3): put word tiles in order to make a sentence.
+ * - The job: a little real-life scene (buy a croissant, fill the basket,
+ *   follow directions...). Finishing it stamps the child's passport.
+ *
+ * Every answer counts towards today's goal, like the other tables.
+ */
+import { sfx } from '../../core/audio';
+import { progressFor, touchProgress, type Child, type Ticket } from '../../family/family';
+import { button, confetti, h, htmlEl, iconEl } from '../../ui/dom';
+import { countAnswer, countRound, shuffled } from '../practice';
+import { hasFrench, hush, speak } from '../speech';
+import * as A from './art';
+import { ANIMALS, FAMILY, FOOD, FRUIT, FRUIT_PLURAL, LIKES, sentenceText, setItems, setsFor, type FrenchItem, type Place, type Sentence, type WordSet } from './words';
+import { FRENCH_TOPICS } from './topics';
+
+export interface PlaceHost {
+  root: HTMLElement;
+  child: Child;
+  young: boolean;
+  rng: () => number;
+  onTicket(t: Ticket): void;
+  onClose(): void;
+}
+
+const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
+const fr = (t: string) => speak(t.replace(/…/g, ''), { lang: 'fr' });
+const en = (t: string) => speak(t);
+
+export const stampsOf = (c: Child): string[] => (progressFor(c.key).frenchTown ??= { stamps: [] }).stamps;
+export const bestOf = (c: Child, key: string) => progressFor(c.key).bests[`ft-${key}`] ?? 0;
+function setBest(c: Child, key: string, v: number) {
+  const p = progressFor(c.key);
+  if (v > (p.bests[`ft-${key}`] ?? 0)) { p.bests[`ft-${key}`] = v; touchProgress(c.key); }
+}
+
+export function openPlace(host: PlaceHost, place: Place): () => void {
+  const { child: c, young } = host;
+  const r = host.rng;
+  const name = c.displayName;
+  let againFn: (() => void) | null = null;
+  let offKeys: (() => void) | null = null;
+  let closed = false;
+
+  // ---------------------------------------------------------------- the frame
+  const box = h('div', { class: `hw-round ft-place ${young ? 'young' : ''}`, role: 'dialog', 'aria-label': place.name, style: `--act:${place.colour}` });
+  const againBtn = button({ icon: 'soundOn', aria: 'Say it again', colour: 'white', round: true, onClick: () => againFn?.() });
+  const closeBtn = button({ icon: 'back', aria: 'Back to the town', colour: 'white', round: true, onClick: () => back() });
+  const head = h('div', { class: 'hw-head' }, closeBtn, h('div', { class: 'hw-title' }, htmlEl(place.sign), h('b', { lang: 'fr' }, place.name)), h('div', { class: 'spacer' }), againBtn);
+  const main = h('div', { class: 'hw-main' });
+  box.append(head, main);
+  host.root.append(box);
+  const setAgain = (fn: (() => void) | null) => { againFn = fn; againBtn.style.visibility = fn ? '' : 'hidden'; };
+  const keys = (fn: (e: KeyboardEvent) => void) => { offKeys?.(); window.addEventListener('keydown', fn); offKeys = () => window.removeEventListener('keydown', fn); };
+  const lucie = (text: string) => h('div', { class: 'ft-lucie' }, h('span', { class: 'ft-lucie-face', html: A.LUCIE }), h('div', { class: 'nr-bubble ft-bubble', role: 'status' }, text));
+  let view: 'home' | 'game' = 'home';
+  function back() { if (view === 'game') home(); else close(); }
+  function close() { if (closed) return; closed = true; offKeys?.(); window.removeEventListener('keydown', onEsc); hush(); box.remove(); host.onClose(); }
+  const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); back(); } };
+  window.addEventListener('keydown', onEsc);
+  const answer = (right: boolean, secs: number) => { const t = countAnswer(c, right, secs); if (t) host.onTicket(t); };
+  const round = () => { const t = countRound(c); if (t) host.onTicket(t); };
+
+  // ---------------------------------------------------------------- the place's own page
+  function home() {
+    offKeys?.(); offKeys = null; view = 'home';
+    const sets = setsFor(place, young);
+    const stamped = stampsOf(c).includes(place.id);
+    const tile = (label: string, sub: string, icon: string, cls: string, key: string, fn: () => void) => {
+      const best = bestOf(c, key);
+      const b = h('button', { class: `ft-act ${cls}`, type: 'button', 'data-act': key }, htmlEl(icon), h('b', {}, label), sub ? h('i', { lang: 'fr' }, sub) : null,
+        best ? h('span', { class: 'ft-done', 'aria-label': 'done before' }, iconEl('star')) : null);
+      b.addEventListener('click', () => { sfx('tap'); fn(); });
+      return b;
+    };
+    const btns: HTMLElement[] = [];
+    for (const s of sets) btns.push(tile(young ? s.name : `Learn: ${s.name}`, s.fr, setItems(s, young, name)[0].pic, 'learn', `${place.id}-${s.id}-learn`, () => learn(s, 0)));
+    btns.push(tile('Listen', 'Écoute !', LISTEN_ICON, 'listen', `${place.id}-listen`, () => listen()));
+    if (!young) btns.push(tile('Read', 'Lis !', READ_ICON, 'read', `${place.id}-read`, () => read()));
+    if (!young) btns.push(tile('Make a sentence', 'Une phrase', BUILD_ICON, 'build', `${place.id}-build`, () => build()));
+    const jobBtn = tile(young ? place.job.young : place.job.older, stamped ? 'Stamped!' : 'Get a stamp', stamped ? A.stampSvg(place.sign, place.colour) : JOB_ICON, `job${stamped ? ' stamped' : ''}`, `${place.id}-job`, () => job());
+    btns.push(jobBtn);
+    const line = young ? place.hello.young : place.hello.older;
+    const note = hasFrench() ? null : h('p', { class: 'fr-note' }, 'This tablet has no French voice yet, so each word has a "say it like" guide. A grown-up can add a French voice in the tablet\'s settings.');
+    main.replaceChildren(h('div', { class: 'ft-home' }, lucie(line), h('div', { class: 'ft-acts' }, ...btns), note));
+    const say = () => { void en(line).then(() => fr(place.name)); };
+    setAgain(say);
+    say();
+    (stamped ? btns[0] : btns.find((b) => !b.querySelector('.ft-done')) ?? jobBtn).focus();
+  }
+
+  // ---------------------------------------------------------------- learn
+  function learn(s: WordSet, k: number) {
+    view = 'game';
+    const items = setItems(s, young, name);
+    const it = items[k];
+    const hear = button({ icon: 'soundOn', label: young ? '' : 'Hear it', aria: `Hear ${it.fr}`, colour: 'blue', big: true, onClick: () => void fr(it.fr) });
+    const turn = h('button', { class: 'btn green big ft-turn', type: 'button', 'aria-label': 'Your turn: say it' }, htmlEl(MOUTH_ICON), young ? null : 'Your turn');
+    turn.addEventListener('click', () => yourTurn(card, it));
+    const prev = button({ icon: 'back', aria: 'Back one', colour: 'white', round: true, onClick: () => learn(s, k - 1) });
+    if (k === 0) prev.setAttribute('disabled', '');
+    const last = k === items.length - 1;
+    const next = button({ icon: last ? 'tick' : 'play', label: last ? 'Done' : 'Next', colour: 'white', big: true, onClick: () => {
+      if (!last) { learn(s, k + 1); return; }
+      setBest(c, `${place.id}-${s.id}-learn`, 1); round(); home();
+    } });
+    const card = h('div', { class: 'fr-card ft-card', style: `--c:${place.colour}` },
+      h('div', { class: 'fr-pic', html: it.pic }),
+      h('div', { class: 'fr-word', lang: 'fr' }, it.fr),
+      h('div', { class: 'fr-en' }, it.en),
+      young ? null : h('div', { class: 'fr-sound' }, `Say it like: ${it.sound}`),
+      h('div', { class: 'ft-dots', 'aria-label': `${k + 1} of ${items.length}` }, ...items.map((_, j) => h('i', { class: j === k ? 'on' : j < k ? 'was' : '' }))),
+      h('div', { class: 'row' }, prev, hear, turn, next));
+    main.replaceChildren(card);
+    setAgain(() => void fr(it.fr));
+    void (k === 0 ? en(young ? `Listen, then say it!` : `Listen to each word, then say it yourself.`).then(() => fr(it.fr)) : fr(it.fr));
+    keys((e) => { if (e.key === 'ArrowRight' && !last) learn(s, k + 1); if (e.key === 'ArrowLeft' && k > 0) learn(s, k - 1); });
+    hear.focus();
+  }
+
+  /** "Your turn": the tablet says it, then waits while the child says it out loud. Nothing is recorded. */
+  function yourTurn(card: HTMLElement, it: FrenchItem) {
+    card.querySelector('.ft-wait')?.remove();
+    const ring = h('div', { class: 'ft-wait', role: 'status' }, htmlEl(MOUTH_ICON), h('b', {}, young ? 'Your turn!' : 'Your turn: say it out loud!'));
+    card.append(ring);
+    void fr(it.fr).then(() => {
+      ring.classList.add('go');
+      setTimeout(() => { if (!ring.isConnected) return; ring.classList.remove('go'); ring.querySelector('b')!.textContent = young ? 'Brilliant!' : 'Très bien !'; sfx('coin'); void fr('Très bien !'); setTimeout(() => ring.remove(), 1600); }, 2600);
+    });
+  }
+
+  // ---------------------------------------------------------------- a picture-choice quiz (Listen and Read share it)
+  interface Q { ask: () => void; askText: string; prompt: HTMLElement; options: { el: HTMLElement; right: boolean }[]; after: string }
+  function quiz(key: string, qs: Q[], done: (right: number) => void) {
+    view = 'game';
+    let i = 0, right = 0, tries = 0, locked = false, t0 = 0;
+    const pips = h('div', { class: 'ft-dots big', 'aria-hidden': 'true' }, ...qs.map(() => h('i')));
+    const askEl = h('div', { class: 'hw-asked' });
+    const promptEl = h('div', { class: 'fr-prompt' });
+    const choices = h('div', { class: `fr-choices ft-choices n${qs[0].options.length}` });
+    main.replaceChildren(h('div', { class: 'fr-quiz' }, pips, askEl, promptEl, choices));
+    const show = () => {
+      locked = false; tries = 0; t0 = performance.now();
+      const q = qs[i];
+      [...pips.children].forEach((p, k) => p.classList.toggle('on', k === i));
+      askEl.textContent = q.askText;
+      promptEl.replaceChildren(q.prompt);
+      choices.replaceChildren(...q.options.map((o, k) => {
+        o.el.setAttribute('data-key', String(k + 1));
+        o.el.setAttribute('data-right', String(o.right));
+        o.el.onclick = () => pick(o.el, o.right);
+        return o.el;
+      }));
+      setAgain(q.ask);
+      q.ask();
+      (choices.firstElementChild as HTMLElement)?.focus();
+    };
+    const pick = (el: HTMLElement, ok: boolean) => {
+      if (locked) return;
+      const secs = (performance.now() - t0) / 1000;
+      if (ok) {
+        locked = true; el.classList.add('good'); sfx('coin');
+        if (tries === 0) right++;
+        answer(tries === 0, secs);
+        pips.children[i]?.classList.add(tries === 0 ? 'star' : 'was');
+        void fr(qs[i].after).then(() => setTimeout(next, 350));
+        return;
+      }
+      tries++; sfx('oops'); el.classList.add('bad'); el.setAttribute('disabled', '');
+      if (tries >= 2) {
+        locked = true; answer(false, secs);
+        choices.querySelector('[data-right="true"]')?.classList.add('glow');
+        pips.children[i]?.classList.add('was');
+        void fr(qs[i].after).then(() => setTimeout(next, 900));
+      } else void en(young ? 'Try again!' : 'Not quite. Listen again!').then(() => qs[i].ask());
+    };
+    const next = () => { i++; if (i < qs.length) show(); else { offKeys?.(); offKeys = null; setBest(c, key, right); round(); done(right); } };
+    keys((e) => { if (/^[1-6]$/.test(e.key)) choices.querySelector<HTMLButtonElement>(`[data-key="${e.key}"]`)?.click(); });
+    show();
+  }
+  const picBtn = (it: FrenchItem, showWord = false) => h('button', { class: 'fr-choice pic', type: 'button', 'aria-label': it.en }, h('span', { html: it.pic }), showWord ? h('small', { lang: 'fr' }, it.fr) : null);
+  const wordBtn = (it: FrenchItem) => h('button', { class: 'fr-choice', type: 'button', lang: 'fr' }, it.fr);
+  const allItems = () => setsFor(place, young).flatMap((s) => setItems(s, young, name));
+  /** Choices: the answer and some others from the same place (never two of the same picture). */
+  const others = (it: FrenchItem, pool: FrenchItem[], n: number) => shuffled(pool.filter((x) => x.fr !== it.fr && x.pic !== it.pic), r).slice(0, n);
+
+  function endCard(right: number, total: number, again: () => void) {
+    const stars = h('div', { class: 'hw-stars' });
+    for (let k = 0; k < right; k++) { const s = iconEl('star'); s.style.animationDelay = `${k * 0.08}s`; stars.append(s); }
+    const line = right === total ? (young ? 'Super ! Every one!' : 'Parfait ! Every one right!') : right >= total / 2 ? 'Très bien !' : 'Good practice!';
+    main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, line), stars,
+      h('div', { class: 'row' }, button({ icon: 'back', label: place.name, colour: 'blue', big: true, onClick: home }), button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: again }))));
+    sfx('cheer');
+    if (right === total) confetti(box, 40);
+    void fr(right === total ? 'Parfait !' : 'Très bien !');
+    setAgain(null);
+    (main.querySelector('.btn.blue') as HTMLElement)?.focus();
+  }
+
+  // ---------------------------------------------------------------- listen
+  function listen() {
+    const pool = allItems();
+    const n = young ? 5 : 6;
+    const plan = Array.from({ length: n }, (_, k) => shuffled(pool, r)[k % pool.length]);
+    const qs: Q[] = plan.map((it) => ({
+      ask: () => void fr(it.fr), askText: young ? 'Listen. Tap the picture!' : 'Listen. Which picture is it?',
+      prompt: button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void fr(it.fr) }),
+      options: shuffled([it, ...others(it, pool, young ? 2 : 3)], r).map((x) => ({ el: picBtn(x), right: x === it })),
+      after: it.fr,
+    }));
+    quiz(`${place.id}-listen`, qs, (right) => endCard(right, n, listen));
+  }
+
+  // ---------------------------------------------------------------- read (Year 3)
+  function read() {
+    const pool = allItems();
+    const n = 6;
+    const plan = Array.from({ length: n }, (_, k) => shuffled(pool, r)[k % pool.length]);
+    const qs: Q[] = plan.map((it, k) => k % 2 === 0
+      ? { ask: () => void en('Read the French. Which picture is it?'), askText: 'Read it. Which picture is it?', prompt: h('b', { class: 'ft-read', lang: 'fr' }, it.fr),
+        options: shuffled([it, ...others(it, pool, 3)], r).map((x) => ({ el: picBtn(x), right: x === it })), after: it.fr }
+      : { ask: () => void en(`Which is ${it.en} in French?`), askText: 'Which is the French for this?', prompt: h('span', { class: 'fr-pic small', html: it.pic }),
+        options: shuffled([it, ...others(it, pool, 3)], r).map((x) => ({ el: wordBtn(x), right: x === it })), after: it.fr });
+    quiz(`${place.id}-read`, qs, (right) => endCard(right, n, read));
+  }
+
+  // ---------------------------------------------------------------- build a sentence (Year 3)
+  function build(k = 0, right = 0) {
+    view = 'game';
+    const list = place.sentences(name);
+    const s: Sentence = list[k];
+    const order = s.tiles;
+    let at = 0, slips = 0;
+    const t0 = performance.now();
+    const slots = h('div', { class: 'ft-slots' }, ...order.map(() => h('span', { class: 'ft-slot' })));
+    const tiles = shuffled(order.map((t, j) => ({ t, j })), r).map(({ t, j }) => {
+      const b = h('button', { class: 'ft-tile', type: 'button', lang: 'fr', 'data-pos': String(j) }, t);
+      b.addEventListener('click', () => place1(b, t));
+      return b;
+    });
+    const place1 = (b: HTMLElement, t: string) => {
+      // The same word twice (rare) can fill either slot
+      if (t !== order[at]) {
+        slips++; sfx('oops'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+        void en(slips > 1 ? `Next comes: ${order[at]}` : 'Not that one yet.');
+        if (slips > 1) tiles.find((x) => x.textContent === order[at] && !x.hidden)?.classList.add('glow');
+        return;
+      }
+      sfx('tap'); void fr(t);
+      slots.children[at].textContent = t; slots.children[at].classList.add('on');
+      b.hidden = true; at++;
+      tiles.forEach((x) => x.classList.remove('glow'));
+      if (at === order.length) {
+        const ok = slips === 0;
+        answer(ok, (performance.now() - t0) / 1000);
+        sfx('coin');
+        const say = sentenceText(order);
+        enEl.hidden = false;
+        void fr(say).then(() => setTimeout(() => {
+          if (k + 1 < list.length) build(k + 1, right + (ok ? 1 : 0));
+          else { setBest(c, `${place.id}-build`, right + (ok ? 1 : 0)); round(); endCard(right + (ok ? 1 : 0), list.length, () => build()); }
+        }, 900));
+      } else (tiles.find((x) => !x.hidden) as HTMLElement)?.focus();
+    };
+    const enEl = h('p', { class: 'ft-en' }, s.en);
+    enEl.hidden = true;
+    main.replaceChildren(h('div', { class: 'ft-build' },
+      h('div', { class: 'hw-asked' }, 'Make the sentence: tap the words in order'),
+      h('div', { class: 'ft-build-row' }, h('span', { class: 'fr-pic small', html: s.pic }), h('div', { class: 'ft-build-say' }, h('b', {}, s.en.replace(/\.$/, '')), button({ icon: 'soundOn', aria: 'Hear it in French', colour: 'blue', round: true, onClick: () => void fr(sentenceText(order)) }))),
+      slots, h('div', { class: 'ft-tiles' }, ...tiles), enEl,
+      h('div', { class: 'ft-dots', 'aria-hidden': 'true' }, ...list.map((_, j) => h('i', { class: j === k ? 'on' : j < k ? 'was' : '' })))));
+    setAgain(() => void fr(sentenceText(order)));
+    void en(`Make this in French: ${s.en}`).then(() => fr(sentenceText(order)));
+    tiles[0].focus();
+  }
+
+  // ---------------------------------------------------------------- the job (a scene), different at each place
+  function job() {
+    view = 'game';
+    const steps = JOBS[place.id](ctx);
+    let i = 0, right = 0;
+    const run = () => {
+      if (i >= steps.length) { finish(); return; }
+      steps[i]((ok) => { if (ok) right++; i++; run(); });
+    };
+    const finish = () => {
+      setBest(c, `${place.id}-job`, Math.max(1, right));
+      round();
+      const first = !stampsOf(c).includes(place.id);
+      if (first) { stampsOf(c).push(place.id); touchProgress(c.key); }
+      const stamp = h('div', { class: `ft-stamp${first ? ' new' : ''}`, html: A.stampSvg(place.sign, place.colour) });
+      main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, young ? 'Bravo !' : 'Bravo ! Job done!'), stamp,
+        h('p', { class: 'ft-en' }, first ? (young ? 'A stamp for your passport!' : `A new stamp in your passport: ${place.name}.`) : 'You have this stamp already. Well done!'),
+        h('div', { class: 'row' }, button({ icon: 'back', label: place.name, colour: 'blue', big: true, onClick: home }), button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: job }))));
+      sfx('cheer'); confetti(box, 50);
+      void fr('Bravo !');
+      setAgain(null);
+      (main.querySelector('.btn.blue') as HTMLElement)?.focus();
+    };
+    run();
+  }
+
+  // What the jobs need from here
+  const ctx: JobCtx = {
+    young, name, r, main, place,
+    lucie, setAgain, answer, keys,
+    choose: (o) => chooseStep(o),
+  };
+
+  /** One step of a job: something to see and hear, and buttons to pick from. */
+  function chooseStep(o: ChooseOpts) {
+    let tries = 0, locked = false;
+    const t0 = performance.now();
+    const opts = o.options.map((x, k) => {
+      const b = x.el;
+      b.setAttribute('data-key', String(k + 1));
+      b.setAttribute('data-right', String(x.right));
+      b.addEventListener('click', () => {
+        if (locked) return;
+        if (x.right) {
+          locked = true; b.classList.add('good'); sfx('coin');
+          ctx.answer(tries === 0, (performance.now() - t0) / 1000);
+          void (x.then ?? o.then ?? (() => Promise.resolve()))().then(() => setTimeout(() => o.done(tries === 0), 450));
+          return;
+        }
+        tries++; sfx('oops'); b.classList.add('bad'); b.setAttribute('disabled', '');
+        if (tries >= 2 && !o.noGiveaway) { (opts.find((y) => y.getAttribute('data-right') === 'true'))?.classList.add('glow'); }
+        void (o.wrong ? o.wrong(x) : en(young ? 'Try again!' : 'Not quite. Try again!')).then(() => o.ask());
+      });
+      return b;
+    });
+    main.replaceChildren(h('div', { class: `ft-job ${o.cls ?? ''}` }, o.top, h('div', { class: `ft-job-opts n${opts.length}` }, ...opts)));
+    setAgain(o.ask);
+    o.ask();
+    keys((e) => { if (/^[1-9]$/.test(e.key)) opts[Number(e.key) - 1]?.click(); });
+    opts[0]?.focus();
+  }
+
+  if (location.search.includes('test')) (window as any).__place = { home, learn: (k = 0) => learn(setsFor(place, young)[k], 0), listen, read, build: () => build(), job, close };
+  home();
+  return close;
+}
+
+// ---------------------------------------------------------------- jobs
+interface ChooseOpts {
+  top: HTMLElement;
+  options: { el: HTMLElement; right: boolean; then?: () => Promise<unknown> }[];
+  ask: () => void;
+  then?: () => Promise<unknown>;
+  wrong?: (x: { el: HTMLElement }) => Promise<unknown>;
+  done: (firstTry: boolean) => void;
+  cls?: string;
+  noGiveaway?: boolean;
+}
+interface JobCtx {
+  young: boolean; name: string; r: () => number; main: HTMLElement; place: Place;
+  lucie(text: string): HTMLElement;
+  setAgain(fn: (() => void) | null): void;
+  answer(right: boolean, secs: number): void;
+  keys(fn: (e: KeyboardEvent) => void): void;
+  choose(o: ChooseOpts): void;
+}
+type Step = (next: (ok: boolean) => void) => void;
+const card = (pic: string, text: string, cls = '') => h('button', { class: `ft-opt ${cls}`, type: 'button', lang: 'fr' }, h('span', { html: pic }), text ? h('b', {}, text) : null);
+const pic = (p: string, label: string) => h('button', { class: 'ft-opt pic', type: 'button', 'aria-label': label }, h('span', { html: p }));
+const scene = (cls: string, ...kids: (HTMLElement | string | null)[]) => h('div', { class: `ft-scene ${cls}` }, ...kids);
+const greet = FRENCH_TOPICS.find((t) => t.id === 'greetings')!.items('');
+const moods = FRENCH_TOPICS.find((t) => t.id === 'howareyou')!.items('');
+
+const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
+  // Say hello to Lucie / introduce yourself
+  ecole: (x) => {
+    const lucieSays = (f: string, e: string) => scene('talk', x.lucie(x.young ? e : `${f}  (${e})`));
+    const bonjour = greet[0], revoir = greet[2], merci = greet[5];
+    if (x.young) return [
+      (next) => x.choose({ top: lucieSays('Bonjour !', 'Lucie says: Bonjour! What does it mean?'), ask: () => void fr('Bonjour !'),
+        options: shuffled([bonjour, revoir, merci], x.r).map((it) => ({ el: pic(it.pic, it.en), right: it === bonjour })), then: () => fr('Bonjour Lucie !'), done: next }),
+      (next) => x.choose({ top: lucieSays('Comment ça va ?', 'Lucie asks: Comment ça va? How are you? Tap a face.'), ask: () => void fr('Comment ça va ?'),
+        options: moods.slice(1, 4).map((it) => ({ el: pic(it.pic, it.en), right: true, then: () => fr(it.fr) })), done: next }),
+      (next) => x.choose({ top: lucieSays('Au revoir !', 'Now Lucie says: Au revoir! What does it mean?'), ask: () => void fr('Au revoir !'),
+        options: shuffled([bonjour, revoir, merci], x.r).map((it) => ({ el: pic(it.pic, it.en), right: it === revoir })), then: () => fr('Au revoir Lucie !'), done: next }),
+    ];
+    let age = 7, like = LIKES[0];
+    const myName = `Je m'appelle ${x.name}`;
+    return [
+      (next) => x.choose({ top: lucieSays("Bonjour ! Comment tu t'appelles ?", "Hello! What's your name?"), ask: () => void fr("Bonjour ! Comment tu t'appelles ?"),
+        options: shuffled([myName, "J'ai sept ans", 'Ça va bien, merci'], x.r).map((t) => ({ el: card('', t, 'text'), right: t === myName, then: () => fr(t) })), done: next }),
+      (next) => x.choose({ top: lucieSays('Comment ça va ?', 'How are you? Pick how you feel.'), ask: () => void fr('Comment ça va ?'),
+        options: [...moods.slice(1, 4).map((it) => ({ el: card(it.pic, it.fr), right: true, then: () => fr(it.fr) })), { el: card(greet[2].pic, 'Au revoir'), right: false }], done: next }),
+      (next) => x.choose({ top: lucieSays('Tu as quel âge ?', 'How old are you?'), ask: () => void fr('Tu as quel âge ?'),
+        options: [6, 7, 8, 9].map((n) => ({ el: card('', `J'ai ${NUMBERS[n]} ans`, 'text'), right: true, then: () => { age = n; return fr(`J'ai ${NUMBERS[n]} ans`); } })), done: next }),
+      (next) => x.choose({ top: lucieSays("Qu'est-ce que tu aimes ?", 'What do you like?'), ask: () => void fr("Qu'est-ce que tu aimes ?"),
+        options: LIKES.slice(0, 6).map((it) => ({ el: card(it.pic, it.fr.replace("J'aime ", '')), right: true, then: () => { like = it; return fr(it.fr); } })), done: next }),
+      (next) => {
+        // My card: what was said, written down in French
+        const lines = [myName, `J'ai ${NUMBERS[age]} ans`, like.fr];
+        const read = () => fr(`${lines.join('. ')}.`);
+        x.main.replaceChildren(h('div', { class: 'ft-idcard' }, h('h2', { lang: 'fr' }, 'Ma carte'),
+          h('div', { class: 'ft-idcard-in' }, h('span', { html: like.pic }), h('div', { lang: 'fr' }, ...lines.map((l) => h('p', {}, `${l}.`)))),
+          h('div', { class: 'row' }, button({ icon: 'soundOn', label: 'Hear it', colour: 'blue', onClick: () => void read() }), button({ icon: 'tick', label: 'Done', colour: 'green', big: true, onClick: () => next(true) }))));
+        x.setAgain(() => void read());
+        void read();
+        (x.main.querySelector('.btn.green') as HTMLElement).focus();
+      },
+    ];
+  },
+
+  // Buy what is wanted at the bakery
+  boulangerie: (x) => {
+    const shelf = FOOD.slice(0, x.young ? 4 : 6);
+    const wants = shuffled(shelf, x.r).slice(0, 3);
+    return wants.map((it): Step => (next) => {
+      if (x.young) {
+        const say = () => fr(`${it.fr} !`);
+        x.choose({ top: scene('shop', x.lucie('Lucie would like…'), button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void say() })), cls: 'shelf',
+          ask: () => void en('Lucie would like').then(say),
+          options: shelf.map((f) => ({ el: pic(f.pic, f.en), right: f === it })), then: () => fr('Voilà ! Merci !'), done: next });
+        return;
+      }
+      const ask = (f: typeof it) => `Je voudrais ${f.fr}, s'il vous plaît.`;
+      const choices = shuffled([it, ...shuffled(shelf.filter((f) => f !== it), x.r).slice(0, 2)], x.r);
+      x.choose({ top: scene('shop', h('div', { class: 'ft-want' }, h('span', { html: it.pic }), h('b', {}, 'You want this. Ask for it!')), x.lucie('Bonjour ! Vous désirez ?')),
+        ask: () => void fr('Bonjour ! Vous désirez ?'),
+        options: choices.map((f) => ({ el: card('', ask(f), 'text'), right: f === it })),
+        then: () => fr(ask(it)).then(() => fr('Voilà ! Merci, au revoir !')), done: next });
+    });
+  },
+
+  // Fill the basket with the right number of fruit
+  marche: (x) => {
+    const fruit = FRUIT.slice(0, x.young ? 4 : 6);
+    const rounds = shuffled(fruit, x.r).slice(0, 3).map((f, k) => ({ f, n: x.young ? [3, 2, 5][k] : [4, 7, 6][k] }));
+    return rounds.map(({ f, n }): Step => (next) => {
+      const want = `${NUMBERS[n]} ${FRUIT_PLURAL[f.fr]}`;
+      const say = () => fr(x.young ? `${want} !` : `Je voudrais ${want}, s'il vous plaît.`);
+      let got = 0, slips = 0;
+      const t0 = performance.now();
+      const basket = h('div', { class: 'ft-basket', 'aria-live': 'polite', 'aria-label': 'The basket', 'data-n': String(n) });
+      const count = h('b', { class: 'ft-count' }, '0');
+      const stall = fruit.map((g) => {
+        const b = pic(g.pic, g.en);
+        b.setAttribute('data-right', String(g === f));
+        b.addEventListener('click', () => {
+          if (g !== f) { slips++; sfx('oops'); void fr(`Non, ${g.fr}.`).then(() => en(x.young ? 'Listen again!' : 'Not that fruit.')).then(say); return; }
+          if (got >= 10) return;
+          got++; sfx('pop'); void fr(NUMBERS[got]);
+          basket.append(h('span', { class: 'ft-in', html: g.pic }));
+          count.textContent = String(got);
+        });
+        return b;
+      });
+      const undo = button({ icon: 'back', label: 'Take one out', colour: 'white', onClick: () => { if (!got) return; got--; basket.lastElementChild?.remove(); count.textContent = String(got); } });
+      const done = button({ icon: 'tick', label: 'Voilà !', colour: 'green', big: true, onClick: () => {
+        if (got === n) {
+          x.answer(slips === 0, (performance.now() - t0) / 1000); sfx('coin');
+          void fr(`${want}. Merci !`).then(() => setTimeout(() => next(slips === 0), 400));
+        } else {
+          slips++; sfx('oops');
+          void en(got < n ? (x.young ? 'More please!' : 'Not enough yet. Count them again.') : (x.young ? 'Too many!' : 'Too many. Take some out.')).then(say);
+        }
+      } });
+      x.main.replaceChildren(h('div', { class: 'ft-job market' },
+        scene('shop', x.lucie(x.young ? 'Listen! How many?' : `Read and listen: ${want}`), button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void say() })),
+        h('div', { class: 'ft-stall' }, ...stall),
+        h('div', { class: 'ft-basket-row' }, basket, count),
+        h('div', { class: 'row' }, undo, done)));
+      x.setAgain(() => void say());
+      void say();
+      x.keys((e) => { if (/^[1-6]$/.test(e.key)) stall[Number(e.key) - 1]?.click(); if (e.key === 'Backspace') undo.click(); });
+      stall[0].focus();
+    });
+  },
+
+  // Find the animal in the park (Year 3: the animal of the right colour)
+  parc: (x) => {
+    const kinds = ['chien', 'chat', 'canard', 'oiseau', 'lapin', 'poisson'] as const;
+    const COL: Record<string, [string, string, string]> = {
+      noir: ['#22232B', 'noir', 'black'], blanc: ['#FFFFFF', 'blanc', 'white'], marron: ['#8A5A2B', 'marron', 'brown'], gris: ['#94A3B8', 'gris', 'grey'],
+      jaune: ['#FFD84D', 'jaune', 'yellow'], bleu: ['#3B5BDB', 'bleu', 'blue'], rouge: ['#E5484D', 'rouge', 'red'], vert: ['#4E9A2A', 'vert', 'green'], orange: ['#F28C28', 'orange', 'orange'],
+    };
+    const pairs: Record<string, [string, string]> = { chien: ['noir', 'marron'], chat: ['noir', 'orange'], canard: ['jaune', 'blanc'], oiseau: ['bleu', 'rouge'], lapin: ['blanc', 'gris'], poisson: ['orange', 'vert'] };
+    const SPOTS = [[8, 58], [30, 66], [54, 60], [76, 64], [18, 26], [44, 30], [70, 24], [86, 40], [62, 44], [36, 46], [6, 40], [90, 70]];
+    const all = x.young
+      ? kinds.map((k, i) => ({ k, col: '', label: ANIMALS[i].fr, en: ANIMALS[i].en, art: ANIMALS[i].pic }))
+      : kinds.flatMap((k, i) => pairs[k].map((c) => ({ k, col: c, label: `${ANIMALS[i].fr.replace("l'", 'le ').replace('le oiseau', "l'oiseau")} ${COL[c][1]}`, en: `the ${COL[c][2]} ${ANIMALS[i].en.replace('the ', '')}`, art: A.animalPic(k, COL[c][0]) })));
+    const placed = shuffled(all, x.r).map((a, i) => ({ ...a, at: SPOTS[i % SPOTS.length] }));
+    const targets = shuffled(all, x.r).slice(0, 4);
+    return targets.map((t): Step => (next) => {
+      const say = () => fr(`Trouve ${t.label} !`);
+      x.choose({ top: scene('park-top', x.lucie(x.young ? 'Find it in the park!' : 'Trouve… (Find…) Listen for the colour!'), button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void say() })),
+        cls: 'park', ask: () => void say(), noGiveaway: false,
+        options: placed.map((a) => { const b = h('button', { class: 'ft-animal', type: 'button', 'aria-label': a.en, style: `left:${a.at[0]}%;top:${a.at[1]}%` }, h('span', { html: a.art })); return { el: b, right: a.k === t.k && a.col === t.col }; }),
+        wrong: () => fr(x.young ? 'Non !' : 'Non, écoute !'),
+        then: () => fr(`Bravo ! C'est ${t.label}.`), done: next });
+    });
+  },
+
+  // Follow the directions to the station
+  gare: (x) => {
+    const route: ('gauche' | 'droite' | 'droit')[] = x.young ? shuffled([['gauche', 'droite', 'gauche'], ['droite', 'gauche', 'droite']], x.r)[0] as ('gauche' | 'droite')[]
+      : shuffled([['droit', 'gauche', 'droite', 'droit', 'droite'], ['gauche', 'droit', 'droite', 'droite', 'gauche'], ['droite', 'gauche', 'droit', 'gauche', 'droit']], x.r)[0] as ('gauche' | 'droite' | 'droit')[];
+    const say: Record<string, string> = { gauche: 'Tournez à gauche !', droite: 'Tournez à droite !', droit: 'Allez tout droit !' };
+    // Walk the route on a grid: start at the bottom, facing up
+    const pts: [number, number][] = [[0, 0], [0, -1]];
+    let dir: [number, number] = [0, -1];
+    for (const d of route) {
+      if (d === 'gauche') dir = [dir[1], -dir[0]];
+      else if (d === 'droite') dir = [-dir[1], dir[0]];
+      const [px, py] = pts[pts.length - 1];
+      pts.push([px + dir[0], py + dir[1]]);
+    }
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const minX = Math.min(...xs), minY = Math.min(...ys), W = Math.max(...xs) - minX, H = Math.max(...ys) - minY;
+    const S = 24, P = 18;
+    const map = (k: number) => {
+      const xy = pts.slice(0, k + 2).map(([a, b]) => [(a - minX) * S + P, (b - minY) * S + P]);
+      const all = pts.map(([a, b]) => [(a - minX) * S + P, (b - minY) * S + P]);
+      const [ex, ey] = all[all.length - 1];
+      const [cx, cy] = xy[xy.length - 1];
+      const vb = `0 0 ${W * S + P * 2} ${H * S + P * 2}`;
+      return `<svg viewBox="${vb}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">`
+        + `<rect x="0" y="0" width="${W * S + P * 2}" height="${H * S + P * 2}" rx="10" fill="#CDEBB0"/>`
+        + `<polyline points="${all.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#E8DCC2" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`
+        + `<polyline points="${xy.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#3B5BDB" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>`
+        + `<g transform="translate(${ex - 12} ${ey - 14}) scale(.38)">${A.GARE.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`
+        + `<circle cx="${cx}" cy="${cy}" r="7" fill="#E5484D" stroke="#2F3B52" stroke-width="2.5"/></svg>`;
+    };
+    const arrows = [
+      { d: 'gauche', it: A.LEFT, label: x.young ? '' : 'à gauche', en: 'left' },
+      { d: 'droit', it: A.STRAIGHT, label: x.young ? '' : 'tout droit', en: 'straight on' },
+      { d: 'droite', it: A.RIGHT, label: x.young ? '' : 'à droite', en: 'right' },
+    ].filter((a) => !x.young || a.d !== 'droit');
+    return route.map((d, k): Step => (next) => {
+      const tell = () => fr(say[d]);
+      x.choose({ top: h('div', { class: 'ft-map-wrap' }, h('div', { class: 'ft-map', html: map(k) }), x.lucie(x.young ? 'Listen: left or right?' : 'Listen, then go that way to the station.')),
+        cls: 'station', ask: () => void tell(),
+        options: arrows.map((a) => ({ el: card(a.it, a.label, 'arrow'), right: a.d === d })),
+        then: () => fr(k === route.length - 1 ? 'Voilà la gare !' : 'Oui !'), done: next });
+    });
+  },
+
+  // Who is who in the family?
+  maison: (x) => {
+    const fam = FAMILY.slice(0, x.young ? 3 : 7);
+    const theirs: Record<string, string> = { maman: "C'est ma maman", papa: "C'est mon papa", 'le bébé': "C'est le bébé", 'le frère': "C'est mon frère", 'la sœur': "C'est ma sœur", 'grand-mère': "C'est ma grand-mère", 'grand-père': "C'est mon grand-père" };
+    const bare = (f: string) => f.replace(/^(le|la) /, '');
+    const picks = shuffled(fam, x.r).slice(0, x.young ? 3 : 4);
+    return picks.map((p, k): Step => (next) => {
+      const wall = () => fam.map((f) => ({ el: h('button', { class: 'ft-frame', type: 'button', 'aria-label': f.en }, h('span', { html: f.pic })), right: f === p }));
+      if (x.young || k % 2 === 0) {
+        const say = () => fr(`Où est ${p.fr} ?`);
+        x.choose({ top: scene('home-top', x.lucie(x.young ? 'Where is…? Tap them!' : 'Où est… ? (Where is…?)'), button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void say() })),
+          cls: 'family', ask: () => void say(), options: wall(), then: () => fr(theirs[p.fr]), done: next });
+        return;
+      }
+      // Year 3: the person glows; pick what to say
+      const options = shuffled([p, ...shuffled(fam.filter((f) => f !== p), x.r).slice(0, 2)], x.r);
+      x.choose({ top: scene('home-top', h('div', { class: 'ft-want' }, h('span', { html: p.pic }), h('b', {}, 'Who is this?')), x.lucie('Qui est-ce ? (Who is it?)')),
+        ask: () => void fr('Qui est-ce ?'),
+        options: options.map((f) => ({ el: card('', theirs[f.fr] ?? `C'est ${bare(f.fr)}`, 'text'), right: f === p })),
+        then: () => fr(theirs[p.fr]), done: next });
+    });
+  },
+};
+
+// ---------------------------------------------------------------- icons for the activities
+const W = '#FFFFFF';
+export const LISTEN_ICON = A.svg(`<path d="M18 22c0-10 6-16 14-16s14 6 14 16c0 8-6 10-8 16-2 6-4 10-10 10" fill="none" stroke="#2F3B52" stroke-width="5" stroke-linecap="round"/><path d="M26 22c0-4 2-6 6-6s6 2 6 6c0 3-3 4-4 6" fill="none" stroke="#2F3B52" stroke-width="4" stroke-linecap="round"/><path d="M50 18q6 8 0 16M56 12q10 14 0 28" fill="none" stroke="#3BA7E8" stroke-width="4" stroke-linecap="round"/>`);
+export const READ_ICON = A.svg(`<path d="M6 14c10-4 18-2 26 4v36c-8-6-16-8-26-4z" fill="${W}" stroke="#2F3B52" stroke-width="3.5" stroke-linejoin="round"/><path d="M58 14c-10-4-18-2-26 4v36c8-6 16-8 26-4z" fill="#DFF3FF" stroke="#2F3B52" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 24h12M12 32h12M40 24h12M40 32h12" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>`);
+export const BUILD_ICON = A.svg(`<rect x="4" y="22" width="18" height="20" rx="4" fill="#FFD84D" stroke="#2F3B52" stroke-width="3"/><rect x="24" y="22" width="18" height="20" rx="4" fill="#7BC74D" stroke="#2F3B52" stroke-width="3"/><rect x="44" y="22" width="16" height="20" rx="4" fill="#3BA7E8" stroke="#2F3B52" stroke-width="3"/><path d="M10 32h6M30 32h6M49 32h6" stroke="#2F3B52" stroke-width="3" stroke-linecap="round"/>`);
+export const JOB_ICON = A.svg(`<rect x="8" y="12" width="48" height="40" rx="8" fill="#FFF1D6" stroke="#2F3B52" stroke-width="3.5"/><circle cx="32" cy="32" r="13" fill="none" stroke="#E5484D" stroke-width="3.5" stroke-dasharray="5 3"/><path d="M26 32l4 4 8-8" fill="none" stroke="#E5484D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
+export const MOUTH_ICON = A.svg(`<circle cx="32" cy="32" r="26" fill="#FFD84D" stroke="#2F3B52" stroke-width="3.5"/><path d="M18 34q14 16 28 0z" fill="#C8203A" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/><path d="M24 42q8 4 16 0" fill="#F28C9B"/><circle cx="23" cy="24" r="3.5" fill="#2F3B52"/><circle cx="41" cy="24" r="3.5" fill="#2F3B52"/><path d="M54 14q6 6 0 12M58 8q10 10 0 24" fill="none" stroke="#3BA7E8" stroke-width="3" stroke-linecap="round"/>`);
