@@ -18,7 +18,21 @@ export type Visual =
   | { kind: 'fraction'; num: number; den: number }
   | { kind: 'coins'; pence: number[] }
   | { kind: 'rect'; w: number; h: number; unit: string }
-  | { kind: 'pyramid'; left: number; right: number };
+  | { kind: 'pyramid'; left: number; right: number }
+  // Number Rocket
+  | { kind: 'rocks'; n: number; gone?: number }
+  | { kind: 'tenframe'; n: number; of?: 5 | 10 }
+  | { kind: 'dice'; n: number; flash?: boolean }
+  | { kind: 'fingers'; n: number }
+  | { kind: 'groups'; a: number; b: number }
+  | { kind: 'pattern'; items: string[] }
+  | { kind: 'shape'; code: string }
+  | { kind: 'thing'; item: 'rocket' | 'tower' | 'snake'; colour: string; size: number }
+  | { kind: 'balance'; left: string; right: string; heavy: 'left' | 'right' }
+  | { kind: 'numberline'; min: number; max: number; step: number; labels: number[]; gap?: number; arrow?: number }
+  | { kind: 'column'; a: number; b: number; op: '+' | '−'; done?: number }
+  | { kind: 'fractions'; list: [number, number][] }
+  | { kind: 'ruler'; length: number; max: number };
 
 export interface Question {
   skill: string;
@@ -33,9 +47,13 @@ export interface Question {
   answer: string;
   input: 'choice' | 'pad' | 'letters';
   choices?: string[];
+  /** Picture answers: drawn instead of the choice text (same order as choices; the text is read out). */
+  choiceVisuals?: Visual[];
   visual?: Visual;
   /** Shown after a second wrong try, to explain the answer. */
   hint?: string;
+  /** A nudge that never gives the answer away (shown after a first wrong try at the lower levels and in Together). */
+  clue?: string;
   /** A fact to know by heart (counts answer speed for mastery). */
   fact?: boolean;
   /** Times tables fact, as "7x4" (table x multiplier), so a miss can come back. */
@@ -55,15 +73,15 @@ export function seeded(seed: number): Rng {
   };
 }
 
-const int = (r: Rng, lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
-const pick = <T>(r: Rng, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
-const shuffle = <T>(r: Rng, xs: T[]): T[] => {
+export const int = (r: Rng, lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+export const pick = <T>(r: Rng, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
+export const shuffle = <T>(r: Rng, xs: T[]): T[] => {
   for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; }
   return xs;
 };
 
 /** Three or four number choices near the answer, all different, none below zero. */
-function near(r: Rng, ans: number, count = 3, spread = 3, min = 0): string[] {
+export function near(r: Rng, ans: number, count = 3, spread = 3, min = 0): string[] {
   const set = new Set<number>([ans]);
   let guard = 0;
   while (set.size < count && guard++ < 200) {
@@ -133,7 +151,7 @@ export const ROCKET: Skill[] = [
   { id: 'r-make', stage: 8, label: 'Make the target', gen: (r) => { const target = int(r, 12, 40); const a = int(r, 2, target - 2); const ans = `${a} + ${target - a}`; const wrong = new Set<string>(); let guard = 0; while (wrong.size < 2 && guard++ < 50) { const x = int(r, 1, target); const y = int(r, 1, target); if (x + y !== target) wrong.add(`${x} + ${y}`); } return { skill: 'r-make', text: `Make ${target}`, say: `Which two numbers add up to ${target}?`, answer: ans, input: 'choice', choices: shuffle(r, [ans, ...wrong]) }; } },
 ];
 
-function tableQ(r: Rng, t: number, skill: string, pictures: boolean): Question {
+export function tableQ(r: Rng, t: number, skill: string, pictures: boolean): Question {
   const b = int(r, 1, 12);
   const [x, y] = r() < 0.5 ? [t, b] : [b, t];
   return {
@@ -148,7 +166,7 @@ function divQ(r: Rng, t: number, skill: string): Question {
   return { skill, text: `${t * b} ÷ ${t}`, say: `What is ${t * b} divided by ${t}?`, answer: String(b), input: 'pad', fact: true, hint: `${b} × ${t} = ${t * b}` };
 }
 
-function fracOfQ(r: Rng, skill: string): Question {
+export function fracOfQ(r: Rng, skill: string): Question {
   const den = pick(r, [2, 3, 4, 5, 10]);
   const num = int(r, 1, den - 1);
   const each = int(r, 2, 10);
@@ -279,3 +297,5 @@ export function spellingQ(word: string): Question {
 
 export const ALL_SKILLS: Skill[] = [...ROCKET, ...YEAR3, ...TABLE_SKILLS];
 export const skillById = (id: string) => ALL_SKILLS.find((s) => s.id === id);
+/** More skills (Number Rocket's planets) join the list when their module loads. */
+export function registerSkills(list: Skill[]): void { for (const s of list) if (!skillById(s.id)) ALL_SKILLS.push(s); }

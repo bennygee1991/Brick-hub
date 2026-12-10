@@ -8,10 +8,20 @@
 import { CURRICULUM, YEAR_NAMES, type Year } from '../homework/curriculum';
 import { LEVEL_NAMES, levelAbout, LIVE_SUBJECTS, SUBJECTS, levelFor, setAuto, setLevel, signal, subjectState, type Level } from '../homework/learning';
 import { ROCKET, TABLE_SKILLS, YEAR3, type Skill } from '../homework/questions';
+import { PLANETS, trackOf } from '../homework/rocket/planets';
 import { button, h } from '../ui/dom';
 import { progressFor, settingsFor, touchFamily, touchProgress, type Child } from './family';
 
 const LEVELS: Level[] = [1, 2, 3, 4, 5];
+
+/** Number Rocket in a sentence: parts mended and where next. */
+export function rocketLine(c: Child): string {
+  const track = trackOf(c.yearGroup);
+  const r = progressFor(c.key).rocket ?? {};
+  const done = PLANETS.filter((p) => r[`${track}:${p.id}`]?.part);
+  const next = PLANETS.find((p) => !r[`${track}:${p.id}`]?.part);
+  return `Number Rocket (${track === 'R' ? 'Reception' : 'Year 3'} planets): ${done.length} of 6 rocket parts mended${done.length ? ` (${done.map((p) => p.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track].about.toLowerCase()}.` : ' Every planet done.'}`;
+}
 const YEARS: Year[] = ['EYFS', 'Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6'];
 
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -86,6 +96,13 @@ export function learningPanel(c: Child, rerender: () => void): HTMLElement {
     h('div', { class: 'label', style: 'margin-top:16px' }, 'Learning levels'),
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, `Each subject has its own level for ${c.displayName}. Automatic moves one step at a time, at most once a day, after enough answers, and nothing is said to ${c.displayName} about it. Choose "Stay here" to keep the level you pick. For Spellings the level sets how many goes there are for now; more comes when Spellings is rebuilt. Tricky Words, French and Discovery join as each area is rebuilt.`),
     ...rows,
+    h('div', { class: 'setting' }, 'Number Rocket planets', h('div', { class: 'seg', role: 'group', 'aria-label': 'Number Rocket planets' },
+      ...([['One after another', false], ['All open', true]] as const).map(([t, on]) => {
+        const b = button({ label: t, colour: !!s.rocketOpen === on ? 'green' : 'white', onClick: () => { settingsFor(c.key).rocketOpen = on; touchFamily(); rerender(); } });
+        b.setAttribute('aria-pressed', String(!!s.rocketOpen === on));
+        return b;
+      }))),
+    h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, rocketLine(c)),
     h('div', { class: 'label', style: 'margin-top:16px' }, 'Access'),
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, 'These change how the Hub looks and sounds, never how hard the work is.'),
     flag('bigText', 'Bigger text and buttons'),

@@ -8,6 +8,7 @@ import type { AnimalId } from '../core/types';
 import { mergeById, mergeProgress, mergeTickets, newer } from './merge';
 
 import type { SubjectId, SubjectSetting, SubjectState } from '../homework/learning';
+import type { PlanetRecord } from '../homework/rocket/planets';
 
 export const FAMILY_KEY = 'learnplay_family_v1';
 
@@ -55,6 +56,8 @@ export interface HomeworkSettings {
   subjects?: Partial<Record<SubjectId, SubjectSetting>>;
   /** Access needs, kept apart from learning level: they never make the work easier or harder. */
   access?: { bigText?: boolean; readAloud?: boolean; calm?: boolean };
+  /** Number Rocket: every planet open, not one after another. */
+  rocketOpen?: boolean;
 }
 
 /** A word list a grown-up pasted or uploaded: tricky words (to read) or spellings (to write). */
@@ -150,6 +153,8 @@ export interface Progress {
   discovery?: Record<string, { best: number; passed?: string; opened?: string }>;
   /** Learning level per subject, as the Hub has learnt it (see homework/learning.ts). */
   levels?: Partial<Record<SubjectId, SubjectState>>;
+  /** Number Rocket: what is done on each planet, by "track:planet" (see homework/rocket/planets.ts). */
+  rocket?: Record<string, PlanetRecord>;
   updatedAt: string;
 }
 

@@ -13,7 +13,7 @@ import { DEFAULT_LEVEL, SUBJECT_OF, fitChoices, levelFor, noteAnswer, teaching }
 import { hush, speak } from './speech';
 import { visualSvg } from './visuals';
 
-export interface RoundSummary { right: number; wrong: number; ticket: Ticket | null; best?: number; newBest?: boolean }
+export interface RoundSummary { right: number; wrong: number; ticket: Ticket | null; best?: number; newBest?: boolean; total?: number; early?: boolean }
 
 export interface RoundOpts {
   child: Child;
@@ -22,6 +22,23 @@ export interface RoundOpts {
   /** Times Tables area: the tables the child picked (Practise and Speed run). */
   tables?: number[];
   onClose(summary: RoundSummary): void;
+  /** Number Rocket missions: where the questions come from, instead of the activity's own. */
+  source?: RoundSource;
+}
+
+export interface RoundSource {
+  name: string;
+  colour: string;
+  icon: string;
+  /** Questions in the round (before the level's scaling). */
+  total: number;
+  next(index: number, rng: Rng): Question;
+  /** "Together": clues straight away and every picture, whatever the level. */
+  guided?: boolean;
+  /** Said at the start. */
+  intro?: string;
+  /** Extra class for the round's look (e.g. Number Rocket's space). */
+  cls?: string;
 }
 
 const SPEED_SECONDS = 60;
@@ -37,7 +54,7 @@ function spellingPlan(c: Child): { word: string; test: boolean }[] {
 
 export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const rng = o.rng ?? Math.random;
-  const act = ACTIVITIES[o.activity];
+  const act = o.source ? { name: o.source.name, colour: o.source.colour, icon: o.source.icon } : ACTIVITIES[o.activity];
   const c = o.child;
   const young = c.yearGroup === 'R' || c.yearGroup === '1';
   const set = settingsFor(c.key);
@@ -47,10 +64,11 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const spellings = o.activity === 'spell' ? spellingPlan(c) : [];
   // The child's level in this subject shapes the teaching (Develop = as before levels)
   const subject = SUBJECT_OF[o.activity];
-  const teach = teaching(subject ? levelFor(P(), set, subject) : DEFAULT_LEVEL, young);
+  const levelTeach = teaching(subject ? levelFor(P(), set, subject) : DEFAULT_LEVEL, young);
+  const teach = o.source?.guided ? { ...levelTeach, earlyHint: true, pictures: true, typeAnswers: false, tries: Math.max(2, levelTeach.tries) } : levelTeach;
   const readAloud = !!set.access?.readAloud;
   const base = o.activity === 'tables' ? 10 : o.activity === 'rocket' && currentStage(P(), ROCKET, set.maxStage) <= 2 ? 6 : 8;
-  const total = o.activity === 'spell' ? spellings.length : isSpeed ? 0 : Math.max(4, Math.round(base * teach.roundScale));
+  const total = o.source ? Math.max(3, Math.round(o.source.total * teach.roundScale)) : o.activity === 'spell' ? spellings.length : isSpeed ? 0 : Math.max(4, Math.round(base * teach.roundScale));
   const picked = o.tables?.length ? o.tables : set.schoolTables.length ? set.schoolTables : [2, 5, 10];
   const speedBoard = `speed:${[...picked].sort((a, b) => a - b).join('-')}`;
   const stageAtStart = currentStage(P(), ROCKET, set.maxStage);
@@ -64,7 +82,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   let closed = false;
 
   // ---------------------------------------------------------------- layout
-  const box = h('div', { class: `hw-round ${young ? 'young' : ''} ${set.access?.bigText ? 'access-big' : ''} ${set.access?.calm ? 'calm' : ''}`, role: 'dialog', 'aria-label': act.name, style: `--act:${act.colour}` });
+  const box = h('div', { class: `hw-round ${young ? 'young' : ''} ${set.access?.bigText ? 'access-big' : ''} ${set.access?.calm ? 'calm' : ''} ${o.source?.cls ?? ''}`, role: 'dialog', 'aria-label': act.name, style: `--act:${act.colour}` });
   const close = button({ icon: 'cross', aria: 'Back to the classroom', colour: 'white', round: true, onClick: () => finish(true) });
   const pips = h('div', { class: 'hw-pips', 'aria-hidden': 'true' });
   const clock = h('div', { class: 'hw-speed-clock', role: 'timer' });
@@ -84,6 +102,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
 
   const rocketQ = () => pickSkill(P(), ROCKET, rng, { maxStage: set.maxStage }).gen(rng);
   const nextQuestion = (): Question => {
+    if (o.source) return o.source.next(index, rng);
     if (o.activity === 'rocket') return rocketQ();
     if (o.activity === 'maths3') return pickSkill(P(), YEAR3, rng).gen(rng);
     if (o.activity === 'spell') return spellingQ(spellings[index].word);
@@ -130,14 +149,23 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   /** Shapes a question to the level: fewer or more choices, or typing a number answer. */
   function fitQuestion(qq: Question): Question {
     if (qq.input !== 'choice' || !qq.choices) return qq;
+    if (qq.choiceVisuals) {
+      // Picture answers: trim to the level's number of choices, keeping each picture with its answer
+      const keep = fitChoices(qq.choices, qq.answer, { ...teach, minChoices: 0 }, rng);
+      return { ...qq, choices: keep, choiceVisuals: keep.map((c) => qq.choiceVisuals![qq.choices!.indexOf(c)]) };
+    }
     if (teach.typeAnswers && /^\d+$/.test(qq.answer)) return { ...qq, input: 'pad', choices: undefined };
     return { ...qq, choices: fitChoices(qq.choices, qq.answer, teach, rng) };
   }
 
   function showChoices(qq: Question) {
-    const row = h('div', { class: `hw-choices n${qq.choices!.length}` });
+    const pics = qq.choiceVisuals;
+    const wide = pics && pics.some((v) => v.kind === 'tenframe' || (v.kind === 'thing' && v.item === 'snake'));
+    const row = h('div', { class: `hw-choices n${qq.choices!.length}${pics ? ' pics' : ''}${wide ? ' wide' : ''}` });
     qq.choices!.forEach((ch, i) => {
-      const b = h('button', { class: 'hw-choice', type: 'button', 'data-key': String(i + 1) }, ch);
+      const b = pics
+        ? h('button', { class: 'hw-choice pic', type: 'button', 'data-key': String(i + 1), 'aria-label': ch }, htmlEl(visualSvg(pics[i])))
+        : h('button', { class: 'hw-choice', type: 'button', 'data-key': String(i + 1) }, ch);
       b.addEventListener('click', () => { if (!locked && !b.disabled) answer(ch, b); });
       row.append(b);
     });
@@ -254,7 +282,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     if (isSpeed) { wrong++; day.wrong += 1; learnt(false, secs); setTimeout(advance, 250); locked = true; return; }
     const choicesLeft = q.input === 'choice' ? q.choices!.length - tries : Infinity;
     if (tries < teach.tries && choicesLeft >= 2 && !(q.input === 'choice' && q.choices!.length <= 2)) {
-      const clue = teach.earlyHint && q.hint ? q.hint : '';
+      const clue = teach.earlyHint && q.clue ? q.clue : '';
       speak(`${young ? 'Nearly! Have another go.' : 'Not quite. Try again!'}${clue ? ` ${clue}.` : ''}`);
       help.textContent = clue || 'Try again';
       typed = '';
@@ -269,7 +297,12 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     learnt(false, secs);
     if (q.input === 'letters') bumpWord(q.answer, false);
     P().tricky = [...P().tricky, { q: q.text || q.say, day: new Date().toISOString().slice(0, 10) }].slice(-20);
-    text.textContent = q.input === 'letters' ? q.answer : q.text ? `${q.text.replace('?', q.answer)}${q.text.includes('?') ? '' : ` = ${q.answer}`}` : q.answer;
+    if (q.choiceVisuals) {
+      // Picture answers: show the right picture, big
+      const k = q.choices!.indexOf(q.answer);
+      picture.replaceChildren(htmlEl(visualSvg(q.choiceVisuals[k])));
+      text.textContent = '';
+    } else text.textContent = q.input === 'letters' ? q.answer : q.text ? `${q.text.replace('?', q.answer)}${q.text.includes('?') ? '' : ` = ${q.answer}`}` : q.answer;
     text.classList.add('shown-answer');
     help.textContent = q.hint ?? '';
     speak(`The answer is ${q.answer}.${q.hint ? ` ${q.hint}.` : ''}`);
@@ -332,7 +365,9 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       best = P().bests[speedBoard] ?? 0;
       if (right > best) { newBest = best > 0 || right > 0; P().bests[speedBoard] = right; P().bests.speed = Math.max(P().bests.speed ?? 0, right); touchProgress(c.key); }
     }
-    if (early && !ticket) { box.remove(); o.onClose({ right, wrong, ticket }); return; }
+    if (early && !ticket) { box.remove(); o.onClose({ right, wrong, ticket, total, early }); return; }
+    // Number Rocket missions show their own ending on the planet
+    if (o.source) { box.remove(); o.onClose({ right, wrong, ticket, total, early }); return; }
     // Results card
     main.remove();
     head.replaceChildren(h('div', { class: 'hw-title' }, htmlEl(act.icon), h('b', {}, act.name)));
@@ -373,7 +408,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     return () => { window.removeEventListener('keydown', onKey); box.remove(); };
   }
   if (location.search.includes('test')) (window as any).__round = { q: () => q, phase: () => spellPhase, closed: () => closed };
-  speak(act.say);
+  speak(o.source ? o.source.intro ?? '' : (act as { say: string }).say);
   if (isSpeed) {
     speedEnd = performance.now() + SPEED_SECONDS * 1000;
     const tickClock = () => {

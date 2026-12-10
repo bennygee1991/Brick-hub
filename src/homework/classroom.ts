@@ -3,6 +3,7 @@
  * start its practice, see today's goal fill up on the whiteboard, and go out
  * of the station door to catch the train to Brick Town once a ticket is earned.
  */
+import { openNumberRocket } from './rocket/world';
 import * as THREE from 'three';
 import { sfx, tune } from '../core/audio';
 import { buildAvatar } from '../core/avatar3d';
@@ -110,7 +111,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
 
   // ---------------------------------------------------------------- tables
   const ids = tablesFor(c);
-  const gap = ids.length >= 4 ? 3.9 : 4.6;
+  const gap = ids.length >= 5 ? 3.3 : ids.length >= 4 ? 3.9 : 4.6;
   const spots: { id: ActivityId; x: number; z: number }[] = ids.map((id, i) => ({ id, x: (i - (ids.length - 1) / 2) * gap, z: 0.4 }));
   // The Discovery Table stands further back, in the gap between the first two tables
   spots.push({ id: 'discover', x: spots.length >= 2 ? (spots[0].x + spots[1].x) / 2 : -4, z: -3.3 });
@@ -271,7 +272,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       drawHud();
       if (sum.ticket) showTicket();
     };
-    const opener = { tables: openTimesTables, tricky: openTricky, spell: openSpelling, french: openFrench, discover: openDiscovery }[id as 'tables'];
+    const opener = { rocket: openNumberRocket, tables: openTimesTables, tricky: openTricky, spell: openSpelling, french: openFrench, discover: openDiscovery }[id as 'tables'];
     closeRound = opener ? opener(screen, { child: c, onClose }) : openRound(screen, { child: c, activity: id, onClose });
   }
 

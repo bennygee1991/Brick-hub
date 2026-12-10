@@ -1,5 +1,6 @@
 /** Pictures for questions, drawn as SVG: dots, blocks, arrays, clocks, coins and more. */
 import type { Visual } from './questions';
+import { rocketVisual } from './rocket/pictures';
 
 const COLOURS = ['#F2729B', '#3BA7E8', '#7BC74D', '#F5A524', '#8B5CF6'];
 const svg = (w: number, h: number, body: string, label: string) =>
@@ -115,5 +116,7 @@ export function visualSvg(v: Visual): string {
       const b = (x: number, y: number, t: string, fill: string) => `<rect x="${x}" y="${y}" width="120" height="64" rx="10" fill="${fill}" stroke="rgba(0,0,0,.2)" stroke-width="3"/><text x="${x + 60}" y="${y + 44}" font-size="34" text-anchor="middle" fill="#2F3B52" font-weight="700">${t}</text>`;
       return svg(260, 150, b(70, 8, '?', '#FFD84D') + b(8, 78, String(v.left), '#7DD3FC') + b(132, 78, String(v.right), '#7DD3FC'), `Pyramid with ${v.left} and ${v.right}`);
     }
+    default:
+      return rocketVisual(v) ?? '';
   }
 }

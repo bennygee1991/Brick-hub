@@ -1348,3 +1348,100 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .disc-admin-facts ol { margin: 4px 0; padding-left: 20px; }
 .disc-admin-facts .src { color: #4A5A75; word-break: break-all; }
 @media (max-width: 760px) { .disc-objects { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); } }
+
+/* ---------------------------------------------------------------- Number Rocket (the maths universe) */
+.nr-world { background: radial-gradient(ellipse at 70% 20%, #3B2A7A 0%, #1B2350 45%, #0E1433 100%); color: #fff; overflow: hidden; }
+.nr-world .hw-title { color: #fff; }
+.nr-stars { position: absolute; inset: 0; pointer-events: none; }
+.nr-stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; }
+.nr-stars i.big { width: 5px; height: 5px; box-shadow: 0 0 8px #fff; animation: nr-twinkle 3s ease-in-out infinite alternate; }
+@keyframes nr-twinkle { to { opacity: .25; } }
+.nr-world .hw-main { position: relative; z-index: 1; }
+.nr-map-main { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto; gap: 10px; align-items: stretch; }
+.nr-map { position: relative; grid-column: 1 / -1; min-height: 240px; }
+.nr-path { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nr-planet { position: absolute; transform: translate(-50%, -50%); width: clamp(84px, 15vmin, 140px); border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; color: #fff; font-family: inherit; border-radius: 50%; }
+.nr-planet .nr-planet-art { width: 100%; height: auto; filter: drop-shadow(0 0 14px rgba(160, 200, 255, .45)); transition: transform .15s; }
+.nr-planet:hover .nr-planet-art, .nr-planet:focus-visible .nr-planet-art { transform: scale(1.08); }
+.nr-planet:focus-visible { outline: 4px solid #F5C211; outline-offset: 4px; }
+.nr-planet.locked .nr-planet-art { filter: none; opacity: .8; }
+.nr-pname { font-weight: 700; font-size: clamp(15px, 2.2vmin, 20px); background: rgba(14, 20, 51, .7); padding: 2px 10px; border-radius: 12px; margin-top: -6px; white-space: nowrap; }
+.nr-done { position: absolute; top: -6px; right: -4px; width: 38px; height: 38px; }
+.nr-done svg, .nr-mission svg { width: 100%; height: 100%; }
+.nr-ship { position: absolute; width: 58px; height: 58px; transform: translate(-50%, -50%) rotate(20deg); animation: nr-bob 2.4s ease-in-out infinite; pointer-events: none; }
+@keyframes nr-bob { 50% { transform: translate(-50%, -58%) rotate(16deg); } }
+.nr-crew { display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
+.nr-crew .nr-nova { width: clamp(70px, 12vmin, 110px); flex: none; }
+.nr-crew .nr-beep { width: clamp(50px, 8.5vmin, 80px); flex: none; animation: nr-bob-beep 1.8s ease-in-out infinite; }
+@keyframes nr-bob-beep { 50% { transform: translateY(-6px); } }
+.nr-crew.small .nr-nova { width: 70px; } .nr-crew.small .nr-beep { width: 54px; }
+.nr-bubble { position: relative; background: #fff; color: var(--ink); border-radius: 22px; padding: 12px 18px; font-size: clamp(17px, 2.4vmin, 22px); font-weight: 600; line-height: 1.3; max-width: 640px; margin-left: 8px; margin-bottom: 30px; box-shadow: 0 6px 0 rgba(0, 0, 0, .2); }
+.nr-bubble::before { content: ''; position: absolute; left: -14px; bottom: 18px; border: 10px solid transparent; border-right: 16px solid #fff; border-left: 0; }
+.nr-bubble:empty { display: none; }
+.nr-dock { display: flex; align-items: flex-end; gap: 12px; }
+.nr-rocket-box { display: flex; flex-direction: column; align-items: center; color: #fff; font-size: 18px; }
+.nr-rocket-box .nr-rocket { width: clamp(64px, 11vmin, 96px); height: auto; }
+.nr-fly { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 96px; min-height: 96px; padding: 8px 10px; border: 0; border-radius: 22px; background: #F5C211; color: var(--ink); font-family: inherit; font-weight: 700; font-size: 17px; cursor: pointer; box-shadow: 0 6px 0 #B58B00; }
+.nr-fly svg { width: 52px; height: 52px; }
+.nr-fly:active { transform: translateY(4px); box-shadow: 0 2px 0 #B58B00; }
+.nr-planet-main { grid-template-columns: 1fr 1fr; }
+.nr-planet-left { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 0; }
+.nr-planet-big { display: flex; align-items: flex-end; gap: 4px; }
+.nr-planet-big .nr-planet-art { width: clamp(120px, 26vmin, 230px); filter: drop-shadow(0 0 22px rgba(160, 200, 255, .5)); }
+.nr-planet-left .nr-bubble { margin: 0; }
+.nr-planet-left .nr-bubble::before { display: none; }
+.nr-about { margin: 0; font-size: 18px; color: #D6E2FF; }
+.nr-missions { display: flex; flex-direction: column; gap: 12px; }
+.nr-mission { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 8px 18px; border: 0; border-radius: 22px; background: #fff; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; box-shadow: 0 6px 0 #B9C6DA; }
+.nr-mission svg { width: 54px; height: 54px; flex: none; }
+.nr-mission span { display: flex; flex-direction: column; }
+.nr-mission b { font-size: 24px; } .nr-mission small { font-size: 16px; color: #4A5A75; }
+.nr-mission.next { outline: 5px solid #F5C211; outline-offset: 2px; animation: nr-pulse 1.6s ease-in-out infinite; }
+.nr-mission.ticked { background: #E8F7DF; }
+.nr-mission:active { transform: translateY(4px); box-shadow: 0 2px 0 #B9C6DA; }
+@keyframes nr-pulse { 50% { outline-color: #FFE89A; } }
+.nr-ex-main { grid-template-columns: 1fr; }
+.nr-ex { display: flex; flex-direction: column; align-items: center; gap: 12px; background: #FFFDF6; color: var(--ink); border-radius: 30px; padding: 16px 24px; max-width: 900px; width: 100%; justify-self: center; position: relative; }
+.nr-ex .nr-crew { position: absolute; left: 14px; top: 10px; }
+.nr-ex-pic { min-height: 140px; display: grid; place-items: center; }
+.nr-ex-pic .hw-visual { width: var(--w); max-width: 100%; max-height: 42vh; }
+.nr-ex-text { font-size: clamp(28px, 4.5vmin, 48px); font-weight: 700; text-align: center; min-height: 1.2em; }
+.hw-visual .it { transition: filter .2s, transform .2s; transform-box: fill-box; transform-origin: center; }
+.hw-visual .it.lit { filter: drop-shadow(0 0 6px #F5C211) brightness(1.15); transform: scale(1.12); }
+.hw-visual.nr-dice.flash { animation: nr-flash 1.6s forwards; }
+@keyframes nr-flash { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.hw-choices.pics .hw-choice.pic { display: grid; place-items: center; padding: 10px; min-height: 120px; min-width: 0; }
+.hw-choices.pics .hw-choice.pic .hw-visual { width: 100%; max-width: 220px; max-height: 30vh; height: auto; }
+.hw-choices.pics.wide { grid-template-columns: 1fr; }
+.hw-choices.pics.wide .hw-choice.pic { min-height: 0; }
+.hw-choices.pics.wide .hw-choice.pic .hw-visual { max-width: 340px; max-height: 17vh; }
+.hw-round.nr-round { background: radial-gradient(ellipse at 70% 10%, #3B2A7A 0%, #1B2350 60%, #121A40 100%); }
+.hw-round.nr-round .hw-title { color: #fff; }
+.nr-end-main { grid-template-columns: 1fr; }
+.nr-end { color: #fff; }
+.nr-end .hw-big { color: #fff; }
+.nr-end-line { font-size: 22px; color: #E6ECFF; }
+.nr-end-rocket .nr-rocket { width: 120px; height: auto; }
+.nr-glow { animation: nr-glow 1s ease-in-out 3; }
+@keyframes nr-glow { 50% { filter: drop-shadow(0 0 10px #F5C211) brightness(1.3); } }
+.nr-flame { animation: nr-flame .25s ease-in-out infinite alternate; transform-origin: 80px 198px; }
+@keyframes nr-flame { to { transform: scaleY(1.2); } }
+.nr-world .hw-head .btn.round { box-shadow: 0 4px 0 rgba(0, 0, 0, .3); }
+@media (max-height: 500px) {
+  .nr-crew .nr-nova { width: 58px; } .nr-crew .nr-beep { width: 42px; }
+  .nr-bubble { font-size: 15px; padding: 8px 12px; margin-bottom: 10px; }
+  .nr-mission { min-height: 58px; padding: 4px 12px; } .nr-mission svg { width: 40px; height: 40px; } .nr-mission b { font-size: 19px; } .nr-mission small { font-size: 13px; }
+  .nr-missions { gap: 7px; }
+  .nr-planet-big .nr-planet-art { width: 100px; }
+  .nr-fly { min-width: 76px; min-height: 76px; font-size: 14px; } .nr-fly svg { width: 36px; height: 36px; }
+  .nr-ex-text { font-size: 24px; } .nr-ex { padding: 8px 14px; gap: 6px; } .nr-ex .nr-crew { display: none; }
+  .nr-end-rocket .nr-rocket { width: 46px; }
+  .nr-map { min-height: 150px; }
+  .nr-map-main { gap: 4px; }
+  .nr-planet { width: clamp(64px, 17vmin, 84px); }
+  .nr-crew .nr-nova { width: 44px; } .nr-crew .nr-beep { width: 32px; }
+  .nr-bubble { margin-bottom: 4px; font-size: 14px; padding: 6px 10px; }
+  .nr-rocket-box .nr-rocket { width: 40px; } .nr-rocket-box { font-size: 13px; }
+  .nr-end { gap: 6px; } .nr-end .hw-big { font-size: 32px; } .nr-end .hw-stars .icon { width: 30px; height: 30px; } .nr-end-line { font-size: 16px; margin: 0; }
+  .nr-ex .hw-pips i { width: 16px; height: 16px; border-width: 3px; }
+}

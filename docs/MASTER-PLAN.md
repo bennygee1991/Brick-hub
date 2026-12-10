@@ -156,7 +156,16 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    - a clearer grown-up progress page in plain words (can do, practising, might like support), with
      no grades;
    - existing progress must carry over, so migration is tested with real old saves.
-2. **Number Rocket, the first complete world.** Its own space port and planets, with original
+2. **Number Rocket, the first complete world.** Built 10 Dec (`src/homework/rocket/`): a space map of six
+   planets (Number, Addition, Subtraction, Pattern, Fraction, Measure) with Captain Nova and Beep; each
+   planet has Watch Beep (a worked example, step by step, counting out loud), Together (clues straight
+   away), On my own (two thirds right mends a rocket part and opens the next planet) and Extra. Year R
+   and Year 3 each have their own maths, stories and examples; 19 new Reception skills (ten frames,
+   dice, fingers, picture answers, patterns, sizes, balance, shapes) and 14 new Year 3 skills (column
+   add and subtract with carrying and exchanging, estimating, checking with the inverse, number lines
+   to 1,000, tenths, rulers). Ebony-Rose now has a Number Rocket table too. Grown-ups can open every
+   planet at once. Still to come: drag-and-drop grouping, and testing with the children.
+   Original brief text: Its own space port and planets, with original
    characters. Year R: count, subitise, ten frames, one more and one less, bonds to 10, patterns,
    all spoken. Year 3: place value to 1,000, column add and subtract, counting in 4s, 8s, 50s and
    100s, fractions and tenths, estimate then check. Picture first, then the question. Wrong answers

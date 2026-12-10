@@ -61,6 +61,43 @@ export const CURRICULUM: Record<string, Tag> = {
   'y3-perimeter': { year: 'Y3', area: 'Measurement', statement: 'Measure the perimeter of simple 2-D shapes' },
   'y3-measure': { year: 'Y3', area: 'Measurement', statement: 'Compare and convert lengths, masses and capacities' },
   'y3-word': { year: 'Y3', area: 'Reasoning', statement: 'Solve problems using number facts and place value', prereq: ['y3-add', 'y3-sub'] },
+
+  // Number Rocket planets, Year R
+  'nr-count': { year: 'EYFS', area: 'Number', statement: 'Count objects reliably to 10' },
+  'nr-dice': { year: 'EYFS', area: 'Number', statement: 'Subitise (recognise quantities without counting) up to 5 and beyond with patterns', prereq: ['nr-count'] },
+  'nr-frame': { year: 'EYFS', area: 'Number', statement: 'Use a ten frame to see numbers to 10 as 5 and a bit', prereq: ['nr-count'] },
+  'nr-fingers': { year: 'EYFS', area: 'Number', statement: 'Show and recognise numbers to 10 on fingers', prereq: ['nr-count'] },
+  'nr-match': { year: 'EYFS', area: 'Number', statement: 'Link the numeral with its cardinal number value', prereq: ['nr-frame'] },
+  'nr-combine': { year: 'EYFS', area: 'Number', statement: 'Combine two groups and find how many altogether', prereq: ['nr-count'] },
+  'nr-onemore': { year: 'EYFS', area: 'Numerical patterns', statement: 'Find one more than a number to 10', prereq: ['nr-count'] },
+  'nr-bonds5': { year: 'EYFS', area: 'Number', statement: 'Recall number bonds to 5', prereq: ['nr-frame'] },
+  'nr-takeaway': { year: 'EYFS', area: 'Number', statement: 'Take away a small number and find how many are left', prereq: ['nr-count'] },
+  'nr-oneless': { year: 'EYFS', area: 'Numerical patterns', statement: 'Find one less than a number to 10', prereq: ['nr-onemore'] },
+  'nr-lost': { year: 'EYFS', area: 'Number', statement: 'Recall number bonds to 10', prereq: ['nr-bonds5'] },
+  'nr-pattern': { year: 'EYFS', area: 'Numerical patterns', statement: 'Continue and copy repeating patterns' },
+  'nr-line': { year: 'EYFS', area: 'Numerical patterns', statement: 'Know the order of numbers to 10 on a number line', prereq: ['nr-count'] },
+  'nr-share': { year: 'EYFS', area: 'Numerical patterns', statement: 'Share quantities equally between two', prereq: ['nr-count'] },
+  'nr-double': { year: 'EYFS', area: 'Numerical patterns', statement: 'Recall double facts to 10', prereq: ['nr-combine'] },
+  'nr-fair': { year: 'EYFS', area: 'Numerical patterns', statement: 'Compare quantities: equal or not equal', prereq: ['nr-count'] },
+  'nr-size': { year: 'EYFS', area: 'Measurement', statement: 'Compare length and height: longer, taller, shorter' },
+  'nr-heavy': { year: 'EYFS', area: 'Measurement', statement: 'Compare weight: heavier and lighter' },
+  'nr-shape': { year: 'EYFS', area: 'Measurement', statement: 'Recognise and name common 2-D shapes' },
+
+  // Number Rocket planets, Year 3
+  'n3-partition': { year: 'Y3', area: 'Place value', statement: 'Partition three-digit numbers into hundreds, tens and ones' },
+  'n3-compare': { year: 'Y3', area: 'Place value', statement: 'Compare and order numbers up to 1,000', prereq: ['n3-partition'] },
+  'n3-line': { year: 'Y3', area: 'Place value', statement: 'Read numbers on a number line to 1,000', prereq: ['n3-partition'] },
+  'n3-coladd': { year: 'Y3', area: 'Addition and subtraction', statement: 'Add numbers with up to three digits using columnar addition', prereq: ['n3-partition'] },
+  'n3-estimate': { year: 'Y3', area: 'Addition and subtraction', statement: 'Estimate the answer to a calculation', prereq: ['n3-line'] },
+  'n3-crystals': { year: 'Y3', area: 'Addition and subtraction', statement: 'Solve missing number problems', prereq: ['n3-coladd'] },
+  'n3-colsub': { year: 'Y3', area: 'Addition and subtraction', statement: 'Subtract numbers with up to three digits using columnar subtraction', prereq: ['n3-partition'] },
+  'n3-check': { year: 'Y3', area: 'Addition and subtraction', statement: 'Use inverse operations to check answers', prereq: ['n3-colsub'] },
+  'n3-missing': { year: 'Y3', area: 'Addition and subtraction', statement: 'Solve missing number problems using the inverse', prereq: ['n3-check'] },
+  'n3-rule': { year: 'Y3', area: 'Numerical patterns', statement: 'Find the rule in a sequence (multiples of 3, 4, 8, 50 and 100)' },
+  'n3-scale': { year: 'Y3', area: 'Multiplication and division', statement: 'Use known facts to multiply by multiples of 10', prereq: ['y3-t348'] },
+  'n3-tenths': { year: 'Y3', area: 'Fractions', statement: 'Count up and down in tenths; recognise tenths of a whole' },
+  'n3-compfrac': { year: 'Y3', area: 'Fractions', statement: 'Compare unit fractions' },
+  'n3-ruler': { year: 'Y3', area: 'Measurement', statement: 'Measure lengths in centimetres' },
 };
 
 // Times tables: the year each table is expected to be known

@@ -47,5 +47,5 @@ export function tablesFor(c: Child): ActivityId[] {
   const tricky = activeLists(c.key, 'tricky').length > 0;
   const spell = activeLists(c.key, 'spelling').length > 0;
   if (c.track === 'rocket') return ['rocket', 'tables', 'tricky', ...(spell ? ['spell' as const] : [])];
-  return ['tables', 'maths3', 'spell', 'french', ...(tricky ? ['tricky' as const] : [])];
+  return ['rocket', 'tables', 'maths3', 'spell', 'french', ...(tricky ? ['tricky' as const] : [])];
 }

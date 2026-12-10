@@ -6,7 +6,7 @@
 import { PICKER_TABLES, ROCKET, YEAR3, TABLE_SKILLS, skillById } from '../homework/questions';
 import { listsPanel } from './listsPanel';
 import { discoveryPanel } from './discoveryPanel';
-import { learningPanel } from './learningPanel';
+import { learningPanel, rocketLine } from './learningPanel';
 import { LEVEL_NAMES, LIVE_SUBJECTS, SUBJECTS, levelFor, signal } from '../homework/learning';
 import { listsFor } from './wordLists';
 import { currentStage } from '../homework/adaptive';
@@ -48,6 +48,7 @@ export function homeworkReport(c: Child, now = new Date()): string {
   const s = settingsFor(c.key);
   const lv = SUBJECTS.filter((x) => LIVE_SUBJECTS.includes(x.id)).map((x) => `${x.name.replace(/ \(.*\)/, '')} ${LEVEL_NAMES[levelFor(p, s, x.id)]}${s.subjects?.[x.id]?.auto === false ? ' (set)' : ''}, ${signal(p.levels?.[x.id])}`);
   lines.push(`  Levels: ${lv.join('; ')}`);
+  lines.push(`  ${rocketLine(c)}`);
   if (p.tricky.length) lines.push(`  Tricky lately: ${[...new Set(p.tricky.slice(-8).map((t) => t.q))].join('; ')}`);
   for (const l of listsFor(c.key).filter((x) => x.active)) {
     lines.push(`  ${l.kind === 'tricky' ? 'Tricky words' : 'Spellings'} – ${l.name}: ${l.words.map((w) => { const st = p.words[w.toLowerCase()]; return `${w} ${st ? `${st.right}/${st.right + st.wrong}${st.known ? ' known' : st.pile ? ' (tricky)' : ''}` : '–'}`; }).join(', ')}`);
