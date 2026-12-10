@@ -23,7 +23,7 @@ import { ACTIVITIES, tablesFor, type ActivityId } from './activities';
 import { openRound } from './round';
 import { openTimesTables } from './workshop/world';
 import { openMathsQuest } from './quest/world';
-import { openTricky } from './trickyWords';
+import { openAgency as openTricky } from './detective/agency';
 import { openSpelling } from './spellingLists';
 import { openFrench } from './french';
 import { openDiscovery } from './discovery';

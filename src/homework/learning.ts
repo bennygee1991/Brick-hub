@@ -30,7 +30,7 @@ export const SUBJECTS: { id: SubjectId; name: string }[] = [
 ];
 
 /** Subjects whose questions follow the level today; the rest join as each area is rebuilt. */
-export const LIVE_SUBJECTS: SubjectId[] = ['number', 'tables', 'spelling'];
+export const LIVE_SUBJECTS: SubjectId[] = ['number', 'tables', 'spelling', 'tricky'];
 
 export const LEVEL_NAMES: Record<Level, string> = { 1: 'Explore', 2: 'Practise', 3: 'Develop', 4: 'Challenge', 5: 'Extend' };
 export const LEVEL_ABOUT: Record<Level, string> = {

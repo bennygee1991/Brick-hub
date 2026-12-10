@@ -175,6 +175,8 @@ export interface Progress {
   myGarden?: MyGarden;
   /** French Town: passport stamps, one per place whose job is done (see homework/french/place.ts). */
   frenchTown?: { stamps: string[] };
+  /** Word Detective Agency: cases solved, and who did it in each (for the clue board). */
+  detective?: { cases: number; culprits: string[] };
   updatedAt: string;
 }
 

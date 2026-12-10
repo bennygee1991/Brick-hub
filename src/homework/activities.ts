@@ -32,7 +32,7 @@ export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
   tables: { id: 'tables', name: 'Times Tables', colour: '#7BC74D', icon: ACTIVITY_ICONS.tables, say: 'Times tables!' },
   maths3: { id: 'maths3', name: 'Maths Quest', colour: '#8B5CF6', icon: ACTIVITY_ICONS.maths3, say: 'Maths Quest!' },
   spell: { id: 'spell', name: 'Spellings', colour: '#F2729B', icon: ACTIVITY_ICONS.spell, say: 'Spellings!' },
-  tricky: { id: 'tricky', name: 'Tricky Words', colour: '#F5A524', icon: ACTIVITY_ICONS.tricky, say: 'Tricky words! Listen, and find the word.' },
+  tricky: { id: 'tricky', name: 'Word Detectives', colour: '#F5A524', icon: ACTIVITY_ICONS.tricky, say: 'The Word Detective Agency! Every word is a mystery.' },
   french: { id: 'french', name: 'French Town', colour: '#3B5BDB', icon: ACTIVITY_ICONS.french, say: 'Bonjour! Let\'s visit French Town.' },
   discover: { id: 'discover', name: 'Discovery Table', colour: '#14A39A', icon: ACTIVITY_ICONS.discover, say: "The Discovery Table! Let's find out about something amazing." },
   speed: { id: 'speed', name: 'Speed Run', colour: '#E5484D', icon: ACTIVITY_ICONS.speed, say: 'Speed Run! How many can you get in one minute?' },
@@ -40,12 +40,11 @@ export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
 
 /**
  * Tables in a child's classroom, left to right. Speed Run now lives inside
- * the Times Tables area. Tricky Words and Spellings appear for whoever has a
- * list (Ezra always has his Tricky Words table; Ebony-Rose her Spellings and French).
+ * the Times Tables area. Both children have the Word Detectives (tricky words)
+ * and French Town; Spellings appear for Ezra once he has a spelling list.
  */
 export function tablesFor(c: Child): ActivityId[] {
-  const tricky = activeLists(c.key, 'tricky').length > 0;
   const spell = activeLists(c.key, 'spelling').length > 0;
   if (c.track === 'rocket') return ['rocket', 'tables', 'maths3', 'tricky', 'french', ...(spell ? ['spell' as const] : [])];
-  return ['rocket', 'tables', 'maths3', 'spell', 'french', ...(tricky ? ['tricky' as const] : [])];
+  return ['rocket', 'tables', 'maths3', 'spell', 'french', 'tricky'];
 }

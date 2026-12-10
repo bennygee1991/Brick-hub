@@ -213,6 +213,12 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    each place and a passport stamp for each ([french-town.md](french-town.md)).
 6. **Spellings and Tricky Words** (moved here on 10 Dec at your request, so the school word lists
    can be found first).
+   *6a, the Word Detective Agency (Tricky Words), built 10 Dec for both children:* Detective Dot,
+   cases with a story and a culprit, find the word, read it in a sentence (Ezra), meaning clues,
+   gaps and word parts or syllables (Ebony-Rose), footprint trails and homophone codes, cold cases,
+   a casebook and a clue board. The school lists are built in: Ezra's booklet (49 words) and the
+   Year 3 and 4 words with meanings ([word-detectives.md](word-detectives.md)).
+   *6b, next:* the Spellings workshop (Professor Quill and Pipkin, five stations).
 7. **Speed Run** (optional arcade).
 8. **Then:** the learning journal, real-world missions, Code Lab (from the Phase 2 brief), and polish.
 
