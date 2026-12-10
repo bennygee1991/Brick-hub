@@ -8,6 +8,9 @@
 import { fractionWord, int, near, pick, registerSkills, shuffle, type Question, type Rng, type Skill, type Visual } from '../questions';
 import { shapeName } from './pictures';
 
+/** "1 rock", "3 rocks", "2 more rocks": never "1 rocks". */
+const rocks = (n: number, more = ''): string => `${n} ${more ? `${more} ` : ''}${n === 1 ? 'rock' : 'rocks'}`;
+
 /** Answer choices near the answer, kept between lo and hi (Year R stays within 10). */
 function nearIn(r: Rng, ans: number, lo: number, hi: number): string[] {
   const set = new Set<number>([ans]);
@@ -50,11 +53,11 @@ const nrMatch = (r: Rng): Question => {
 };
 const nrCombine = (r: Rng): Question => {
   const a = int(r, 1, 6), b = int(r, 1, 10 - a);
-  return { skill: 'nr-combine', clue: `Start at ${a} and count on ${b} more`, text: `${a} + ${b}`, say: `${a} rocks and ${b} more rocks. How many altogether?`, answer: String(a + b), input: 'choice', choices: nearIn(r, a + b, 1, 10), visual: { kind: 'groups', a, b }, hint: `Start at ${a} and count on ${b}: that makes ${a + b}` };
+  return { skill: 'nr-combine', clue: `Start at ${a} and count on ${b} more`, text: `${a} + ${b}`, say: `${rocks(a)} and ${rocks(b, 'more')}. How many altogether?`, answer: String(a + b), input: 'choice', choices: nearIn(r, a + b, 1, 10), visual: { kind: 'groups', a, b }, hint: `Start at ${a} and count on ${b}: that makes ${a + b}` };
 };
 const nrOneMore = (r: Rng): Question => {
   const n = int(r, 1, 9);
-  return { skill: 'nr-onemore', clue: 'One more is the next number when you count', text: `${n} + 1`, say: `There are ${n} rocks. One more lands! How many now?`, answer: String(n + 1), input: 'choice', choices: nearIn(r, n + 1, 1, 10), visual: { kind: 'groups', a: n, b: 1 }, hint: `One more than ${n} is the next number: ${n + 1}` };
+  return { skill: 'nr-onemore', clue: 'One more is the next number when you count', text: `${n} + 1`, say: `${n === 1 ? 'There is 1 rock' : `There are ${rocks(n)}`}. One more lands! How many now?`, answer: String(n + 1), input: 'choice', choices: nearIn(r, n + 1, 1, 10), visual: { kind: 'groups', a: n, b: 1 }, hint: `One more than ${n} is the next number: ${n + 1}` };
 };
 const nrBonds5 = (r: Rng): Question => {
   const have = int(r, 0, 5);
@@ -62,11 +65,11 @@ const nrBonds5 = (r: Rng): Question => {
 };
 const nrTakeAway = (r: Rng): Question => {
   const n = int(r, 2, 10), k = int(r, 1, Math.min(4, n - 1));
-  return { skill: 'nr-takeaway', clue: 'Count the rocks that are still there', text: `${n} − ${k}`, say: `${n} rocks. ${k} float away! How many are left?`, answer: String(n - k), input: 'choice', choices: nearIn(r, n - k, 0, 10), visual: { kind: 'rocks', n, gone: k }, hint: `Count the rocks still there: ${n - k}` };
+  return { skill: 'nr-takeaway', clue: 'Count the rocks that are still there', text: `${n} − ${k}`, say: `${rocks(n)}. ${k} ${k === 1 ? "floats" : "float"} away! How many are left?`, answer: String(n - k), input: 'choice', choices: nearIn(r, n - k, 0, 10), visual: { kind: 'rocks', n, gone: k }, hint: `Count the rocks still there: ${n - k}` };
 };
 const nrOneLess = (r: Rng): Question => {
   const n = int(r, 2, 10);
-  return { skill: 'nr-oneless', clue: 'One less is the number before', text: `${n} − 1`, say: `${n} rocks. One floats away. How many now?`, answer: String(n - 1), input: 'choice', choices: nearIn(r, n - 1, 0, 10), visual: { kind: 'rocks', n, gone: 1 }, hint: `One less than ${n} is the number before: ${n - 1}` };
+  return { skill: 'nr-oneless', clue: 'One less is the number before', text: `${n} − 1`, say: `${rocks(n)}. One floats away. How many now?`, answer: String(n - 1), input: 'choice', choices: nearIn(r, n - 1, 0, 10), visual: { kind: 'rocks', n, gone: 1 }, hint: `One less than ${n} is the number before: ${n - 1}` };
 };
 const nrLost = (r: Rng): Question => {
   const have = int(r, 3, 9);
@@ -94,11 +97,11 @@ const nrLine = (r: Rng): Question => {
 };
 const nrShare = (r: Rng): Question => {
   const each = int(r, 1, 5);
-  return { skill: 'nr-share', clue: 'Give one to each alien, then one more each', text: '', say: `Share ${each * 2} rocks fairly between 2 aliens. How many does each alien get?`, answer: String(each), input: 'choice', choices: nearIn(r, each, 1, 10), visual: { kind: 'share', total: each * 2, groups: 2 }, hint: `Give one each, then one each again: ${each} each` };
+  return { skill: 'nr-share', clue: 'Give one to each alien, then one more each', text: '', say: `Share ${rocks(each * 2)} fairly between 2 aliens. How many does each alien get?`, answer: String(each), input: 'choice', choices: nearIn(r, each, 1, 10), visual: { kind: 'share', total: each * 2, groups: 2 }, hint: `Give one each, then one each again: ${each} each` };
 };
 const nrDouble = (r: Rng): Question => {
   const n = int(r, 1, 5);
-  return { skill: 'nr-double', clue: 'Count both groups together', text: `${n} + ${n}`, say: `Both aliens have ${n} rocks. How many altogether? That's double ${n}.`, answer: String(n * 2), input: 'choice', choices: nearIn(r, n * 2, 1, 10), visual: { kind: 'groups', a: n, b: n }, hint: `Double ${n} is ${n * 2}`, fact: true };
+  return { skill: 'nr-double', clue: 'Count both groups together', text: `${n} + ${n}`, say: `Both aliens have ${n} ${n === 1 ? 'rock' : 'rocks'}. How many altogether? That's double ${n}.`, answer: String(n * 2), input: 'choice', choices: nearIn(r, n * 2, 1, 10), visual: { kind: 'groups', a: n, b: n }, hint: `Double ${n} is ${n * 2}`, fact: true };
 };
 const nrFair = (r: Rng): Question => {
   const a = int(r, 1, 5), fair = r() < 0.5, b = fair ? a : Math.max(1, a + pick(r, [-2, -1, 1, 2]));

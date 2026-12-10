@@ -52,8 +52,9 @@ export interface Station {
   /** Short name for the map label. */
   short: string;
   part: { id: string; name: string };
-  R: Side;
-  '3': Side;
+  /** A station can be for one year group only (Maths Quest's maps differ); the rest have both. */
+  R?: Side;
+  '3'?: Side;
 }
 
 /** What a child has done at one station (kept in their homework progress). */
@@ -78,7 +79,7 @@ export interface WorldCtx {
 
 export interface WorldConfig<S extends Station> {
   /** Test hook name, and the key it saves under in progress. */
-  id: 'rocket' | 'workshop';
+  id: 'rocket' | 'workshop' | 'quest';
   title: string;
   icon: string;
   colour: string;
@@ -87,14 +88,18 @@ export interface WorldConfig<S extends Station> {
   roundCls: string;
   activity: ActivityId;
   stations: S[];
-  /** Where each station sits on the map, as % of the map's width and height. */
-  spots: [number, number][];
+  /** Where each station sits on the map, as % of the map's width and height (one list, or one per year group). */
+  spots: [number, number][] | Record<Track, [number, number][]>;
+  /** The optional last step's name and note (default "Extra", "A tricky bonus mission"). */
+  extra?: { name: string; note: string; intro: string };
+  /** Retell a question borrowed from another world in this world's words and pictures. */
+  retell?(q: Question): Question;
   art(st: S, locked: boolean): string;
   colourOf(st: S): string;
   guide: string;
   helper: string;
   helperName: string;
-  reward(parts: Set<string>, glow?: string): string;
+  reward(parts: Set<string>, glow: string | undefined, stations: Station[]): string;
   /** Something that waits by the station to visit next (a little ship). */
   marker?: string;
   /** Background decoration (stars, gears). */
@@ -123,13 +128,18 @@ const peekStore = (p: Progress, id: string) => (p as unknown as Record<string, R
 export const stationRecord = (c: Child, world: string, track: Track, id: string): StationRecord => (worldStore(progressFor(c.key), world)[`${track}:${id}`] ??= {});
 const peek = (c: Child, world: string, track: Track, id: string): StationRecord => peekStore(progressFor(c.key), world)?.[`${track}:${id}`] ?? {};
 
+/** The stations a year group sees, in map order. */
+export const stationsFor = <S extends Station>(cfg: WorldConfig<S>, track: Track): S[] => cfg.stations.filter((st) => st[track]);
+export const spotsFor = (cfg: WorldConfig<Station>, track: Track): [number, number][] => (Array.isArray(cfg.spots) ? cfg.spots : cfg.spots[track]);
+const sideOf = (st: Station, track: Track): Side => st[track]!;
+
 export function stationOpen(cfg: WorldConfig<Station>, c: Child, track: Track, i: number): boolean {
   if (i === 0 || cfg.allOpen(c)) return true;
-  return !!peek(c, cfg.id, track, cfg.stations[i - 1].id).part;
+  return !!peek(c, cfg.id, track, stationsFor(cfg, track)[i - 1].id).part;
 }
 
 export function partsGot(cfg: WorldConfig<Station>, c: Child, track: Track): Set<string> {
-  return new Set(cfg.stations.filter((st) => peek(c, cfg.id, track, st.id).part).map((st) => st.part.id));
+  return new Set(stationsFor(cfg, track).filter((st) => peek(c, cfg.id, track, st.id).part).map((st) => st.part.id));
 }
 
 const skillsOf = (ids: string[]): Skill[] => ids.map((id) => skillById(id)).filter((s): s is Skill => !!s);
@@ -143,9 +153,11 @@ export const MISSION_ICONS = {
 
 export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   const cfg = cfgIn as unknown as WorldConfig<Station>;
-  const ST = cfg.stations;
   const c = o.child;
   const track = trackOf(c.yearGroup);
+  const ST = stationsFor(cfg, track);
+  const SPOTS = spotsFor(cfg, track);
+  const EXTRA = cfg.extra ?? { name: 'Extra', note: 'A tricky bonus mission', intro: 'An extra tricky mission. Good luck!' };
   const young = track === 'R';
   const set = settingsFor(c.key);
   let ticket: Ticket | null = null;
@@ -180,12 +192,12 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     s.main.className = 'hw-main nr-map-main';
     title(cfg.title);
     const area = h('div', { class: 'nr-map' });
-    const pts = cfg.spots.map(([x, y]) => `${x},${y}`).join(' ');
+    const pts = SPOTS.map(([x, y]) => `${x},${y}`).join(' ');
     area.append(htmlEl(`<svg class="nr-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-dasharray="1.5 2.2" vector-effect="non-scaling-stroke" style="stroke-width:5px"/></svg>`));
     ST.forEach((st, i) => {
       const open = isOpen(i);
       const done = !!peek(c, cfg.id, track, st.id).part;
-      const btn = h('button', { class: `nr-planet ${open ? '' : 'locked'} ${done ? 'done' : ''}`, type: 'button', style: `left:${cfg.spots[i][0]}%;top:${cfg.spots[i][1]}%`, 'aria-label': `${st.name}${open ? '' : ', locked'}${done ? `, ${cfg.words.got}` : ''}`, 'data-planet': st.id },
+      const btn = h('button', { class: `nr-planet ${open ? '' : 'locked'} ${done ? 'done' : ''}`, type: 'button', style: `left:${SPOTS[i][0]}%;top:${SPOTS[i][1]}%`, 'aria-label': `${st.name}${open ? '' : ', locked'}${done ? `, ${cfg.words.got}` : ''}`, 'data-planet': st.id },
         htmlEl(cfg.art(st, !open)), h('span', { class: 'nr-pname' }, st.short), done ? h('i', { class: 'nr-done', html: MISSION_ICONS.own }) : null);
       btn.addEventListener('click', () => {
         sfx('tap');
@@ -199,12 +211,12 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     if (cfg.marker) {
       const m = htmlEl(cfg.marker);
       m.classList.add('nr-ship');
-      m.style.left = `calc(${cfg.spots[current][0]}% + 46px)`; m.style.top = `calc(${cfg.spots[current][1]}% - 52px)`;
+      m.style.left = `calc(${SPOTS[current][0]}% + 46px)`; m.style.top = `calc(${SPOTS[current][1]}% - 52px)`;
       area.append(m);
     }
     const parts = partsGot(cfg, c, track);
     const crew = h('div', { class: 'nr-crew' }, htmlEl(cfg.guide), htmlEl(cfg.helper), bubble);
-    const dock = h('div', { class: 'nr-dock' }, h('div', { class: 'nr-rocket-box' }, htmlEl(cfg.reward(parts)), h('b', {}, `${parts.size} / ${ST.length}`)), ...cfg.dock(ctx));
+    const dock = h('div', { class: 'nr-dock' }, h('div', { class: 'nr-rocket-box' }, htmlEl(cfg.reward(parts, undefined, ST)), h('b', {}, `${parts.size} / ${ST.length}`)), ...cfg.dock(ctx));
     s.main.replaceChildren(area, crew, dock);
     if (parts.size === ST.length) say(cfg.words.allDone(young));
     else if (parts.size === 0) say(cfg.words.welcome(young, ST[0]));
@@ -215,7 +227,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
   // ---------------------------------------------------------------- a station
   function station(i: number) {
     const st = ST[i];
-    const side = st[track];
+    const side = sideOf(st, track);
     const rec = peek(c, cfg.id, track, st.id);
     s.main.className = 'hw-main nr-planet-main';
     title(st.name);
@@ -229,7 +241,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       mission('watch', `Watch ${cfg.helperName}`, rec.watched ? 'Watched' : 'See how it works', () => example(i), rec.watched ? 'ticked' : 'next'),
       mission('together', 'Together', best(rec.together) || 'Practise with clues', () => run(i, 'together'), rec.together !== undefined ? 'ticked' : rec.watched ? 'next' : ''),
       mission('own', 'On my own', rec.part ? `${cap(cfg.words.got)} ${st.part.name}! ${best(rec.own)}` : `Get ${st.part.name}`, () => run(i, 'own'), rec.part ? 'ticked' : rec.together !== undefined ? 'next' : ''),
-      rec.part ? mission('extra', 'Extra', best(rec.extra) || 'A tricky bonus mission', () => run(i, 'extra'), rec.extra !== undefined ? 'ticked' : '') : null,
+      rec.part ? mission('extra', EXTRA.name, best(rec.extra) || EXTRA.note, () => run(i, 'extra'), rec.extra !== undefined ? 'ticked' : '') : null,
     );
     const back = button({ icon: 'back', label: 'Map', colour: 'white', onClick: () => { sfx('tap'); map(); } });
     const art = h('div', { class: 'nr-planet-big' }, htmlEl(cfg.art(st, false)), h('div', { class: 'nr-crew small' }, htmlEl(cfg.guide), htmlEl(cfg.helper)));
@@ -241,7 +253,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
   // ---------------------------------------------------------------- Watch
   function example(i: number) {
     const st = ST[i];
-    const ex = st[track].example;
+    const ex = sideOf(st, track).example;
     let step = 0;
     let timers: number[] = [];
     const pic = h('div', { class: 'nr-ex-pic' });
@@ -289,25 +301,26 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
   // ---------------------------------------------------------------- missions
   function source(i: number | null, kind: Mission | 'fly', flyTotal = 8, flyName = 'Mix', flyIntro = ''): RoundSource {
     const st = i === null ? null : ST[i];
-    const ids = st ? (kind === 'extra' ? st[track].extra : st[track].skills) : ST.filter((_, k) => isOpen(k)).flatMap((x) => x[track].skills);
+    const ids = st ? (kind === 'extra' ? sideOf(st, track).extra : sideOf(st, track).skills) : ST.filter((_, k) => isOpen(k)).flatMap((x) => sideOf(x, track).skills);
     const skills = skillsOf([...new Set(ids)]);
     const order = [...skills].sort(() => Math.random() - 0.5);
     const total = kind === 'fly' ? flyTotal : MISSION_SIZE[kind];
     return {
-      name: st ? `${st.name}: ${{ together: 'Together', own: 'On my own', extra: 'Extra' }[kind as Mission]}` : flyName,
+      name: st ? `${st.name}: ${{ together: 'Together', own: 'On my own', extra: EXTRA.name }[kind as Mission]}` : flyName,
       colour: st ? cfg.colourOf(st) : cfg.colour,
       icon: cfg.icon,
       total,
       guided: kind === 'together',
       cls: cfg.roundCls,
-      intro: kind === 'together' ? `Let's do these together. If you get stuck, ${cfg.helperName} will give you a clue.` : kind === 'own' ? cfg.words.ownIntro : kind === 'extra' ? 'An extra tricky mission. Good luck!' : flyIntro,
-      next: (index: number, rng: Rng): Question => {
+      intro: kind === 'together' ? `Let's do these together. If you get stuck, ${cfg.helperName} will give you a clue.` : kind === 'own' ? cfg.words.ownIntro : kind === 'extra' ? EXTRA.intro : flyIntro,
+      next: (index: number, rng: Rng): Question => (cfg.retell ?? ((q: Question) => q))(pickNext(index, rng)),
+    };
+    function pickNext(index: number, rng: Rng): Question {
         // Together goes round every skill in turn; On my own is half what the child needs most, half round the station
         if (kind === 'together') return order[index % order.length].gen(rng);
         if (kind === 'own' || kind === 'fly') return (index % 2 ? order[Math.floor(index / 2) % order.length] : pickSkill(progressFor(c.key), skills, rng)).gen(rng);
         return skills[Math.floor(rng() * skills.length)].gen(rng);
-      },
-    };
+    }
   }
 
   function run(i: number, kind: Mission) {
@@ -341,7 +354,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     const again = button({ icon: 'again', label: 'Again', colour: 'white', big: true, onClick: () => run(i, kind) });
     const toMap = button({ icon: 'play', label: 'Map', colour: 'green', big: true, onClick: () => map() });
     s.main.replaceChildren(h('div', { class: 'hw-end nr-end' },
-      got ? h('div', { class: 'nr-end-rocket' }, htmlEl(cfg.reward(parts, st.part.id))) : null,
+      got ? h('div', { class: 'nr-end-rocket' }, htmlEl(cfg.reward(parts, st.part.id, ST))) : null,
       h('div', { class: 'hw-big' }, headline), starRow, h('p', { class: 'nr-end-line' }, line),
       h('div', { class: 'row' }, got ? toMap : back, again, got ? null : toMap)));
     if (sum.right > 0) confetti(s.box, got ? 120 : 50);

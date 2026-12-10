@@ -1,0 +1,90 @@
+/**
+ * Maths Quest's own characters and places, drawn as SVG: Rowan the map-maker
+ * (wide-brimmed hat, satchel and rolled map), Fidget the fox, a little
+ * landmark for each region, and the treasure map whose discoveries appear one
+ * region at a time. All original.
+ */
+import type { Station } from '../worlds/world';
+import type { Region } from './regions';
+
+const INK = '#2F3B52';
+
+export const ROWAN = `<svg class="nr-nova mq-rowan" viewBox="0 0 120 150" role="img" aria-label="Rowan the map-maker" xmlns="http://www.w3.org/2000/svg">
+  <path d="M30 150v-34c0-18 14-30 30-30s30 12 30 30v34z" fill="#3E7D5A" stroke="${INK}" stroke-width="4"/>
+  <path d="M38 92l44 46" stroke="#8A5A2B" stroke-width="7"/><rect x="72" y="122" width="26" height="20" rx="4" fill="#B5793F" stroke="${INK}" stroke-width="3"/>
+  <path d="M30 116l-14 18" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M30 116l-14 18" stroke="#3E7D5A" stroke-width="6" stroke-linecap="round"/>
+  <rect x="2" y="124" width="30" height="12" rx="6" fill="#F7E9C8" stroke="${INK}" stroke-width="3" transform="rotate(-30 17 130)"/>
+  <circle cx="60" cy="56" r="30" fill="#8D5A3B" stroke="${INK}" stroke-width="4"/>
+  <path d="M32 50c4-16 16-24 28-24s24 8 28 24c-10-6-18-8-28-8s-18 2-28 8z" fill="#2B1B12"/>
+  <ellipse cx="60" cy="30" rx="46" ry="9" fill="#C98A3E" stroke="${INK}" stroke-width="4"/>
+  <path d="M38 30c0-16 10-24 22-24s22 8 22 24z" fill="#C98A3E" stroke="${INK}" stroke-width="4"/><path d="M38 26h44" stroke="#8A5A2B" stroke-width="5"/>
+  <circle cx="49" cy="58" r="4.5" fill="${INK}"/><circle cx="71" cy="58" r="4.5" fill="${INK}"/>
+  <circle cx="50.5" cy="56.5" r="1.5" fill="#fff"/><circle cx="72.5" cy="56.5" r="1.5" fill="#fff"/>
+  <path d="M52 70c5 5 11 5 16 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+</svg>`;
+
+export const FIDGET = `<svg class="nr-beep mq-fidget" viewBox="0 0 100 110" role="img" aria-label="Fidget the fox" xmlns="http://www.w3.org/2000/svg">
+  <path d="M70 92c22 4 28-16 18-30-4 14-12 20-22 18z" fill="#F07D2B" stroke="${INK}" stroke-width="3"/><path d="M84 66c6 6 6 12 4 16-4-2-6-6-6-10z" fill="#fff"/>
+  <ellipse cx="50" cy="84" rx="24" ry="20" fill="#F07D2B" stroke="${INK}" stroke-width="3"/><ellipse cx="50" cy="90" rx="12" ry="12" fill="#FFF3E6"/>
+  <path d="M20 22l12 22 10-10zM80 22L68 44 58 34z" fill="#F07D2B" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M24 30l7 12 5-5zM76 30l-7 12-5-5z" fill="#5A2E14"/>
+  <path d="M18 48c0-14 14-22 32-22s32 8 32 22c0 12-14 24-32 28-18-4-32-16-32-28z" fill="#F07D2B" stroke="${INK}" stroke-width="3"/>
+  <path d="M30 56c6 6 12 10 20 18 8-8 14-12 20-18-6 2-14 2-20 0-6 2-14 2-20 0z" fill="#FFF3E6"/>
+  <circle cx="38" cy="48" r="4.5" fill="${INK}"/><circle cx="62" cy="48" r="4.5" fill="${INK}"/><circle cx="39.5" cy="46.5" r="1.4" fill="#fff"/><circle cx="63.5" cy="46.5" r="1.4" fill="#fff"/>
+  <ellipse cx="50" cy="66" rx="5" ry="4" fill="${INK}"/>
+</svg>`;
+
+/** A region's landmark, on a round patch of land. Locked regions are grey with a padlock. */
+export function regionSvg(rg: Region, locked = false): string {
+  const [land, accent] = locked ? ['#B8BFCC', '#7A8599'] : rg.look;
+  const lm: Record<string, string> = {
+    meadow: `<path d="M24 82c10-22 30-30 50-24s30 18 34 24z" fill="${accent}" opacity=".5"/>${[[38, 70, '#F2729B'], [56, 64, '#F5C211'], [74, 72, '#fff'], [88, 66, '#F2729B']].map(([x, y, c]) => `<path d="M${x} ${+y + 14}v-10" stroke="${accent}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="${INK}" stroke-width="2"/>`).join('')}<ellipse cx="60" cy="46" rx="8" ry="10" fill="#B5793F" stroke="${INK}" stroke-width="3"/><path d="M52 40c4-6 12-6 16 0z" fill="#6B4423" stroke="${INK}" stroke-width="2"/>`,
+    village: `<rect x="28" y="50" width="26" height="30" fill="#FFF8EC" stroke="${INK}" stroke-width="3"/><path d="M24 52l17-18 17 18z" fill="${accent}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><rect x="62" y="42" width="30" height="38" fill="#FFF8EC" stroke="${INK}" stroke-width="3"/><circle cx="77" cy="56" r="7" fill="#7CC6FE" stroke="${INK}" stroke-width="2.5"/><path d="M58 44h38l-19-16z" fill="#3BA7E8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><rect x="36" y="64" width="10" height="16" fill="${accent}"/>`,
+    pwoods: `${[[34, 70, 1], [60, 60, 1.25], [86, 70, 1]].map(([x, y, k]) => `<path d="M${x} ${+y + 16}v-10" stroke="#6B4423" stroke-width="5"/><path d="M${x} ${+y - 26 * +k}l${16 * +k} ${30 * +k}h-${32 * +k}z" fill="${accent}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`).join('')}<circle cx="48" cy="40" r="4" fill="#F5C211"/><rect x="68" y="36" width="7" height="7" fill="#F2729B"/><circle cx="88" cy="40" r="4" fill="#F5C211"/>`,
+    sfalls: `<path d="M30 30h60v14H30z" fill="#8A7A6A" stroke="${INK}" stroke-width="3"/><path d="M42 44v34M60 44v34M78 44v34" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M42 44v34M60 44v34M78 44v34" stroke="${accent}" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/><ellipse cx="60" cy="84" rx="38" ry="8" fill="${accent}" opacity=".7"/>`,
+    mmountain: `<path d="M18 84L52 26l16 24 10-14 26 48z" fill="${accent}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M44 40l8-14 8 14-8 4z" fill="#fff"/><path d="M74 44l4-8 6 10z" fill="#fff"/>`,
+    mountain: `<path d="M18 84L52 26l16 24 10-14 26 48z" fill="${accent}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M44 40l8-14 8 14-8 4z" fill="#fff"/><path d="M52 26v-14" stroke="${INK}" stroke-width="3"/><path d="M53 12h14l-4 5 4 5H53z" fill="#E5484D" stroke="${INK}" stroke-width="2"/>`,
+    valley: `<path d="M14 80c16-30 30-30 46-6 16-24 30-24 46 6z" fill="${accent}" opacity=".6"/>${[[38, 66, '3'], [60, 58, '4'], [82, 66, '6']].map(([x, y, t]) => `<rect x="${+x - 11}" y="${+y - 14}" width="22" height="26" rx="8" fill="#D9D2C5" stroke="${INK}" stroke-width="3"/><text x="${x}" y="${+y + 6}" font-size="17" font-weight="700" text-anchor="middle" fill="${INK}">${t}</text>`).join('')}`,
+    harbour: `<path d="M16 76h88" stroke="${accent}" stroke-width="10" stroke-linecap="round" opacity=".5"/><path d="M34 62h52l-8 14H42z" fill="#B5793F" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M60 62V22" stroke="${INK}" stroke-width="3"/><path d="M62 24l22 30H62z" fill="#FFF8EC" stroke="${INK}" stroke-width="3"/><path d="M58 28L40 54h18z" fill="#F2729B" stroke="${INK}" stroke-width="3"/>`,
+    mwoods: `${[0, 1, 2].map((r) => [0, 1, 2].map((c) => `<circle cx="${36 + c * 24}" cy="${38 + r * 18}" r="9" fill="${accent}" stroke="${INK}" stroke-width="2.5"/>`).join('')).join('')}<text x="60" y="98" font-size="18" font-weight="700" text-anchor="middle" fill="${INK}">×</text>`,
+    ffalls: `<path d="M24 30h72v12H24z" fill="#8A7A6A" stroke="${INK}" stroke-width="3"/><path d="M36 42c0 18-6 30-6 40M60 42v40M84 42c0 18 6 30 6 40" stroke="${accent}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M36 42c0 18-6 30-6 40M60 42v40M84 42c0 18 6 30 6 40" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="5 6"/>`,
+    city: `<rect x="22" y="46" width="20" height="36" fill="#FFF8EC" stroke="${INK}" stroke-width="3"/><path d="M48 82V28l12-10 12 10v54z" fill="${accent}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><rect x="78" y="40" width="22" height="42" fill="#FFF8EC" stroke="${INK}" stroke-width="3"/><circle cx="89" cy="30" r="9" fill="#F5C211" stroke="${INK}" stroke-width="3"/><path d="M56 44h8M56 56h8M56 68h8" stroke="#fff" stroke-width="4"/>`,
+    island: `<ellipse cx="60" cy="78" rx="40" ry="10" fill="${accent}"/><path d="M62 76c-2-18 0-32 6-44" stroke="#8A5A2B" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M68 32c-10-10-24-8-30 0 10-2 20 0 30 0zM68 32c4-12 18-16 28-10-10 2-20 6-28 10zM68 32c12-4 24 2 28 12-10-6-20-8-28-12z" fill="#5FB86B" stroke="${INK}" stroke-width="2.5"/><path d="M28 66l10-8 10 8v10H28z" fill="#B5793F" stroke="${INK}" stroke-width="2.5"/><path d="M28 66h20" stroke="#F5C211" stroke-width="3"/>`,
+  };
+  return `<svg class="nr-planet-art mq-region" viewBox="0 0 120 110" role="img" aria-label="${rg.name}${locked ? ' (locked)' : ''}" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="60" cy="72" rx="54" ry="34" fill="${land}" stroke="${INK}" stroke-width="4"/>
+    ${lm[rg.id] ?? ''}
+    ${locked ? `<g transform="translate(60 58)"><rect x="-15" y="-4" width="30" height="24" rx="5" fill="#F5C211" stroke="${INK}" stroke-width="4"/><path d="M-9 -4v-8a9 9 0 0 1 18 0v8" fill="none" stroke="${INK}" stroke-width="4"/></g>` : ''}
+  </svg>`;
+}
+
+/** Each discovery's little picture on the treasure map. */
+const FIND: Record<string, string> = {
+  acorn: `<ellipse cx="0" cy="4" rx="9" ry="11" fill="#F5C211" stroke="${INK}" stroke-width="3"/><path d="M-10 -2c4-8 16-8 20 0z" fill="#8A5A2B" stroke="${INK}" stroke-width="2.5"/>`,
+  key: `<circle cx="-6" cy="0" r="7" fill="none" stroke="#C99A00" stroke-width="5"/><path d="M1 0h14M10 0v6M14 0v5" stroke="#C99A00" stroke-width="5"/>`,
+  feather: `<path d="M-10 12C-6-4 4-12 12-14 8-4 2 8-10 12z" fill="#F2729B" stroke="${INK}" stroke-width="2.5"/><path d="M-10 12L8-10" stroke="${INK}" stroke-width="2"/>`,
+  pearl: `<circle cx="0" cy="0" r="10" fill="#FFF8EC" stroke="${INK}" stroke-width="3"/><circle cx="-3" cy="-3" r="3" fill="#fff"/>`,
+  crystal: `<path d="M0-14l8 10-8 18-8-18z" fill="#9ADCF0" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+  compass: `<circle cx="0" cy="0" r="12" fill="#F5C211" stroke="${INK}" stroke-width="3"/><path d="M0-9l4 9h-8z" fill="#E5484D"/><path d="M0 9l4-9h-8z" fill="${INK}"/>`,
+  bell: `<path d="M-10 8c0-14 4-20 10-20s10 6 10 20z" fill="#F5C211" stroke="${INK}" stroke-width="3"/><circle cx="0" cy="11" r="3" fill="${INK}"/>`,
+  lantern: `<rect x="-8" y="-8" width="16" height="20" rx="3" fill="#FFE07A" stroke="${INK}" stroke-width="3"/><path d="M-5-8l5-6 5 6" fill="none" stroke="${INK}" stroke-width="3"/>`,
+  shell: `<path d="M0-12l12 20h-24z" fill="#F2729B" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M0-12v20M0-12l-6 20M0-12l6 20" stroke="${INK}" stroke-width="1.5"/>`,
+  telescope: `<path d="M-14 6l24-14 4 7-24 14z" fill="#C98A3E" stroke="${INK}" stroke-width="3"/><path d="M-4 8l-6 10M-4 8l4 10" stroke="${INK}" stroke-width="2.5"/>`,
+  crown: `<path d="M-13 8v-16l7 8 6-10 6 10 7-8v16z" fill="#F5C211" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+  chest: `<rect x="-13" y="-4" width="26" height="16" rx="3" fill="#B5793F" stroke="${INK}" stroke-width="3"/><path d="M-13-4c0-8 26-8 26 0" fill="#8A5A2B" stroke="${INK}" stroke-width="3"/><rect x="-3" y="-2" width="6" height="7" fill="#F5C211"/>`,
+};
+
+/** The treasure map: one spot per region, its discovery drawn once found (dashed until then). */
+export function treasureMapSvg(found: Set<string>, glow: string | undefined, stations: Station[]): string {
+  const n = stations.length, cols = n > 5 ? 4 : n, rows = Math.ceil(n / cols);
+  const W = 40 + cols * 44, H = 34 + rows * 44;
+  let body = `<path d="M6 8c20-6 ${W - 40} 6 ${W - 12} 0v${H - 14}c-20 6-${W - 40}-6-${W - 12} 0z" fill="#F7E9C8" stroke="#8A5A2B" stroke-width="3"/>`;
+  stations.forEach((st, i) => {
+    const x = 32 + (i % cols) * 44, y = 30 + Math.floor(i / cols) * 44;
+    const got = found.has(st.part.id);
+    body += got
+      ? `<g transform="translate(${x} ${y})"${glow === st.part.id ? ' class="nr-glow"' : ''}>${FIND[st.part.id] ?? ''}</g>`
+      : `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#B59A73" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M${x - 5} ${y - 5}l10 10M${x + 5} ${y - 5}l-10 10" stroke="#C9B08A" stroke-width="2.5"/>`;
+  });
+  return `<svg class="nr-rocket mq-treasure" viewBox="0 0 ${W} ${H}" role="img" aria-label="The treasure map: ${found.size} of ${n} discoveries found" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+}

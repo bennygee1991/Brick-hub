@@ -5,7 +5,7 @@
  * grown-up what a skill is for; they are not a judgement of the child.
  */
 export type Year = 'EYFS' | 'Y1' | 'Y2' | 'Y3' | 'Y4' | 'Y5' | 'Y6';
-export type Area = 'Number' | 'Numerical patterns' | 'Place value' | 'Addition and subtraction' | 'Multiplication and division' | 'Fractions' | 'Measurement' | 'Reasoning';
+export type Area = 'Number' | 'Numerical patterns' | 'Place value' | 'Addition and subtraction' | 'Multiplication and division' | 'Fractions' | 'Measurement' | 'Reasoning' | 'Spatial reasoning' | 'Geometry' | 'Statistics';
 
 export interface Tag { year: Year; area: Area; statement: string; prereq?: string[] }
 
@@ -98,6 +98,25 @@ export const CURRICULUM: Record<string, Tag> = {
   'n3-tenths': { year: 'Y3', area: 'Fractions', statement: 'Count up and down in tenths; recognise tenths of a whole' },
   'n3-compfrac': { year: 'Y3', area: 'Fractions', statement: 'Compare unit fractions' },
   'n3-ruler': { year: 'Y3', area: 'Measurement', statement: 'Measure lengths in centimetres' },
+  // Maths Quest
+  'mqr-more': { year: 'EYFS', area: 'Number', statement: 'Compare quantities: more than and fewer than' },
+  'mqr-position': { year: 'EYFS', area: 'Spatial reasoning', statement: 'Describe position with words such as on, under, next to, behind and in front of' },
+  'mqr-odd': { year: 'EYFS', area: 'Spatial reasoning', statement: 'Sort and compare 2-D shapes' },
+  'mqr-solid': { year: 'EYFS', area: 'Spatial reasoning', statement: 'Recognise and name 3-D shapes such as a sphere, cube, cylinder and cone' },
+  'mqr-full': { year: 'EYFS', area: 'Measurement', statement: 'Compare capacity: full, half full and empty' },
+  'mqr-story': { year: 'EYFS', area: 'Number', statement: 'Solve simple real-life problems by adding and taking away' },
+  'mq3-money': { year: 'Y3', area: 'Measurement', statement: 'Add and subtract amounts of money to give change' },
+  'mq3-mult2': { year: 'Y3', area: 'Multiplication and division', statement: 'Multiply a two-digit number by a one-digit number' },
+  'mq3-fracadd': { year: 'Y3', area: 'Fractions', statement: 'Add and subtract fractions with the same denominator within one whole' },
+  'mq3-scale': { year: 'Y3', area: 'Measurement', statement: 'Measure mass (g) and volume (ml) by reading scales' },
+  'mq3-duration': { year: 'Y3', area: 'Measurement', statement: 'Compare durations of events in minutes' },
+  'mq3-solid': { year: 'Y3', area: 'Geometry', statement: 'Recognise 3-D shapes and describe their faces, edges and vertices' },
+  'mq3-angle': { year: 'Y3', area: 'Geometry', statement: 'Identify right angles, and angles greater or less than a right angle' },
+  'mq3-turn': { year: 'Y3', area: 'Geometry', statement: 'Recognise angles as a property of shape or a description of a turn' },
+  'mq3-lines': { year: 'Y3', area: 'Geometry', statement: 'Identify horizontal, vertical, parallel and perpendicular lines' },
+  'mq3-picto': { year: 'Y3', area: 'Statistics', statement: 'Interpret pictograms with scales' },
+  'mq3-bar': { year: 'Y3', area: 'Statistics', statement: 'Interpret bar charts and solve one-step and two-step questions' },
+  'mq3-table': { year: 'Y3', area: 'Statistics', statement: 'Interpret tables and answer comparison and sum questions' },
   // Times Tables workshop
   'twr-pairs': { year: 'EYFS', area: 'Number', statement: 'Count in twos using pairs of objects' },
   'twr-groups': { year: 'EYFS', area: 'Number', statement: 'Count equal groups of objects' },

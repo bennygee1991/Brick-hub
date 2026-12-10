@@ -6,7 +6,7 @@
  * Anything that can be counted has the class "it", so a worked example can
  * light the items up one at a time while Beep counts out loud.
  */
-import type { Visual } from '../questions';
+import type { Thing, Visual } from '../questions';
 
 export const svg = (w: number, h: number, body: string, label: string, cls = '') =>
   `<svg class="hw-visual ${cls}" viewBox="0 0 ${w} ${h}" style="--w:${Math.round(Math.max(170, Math.min(560, w * 1.35)))}px" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
@@ -15,6 +15,23 @@ export const COLOUR_HEX: Record<string, string> = { red: '#E5484D', blue: '#3BA7
 const INK = '#2F3B52';
 
 /** A lumpy moon rock (no two quite the same). */
+/** An acorn, for Maths Quest's meadow: a brown nut under a bumpy cap. */
+function acorn(cx: number, cy: number, r: number, i: number, gone = false): string {
+  const tilt = [-8, 4, -3, 7, 0][i % 5];
+  if (gone) return `<g class="it gone"><g transform="rotate(${tilt} ${cx} ${cy})"><path d="M${cx - r * 0.7} ${cy - r * 0.2}Q${cx - r * 0.7} ${cy + r} ${cx} ${cy + r}Q${cx + r * 0.7} ${cy + r} ${cx + r * 0.7} ${cy - r * 0.2}z" fill="#FFFFFF" stroke="#C9B08A" stroke-width="3" stroke-dasharray="6 5"/><path d="M${cx - r * 0.85} ${cy - r * 0.2}Q${cx} ${cy - r * 1.05} ${cx + r * 0.85} ${cy - r * 0.2}z" fill="#FFFFFF" stroke="#C9B08A" stroke-width="3" stroke-dasharray="6 5"/></g></g>`;
+  return `<g class="it"><g transform="rotate(${tilt} ${cx} ${cy})"><path d="M${cx - r * 0.7} ${cy - r * 0.2}Q${cx - r * 0.7} ${cy + r} ${cx} ${cy + r}Q${cx + r * 0.7} ${cy + r} ${cx + r * 0.7} ${cy - r * 0.2}z" fill="${['#C9853F', '#B8742F', '#D39350'][i % 3]}" stroke="#6B3F17" stroke-width="3"/>` +
+    `<path d="M${cx - r * 0.85} ${cy - r * 0.15}Q${cx} ${cy - r * 1.05} ${cx + r * 0.85} ${cy - r * 0.15}z" fill="#7A5230" stroke="#4A2C10" stroke-width="3"/>` +
+    `<path d="M${cx - r * 0.45} ${cy - r * 0.35}h${r * 0.2}M${cx - r * 0.05} ${cy - r * 0.5}h${r * 0.2}M${cx + r * 0.3} ${cy - r * 0.35}h${r * 0.2}" stroke="#4A2C10" stroke-width="2.5" stroke-linecap="round"/>` +
+    `<path d="M${cx} ${cy - r * 0.6}v${-r * 0.35}" stroke="#4A2C10" stroke-width="4" stroke-linecap="round"/>` +
+    `<ellipse cx="${cx - r * 0.3}" cy="${cy + r * 0.3}" rx="${r * 0.12}" ry="${r * 0.22}" fill="#fff" opacity=".35"/></g></g>`;
+}
+
+/** A fish, for the otters at Sharing Falls. */
+function fish(cx: number, cy: number, r: number, i: number, gone = false): string {
+  const c = gone ? '#FFFFFF' : ['#3BA7E8', '#F2994A', '#5BC08A'][i % 3], st = gone ? '#B8C2D3' : '#1F2A44', d = gone ? ' stroke-dasharray="6 5"' : '';
+  return `<g class="it${gone ? ' gone' : ''}"><path d="M${cx - r} ${cy}c${r * 0.5}-${r * 0.8} ${r * 1.4}-${r * 0.8} ${r * 1.7} 0-${r * 0.3} ${r * 0.8}-${r * 1.2} ${r * 0.8}-${r * 1.7} 0z" fill="${c}" stroke="${st}" stroke-width="3"${d}/><path d="M${cx + r * 0.6} ${cy}l${r * 0.45}-${r * 0.4}v${r * 0.8}z" fill="${c}" stroke="${st}" stroke-width="3" stroke-linejoin="round"${d}/>${gone ? '' : `<circle cx="${cx - r * 0.5}" cy="${cy - r * 0.1}" r="${r * 0.12}" fill="${st}"/>`}</g>`;
+}
+
 function rock(cx: number, cy: number, r: number, i: number, gone = false): string {
   const k = [0.92, 1, 0.88, 1.05, 0.95][i % 5];
   const path = `M${cx - r} ${cy + r * 0.1}C${cx - r} ${cy - r * 0.8} ${cx - r * 0.2} ${cy - r * k} ${cx + r * 0.3} ${cy - r * 0.9}C${cx + r} ${cy - r * 0.7} ${cx + r * 1.05} ${cy + r * 0.3} ${cx + r * 0.7} ${cy + r * 0.75}C${cx + r * 0.2} ${cy + r * 1.05} ${cx - r * 0.8} ${cy + r * 0.95} ${cx - r} ${cy + r * 0.1}z`;
@@ -24,10 +41,11 @@ function rock(cx: number, cy: number, r: number, i: number, gone = false): strin
 }
 
 /** Rocks in rows of five, like a ten frame without the frame. */
-function rockRows(n: number, ox: number, oy: number, r = 26, gone = 0): { body: string; w: number; h: number } {
+function rockRows(n: number, ox: number, oy: number, r = 26, gone = 0, item?: Thing): { body: string; w: number; h: number } {
+  const draw = item === 'acorn' ? acorn : item === 'fish' ? fish : rock;
   const per = 5, gap = r * 2.4;
   let body = '';
-  for (let i = 0; i < n; i++) body += rock(ox + r + 6 + (i % per) * gap, oy + r + 6 + Math.floor(i / per) * gap, r, i, i >= n - gone);
+  for (let i = 0; i < n; i++) body += draw(ox + r + 6 + (i % per) * gap, oy + r + 6 + Math.floor(i / per) * gap, r, i, i >= n - gone);
   const cols = Math.min(per, Math.max(1, n));
   return { body, w: cols * gap + 12 - (gap - 2 * r), h: Math.ceil(Math.max(1, n) / per) * gap + 12 - (gap - 2 * r) };
 }
@@ -111,8 +129,9 @@ function crate(cx: number, cy: number, colour: string): string {
 export function rocketVisual(v: Visual): string | null {
   switch (v.kind) {
     case 'rocks': {
-      const g = rockRows(v.n, 4, 4, 26, v.gone ?? 0);
-      return svg(Math.max(g.w + 8, 80), g.h + 8, g.body, `${v.n} moon rocks${v.gone ? `, ${v.gone} flying away` : ''}`, 'nr-rocks');
+      const g = rockRows(v.n, 4, 4, 26, v.gone ?? 0, v.item);
+      const things = v.item ? `${v.item}${v.item === 'fish' ? '' : 's'}` : 'moon rocks';
+      return svg(Math.max(g.w + 8, 80), g.h + 8, g.body, `${v.n} ${things}${v.gone ? `, ${v.gone} ${v.item ? 'gone' : 'flying away'}` : ''}`, 'nr-rocks');
     }
     case 'tenframe': {
       const of = v.of ?? 10, cell = 64, cols = 5, rows = of / 5;
@@ -134,12 +153,12 @@ export function rocketVisual(v: Visual): string | null {
       return svg(v.n > 5 ? 330 : 160, 196, hand(4, a, false) + (v.n > 5 ? hand(170, b, true) : ''), `${v.n} fingers`, 'nr-hands');
     }
     case 'groups': {
-      const A = rockRows(v.a, 14, 14, 22), B = rockRows(v.b, 0, 14, 22);
+      const A = rockRows(v.a, 14, 14, 22, 0, v.item), B = rockRows(v.b, 0, 14, 22, 0, v.item);
       const wa = A.w + 28, wb = B.w + 28, h = Math.max(A.h, B.h) + 28;
       const body = `<rect x="4" y="4" width="${wa - 8}" height="${h - 8}" rx="24" fill="#E8E1FF" stroke="#8B5CF6" stroke-width="3"/>${A.body}` +
         `<text x="${wa + 22}" y="${h / 2 + 16}" font-size="48" font-weight="700" text-anchor="middle" fill="${INK}">+</text>` +
         `<g transform="translate(${wa + 44} 0)"><rect x="4" y="4" width="${wb - 8}" height="${h - 8}" rx="24" fill="#DFF3FF" stroke="#3BA7E8" stroke-width="3"/><g transform="translate(14 0)">${B.body}</g></g>`;
-      return svg(wa + wb + 44, h, body, `${v.a} rocks and ${v.b} rocks`, 'nr-groups');
+      return svg(wa + wb + 44, h, body, `${v.a} and ${v.b} ${v.item ? `${v.item}${v.item === 'fish' ? '' : 's'}` : 'rocks'}`, 'nr-groups');
     }
     case 'pattern': {
       const r = 30, gap = 84;

@@ -10,6 +10,8 @@ import { LEVEL_NAMES, levelAbout, LIVE_SUBJECTS, SUBJECTS, levelFor, setAuto, se
 import { ROCKET, TABLE_SKILLS, YEAR3, type Skill } from '../homework/questions';
 import { PLANETS, trackOf } from '../homework/rocket/planets';
 import { MACHINES } from '../homework/workshop/machines';
+import { REGIONS } from '../homework/quest/regions';
+import { QUEST_3, QUEST_R } from '../homework/quest/skills';
 import { WORKSHOP_3, WORKSHOP_R } from '../homework/workshop/skills';
 import { button, h } from '../ui/dom';
 import { progressFor, settingsFor, touchFamily, touchProgress, type Child } from './family';
@@ -33,13 +35,21 @@ export function workshopLine(c: Child): string {
   const facts = Object.keys(log).length;
   return `Times Tables workshop (${track === 'R' ? 'Reception' : 'Year 3'} machines): ${done.length} of 6 robot parts built${done.length ? ` (${done.map((m) => m.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track].about.toLowerCase()}.` : ' Every machine done.'}${facts ? ` ${facts} different times-table facts answered so far.` : ''}`;
 }
+export function questLine(c: Child): string {
+  const track = trackOf(c.yearGroup);
+  const r = progressFor(c.key).quest ?? {};
+  const mine = REGIONS.filter((rg) => rg[track]);
+  const done = mine.filter((rg) => r[`${track}:${rg.id}`]?.part);
+  const next = mine.find((rg) => !r[`${track}:${rg.id}`]?.part);
+  return `Maths Quest (${track === 'R' ? 'Reception map' : 'Year 3 map'}): ${done.length} of ${mine.length} regions explored${done.length ? ` (${done.map((rg) => rg.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track]!.about.toLowerCase()}.` : ' The treasure map is complete.'}`;
+}
 const YEARS: Year[] = ['EYFS', 'Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6'];
 
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 /** The skills behind each live subject, for this child. */
 function skillsFor(c: Child, id: string): Skill[] {
-  if (id === 'number') return c.track === 'rocket' ? ROCKET : YEAR3;
+  if (id === 'number') return c.track === 'rocket' ? [...ROCKET, ...QUEST_R] : [...YEAR3, ...QUEST_3];
   if (id === 'tables') return [...(c.track === 'rocket' ? WORKSHOP_R : WORKSHOP_3), ...TABLE_SKILLS];
   return [];
 }
@@ -121,6 +131,13 @@ export function learningPanel(c: Child, rerender: () => void): HTMLElement {
         return b;
       }))),
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, workshopLine(c)),
+    h('div', { class: 'setting' }, 'Maths Quest regions', h('div', { class: 'seg', role: 'group', 'aria-label': 'Maths Quest regions' },
+      ...([['One after another', false], ['All open', true]] as const).map(([t, on]) => {
+        const b = button({ label: t, colour: !!s.questOpen === on ? 'green' : 'white', onClick: () => { settingsFor(c.key).questOpen = on; touchFamily(); rerender(); } });
+        b.setAttribute('aria-pressed', String(!!s.questOpen === on));
+        return b;
+      }))),
+    h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, questLine(c)),
     h('div', { class: 'label', style: 'margin-top:16px' }, 'Access'),
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, 'These change how the Hub looks and sounds, never how hard the work is.'),
     flag('bigText', 'Bigger text and buttons'),

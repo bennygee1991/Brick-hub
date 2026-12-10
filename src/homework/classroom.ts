@@ -22,6 +22,7 @@ import { clockFace, ticketCard, trainRide } from '../family/train';
 import { ACTIVITIES, tablesFor, type ActivityId } from './activities';
 import { openRound } from './round';
 import { openTimesTables } from './workshop/world';
+import { openMathsQuest } from './quest/world';
 import { openTricky } from './trickyWords';
 import { openSpelling } from './spellingLists';
 import { openFrench } from './french';
@@ -272,7 +273,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       drawHud();
       if (sum.ticket) showTicket();
     };
-    const opener = { rocket: openNumberRocket, tables: openTimesTables, tricky: openTricky, spell: openSpelling, french: openFrench, discover: openDiscovery }[id as 'tables'];
+    const opener = { rocket: openNumberRocket, tables: openTimesTables, maths3: openMathsQuest, tricky: openTricky, spell: openSpelling, french: openFrench, discover: openDiscovery }[id as 'tables'];
     closeRound = opener ? opener(screen, { child: c, onClose }) : openRound(screen, { child: c, activity: id, onClose });
   }
 

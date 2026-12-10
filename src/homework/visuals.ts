@@ -2,6 +2,7 @@
 import type { Visual } from './questions';
 import { rocketVisual } from './rocket/pictures';
 import { workshopVisual } from './workshop/pictures';
+import { questVisual } from './quest/pictures';
 
 const COLOURS = ['#F2729B', '#3BA7E8', '#7BC74D', '#F5A524', '#8B5CF6'];
 const svg = (w: number, h: number, body: string, label: string) =>
@@ -118,6 +119,6 @@ export function visualSvg(v: Visual): string {
       return svg(260, 150, b(70, 8, '?', '#FFD84D') + b(8, 78, String(v.left), '#7DD3FC') + b(132, 78, String(v.right), '#7DD3FC'), `Pyramid with ${v.left} and ${v.right}`);
     }
     default:
-      return rocketVisual(v) ?? workshopVisual(v) ?? '';
+      return rocketVisual(v) ?? workshopVisual(v) ?? questVisual(v) ?? '';
   }
 }

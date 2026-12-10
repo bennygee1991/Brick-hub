@@ -60,6 +60,8 @@ export interface HomeworkSettings {
   rocketOpen?: boolean;
   /** Times Tables workshop: every machine open, not one after another. */
   workshopOpen?: boolean;
+  /** Maths Quest: every region open, not one after another. */
+  questOpen?: boolean;
 }
 
 /** A word list a grown-up pasted or uploaded: tricky words (to read) or spellings (to write). */
@@ -163,6 +165,8 @@ export interface Progress {
   rocket?: Record<string, PlanetRecord>;
   /** Times Tables workshop machines, the same shape as the rocket planets. */
   workshop?: Record<string, PlanetRecord>;
+  /** Maths Quest regions, the same shape again. */
+  quest?: Record<string, PlanetRecord>;
   updatedAt: string;
 }
 

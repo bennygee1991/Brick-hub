@@ -4,7 +4,7 @@
  * practised together and alone, and an Extra mission. Each machine done gives
  * a robot part.
  */
-import type { Station } from '../worlds/world';
+import type { Side, Station } from '../worlds/world';
 import './skills';
 
 export type MachineId = 'packer' | 'press' | 'doubler' | 'splitter' | 'dial' | 'orders';
@@ -13,6 +13,8 @@ export interface Machine extends Station {
   id: MachineId;
   /** Body colour, trim colour. */
   look: [string, string];
+  R: Side;
+  '3': Side;
 }
 
 export const MACHINES: Machine[] = [

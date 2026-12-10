@@ -847,7 +847,7 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .hw-main { flex: 1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: center; min-height: 0; }
 .hw-ask { width: 100%; align-self: stretch; margin: 14px 0; padding: 18px; background: #fff; border-radius: 34px; box-shadow: 0 8px 0 color-mix(in srgb, var(--act) 25%, #E6D9BF), 0 14px 30px rgba(20, 40, 70, .12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 0; }
 .hw-picture { display: flex; justify-content: center; width: 100%; }
-.hw-visual { width: var(--w, 360px); max-width: 100%; height: auto; max-height: 40vh; transition: opacity .4s; }
+.hw-visual { width: var(--w, 360px); max-width: 100%; height: auto; max-height: 40vh; transition: opacity .4s; overflow: visible; }
 .hw-visual.hidden-dots circle { opacity: 0; transition: opacity .3s; }
 .hw-text { font-size: clamp(44px, 8vw, 92px); font-weight: 700; color: var(--ink); text-align: center; line-height: 1.1; }
 .hw-text.long { font-size: clamp(30px, 5vw, 58px); }
@@ -1363,7 +1363,7 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .nr-planet { position: absolute; transform: translate(-50%, -50%); width: clamp(84px, 15vmin, 140px); border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; color: #fff; font-family: inherit; border-radius: 50%; }
 .nr-planet .nr-planet-art { width: 100%; height: auto; filter: drop-shadow(0 0 14px rgba(160, 200, 255, .45)); transition: transform .15s; }
 .nr-planet:hover .nr-planet-art, .nr-planet:focus-visible .nr-planet-art { transform: scale(1.08); }
-.nr-planet:focus-visible { outline: 4px solid #F5C211; outline-offset: 4px; }
+.nr-planet:focus-visible { outline: 4px solid #F5C211; outline-offset: 6px; border-radius: 22px; }
 .nr-planet.locked .nr-planet-art { filter: none; opacity: .8; }
 .nr-pname { font-weight: 700; font-size: clamp(15px, 2.2vmin, 20px); background: rgba(14, 20, 51, .7); padding: 2px 10px; border-radius: 12px; margin-top: -6px; white-space: nowrap; }
 .nr-done { position: absolute; top: -6px; right: -4px; width: 38px; height: 38px; }
@@ -1502,3 +1502,30 @@ td.tw-fact { display: table-cell; text-align: center; }
 .nr-ex-say { margin: 0; font-size: clamp(17px, 2.3vmin, 22px); font-weight: 600; text-align: center; color: #4A5A75; max-width: 40em; line-height: 1.3; }
 .nr-ex-say:empty { display: none; }
 @media (max-height: 500px) { .nr-ex-say { font-size: 16px; } }
+
+/* ---------------------------------------------------------------- Maths Quest: the adventure map (shares the world layout) */
+.nr-world.mq-land { background: radial-gradient(ellipse at 50% 45%, #FBF1D6 0%, #F3E2B8 60%, #E6CC92 100%); color: var(--ink); }
+.nr-world.mq-land .hw-title { color: var(--ink); }
+.mq-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mq-land .nr-path { color: rgba(138, 90, 43, .6); }
+.mq-land .nr-planet { color: var(--ink); }
+.mq-land .nr-planet .nr-planet-art { filter: drop-shadow(0 5px 0 rgba(120, 80, 30, .22)); }
+.mq-land .nr-pname { background: #FFF8EC; color: var(--ink); border: 3px solid #8A5A2B; }
+.mq-land .nr-rocket-box { color: var(--ink); font-weight: 700; }
+.mq-land .nr-rocket-box .mq-treasure { width: clamp(110px, 17vmin, 170px); }
+.mq-land .nr-about { color: #6B4E2E; }
+.mq-land .nr-end, .mq-land .nr-end .hw-big { color: var(--ink); }
+.mq-land .nr-end-line { color: #6B4E2E; }
+.mq-land .nr-end-rocket .mq-treasure { width: 200px; }
+.mq-land .nr-mission { box-shadow: 0 6px 0 #D2B887; }
+.mq-land .hw-head .btn.round { box-shadow: 0 4px 0 rgba(120, 80, 30, .3); }
+.mq-land .nr-crew .mq-fidget { animation: mq-hop 2.2s ease-in-out infinite; }
+@keyframes mq-hop { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-10px); } }
+.calm .nr-crew .mq-fidget { animation: none; }
+.mq-dock { background: #8B5CF6; color: #fff; box-shadow: 0 6px 0 #5B2FC0; }
+.mq-dock:active { box-shadow: 0 2px 0 #5B2FC0; }
+.hw-round.mq-round { background: radial-gradient(ellipse at 50% 30%, #FBF1D6 0%, #F0DCAA 100%); }
+@media (max-height: 500px) {
+  .mq-land .nr-rocket-box .mq-treasure { width: 84px; }
+  .mq-land .nr-end-rocket .mq-treasure { width: 96px; }
+}

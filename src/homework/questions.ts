@@ -20,11 +20,11 @@ export type Visual =
   | { kind: 'rect'; w: number; h: number; unit: string }
   | { kind: 'pyramid'; left: number; right: number }
   // Number Rocket
-  | { kind: 'rocks'; n: number; gone?: number }
+  | { kind: 'rocks'; n: number; gone?: number; item?: Thing }
   | { kind: 'tenframe'; n: number; of?: 5 | 10 }
   | { kind: 'dice'; n: number; flash?: boolean }
   | { kind: 'fingers'; n: number }
-  | { kind: 'groups'; a: number; b: number }
+  | { kind: 'groups'; a: number; b: number; item?: Thing }
   | { kind: 'pattern'; items: string[] }
   | { kind: 'shape'; code: string }
   | { kind: 'thing'; item: 'rocket' | 'tower' | 'snake'; colour: string; size: number }
@@ -34,7 +34,24 @@ export type Visual =
   | { kind: 'fractions'; list: [number, number][] }
   | { kind: 'ruler'; length: number; max: number }
   // Times Tables workshop: boxes of cogs, bolts or wheels (a box can be a mystery "?")
-  | { kind: 'boxes'; counts: number[]; item: 'cog' | 'bolt' | 'wheel'; hide?: number };
+  | { kind: 'boxes'; counts: number[]; item: 'cog' | 'bolt' | 'wheel'; hide?: number }
+  // Maths Quest
+  | { kind: 'solid'; shape: Solid; colour: string }
+  | { kind: 'angle'; deg: number }
+  | { kind: 'compass'; facing: Dir; turn?: { quarters: 1 | 2 | 3; clockwise: boolean } }
+  | { kind: 'lines'; pair: 'parallel' | 'perpendicular' | 'horizontal' | 'vertical' | 'neither' }
+  | { kind: 'pictogram'; rows: { label: string; count: number }[]; each: number; icon: 'fish' | 'shell' | 'star' }
+  | { kind: 'barchart'; bars: { label: string; value: number }[]; step: number }
+  | { kind: 'table'; head: [string, string]; rows: [string, string][] }
+  | { kind: 'jug'; ml: number; max: number; step: number; plain?: boolean }
+  | { kind: 'scales'; g: number; max: number; step: number }
+  | { kind: 'position'; where: Where };
+
+/** What Number Rocket's counting pictures show instead of moon rocks, in other worlds. */
+export type Thing = 'acorn' | 'fish';
+export type Solid = 'cube' | 'cuboid' | 'cylinder' | 'cone' | 'sphere' | 'pyramid' | 'prism';
+export type Dir = 'north' | 'east' | 'south' | 'west';
+export type Where = 'on' | 'under' | 'next to' | 'in' | 'behind' | 'in front of';
 
 export interface Question {
   skill: string;
@@ -216,7 +233,7 @@ export const YEAR3: Skill[] = [
   { id: 'y3-word', stage: 3, label: 'Word problems', gen: (r) => wordQ(r, 'y3-word') },
 ];
 
-const ORDINALS: Record<number, string> = { 2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth', 6: 'sixth', 8: 'eighth', 9: 'ninth', 10: 'tenth', 12: 'twelfth', 15: 'fifteenth', 16: 'sixteenth', 20: 'twentieth' };
+const ORDINALS: Record<number, string> = { 2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth', 9: 'ninth', 10: 'tenth', 12: 'twelfth', 15: 'fifteenth', 16: 'sixteenth', 20: 'twentieth' };
 /** "third" / "thirds", "half" / "halves": how a fraction is said out loud. */
 export function fractionWord(den: number, count: number): string {
   const w = ORDINALS[den] ?? `${den}th`;

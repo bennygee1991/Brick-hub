@@ -171,7 +171,7 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    100s, fractions and tenths, estimate then check. Picture first, then the question. Wrong answers
    get a clue and a second go.
 3. **Times Tables** (inventor's workshop) and **Maths Quest** (adventure map).
-   *Times Tables built 10 Dec 2026 (Maths Quest next):* The Invention Workshop. Tilly the inventor
+   *Times Tables built 10 Dec 2026:* The Invention Workshop. Tilly the inventor
    and Cog, her helper, build a robot one part per machine: the Group Packer, the Array Press, the
    Doubler, the Splitter, the Mystery Dial and Factory Orders. Each machine has the same Watch Cog,
    Together, On my own and Extra journey as Number Rocket (the two now share one world engine, so
@@ -185,6 +185,18 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    the last 10 answers per table, the change since the 10 before, and the table to practise next.
    Grown-ups can open every machine at once; the report has a workshop line. Still to come: testing
    with the children.
+   *Maths Quest built 10 Dec 2026:* an adventure map with Rowan the map-maker and Fidget the fox,
+   on the same world engine. Ezra explores five places (Counting Meadow, Shape Village, Pattern
+   Woods, Sharing Falls, Measuring Mountain); Ebony-Rose explores seven (Number Valley, Addition
+   Harbour, Multiplication Woods, Fraction Falls, Measure Mountain, Shape City, Data Island). Each
+   region has a story, a worked example, Together, On my own and a Quest problem, and adds a
+   discovery to the treasure map. 18 new skills cover what the other worlds did not: more and
+   fewer, position words, odd one out, 3-D shapes and full/empty for Year R; money and change,
+   two-digit times one-digit, adding fractions, reading scales, journey times, 3-D shapes, angles,
+   turns, lines, pictograms, bar charts and tables for Year 3. Questions borrowed from Number Rocket
+   are retold with acorns and Fidget instead of moon rocks. Explore mixes every open region.
+   Grown-ups can open every region at once; the report has a Maths Quest line. Ezra now has Maths
+   Quest in his homework list too. Still to come: testing with the children.
 4. **Discovery Museum** (grows from the Discovery Table and its packs).
 5. **French Town.**
 6. **Spellings and Tricky Words** (moved here on 10 Dec at your request, so the school word lists
