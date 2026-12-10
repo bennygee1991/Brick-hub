@@ -62,3 +62,21 @@ Then **Case solved!**: who did it, a stamp, a photo on the clue board, and Next 
 - `src/homework/detective/bank.ts`: the words, sentences, meanings, syllables, parts and homophones.
 - `src/homework/detective/art.ts`: Dot, the office, case files, the casebook, footprints and stamps.
 - `tests/detective.test.ts`: checks on the word bank, the school lists, and both children's cases opening.
+
+## Tested
+
+- Ezra (844 x 390, touch only): opened the agency, a wrong card shook and faded, the close button
+  went back to the agency from inside a case, then two cases solved (Find the word, Tap it in the
+  sentence, and the footprint trail). Both cases saved with their culprits, the casebook showed
+  only the 4 words he had tried as "on the case" (out of 49), the cases and the two clue-board
+  photos were still there after a reload, and back to the classroom. No button smaller than 56 px,
+  no errors.
+- Ebony-Rose (1280 x 800, keyboard only): the same checks, with Meaning, Use it in a sentence,
+  syllables and the homophone code. 4 of 104 words on the case, matching the 4 tried. No button
+  smaller than 56 px, no errors. The word-parts step comes up only for words with a prefix or
+  suffix: it was played in an earlier run, not in this one.
+- Opening the agency from the classroom took 0.07 s (Ezra) and 0.2 s (Ebony-Rose).
+- This was in a desktop browser with software graphics and no speech voices; it has not been tried
+  on a real tablet. Spoken words were not heard, only timed.
+- Unit tests: `tests/detective.test.ts` (12), with the full suite at 584 passing.
+- Screenshots: `docs/screenshots/dt-01` to `dt-07` (Ezra) and `dt-08` (Ebony-Rose's steps).
