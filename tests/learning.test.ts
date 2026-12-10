@@ -3,6 +3,7 @@ import { progressFor, saveFamily, settingsFor, touchFamily, touchProgress, useFa
 import { CURRICULUM } from '../src/homework/curriculum';
 import { AUTO, DEFAULT_LEVEL, fitChoices, levelFor, noteAnswer, setAuto, setLevel, signal, teaching, type Level } from '../src/homework/learning';
 import '../src/homework/rocket/skills';
+import '../src/homework/workshop/skills';
 import { ALL_SKILLS, seeded } from '../src/homework/questions';
 
 const mem = () => { const d: Record<string, string> = {}; return { getItem: (k: string) => d[k] ?? null, setItem: (k: string, v: string) => { d[k] = v; } }; };

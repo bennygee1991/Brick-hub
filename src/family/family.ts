@@ -58,6 +58,8 @@ export interface HomeworkSettings {
   access?: { bigText?: boolean; readAloud?: boolean; calm?: boolean };
   /** Number Rocket: every planet open, not one after another. */
   rocketOpen?: boolean;
+  /** Times Tables workshop: every machine open, not one after another. */
+  workshopOpen?: boolean;
 }
 
 /** A word list a grown-up pasted or uploaded: tricky words (to read) or spellings (to write). */
@@ -138,6 +140,8 @@ export interface DayStats {
   [k: string]: number | boolean;
 }
 
+export interface FactLog { r: number; w: number; ok: boolean; last: string }
+
 export interface Progress {
   skills: Record<string, SkillState>;
   days: Record<string, DayStats>;
@@ -147,6 +151,8 @@ export interface Progress {
   words: Record<string, WordState>;
   /** Times tables facts that were missed ("7x4"), so they come back sooner. */
   facts?: Record<string, { miss: number; due: string }>;
+  /** Every times-table fact answered ("7x4"): right and wrong first tries, whether the last was right, and the day. */
+  factLog?: Record<string, FactLog>;
   /** Last few tricky questions, for the grown-ups' report. */
   tricky: { q: string; day: string }[];
   /** Discovery Table: best quiz score, when it was passed, and when last opened, by pack id. */
@@ -155,6 +161,8 @@ export interface Progress {
   levels?: Partial<Record<SubjectId, SubjectState>>;
   /** Number Rocket: what is done on each planet, by "track:planet" (see homework/rocket/planets.ts). */
   rocket?: Record<string, PlanetRecord>;
+  /** Times Tables workshop machines, the same shape as the rocket planets. */
+  workshop?: Record<string, PlanetRecord>;
   updatedAt: string;
 }
 

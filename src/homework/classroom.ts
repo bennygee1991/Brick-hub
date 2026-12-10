@@ -21,7 +21,7 @@ import { activeTickets, goalProgress, goldCarriage, onFamily, ruleNow, ticketSec
 import { clockFace, ticketCard, trainRide } from '../family/train';
 import { ACTIVITIES, tablesFor, type ActivityId } from './activities';
 import { openRound } from './round';
-import { openTimesTables } from './timesTables';
+import { openTimesTables } from './workshop/world';
 import { openTricky } from './trickyWords';
 import { openSpelling } from './spellingLists';
 import { openFrench } from './french';

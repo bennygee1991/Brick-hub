@@ -4,7 +4,8 @@
  * more tables (or Mix), then Learn, Practise (10 questions, no timer) or
  * Speed run (one minute, beat your own best).
  *
- * Multiplication only. Division lives in Number Rocket and Year 3 Maths.
+ * Multiplication only; division is in the workshop machines. This is the
+ * workshop's Fact practice.
  */
 import { sfx } from '../core/audio';
 import { progressFor, settingsFor, type Child, type Ticket } from '../family/family';
@@ -61,7 +62,7 @@ export const shownTables = (c: Child) => { const s = settingsFor(c.key); return 
 
 const STAR = (tier: Tier) => svg(`<path d="M32 6l7.6 16 17.4 2.2-12.8 12 3.4 17.4L32 45l-15.6 8.6 3.4-17.4L7 24.2l17.4-2.2z" fill="${{ none: '#E2E8F0', bronze: '#D08A4E', silver: '#C3CCD8', gold: '#FFD84D' }[tier]}" stroke="${{ none: '#CBD5E1', bronze: '#9A5B2A', silver: '#8A96A8', gold: '#C98A12' }[tier]}" stroke-width="4" stroke-linejoin="round"/>`);
 
-export function openTimesTables(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
+export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   const c = o.child;
   const young = c.yearGroup === 'R' || c.yearGroup === '1';
   let ticket: Ticket | null = null;

@@ -171,6 +171,20 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    100s, fractions and tenths, estimate then check. Picture first, then the question. Wrong answers
    get a clue and a second go.
 3. **Times Tables** (inventor's workshop) and **Maths Quest** (adventure map).
+   *Times Tables built 10 Dec 2026 (Maths Quest next):* The Invention Workshop. Tilly the inventor
+   and Cog, her helper, build a robot one part per machine: the Group Packer, the Array Press, the
+   Doubler, the Splitter, the Mystery Dial and Factory Orders. Each machine has the same Watch Cog,
+   Together, On my own and Extra journey as Number Rocket (the two now share one world engine, so
+   Maths Quest, the Museum and French Town can use it too). Year R builds foundations without
+   memorising: pairs, equal groups, doubling, sharing, "twice as many", counting in 2s, 5s and 10s
+   (7 new skills, crates of cogs, bolts and wheels to count). Year 3 links groups, adding,
+   multiplying and dividing for the 2, 3, 4, 5, 8 and 10 tables: arrays turned round, doubling
+   2s to 4s to 8s, division facts, missing numbers, word problems and scaling (6 new skills).
+   The old tables picker stays as Fact practice (Learn, Practise, Speed run, Mix). Ebony-Rose also
+   gets My workshop: a board of every fact (known, practising, not tried), right first time over
+   the last 10 answers per table, the change since the 10 before, and the table to practise next.
+   Grown-ups can open every machine at once; the report has a workshop line. Still to come: testing
+   with the children.
 4. **Discovery Museum** (grows from the Discovery Table and its packs).
 5. **French Town.**
 6. **Spellings and Tricky Words** (moved here on 10 Dec at your request, so the school word lists

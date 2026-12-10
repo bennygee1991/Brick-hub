@@ -9,6 +9,8 @@ import { CURRICULUM, YEAR_NAMES, type Year } from '../homework/curriculum';
 import { LEVEL_NAMES, levelAbout, LIVE_SUBJECTS, SUBJECTS, levelFor, setAuto, setLevel, signal, subjectState, type Level } from '../homework/learning';
 import { ROCKET, TABLE_SKILLS, YEAR3, type Skill } from '../homework/questions';
 import { PLANETS, trackOf } from '../homework/rocket/planets';
+import { MACHINES } from '../homework/workshop/machines';
+import { WORKSHOP_3, WORKSHOP_R } from '../homework/workshop/skills';
 import { button, h } from '../ui/dom';
 import { progressFor, settingsFor, touchFamily, touchProgress, type Child } from './family';
 
@@ -22,6 +24,15 @@ export function rocketLine(c: Child): string {
   const next = PLANETS.find((p) => !r[`${track}:${p.id}`]?.part);
   return `Number Rocket (${track === 'R' ? 'Reception' : 'Year 3'} planets): ${done.length} of 6 rocket parts mended${done.length ? ` (${done.map((p) => p.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track].about.toLowerCase()}.` : ' Every planet done.'}`;
 }
+export function workshopLine(c: Child): string {
+  const track = trackOf(c.yearGroup);
+  const r = progressFor(c.key).workshop ?? {};
+  const done = MACHINES.filter((m) => r[`${track}:${m.id}`]?.part);
+  const next = MACHINES.find((m) => !r[`${track}:${m.id}`]?.part);
+  const log = progressFor(c.key).factLog ?? {};
+  const facts = Object.keys(log).length;
+  return `Times Tables workshop (${track === 'R' ? 'Reception' : 'Year 3'} machines): ${done.length} of 6 robot parts built${done.length ? ` (${done.map((m) => m.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track].about.toLowerCase()}.` : ' Every machine done.'}${facts ? ` ${facts} different times-table facts answered so far.` : ''}`;
+}
 const YEARS: Year[] = ['EYFS', 'Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6'];
 
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -29,7 +40,7 @@ const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-G
 /** The skills behind each live subject, for this child. */
 function skillsFor(c: Child, id: string): Skill[] {
   if (id === 'number') return c.track === 'rocket' ? ROCKET : YEAR3;
-  if (id === 'tables') return TABLE_SKILLS;
+  if (id === 'tables') return [...(c.track === 'rocket' ? WORKSHOP_R : WORKSHOP_3), ...TABLE_SKILLS];
   return [];
 }
 
@@ -103,6 +114,13 @@ export function learningPanel(c: Child, rerender: () => void): HTMLElement {
         return b;
       }))),
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, rocketLine(c)),
+    h('div', { class: 'setting' }, 'Times Tables machines', h('div', { class: 'seg', role: 'group', 'aria-label': 'Times Tables machines' },
+      ...([['One after another', false], ['All open', true]] as const).map(([t, on]) => {
+        const b = button({ label: t, colour: !!s.workshopOpen === on ? 'green' : 'white', onClick: () => { settingsFor(c.key).workshopOpen = on; touchFamily(); rerender(); } });
+        b.setAttribute('aria-pressed', String(!!s.workshopOpen === on));
+        return b;
+      }))),
+    h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, workshopLine(c)),
     h('div', { class: 'label', style: 'margin-top:16px' }, 'Access'),
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, 'These change how the Hub looks and sounds, never how hard the work is.'),
     flag('bigText', 'Bigger text and buttons'),

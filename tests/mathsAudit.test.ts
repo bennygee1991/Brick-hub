@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import '../src/homework/rocket/skills';
+import '../src/homework/workshop/skills';
 import { ALL_SKILLS, roman, seeded, timeWords, type Question } from '../src/homework/questions';
 
 const N = 3000;
@@ -80,7 +81,7 @@ describe('maths questions are never broken', () => {
         if (q.visual?.kind === 'pyramid') expect(q.visual.left + q.visual.right, where).toBe(+q.answer);
         if (q.visual?.kind === 'coins') expect(q.visual.pence.reduce((a, b) => a + b, 0), where).toBeGreaterThan(0);
         // Year 3 reads: anything that isn't a plain sum has the question written down
-        if ((s.id.startsWith('y3-') || s.id.startsWith('n3-')) && (q.text === '' || q.mark !== undefined || /^[IVXLC]+$/.test(q.text) || /, /.test(q.text))) expect(q.ask, where).toBeTruthy();
+        if ((s.id.startsWith('y3-') || s.id.startsWith('n3-') || s.id.startsWith('tw3-')) && (q.text === '' || q.mark !== undefined || /^[IVXLC]+$/.test(q.text) || /, /.test(q.text))) expect(q.ask, where).toBeTruthy();
         if (q.mark !== undefined) expect(q.text[q.mark], where).toMatch(/\d/);
         // Fractions are said in words, never "4ths"
         expect(q.say, where).not.toMatch(/\d(ths|rds|nds)\b/);

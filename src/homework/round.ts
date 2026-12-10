@@ -327,6 +327,9 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       const f = facts[q.factKey];
       if (!firstTry) facts[q.factKey] = { miss: (f?.miss ?? 0) + 1, due: new Date().toISOString().slice(0, 10) };
       else if (f) { f.miss -= 1; if (f.miss <= 0) delete facts[q.factKey]; }
+      const log = ((P().factLog ??= {})[q.factKey] ??= { r: 0, w: 0, ok: false, last: '' });
+      if (firstTry) log.r++; else log.w++;
+      log.ok = firstTry; log.last = new Date().toISOString().slice(0, 10);
     }
     if (subject) noteAnswer(P(), set, subject, firstTry);
     if (q.input !== 'letters' && record(P(), q, firstTry, secs, { young })) {

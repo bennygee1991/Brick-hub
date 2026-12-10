@@ -1,6 +1,7 @@
 /** Pictures for questions, drawn as SVG: dots, blocks, arrays, clocks, coins and more. */
 import type { Visual } from './questions';
 import { rocketVisual } from './rocket/pictures';
+import { workshopVisual } from './workshop/pictures';
 
 const COLOURS = ['#F2729B', '#3BA7E8', '#7BC74D', '#F5A524', '#8B5CF6'];
 const svg = (w: number, h: number, body: string, label: string) =>
@@ -52,7 +53,7 @@ export function visualSvg(v: Visual): string {
       const r = v.cols > 8 ? 12 : 16, gap = r * 2.5;
       const w = v.cols * gap + 20, h = v.rows * gap + 20;
       let body = '';
-      for (let y = 0; y < v.rows; y++) for (let x = 0; x < v.cols; x++) body += `<circle cx="${10 + gap / 2 + x * gap}" cy="${10 + gap / 2 + y * gap}" r="${r}" fill="${COLOURS[y % COLOURS.length]}"/>`;
+      for (let y = 0; y < v.rows; y++) for (let x = 0; x < v.cols; x++) body += `<circle class="it" cx="${10 + gap / 2 + x * gap}" cy="${10 + gap / 2 + y * gap}" r="${r}" fill="${COLOURS[y % COLOURS.length]}"/>`;
       return svg(w, h, body, `${v.rows} rows of ${v.cols}`);
     }
     case 'share': {
@@ -117,6 +118,6 @@ export function visualSvg(v: Visual): string {
       return svg(260, 150, b(70, 8, '?', '#FFD84D') + b(8, 78, String(v.left), '#7DD3FC') + b(132, 78, String(v.right), '#7DD3FC'), `Pyramid with ${v.left} and ${v.right}`);
     }
     default:
-      return rocketVisual(v) ?? '';
+      return rocketVisual(v) ?? workshopVisual(v) ?? '';
   }
 }

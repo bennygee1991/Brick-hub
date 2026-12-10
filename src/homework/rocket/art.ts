@@ -76,11 +76,3 @@ export function rocketSvg(parts: Set<string>, glow?: string): string {
   </svg>`.replace('viewBox="0 0 160 230"', 'viewBox="0 -24 160 256"');
 }
 
-export const MISSION_ICONS = {
-  watch: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32c8-14 18-20 28-20s20 6 28 20c-8 14-18 20-28 20S12 46 4 32z" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="#3BA7E8" stroke="${INK}" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="${INK}"/></svg>`,
-  together: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="22" cy="20" r="9" fill="#F5841F" stroke="${INK}" stroke-width="4"/><circle cx="44" cy="22" r="8" fill="#3BA7E8" stroke="${INK}" stroke-width="4"/><path d="M8 56c0-12 6-20 14-20s14 8 14 20zM30 56c0-10 6-18 14-18s14 8 14 18z" fill="#fff" stroke="${INK}" stroke-width="4"/></svg>`,
-  own: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l8 17 18 2-13 13 4 19-17-9-17 9 4-19L6 23l18-2z" fill="#F5C211" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>`,
-  extra: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c10 8 14 20 12 34H20C18 24 22 12 32 4z" fill="#F2F5FA" stroke="${INK}" stroke-width="4"/><path d="M25 40c0 8 3 14 7 18 4-4 7-10 7-18z" fill="#F5A524"/><path d="M50 8v16M42 16h16" stroke="#7BC74D" stroke-width="6" stroke-linecap="round"/></svg>`,
-  fly: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#1E3A5F" stroke="${INK}" stroke-width="4"/><circle cx="20" cy="22" r="3" fill="#fff"/><circle cx="44" cy="18" r="2" fill="#fff"/><circle cx="46" cy="44" r="3" fill="#fff"/><path d="M22 44l18-18M40 26l-8 0M40 26v8" stroke="#F5C211" stroke-width="5" stroke-linecap="round"/></svg>`,
-  map: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 14l16-6 20 6 16-6v42l-16 6-20-6-16 6z" fill="#FFF3D6" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M22 8v42M42 14v42" stroke="${INK}" stroke-width="3"/><circle cx="32" cy="30" r="5" fill="#E5484D"/></svg>`,
-};

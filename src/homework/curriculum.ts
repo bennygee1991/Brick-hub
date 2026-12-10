@@ -98,6 +98,20 @@ export const CURRICULUM: Record<string, Tag> = {
   'n3-tenths': { year: 'Y3', area: 'Fractions', statement: 'Count up and down in tenths; recognise tenths of a whole' },
   'n3-compfrac': { year: 'Y3', area: 'Fractions', statement: 'Compare unit fractions' },
   'n3-ruler': { year: 'Y3', area: 'Measurement', statement: 'Measure lengths in centimetres' },
+  // Times Tables workshop
+  'twr-pairs': { year: 'EYFS', area: 'Number', statement: 'Count in twos using pairs of objects' },
+  'twr-groups': { year: 'EYFS', area: 'Number', statement: 'Count equal groups of objects' },
+  'twr-equal': { year: 'EYFS', area: 'Number', statement: 'Recognise when groups are equal' },
+  'twr-double': { year: 'EYFS', area: 'Number', statement: 'Automatically recall double facts up to 5 + 5' },
+  'twr-share': { year: 'EYFS', area: 'Number', statement: 'Share quantities equally' },
+  'twr-twice': { year: 'EYFS', area: 'Number', statement: 'Understand "twice as many" as doubling', prereq: ['twr-double'] },
+  'twr-count': { year: 'EYFS', area: 'Numerical patterns', statement: 'Count in 2s, 5s and 10s' },
+  'tw3-groups': { year: 'Y3', area: 'Multiplication and division', statement: 'Link equal groups, repeated addition and multiplication' },
+  'tw3-array': { year: 'Y3', area: 'Multiplication and division', statement: 'Use arrays and the commutative property of multiplication' },
+  'tw3-double': { year: 'Y3', area: 'Multiplication and division', statement: 'Use doubling to connect the 2, 4 and 8 times tables' },
+  'tw3-split': { year: 'Y3', area: 'Multiplication and division', statement: 'Recall division facts for the 2, 3, 4, 5, 8 and 10 times tables' },
+  'tw3-dial': { year: 'Y3', area: 'Multiplication and division', statement: 'Solve missing number problems in multiplication and division' },
+  'tw3-orders': { year: 'Y3', area: 'Multiplication and division', statement: 'Solve problems involving multiplication and division, including scaling' },
 };
 
 // Times tables: the year each table is expected to be known

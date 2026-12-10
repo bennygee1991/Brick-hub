@@ -1359,7 +1359,7 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .nr-world .hw-main { position: relative; z-index: 1; }
 .nr-map-main { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto; gap: 10px; align-items: stretch; }
 .nr-map { position: relative; grid-column: 1 / -1; min-height: 240px; }
-.nr-path { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nr-path { position: absolute; inset: 0; width: 100%; height: 100%; color: rgba(255, 255, 255, .55); }
 .nr-planet { position: absolute; transform: translate(-50%, -50%); width: clamp(84px, 15vmin, 140px); border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; color: #fff; font-family: inherit; border-radius: 50%; }
 .nr-planet .nr-planet-art { width: 100%; height: auto; filter: drop-shadow(0 0 14px rgba(160, 200, 255, .45)); transition: transform .15s; }
 .nr-planet:hover .nr-planet-art, .nr-planet:focus-visible .nr-planet-art { transform: scale(1.08); }
@@ -1444,4 +1444,58 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
   .nr-rocket-box .nr-rocket { width: 40px; } .nr-rocket-box { font-size: 13px; }
   .nr-end { gap: 6px; } .nr-end .hw-big { font-size: 32px; } .nr-end .hw-stars .icon { width: 30px; height: 30px; } .nr-end-line { font-size: 16px; margin: 0; }
   .nr-ex .hw-pips i { width: 16px; height: 16px; border-width: 3px; }
+}
+
+/* ---------------------------------------------------------------- Times Tables: the Invention Workshop (shares the world layout above) */
+.nr-world.tw-shop { background: linear-gradient(180deg, #F3E3C8 0%, #E9CFA6 62%, #B98A5C 62%, #A6774B 100%); color: var(--ink); }
+.nr-world.tw-shop .hw-title { color: var(--ink); }
+.tw-shop .nr-path { color: rgba(90, 70, 54, .55); }
+.tw-gears { position: absolute; inset: 0; pointer-events: none; overflow: hidden; color: rgba(150, 110, 70, .22); }
+.tw-gears svg { position: absolute; transform: translate(-50%, -50%); animation: tw-turn 40s linear infinite; }
+.tw-gears svg:nth-child(2n) { animation-direction: reverse; animation-duration: 55s; }
+@keyframes tw-turn { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.calm .tw-gears svg { animation: none; }
+.tw-shop .nr-planet { color: var(--ink); }
+.tw-shop .nr-planet .nr-planet-art { filter: drop-shadow(0 6px 0 rgba(90, 60, 30, .25)); }
+.tw-shop .nr-pname { background: #FFF8EC; color: var(--ink); border: 3px solid #8A5A2B; }
+.tw-shop .nr-rocket-box { color: var(--ink); font-weight: 700; }
+.tw-shop .nr-about { color: #5A4636; }
+.tw-shop .nr-end, .tw-shop .nr-end .hw-big { color: var(--ink); }
+.tw-shop .nr-end-line { color: #5A4636; }
+.tw-shop .nr-mission { box-shadow: 0 6px 0 #C9A77F; }
+.tw-shop .hw-head .btn.round { box-shadow: 0 4px 0 rgba(90, 60, 30, .3); }
+.tw-shop .nr-crew .tw-cog { animation: tw-spin-bob 3s ease-in-out infinite; }
+@keyframes tw-spin-bob { 50% { transform: translateY(-6px) rotate(18deg); } }
+.calm .nr-crew .tw-cog { animation: none; }
+.tw-dock { background: #7BC74D; box-shadow: 0 6px 0 #3F8A1F; }
+.tw-dock:active { box-shadow: 0 2px 0 #3F8A1F; }
+.tw-dock.board { background: #FFF8EC; box-shadow: 0 6px 0 #C9A77F; }
+.hw-round.tw-round { background: linear-gradient(180deg, #F3E3C8 0%, #E9CFA6 100%); }
+.tw-boxes .box { filter: drop-shadow(0 3px 0 rgba(90, 60, 30, .25)); }
+/* My workshop: the facts board */
+.tw-board-main { grid-template-columns: 1fr; overflow: auto; }
+.tw-board { display: flex; flex-direction: column; gap: 12px; align-items: stretch; max-width: 980px; width: 100%; justify-self: center; }
+.tw-board > .btn { align-self: flex-start; }
+.tw-board-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.tw-chip { display: flex; flex-direction: column; justify-content: center; padding: 10px 18px; border-radius: 20px; background: #fff; box-shadow: 0 5px 0 #C9A77F; min-width: 130px; }
+.tw-chip b { font-size: 40px; line-height: 1; } .tw-chip span { font-size: 17px; color: #5A4636; }
+.tw-chip.known b { color: #2F8A1F; } .tw-chip.practising b { color: #B86E00; }
+.tw-next { flex: 1; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 20px; background: #FFF8EC; box-shadow: 0 5px 0 #C9A77F; min-width: 280px; }
+.tw-next p { margin: 0; font-size: 19px; font-weight: 600; flex: 1; }
+.tw-row-pic svg { width: 34px; height: 34px; vertical-align: middle; }
+.tw-next .tw-row-pic svg { width: 54px; height: 54px; }
+.tw-facts-wrap { overflow-x: auto; background: #fff; border-radius: 20px; padding: 10px; box-shadow: 0 5px 0 #C9A77F; }
+.tw-facts { border-collapse: separate; border-spacing: 4px; font-size: 17px; margin: 0 auto; }
+.tw-facts th { font-weight: 700; color: #5A4636; padding: 2px 6px; white-space: nowrap; }
+.tw-fact { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; font-weight: 700; font-style: normal; vertical-align: middle; }
+td.tw-fact { display: table-cell; text-align: center; }
+.tw-fact.known { background: #BEE8A8; color: #2F6A12; }
+.tw-fact.practising { background: #FFE0A3; color: #8A4E00; }
+.tw-fact.new { background: #EEE7DC; }
+.tw-acc, .tw-change { text-align: center; font-weight: 700; padding: 0 6px; }
+.tw-change.up { color: #2F8A1F; } .tw-change.down { color: #B83A3A; }
+.tw-key { margin: 0; font-size: 16px; color: #5A4636; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+@media (max-height: 500px) {
+  .tw-chip b { font-size: 28px; } .tw-chip { padding: 6px 12px; min-width: 100px; }
+  .tw-fact { width: 26px; height: 26px; } .tw-facts { font-size: 14px; }
 }

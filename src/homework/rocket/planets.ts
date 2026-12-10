@@ -4,31 +4,11 @@
  * skills practised together and alone, and an optional Extra mission. Each
  * planet mended gives a rocket part.
  */
-import type { Visual } from '../questions';
+import type { Side, StationRecord } from '../worlds/world';
+export { PASS, trackOf, type Example, type ExampleStep, type Track } from '../worlds/world';
 
-export type Track = 'R' | '3';
 export type PlanetId = 'number' | 'add' | 'sub' | 'pattern' | 'fraction' | 'measure';
-
-export interface ExampleStep {
-  /** Written big (readers) and said. */
-  text?: string;
-  say: string;
-  /** Change the picture for this step. */
-  visual?: Visual;
-  /** Count the picture's items out loud, lighting each one. */
-  count?: boolean;
-}
-export interface Example { visual: Visual; steps: ExampleStep[] }
-
-export interface PlanetSide {
-  /** What this planet is about, in a few words (for grown-ups and readers). */
-  about: string;
-  /** Captain Nova's mission, said when the planet opens. */
-  story: string;
-  skills: string[];
-  extra: string[];
-  example: Example;
-}
+export type PlanetSide = Side;
 
 export interface Planet {
   id: PlanetId;
@@ -36,6 +16,7 @@ export interface Planet {
   /** Planet colours: base, stripe or crater, glow. */
   look: [string, string, string];
   rings?: boolean;
+  short: string;
   part: { id: string; name: string };
   R: PlanetSide;
   '3': PlanetSide;
@@ -43,7 +24,7 @@ export interface Planet {
 
 export const PLANETS: Planet[] = [
   {
-    id: 'number', name: 'Number Planet', look: ['#7CC6FE', '#3B82C4', '#BFE6FF'], part: { id: 'nose', name: 'the nose cone' },
+    id: 'number', name: 'Number Planet', short: 'Number', look: ['#7CC6FE', '#3B82C4', '#BFE6FF'], part: { id: 'nose', name: 'the nose cone' },
     R: {
       about: 'Counting to 10, dice patterns, ten frames, fingers',
       story: 'Oh no! Beep dropped the moon rocks all over Number Planet. Can you help count them?',
@@ -66,7 +47,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'add', name: 'Addition Planet', look: ['#8EE07A', '#4E9A2C', '#D9F7CF'], part: { id: 'window', name: 'the window' },
+    id: 'add', name: 'Addition Planet', short: 'Addition', look: ['#8EE07A', '#4E9A2C', '#D9F7CF'], part: { id: 'window', name: 'the window' },
     R: {
       about: 'Putting groups together, one more, filling five',
       story: 'On Addition Planet, rocks love to join together. How many are there when they meet?',
@@ -91,7 +72,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'sub', name: 'Subtraction Planet', look: ['#FFB27A', '#E06C2B', '#FFE3CC'], part: { id: 'fins', name: 'the fins' },
+    id: 'sub', name: 'Subtraction Planet', short: 'Subtraction', look: ['#FFB27A', '#E06C2B', '#FFE3CC'], part: { id: 'fins', name: 'the fins' },
     R: {
       about: 'Taking away, one less, missing to make 10',
       story: "Whoosh! On Subtraction Planet the wind blows rocks away. Help Beep see how many are left.",
@@ -117,7 +98,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'pattern', name: 'Pattern Planet', look: ['#C9A7FF', '#7C4DDB', '#EBDDFF'], rings: true, part: { id: 'boosters', name: 'the boosters' },
+    id: 'pattern', name: 'Pattern Planet', short: 'Pattern', look: ['#C9A7FF', '#7C4DDB', '#EBDDFF'], rings: true, part: { id: 'boosters', name: 'the boosters' },
     R: {
       about: 'Repeating patterns, the order of numbers to 10',
       story: "Pattern Planet's lights blink in patterns. Can you work out what comes next?",
@@ -140,7 +121,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'fraction', name: 'Fraction Planet', look: ['#FF9EC4', '#D9467E', '#FFE0EC'], part: { id: 'engine', name: 'the engine' },
+    id: 'fraction', name: 'Fraction Planet', short: 'Fraction', look: ['#FF9EC4', '#D9467E', '#FFE0EC'], part: { id: 'engine', name: 'the engine' },
     R: {
       about: 'Sharing fairly, doubles, equal or not',
       story: 'The aliens on Fraction Planet always share fairly. Help them make it the same for everyone!',
@@ -163,7 +144,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'measure', name: 'Measure Planet', look: ['#FFD95A', '#C99A00', '#FFF3BF'], rings: true, part: { id: 'flag', name: 'the flag' },
+    id: 'measure', name: 'Measure Planet', short: 'Measure', look: ['#FFD95A', '#C99A00', '#FFF3BF'], rings: true, part: { id: 'flag', name: 'the flag' },
     R: {
       about: 'Longer, taller, shorter, heavier, lighter, shapes',
       story: 'Everything on Measure Planet comes in different sizes. Help Beep compare them!',
@@ -187,9 +168,5 @@ export const PLANETS: Planet[] = [
   },
 ];
 
-export const trackOf = (yearGroup: string): Track => (yearGroup === 'R' || yearGroup === '1' || yearGroup === '2' ? 'R' : '3');
-
 /** What a child has done on one planet (kept in their homework progress). */
-export interface PlanetRecord { watched?: boolean; together?: number; own?: number; extra?: number; part?: string }
-
-export const PASS = (total: number) => Math.ceil((total * 2) / 3);
+export type PlanetRecord = StationRecord;

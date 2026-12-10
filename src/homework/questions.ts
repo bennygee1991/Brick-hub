@@ -32,7 +32,9 @@ export type Visual =
   | { kind: 'numberline'; min: number; max: number; step: number; labels: number[]; gap?: number; arrow?: number }
   | { kind: 'column'; a: number; b: number; op: '+' | '−'; done?: number }
   | { kind: 'fractions'; list: [number, number][] }
-  | { kind: 'ruler'; length: number; max: number };
+  | { kind: 'ruler'; length: number; max: number }
+  // Times Tables workshop: boxes of cogs, bolts or wheels (a box can be a mystery "?")
+  | { kind: 'boxes'; counts: number[]; item: 'cog' | 'bolt' | 'wheel'; hide?: number };
 
 export interface Question {
   skill: string;
