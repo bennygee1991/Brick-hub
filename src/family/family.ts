@@ -60,6 +60,8 @@ export interface HomeworkSettings {
   access?: { bigText?: boolean; readAloud?: boolean; calm?: boolean };
   /** Number Rocket: every planet open, not one after another. */
   rocketOpen?: boolean;
+  /** Word Workshop phonics: the last sound set school has taught (index into phonics SETS). Unset = by the date. */
+  phonicsUpTo?: number;
   /** Times Tables workshop: every machine open, not one after another. */
   workshopOpen?: boolean;
   /** Maths Quest: every region open, not one after another. */
@@ -177,6 +179,8 @@ export interface Progress {
   frenchTown?: { stamps: string[] };
   /** Word Detective Agency: cases solved, and who did it in each (for the clue board). */
   detective?: { cases: number; culprits: string[] };
+  /** Word Workshop (Spellings): best stars per station, rounds played, Pipkin's word jar, and how each phonics sound is going. */
+  wordWorkshop?: { stars: Partial<Record<'studio' | 'builder' | 'machine' | 'factory' | 'desk', number>>; rounds: number; jar: string[]; sounds: Record<string, { right: number; wrong: number }> };
   updatedAt: string;
 }
 

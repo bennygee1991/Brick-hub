@@ -2018,3 +2018,126 @@ td.tw-fact { display: table-cell; text-align: center; }
   .dt-clue { padding: 8px 16px; }
   .dt-big-word svg { width: 48px; height: 48px; }
 }
+
+/* ---------------------------------------------------------------- Word Workshop (Spellings) */
+.ww { background: #2E2140; }
+.ww .hw-head { background: #3D2B4F; }
+.ww .hw-title b { white-space: nowrap; }
+.ww .hw-main { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; padding: 6px 0; position: relative; color: var(--ink); }
+.ww .hw-main > * { margin: auto 0; }
+.ww-home { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(100%, 1100px); padding: 14px; border-radius: 26px; overflow: hidden; }
+.ww-library { position: absolute; inset: 0; z-index: 0; }
+.ww-library svg { width: 100%; height: 100%; display: block; }
+.ww-home > :not(.ww-library) { position: relative; z-index: 1; }
+.ww-home-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; width: 100%; }
+.ww-guide { display: flex; align-items: flex-end; gap: 4px; }
+.ww-guide-pic svg { width: 104px; height: 104px; display: block; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .25)); }
+.ww-guide.pipkin .ww-guide-pic svg { width: 78px; height: 78px; }
+.ww-bubble { margin-bottom: 26px; max-width: 560px; }
+.ww-jar { display: flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 18px; background: rgba(255, 255, 255, .9); }
+.ww-jar svg { width: 64px; height: 64px; }
+.ww-jar b { font-size: 26px; line-height: 1; }
+.ww-jar small { font-size: 14px; font-weight: 700; color: #6B5A45; }
+.ww-stations { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; width: 100%; }
+.ww-station, .ww-extra { min-height: 150px; border: 0; border-radius: 22px; background: #FFF8EC; font-family: inherit; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 8px; box-shadow: 0 7px 0 #B89466; }
+.ww-station svg { width: 64px; height: 64px; }
+.ww-station b, .ww-extra b { font-size: 19px; text-align: center; line-height: 1.1; }
+.ww-station i { font-style: normal; font-size: 15px; color: #7A5534; font-weight: 700; text-align: center; }
+.ww-stars { display: flex; gap: 2px; margin-top: 2px; }
+.ww-stars span svg { width: 22px; height: 22px; }
+.ww-stars span:not(.on) svg, .ww-end-stars span:not(.on) svg { filter: grayscale(1) opacity(.35); }
+.ww-extra { min-height: 64px; flex-direction: row; gap: 8px; grid-column: 1 / -1; justify-self: center; padding: 8px 22px; }
+.ww-station:focus-visible, .ww-extra:focus-visible, .ww-sound:focus-visible, .ww-tile:focus-visible, .ww-pic-btn:focus-visible, .ww-gr:focus-visible, .ww-lever:focus-visible { outline: 4px solid #FFD84D; outline-offset: 3px; }
+.ww-shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(138, 90, 52, .9); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .2); }
+.ww-sound { min-width: 56px; min-height: 56px; padding: 0 8px; border: 0; border-radius: 12px; background: #FFF8EC; font-family: inherit; font-size: 28px; font-weight: 800; color: var(--ink); cursor: pointer; box-shadow: 0 4px 0 #5C3D2E; }
+.ww-sound.known { background: #E2F7D4; box-shadow: 0 4px 0 #5DB040; }
+/* A step */
+.ww-step { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(100%, 980px); padding: 10px 14px 16px; border-radius: 24px; background: #F7EEDD; }
+.ww-head { color: #6D3FD8; }
+.ww-head-icon svg { width: 42px; height: 42px; display: block; }
+.ww-pic svg { width: 100px; height: 100px; display: block; }
+.ww-pic.big svg { width: 140px; height: 140px; }
+.ww-pic.mid svg { width: 110px; height: 110px; }
+.ww-target { display: flex; align-items: center; gap: 14px; padding: 8px 18px; border-radius: 20px; background: #fff; box-shadow: 0 6px 0 #D9C3A0; }
+.ww-hear .btn { min-width: 88px; min-height: 76px; }
+.ww-pic-btn { min-width: 140px; min-height: 140px; padding: 8px; border: 0; border-radius: 22px; background: #fff; cursor: pointer; box-shadow: 0 7px 0 #D9C3A0; display: grid; place-items: center; }
+.ww-pic-btn.good { background: #DFF5D0; box-shadow: 0 7px 0 #8CCB64; }
+.ww-pic-btn.bad { opacity: .4; }
+.ww-pic-btn.glow, .ww-tile.glow { animation: glowPulse 1.2s infinite; background: #FFFBE0; }
+.ww-pic-btn.shake, .ww-tile.shake, .ww-typed.shake { animation: ft-shake .35s; }
+.ww-big-sound { display: flex; align-items: center; gap: 16px; padding: 6px 22px; border-radius: 20px; background: #fff; box-shadow: 0 6px 0 #D9C3A0; }
+.ww-big-sound b { font-size: 78px; line-height: 1.1; color: #6D3FD8; font-family: Georgia, 'Times New Roman', serif; }
+.ww-big-sound.old { flex-direction: row; }
+.ww-big-sound.old small { font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: #8B5CF6; font-weight: 800; }
+.ww-big-sound.old b { font-size: 52px; }
+.ww-boxes, .ww-sent { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ww-box { min-width: 86px; min-height: 86px; display: grid; place-items: center; border-radius: 14px; border: 4px dashed #B89466; background: rgba(255, 255, 255, .6); font-size: 52px; font-weight: 800; font-family: Georgia, 'Times New Roman', serif; }
+.ww-box.on { border: 4px solid #8B5CF6; background: #fff; color: #6D3FD8; }
+.ww-box.lit, .ww-gr.lit span { background: #FFE27A; }
+.ww-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.ww-tile { min-width: 88px; min-height: 88px; padding: 0 12px; border: 0; border-radius: 16px; background: #fff; font-family: Georgia, 'Times New Roman', serif; font-size: 50px; font-weight: 800; color: var(--ink); cursor: pointer; box-shadow: 0 7px 0 #D9C3A0; }
+.ww-tile.good { background: #DFF5D0; box-shadow: 0 7px 0 #8CCB64; }
+.ww-tile.bad { opacity: .4; }
+.ww-tile.label { background: #FFF8D6; }
+.ww-label { display: flex; gap: 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 50px; font-weight: 800; }
+.ww-label span { min-width: 56px; text-align: center; border-bottom: 4px solid #D9C3A0; }
+.ww-label span.gap { color: #E5484D; border-color: #E5484D; }
+.ww-machine { display: flex; align-items: center; gap: 18px; padding: 12px 20px; border-radius: 22px; background: #14A39A; box-shadow: 0 7px 0 #0E7A73; }
+.ww-read { display: flex; gap: 6px; padding: 6px 12px; border-radius: 14px; background: #DFF3FF; }
+.ww-gr { display: flex; flex-direction: column; align-items: center; min-width: 64px; min-height: 96px; padding: 4px 6px 8px; border: 0; background: none; font-family: Georgia, 'Times New Roman', serif; font-size: 58px; font-weight: 800; color: var(--ink); cursor: pointer; }
+.ww-gr span { border-radius: 10px; padding: 0 4px; line-height: 1.1; }
+.ww-gr i { width: 12px; height: 12px; border-radius: 50%; background: #E5484D; }
+.ww-gr.dg i { width: 70%; height: 6px; border-radius: 3px; }
+.ww-lever { min-width: 88px; min-height: 88px; border: 0; border-radius: 18px; background: #fff; cursor: pointer; box-shadow: 0 6px 0 #0E7A73; display: grid; place-items: center; }
+.ww-lever svg { width: 70px; height: 70px; }
+.ww-slot { min-width: 96px; min-height: 70px; display: grid; place-items: center; padding: 4px 10px; border-radius: 12px; border: 3px dashed #B89466; font-size: 38px; font-weight: 700; }
+.ww-slot.on { border: 3px solid #8B5CF6; background: #fff; color: #6D3FD8; }
+.ww-card.used { visibility: hidden; }
+.ww-card.tricky::before { background: #8B5CF6; }
+.ww-card.apo { font-size: clamp(28px, 4vw, 40px); }
+.ww-sum { display: flex; align-items: center; gap: 12px; padding: 10px 22px; border-radius: 20px; background: #14A39A; color: #fff; box-shadow: 0 7px 0 #0E7A73; }
+.ww-sum b { min-width: 80px; padding: 4px 14px; border-radius: 12px; background: #fff; color: var(--ink); font-size: clamp(30px, 4vw, 44px); text-align: center; }
+.ww-sum b.affix { background: #FFE27A; }
+.ww-sum b.q { background: #DFF3FF; color: #6D3FD8; }
+.ww-sum i { font-style: normal; font-size: 36px; font-weight: 800; }
+.ww-sum.family b { background: #FFE27A; }
+.ww-why { max-width: 760px; }
+.ww-page svg { width: 70px; height: 70px; display: block; }
+.ww-word { font-size: clamp(26px, 3.6vw, 38px); }
+.ww-typed { display: flex; gap: 6px; min-height: 64px; }
+.ww-typed.good .hw-slot { background: #DFF5D0; }
+.ww-typed.shown .hw-slot { background: #FFF1D6; }
+.ww-keys .hw-letter { min-width: 56px; min-height: 56px; }
+.ww-end-stars { display: flex; gap: 8px; }
+.ww-end-stars span svg { width: 76px; height: 76px; }
+.ww-end-stars span.on svg { animation: ft-stamp .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.ww-end-stars span:nth-child(2).on svg { animation-delay: .2s; }
+.ww-end-stars span:nth-child(3).on svg { animation-delay: .4s; }
+.ww-end-pair { display: flex; align-items: flex-end; }
+.ww-end-pair .ww-guide-pic.small svg { width: 72px; height: 72px; }
+.ww-end { color: #fff; }
+.ww-end .dt-reveal-line { color: #FFF8EC; }
+.ww-end .dt-small { color: #E9DDF7; font-size: 20px; }
+.phonics-select { min-height: 48px; font: inherit; font-size: 16px; padding: 4px 8px; border-radius: 10px; max-width: 100%; }
+@media (max-width: 760px), (max-height: 480px) {
+  .ww-home { gap: 8px; padding: 8px; }
+  .ww-guide-pic svg { width: 70px; height: 70px; }
+  .ww-guide.pipkin .ww-guide-pic svg { width: 56px; height: 56px; }
+  .ww-bubble { margin-bottom: 14px; font-size: 17px; }
+  .ww-stations { gap: 8px; }
+  .ww-station { min-height: 108px; padding: 6px 4px; }
+  .ww-station svg { width: 42px; height: 42px; }
+  .ww-station b { font-size: 15px; }
+  .ww-station i { font-size: 12px; }
+  .ww-stars span svg { width: 16px; height: 16px; }
+  .ww-jar svg { width: 42px; height: 42px; }
+  .ww-step { gap: 8px; padding: 6px 10px 10px; }
+  .ww-pic svg { width: 76px; height: 76px; }
+  .ww-pic.big svg, .ww-pic.mid svg { width: 84px; height: 84px; }
+  .ww-pic-btn { min-width: 104px; min-height: 104px; }
+  .ww-big-sound b { font-size: 56px; }
+  .ww-box { min-width: 66px; min-height: 66px; font-size: 40px; }
+  .ww-tile { min-width: 68px; min-height: 68px; font-size: 38px; }
+  .ww-gr { min-height: 76px; font-size: 44px; }
+  .ww-end-stars span svg { width: 54px; height: 54px; }
+}

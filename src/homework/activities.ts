@@ -1,6 +1,5 @@
 /** The tables in each classroom, and what each one practises. */
 import type { Child } from '../family/family';
-import { activeLists } from '../family/wordLists';
 
 export type ActivityId = 'rocket' | 'tables' | 'maths3' | 'spell' | 'speed' | 'tricky' | 'french' | 'discover';
 
@@ -31,7 +30,7 @@ export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
   rocket: { id: 'rocket', name: 'Number Rocket', colour: '#3BA7E8', icon: ACTIVITY_ICONS.rocket, say: 'Number Rocket! Let\'s count and blast off.' },
   tables: { id: 'tables', name: 'Times Tables', colour: '#7BC74D', icon: ACTIVITY_ICONS.tables, say: 'Times tables!' },
   maths3: { id: 'maths3', name: 'Maths Quest', colour: '#8B5CF6', icon: ACTIVITY_ICONS.maths3, say: 'Maths Quest!' },
-  spell: { id: 'spell', name: 'Spellings', colour: '#F2729B', icon: ACTIVITY_ICONS.spell, say: 'Spellings!' },
+  spell: { id: 'spell', name: 'Word Workshop', colour: '#F2729B', icon: ACTIVITY_ICONS.spell, say: 'The Word Workshop! Let\'s play with sounds and words.' },
   tricky: { id: 'tricky', name: 'Word Detectives', colour: '#F5A524', icon: ACTIVITY_ICONS.tricky, say: 'The Word Detective Agency! Every word is a mystery.' },
   french: { id: 'french', name: 'French Town', colour: '#3B5BDB', icon: ACTIVITY_ICONS.french, say: 'Bonjour! Let\'s visit French Town.' },
   discover: { id: 'discover', name: 'Discovery Table', colour: '#14A39A', icon: ACTIVITY_ICONS.discover, say: "The Discovery Table! Let's find out about something amazing." },
@@ -40,11 +39,10 @@ export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
 
 /**
  * Tables in a child's classroom, left to right. Speed Run now lives inside
- * the Times Tables area. Both children have the Word Detectives (tricky words)
- * and French Town; Spellings appear for Ezra once he has a spelling list.
+ * the Times Tables area. Both children have the Word Detectives (tricky words),
+ * the Word Workshop (spellings and phonics) and French Town.
  */
 export function tablesFor(c: Child): ActivityId[] {
-  const spell = activeLists(c.key, 'spelling').length > 0;
-  if (c.track === 'rocket') return ['rocket', 'tables', 'maths3', 'tricky', 'french', ...(spell ? ['spell' as const] : [])];
+  if (c.track === 'rocket') return ['rocket', 'tables', 'maths3', 'spell', 'tricky', 'french'];
   return ['rocket', 'tables', 'maths3', 'spell', 'french', 'tricky'];
 }

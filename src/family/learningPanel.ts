@@ -15,6 +15,7 @@ import { QUEST_3, QUEST_R } from '../homework/quest/skills';
 import { WORKSHOP_3, WORKSHOP_R } from '../homework/workshop/skills';
 import { button, h } from '../ui/dom';
 import { progressFor, settingsFor, touchFamily, touchProgress, type Child } from './family';
+import { phonicsPanel } from './phonicsPanel';
 
 const LEVELS: Level[] = [1, 2, 3, 4, 5];
 
@@ -115,7 +116,7 @@ export function learningPanel(c: Child, rerender: () => void): HTMLElement {
 
   return h('div', {},
     h('div', { class: 'label', style: 'margin-top:16px' }, 'Learning levels'),
-    h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, `Each subject has its own level for ${c.displayName}. Automatic moves one step at a time, at most once a day, after enough answers, and nothing is said to ${c.displayName} about it. Choose "Stay here" to keep the level you pick. For Spellings the level sets how many goes there are for now; more comes when Spellings is rebuilt. Tricky Words, French and Discovery join as each area is rebuilt.`),
+    h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, `Each subject has its own level for ${c.displayName}. Automatic moves one step at a time, at most once a day, after enough answers, and nothing is said to ${c.displayName} about it. Choose "Stay here" to keep the level you pick. For Spellings (the Word Workshop) and Tricky Words (the Word Detectives) the level sets how many cards there are to choose from, how soon a hint glows, and how long a round is. French and Discovery join as each area is rebuilt.`),
     ...rows,
     h('div', { class: 'setting' }, 'Number Rocket planets', h('div', { class: 'seg', role: 'group', 'aria-label': 'Number Rocket planets' },
       ...([['One after another', false], ['All open', true]] as const).map(([t, on]) => {
@@ -138,6 +139,7 @@ export function learningPanel(c: Child, rerender: () => void): HTMLElement {
         return b;
       }))),
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, questLine(c)),
+    young ? phonicsPanel(c, rerender) : null,
     h('div', { class: 'label', style: 'margin-top:16px' }, 'Access'),
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, 'These change how the Hub looks and sounds, never how hard the work is.'),
     flag('bigText', 'Bigger text and buttons'),

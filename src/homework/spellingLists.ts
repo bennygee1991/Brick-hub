@@ -95,7 +95,8 @@ export function openSpelling(parent: HTMLElement, o: { child: Child; rng?: () =>
   // ---------------------------------------------------------------- 3. play
   function play(mode: SpellMode, words: string[], list: WordList | null) {
     const m = SPELL_MODES.find((x) => x.id === mode)!;
-    const plan = mode === 'test' ? shuffled(words, r) : practiseOrder(c.key, words).slice(0, ROUND);
+    // A practice test reads at most 20 words (a long list, like the Year 3 and 4 words, would take too long)
+    const plan = mode === 'test' ? shuffled(words, r).slice(0, 20) : practiseOrder(c.key, words).slice(0, ROUND);
     offKeys = spellRound(s, {
       c, mode, plan, sentences: list?.sentences ?? {}, rng: r,
       onTicket: (t) => { ticket = t; s.toast('You earned a train ticket!'); sfx('cheer'); },

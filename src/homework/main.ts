@@ -13,6 +13,7 @@ import { familySettings } from '../family/settingsPanel';
 import { go, registerSW, startSync } from '../family/sync';
 import { classroom } from './classroom';
 import { addSchoolLists, moveOldSpellings } from '../family/wordLists';
+import { SCHOOL_SPELL } from './spell/workshop';
 import { SCHOOL } from './detective/agency';
 import { installDismiss } from '../ui/dismiss';
 
@@ -28,7 +29,7 @@ startSync();
 
 const params = new URLSearchParams(location.search);
 moveOldSpellings();
-addSchoolLists(SCHOOL);
+addSchoolLists([...SCHOOL, ...SCHOOL_SPELL]);
 const c = child(params.get('child'));
 if (!c) go('launcher');
 else {
