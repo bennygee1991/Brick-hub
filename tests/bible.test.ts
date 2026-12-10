@@ -175,3 +175,9 @@ describe('Scripture Garden', () => {
     }
   });
 });
+
+describe('Key scriptures', () => {
+  it('Psalm 83:18 and Matthew 6:9 grow as trees', () => {
+    expect(SCRIPTURES.filter((s) => s.key).map((s) => s.ref)).toEqual(['Psalm 83:18', 'Matthew 6:9']);
+  });
+});

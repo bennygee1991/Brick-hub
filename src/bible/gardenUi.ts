@@ -31,7 +31,10 @@ const colourOf = (id: string) => FLOWER_COLOURS[Math.max(0, SCRIPTURES.findIndex
 function plantFor(c: Child, id: string): Plant {
   const p = progressFor(c.key);
   p.garden ??= {};
-  return (p.garden[id] ??= emptyPlant());
+  const plant = (p.garden[id] ??= emptyPlant());
+  // Key scriptures start as trees, unless a grown-up has changed it
+  plant.key ??= !!SCRIPTURES.find((s) => s.id === id)?.key;
+  return plant;
 }
 const save = (c: Child) => touchProgress(c.key);
 const stageName = (p: Plant) => (p.key ? TREE_STAGE_NAMES : STAGE_NAMES)[stageOf(p)];

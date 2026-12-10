@@ -182,9 +182,9 @@ answers: **no verse text**, **completely silent**, and **a grown-up confirms
   bud → in flower. It moves on one look for each learning step finished, never
   on a timer.
 - **Key scriptures grow as trees** (shoot → sapling → young tree → tree → tree
-  in blossom) in the same bed, with a yellow sign. You hadn't picked which ones
-  yet, so they all start as flowers, and you can mark any of them as key in the
-  grown-ups panel at any time.
+  in blossom) in the same bed, with a yellow sign. **Psalm 83:18** and **Matthew 6:9** are
+  key scriptures (your choice). You can change any of them for each child in
+  the grown-ups panel.
 - Once learnt, a plant stays in flower. After 1 day, 3 days, 1 week, 2 weeks
   and then every month, it leans a little and shows a water drop. "Water it" is
   a short say-it-again. It never wilts or dies, and nothing is lost.
