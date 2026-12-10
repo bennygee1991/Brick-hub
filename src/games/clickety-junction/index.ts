@@ -153,7 +153,7 @@ const mod: GameModule = {
       };
     };
 
-    keyHandler = (e) => { if ((e.key === 'Escape' || e.code === 'KeyP') && !e.defaultPrevented && !root?.querySelector('.panel, .results')) { e.preventDefault(); ctx.menu(); } };
+    keyHandler = (e) => { if ((e.key === 'Escape' || e.code === 'KeyP') && !document.querySelector('.pause-sheet, .panel, .results')) { e.preventDefault(); ctx.menu(); } };
     window.addEventListener('keydown', keyHandler);
     showHub();
   },

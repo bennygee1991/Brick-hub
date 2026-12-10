@@ -2438,3 +2438,7 @@ body:has(.cj-hub) .ticket-badge:not(.low) { left: auto; right: max(16px, env(saf
 /* Word Workshop: readable station notes on phones */
 @media (max-height: 520px) { .ww-station i { font-size: 13.5px; } }
 .pause-grid .btn.off .icon { opacity: .45; }
+/* Dream House: the room tabs are at the top middle, so the ticket sits under the right-hand buttons */
+body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; right: max(16px, env(safe-area-inset-right)); transform: none; top: calc(max(8px, env(safe-area-inset-top)) + 80px); }
+@media (max-height: 520px) and (min-width: 760px) { .dream-tab { width: 64px; height: 64px; } }
+@media (max-height: 520px) { .hollow-goal { min-height: 56px; } }

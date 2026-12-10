@@ -67,7 +67,7 @@ const CSS = `
 .cj-toot-face{width:72px;height:72px;border-radius:22px;padding:4px}
 .cj-toot[data-mode=on-request] .cj-toot-face{width:64px;height:64px}
 .cj-bubble{font-size:18px;min-height:56px;padding:6px 6px 6px 12px;max-width:min(320px,40vw)}
-.cj-ear{width:56px;height:56px}
+.cj-ear{width:64px;height:64px}
 .cj-dial{width:104px;height:104px;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}
 .cj-dial .num{font-size:42px}
 .cj-dial .lim{width:44px;height:44px;font-size:21px;border-width:6px}
@@ -78,10 +78,10 @@ const CSS = `
 .cj-btn.big{width:96px;height:96px;border-radius:30px}
 .cj-btn.big svg{width:60px;height:60px}
 .cj-btn svg{width:44px;height:44px}
-.cj-notch{width:68px;height:56px;font-size:26px}
+.cj-lever{gap:4px;padding:6px}.cj-notch{width:68px;height:64px;font-size:26px}
 .cj-col{gap:8px}
 }
-@media (max-height:430px){.cj-card{transform:scale(.6);transform-origin:top left}body.cj-driving .ticket-badge{left:calc(50% + 40px)}}
+@media (max-height:430px){body.cj-driving .ticket-badge:not(.low){left:max(14px,env(safe-area-inset-left));right:auto;transform:none;top:calc(max(8px,env(safe-area-inset-top)) + 136px)}}
 .cj-tin{position:absolute;left:14px;top:136px;display:flex;align-items:center;gap:6px;padding:6px 16px 6px 8px;background:#fffffff2;border-radius:22px;box-shadow:0 4px 0 #0002;font-size:34px;font-weight:700;color:#A85A2A;min-height:56px}
 .cj-tin.bump{animation:cjbump .25s ease-out}
 @keyframes cjbump{50%{transform:scale(1.12)}}
