@@ -407,6 +407,7 @@ export function openAgency(parent: HTMLElement, o: { child: Child; rng?: () => n
   if (location.search.includes('test')) {
     (window as any).__agency = {
       view: () => view, home, casebook, openCase: () => openCase(), detective: () => ({ ...detectiveOf(c) }),
+      tried: () => words().filter((w) => { const ws = peek(c, w); return ws && !ws.known && ws.right + ws.wrong > 0; }).length,
       reset: () => { const d = detectiveOf(c); d.cases = 0; d.culprits = []; for (const w of words()) delete progressFor(c.key).words[w.toLowerCase()]; touchProgress(c.key); },
     };
   }
