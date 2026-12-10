@@ -50,8 +50,40 @@ junctions, and a map you can hide in Tumbledown Tower.
 - Classroom on phones: the table shortcuts sit in three columns, so the train button is
   no longer cut off the bottom.
 - Word Workshop: the station notes were 12 px on phones; now 13.5 px.
+- Word Detectives and the Learning Arcade on the smallest phone (667 x 375): the casebook
+  button and the second row of cabinets were cut off; the case and casebook now sit side by
+  side and all cabinets fit in one row.
 - Other Hub buttons are 56 px or more (the standard for non-game targets).
 
 ## Tested
 
-RESULTS
+Headless Chromium (Playwright) on this computer, with touch at 844 x 390 and 667 x 375, and
+tablet size 1180 x 820 for the Hub. Not tested on real phones or tablets.
+
+**Games, played into each game by script** (Ebony-Rose, ticket granted), at both phone sizes:
+
+| Check | Before | After |
+| --- | --- | --- |
+| A pause button in the game | Dragon and Bobbin levels only | All 10 games |
+| Pause card opens with Escape and closes again | n/a | 10 of 10 |
+| Pause card opens by tapping the button and Play on closes it | n/a | 10 of 10 (Turbo and Block Builder checked separately: the audit script's first tap missed on the larger run) |
+| Buttons under 64 px during play, 844 x 390 | 2 to 14 per game (Hollow 14) | 0 in 8 games; Dream room tabs 64 x 64 now; Comet's paint tabs in its hangar card are 60 px |
+| Pause card buttons under 64 px, or cut off | n/a | none at either size |
+| HUD share of the screen in play, 844 x 390 (Turbo / Tower / Hollow / Blocks) | 24% / 27% / 34% / 19% | 25% / 17% / 36% / 18% (Turbo lost the nitro pill but its message card was showing) |
+| Text under 13 px (Hollow tool words) | 8 | 0 |
+| Console errors | 0 | 0 |
+
+Checked by eye in the screenshots: the ticket no longer covers the Block Builder tray,
+the Clickety title, Clickety's job card or Dream House's room tabs; Tower and Turbo
+messages are a small card at the top, clear of the player and the stick.
+
+**Hub areas** (launcher, both classrooms, every table for both children, Brick Town, Bible
+Quest) at all three sizes: no button under 56 px that a finger can reach (the audit now
+leaves out buttons hidden under an open card); nothing cut off except items inside lists
+that scroll (Discovery cases, the Word Workshop sound strip).
+
+Unit tests: 36 files, 616 tests pass, including `tests/hudPause.test.ts` (the pause card:
+stops and restarts the game, extras, how to play, sound and music, Escape and P).
+
+Screenshots: `docs/screenshots/hud-01` to `hud-10` (before and after pairs on the phone).
+The pause-card pictures were taken before the Music button was added.

@@ -2442,3 +2442,19 @@ body:has(.cj-hub) .ticket-badge:not(.low) { left: auto; right: max(16px, env(saf
 body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; right: max(16px, env(safe-area-inset-right)); transform: none; top: calc(max(8px, env(safe-area-inset-top)) + 80px); }
 @media (max-height: 520px) and (min-width: 760px) { .dream-tab { width: 64px; height: 64px; } }
 @media (max-height: 520px) { .hollow-goal { min-height: 56px; } }
+/* Word Detectives on small phones: the case and the casebook side by side, so neither is cut off */
+@media (max-height: 400px) {
+  .dt-starts { flex-wrap: nowrap; gap: 8px; }
+  .dt-start { min-width: 0; flex: 1 1 0; min-height: 96px; padding: 6px 8px; }
+  .dt-start svg { width: 40px; height: 40px; }
+  .dt-start b { font-size: 18px; }
+  .dt-start i { font-size: 14px; }
+  .dt-home-left { gap: 8px; }
+}
+/* Learning Arcade on small phones: all cabinets in one row */
+@media (max-height: 400px) {
+  .la-cabs { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+  .la-cab { padding: 6px 4px; min-height: 0; }
+  .la-cab-pic svg { width: 40px; height: 40px; }
+  .la-cab b { font-size: 14.5px; }
+}

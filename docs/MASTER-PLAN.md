@@ -226,6 +226,9 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
 8. **Then**, in three parts: *8a* the learning journal and real-world missions; *8b* Code Lab
    (from the Phase 2 brief); *8c* the full Homework Hub polish (every activity, both children,
    accessibility, saving, the grown-ups' progress report).
+   *First part of 8c, done (10 Dec):* the HUD standard across all ten games and the Hub
+   areas: one shared pause card in every game (pausing stops timers), smaller chips and
+   ticket, 64 px game buttons, per-game fixes. See `docs/hud-polish.md`.
 
 Every Homework Hub area also gets the HUD and controls standard below.
 
