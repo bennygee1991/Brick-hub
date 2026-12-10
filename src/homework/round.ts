@@ -52,6 +52,14 @@ function spellingPlan(c: Child): { word: string; test: boolean }[] {
   return words.slice(0, 8).map((w) => ({ word: w, test: (p.words[w.toLowerCase()]?.right ?? 0) >= 2 }));
 }
 
+/** The question written above the picture: in the maths areas always (unless the sum on screen already says it all), elsewhere for readers only. */
+export function writtenFor(q: Question, writeAll: boolean, young: boolean): string {
+  if (q.input === 'letters') return '';
+  const plainReading = q.text !== '' && /^What is /.test(q.say);
+  if (writeAll) return q.ask ?? (plainReading ? '' : q.say);
+  return young ? '' : q.ask ?? (q.text === '' ? q.say : '');
+}
+
 export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const rng = o.rng ?? Math.random;
   const act = o.source ? { name: o.source.name, colour: o.source.colour, icon: o.source.icon } : ACTIVITIES[o.activity];
@@ -67,6 +75,8 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const levelTeach = teaching(subject ? levelFor(P(), set, subject) : DEFAULT_LEVEL, young);
   const teach = o.source?.guided ? { ...levelTeach, earlyHint: true, pictures: true, typeAnswers: false, tries: Math.max(2, levelTeach.tries) } : levelTeach;
   const readAloud = !!set.access?.readAloud;
+  /** Number Rocket, the Times Tables workshop and other maths: every spoken question is written too. */
+  const writeAll = !!o.source || ['rocket', 'tables', 'maths3', 'speed'].includes(o.activity);
   const base = o.activity === 'tables' ? 10 : o.activity === 'rocket' && currentStage(P(), ROCKET, set.maxStage) <= 2 ? 6 : 8;
   const total = o.source ? Math.max(3, Math.round(o.source.total * teach.roundScale)) : o.activity === 'spell' ? spellings.length : isSpeed ? 0 : Math.max(4, Math.round(base * teach.roundScale));
   const picked = o.tables?.length ? o.tables : set.schoolTables.length ? set.schoolTables : [2, 5, 10];
@@ -120,9 +130,11 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     q = fitQuestion(nextQuestion());
     shownAt = performance.now();
     picture.replaceChildren();
-    help.textContent = '';
-    // Readers see the question written down too (Ezra hears it instead)
-    const written = young ? '' : q.ask ?? (q.text === '' && q.input !== 'letters' ? q.say : '');
+    // The mission's opening words (e.g. "Let's do these together...") stay written under the first question
+    help.textContent = index === 0 && o.source?.intro ? o.source.intro : '';
+    // The question is written down as well as said, so the maths areas work with the sound off
+    // (a plain "What is 3 add 4?" over "3 + 4" isn't repeated). Elsewhere only readers see it written.
+    const written = writtenFor(q, writeAll, young);
     asked.textContent = written;
     asked.hidden = !written;
     text.classList.remove('shown-answer');
@@ -341,10 +353,10 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     if (t) { ticket = t; toastIn('You earned a train ticket!'); sfx('cheer'); }
   }
 
-  function toastIn(msg: string) {
+  function toastIn(msg: string, ms = 2600) {
     const t = h('div', { class: 'hw-toast', role: 'status' }, iconEl('star'), msg);
     box.append(t);
-    setTimeout(() => t.remove(), 2600);
+    setTimeout(() => t.remove(), ms);
   }
 
   function advance() {

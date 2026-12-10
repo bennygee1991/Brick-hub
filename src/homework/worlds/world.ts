@@ -246,11 +246,13 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     let timers: number[] = [];
     const pic = h('div', { class: 'nr-ex-pic' });
     const words = h('div', { class: 'nr-ex-text', 'aria-live': 'polite' });
+    /** What the helper says, written under the picture too (so it works with the sound off). */
+    const said = h('p', { class: 'nr-ex-say' });
     const next = button({ icon: 'play', label: 'Next', colour: 'green', big: true, onClick: () => go(step + 1) });
     const again = button({ icon: 'again', label: 'Again', colour: 'white', onClick: () => go(step) });
     const dots = h('div', { class: 'hw-pips' }, ...ex.steps.map(() => h('i')));
     s.main.className = 'hw-main nr-ex-main';
-    s.main.replaceChildren(h('div', { class: 'nr-ex' }, h('div', { class: 'nr-crew small' }, htmlEl(cfg.helper)), dots, pic, words, h('div', { class: 'row' }, again, next)));
+    s.main.replaceChildren(h('div', { class: 'nr-ex' }, h('div', { class: 'nr-crew small' }, htmlEl(cfg.helper)), dots, pic, words, said, h('div', { class: 'row' }, again, next)));
     function go(n: number) {
       timers.forEach(clearTimeout); timers = [];
       if (n >= ex.steps.length) {
@@ -266,6 +268,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       pic.replaceChildren(htmlEl(visualSvg(visual)));
       [...dots.children].forEach((d, k) => d.classList.toggle('now', k === n));
       const stp = ex.steps[n];
+      said.textContent = stp.say;
       words.textContent = stp.text ?? '';
       words.hidden = !stp.text || (young && !/\d/.test(stp.text));
       const lbl = n === ex.steps.length - 1 ? 'Got it!' : 'Next';

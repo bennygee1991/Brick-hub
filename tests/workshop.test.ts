@@ -109,3 +109,20 @@ describe('My workshop board', () => {
     expect(suggestTable(ebony)).toBe(8);
   });
 });
+
+describe('Playing with the sound off', () => {
+  it('writes every Number Rocket and workshop question on screen, for both children', async () => {
+    const { writtenFor } = await import('../src/homework/round');
+    const { ROCKET, TABLE_SKILLS } = await import('../src/homework/questions');
+    const { NOVA_R, NOVA_3 } = await import('../src/homework/rocket/skills');
+    const r = seeded(9);
+    for (const s of [...ROCKET, ...TABLE_SKILLS, ...NOVA_R, ...NOVA_3, ...WORKSHOP_R, ...WORKSHOP_3]) for (let i = 0; i < 60; i++) {
+      const q = s.gen(r);
+      for (const young of [true, false]) {
+        const w = writtenFor(q, true, young);
+        // Either the question is written out, or the sum on screen is the whole question
+        expect(w || /^What is /.test(q.say) && q.text, `${s.id}: ${q.say}`).toBeTruthy();
+      }
+    }
+  });
+});
