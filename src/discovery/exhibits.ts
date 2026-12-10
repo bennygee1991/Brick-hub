@@ -11,20 +11,23 @@
 import * as P from './pics';
 import { SCENES, SPOT_R, W, H, type Scene } from './scenes';
 import type { DiscoveryPack } from './types';
+import { SCIENCE_EXHIBITS } from './exhibits2';
 
 /** Said two ways: Ezra (short, spoken) and Ebony-Rose (Year 3). */
 export interface Two { young: string; older: string }
 
-export type GalleryId = 'plants' | 'animals' | 'space';
+export type GalleryId = 'plants' | 'animals' | 'space' | 'science' | 'earth';
 export const GALLERIES: { id: GalleryId; young: string; older: string; colour: string }[] = [
   { id: 'plants', young: 'Garden Room', older: 'Plant Lab', colour: '#4E9A2C' },
   { id: 'animals', young: 'Animal House', older: 'Animal World', colour: '#D9762B' },
   { id: 'space', young: 'Sky Room', older: 'Space Gallery', colour: '#4A5BD0' },
+  { id: 'science', young: 'Science Corner', older: 'Science Lab', colour: '#E5484D' },
+  { id: 'earth', young: 'Rocks and Weather', older: 'Planet Earth', colour: '#A0703C' },
 ];
 
 export interface Predict { q: Two; options: { label: string; pic: string }[]; answer: number; result: Two; card: number; evidence: string }
 
-export type LabId = 'grow' | 'hide' | 'tail' | 'daynight' | 'octopus' | 'phases' | 'planets';
+export type LabId = 'grow' | 'hide' | 'tail' | 'daynight' | 'octopus' | 'phases' | 'planets' | 'shadow' | 'magnet' | 'rockmaker' | 'weather';
 export interface Experiment { lab: LabId; how: Two; found: Two; card: number; evidence: string }
 
 export type Create =
@@ -231,6 +234,7 @@ export const EXHIBITS: Exhibit[] = [
       steps: PLANET_STEPS, young: [0, 1, 2, 3],
     },
   },
+  ...SCIENCE_EXHIBITS,
 ];
 
 export const exhibitFor = (packId: string) => EXHIBITS.find((e) => e.pack === packId);

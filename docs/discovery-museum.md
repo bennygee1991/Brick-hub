@@ -11,6 +11,8 @@ The Discovery Table has grown into the **Discovery Museum**. Every topic pack (s
 | Plants | Garden Room | Plant Lab | Sunflowers |
 | Animals | Animal House | Animal World | Tigers, Monkeys, Hamsters, Octopuses |
 | Space | Sky Room | Space Gallery | The Moon, The planets |
+| Science | Science Corner | Science Lab | Light and shadows, Magnets |
+| Earth | Rocks and Weather | Planet Earth | Rocks and fossils, Weather |
 
 A new pack without an exhibit yet goes in **New Arrivals**, with Meet, Explore and Discover.
 
@@ -32,9 +34,14 @@ Stages open one after another. Once the exhibit's quiz has been passed, they are
    - Octopuses: sand or rocks, in four colours.
    - The Moon: five places in its trip around the Earth.
    - The planets: visit each planet and compare it with Earth.
+   - Light and shadows: a teddy, a book or clear glass, near or far from a torch.
+   - Magnets: test eight objects. Which does the magnet pull?
+   - Rocks and fossils: the rock maker (cool the lava, press the layers, heat and squeeze).
+   - Weather: a weather window. Which weather makes a rainbow?
 5. **Create**: make something for **My Museum**.
-   - Put in order: the sunflower life cycle, a hamster's night, a Moon diary, the eight planets.
-   - Sort: monkey or ape.
+   - Put in order: the sunflower life cycle, a hamster's night, a Moon diary, the eight planets,
+     how a fossil forms, the water cycle.
+   - Sort: monkey or ape; gives out light or not; does the magnet pull it or not.
    - Design: your own tiger (coat, stripes, face, tail) or octopus (colour and pattern).
 6. **Discover**: the quiz. Passing it earns the sticker, as before.
 
@@ -42,6 +49,22 @@ Each case in the hall shows six dots, one per stage, filling in green.
 
 **My Museum** (the gold button) shows each finished exhibit in a frame: the child's design, the
 order strip or the sort, with the sticker in the corner.
+
+## The science exhibitions (M2, batch 1)
+
+Added 10 Dec: **Light and shadows**, **Magnets**, **Rocks and fossils** (with Mary Anning) and
+**Weather**. They match Year 3 science (light, forces and magnets, rocks) and Year R (weather and
+seasons). Facts were checked against:
+
+- Britannica Kids (light, optics, magnets, rocks, soil);
+- the Natural History Museum (how fossils form, and Mary Anning);
+- the Met Office (clouds, the water cycle, rainbows, snow and wind);
+- NASA (the Moon, and Sun safety).
+
+The Met Office and Natural History Museum pages were read in full. Britannica blocks automated
+reading, so its facts were checked from the passages quoted in search results.
+
+Still to come (batch 2): Plants, Skeletons and muscles, the Senses, and Materials.
 
 ## Real photos
 
@@ -58,14 +81,20 @@ plain text. Ezra sees a short caption that is read aloud.
 | Sunflowers | One sunflower, close up | US Fish and Wildlife Service, Midwest Region | Public domain |
 | Octopuses | Common octopus among rocks | US National Marine Sanctuaries | Public domain |
 | Octopuses | Octopus hiding in a rocky gap | David Burdick, NOAA | Public domain |
+| Sunflowers | A bee on a sunflower | Preston Keres, US Department of Agriculture | Public domain |
+| Hamsters | A golden hamster | Firelord | Public domain |
+| Monkeys | A spider monkey on a branch | Thomas Hirsch | CC0 |
+| Monkeys | White-faced capuchins in a troop | Jean-Baptiste Leca and Noëlle Gunst | Public domain |
+| The Moon | The full Moon | NASA, JPL and USGS | Public domain |
+| The Moon | Apollo 11 boot print | NASA, Buzz Aldrin | Public domain |
+| The Moon | Earthrise | NASA, Bill Anders | Public domain |
+| The planets | Earth from Apollo 17 | NASA | Public domain |
 | The planets | Saturn (PIA06193) | NASA, JPL and Space Science Institute | Public domain |
 | The planets | Jupiter's Great Red Spot (PIA01370) | NASA and JPL | Public domain |
 
-More are listed in `src/discovery/photos.ts`, waiting to be downloaded: Moon (full Moon, Apollo 11
-boot print, Earthrise), a sunflower with a bee, hamsters, monkeys (one is CC0)
-and Earth from Apollo 17. A photo only appears once its file is in the folder, and each one is
-looked at before it goes in. Wikimedia limits how fast pictures can be downloaded, so they are
-fetched slowly. Later, the home server's own offline Wikipedia could be used as a source instead.
+Four downloaded photos were left out after looking at them: a blurry hamster, a monkey on a lead
+near litter, a tiger behind glass, and a hamster whose credit could not be confirmed.
+Later, the home server's own offline Wikipedia could be a source for more.
 
 ## Checks (`npm test`)
 
@@ -92,3 +121,5 @@ fetched slowly. Later, the home server's own offline Wikipedia could be used as 
 | ![](screenshots/mu-05-investigate.jpg) Investigate: find the parts | ![](screenshots/mu-06-predict.jpg) Make a prediction |
 | ![](screenshots/mu-07-experiment.jpg) Experiment: visit the planets | ![](screenshots/mu-08-order.jpg) Create: put the planets in order |
 | ![](screenshots/mu-09-my-museum.jpg) My Museum | |
+| ![](screenshots/mu-10-hall-science.jpg) The hall with the new galleries | ![](screenshots/mu-11-magnets.jpg) Magnets: test each object |
+| ![](screenshots/mu-12-weather-ezra.jpg) Ezra's weather window (phone) | |

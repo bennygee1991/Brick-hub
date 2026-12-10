@@ -42,22 +42,21 @@ export const PHOTO_LIST: Record<string, Entry[]> = {
   sunflowers: [
     { file: 'sunflower-field.jpg', alt: 'A huge field full of yellow sunflowers under a blue sky', caption: 'A field of sunflowers. Farmers grow them for their seeds and oil.', young: 'A whole field of sunflowers!', credit: 'Bruce Fritz, US Department of Agriculture', licence: PD, from: `${COMMONS}: Sunflowers helianthus annuus.jpg` },
     { file: 'sunflower-close.jpg', alt: 'A close-up of one sunflower head', caption: 'Up close, you can see hundreds of tiny florets in the middle. Each one can become a seed.', young: 'The middle is full of tiny seeds.', credit: 'US Fish and Wildlife Service, Midwest Region', licence: PD, from: `${COMMONS}: Common sunflower (54795945855).jpg` },
-    { file: 'sunflower-bee.jpg', alt: 'Sunflowers in a sunny field', caption: 'Bees visit sunflowers to collect nectar and pollen.', young: 'Bees love sunflowers!', credit: 'Preston Keres, US Department of Agriculture', licence: PD, from: `${COMMONS}: 20170716-PJK-Sunflowers-0005TONED (35128728864).jpg` },
+    { file: 'sunflower-bee.jpg', alt: 'A bee on the middle of a sunflower', caption: 'Bees visit sunflowers to collect nectar and pollen.', young: 'Bees love sunflowers!', credit: 'Preston Keres, US Department of Agriculture', licence: PD, from: `${COMMONS}: 20170716-PJK-Sunflowers-0005TONED (35128728864).jpg` },
   ],
   octopuses: [
     { file: 'octopus.jpg', alt: 'A common octopus among rocks, its arms curled and suckers showing', caption: 'A common octopus among the rocks. Look at the round suckers under its arms.', young: 'A real octopus! Can you see its suckers?', credit: 'US National Marine Sanctuaries', licence: PD, from: `${COMMONS}: GRNMS - Octopus Vulgaris (27229369384).jpg` },
     { file: 'octopus-eyes.jpg', alt: 'An octopus squeezed into a gap in the rocks, one big eye showing', caption: 'An octopus hiding in a gap in the rocks. With no bones, it can squeeze into tiny spaces.', young: 'This octopus is hiding in the rocks.', credit: 'David Burdick, NOAA', licence: PD, from: `${COMMONS}: Octopus on Guam showing eyes and outflow siphons (reef111253982).jpg` },
   ],
   hamsters: [
-    { file: 'hamster.jpg', alt: 'A pet hamster sitting on a blanket', caption: 'A pet hamster. Its whiskers help it feel its way in the dark.', young: 'A real hamster. Look at its whiskers!', credit: 'Tb240904', licence: PD, from: `${COMMONS}: Sparky (Hamster) 1.JPG` },
-    { file: 'hamster-golden.jpg', alt: 'A golden hamster', caption: 'A golden hamster, also called a Syrian hamster.', young: 'This is a golden hamster.', credit: 'Firelord', licence: PD, from: `${COMMONS}: Mesocricetus auratus (golden).jpg` },
+    { file: 'hamster-golden.jpg', alt: 'A golden hamster sniffing the carpet', caption: 'A golden hamster, also called a Syrian hamster.', young: 'This is a golden hamster.', credit: 'Firelord', licence: PD, from: `${COMMONS}: Mesocricetus auratus (golden).jpg` },
   ],
   monkeys: [
-    { file: 'monkey-spider.jpg', alt: 'A spider monkey in a tree', caption: 'A spider monkey. It can hold on to branches with its tail.', young: 'This monkey can hold on with its tail!', credit: 'Thomas Hirsch', licence: CC0, from: `${COMMONS}: Ateles geoffroyi 210986461.jpg` },
-    { file: 'monkey-capuchin.jpg', alt: 'A capuchin monkey on a branch', caption: 'A capuchin monkey. Capuchins live in groups in the forests of South America.', young: 'A capuchin monkey in a tree.', credit: 'Christophe Chauvin', licence: PD, from: `${COMMONS}: Cebus olivaceus.jpg` },
+    { file: 'monkey-spider.jpg', alt: 'A spider monkey sitting on a branch', caption: 'A spider monkey. It can hold on to branches with its tail.', young: 'This monkey can hold on with its tail!', credit: 'Thomas Hirsch', licence: CC0, from: `${COMMONS}: Ateles geoffroyi 210986461.jpg` },
+    { file: 'monkey-troop.jpg', alt: 'Four white-faced capuchin monkeys sitting together on a branch', caption: 'White-faced capuchins live together in a group called a troop.', young: 'A family of monkeys, sitting together!', credit: 'Jean-Baptiste Leca and Noëlle Gunst', licence: PD, from: `${COMMONS}: Cebus capucinus social.JPG` },
   ],
   moon: [
-    { file: 'moon-full.jpeg', alt: 'The full Moon, grey with dark patches', caption: 'The full Moon. The dark patches are flat plains of old lava.', young: 'The full Moon, round and bright.', credit: 'NASA, JPL and USGS', licence: PD, from: `${COMMONS}: Full moon.jpeg` },
+    { file: 'moon-full.jpg', alt: 'The full Moon, grey with dark patches', caption: 'The full Moon. The dark patches are flat plains of old lava.', young: 'The full Moon, round and bright.', credit: 'NASA, JPL and USGS', licence: PD, from: `${COMMONS}: Full moon.jpeg` },
     { file: 'moon-bootprint.jpg', alt: 'A boot print in grey Moon dust', caption: 'A boot print left on the Moon in 1969. With no wind or rain, prints like this can last a very long time.', young: 'A real footprint on the Moon!', credit: 'NASA, Buzz Aldrin', licence: PD, from: `${COMMONS}: Apollo 11 bootprint.jpg` },
     { file: 'moon-earthrise.jpg', alt: 'The Earth rising over the grey edge of the Moon', caption: 'Earth seen from near the Moon in 1968, rising over the Moon\'s edge.', young: 'Our Earth, seen from the Moon.', credit: 'NASA, Bill Anders', licence: PD, from: `${COMMONS}: NASA-Apollo8-Dec24-Earthrise.jpg` },
   ],

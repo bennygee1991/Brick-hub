@@ -3,6 +3,8 @@
  * named parts the children find by tapping. Every part is a button over the
  * picture, so it works by touch and by keyboard. All drawings are original.
  */
+import { SCIENCE_SCENES } from './scenes2';
+
 const INK = '#2F3B52';
 const st = (w = 2.5) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 export const W = 200, H = 130;
@@ -158,4 +160,4 @@ export const SPACE_SCENE: Scene = {
   ],
 };
 
-export const SCENES: Record<string, Scene> = { sunflowers: SUNFLOWER_SCENE, tigers: TIGER_SCENE, monkeys: MONKEY_SCENE, hamsters: HAMSTER_SCENE, octopuses: OCTOPUS_SCENE, moon: MOON_SCENE, planets: SPACE_SCENE };
+export const SCENES: Record<string, Scene> = { sunflowers: SUNFLOWER_SCENE, tigers: TIGER_SCENE, monkeys: MONKEY_SCENE, hamsters: HAMSTER_SCENE, octopuses: OCTOPUS_SCENE, moon: MOON_SCENE, planets: SPACE_SCENE, ...SCIENCE_SCENES };

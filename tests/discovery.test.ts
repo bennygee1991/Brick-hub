@@ -3,8 +3,8 @@ import { DISCOVERY_PACKS } from '../src/discovery/packs';
 import { checkPack, TRUSTED_SITES, type DiscoveryPack } from '../src/discovery/types';
 
 describe('Discovery packs', () => {
-  it('has the seven topics the family chose', () => {
-    expect(DISCOVERY_PACKS.map((p) => p.id)).toEqual(['sunflowers', 'tigers', 'monkeys', 'hamsters', 'octopuses', 'moon', 'planets']);
+  it('has the seven first topics, then the science exhibitions', () => {
+    expect(DISCOVERY_PACKS.map((p) => p.id)).toEqual(['sunflowers', 'tigers', 'monkeys', 'hamsters', 'octopuses', 'moon', 'planets', 'light', 'magnets', 'rocks', 'weather']);
   });
   for (const p of DISCOVERY_PACKS) {
     it(`${p.title}: follows every rule (sources, short sentences, quiz answers on the cards, no links, safe pictures)`, () => {
@@ -64,7 +64,7 @@ describe('The Discovery Table for each child', () => {
 
   it('both children have every pack until a grown-up takes one off', () => {
     const [ezra, ebony] = kids();
-    expect(packsFor(ezra)).toHaveLength(7);
+    expect(packsFor(ezra)).toHaveLength(DISCOVERY_PACKS.length);
     settingsFor('ebony').discoveryHidden = ['tigers'];
     expect(packsFor(ebony).map((p) => p.id)).not.toContain('tigers');
     expect(packsFor(ezra).map((p) => p.id)).toContain('tigers');

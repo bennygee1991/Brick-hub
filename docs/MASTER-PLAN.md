@@ -200,8 +200,8 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
 4. **Discovery Museum**: M1 done 10 Dec ([discovery-museum.md](discovery-museum.md)). The table
    became a museum with galleries, Curio the owl guide, six stages per exhibit (Meet, Explore,
    Investigate, Experiment, Create, Discover), My Museum, and public-domain real photos.
-   M2 next: new exhibitions (Plant Lab, Rocks, Light, Forces, Animal World; Year R senses,
-   weather, materials).
+   M2 batch 1 done 10 Dec: Light and shadows, Magnets, Rocks and fossils, Weather.
+   Batch 2 (later): Plants, Skeletons and muscles, the Senses, Materials.
 5. **French Town.**
 6. **Spellings and Tricky Words** (moved here on 10 Dec at your request, so the school word lists
    can be found first).

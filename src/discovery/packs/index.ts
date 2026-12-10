@@ -11,5 +11,9 @@ import { hamsters } from './hamsters';
 import { octopuses } from './octopuses';
 import { moon } from './moon';
 import { planets } from './planets';
+import { light } from './light';
+import { magnets } from './magnets';
+import { rocks } from './rocks';
+import { weather } from './weather';
 
-export const DISCOVERY_PACKS: DiscoveryPack[] = [sunflowers, tigers, monkeys, hamsters, octopuses, moon, planets];
+export const DISCOVERY_PACKS: DiscoveryPack[] = [sunflowers, tigers, monkeys, hamsters, octopuses, moon, planets, light, magnets, rocks, weather];
