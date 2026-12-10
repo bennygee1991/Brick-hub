@@ -1,8 +1,8 @@
 # Bible Quest
 
 A calm, quiet section on the home screen, next to Homework Hub and Brick Town.
-Inside: **Colouring Corner** (built) and **My pictures** (built). The
-**Scripture Garden** is at the design stage (proposal below).
+Inside: **Colouring Corner**, the **Scripture Garden** and **My pictures**.
+All three are completely silent.
 
 ![Home screen with the Bible Quest door](screenshots/bible-quest/bq-01-home.png)
 
@@ -129,13 +129,18 @@ New:
 - `src/bible/store.ts`: saving on the tablet and on the home server
 - `src/bible/ui.ts`: quiet buttons and icons
 - `src/bible/art.ts`: the door pictures
+- `src/bible/garden.ts`: Scripture Garden rules (steps, review days, choices, fading words)
+- `src/bible/gardenUi.ts`: the garden, plant, step and grown-ups screens
+- `src/bible/gardenArt.ts`: the plants and trees at each stage, and the door picture
+- `src/bible/gate.ts`: the quiet grown-up check (hold 3 seconds, then the PIN if set)
 - `src/bible/bible.css`: styles
-- `tests/bible.test.ts`: paint bucket, undo/redo, the scriptures, every picture, quietness, no outside calls
+- `tests/bible.test.ts`: paint bucket, undo/redo, the scriptures, every picture, the garden rules, every plant drawing, quietness, no outside calls
 
 Changed (small additions only):
 - `src/launcher/main.ts`: the third door
 - `src/ui/styles.css`: a narrower door row when there are three doors
 - `src/family/sync.ts`: knows the `bible` page address
+- `src/family/family.ts`: the family save has room for each child's garden
 - `vite.config.ts`: builds `bible/` and caches it for offline use
 - `server/server.ts`: stores pictures (`GET/POST api/hh/art`, `GET api/hh/art/:id`)
 - `tests/server.test.ts`: picture storage tests
@@ -161,70 +166,93 @@ Changed (small additions only):
 
 ---
 
-## Scripture Garden: design proposal (not built yet)
+## Scripture Garden
 
 A quiet garden where each of the ten scriptures is a plant. A child grows a
-plant by getting to know its scripture. Over time the garden fills up and
-stays in bloom.
+plant by getting to know its scripture. Built from the proposal, with your
+answers: **no verse text**, **completely silent**, and **a grown-up confirms
+"Said it!"**.
+
+![The garden, all bare soil](screenshots/bible-quest/sg-01-garden.png)
 
 ### The garden
 
-- A walled garden seen from above, with **ten beds**. Each bed has a small
-  wooden sign with the reference and the page's picture (the same art as
-  Colouring Corner, so it feels familiar).
-- Each plant has **four looks**: seed → shoot → bud → flower. It moves on one
-  look for each learning step the child finishes, **not** on a timer.
-- **Key scriptures** you choose grow as **trees** in the middle of the garden
-  instead of flowers, so they stand out.
-- When a flower has been learnt, it stays in bloom. Now and then it looks a
-  little thirsty, which is the cue for a one-minute "watering" review. The plant
-  never wilts or dies, and nothing is lost. The thirsty look comes back after
-  about 1 day, 3 days, 1 week, 2 weeks and then monthly (spaced review, the
-  way memory works best).
-- Each bed also has a "colour this picture" button that opens the same page in
-  Colouring Corner.
+- **Ten beds**, one for each scripture, each with a wooden sign showing the
+  reference. A plant has six looks: bare soil → a seed → a shoot → leaves → a
+  bud → in flower. It moves on one look for each learning step finished, never
+  on a timer.
+- **Key scriptures grow as trees** (shoot → sapling → young tree → tree → tree
+  in blossom) in the same bed, with a yellow sign. You hadn't picked which ones
+  yet, so they all start as flowers, and you can mark any of them as key in the
+  grown-ups panel at any time.
+- Once learnt, a plant stays in flower. After 1 day, 3 days, 1 week, 2 weeks
+  and then every month, it leans a little and shows a water drop. "Water it" is
+  a short say-it-again. It never wilts or dies, and nothing is lost.
+- Every plant has "Colour this picture", which opens the page in Colouring
+  Corner (the child's saved copy if there is one) and comes back to the plant.
+  The Colouring Corner's Finished screen also has a "Scripture Garden" button
+  that opens that page's plant.
 
-### Learning steps (each one grows the plant a stage)
+### The five steps
 
-1. **Read it together**: a grown-up reads the verse from the family's own
-   Bible with the child. The app shows the reference, title and lesson, and the
-   grown-up taps "We read it".
-2. **Match it**: find the picture that goes with the reference, then the
-   reference that goes with the picture. Ezra chooses from 2 pictures;
-   Ebony-Rose from 3 or 4.
-3. **Build the reference**: put the book, chapter and verse together. Ezra
-   picks the book from two big name cards (Psalm or Joshua, say). Ebony-Rose
-   puts the book, chapter and verse tiles in order.
-4. **Remember it**: if you supply the verse wording, the words fade out step
-   by step: all words → some hidden → most hidden → first letters only → from
-   memory. Without wording, the child remembers the lesson line instead (for
-   example "Jehovah looks after us like a shepherd").
-5. **Say it to a grown-up**: the child says it out loud, and the grown-up taps
-   "Said it!" The flower opens.
+1. **Read it**: read the verse together from your own Bible. The app shows the
+   reference, the title and what it teaches (the family's own words, no Bible
+   wording). The grown-up taps "We read it".
+2. **Match it**: find the picture for the reference (Ezra 2 pictures,
+   Ebony-Rose 3). Ebony-Rose then also picks the reference for the picture
+   from 3. A wrong choice just greys out: "Not that one. Try another."
+3. **Build it**: Ezra picks the book from 2 big cards, with the chapter and
+   verse already shown. Ebony-Rose puts the book, chapter and verse in order
+   from 5 tiles (two are spares).
+4. **Remember it**: the "what it teaches" line, said out loud, with more words
+   hidden each go (Ezra 3 goes, Ebony-Rose 5, ending with first letters only).
+   Tap a gap to peek.
+5. **Say it to a grown-up**: the child taps "Said it!", and a grown-up checks:
+   hold a button for 3 seconds (and type the family PIN if one is set). The
+   flower opens.
 
-### Ezra and Ebony-Rose
+| | |
+|---|---|
+| ![Read it](screenshots/bible-quest/sg-02-read.png) | ![Match it, Ezra](screenshots/bible-quest/sg-03-match-ezra.png) |
+| ![Match it, Ebony-Rose](screenshots/bible-quest/sg-04-match-ebony.png) | ![Build it, Ezra](screenshots/bible-quest/sg-05-build-ezra.png) |
+| ![Build it, Ebony-Rose](screenshots/bible-quest/sg-06-build-ebony.png) | ![Remember it](screenshots/bible-quest/sg-07-remember.png) |
+| ![Grown-up check](screenshots/bible-quest/sg-08-grown-up-check.png) | ![In flower](screenshots/bible-quest/sg-09-in-flower.png) |
+| ![Grown-ups panel](screenshots/bible-quest/sg-10-grownups.png) | ![A key scripture as a tree](screenshots/bible-quest/sg-11-key-tree.png) |
 
-- **Ezra (Year R)**: picture first, 2 choices, very short lesson lines, and a
-  grown-up does steps 1 and 5 with him.
-- **Ebony-Rose (Year 3)**: more choices, building the full reference, the
-  fading-words memory step, and she can do steps 2–4 on her own.
+### Grown-ups panel
+
+Opened from the garden with the same 3-second hold (and PIN). For each
+scripture, it shows how far it has grown, when it was learnt and when the
+next review is due, plus:
+- **Make it a key one** / **Key: a tree**: switch between a flower and a tree.
+- **Start again**: back to bare soil (asks first, with "Keep it" as the first
+  choice). A key scripture stays a tree.
 
 ### Calm, like Colouring Corner
 
-No scores, coins, stars, timers or competitions; the growing garden is the
-only "progress". Nothing is shared. Progress is saved per child in the
-existing family save, so it syncs through the home server like homework
-progress. The grown-ups' panel shows which scriptures each child knows and
-which are due a review.
+No sound, no scores, coins, stars, timers or competitions. The growing garden is
+the only progress. There is no animation beyond the hold bar filling. Progress
+is kept per child in the family save, so it syncs through the home server
+like homework progress. Nothing leaves the home.
 
-### Questions to decide before building
+### How the garden was checked
 
-1. **Verse wording**: do you want the verse text shown? If so, you type in
-   the wording you're happy to include (in the grown-ups' panel), and the app
-   uses it only on this tablet and the home server.
-2. **Sound**: Colouring Corner is silent. Should the garden be silent too, or
-   may a grown-up record themselves reading each verse (kept on the home
-   server only, like the word recordings) for the child to listen to?
-3. **Key scriptures**: which ones should be trees?
-4. **"Said it!"**: should step 5 need a grown-up's tap (recommended), or can
-   the child mark it themselves?
+- Unit tests: steps only count in order; the review gaps are 1, 3, 7, 14, 30,
+  30 days; Start again keeps a tree a tree; every reference splits into book,
+  chapter and verse; the right answer is always among the choices; words fade
+  a bit more each go; every stage draws as a flower and a tree, thirsty or not;
+  and the quiet check covers the garden files.
+- Browser (Playwright, Chromium), Psalm 23:1 from bare soil to flower:
+  - **Ezra**, touch only, 844×390.
+  - **Ebony-Rose**, keyboard only, 1280×800 (holding Space for the grown-up
+    check).
+  - Each run covers: a wrong picture greys out; a peek; "Not yet" closes the
+    check; a quick tap does **not** pass it; a full hold does; all six looks
+    appear in order; Practise again; reload (the flower is still there, also
+    after a fresh browser through the home server); grown-ups → make it a key
+    one (it becomes a tree); Start again → Keep it; Colour this picture and back.
+  - Ezra's second run started with grown-ups → Start again (back to bare soil).
+  - No page errors, no sound of any kind, and no button smaller than 56 px.
+- Colouring Corner checks re-run afterwards: 24 of 24 passed for each child.
+  Finished → Scripture Garden opens the right plant with the coloured picture.
+- Not tested on a real tablet.

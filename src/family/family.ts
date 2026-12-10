@@ -9,6 +9,7 @@ import { mergeById, mergeProgress, mergeTickets, newer } from './merge';
 
 import type { SubjectId, SubjectSetting, SubjectState } from '../homework/learning';
 import type { PlanetRecord } from '../homework/rocket/planets';
+import type { Plant as GardenPlant } from '../bible/garden';
 
 export const FAMILY_KEY = 'learnplay_family_v1';
 
@@ -167,6 +168,8 @@ export interface Progress {
   workshop?: Record<string, PlanetRecord>;
   /** Maths Quest regions, the same shape again. */
   quest?: Record<string, PlanetRecord>;
+  /** Bible Quest's Scripture Garden: one plant per scripture id (see bible/garden.ts). */
+  garden?: Record<string, GardenPlant>;
   updatedAt: string;
 }
 

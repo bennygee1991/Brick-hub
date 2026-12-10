@@ -28,7 +28,7 @@
 .bq-card { width: 100%; border: 0; border-radius: 22px; background: #fff; padding: 10px 10px 12px; font-family: inherit; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 5px 0 #E1D6C4; }
 .bq-card b { font-size: 18px; text-align: center; }
 .bq-card small { font-size: 15px; color: var(--grey-dark); font-weight: 600; }
-.bq-thumb { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #fff; border: 2px solid #EFE6D6; }
+.bq-thumb { display: block; position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #fff; border: 2px solid #EFE6D6; }
 .bq-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bq-thumb img.lines { mix-blend-mode: multiply; }
 .bq-keep { position: relative; }
@@ -77,7 +77,7 @@
 
 /* ---- finished: the picture with its scripture underneath */
 .bq-finished { align-items: center; justify-content: center; }
-.bq-done-wrap { flex: 1; display: flex; gap: clamp(14px, 3vw, 36px); align-items: center; justify-content: center; padding: 12px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); min-height: 0; width: 100%; }
+.bq-done-wrap { flex: 1; display: flex; gap: clamp(14px, 3vw, 36px); align-items: center; align-items: safe center; justify-content: center; justify-content: safe center; padding: 12px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); min-height: 0; width: 100%; }
 .bq-done-frame { background: #fff; padding: 8px; border-radius: 18px; box-shadow: 0 6px 20px rgba(47, 59, 82, .22); flex: none; }
 .bq-done-pic { display: block; height: auto; width: min(56vw, (100vh - 60px) * 4 / 3); border-radius: 10px; }
 .bq-done-card { background: #fff; border-radius: 26px; padding: clamp(12px, 2vw, 24px); max-width: 420px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 5px 0 #E1D6C4; }
@@ -93,6 +93,87 @@
   .bq-menu { padding: 10px; gap: 8px; }
   .bq-done-row .bq-btn { min-height: 56px; }
   .bq-done-card { gap: 2px; }
+}
+
+
+/* ================================================================ Scripture Garden */
+.bq-home .bq-door { width: clamp(170px, 26vw, 280px); }
+.bq-home .bq-doors { gap: clamp(14px, 3vw, 44px); }
+.bq-wide { grid-column: 1 / -1; }
+
+.sg-garden { background: linear-gradient(#CDEBFF, #E9F6FF 26%, #A6DB7E 26.2%, #8ED168); }
+.sg-ground { flex: 1; min-height: 0; overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 8px; }
+.sg-beds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1.4vw, 18px); width: min(100%, 1100px); }
+.sg-bed { position: relative; border: 0; background: transparent; padding: 0 0 4px; font-family: inherit; display: flex; flex-direction: column; align-items: center; cursor: pointer; border-radius: 20px; min-height: 64px; }
+.sg-bed:focus-visible, .sg-option:focus-visible, .sg-w.gap:focus-visible { outline: 4px solid #1F5FD0; outline-offset: 2px; }
+.sg-bed:active { transform: translateY(3px); }
+.sg-bed-plant svg { width: 100%; height: auto; max-height: calc((100vh - 120px) / 2 - 30px); display: block; }
+.sg-sign { background: #E9C48A; border: 3px solid #2F3B52; border-radius: 10px; padding: 2px 8px; font-weight: 700; font-size: clamp(12px, 1.5vw, 17px); color: var(--ink); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.sg-bed.key .sg-sign { background: #FFD84D; }
+
+.sg-plant-screen { background: linear-gradient(#FFF6E4, #F3EBD2); }
+.sg-plant-wrap, .sg-step-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; gap: clamp(12px, 3vw, 36px); align-items: center; justify-content: center; padding: 12px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+.sg-step-body { flex-direction: column; gap: 12px; }
+.sg-left { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(34vw, 320px); flex: none; }
+.sg-big svg { width: min(34vw, 300px, 30vh); height: auto; display: block; }
+.sg-stage { margin: 0; font-weight: 700; font-size: 18px; }
+.sg-pic { width: min(30vw, 260px, 52vh); flex: none; }
+.sg-card { background: #fff; border-radius: 26px; padding: clamp(12px, 2vw, 22px); max-width: 460px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 5px 0 #E1D6C4; }
+.sg-card h2 { margin: 0; font-size: clamp(20px, 2.6vw, 30px); }
+.sg-teaches { margin: 0; font-size: clamp(17px, 2vw, 22px); font-weight: 600; }
+.sg-note { margin: 0; color: #3E7A2A; font-weight: 700; font-size: 18px; }
+.sg-learnt { margin: 0; font-size: 18px; font-weight: 600; }
+.sg-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sg-steps li { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; color: var(--grey-dark); }
+.sg-steps li.done { color: var(--ink); }
+.sg-steps li.now { color: var(--ink); font-weight: 700; }
+.sg-tick { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #CFC3AE; flex: none; display: inline-flex; }
+.sg-steps li.done .sg-tick { border: 0; }
+.sg-steps li.now .sg-tick { border-color: #3B6FE0; }
+.sg-tick svg { width: 100%; height: 100%; }
+.sg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sg-go { background: #E9F7DF; flex-direction: row; gap: 8px; font-size: 18px; padding: 8px 16px; }
+.sg-how { margin: 0; font-size: clamp(17px, 2.2vw, 24px); font-weight: 600; text-align: center; }
+.sg-how.pad { padding: 8px 16px 0; text-align: left; font-size: 16px; }
+.sg-prompt { display: flex; gap: 12px; align-items: baseline; font-size: clamp(20px, 2.6vw, 30px); }
+.sg-prompt b { color: #6A45C9; }
+.sg-options { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.sg-options.pics .sg-option { width: min(28vw, 240px, 40vh * 4 / 3); border: 0; padding: 8px; background: #fff; border-radius: 20px; box-shadow: 0 5px 0 #E1D6C4; cursor: pointer; }
+.sg-option:disabled, .sg-word-btn:disabled { opacity: .35; }
+.sg-word-btn { font-size: clamp(18px, 2.2vw, 24px); padding: 8px 18px; min-width: 96px; }
+.sg-msg { margin: 0; min-height: 26px; font-size: 18px; font-weight: 600; color: #8A5A00; }
+.sg-slots { display: flex; gap: 8px; align-items: center; font-size: clamp(22px, 3vw, 32px); font-weight: 700; }
+.sg-slot { min-width: 84px; min-height: 56px; padding: 6px 14px; border-radius: 16px; background: #fff; border: 3px solid #3B6FE0; display: inline-flex; align-items: center; justify-content: center; }
+.sg-slot.empty { border-style: dashed; color: #9AA5B1; font-size: 18px; }
+.sg-slot.fixed { border-color: #CFC3AE; }
+.sg-line { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 900px; font-size: clamp(22px, 3vw, 34px); font-weight: 700; }
+.sg-w { padding: 4px 8px; }
+.sg-w.gap { min-width: 64px; min-height: 56px; border: 3px dashed #9AA5B1; border-radius: 14px; background: #fff; font-family: inherit; font-size: inherit; font-weight: inherit; color: #9AA5B1; cursor: pointer; }
+.sg-w.gap.peek { color: var(--ink); border-style: solid; }
+.sg-dots { display: flex; gap: 8px; }
+.sg-dots i { width: 14px; height: 14px; border-radius: 50%; background: #E1D6C4; }
+.sg-dots i.on { background: #3E9B3A; }
+.sg-read { display: flex; gap: clamp(12px, 3vw, 36px); align-items: center; justify-content: center; }
+
+.sg-grownups .sg-admin { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
+.sg-admin-row { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 18px; padding: 6px 10px; }
+.sg-admin-plant svg { width: 72px; height: auto; display: block; }
+.sg-admin-text { flex: 1; display: flex; flex-direction: column; font-size: 17px; }
+.sg-admin-text small { font-size: 15px; color: var(--grey-dark); }
+
+/* the quiet grown-ups check */
+.bq-gate-card h2 { margin: 0 0 6px; }
+.bq-gate-card p { margin: 0; font-size: 19px; }
+.bq-hold { position: relative; overflow: hidden; flex-direction: row; gap: 8px; padding: 8px 18px; background: #FFF1D6; }
+.bq-hold > *:not(.bq-hold-fill) { position: relative; }
+.bq-hold-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #FFD27A; }
+.bq-pin { display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; justify-content: center; }
+.bq-pin .bq-btn { font-size: 26px; }
+
+@media (max-height: 460px) {
+  .sg-steps li { font-size: 15px; }
+  .sg-card { gap: 4px; }
+  .sg-go { font-size: 16px; padding: 4px 12px; }
 }
 
 /* ---- printing: uses the app's shared .print-sheet (only the sheet prints) */

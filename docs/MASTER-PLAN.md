@@ -204,8 +204,9 @@ Brief: `briefs/02_Homework_Hub_Year_R_and_Year_3_Blueprint.md`, plus the earlier
    Batch 2 (later): Plants, Skeletons and muscles, the Senses, Materials.
    **Bible Quest** (added 10 Dec at your request, before the Plants garden): a third door on the
    home screen. Colouring Corner (ten original pictures for the family's scriptures), My pictures,
-   saving, printing; completely silent ([bible-quest.md](bible-quest.md)). Next: the Scripture
-   Garden (design proposal in that doc, waiting on your answers), then the Plants growing garden.
+   saving, printing, and the Scripture Garden (ten plants grown through five learning steps, key
+   scriptures as trees, spaced "watering" reviews, a grown-up confirms "Said it!"); completely
+   silent ([bible-quest.md](bible-quest.md)). Next: the Plants growing garden.
 5. **French Town.**
 6. **Spellings and Tricky Words** (moved here on 10 Dec at your request, so the school word lists
    can be found first).

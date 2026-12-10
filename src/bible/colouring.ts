@@ -51,6 +51,7 @@ export interface EditorOpts {
   /** From the finished screen. */
   onPictures: () => void;
   onAnother: () => void;
+  onGarden: () => void;
 }
 
 export async function colouringEditor(host: HTMLElement, o: EditorOpts): Promise<HTMLElement> {
@@ -321,7 +322,8 @@ export async function colouringEditor(host: HTMLElement, o: EditorOpts): Promise
             bqButton({ icon: ICONS.brush, label: 'Keep colouring', onClick: () => { host.replaceChildren(screen); } }),
             bqButton({ icon: ICONS.print, label: 'Print', onClick: () => printPicture(colourC, lineC, o.page) }),
             bqButton({ icon: ICONS.pictures, label: 'My pictures', onClick: go(o.onPictures) }),
-            bqButton({ icon: ICONS.next, label: 'Colour another', onClick: go(o.onAnother) })))));
+            bqButton({ icon: ICONS.next, label: 'Colour another', onClick: go(o.onAnother) }),
+            bqButton({ icon: ICONS.garden, label: 'Scripture Garden', cls: 'bq-wide', onClick: go(o.onGarden) })))));
     host.replaceChildren(done);
     (done.querySelector('.bq-btn') as HTMLElement).focus();
   }

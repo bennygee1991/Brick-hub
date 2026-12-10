@@ -86,7 +86,7 @@ describe('The scriptures and pictures', () => {
     }
   });
   it('is quiet: Bible Quest never plays a sound or speaks', () => {
-    for (const f of ['main.ts', 'colouring.ts', 'ui.ts', 'store.ts']) {
+    for (const f of ['main.ts', 'colouring.ts', 'ui.ts', 'store.ts', 'garden.ts', 'gardenUi.ts', 'gate.ts']) {
       const src = readFileSync(`src/bible/${f}`, 'utf8');
       expect(src).not.toMatch(/sfx\(|speak\(|initAudio|new Audio|AudioContext|playRecording|confetti/);
     }
@@ -95,5 +95,83 @@ describe('The scriptures and pictures', () => {
     const src = readFileSync('src/bible/store.ts', 'utf8');
     expect(src).not.toMatch(/https?:\/\//);
     expect(src).toContain('appRoot()');
+  });
+});
+
+import { bookChoices, buildTiles, choices, completeStep, emptyPlant, fade, fadeLevels, isThirsty, memoryLine, nextStep, resetPlant, splitRef, stageOf, water } from '../src/bible/garden';
+import { plantSvg } from '../src/bible/gardenArt';
+
+describe('Scripture Garden', () => {
+  const T0 = '2026-12-10T09:00:00.000Z';
+  const day = (n: number) => new Date(new Date(T0).getTime() + n * 86400000).toISOString();
+  it('grows one stage per step, in order only', () => {
+    const p = emptyPlant();
+    expect(stageOf(p)).toBe(0);
+    expect(completeStep(p, 'match', T0)).toBe(false);
+    for (const [i, st] of (['read', 'match', 'build', 'remember', 'said'] as const).entries()) {
+      expect(nextStep(p)).toBe(st);
+      expect(completeStep(p, st, T0)).toBe(true);
+      expect(stageOf(p)).toBe(i + 1);
+    }
+    expect(nextStep(p)).toBeNull();
+    expect(p.learnt).toBe(T0);
+  });
+  it('asks for a review after 1, 3, 7, 14 then 30 days, and never dies', () => {
+    const p = emptyPlant();
+    for (const st of ['read', 'match', 'build', 'remember', 'said'] as const) completeStep(p, st, T0);
+    expect(isThirsty(p, day(0.5))).toBe(false);
+    expect(isThirsty(p, day(1))).toBe(true);
+    const gaps: number[] = [];
+    let now = day(1);
+    for (let i = 0; i < 6; i++) {
+      water(p, now);
+      const next = (new Date(p.due!).getTime() - new Date(now).getTime()) / 86400000;
+      gaps.push(Math.round(next));
+      now = p.due!;
+    }
+    expect(gaps).toEqual([3, 7, 14, 30, 30, 30]);
+    expect(stageOf(p)).toBe(5);
+    expect(isThirsty(p, day(1000))).toBe(true); // still in flower, just thirsty
+  });
+  it('starts again from bare soil but keeps a key scripture a tree', () => {
+    const p = { ...emptyPlant(), key: true };
+    completeStep(p, 'read');
+    expect(resetPlant(p)).toEqual({ done: [], key: true });
+  });
+  it('splits every reference into book, chapter and verse', () => {
+    expect(splitRef('1 Thessalonians 5:18')).toEqual({ book: '1 Thessalonians', chapter: '5', verse: '18' });
+    for (const s of SCRIPTURES) expect(() => splitRef(s.ref)).not.toThrow();
+  });
+  it('gives the right answer among the choices, with no repeats', () => {
+    for (const s of SCRIPTURES) {
+      const c = choices(s, 3);
+      expect(c).toContain(s);
+      expect(new Set(c.map((x) => x.id)).size).toBe(3);
+      const books = bookChoices(s);
+      expect(books).toContain(splitRef(s.ref).book);
+      expect(new Set(books).size).toBe(2);
+      const tiles = buildTiles(s);
+      expect(tiles.filter((t) => t.slot).map((t) => t.text).sort()).toEqual(Object.values(splitRef(s.ref)).sort());
+      expect(tiles.filter((t) => !t.slot).every((t) => !Object.values(splitRef(s.ref)).includes(t.text))).toBe(true);
+    }
+  });
+  it('hides more words each go, and never uses Bible wording', () => {
+    const s = SCRIPTURES.find((x) => x.id === 'ps-23-1')!;
+    const line = memoryLine(s);
+    expect(line).toBe(s.teaches);
+    for (const y of [true, false]) {
+      const counts = Array.from({ length: fadeLevels(y) }, (_, l) => fade(line, l, y).filter((w) => w.hidden).length);
+      expect(counts[0]).toBe(0);
+      expect(counts[counts.length - 1]).toBe(line.split(' ').length);
+      for (let i = 1; i < counts.length; i++) expect(counts[i]).toBeGreaterThanOrEqual(counts[i - 1]);
+    }
+    expect(fade(line, 3, false)[0].hint).toBe('J…');
+  });
+  it('draws every stage as a flower and a tree, thirsty or not', () => {
+    for (let st = 0; st <= 5; st++) for (const tree of [false, true]) for (const thirsty of [false, true]) {
+      const svg = plantSvg(st, '#E5484D', { tree, thirsty });
+      expect(new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('parsererror')).toBeNull();
+      expect(svg).not.toMatch(/NaN|undefined/);
+    }
   });
 });

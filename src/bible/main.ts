@@ -1,7 +1,8 @@
 /**
- * Bible Quest: a calm, quiet corner of the app. Inside is Colouring Corner
- * (ten original pictures, one for each of the family's chosen scriptures)
- * and My pictures (everything this child has coloured, to carry on with).
+ * Bible Quest: a calm, quiet corner of the app. Inside are Colouring Corner
+ * (ten original pictures, one for each of the family's chosen scriptures),
+ * the Scripture Garden (each scripture is a plant the child grows by learning
+ * it) and My pictures (everything this child has coloured).
  *
  * Silent by design: no music, sound effects or speaking, no timers, scores
  * or rewards, and nothing is shared. Pictures stay on this tablet and the
@@ -13,8 +14,10 @@ import { avatarIcon } from '../ui/avatarIcon';
 import { rotatePrompt } from '../ui/rotate';
 import { installDismiss } from '../ui/dismiss';
 import { child, type Child } from '../family/family';
-import { go, registerSW } from '../family/sync';
+import { go, registerSW, startSync } from '../family/sync';
 import { GALLERY_ART, PENCILS_ART } from './art';
+import { GARDEN_ART } from './gardenArt';
+import { gardenScreen, plantScreen, type GardenCtx } from './gardenUi';
 import { colouringEditor, drawLines } from './colouring';
 import { pictureSvg } from './pictures';
 import { scripture, SCRIPTURES } from './scriptures';
@@ -24,6 +27,8 @@ import { bqButton, el, ICONS } from './ui';
 installDismiss();
 rotatePrompt(document.body);
 registerSW();
+// Garden progress is part of the family save, so it syncs with the home server like homework
+startSync();
 
 const root = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -52,6 +57,7 @@ async function hub(c: Child) {
     head('Bible Quest', () => go('launcher', { child: c.key }), el('div', { class: 'bq-me', html: avatarIcon(c.animal, c.colour) })),
     el('div', { class: 'bq-doors' },
       card(PENCILS_ART, 'Colouring Corner', () => pages(c)),
+      card(GARDEN_ART, 'Scripture Garden', () => gardenScreen(garden(c))),
       card(GALLERY_ART, 'My pictures', () => gallery(c), pics.length ? `${pics.length} saved` : undefined))));
 }
 
@@ -117,10 +123,19 @@ function confirmDelete(host: HTMLElement, title: string, yes: () => void) {
   (box.querySelector('button') as HTMLButtonElement).focus();
 }
 
+const garden = (c: Child): GardenCtx => ({
+  root, child: c, home: () => void hub(c),
+  // From the garden: carry on with this picture if it was started, otherwise a fresh copy
+  colour: async (pageId) => {
+    const mine = (await listArt(c.key)).find((a) => a.page === pageId);
+    open(c, pageId, mine?.id, () => void plantScreen(garden(c), pageId));
+  },
+});
+
 function open(c: Child, pageId: string, artId: string | undefined, back: () => void) {
   const s = scripture(pageId);
   if (!s) return;
-  void colouringEditor(root, { child: c.key, page: s, artId, onBack: back, onPictures: () => void gallery(c), onAnother: () => pages(c) });
+  void colouringEditor(root, { child: c.key, page: s, artId, onBack: back, onPictures: () => void gallery(c), onAnother: () => pages(c), onGarden: () => void plantScreen(garden(c), pageId) });
 }
 
 // ---------------------------------------------------------------- start
@@ -129,7 +144,7 @@ if (!me) go('launcher');
 else {
   void hub(me);
   void syncArt(me.key);
-  if (TEST) (window as unknown as Record<string, unknown>).__bq = { hub: () => hub(me), pages: () => pages(me), gallery: () => gallery(me), open: (id: string, art?: string) => open(me, id, art, () => pages(me)), drawLines };
+  if (TEST) (window as unknown as Record<string, unknown>).__bq = { hub: () => hub(me), pages: () => pages(me), gallery: () => gallery(me), garden: () => gardenScreen(garden(me)), plant: (id: string) => plantScreen(garden(me), id), open: (id: string, art?: string) => open(me, id, art, () => pages(me)), drawLines };
 }
 
 document.addEventListener('gesturestart', (e) => e.preventDefault());
