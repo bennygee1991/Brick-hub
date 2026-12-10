@@ -54,3 +54,17 @@ Each place has its own page:
 - `src/homework/french/topics.ts`: the first word topics (numbers, greetings, colours, how are you, names).
 - `src/homework/french/art.ts`: Lucie, the food, fruit, animals, people, arrows, signs and stamps (all drawn for this app).
 - `tests/frenchTown.test.ts`: word data, safe pictures, sentences, each place and job opens for both children.
+
+## Tested
+
+- Ezra (844 x 390, touch only): tapped Lucie's words away, tapped the bakery (walked there and went
+  in), then every place: Learn cards with "Your turn", Listen in the park, and all six jobs. Six
+  stamps, the passport shows them, still there after a reload, back to the classroom. No button
+  smaller than 56 px, no errors.
+- Ebony-Rose (1280 x 800, keyboard only): walked into the market with the arrow keys; at the school
+  and bakery, Learn, Make a sentence, Read and the jobs, using the number keys, Tab, Enter and Escape.
+- Opening time, from tapping French to the town on screen: 1.9 s at 1280 x 800 and 1.6 s at
+  844 x 390, with the whole page loading in about 2.5 s. This was in a desktop browser drawing with
+  software graphics (no graphics chip), which is slower than a tablet. It has not been tried on a
+  real tablet.
+- Screenshots: `docs/screenshots/ft-01` to `ft-09` (Ezra), `ft-10` to `ft-15` (Ebony-Rose).
