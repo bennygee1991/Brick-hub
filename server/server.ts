@@ -7,6 +7,8 @@
  *   settings, train tickets, homework progress and Brick Town players.
  * - Keeps each player's Turbo Town wallet (data/bt.db) and is the only thing
  *   that changes it: race winnings are worked out here from checked results.
+ * - Keeps each player's Comet Couriers wallet (credits and reputation) the
+ *   same way: cargo pay is worked out here from checked deliveries.
  * - Never contacts anything outside the house. A strict Content Security
  *   Policy stops the tablets from contacting anything else either.
  *
@@ -19,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
+import { checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
 import { CAR_PRICES, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
 interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
@@ -80,7 +83,9 @@ export function startServer(o: ServerOptions = {}) {
            CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL);
            CREATE TABLE IF NOT EXISTS turbo (player TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
            CREATE TABLE IF NOT EXISTS turbo_races (token TEXT PRIMARY KEY, player TEXT NOT NULL, track TEXT NOT NULL, layout TEXT NOT NULL, car TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
-           CREATE TABLE IF NOT EXISTS turbo_cups (token TEXT PRIMARY KEY, player TEXT NOT NULL, cup TEXT NOT NULL, round INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL)`);
+           CREATE TABLE IF NOT EXISTS turbo_cups (token TEXT PRIMARY KEY, player TEXT NOT NULL, cup TEXT NOT NULL, round INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL);
+           CREATE TABLE IF NOT EXISTS comet (player TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
+           CREATE TABLE IF NOT EXISTS comet_runs (token TEXT PRIMARY KEY, player TEXT NOT NULL, contract TEXT NOT NULL, day TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)`);
   // Race modes and cups arrived after the first wallets: add their columns to older files
   for (const col of ["mode TEXT NOT NULL DEFAULT 'trial'", 'cup TEXT']) {
     try { bt.exec(`ALTER TABLE turbo_races ADD COLUMN ${col}`); } catch { /* already there */ }
@@ -249,6 +254,53 @@ export function startServer(o: ServerOptions = {}) {
     return out;
   }
 
+  // ---------------------------------------------------------------- Comet Couriers wallet
+  const cometWallet = (player: string): CometWallet => {
+    const row = bt.prepare('SELECT json FROM comet WHERE player = ?').get(player) as { json: string } | undefined;
+    const w = row ? JSON.parse(row.json) : null;
+    return isCometWallet(w) ? w : newCometWallet();
+  };
+  const putCometWallet = (player: string, w: CometWallet) => bt.prepare('INSERT INTO comet (player, json, updated) VALUES (?, ?, ?) ON CONFLICT(player) DO UPDATE SET json = excluded.json, updated = excluded.updated').run(player, JSON.stringify(w), now());
+  /** Read the wallet, start a cargo contract (loaded) and end it (delivered): the server works out the pay. */
+  function comet(body: any, clock = (o.clock ?? Date.now)()): [number, unknown] {
+    const player = body?.player;
+    if (typeof player !== 'string' || !TURBO_PLAYER.test(player)) return [400, { error: 'Bad player' }];
+    let out: [number, unknown] = [500, { error: 'Server error' }];
+    const day = cometDay(new Date(clock));
+    tx(bt, () => {
+      const w = cometRollDay(cometWallet(player), day);
+      if (body.op === 'get') { out = [200, { wallet: w }]; return; }
+      if (body.op === 'start') {
+        const id = String(body.contract ?? '');
+        const bad = cometCheckStart(w, id, day);
+        if (bad) { out = [400, { error: bad, wallet: w }]; return; }
+        // One contract at a time; old ones are dropped
+        bt.prepare('DELETE FROM comet_runs WHERE player = ? OR started < ?').run(player, clock - 6 * 60 * 60 * 1000);
+        const token = `run-${randomUUID()}`;
+        bt.prepare('INSERT INTO comet_runs (token, player, contract, day, started) VALUES (?, ?, ?, ?, ?)').run(token, player, id, day, clock);
+        out = [200, { token, wallet: w }];
+        return;
+      }
+      if (body.op === 'end') {
+        const run = bt.prepare('SELECT * FROM comet_runs WHERE token = ?').get(String(body.token ?? '')) as { token: string; player: string; contract: string; day: string; started: number; used: number } | undefined;
+        if (!run || run.player !== player) { out = [400, { error: 'No such delivery', wallet: w }]; return; }
+        if (run.used) { out = [400, { error: 'Already paid', wallet: w }]; return; }
+        bt.prepare('UPDATE comet_runs SET used = 1 WHERE token = ?').run(run.token);
+        const c = cometContract(run.contract, run.day);
+        if (!c) { out = [400, { error: 'No such contract', wallet: w }]; return; }
+        const r = { secs: Number(body.secs), condition: Number(body.condition), hops: Number(body.hops) };
+        const bad = cometCheckDelivery(c, r, clock - run.started) ?? (w.done.includes(c.id) ? 'Already delivered today' : null);
+        if (bad) { out = [400, { error: bad, wallet: w }]; return; }
+        const paid = cometPay(w, c, r, day);
+        putCometWallet(player, paid.wallet);
+        out = [200, { wallet: paid.wallet, credits: paid.credits, rep: paid.rep, grade: paid.grade, stars: paid.stars, onTime: paid.onTime, limited: paid.limited }];
+        return;
+      }
+      out = [400, { error: 'Unknown action', wallet: w }];
+    });
+    return out;
+  }
+
   // ---------------------------------------------------------------- routes
   async function route(req: IncomingMessage, url: URL): Promise<[number, unknown]> {
     const p = url.pathname.replace(/^.*?\/api\//, '/');
@@ -258,6 +310,7 @@ export function startServer(o: ServerOptions = {}) {
     if (m === 'POST' && p === '/hh/sync') return [200, hhSync(body ?? {})];
     if (m === 'POST' && p === '/bt/sync') return [200, btSync(body ?? {})];
     if (m === 'POST' && p === '/turbo') return turbo(body ?? {});
+    if (m === 'POST' && p === '/comet') return comet(body ?? {});
     if (m === 'GET' && p === '/hh/family/children') {
       return [200, (family()?.children ?? []).map((c) => ({ key: c.key, displayName: c.displayName, avatar: { animal: c.animal, colour: c.colour }, yearGroup: c.yearGroup, pid: c.pid }))];
     }

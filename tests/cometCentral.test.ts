@@ -33,10 +33,10 @@ describe('Comet Central: the concourse and the hover-cart', () => {
     return hits;
   };
 
-  it('has eight bays with the open ones first round from the dock', () => {
+  it('has eight bays, five of them open', () => {
     const im = buildInterior({ animal: 'fox', colour: '#FF8C42' }, '#FFC93C');
     expect(im.bays.map((b) => b.id)).toEqual(['dock', 'hangar', 'mission', 'office', 'showroom', 'cargo', 'race', 'shop']);
-    expect(im.bays.filter((b) => !b.closed).map((b) => b.id)).toEqual(['dock', 'hangar', 'mission', 'office']);
+    expect(im.bays.filter((b) => !b.closed).map((b) => b.id)).toEqual(['dock', 'hangar', 'mission', 'office', 'cargo']);
     for (const b of im.bays) expect(Math.hypot(b.x, b.z)).toBeLessThan(HALL_R - 3);
     im.dispose();
   });

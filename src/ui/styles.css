@@ -2578,3 +2578,56 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .comet-stats .pic .icon { width: 30px; height: 30px; }
   .comet-stats b { font-size: 17px; }
 }
+/* Comet Couriers: cargo contracts */
+.comet-credits { display: flex; align-items: center; gap: 6px; margin-left: 8px; }
+.comet-credits .ic .icon { width: 28px; height: 28px; display: block; }
+.comet-cond { height: 10px; width: 140px; border-radius: 5px; background: rgba(255,255,255,.75); overflow: hidden; margin-top: 4px; box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+.comet-cond i { display: block; height: 100%; border-radius: 5px; transition: width .3s, background .3s; }
+.comet-wallet { display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 16px; padding: 4px 10px; }
+.comet-wallet .icon { width: 28px; height: 28px; display: block; }
+.comet-wallet b { font-size: 18px; margin-right: 6px; }
+.comet-board-job .pay.credits .icon { width: 24px; height: 24px; }
+.comet-loading .load-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0; }
+.comet-loading .cdock { display: flex; gap: 8px; min-height: 76px; align-items: center; padding: 6px; border-radius: 16px; background: #E2E8F0; min-width: 90px; justify-content: center; }
+.comet-loading .hold { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 16px; background: #2B3358; }
+.comet-loading .hold .ship .icon { width: 56px; height: 56px; display: block; }
+.comet-loading .slot { width: 72px; height: 72px; border-radius: 12px; border: 3px dashed #94A3B8; display: grid; place-items: center; }
+.comet-loading .crate { width: 72px; height: 72px; min-width: 64px; border: 0; padding: 4px; border-radius: 12px; background: #fff; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.15); animation: comet-bob 1.2s ease-in-out infinite; }
+.comet-loading .crate .icon { width: 100%; height: 100%; display: block; }
+.comet-loading .crate.in { animation: comet-drop .35s ease-out; background: transparent; box-shadow: none; cursor: default; }
+.comet-loading .arrow { font-size: 32px; color: #8A5A32; font-weight: 800; }
+.comet-loading .btn.waiting { opacity: .45; }
+.comet-loading .cdock.unload { margin: 6px auto; width: max-content; }
+.comet-loading .crate.out { display: block; animation: comet-out .5s ease-out both; }
+@keyframes comet-bob { 50% { transform: translateY(-4px); } }
+@keyframes comet-drop { from { transform: translateY(-30px) scale(1.1); } to { transform: none; } }
+@keyframes comet-out { from { opacity: 0; transform: translateY(-40px) scale(.6); } to { opacity: 1; transform: none; } }
+.comet-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 560px; margin: 4px auto 8px; }
+.comet-grade .g { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 14px; padding: 6px 10px; font-weight: 700; }
+.comet-grade .g .pic .icon { width: 34px; height: 34px; display: block; }
+.comet-grade .g .bar { flex: 1; height: 12px; border-radius: 6px; background: #E2E8F0; overflow: hidden; }
+.comet-grade .g .bar i { display: block; height: 100%; }
+.comet-grade .g b { margin-left: auto; font-size: 20px; }
+.comet-grade .g b.ok { color: #3F8F4F; }
+.comet-grade .g b.meh { color: #C98A12; }
+.comet-grade .pay { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 26px; }
+.comet-grade .pay .icon { width: 40px; height: 40px; display: block; }
+.comet-grade .pay b { margin-right: 14px; }
+.comet-grade > p { grid-column: 1 / -1; }
+.comet-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 640px; }
+@media (max-height: 520px) {
+  .comet-loading, .comet-cargo { padding-top: 8px !important; padding-bottom: 8px !important; }
+  .comet-loading h2, .comet-cargo h2 { font-size: 24px; margin: 0; }
+  .comet-loading .slot, .comet-loading .crate { width: 60px; height: 60px; }
+  .comet-loading .cdock { min-height: 64px; }
+  .comet-grade .g { padding: 4px 8px; }
+  .comet-grade .pay { font-size: 22px; }
+  .comet-grade .pay .icon { width: 32px; height: 32px; }
+  .comet-cond { width: 110px; height: 8px; }
+  .comet-cargo .comet-board-note { display: none; }
+  .comet-cargo .comet-board-job { min-height: 54px; padding: 4px 8px; }
+  .comet-cargo .comet-board-job .cargo .icon { width: 46px; height: 46px; }
+  .comet-cargo .comet-board-jobs { gap: 6px; margin-bottom: 6px; }
+  .comet-cargo .comet-card-head { margin-bottom: 2px; }
+  .comet-cargo .comet-card-head .pic .icon { width: 44px; height: 44px; }
+}

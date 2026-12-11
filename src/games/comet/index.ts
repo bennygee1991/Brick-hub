@@ -25,6 +25,9 @@ import { alienRacer, magpie, parcel, spaceBus } from './models';
 import { patrolMode } from './patrol';
 import { cometSave, courierRank, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
 import { BAY_ICONS, buildInterior, type BayId, type Interior } from './interior';
+import { CometBank } from './economy/bank';
+import { CARGO, contractsFor, dayKey, routeOf, STOPS, type Contract, type StopId } from './economy/rules';
+import { CARGO_ICONS, crateModel, CREDIT_ICON, HEAVY_TAG, REP_ICON } from './cargo';
 import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
 import { buildShip, shipHandling, shipStats } from './ship';
 import { buildLook, type Look } from './look';
@@ -73,7 +76,13 @@ interface Session {
   focus: { x: number; z: number } | null;
   /** A job board job picked at Mission Control: it starts when you get home. */
   pendingJob: BoardJob | null;
+  /** Credits and reputation (home server, or this device). */
+  bank: CometBank;
+  /** The cargo contract being flown, if any. */
+  run: CargoRun | null;
 }
+
+interface CargoRun { c: Contract; token: string; t: number; condition: number; hops: number; bumps: number }
 
 let S: Session | null = null;
 const TEST = { autopilot: false, timeScale: 1 };
@@ -311,7 +320,7 @@ function enterRegion(s: Session, to: RegionId, from: RegionId | null) {
   if (s.route === to) s.route = null;
 }
 
-function laneTrip(s: Session, gate: Gate): Mode {
+function laneTrip(s: Session, gate: Gate, then?: () => Mode): Mode {
   const from = s.region.id;
   sfx('whoosh');
   tune([0, 5, 9, 12, 17], { step: 0.06, volume: 0.08 });
@@ -350,6 +359,7 @@ function laneTrip(s: Session, gate: Gate): Mode {
         swapped = true;
         enterRegion(s, gate.to, from);
         sfx('sparkle');
+        if (then) { setMode(s, then()); return; }
         const pending = gate.to === 'sparkle' ? s.pendingJob : null;
         s.pendingJob = null;
         if (pending) { setMode(s, roam(s)); startJob(s, pending); }
@@ -479,7 +489,6 @@ const iconOf = (id: BayId) => BAY_ICONS[id].replace('width="128" height="128"', 
 
 const CLOSED_LINES: Partial<Record<BayId, string>> = {
   showroom: 'The Showroom opens soon! New ships are on their way.',
-  cargo: 'The Cargo Terminal opens soon. Big crates need big ships!',
   race: 'The Race Desk opens soon. Zip and Zap are practising!',
   shop: 'The Pilot Shop opens soon, with helmets and suits for you.',
 };
@@ -549,6 +558,7 @@ function insideMode(s: Session): Mode {
     }
     if (id === 'mission') { card((done) => missionCard(s, done, (j) => { s.pendingJob = j; s.route = 'sparkle'; leave(() => s.hud.say('nova', `Let's go! Fly the Star Lane home to the Sparkle System and the job starts.`, 4800)); }, () => leave(() => galaxyMap(s)), () => { s.route = 'sparkle'; leave(() => s.hud.say('gran', 'Come home to Courier HQ, Captain! I have a job for you.', 4200)); })); return; }
     if (id === 'office') { card((done) => officeCard(s, done)); return; }
+    if (id === 'cargo') { card((done) => cargoTerminalCard(s, done, (c, token) => leave(() => { startCargo(s, c, token); }))); return; }
     sfx('boing');
     s.hud.say('skye', CLOSED_LINES[id] ?? 'Opening soon!', 3600);
   };
@@ -631,6 +641,8 @@ function officeCard(s: Session, done: () => void): () => void {
     [FIND_PIC, `${s.save.finds.length}/${findsTotal}`, 'Finds'],
     [MAP_ICON, `${new Set(['sparkle', ...s.save.regions]).size}/3`, 'Places'],
     [ROCKS_PIC, String(Math.max(s.save.patrolBest ?? 0, legacyPatrolBest(s.profile) ?? 0)), 'Patrol best'],
+    [CREDIT_ICON, String(s.bank.wallet.credits), 'Credits'],
+    [REP_ICON, String(s.bank.wallet.rep), 'Reputation'],
   ];
   card.append(h('div', { class: 'comet-stats' }, ...tiles.map(([pic, n, label]) => h('div', { class: 'stat', 'aria-label': `${label}: ${n}` }, h('span', { class: 'pic', html: pic }), h('b', {}, n), h('span', {}, label)))));
   const close = () => panel.remove();
@@ -638,6 +650,244 @@ function officeCard(s: Session, done: () => void): () => void {
   s.root.append(panel);
   s.hud.say('skye', 'Here is your courier card. Look how much you have done!', 3600);
   return close;
+}
+
+// ---------------------------------------------------------------- cargo contracts (the Cargo Terminal)
+
+const STOP_ICON = (id: StopId) => id === 'central' || id === 'bloom' ? REGION_ICON(id) : PLANET_ICON(id);
+const GRADE_WORD = { super: 'Super delivery!', great: 'Great delivery!', good: 'Delivered!' } as const;
+const CLOCK_PIC = () => TAG_ICON.rush;
+
+function cargoTerminalCard(s: Session, done: () => void, go: (c: Contract, token: string) => void): () => void {
+  const day = dayKey();
+  const w = s.bank.wallet.day === day ? s.bank.wallet : { ...s.bank.wallet, done: [] as string[] };
+  const cap = shipStats(s.save.upgrades).cargo;
+  const card = h('div', { class: 'card event-card comet-card comet-board comet-cargo', role: 'dialog', 'aria-label': 'Cargo Terminal' });
+  const panel = h('div', { class: 'panel' }, card);
+  card.style.background = 'linear-gradient(180deg, #FFE7C2, #FFF8EC 55%)';
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: iconOf('cargo') }), h('h2', {}, 'Cargo Terminal'),
+    h('span', { class: 'comet-wallet', 'aria-label': `${w.credits} credits, ${w.rep} reputation` }, h('span', { html: CREDIT_ICON }), h('b', {}, String(w.credits)), h('span', { html: REP_ICON }), h('b', {}, String(w.rep)))));
+  const close = () => panel.remove();
+  const grid = h('div', { class: 'comet-board-jobs' });
+  for (const c of contractsFor(day)) {
+    const isDone = w.done.includes(c.id);
+    const tooBig = c.crates > cap;
+    const tags = [
+      ...(c.rush ? [h('span', { class: 'tag rush', html: CLOCK_PIC() })] : []),
+      ...(CARGO[c.kind].heavy ? [h('span', { class: 'tag', html: HEAVY_TAG })] : []),
+      ...(CARGO[c.kind].fragile ? [h('span', { class: 'tag fragile', html: TAG_ICON.fragile })] : []),
+      ...Array.from({ length: c.crates }, () => h('span', { class: 'tag box', html: BOX })),
+    ];
+    const b = h('button', { class: `comet-board-job${isDone ? ' done' : ''}${tooBig ? ' locked' : ''}`, type: 'button', 'aria-label': `${CARGO[c.kind].name} to ${STOPS[c.to].name}, ${c.crates} ${c.crates === 1 ? 'crate' : 'crates'}${c.rush ? ', rush' : ''}${isDone ? ', done today' : ''}${tooBig ? ', needs a bigger cargo bay' : ''}` },
+      h('span', { class: 'cargo', html: CARGO_ICONS[c.kind] }),
+      h('span', { class: 'route' }, h('span', { class: 'pl', html: STOP_ICON(c.from) }), h('span', { class: 'to' }, '→'), h('span', { class: 'pl', html: STOP_ICON(c.to) })),
+      h('span', { class: 'name' }, CARGO[c.kind].name),
+      h('span', { class: 'tags' }, ...tags),
+      h('span', { class: 'pay credits' }, isDone ? h('b', { class: 'tick' }, '✓') : h('span', { html: CREDIT_ICON }), isDone ? '' : h('b', {}, String(c.pay))));
+    b.addEventListener('click', () => {
+      sfx('tap');
+      if (isDone) { s.hud.say('skye', 'You delivered that one today. New contracts tomorrow!', 3200); return; }
+      if (tooBig) { s.hud.say('skye', `That needs room for ${c.crates} crates. Upgrade your cargo bay in the Hangar!`, 3800); return; }
+      close();
+      loadingCard(s, c, () => cargoTerminalCard(s, done, go), go);
+    });
+    grid.append(b);
+  }
+  card.append(grid, h('p', { class: 'comet-board-note' }, 'Pick some cargo, load it, then fly it there. New contracts every day.'));
+  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { close(); done(); } })));
+  s.root.append(panel);
+  s.hud.say('skye', 'The Cargo Terminal! Pick a contract and we will load your ship.', 3600);
+  return close;
+}
+
+/** Tap each crate to load it into your ship's hold, then launch. */
+function loadingCard(s: Session, c: Contract, back: () => void, go: (c: Contract, token: string) => void) {
+  const cap = shipStats(s.save.upgrades).cargo;
+  const card = h('div', { class: 'card event-card comet-card comet-loading', role: 'dialog', 'aria-label': 'Loading cargo' });
+  const panel = h('div', { class: 'panel' }, card);
+  card.style.background = 'linear-gradient(180deg, #FFE7C2, #FFF8EC 55%)';
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: CARGO_ICONS[c.kind] }), h('h2', {}, 'Load the cargo'), h('span', { class: 'pic', html: STOP_ICON(c.to) })));
+  const dock = h('div', { class: 'cdock', 'aria-label': 'Crates to load' });
+  const hold = h('div', { class: 'hold', 'aria-label': 'Your ship’s cargo hold' }, h('span', { class: 'ship', html: shipIcon(s.save.ship) }));
+  const slots = Array.from({ length: cap }, () => h('span', { class: 'slot' }));
+  hold.append(...slots);
+  card.append(h('div', { class: 'load-row' }, dock, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), hold));
+  const note = h('p', { class: 'comet-board-note' }, `Tap each crate to load it. ${CARGO[c.kind].heavy ? 'Heavy cargo makes your ship slower.' : CARGO[c.kind].fragile ? 'Fragile! Fly gently and miss the rocks.' : c.rush ? 'A rush job: be quick!' : 'Fly it to ' + STOPS[c.to].name + '.'}`);
+  card.append(note);
+  let loaded = 0;
+  const launch = button({ icon: 'play', label: 'Launch', aria: 'Launch', colour: 'green', big: true, onClick: async () => {
+    if (loaded < c.crates || launching) return;
+    launching = true;
+    sfx('tap');
+    const r = await s.bank.start(c.id);
+    if ('error' in r) {
+      launching = false;
+      s.hud.say('skye', r.error === 'offline' ? 'I can’t reach the home computer right now. Try again in a moment.' : 'That contract isn’t ready. Pick another one!', 3800);
+      return;
+    }
+    panel.remove();
+    go(c, r.token);
+  } });
+  let launching = false;
+  launch.classList.add('waiting');
+  for (let i = 0; i < c.crates; i++) {
+    const b = h('button', { class: 'crate', type: 'button', 'aria-label': `Load crate ${i + 1}`, html: CARGO_ICONS[c.kind] });
+    b.addEventListener('click', () => {
+      if (b.classList.contains('in')) return;
+      b.classList.add('in');
+      slots[loaded].append(b);
+      b.setAttribute('aria-label', `Crate ${i + 1} loaded`);
+      loaded++;
+      sfx(CARGO[c.kind].heavy ? 'boing' : 'pop');
+      tune([loaded * 2], { step: 0.05, volume: 0.06 });
+      if (loaded === c.crates) { launch.classList.remove('waiting'); sfx('sparkle'); note.textContent = 'All loaded! Launch when you’re ready.'; s.hud.say('skye', `Off to ${STOPS[c.to].name}! Follow the bracket.`, 3200); }
+    });
+    dock.append(b);
+  }
+  card.append(h('div', { class: 'row' },
+    button({ icon: 'back', label: 'Back', aria: 'Back to the contracts', colour: 'white', big: true, onClick: () => { panel.remove(); back(); } }),
+    launch));
+  s.root.append(panel);
+}
+
+/** Hang the crates under the ship and start flying the contract. */
+function startCargo(s: Session, c: Contract, token: string) {
+  s.run = { c, token, t: 0, condition: 1, hops: 0, bumps: 0 };
+  s.cargo.clear();
+  for (let i = 0; i < c.crates; i++) {
+    const m = crateModel(c.kind);
+    m.position.set((i - (c.crates - 1) / 2) * 1.35, -1.9, -0.4);
+    s.cargo.add(m);
+  }
+  town.report({ game: 'comet', event: 'cargo_loaded', data: { kind: c.kind, crates: c.crates } }, s.profile);
+  setMode(s, cargoMode(s));
+}
+
+/** Flying a contract: across Star Lanes if needed, to the landing ring or dock. */
+function cargoMode(s: Session): Mode {
+  const run = s.run!;
+  const c = run.c, dest = STOPS[c.to];
+  const kind = CARGO[c.kind];
+  // Heavy cargo slows the ship; more crates, more so
+  const drag = kind.heavy ? 0.86 - 0.04 * c.crates : 1;
+  s.fragile = kind.fragile;
+  s.hud.showMap(false);
+  let lastBumps = s.bumps;
+  const aim = () => {
+    if (s.region.id !== dest.region) {
+      const hop = nextHop(s.region.id, dest.region as RegionId);
+      const g = s.region.gates.find((x) => x.to === hop);
+      s.target = g ? { x: g.x, z: g.z } : null;
+    } else if (dest.region === 'sparkle') s.target = ringTarget(s, c.to as PlanetId);
+    else { const sp = s.region.spots[0]; s.target = { x: sp.x, z: sp.z }; }
+  };
+  aim();
+  if (kind.heavy && !s.told.has('heavy')) { s.told.add('heavy'); s.hud.say('nova', 'Oof, heavy cargo! We will be a bit slower.', 3200); }
+  return {
+    name: 'cargo',
+    dots: () => planetDots(s),
+    update(dt) {
+      run.t += dt;
+      s.hud.job({ icon: CARGO_ICONS[c.kind], text: dest.name, time: run.t });
+      s.hud.condition(run.condition);
+      const px = s.player.x, pz = s.player.z;
+      fly(s, dt, playerControls(s), drag);
+      if (s.bumps > lastBumps) {
+        run.condition = Math.max(0.1, run.condition - (kind.fragile ? 0.15 : 0.05) * (s.bumps - lastBumps));
+        lastBumps = s.bumps;
+        run.bumps++;
+      }
+      // Star Lanes
+      for (const g of s.region.gates) {
+        if (!crossed(px, pz, s.player.x, s.player.z, g, 9)) continue;
+        run.hops++;
+        setMode(s, laneTrip(s, g, () => cargoMode(s)));
+        return;
+      }
+      // Arrived?
+      if (s.region.id === dest.region) {
+        if (dest.region === 'sparkle') {
+          const pl = s.world.planets.find((p) => p.id === c.to)!;
+          if (crossed(px, pz, s.player.x, s.player.z, pl.ring, ringR(s))) { visit(s, pl.id); deliverCargo(s); return; }
+        } else {
+          const sp = s.region.spots[0];
+          if (crossed(px, pz, s.player.x, s.player.z, { x: sp.x, z: sp.z, dir: sp.dir }, sp.r)) { deliverCargo(s); return; }
+        }
+      } else if (s.region.id === 'central' && run.t > 12 && !s.told.has('cargo-dock')) {
+        const sp = s.region.spots[0];
+        if (Math.hypot(sp.x - s.player.x, sp.z - s.player.z) < 25) { s.told.add('cargo-dock'); s.hud.say('skye', 'Deliver your cargo first, Captain, then come back in!', 3200); }
+      }
+      aim();
+    },
+    dispose() { s.hud.condition(null); },
+  };
+}
+
+/** Unloading at the destination, then the grade and the pay. */
+function deliverCargo(s: Session) {
+  const run = s.run!;
+  const c = run.c;
+  s.run = null;
+  s.fragile = false;
+  setMode(s, parked(s));
+  s.player.stop();
+  s.hud.job(null);
+  sfx('sparkle');
+  const card = h('div', { class: 'card event-card comet-card comet-loading comet-report', role: 'dialog', 'aria-label': 'Delivery report' });
+  const panel = h('div', { class: 'panel' }, card);
+  card.style.background = 'linear-gradient(180deg, #D9F5CF, #FFF8EC 55%)';
+  const title = h('h2', {}, 'Unloading…');
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: STOP_ICON(c.to) }), title, h('span', { class: 'pic', html: CARGO_ICONS[c.kind] })));
+  const dock = h('div', { class: 'cdock unload' });
+  for (let i = 0; i < c.crates; i++) dock.append(h('span', { class: 'crate out', style: `animation-delay:${i * 0.35}s`, html: CARGO_ICONS[c.kind] }));
+  card.append(dock);
+  const rows = h('div', { class: 'comet-grade' });
+  card.append(rows);
+  const btnRow = h('div', { class: 'row' });
+  card.append(btnRow);
+  s.root.append(panel);
+  for (let i = 0; i < c.crates; i++) setTimeout(() => sfx('pop'), 200 + i * 350);
+  const unloadMs = 500 + c.crates * 350;
+  const reply = s.bank.end(run.token, Math.round(run.t * 10) / 10, run.condition, run.hops);
+  setTimeout(async () => {
+    const r = await reply;
+    if (!panel.isConnected) return;
+    if ('error' in r) {
+      title.textContent = 'Delivered!';
+      rows.append(h('p', { class: 'comet-board-note' }, r.error === 'offline' ? 'The home computer didn’t answer, so no credits this time. Sorry!' : 'Thank you! This one couldn’t be paid.'));
+      btnRow.append(button({ icon: 'play', label: 'Fly on', aria: 'Fly on', colour: 'green', big: true, onClick: () => { panel.remove(); setCargo(s, []); setMode(s, roam(s)); } }));
+      return;
+    }
+    title.textContent = GRADE_WORD[r.grade];
+    const route = routeOf(c.from, c.to);
+    const tick = (ok: boolean) => h('b', { class: ok ? 'ok' : 'meh' }, ok ? '✓' : '~');
+    const pc = Math.round(run.condition * 100);
+    rows.append(
+      h('div', { class: 'g', 'aria-label': `Time ${Math.round(run.t)} seconds${r.onTime ? ', on time' : ''}` }, h('span', { class: 'pic', html: CLOCK_PIC() }), h('span', {}, `${Math.floor(run.t / 60)}:${String(Math.floor(run.t % 60)).padStart(2, '0')}`), tick(r.onTime)),
+      h('div', { class: 'g', 'aria-label': `Cargo condition ${pc} percent` }, h('span', { class: 'pic', html: CARGO_ICONS[c.kind] }), h('span', { class: 'bar' }, h('i', { style: `width:${pc}%;background:${pc > 70 ? '#6CC56B' : pc > 40 ? '#FFC93C' : '#E8443A'}` })), tick(pc >= 80)),
+      h('div', { class: 'g', 'aria-label': run.hops <= route.hops ? 'Best route' : 'Long way round' }, h('span', { class: 'pic', html: MAP_ICON }), h('span', {}, run.hops <= route.hops ? 'Best route' : 'Long way'), tick(run.hops <= route.hops)),
+      h('div', { class: 'pay' }, h('span', { html: CREDIT_ICON }), h('b', {}, `+${r.credits}`), h('span', { html: REP_ICON }), h('b', {}, `+${r.rep}`)),
+      r.limited ? h('p', { class: 'comet-board-note' }, 'That’s the most credits for today. Well done!') : '',
+    );
+    sfx('coin'); sfx('cheer');
+    tune([0, 4, 7, 12, 16], { step: 0.07, volume: 0.09 });
+    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(s.player.x, 0, s.player.z), '#5EE0C8'));
+    s.save.deliveries += 1; commit();
+    town.report({ game: 'comet', event: 'cargo_delivered', data: { kind: c.kind, to: c.to, grade: r.grade, crates: c.crates } }, s.profile);
+    town.report({ game: 'comet', event: 'delivery_done', data: { job: c.id } }, s.profile);
+    s.hud.say('nova', r.grade === 'super' ? 'A super delivery! The customers love us.' : r.grade === 'great' ? 'Great flying, Captain!' : 'Delivered! Next time, a bit quicker and gentler.', 3600);
+    btnRow.append(button({ icon: 'tick', label: 'Collect', aria: 'Collect your pay', colour: 'green', big: true, onClick: () => {
+      panel.remove();
+      setCargo(s, []);
+      s.ctx.finish({
+        stars: r.stars, coins: 6 + r.stars * 4, headline: GRADE_WORD[r.grade],
+        score: { board: 'cargo', value: s.bank.wallet.delivered, lowerIsBetter: false, label: `+${r.credits} credits · +${r.rep} reputation` },
+      }, {
+        continueLabel: 'Fly on', onContinue: () => setMode(s, roam(s)),
+        onAgain: () => { s.route = 'central'; setMode(s, roam(s, ['nova', 'Back to Comet Central for more cargo! Follow the bracket.'])); },
+      });
+    } }));
+  }, unloadMs);
 }
 
 // The galaxy map
@@ -1370,6 +1620,8 @@ function backToCouriers(s: Session) {
 
 function couriers(s: Session) {
   s.hud.showRadar(true);
+  s.run = null; s.fragile = false;
+  setCargo(s, []);
   if (s.region.id !== 'sparkle') enterRegion(s, 'sparkle', null);
   s.route = null;
   if (!s.save.painted && !s.save.done.cake) { intro(s); return; }
@@ -1448,12 +1700,17 @@ const comet: GameModule = {
       hud: null as unknown as CometHud, mode: null, target: null, trail: makeTrail(stage.scene, dot), at: 'jellybean',
       t: 0, effects: [], camOverride: false, told: new Set(), paused: false, bumps: 0, fragile: false, look: buildLook(stage.scene, save.ship.trim),
       region: null as unknown as Region, regions: {}, route: null, spotDone: false, dockCool: 0, inside: null, focus: null, pendingJob: null,
+      bank: new CometBank(profile.id), run: null,
     };
     S = sess;
     sess.hud = createCometHud(root, { onHome: () => ctx.menu(), beam: true, onMap: () => galaxyMap(sess) });
     sess.region = sparkleRegion(world);
     sess.regions.sparkle = sess.region;
     sess.hud.stars(save.stars);
+    const showCredits = () => { const w = sess.bank.wallet; sess.hud.credits(w.credits || w.delivered ? w.credits : null, CREDIT_ICON); };
+    showCredits();
+    sess.bank.onChange(showCredits);
+    void sess.bank.load();
     applyFlight(sess);
     if (save.done.nest) world.nest.visible = true;
     // A soft fill light so the night side of the planets isn't black
@@ -1549,6 +1806,11 @@ const comet: GameModule = {
         inside: () => { document.querySelectorAll('.panel').forEach((x) => x.remove()); setMode(sess, parked(sess)); if (sess.region.id !== 'central') enterRegion(sess, 'central', 'sparkle'); setMode(sess, insideMode(sess)); },
         cart: () => sess.inside ? { ...sess.inside.cart, bays: sess.inside.bays.map((b) => ({ id: b.id, x: b.x, z: b.z })) } : null,
         pending: () => sess.pendingJob?.id ?? null,
+        cartNear: (id: BayId) => { const im = sess.inside; if (!im) return; const b = im.bays.find((x) => x.id === id)!; const k = (Math.hypot(b.x, b.z) - 5) / Math.hypot(b.x, b.z); im.cart.x = b.x * k; im.cart.z = b.z * k; im.cart.h = Math.atan2(b.x, b.z); im.cart.v = 0; },
+        wallet: () => ({ ...sess.bank.wallet, where: sess.bank.where }),
+        contracts: () => contractsFor(dayKey()),
+        cargo: async (id: string) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); const c = contractsFor(dayKey()).find((x) => x.id === id)!; const r = await sess.bank.start(id); if ('error' in r) return r.error; if (sess.region.id !== 'central') { setMode(sess, parked(sess)); enterRegion(sess, 'central', 'sparkle'); } else setMode(sess, parked(sess)); const sp = sess.region.spots[0]; sess.player.place(sp.x, sp.z + 16, 0); sess.cam.snap(sess.player); startCargo(sess, c, r.token); return null; },
+        run: () => sess.run ? { id: sess.run.c.id, to: sess.run.c.to, t: sess.run.t, condition: sess.run.condition, hops: sess.run.hops } : null,
         test: TEST,
       };
     }

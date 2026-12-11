@@ -48,7 +48,7 @@ const BAYS: Omit<Bay, 'x' | 'z'>[] = [
   { id: 'mission', name: 'Mission Control', a: Math.PI / 2, closed: false, colour: '#3A86FF' },
   { id: 'office', name: 'Courier Office', a: (3 * Math.PI) / 4, closed: false, colour: '#FFB84D' },
   { id: 'showroom', name: 'Showroom', a: Math.PI, closed: true, colour: '#B48CF2' },
-  { id: 'cargo', name: 'Cargo Terminal', a: (5 * Math.PI) / 4, closed: true, colour: '#D9A066' },
+  { id: 'cargo', name: 'Cargo Terminal', a: (5 * Math.PI) / 4, closed: false, colour: '#D9A066' },
   { id: 'race', name: 'Race Desk', a: (3 * Math.PI) / 2, closed: true, colour: '#6CC56B' },
   { id: 'shop', name: 'Pilot Shop', a: (7 * Math.PI) / 4, closed: true, colour: '#FF8FAB' },
 ];

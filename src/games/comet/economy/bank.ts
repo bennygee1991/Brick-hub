@@ -1,0 +1,96 @@
+/**
+ * The game's side of the Comet wallet: credits and reputation. When the home
+ * server answers it keeps the real wallet and makes every change; this asks it
+ * to and keeps a copy on the tablet. With no home server to reach, the wallet
+ * lives on this device instead (deviceBank.ts), with the same rules.
+ */
+import { appRoot } from '../../../family/sync';
+import { deviceComet, hasCometDeviceWallet } from './deviceBank';
+import { isCometWallet, newCometWallet, type CometWallet, type Grade } from './rules';
+
+export interface DeliveryReply { credits: number; rep: number; grade: Grade; stars: 1 | 2 | 3; onTime: boolean; limited: boolean }
+type Reply = { wallet?: CometWallet; error?: string; token?: string } & Partial<DeliveryReply>;
+
+class Refused extends Error { constructor(public reply: Reply) { super(reply.error ?? 'Refused'); } }
+
+export class CometBank {
+  wallet: CometWallet;
+  online = false;
+  where: 'home' | 'device' | null = null;
+  private key: string;
+  private listeners = new Set<(w: CometWallet) => void>();
+
+  constructor(public player: string) {
+    this.key = `comet_wallet_${player}`;
+    let w: unknown = null;
+    try { w = JSON.parse(localStorage.getItem(this.key) ?? 'null'); } catch { /* broken copy */ }
+    this.wallet = isCometWallet(w) ? w : newCometWallet();
+  }
+
+  onChange(fn: (w: CometWallet) => void): () => void { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+
+  private keep(w: CometWallet | undefined) {
+    if (!w || !isCometWallet(w)) return;
+    this.wallet = w;
+    try { localStorage.setItem(this.key, JSON.stringify(w)); } catch { /* private mode */ }
+    this.listeners.forEach((l) => l(w));
+  }
+
+  private async call(body: Record<string, unknown>): Promise<Reply> {
+    if (this.where === 'device') return this.onDevice(body);
+    try {
+      const r = await fetchComet({ player: this.player, ...body });
+      this.online = true; this.where = 'home';
+      this.keep(r.wallet);
+      return r;
+    } catch (e) {
+      if (e instanceof Refused) { this.online = true; this.where = 'home'; this.keep(e.reply.wallet); return e.reply; }
+      // The home server went away part-way through: wait for it rather than mix two wallets
+      if (this.where === 'home') { this.online = false; return { error: 'offline' }; }
+      this.where = 'device';
+      return this.onDevice(body);
+    }
+  }
+
+  private onDevice(body: Record<string, unknown>): Reply {
+    const seed = hasCometDeviceWallet(this.player) ? undefined : this.wallet;
+    const r = deviceComet(this.player, body, seed).body as Reply;
+    this.online = true;
+    this.keep(r.wallet);
+    return r;
+  }
+
+  async load(): Promise<boolean> { await this.call({ op: 'get' }); return this.online; }
+
+  /** The cargo is loaded: start the clock. Resolves to the delivery token, or an error. */
+  async start(contract: string): Promise<{ token: string } | { error: string }> {
+    const r = await this.call({ op: 'start', contract });
+    return r.token ? { token: r.token } : { error: r.error ?? 'offline' };
+  }
+
+  /** Delivered: the server (or this device) checks it and pays. */
+  async end(token: string, secs: number, condition: number, hops: number): Promise<DeliveryReply | { error: string }> {
+    const r = await this.call({ op: 'end', token, secs, condition, hops });
+    if (r.error || !r.grade) return { error: r.error ?? 'offline' };
+    return { credits: r.credits ?? 0, rep: r.rep ?? 0, grade: r.grade, stars: r.stars ?? 1, onTime: !!r.onTime, limited: !!r.limited };
+  }
+}
+
+/** POST api/comet on the home server; a refusal (400) comes back as Refused with the reason. */
+async function fetchComet(body: unknown, ms = 5000): Promise<Reply> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(new URL('api/comet', appRoot()).toString(), {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      signal: ctl.signal, cache: 'no-store', credentials: 'same-origin',
+    });
+    if (!(res.headers.get('content-type') ?? '').includes('json')) throw new Error('Not the family server');
+    const reply = (await res.json()) as Reply;
+    if (res.status === 400) throw new Refused(reply);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return reply;
+  } finally {
+    clearTimeout(timer);
+  }
+}

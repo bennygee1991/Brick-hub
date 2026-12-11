@@ -49,6 +49,10 @@ export interface RadarDot { x: number; z: number; colour: string; size?: number;
 
 export interface CometHud {
   stars(n: number): void;
+  /** Credits pill (hidden until there are some, or null to hide). */
+  credits(n: number | null, icon?: string): void;
+  /** The cargo condition bar under the job, 0..1, or null to hide. */
+  condition(v: number | null): void;
   job(info: { icon: string; text: string; time?: number } | null): void;
   /** "Best · Beat Mia" line under the job clock (core/timing.ts). */
   targets(el: HTMLElement | null): void;
@@ -73,13 +77,15 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
   const top = h('div', { class: 'topbar' });
   const starPill = h('div', { class: 'pill comet-stars', 'aria-label': 'stars' }, el(STAR), h('b', {}, '0'));
   const jobBox = h('div', { class: 'pill turbo-race comet-job', style: 'display:none' });
+  const creditPill = h('div', { class: 'pill comet-credits', 'aria-label': 'credits', style: 'display:none' }, h('span', { class: 'ic' }), h('b', {}, '0'));
+  const condBar = h('div', { class: 'comet-cond', style: 'display:none', role: 'meter', 'aria-label': 'Cargo condition', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', {}));
   const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   const targets = h('div', { class: 'hud-targets' });
   const mapBtn = button({ aria: 'Galaxy map', colour: 'white', round: true, onClick: () => o.onMap?.() });
   mapBtn.innerHTML = MAP_ICON;
   mapBtn.classList.add('comet-map-btn');
   mapBtn.style.display = 'none';
-  top.append(starPill, h('div', { class: 'race-col' }, jobBox, targets), h('div', { class: 'spacer' }), mapBtn, home);
+  top.append(starPill, creditPill, h('div', { class: 'race-col' }, jobBox, condBar, targets), h('div', { class: 'spacer' }), mapBtn, home);
   parent.append(top);
 
   const R = 170;
@@ -113,6 +119,22 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
   return {
     stars(n) { (starPill.querySelector('b') as HTMLElement).textContent = String(n); },
     targets(x) { targets.replaceChildren(...(x ? [x] : [])); },
+    credits(n, icon) {
+      if (n === null) { creditPill.style.display = 'none'; return; }
+      creditPill.style.display = '';
+      const ic = creditPill.querySelector('.ic') as HTMLElement;
+      if (icon && !ic.innerHTML) ic.innerHTML = icon;
+      (creditPill.querySelector('b') as HTMLElement).textContent = String(n);
+    },
+    condition(v) {
+      if (v === null) { condBar.style.display = 'none'; return; }
+      condBar.style.display = '';
+      const pc = Math.round(Math.max(0, Math.min(1, v)) * 100);
+      condBar.setAttribute('aria-valuenow', String(pc));
+      const i = condBar.firstElementChild as HTMLElement;
+      i.style.width = pc + '%';
+      i.style.background = pc > 70 ? '#6CC56B' : pc > 40 ? '#FFC93C' : '#E8443A';
+    },
     job(info) {
       if (!info) { jobBox.style.display = 'none'; return; }
       jobBox.style.display = '';

@@ -295,3 +295,87 @@ Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan w
 - **Jobs that start at Comet Central and Planet Bloom.** Board jobs still run between the Sparkle System planets (Stage 5, with the Cargo Terminal).
 - **More ships to fill the empty turntables.** Buying ships with credits comes in Stage 6, with the Showroom and server-checked credits.
 - **Walking about on foot.** Inside is by hover-cart only for now.
+
+## Stage 5: cargo contracts and credits (built 11 Dec, committed)
+
+### What changed
+
+- **The Cargo Terminal is open** inside Comet Central. Its pad shows the day's six contracts.
+  - Each contract shows: the cargo, where it goes, how many crates, any tags (rush, heavy, fragile), and the pay in credits.
+  - The contracts are the same on every tablet and on the home server, and change each day. Each one pays once a day.
+  - Every place gets at least one contract, and no two contracts carry the same cargo to the same place.
+  - Contracts with more crates than your cargo bay holds are greyed out, and Skye says to upgrade the bay in the Hangar.
+- **Seven kinds of cargo**, each with its own crate picture and 3D crate:
+  - parcels;
+  - glass lanterns (fragile);
+  - moon rocks (heavy);
+  - medicine (often a rush job);
+  - star-fruit;
+  - rare crystals (fragile);
+  - a science kit (heavy and fragile).
+- **Loading:** you tap each crate to load it into your ship's hold, which shows the slots your cargo bay has. Launch lights up when everything is in. The crates then hang under your ship.
+- **Flying the contract:**
+  - The bracket leads you through the Star Lanes to the place, then to its landing ring or landing spot.
+  - The top of the screen shows the cargo, where it's going, the clock, and a cargo condition bar.
+  - **Heavy cargo makes the ship slower.** With two crates of moon rocks it cruised at 20 instead of 26 in the browser check.
+  - **Fragile cargo** loses condition each time you bump something, and Nova warns you. Other cargo loses a little.
+- **Unloading and grade:** the crates come out one by one. Then you see your time (on time or not), the cargo condition, and whether you took the best route.
+  - The grade is "Super", "Great" or "Delivered!". A finished delivery always pays something.
+  - You get credits and reputation, then the usual results screen with stars and town coins.
+  - The orange button on the results screen sends you back to Comet Central for more cargo.
+- **Credits and reputation (the wallet):**
+  - The home server keeps the wallet and works out the pay itself. When cargo is loaded, it gives out a one-time ticket for that delivery.
+  - At the end it checks the delivery could really have happened:
+    - the time is at least the fastest possible flight;
+    - the real time that passed since loading is at least that long too;
+    - the route used every Star Lane it needs;
+    - the condition is between 0 and 1;
+    - the ticket belongs to this player and hasn't been used.
+  - Most a player can earn in a day: 1,500 credits.
+  - With no home server (a phone away from home), the wallet lives on that device with the same rules, as in Turbo Town. Anything kept on a device can be changed by someone who knows how, so only the home server's wallet is protected.
+- **Where credits show:**
+  - a credits pill appears at the top once you've earned some;
+  - the Cargo Terminal shows your credits and reputation;
+  - the Courier Office card now has Credits and Reputation tiles.
+- **What credits are for:** credits buy ships in Stage 6. Stars still pay for the Hangar upgrades.
+- Every cargo delivery counts towards your courier rank.
+
+### Checked
+
+- `tsc` is clean for the game and the home server, and `vite build` passes.
+- All 46 test files pass (699 tests). The new tests cover:
+  - the places and Star Lanes match the game;
+  - routes through the lanes;
+  - a day's contracts are the same everywhere and fair, checked over 28 days;
+  - grades;
+  - made-up deliveries are refused;
+  - pay, the daily limit and a new day;
+  - the device wallet;
+  - the home server over HTTP. It works out the pay itself and ignores a "credits" number sent by the game. It also refuses:
+    - a delivery ended too soon after loading;
+    - another player using your ticket;
+    - being paid twice;
+    - a second delivery of the same contract on the same day.
+- In the browser at phone size (844 × 390, emulated touch; not a real phone), using the device wallet because the dev server has no home server:
+  - drove the cart onto the Cargo Terminal pad, picked a contract, tapped the crate in, and launched;
+  - autopilot flew it through the Star Lane to Jellybean;
+  - it was graded "Super delivery!" and paid 130 credits and 1 reputation;
+  - the credits pill showed 130 afterwards;
+  - heavy cargo cruised slower (20.3 against 25.9);
+  - bumping the spire with fragile cargo dropped its condition and Nova warned about it;
+  - no page errors.
+- Not checked in the browser: the game talking to a running home server. The server's side is covered by the HTTP tests above.
+
+![Cargo Terminal](screenshots/cc5-terminal.png)
+![Loading](screenshots/cc5-loading.png)
+![Loaded](screenshots/cc5-loaded.png)
+![Flying the cargo](screenshots/cc5-flying.png)
+![Fragile cargo bumped](screenshots/cc5-fragile.png)
+![Delivery report](screenshots/cc5-report.png)
+![Results](screenshots/cc5-results.png)
+
+### Not done yet
+
+- **Contracts that start somewhere else.** Every contract picks up at Comet Central for now; pick-ups at Planet Bloom and the Sparkle System could come later.
+- **Docking ports at the destination.** Deliveries land through rings and landing spots, plus the dock at Comet Central. New stations with their own docks arrive with the new worlds in Stage 7.
+- **Spending credits.** That comes in Stage 6, with the Showroom.
