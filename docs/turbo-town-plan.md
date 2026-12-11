@@ -221,4 +221,12 @@ Open `/turbo-town.html` (development page, not yet linked from the Hub).
 - Each race gate offers "Race" (six cars, grid start) and "Time trial" (on your own, medals by speed).
 - Cups Hall: four cups of three races each, points 10/8/6/5/4/3, and a trophy and bonus coins at the end. The server keeps each cup's progress and checks the next track. It can't prove what place a child finished in, so pay for each race is capped at the winner's prize and the daily limit still applies.
 - Shortcuts don't count: the lap counter ignores jumps of more than 12 m.
-- Still to do in Stage 5: play a full cup in the browser, polish, screenshot board.
+- A full Sunshine Cup was played in the browser: three races, Next race buttons, points table, gold trophy and +200 bonus coins.
+
+### Playing without the home computer (from Ben)
+
+"You open the game, you choose your starter car, and then everything else works", on a phone, tablet or the home computer.
+- If the home server answers, it keeps the wallet as before. If there is no home server (a phone away from home, or a copy of the app without one), the wallet is kept on that device instead (`economy/deviceBank.ts`) and uses the very same rules from `rules.ts`: prices, upgrades, race checks, pay, cups and the 2,500 a day limit.
+- Honest limit: a wallet kept on a device can be changed by someone who knows how, so only the home server's wallet is protected. Coins won on a device stay on that device; they don't move to the home computer. The first time a device has to keep the wallet, it starts from the last copy the home computer sent.
+- After choosing the starter car, a short picture guide, "How Turbo Town works", explains driving, drift and boost, race gates, the Garage, the Showroom, Paint & Style and the Cups Hall. It shows once and can be opened again from the pause card. Brick Town's own how-to-play cards no longer pop up over it for Turbo; they are still on the pause card.
+- Phones on their side: cards scroll with the buttons pinned at the bottom, the starter card shows the cars as a row, and the race results fit with their buttons in view.

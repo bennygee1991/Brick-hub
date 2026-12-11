@@ -77,3 +77,33 @@
 .tt-cup .pics canvas { width: 64px; height: 64px; border-radius: 14px; }
 .tt-cup .won { font-weight: 700; color: #7A4E00; }
 .tt-cup .btn { min-height: 56px; width: 100%; }
+.tt-guide { display: grid; justify-items: center; gap: 6px; max-width: 520px; }
+.tt-guide canvas { width: 128px; height: 128px; border-radius: 28px; }
+.tt-guide h3 { margin: 4px 0 0; font-size: 26px; }
+.tt-guide p { margin: 0; font-size: 20px; line-height: 1.35; }
+.tt-dots { display: flex; gap: 8px; }
+.tt-dots i { width: 12px; height: 12px; border-radius: 50%; background: #D7DDE8; }
+.tt-dots i.on { background: #FF8A2A; }
+
+/* Short screens (a phone on its side): keep every card's buttons and the car choice on screen */
+.tt-card { max-height: calc(100vh - 24px); overflow-y: auto; }
+@media (max-height: 520px) {
+  .tt-card { gap: 8px; padding-top: 12px !important; padding-bottom: 12px !important; }
+  .tt-card .head h2 { font-size: 24px; margin: 0; }
+  .tt-card .sub { font-size: 15px; margin: 0; }
+  .tt-card .head img, .tt-card .head canvas { width: 64px; height: 64px; border-radius: 16px; }
+  .tt-starter { grid-template-columns: 1fr; }
+  .tt-starter .tt-preview { display: none; }
+  .tt-starter > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; }
+  .tt-starter > div > b { grid-column: 1 / -1; }
+  .tt-starter .tt-stat { font-size: 13px; }
+  .tt-card .tt-cars { grid-auto-flow: column; grid-auto-columns: 128px; grid-template-columns: none; overflow-x: auto; padding-bottom: 4px; }
+  .tt-card .tt-car { min-height: 0; font-size: 15px; padding: 6px; }
+  .tt-card .tt-preview { width: auto; height: 30vh; }
+  .tt-card .actions .btn { min-height: 56px; font-size: 18px; padding-top: 6px; padding-bottom: 6px; }
+  .tt-card .actions .btn .icon { width: 26px; height: 26px; }
+  .tt-guide canvas { width: 84px; height: 84px; border-radius: 20px; }
+  .tt-guide h3 { font-size: 21px; }
+  .tt-guide p { font-size: 17px; }
+}
+.tt-card .actions { position: sticky; bottom: -1px; background: inherit; z-index: 1; padding-top: 6px; width: 100%; }

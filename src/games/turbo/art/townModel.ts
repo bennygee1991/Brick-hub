@@ -68,7 +68,7 @@ function squareAndFountain(g: THREE.Group) {
   for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; put(g, sphere(0.45, 8, 6), mat(cols[i % 4], 0.6), Math.cos(a) * 11, 0.35, Math.sin(a) * 11, false); }
 }
 
-const SIGN: Partial<Record<PlaceId, { pic: SignPic; word: string; bg: string }>> = {
+export const SIGN: Partial<Record<PlaceId, { pic: SignPic; word: string; bg: string }>> = {
   showroom: { pic: 'car', word: 'SHOWROOM', bg: TT.pink },
   garage: { pic: 'wrench', word: 'GARAGE', bg: TT.orange },
   paint: { pic: 'brush', word: 'PAINT & STYLE', bg: TT.purple },

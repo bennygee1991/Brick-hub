@@ -1,13 +1,15 @@
 /**
- * The game's side of the Turbo Town wallet. The home server keeps the real
- * wallet and makes every change; this asks it to, and keeps a copy on the
- * tablet so the town still shows your car and coins when the server can't be
- * reached (the shop and winnings wait until it can).
+ * The game's side of the Turbo Town wallet. When the home server answers it
+ * keeps the real wallet and makes every change; this asks it to, and keeps a
+ * copy on the tablet. When there's no home server to reach (a phone away from
+ * home, or a copy of the app without one), the wallet lives on this device
+ * instead (deviceBank.ts), with the same rules, so the game always works.
  *
  * Who's playing is the Brick Town player chosen on this tablet.
  */
 import { activePlayer, getSave } from '../../../core/state';
 import { appRoot } from '../../../family/sync';
+import { deviceTurbo, hasDeviceWallet } from './deviceBank';
 import { STARTER_TUNE, isWallet, newWallet, type LayoutId, type Medal, type Op, type RaceMode, type Trophy, type Tune, type Wallet } from './rules';
 
 export interface Driver { id: string; name: string }
@@ -26,7 +28,10 @@ type Reply = { wallet?: Wallet; error?: string; token?: string; cupToken?: strin
 
 export class Bank {
   wallet: Wallet;
+  /** True once the wallet can be used: on the home server or on this device. */
   online = false;
+  /** Where the wallet lives: the home server, or this device when there's no server. */
+  where: 'home' | 'device' | null = null;
   private key: string;
   private listeners = new Set<(w: Wallet) => void>();
 
@@ -47,20 +52,33 @@ export class Bank {
   }
 
   private async call(body: Record<string, unknown>): Promise<Reply> {
+    if (this.where === 'device') return this.onDevice(body);
     try {
       const r = await fetchTurbo({ player: this.driver.id, ...body });
-      this.online = true;
+      this.online = true; this.where = 'home';
       this.keep(r.wallet);
       return r;
     } catch (e) {
       // A refusal from the server still means it's there
-      if (e instanceof Refused) { this.online = true; this.keep(e.reply.wallet); return e.reply; }
-      this.online = false;
-      return { error: 'offline' };
+      if (e instanceof Refused) { this.online = true; this.where = 'home'; this.keep(e.reply.wallet); return e.reply; }
+      // The home server went away part-way through: wait for it rather than mix two wallets
+      if (this.where === 'home') { this.online = false; return { error: 'offline' }; }
+      // No home server at all: keep the wallet on this device from now on
+      this.where = 'device';
+      return this.onDevice(body);
     }
   }
 
-  /** Fetch the wallet. Resolves true when the server answered. */
+  private onDevice(body: Record<string, unknown>): Reply {
+    // First time on this device: start from the last copy the home server sent, if any
+    const seed = hasDeviceWallet(this.driver.id) ? undefined : this.wallet;
+    const r = deviceTurbo(this.driver.id, body, seed).body as Reply;
+    this.online = true;
+    this.keep(r.wallet);
+    return r;
+  }
+
+  /** Fetch the wallet. Resolves true when it can be used (home server or this device). */
   async load(): Promise<boolean> { await this.call({ op: 'get' }); return this.online; }
 
   /** Shop, garage or paint action. Resolves to an error message, or null when done. */

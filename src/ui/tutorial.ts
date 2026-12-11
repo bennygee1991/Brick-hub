@@ -176,11 +176,14 @@ export const hasHelp = (game: GameId): boolean => !!HELP[game]?.length;
  * it (after any story cards or panels the game opens first), then only on
  * request from the pause card. Returns the function that opens them.
  */
+/** Games with their own welcome guide (Turbo Town's comes after choosing a car), so these cards wait for the pause card. */
+const OWN_WELCOME = new Set<GameId>(['turbo']);
+
 export function helpFor(container: HTMLElement, game: GameId, seen: () => boolean, markSeen: () => void): () => void {
   if (!HELP[game]) return () => {};
   let close: (() => void) | null = null;
   const open = () => { if (close || !container.isConnected) return; close = showHelp(container, game, () => { close = null; }); };
-  if (!seen()) {
+  if (!seen() && !OWN_WELCOME.has(game)) {
     // After the game's own story or welcome cards
     const busy = () => !!container.querySelector('.panel, .dragon-story, .results');
     const wait = () => {

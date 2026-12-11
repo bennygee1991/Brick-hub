@@ -18,8 +18,8 @@ import { button, h, iconEl, toast } from '../../../ui/dom';
 import { choosePlayer } from '../../../core/profiles';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import { VEHICLES, buildVehicle, type Stats } from '../art/vehicles';
-import { TT } from '../art/kit';
-import { buildTown } from '../art/townModel';
+import { TT, drawSignPic, type SignPic } from '../art/kit';
+import { buildTown, SIGN } from '../art/townModel';
 import { TRACKS, lengths, type Layout, type TrackDef, type Weather } from '../world/tracks';
 import { PLACES, type PlaceId } from '../world/town';
 import { WORLD, WorldSense, areaName, padAt, type Pad } from '../world/worldMap';
@@ -104,28 +104,35 @@ hud.setCoins(bank.wallet.coins);
 let onPad: string | null = padAt(kart.x, kart.z)?.id ?? null;
 let cardOpen = false;
 
-function card(title: string, sub: string, pic: HTMLElement | null, body: HTMLElement[], actions: HTMLElement[] = []): () => void {
+function card(title: string, sub: string, pic: HTMLElement | null, body: HTMLElement[], actions: HTMLElement[] = [], withBack = true): () => void {
   setGamePaused(true); cardOpen = true;
   const wrap = h('div', { class: 'panel tt-place', role: 'dialog', 'aria-label': title });
   const close = () => { wrap.remove(); setGamePaused(false); input.reset(); cardOpen = false; };
-  const back = button({ icon: 'back', label: 'Back to driving', colour: 'green', big: true, onClick: close });
-  wrap.append(h('div', { class: 'card tt-card' }, h('div', { class: 'head' }, ...(pic ? [pic] : []), h('div', {}, h('h2', {}, title), h('p', { class: 'sub' }, sub))), ...body, h('div', { class: 'actions' }, ...actions, back)));
+  const back = button({ icon: 'back', label: 'Back to driving', colour: actions.length ? 'blue' : 'green', big: actions.length === 0, onClick: close });
+  wrap.append(h('div', { class: 'card tt-card' }, h('div', { class: 'head' }, ...(pic ? [pic] : []), h('div', {}, h('h2', {}, title), h('p', { class: 'sub' }, sub))), ...body, ...(actions.length || withBack ? [h('div', { class: 'actions' }, ...actions, ...(withBack ? [back] : []))] : [])));
   root.append(wrap);
-  (back as HTMLElement).focus({ preventScroll: true });
+  if (withBack) (back as HTMLElement).focus({ preventScroll: true });
   return close;
 }
 
 const STAT_ROWS: [keyof Stats, string, string][] = [['speed', 'Speed', '#F0473D'], ['accel', 'Pull away', '#FF8A2A'], ['handling', 'Turning', '#3B8BFF'], ['grip', 'Grip', '#22C7B8'], ['offroad', 'Off-road', '#9BE04A'], ['weight', 'Weight', '#8E5CF6']];
 const statBars = (s: Stats) => h('div', { class: 'tt-stats' }, ...STAT_ROWS.map(([k, label, col]) => h('div', { class: 'tt-stat', style: `--c:${col}` }, h('span', {}, label), h('i', {}, ...[1, 2, 3, 4, 5].map((n) => h('b', { class: n <= s[k] ? 'on' : '' }))))));
 const img = (src: string) => h('img', { src, alt: '' });
-const placePic = (id: PlaceId) => { const p = PLACES.find((x) => x.id === id)!; const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d')!; x.fillStyle = p.colour; x.beginPath(); x.roundRect(0, 0, 96, 96, 22); x.fill(); x.fillStyle = p.roof; x.fillRect(10, 18, 76, 14); x.fillStyle = '#FFF4D6'; x.fillRect(30, 48, 36, 34); return c; };
+const placePic = (id: PlaceId) => {
+  // The same picture as the building's sign, on the building's colour
+  const p = PLACES.find((x) => x.id === id)!; const sign = SIGN[id];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
+  x.fillStyle = sign?.bg ?? p.colour; x.beginPath(); x.roundRect(0, 0, 128, 128, 28); x.fill();
+  if (sign) drawSignPic(x, sign.pic); else { x.fillStyle = p.roof; x.fillRect(14, 24, 100, 18); x.fillStyle = '#FFF4D6'; x.fillRect(40, 64, 48, 46); }
+  return c;
+};
 
 const coinLine = () => h('div', { class: 'tt-wallet' }, iconEl('coin'), h('b', {}, bank.wallet.coins.toLocaleString('en-GB')), h('span', {}, 'coins to spend'));
 
 /** Ask the home server to do something with the wallet; says why not if it can't. */
 async function doAct(o: Parameters<Bank['act']>[0], done?: string): Promise<boolean> {
   const err = await bank.act(o);
-  if (err === 'offline') { sfx('bonk'); toast(root, 'The shop needs the home computer. Try again at home!', 'grownups', 2600); return false; }
+  if (err === 'offline') { sfx('bonk'); toast(root, 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return false; }
   if (err) { sfx('bonk'); toast(root, err, 'cross', 2200); return false; }
   if (done) { sfx('coin'); toast(root, done, 'star', 1800); }
   return true;
@@ -135,7 +142,7 @@ async function doAct(o: Parameters<Bank['act']>[0], done?: string): Promise<bool
 async function startCup(id: string) {
   if (!bank.wallet.starter) { document.querySelector('.tt-place')?.remove(); setGamePaused(false); cardOpen = false; starterCard(); return; }
   const tok = await bank.cupStart(id);
-  if (!tok) { sfx('bonk'); toast(root, bank.online ? 'That cup cannot start right now.' : 'Cups need the home computer. Try again at home!', 'grownups', 2600); return; }
+  if (!tok) { sfx('bonk'); toast(root, bank.online ? 'That cup cannot start right now.' : 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return; }
   const c = CUPS.find((x) => x.id === id)!;
   sfx('go');
   o.onRace({ track: c.tracks[0], layout: 'standard', car: carNow(), mode: 'cup', cup: c.id, ct: tok });
@@ -144,7 +151,6 @@ async function startCup(id: string) {
 /** First visit: choose any car to keep, free, with a small engine to start. */
 function starterCard() {
   if (cardOpen) return;
-  if (!bank.online) { toast(root, 'Choosing your first car needs the home computer.', 'grownups', 2600); return; }
   let pick = 'zoomer';
   const preview = img(carThumb(stage.renderer, pick)); preview.className = 'tt-preview';
   const name = h('b', {}, '');
@@ -164,10 +170,10 @@ function starterCard() {
     grid.append(b);
   }
   const yes = button({ icon: 'tick', label: 'Choose', colour: 'orange', big: true, onClick: () => {
-    void doAct({ op: 'starter', car: pick }, 'Your first car! Win races to upgrade it.').then((ok) => { if (ok) { close(); makeCar(); } });
+    void doAct({ op: 'starter', car: pick }, 'Your first car! Win races to upgrade it.').then((ok) => { if (ok) { close(); makeCar(); setTimeout(() => guide(), 900); } });
   } });
   const top = h('div', { class: 'tt-starter' }, preview, h('div', {}, name, bars, yes));
-  const close = card('Choose your first car', 'Any car you like, free! It starts with a small engine. Win races for coins and upgrade it in the Garage.', null, [top, grid]);
+  const close = card('Choose your first car', 'Any car you like, free! It starts with a small engine. Win races for coins and upgrade it in the Garage.', null, [top, grid], [], false);
   show();
 }
 
@@ -280,6 +286,7 @@ const WEATHER_ICON: Record<Weather, string> = {
 };
 
 function gateCard(t: TrackDef) {
+  if (cardOpen) return;
   let layout: Layout = 'standard';
   const len = lengths(t);
   const pic = trackThumb(t, layout, 192);
@@ -298,7 +305,7 @@ function gateCard(t: TrackDef) {
     });
     opts.append(b);
   }
-  const prizeText = () => bank.online ? `Win up to ${topPrize(t.id, layout)} coins` : 'Coins need the home computer';
+  const prizeText = () => bank.online ? `Win up to ${topPrize(t.id, layout)} coins` : 'Coins are taking a break';
   const prize = h('div', { class: 'tt-wallet' }, iconEl('coin'), h('b', {}, prizeText()));
   const facts = h('div', { class: 'tt-facts' },
     h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><rect x="12" y="8" width="4" height="50" rx="2" fill="#2F3B52"/><rect x="16" y="10" width="34" height="22" fill="#1F2430"/><rect x="16" y="10" width="8.5" height="11" fill="#fff"/><rect x="33" y="10" width="8.5" height="11" fill="#fff"/><rect x="24.5" y="21" width="8.5" height="11" fill="#fff"/><rect x="41.5" y="21" width="8.5" height="11" fill="#fff"/></svg>${t.laps} laps` }),
@@ -325,11 +332,47 @@ function onEnterPad(p: Pad) {
   else openPlace(p.id as PlaceId);
 }
 
+// ---- the welcome guide: what Turbo Town is about, one picture at a time
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const GUIDE: { pic: SignPic; bg: string; title: string; text: string }[] = [
+  { pic: 'car', bg: TT.pink, title: 'Drive around Turbo Town', text: TOUCH ? 'Drag the steering wheel to steer. Hold the green Go pedal to drive and the red Brake pedal to slow down.' : 'The left and right arrows steer. Hold the up arrow to go and the down arrow to brake.' },
+  { pic: 'helmet', bg: TT.purple, title: 'Drift and boost', text: TOUCH ? 'Hold the purple button round corners to drift. The orange button gives you a boost.' : 'Hold Space round corners to drift. Shift gives you a boost.' },
+  { pic: 'flag', bg: TT.red, title: 'Race for coins', text: 'Drive onto a race gate. Race the computer drivers or try a time trial. Faster means more coins!' },
+  { pic: 'wrench', bg: TT.orange, title: 'Upgrade in the Garage', text: 'Spend your coins on a stronger engine, grippier tyres and better steering.' },
+  { pic: 'car', bg: TT.teal, title: 'Buy new cars', text: 'Save up and buy more cars in the Showroom. Each one drives differently.' },
+  { pic: 'brush', bg: TT.blue, title: 'Paint your car', text: 'Pick your colours at Paint & Style. It is free!' },
+  { pic: 'cup', bg: TT.orange, title: 'Win cups', text: 'In the Cups Hall, race three times in a row to win a trophy and bonus coins.' },
+];
+const guideKey = () => `turbo_guide_${bank.driver.id}`;
+function guide() {
+  if (cardOpen) return;
+  try { localStorage.setItem(guideKey(), '1'); } catch { /* private mode */ }
+  let i = 0;
+  const pic = document.createElement('canvas'); pic.width = pic.height = 128; pic.className = 'tt-guidepic';
+  const title = h('h3', {}, ''), text = h('p', {}, '');
+  const dots = h('div', { class: 'tt-dots', 'aria-hidden': 'true' }, ...GUIDE.map(() => h('i')));
+  const show = () => {
+    const g = GUIDE[i]; const x = pic.getContext('2d')!;
+    x.clearRect(0, 0, 128, 128); x.fillStyle = g.bg; x.beginPath(); x.roundRect(0, 0, 128, 128, 28); x.fill(); drawSignPic(x, g.pic);
+    title.textContent = g.title; text.textContent = g.text;
+    dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('on', n === i));
+    prev.hidden = i === 0;
+    next.lastChild!.textContent = i === GUIDE.length - 1 ? "Let's go!" : 'Next';
+    next.setAttribute('aria-label', i === GUIDE.length - 1 ? "Let's go!" : 'Next');
+  };
+  const prev = button({ icon: 'back', label: 'Back', colour: 'white', onClick: () => { i = Math.max(0, i - 1); sfx('pop'); show(); } });
+  const next = button({ icon: 'play', label: 'Next', colour: 'orange', big: true, onClick: () => { if (i === GUIDE.length - 1) { sfx('go'); close(); return; } i++; sfx('pop'); show(); } });
+  const close = card('How Turbo Town works', 'A few quick things, then off you go!', null, [h('div', { class: 'tt-guide', 'aria-live': 'polite' }, pic, title, text), dots], [prev, next]);
+  show();
+  (next as HTMLElement).focus({ preventScroll: true });
+}
+
 // ---- pause: the shared card, with steering settings
 function pause() {
   if (document.querySelector('.pause-sheet, .panel')) return;
   const extras: MenuExtra[] = [
     { label: 'Back to the square', icon: 'home', colour: 'orange', onClick: () => { kart.place(0, 34, Math.PI, sense); cam.snap(kart); onPad = null; } },
+    { label: 'How Turbo Town works', icon: 'book', colour: 'white', onClick: () => guide() },
     { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
   ];
   if (o.pause) { o.pause(extras); return; }
@@ -408,14 +451,10 @@ async function startWallet() {
   bank = new Bank(d);
   bank.onChange((wl) => { hud.setCoins(wl.coins); makeCar(); });
   hud.setCoins(bank.wallet.coins); makeCar();
-  const online = await bank.load();
-  if (!online) {
-    // Once the town is on screen, so it isn't missed while loading
-    await new Promise((ok) => setTimeout(ok, 1200));
-    toast(root, 'Playing away from home: coins and the shop wait until you are back.', 'grownups', 4500);
-    return;
-  }
+  // The home server if it answers, otherwise a wallet on this device: either way you can play
+  await bank.load();
   if (!bank.wallet.starter) starterCard();
+  else if (!localStorage.getItem(guideKey())) guide();
 }
 void startWallet();
 

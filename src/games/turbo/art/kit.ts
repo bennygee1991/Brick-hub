@@ -46,6 +46,8 @@ const PICS: Record<SignPic, (c: CanvasRenderingContext2D) => void> = {
   cup: (c) => { c.fillStyle = '#FFD23F'; c.beginPath(); c.moveTo(34, 24); c.lineTo(94, 24); c.lineTo(88, 62); c.quadraticCurveTo(64, 82, 40, 62); c.closePath(); c.fill(); c.fillRect(57, 74, 14, 18); c.beginPath(); c.roundRect(40, 92, 48, 12, 4); c.fill(); },
   helmet: (c) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(64, 70, 40, Math.PI, 0); c.lineTo(104, 92); c.lineTo(24, 92); c.closePath(); c.fill(); c.fillStyle = '#1F2430'; c.beginPath(); c.roundRect(60, 58, 46, 18, 8); c.fill(); },
 };
+/** Draw a sign picture into a 128 x 128 space (for cards as well as signs). */
+export const drawSignPic = (c: CanvasRenderingContext2D, pic: SignPic) => PICS[pic](c);
 /** A rounded picture sign: a picture in a circle, then a short word. */
 export function signTex(pic: SignPic, word: string, bg: string): THREE.CanvasTexture {
   return canvasTex(512, 128, (c) => {

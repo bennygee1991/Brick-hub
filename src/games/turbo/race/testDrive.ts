@@ -282,19 +282,21 @@ function results() {
   } else {
     title = place === 1 ? 'You won!' : `${ORD[place - 1]} place!`;
     // The finishing order (computer cars still driving are placed by how far round they are)
-    body.push(h('div', { class: 'tt-order' }, ...order.map((r, i) => h('div', { class: `tt-orderline ${r === me ? 'me' : ''}` },
+    if (!cup) body.push(h('div', { class: 'tt-order' }, ...order.map((r, i) => h('div', { class: `tt-orderline ${r === me ? 'me' : ''}` },
       h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
       h('span', { class: 'who' }, r.computer ? h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }) : null, r.name),
       h('span', { class: 't' }, r.finish !== null ? fmtTime(r === me ? total : r.finish) : 'still racing')))));
     if (cup) {
       // Cup points so far, kept on this tablet (the server keeps your own)
       const sheet = loadSheet() ?? { cars: rivals.map((r) => r.car), points: {}, me: 0 };
-      order.forEach((r, i) => { if (r === me) sheet.me += CUP_POINTS[i]; else sheet.points[r.car] = (sheet.points[r.car] ?? 0) + CUP_POINTS[i]; });
+      const gained = new Map<Racer, number>();
+      order.forEach((r, i) => { gained.set(r, CUP_POINTS[i]); if (r === me) sheet.me += CUP_POINTS[i]; else sheet.points[r.car] = (sheet.points[r.car] ?? 0) + CUP_POINTS[i]; });
       saveSheet(sheet);
-      const table = [...rivals.map((r) => ({ name: r.name, car: r.car, pts: sheet.points[r.car] ?? 0, cpu: true })), { name: me.name, car: carId, pts: sheet.me, cpu: false }].sort((a, b) => b.pts - a.pts);
+      // One table for cups, so the Next race button stays on screen: this race's points and the running total
+      const table = [...rivals.map((r) => ({ name: r.name, car: r.car, pts: sheet.points[r.car] ?? 0, add: gained.get(r) ?? 0, cpu: true })), { name: me.name, car: carId, pts: sheet.me, add: gained.get(me) ?? 0, cpu: false }].sort((a, b) => b.pts - a.pts);
       body.push(h('b', { class: 'tt-cuphead' }, `${cup.name}: race ${cupRound + 1} of 3`),
         h('div', { class: 'tt-order tt-points' }, ...table.map((r, i) => h('div', { class: `tt-orderline ${r.cpu ? '' : 'me'}` }, h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
-          h('span', { class: 'who' }, r.cpu ? h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }) : null, r.name), h('span', { class: 't' }, `${r.pts} pts`)))));
+          h('span', { class: 'who' }, r.cpu ? h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }) : null, r.name), h('span', { class: 't' }, h('small', { class: 'add' }, `+${r.add}`), ` ${r.pts} pts`)))));
     }
   }
   const winnings = h('div', { class: 'tt-wallet tt-win' }, iconEl('coin'), h('b', {}, 'Counting your coins...'));
@@ -302,7 +304,7 @@ function results() {
   trophyLine.hidden = true;
   if (bank) void payMe(times, total, mode === 'trial' ? undefined : place).then((r) => {
     const b = winnings.querySelector('b')!;
-    if ('error' in r) { b.textContent = r.error === 'offline' ? 'Coins need the home computer' : 'No coins this time'; return; }
+    if ('error' in r) { b.textContent = r.error === 'offline' ? 'Lost touch with the home computer' : 'No coins this time'; return; }
     const why = mode === 'trial' ? MEDAL[r.medal] : place === 1 ? 'first place' : `${ORD[place - 1].toLowerCase()} place`;
     b.textContent = r.coins ? `+${r.coins} coins · ${why}${r.limited ? ' · that is all for today!' : ''}` : 'The bank is closed until tomorrow!';
     if (r.coins) sfx('coin');
@@ -324,7 +326,7 @@ function results() {
   } else if (!cup) actions.push(again);
   if (!bank && mode === 'trial') actions.push(other);
   if (fromTown) actions.push(button({ icon: 'home', label: 'Back to town', colour: 'blue', onClick: () => o.onTown(def.id) }));
-  wrap.append(h('div', { class: 'card pause-card tt-resultcard' }, h('h2', {}, title), h('p', { class: 'pause-sub' }, `Time ${fmtTime(total)}${isBest ? ' · new best lap' : ''}`), ...(bank ? [winnings, trophyLine] : []), ...body, ...actions));
+  wrap.append(h('div', { class: 'card pause-card tt-resultcard' }, h('h2', {}, title), h('p', { class: 'pause-sub' }, `Time ${fmtTime(total)}${isBest ? ' · new best lap' : ''}`), ...(bank ? [winnings, trophyLine] : []), ...body, h('div', { class: 'tt-resactions' }, ...actions)));
   root.append(wrap);
   sfx('cheer');
 }
@@ -422,7 +424,7 @@ stage.start();
 // For the browser tests
 const w = window as unknown as { __ready?: boolean; __drive?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
-w.__drive = { scene, bank, mode, get rivals() { return rivals; }, get place() { return standings(racers()).indexOf(me) + 1; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
+w.__drive = { scene, bank, mode, track: def.id, get rivals() { return rivals; }, get place() { return standings(racers()).indexOf(me) + 1; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
 
 return () => {
   window.removeEventListener('pointerdown', onFirst);

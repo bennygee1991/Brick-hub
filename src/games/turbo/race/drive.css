@@ -110,3 +110,15 @@
 .tt-results .tt-trophy.gold { background: #FFE58A; } .tt-results .tt-trophy.silver { background: #E6EBF2; } .tt-results .tt-trophy.bronze { background: #F4D2B5; }
 
 .tt-wallet[hidden] { display: none; }
+.tt-points .t .add { color: #2F9E44; font-weight: 800; font-size: 15px; margin-right: 6px; }
+/* The buttons stay in sight at the bottom of the card, even on a phone on its side */
+.tt-resactions { position: sticky; bottom: -1px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 8px 0 2px; background: inherit; z-index: 1; }
+@media (max-height: 520px) {
+  .tt-resultcard { padding-top: 10px !important; padding-bottom: 8px !important; gap: 6px !important; }
+  .tt-resultcard h2 { font-size: 24px; margin: 0; }
+  .tt-resultcard .pause-sub { margin: 0; font-size: 14px; }
+  .tt-resultcard .tt-wallet { font-size: 16px; padding: 3px 12px 3px 6px; }
+  .tt-order { gap: 2px; }
+  .tt-orderline { font-size: 15px; grid-template-columns: 28px 44px 1fr auto; padding: 1px 10px 1px 4px; border-radius: 10px; }
+  .tt-orderline img { width: 44px; height: 28px; }
+}
