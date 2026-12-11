@@ -5,6 +5,7 @@
  * off the road. Plus the chase camera.
  */
 import * as THREE from 'three';
+import { bakeWhenSettled, type Baker } from '../../../core/bake';
 import type { Kart } from './kart';
 
 const SPARK = ['#FFFFFF', '#4FC3FF', '#FF9A2A', '#C86BFF'];
@@ -71,9 +72,14 @@ export class KartView {
   private roll = 0;
   private pitch = 0;
   private sparkT = 0;
+  /** Merges the car's still parts once it has settled, so each car is a few draws, not dozens (see core/bake.ts). */
+  private baker: Baker;
 
   constructor(public model: THREE.Group, public dustColour = '#D9C7A0') {
     this.root.add(model);
+    // The wheels spin and steer: each wheel's parts are merged onto the wheel, so they turn together
+    for (const g of (model.userData.wheels ?? []) as THREE.Group[]) g.userData.anchor = true;
+    this.baker = bakeWhenSettled(model, { lighten: false });
     const box = new THREE.Box3().setFromObject(model);
     this.size = box.getSize(new THREE.Vector3());
     const ws = (model.userData.wheels ?? []) as THREE.Group[];
@@ -96,6 +102,9 @@ export class KartView {
       model.add(f); this.flames.push(f);
     }
   }
+
+  /** Call each frame while the car is on screen. */
+  bake(dt: number, camera: THREE.Camera) { this.baker.update(dt, camera); }
 
   sync(k: Kart, dt: number, t: number, fx?: Particles) {
     this.root.position.set(k.x, k.y, k.z);

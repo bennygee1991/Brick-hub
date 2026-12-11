@@ -176,7 +176,7 @@ export function grandstand(len: number, seed = 3, fill = 1): THREE.Group {
   const skin = ['#F6D2B4', '#E2A97F', '#B97A55', '#8A5A3C', '#FBE2CF'];
   const n = Math.floor(len / 0.7) * 4;
   // Low-poly people: they are small and far away, and a long stand holds hundreds
-  const bodyGeo = new THREE.CapsuleGeometry(0.2, 0.22, 2, 7), headGeo = new THREE.SphereGeometry(0.2, 9, 6);
+  const bodyGeo = new THREE.CapsuleGeometry(0.2, 0.22, 1, 6), headGeo = new THREE.SphereGeometry(0.2, 7, 4);
   const bodies = new THREE.InstancedMesh(bodyGeo, mat('#FFFFFF', 0.5), n), heads = new THREE.InstancedMesh(headGeo, mat('#FFFFFF', 0.5), n);
   const m = new THREE.Matrix4(), c = new THREE.Color();
   let k = 0;

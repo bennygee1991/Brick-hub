@@ -22,6 +22,7 @@ import { TT, drawSignPic, type SignPic } from '../art/kit';
 import { playSong, setLastLap, setMuffle } from '../audio/player';
 import { gamePause } from '../../../core/engine';
 import { buildTown, SIGN } from '../art/townModel';
+import { cullFar } from '../art/trackModel';
 import { TRACKS, lengths, type Layout, type TrackDef, type Weather } from '../world/tracks';
 import { PLACES, type PlaceId } from '../world/town';
 import { WORLD, WorldSense, areaName, padAt, type Pad } from '../world/worldMap';
@@ -50,7 +51,7 @@ export interface TownOptions {
 export function openTown(container: HTMLElement, o: TownOptions): () => void {
 const root = h('div', { class: 'tt-scene', style: 'position:absolute;inset:0' });
 container.append(root);
-const stage = createStage(root, { sky: TT.sky, fov: 60, action: true });
+const stage = createStage(root, { sky: TT.sky, fov: 60, action: true, saverFps: 30 });
 const { scene, camera, sun } = stage;
 camera.near = 0.3; camera.far = 1800; camera.updateProjectionMatrix();
 scene.fog = new THREE.Fog(TT.sky, 160, 760);
@@ -436,6 +437,7 @@ playSong('cruise');
 const muffleTimer = window.setInterval(() => setMuffle(cardOpen || gamePause.on), 200);
 
 stage.onFrame((dt, t) => {
+  cullFar(town.group, camera);
   input.update();
   if (input.pressed('pause')) { pause(); return; }
   const ctl = controls.read();
@@ -451,6 +453,7 @@ stage.onFrame((dt, t) => {
   hud.setArea(areaName(kart.x, kart.z));
   hud.drawMap(kart.x, kart.z, kart.h);
   view.sync(kart, dt, t, fx);
+  view.bake(dt, camera);
   fx.update(dt);
   if (!camHold) cam.update(kart, dt);
   sun.position.set(kart.x + 40, 80, kart.z + 30); sun.target.position.set(kart.x, 0, kart.z);

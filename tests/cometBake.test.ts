@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { bakeWhenSettled, lighter } from '../src/games/comet/bake';
+import { bakeWhenSettled, lighter } from '../src/core/bake';
 
 const cam = new THREE.PerspectiveCamera();
 const run = (b: ReturnType<typeof bakeWhenSettled>, secs: number, each?: (t: number) => void) => {

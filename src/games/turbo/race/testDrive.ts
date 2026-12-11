@@ -17,7 +17,7 @@ import { button, h, iconEl } from '../../../ui/dom';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import type { RaceParams } from '../town/freeRoam';
 import { VEHICLES, buildVehicle } from '../art/vehicles';
-import { THEME3D, buildTrack, trackById } from '../art/trackModel';
+import { THEME3D, buildTrack, cullFar, trackById } from '../art/trackModel';
 import { rain, snowfall } from '../art/kit';
 import { TRACKS, type Layout, type Weather } from '../world/tracks';
 import { jingle, playSong, setLastLap, setMuffle } from '../audio/player';
@@ -89,7 +89,7 @@ const wet = isWet(weather);
 const wl = weatherLook(weather, THEME3D[def.theme].sky);
 /** This circuit's song: by its look, and the night-time song at night. */
 const raceSong = weather === 'night' ? 'neon' : RACE_SONG[def.theme] ?? 'greenlight';
-const stage = createStage(root, { sky: space || night ? look.sky : wl.sky, fov: 60, action: true });
+const stage = createStage(root, { sky: space || night ? look.sky : wl.sky, fov: 60, action: true, saverFps: 30 });
 const { scene, camera, sun } = stage;
 camera.near = 0.3; camera.far = 1600; camera.updateProjectionMatrix();
 scene.fog = space ? null : new THREE.Fog(night ? look.sky : wl.fog, wl.fogNear, wl.fogFar);
@@ -387,6 +387,7 @@ if (o.pause) onFirst();
 const muffleTimer = window.setInterval(() => setMuffle(gamePause.on), 200);
 
 stage.onFrame((dt, t) => {
+  cullFar(built.group, camera);
   input.update();
   if (input.pressed('pause')) { pause(); return; }
   if (input.pressed('c')) rescue();
@@ -439,6 +440,7 @@ stage.onFrame((dt, t) => {
   engine?.set(Math.min(1, Math.abs(kart.vf) / kart.hd.top), kart.boosting);
 
   view.sync(kart, dt, t, fx);
+  view.bake(dt, camera); for (const v of rivalViews.values()) v.bake(dt, camera);
   fx.update(dt);
   cam.update(kart, dt);
   sun.position.set(kart.x + 40, kart.y + 80, kart.z + 30); sun.target.position.set(kart.x, kart.y, kart.z);

@@ -256,3 +256,30 @@ Ben asked to leave multiplayer for now and build it on the home server once that
 - No typed chat. Everything goes through the home server only (a hand-written WebSocket, no new packages), with the server counting laps and places. Real players are clearly marked; computer drivers keep their robot badge.
 - The Race Club building in town is where this will live (its card already says family racing is coming).
 Stage 8 (final testing) follows, including two devices connected.
+
+## Phone performance (same approach as Comet Couriers)
+
+Phones were running hot, so Turbo Town now draws much less each frame:
+
+- Battery saver caps the town and races at 30 frames a second (was 60). Shadows stay on: the cars need them.
+- Scenery that looks the same is joined into fewer pieces (`mergeStatic`). Busy colours are split into 80-unit patches, so pieces off screen are skipped, and small far patches (beyond 220 units) are hidden (`cullFar`). The road keeps its name so the wet-road look still finds it.
+- Thin rounded boxes (leaves, trims) become plain boxes; round shapes use fewer facets.
+- Each car is joined into a few pieces once it has been still for a moment; wheels stay separate so they still turn (`userData.anchor` in `src/core/bake.ts`, which is now shared by Comet and Turbo).
+
+Measured in a phone-size browser window (not on a real phone), time trial with only the player car:
+
+| Place | Draw calls before | after | Triangles before | after |
+|---|---|---|---|---|
+| Town | 465 | 331 | 835,060 | 537,558 |
+| Sunny | 358 | 231 | 538,900 | 354,820 |
+| Harbour | 365 | 227 | 474,594 | 321,242 |
+| Pinewood | 359 | 228 | 409,276 | 298,782 |
+| Dunes | 357 | 233 | 587,626 | 310,252 |
+| Frosty | 338 | 199 | 298,898 | 236,332 |
+| Volcano | 359 | 210 | 379,452 | 278,354 |
+| Brick City | 384 | 234 | 465,384 | 327,340 |
+| Jungle | 368 | 230 | 1,799,214 | 289,168 |
+| Meadows | 362 | 234 | 503,932 | 311,520 |
+| Starlight | 348 | 187 | 346,108 | 273,120 |
+
+Rainy harbour race with 5 rivals: 1,893 to 941 draw calls. Race car 137 to 64 pieces, rival car 231 to 69. Rain and clouds are still the heaviest part.

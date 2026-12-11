@@ -1,6 +1,7 @@
 /**
- * Makes a Comet area cheaper for a phone to draw, without changing how it looks
- * or plays. Run on each flying area and on the inside of Comet Central.
+ * Makes a 3D area cheaper for a phone to draw, without changing how it looks
+ * or plays. Used by Comet Couriers (each flying area, inside Comet Central)
+ * and Turbo Town (the cars).
  *
  * 1. Lighter shapes: spheres, rounded boxes, cylinders, cones and rings get
  *    as much detail as their size on screen needs (a pebble does not need as
@@ -16,6 +17,8 @@
  * 4. Small details far from the camera are not drawn.
  *
  * Anything marked `userData.live = true` (with everything inside it) is never merged.
+ * Anything marked `userData.anchor = true` (a wheel that will spin) is treated as
+ * moving from the start: the still parts inside it are merged onto it.
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -52,6 +55,14 @@ export function lighter(g: THREE.BufferGeometry, scale: number): THREE.BufferGeo
   } else if (g.type === 'RoundedBoxGeometry') {
     // Three steps of rounding are only worth it on big boxes seen close up
     const size = Math.min(p.width, p.height, p.depth) * scale;
+    // Thin as a leaf or a sign: the rounding can't be seen, so a plain box
+    if (size < 0.3) {
+      key = `bx${p.width},${p.height},${p.depth}`;
+      make = () => new THREE.BoxGeometry(p.width, p.height, p.depth);
+      let out = lightCache.get(key);
+      if (!out) { out = make(); lightCache.set(key, out); }
+      return out;
+    }
     const seg = size < 1.2 ? 1 : 2;
     const cur = p.segments ?? 2;
     if (seg >= cur) return g;
@@ -110,7 +121,12 @@ const mergeable = (m: THREE.Mesh) => {
   return true;
 };
 
-export function bakeWhenSettled(root: THREE.Object3D): Baker {
+export interface BakeOptions {
+  /** Give shapes fewer facets for their size (default on). Off for things seen close up, like the player's car. */
+  lighten?: boolean;
+}
+
+export function bakeWhenSettled(root: THREE.Object3D, opts: BakeOptions = {}): Baker {
   const first = new Map<THREE.Object3D, Snap>();
   const moved = new Set<THREE.Object3D>();
   let watched = 0;
@@ -125,13 +141,13 @@ export function bakeWhenSettled(root: THREE.Object3D): Baker {
   // Lighter shapes straight away (the area is not on screen yet)
   root.updateMatrixWorld(true);
   const sc = new THREE.Vector3();
-  root.traverse((o) => {
+  if (opts.lighten !== false) root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh) return;
     m.matrixWorld.decompose(v, new THREE.Quaternion(), sc);
     m.geometry = lighter(m.geometry, Math.max(Math.abs(sc.x), Math.abs(sc.y), Math.abs(sc.z)));
   });
-  root.traverse((o) => first.set(o, snap(o)));
+  root.traverse((o) => { first.set(o, snap(o)); if (o.userData.anchor && o !== root) moved.add(o); });
 
   const isLive = (o: THREE.Object3D) => { for (let x: THREE.Object3D | null = o; x && x !== root.parent; x = x.parent) if (x.userData.live) return true; return false; };
   const shown = (o: THREE.Object3D) => { for (let x: THREE.Object3D | null = o; x && x !== root.parent; x = x.parent) if (!x.visible) return false; return true; };

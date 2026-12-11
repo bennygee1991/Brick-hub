@@ -34,7 +34,7 @@ import { hullIcon, openShowroom } from './showroom';
 import { buildLook, type Look } from './look';
 import { buildBloom, buildCentral, FIND_COUNT, LANES, nextHop, REGION_NAMES, sparkleRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
 import { buildWorld } from './worlds';
-import { bakeWhenSettled, type Baker } from './bake';
+import { bakeWhenSettled, type Baker } from '../../core/bake';
 import type { WeatherFx, WeatherKind } from './weather';
 import { BELT, buildSystem, glow, type Planet, type SystemWorld } from './system';
 

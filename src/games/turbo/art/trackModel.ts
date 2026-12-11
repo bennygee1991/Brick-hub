@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { lighter } from '../../../core/bake';
 import { cone, cyl, mat, put, rbox, sphere } from '../../../hub/toy';
 import { RUN, TRACKS, atFraction, curveLength, layoutPoints, sampleCurve, type Layout, type Sample, type Theme, type TrackDef } from '../world/tracks';
 import { TT, chequer, grandstand, lollipopTree, startGantry, tyreStack } from './kit';
@@ -208,40 +209,118 @@ export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { s
   return { group: g, samples: sm, total, grid, def };
 }
 
+/** Size of a patch of ground: merged scenery is joined per patch, so patches off screen (or outside the shadow's box) are skipped. */
+const CELL = 80;
+/** Pieces smaller than this (radius) go in their own patches... */
+const SMALL = 2.2;
+/** ...which are not drawn beyond this distance from the camera. */
+const FAR = 220;
+/** A colour with more triangles than this is split into patches. */
+const SPLIT_TRIS = 12000;
+
 /**
- * Join every still mesh that shares a material into one, so a circuit with
- * hundreds of trees, posts and garages draws in a few dozen calls. Instanced
- * meshes (the crowds) and anything marked userData.keep stay as they are.
+ * Join every still mesh that shares a material into one per patch of ground,
+ * so a circuit with hundreds of trees, posts and garages draws in a few dozen
+ * calls, and only the nearby patches are drawn. Shapes get only as many
+ * facets as their size needs. Instanced meshes (the crowds) and anything
+ * marked userData.keep stay as they are. Call `cullFar` each frame to skip
+ * small details far away.
  */
 export function mergeStatic(root: THREE.Object3D): void {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert();
-  const groups = new Map<string, { m: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
+  const groups = new Map<string, { m: THREE.Material; cast: boolean; recv: boolean; small: boolean; geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
   const local = new THREE.Matrix4();
+  const v = new THREE.Vector3(), sc = new THREE.Vector3(), q = new THREE.Quaternion();
+  const pending: { key: string; lk: string; cell: string; me: THREE.Mesh; c: THREE.BufferGeometry; small: boolean; tris: number }[] = [];
   const visit = (o: THREE.Object3D, cb: (o: THREE.Object3D) => void) => { if (o.userData.keep) return; cb(o); for (const c of o.children) visit(c, cb); };
   visit(root, (o) => {
     const me = o as THREE.Mesh;
     if (!me.isMesh || (me as THREE.InstancedMesh).isInstancedMesh || Array.isArray(me.material)) return;
     local.multiplyMatrices(inv, me.matrixWorld);
     if (local.determinant() < 0) return; // mirrored: would turn inside out
-    const geo = me.geometry;
+    local.decompose(v, q, sc);
+    const geo = lighter(me.geometry, Math.max(Math.abs(sc.x), Math.abs(sc.y), Math.abs(sc.z)));
     if (Object.keys(geo.morphAttributes).length) return;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    const bs = geo.boundingSphere!;
+    const radius = bs.radius * local.getMaxScaleOnAxis();
+    const small = radius < SMALL;
+    v.copy(bs.center).applyMatrix4(local);
+    // Very big things (the ground, the sea, hills) stay whole
+    const cell = radius > CELL ? 'all' : `${Math.floor(v.x / CELL)},${Math.floor(v.z / CELL)}`;
     const sig = Object.keys(geo.attributes).sort().join(',') + (geo.index ? '|i' : '|n');
-    const key = `${me.material.uuid}|${sig}|${me.castShadow}|${me.receiveShadow}`;
-    let grp = groups.get(key);
-    if (!grp) { grp = { m: me.material, cast: me.castShadow, recv: me.receiveShadow, geos: [], meshes: [] }; groups.set(key, grp); }
-    const c = geo.clone(); c.applyMatrix4(local);
-    grp.geos.push(c); grp.meshes.push(me);
+    const lk = lookKey(me.material as THREE.Material);
+    if (!lookOf.has(lk)) lookOf.set(lk, me.material as THREE.Material);
+    // Named pieces (the road, which rain makes shiny) are only merged with pieces of the same name, and keep it
+    const key = `${lk}|${sig}|${me.castShadow}|${me.receiveShadow}|${small ? 's' : 'b'}|${me.name}`;
+    const c = geo.clone();
+    for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'color') c.deleteAttribute(k);
+    c.applyMatrix4(local);
+    pending.push({ key, lk, cell, me, c, small, tris: (c.index ? c.index.count : c.attributes.position.count) / 3 });
   });
+  // A colour with lots of triangles (forests, crowds of rocks) is split into patches so far-off
+  // patches can be skipped; a colour with few stays one shape, which is fewer draws
+  const tris = new Map<string, number>();
+  for (const p of pending) tris.set(p.key, (tris.get(p.key) ?? 0) + p.tris);
+  for (const p of pending) {
+    const split = p.small || (tris.get(p.key) ?? 0) > SPLIT_TRIS;
+    const key = split ? `${p.key}|${p.cell}` : p.key;
+    let grp = groups.get(key);
+    if (!grp) { grp = { m: lookOf.get(p.lk) ?? p.me.material as THREE.Material, cast: p.me.castShadow, recv: p.me.receiveShadow, small: p.small, geos: [], meshes: [] }; groups.set(key, grp); }
+    grp.geos.push(p.c); grp.meshes.push(p.me);
+  }
+  const smalls: THREE.Mesh[] = [];
   for (const grp of groups.values()) {
-    if (grp.meshes.length < 2) { grp.geos.forEach((x) => x.dispose()); continue; }
+    if (grp.meshes.length < 2 && !grp.small) {
+      // On its own: just swap in the lighter shape
+      grp.geos.forEach((x) => x.dispose());
+      const me = grp.meshes[0];
+      const l = new THREE.Vector3(), lq = new THREE.Quaternion(), ls = new THREE.Vector3();
+      me.matrixWorld.decompose(l, lq, ls);
+      me.geometry = lighter(me.geometry, Math.max(Math.abs(ls.x), Math.abs(ls.y), Math.abs(ls.z)));
+      continue;
+    }
     const merged = mergeGeometries(grp.geos, false);
     grp.geos.forEach((x) => x.dispose());
     if (!merged) continue;
+    merged.computeBoundingSphere();
     const mesh = new THREE.Mesh(merged, grp.m);
     mesh.castShadow = grp.cast; mesh.receiveShadow = grp.recv;
+    mesh.userData.merged = true;
+    mesh.name = grp.meshes[0].name;
     for (const me of grp.meshes) me.removeFromParent();
     root.add(mesh);
+    if (grp.small) smalls.push(mesh);
+  }
+  root.userData.smalls = smalls;
+}
+
+/**
+ * The same look, even if made twice: lets pieces painted with separate but
+ * identical materials merge together. Anything marked userData.unique (a
+ * material the game changes later) keeps its own.
+ */
+function lookKey(m: THREE.Material): string {
+  if (m.userData.unique) return m.uuid;
+  const a = m as THREE.MeshPhysicalMaterial;
+  const maps = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'envMap'].map((k) => (a as unknown as Record<string, THREE.Texture | null>)[k]?.uuid ?? '').join(',');
+  const parts: unknown[] = [m.type, a.color?.getHex(), a.emissive?.getHex(), a.emissiveIntensity, a.roughness, a.metalness, a.clearcoat, a.clearcoatRoughness, a.sheen, a.transmission, a.envMapIntensity,
+    m.side, m.transparent, m.opacity, m.alphaTest, m.depthWrite, m.depthTest, m.vertexColors, (a as THREE.MeshStandardMaterial).flatShading, a.wireframe, m.blending, maps, (m as THREE.Material & { fog?: boolean }).fog,
+    m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile ? '' : m.customProgramCacheKey()];
+  return JSON.stringify(parts);
+}
+const lookOf = new Map<string, THREE.Material>();
+
+const _c = new THREE.Vector3();
+/** Skips small merged details far from the camera. Call each frame with the group `mergeStatic` was run on. */
+export function cullFar(root: THREE.Object3D, camera: THREE.Camera): void {
+  const smalls = root.userData.smalls as THREE.Mesh[] | undefined;
+  if (!smalls) return;
+  for (const m of smalls) {
+    const bs = m.geometry.boundingSphere!;
+    _c.copy(bs.center).applyMatrix4(m.matrixWorld);
+    m.visible = _c.distanceTo(camera.position) - bs.radius < FAR;
   }
 }
 
