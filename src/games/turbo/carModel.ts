@@ -184,7 +184,7 @@ export interface CarModel {
 }
 
 /** A round tyre with a soft shoulder, axle along x. */
-function tyreGeo(r: number, w: number): THREE.BufferGeometry {
+export function tyreGeo(r: number, w: number): THREE.BufferGeometry {
   const pts: THREE.Vector2[] = [];
   const s = Math.min(0.14, w * 0.32);
   pts.push(new THREE.Vector2(r * 0.62, -w / 2));

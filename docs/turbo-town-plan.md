@@ -1,0 +1,107 @@
+# Turbo Town transformation: Stage 1 audit and plan
+
+Brief: "Turbo Town — complete game transformation" (10 Dec). This page is Stage 1: what
+exists today, what can be kept, and how the eight stages fit the house rules. Nothing in
+the game has been changed for this brief yet.
+
+## What exists today (audit)
+
+| Area | Today | Keep? |
+| --- | --- | --- |
+| Engine and drawing | Three.js through the shared `createStage` (`core/engine.ts`): toy-plastic look, shadows, Battery saver frame caps, the new shared pause | Keep |
+| The world (`island.ts`, 752 lines) | One island about 350 x 350 m: a town grid (4 x 4 roads), three circuits (Sunny, Forest, Snow) with tarmac, dirt, mud and snow surfaces, ramps and kickers, event rings | Keep and grow: the town becomes the hub |
+| Physics (`drive.ts`) | Arcade car: throttle, brake, reverse, smoothed steering, drift, nitro, jumps, soft bumps, Rewind (last 3 s); grip per surface | Keep as the base; add per-vehicle handling |
+| Vehicles (`car.ts`, `carModel.ts`) | Six body shapes (racer, buggy, muscle, bubble, truck, formula), paints, patterns, spoilers, engines, wheels per surface, stickers, numbers, horns; stats from parts (speed, accel, grip, weight) | Keep; becomes the customisation system |
+| Garage (`garage.ts`, `studio.ts`) | A build-your-car studio (one car per child) | Keep; becomes the garage for several owned vehicles |
+| Racing (`index.ts`) | Three rival characters with a racing-line AI, lap races (lap counted by passing the halfway mark, then the line), Turbo Cup (3 races, points 10/6/4/3), Cop Chase, best laps | Keep; laps need real checkpoints in order |
+| Controls | Shared stick plus Brake and Go pedals, Nitro, Rewind, Horn; keyboard and gamepad | Keep keys and gamepad; add the steering wheel |
+| HUD (`hud.ts`) | Pause (new), race box (place, lap, time), map you can tap to choose where to go, cast messages (now a small top card), nitro meter on the Nitro button | Keep; map becomes collapsible |
+| Saving (`progress.ts`) | `profile.games.turbo`: the car, track records, cup and chase wins. Saved on the tablet and copied to the home server with the rest of the player | Keep; grows a garage and ownership |
+| Coins | Brick Town coins, added on the tablet (`core/rewards.ts`) after each game | Needs work: the brief wants the server to check money |
+| Home server | One Node program, no outside packages, SQLite, plain HTTP (no live connection yet), strict CSP (`connect-src 'self'`) | Reuse; add a live connection for multiplayer |
+
+## How the brief fits the house rules
+
+- **Original look only.** Bright toy-kart style of our own: no characters, logos, karts,
+  tracks or music from other games. The cast stays Brick Town's own (Hattie, Zoom Zebra and friends).
+- **Multiplayer is the family only.** "Other players" means the children in this house, on
+  the home server. No outside players, no invites outside the house, no typed chat. Players
+  can wave and honk; names are shown as the family has set them.
+- **Money is Brick Town coins.** No real money anywhere. Vehicles are earned by playing.
+- **The server checks money and results.** New server routes keep a coin ledger and check
+  race results (checkpoint times in order, possible speeds) before paying out.
+- **Ticket time still applies**, and the pause card stops the game as everywhere else.
+- **Nothing leaves the house.** The live connection is to the home server only.
+- **Younger child (Year R):** simpler controls by default (auto-go, wider wheel), no timers.
+
+## Stages (each stops and is shown before the next)
+
+1. **Audit** (this page).
+2. **Driving foundation:** per-vehicle handling (karts, cars, buggies with real differences:
+   top speed, acceleration, braking, handling, grip, drift, weight, off-road); a compact
+   steering wheel (drag or turn), with stick or tilt as options and a sensitivity setting;
+   accelerator and brake held together with steering; keys and gamepad kept.
+3. **Places in town you drive to:** showroom, garage, pit lane and the circuit area, each working.
+4. **Economy:** vehicle collection and prices, buying at the showroom, owned vehicles kept,
+   upgrades and paint; server-checked coin ledger (no double buys, no negative balance).
+5. **Racing:** ordered checkpoints that cannot be skipped, starting grid and lights,
+   positions, timing, results, championships with points and prizes, time trials.
+6. **Weather and polish:** sunny, cloudy, rain, heavy rain, fog, wind, evening; grip and
+   braking change in the wet; spray and puddles, kept light for tablets.
+7. **Multiplayer:** a live connection to the home server (hand-written WebSocket, no new
+   packages): see each other in town, lobbies with ready buttons, synced start, the server
+   counting laps and positions, leaving and rejoining handled. Real players are clearly
+   marked; rivals stay marked as computer drivers.
+8. **Final testing:** phone, tablet and desktop, touch and keys, saving, races, weather,
+   two browsers connected for multiplayer. Only tested devices are claimed.
+
+Avatars (racing suit, helmet, hair, colours) are built in Stages 3 and 4, from the
+existing animal avatars.
+
+## Blueprints agreed so far
+
+- **Look**: bright toy plastic, chunky rounded shapes, animal drivers in helmets (art kit: `src/games/turbo/art/kit.ts`).
+- **Ten vehicles** (`art/vehicles.ts`): Zoomer, Pocket GP, Pebble, Dust Devil, Stomper, Rally Roo, Rumble Rod, Comet Jet, Vroom, Brick Digger. Each has stats for speed, acceleration, handling, grip, off-road and weight, plus a price.
+- **Ten circuits** (`world/tracks.ts`, drawn by `art/blueprint.ts` and built in 3D by `art/trackModel.ts`):
+  - Every circuit is fenced; you race inside.
+  - Every circuit has grandstands with crowds, a pit lane with garages, and a start/finish line across the track with the grid behind it.
+  - Checkpoints count in order, so none can be skipped.
+  - Each circuit has three layouts: short (a cut-through), standard, and long (an extra loop).
+  - Each circuit has one or two secret shortcuts. A shortcut is found once, then open for good, and has a boost pad.
+  - Each circuit has its own weather.
+  - Number 10 is the Starlight Ribbon: a rainbow road in space, reached from the Launch Pad in town.
+- **The world** (`world/town.ts`): the town sits in the middle, with roads out to nine circuits.
+- **The town's places**:
+  - Showroom (buy cars);
+  - Garage (upgrades, choose a car);
+  - Paint & Style (looks, suits, helmets);
+  - Cups Hall (championships);
+  - Race Club (family races);
+  - Launch Pad (space);
+  - Practice Lot (lessons, time trials);
+  - Town Square.
+
+## The game loop (from Ben, to be worked out in detail)
+
+1. **Pick a starter car.** Choose any one of the ten, but in a lower-power starter version.
+2. **Race to earn coins.** Wins and places pay coins. The home server checks every result before paying.
+3. **Drive into town.** At the Garage, spend coins on upgrades (engine, tyres, brakes, boost, weight). Your own car gets stronger step by step.
+4. **Save up for new cars.** Buy them from the Showroom. Each new car comes in its full version, and you keep every car you own.
+5. **Rivals keep up.** The computer racers' cars are upgraded to match yours, so every race stays a fair challenge. Racers' levels are set from the player's car power, not fixed per track.
+6. **More to unlock.** Longer layouts, cups and secret shortcuts open as you go, so there is always a next thing to race for.
+
+## Questions for you
+
+1. Commits: the brief says "do not deploy or commit without authorisation". Should Turbo
+   Town work stay uncommitted until you say so, or be committed and pushed to the working
+   branch at the end of each stage as usual?
+2. Multiplayer only between the children in this house (my recommendation), as above?
+
+## Next after Turbo Town
+
+**Comet Couriers: Galaxy Adventures** (brief of 10 Dec) comes next, in the same way: a
+Stage 1 audit first (including the old mission bubble and phone HUD), then stages for
+flight, the galaxy, Comet Central and the hangar, deliveries and cargo, the showroom,
+more planets, the courier company, racing, customisation and family multiplayer. The same
+house rules apply (family-only multiplayer, coins not real money, server-checked rewards,
+nothing committed without your say-so).
