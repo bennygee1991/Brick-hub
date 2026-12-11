@@ -16,7 +16,15 @@ export interface CometSave {
   /** The child has been into the hangar. */
   painted?: boolean;
   patrolBest?: number;
+  /** Flight Assist (default) or Pilot mode, and how strongly the stick steers. */
+  flight: FlightPrefs;
+  /** Today's job board: which day it is for, and the jobs already flown. */
+  board: { day: string; done: string[] };
 }
+
+export interface FlightPrefs { pilot: boolean; sens: Sensitivity }
+export type Sensitivity = 'gentle' | 'normal' | 'quick';
+export const SENS: Record<Sensitivity, number> = { gentle: 0.65, normal: 1, quick: 1.35 };
 
 export function cometSave(p: Profile): CometSave {
   const raw = (p.games.comet ?? {}) as Partial<CometSave>;
@@ -29,6 +37,11 @@ export function cometSave(p: Profile): CometSave {
     deliveries: raw.deliveries ?? 0,
     painted: raw.painted,
     patrolBest: raw.patrolBest,
+    flight: {
+      pilot: raw.flight?.pilot === true,
+      sens: raw.flight && raw.flight.sens in SENS ? raw.flight.sens : 'normal',
+    },
+    board: raw.board && typeof raw.board.day === 'string' && Array.isArray(raw.board.done) ? { day: raw.board.day, done: raw.board.done.filter((x) => typeof x === 'string') } : { day: '', done: [] },
   };
   p.games.comet = s;
   return s;

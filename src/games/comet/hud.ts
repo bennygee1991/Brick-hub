@@ -57,6 +57,8 @@ export interface CometHud {
   radar(px: number, pz: number, ph: number, dots: RadarDot[], target: { x: number; z: number } | null, t: number): void;
   showRadar(on: boolean): void;
   setBeam(ready01: number): void;
+  /** Glowing corners round the target on screen, with the distance; null hides it. */
+  bracket(b: { x: number; y: number; edge: boolean; close: boolean; metres: number; icon?: string } | null): void;
   dispose(): void;
 }
 
@@ -82,6 +84,10 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
   let bubbleT = 0;
   const bigText = h('div', { class: 'turbo-big' });
   parent.append(bigText);
+  const brTag = h('span', { class: 'tag' });
+  const br = h('div', { class: 'comet-bracket', 'aria-hidden': 'true' }, h('div', { class: 'box' }, h('i', {}), h('i', {}), h('i', {}), h('i', {})), brTag);
+  parent.append(br);
+  let brKey = '';
 
   const defs = [{ button: 'a' as const, label: 'Boost', colour: 'orange' }];
   if (o.beam) defs.unshift({ button: 'b' as const, label: 'Bubble', colour: 'blue', small: true } as never);
@@ -149,8 +155,21 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
     // The radar is on while flying; the pedals go with it (Asteroid Patrol only steers and fires)
     showRadar(on) { radarWrap.style.display = on ? '' : 'none'; parent.classList.toggle('no-pedals', !on); },
     setBeam(r) { if (beamBtn) { beamBtn.style.opacity = r >= 1 ? '1' : '0.55'; } },
+    bracket(b) {
+      if (!b) { br.classList.remove('on'); return; }
+      br.classList.add('on');
+      br.classList.toggle('edge', b.edge);
+      br.classList.toggle('close', b.close);
+      br.style.transform = `translate(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px)`;
+      // Space is big: 1 unit is shown as 10 m, so a trip reads in kilometres
+      const m = b.metres;
+      const text = m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`;
+      const key = text + (b.icon ?? '');
+      if (key !== brKey) { brKey = key; brTag.innerHTML = `${b.icon ?? ''}<span>${text}</span>`; }
+    },
     dispose() {
       clearTimeout(bubbleT);
+      br.remove();
       offPedals();
       offTouch();
       top.remove(); radarWrap.remove(); bubble.remove(); bigText.remove();

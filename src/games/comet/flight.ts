@@ -9,34 +9,62 @@ import type { ShipModel } from './ship';
 
 export interface FlyControls { turn: number; throttle: number; boost: boolean }
 
+/** How a ship handles. 1 is the Little Dipper as it always flew. */
+export interface Handling { accel: number; turn: number; grip: number }
+export const BASE_HANDLING: Handling = { accel: 1, turn: 1, grip: 1 };
+
 export class Flyer {
   x = 0; z = 0; h = 0; // heading: forward = (sin h, cos h)
   speed = 0;
   turnRate = 0;
   bonked = 0;
   vx = 0; vz = 0; // knock-back
+  /** Where the ship is really going (it can slide sideways in Pilot mode). */
+  ux = 0; uz = 0;
   boosting = false;
+  /** Pilot mode: no auto-cruise, the ship keeps drifting until you brake, and it slides in turns. */
+  pilot = false;
+  handling: Handling = { ...BASE_HANDLING };
   constructor(public model: ShipModel | null, public cruise = 26, public boostSpeed = 46, public radius = 2) {}
-  place(x: number, z: number, h: number) { this.x = x; this.z = z; this.h = h; this.speed = this.cruise * 0.6; this.vx = this.vz = 0; }
+  place(x: number, z: number, h: number) { this.x = x; this.z = z; this.h = h; this.speed = this.pilot ? 0 : this.cruise * 0.6; this.vx = this.vz = 0; this.ux = this.fx * this.speed; this.uz = this.fz * this.speed; }
+  stop() { this.speed = 0; this.ux = this.uz = 0; this.vx = this.vz = 0; }
   get fx() { return Math.sin(this.h); }
   get fz() { return Math.cos(this.h); }
+  /** How fast the ship is really moving, and how far it is sliding sideways (0..1). */
+  get moving() { return Math.hypot(this.ux, this.uz); }
+  get slide() { const m = this.moving; return m < 1 ? 0 : Math.abs(this.ux * this.fz - this.uz * this.fx) / m; }
   /** `drag` slows the ship (towing a bus). */
   step(c: FlyControls, dt: number, drag = 1) {
-    const target = (c.boost ? this.boostSpeed : this.cruise * (1 + c.throttle * 0.35)) * drag;
-    this.speed += (target - this.speed) * Math.min(1, dt * (c.boost ? 3 : 1.6));
+    const hd = this.handling;
+    if (!this.pilot) {
+      const target = (c.boost ? this.boostSpeed : this.cruise * (1 + c.throttle * 0.35)) * drag;
+      this.speed += (target - this.speed) * Math.min(1, dt * (c.boost ? 3 : 1.6) * hd.accel);
+    } else {
+      // Thrust only while Go (or boost) is held; Brake slows; otherwise keep coasting
+      const top = (c.boost ? this.boostSpeed : this.cruise * 1.35) * drag;
+      if (c.boost) this.speed += (top - this.speed) * Math.min(1, dt * 3 * hd.accel);
+      else if (c.throttle > 0.1) this.speed = Math.min(Math.max(this.speed, 0) + this.cruise * 0.9 * hd.accel * c.throttle * dt, Math.max(top, this.speed - 30 * dt));
+      else if (c.throttle < -0.1) this.speed = Math.max(0, this.speed - this.cruise * 1.6 * -c.throttle * dt);
+      if (this.speed > top) this.speed += (top - this.speed) * Math.min(1, dt * 1.2);
+    }
     // Turning eases in and out, so the ship swoops
-    const want = -c.turn * 1.9;
+    const want = -c.turn * 1.9 * hd.turn;
     this.turnRate += (want - this.turnRate) * Math.min(1, dt * 6);
     this.h += this.turnRate * dt;
-    this.x += (this.fx * this.speed + this.vx) * dt;
-    this.z += (this.fz * this.speed + this.vz) * dt;
+    // The real direction of travel catches up with the nose: almost at once with Flight Assist, slowly in Pilot mode
+    const grip = (this.pilot ? 1.5 : 14) * hd.grip;
+    const k = Math.min(1, dt * grip);
+    this.ux += (this.fx * this.speed - this.ux) * k;
+    this.uz += (this.fz * this.speed - this.uz) * k;
+    this.x += (this.ux + this.vx) * dt;
+    this.z += (this.uz + this.vz) * dt;
     this.vx *= Math.exp(-dt * 3); this.vz *= Math.exp(-dt * 3);
     this.bonked = Math.max(0, this.bonked - dt);
     this.boosting = c.boost;
   }
   bonk(nx: number, nz: number) {
     this.vx = nx * 22; this.vz = nz * 22;
-    this.speed *= 0.4;
+    this.speed *= 0.4; this.ux *= 0.4; this.uz *= 0.4;
     this.bonked = 0.5;
   }
   sync(dt: number, t: number) {

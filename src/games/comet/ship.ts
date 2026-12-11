@@ -175,3 +175,8 @@ export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: st
     },
   };
 }
+
+/** How the ship handles: a better engine picks up speed faster. */
+export function shipHandling(u: Upgrades): { accel: number; turn: number; grip: number } {
+  return { accel: [0, 1, 1.15, 1.3][u.engine], turn: 1, grip: 1 };
+}

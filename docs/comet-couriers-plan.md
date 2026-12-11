@@ -126,3 +126,55 @@ Only devices actually tested are claimed.
 ## Decisions
 
 Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan was committed on the same day. The Little Dipper stays as the first starter, and the Sparkle System stays as the home region. Both were my recommendations, and neither has been objected to so far.
+
+## Stage 2: flight, the new look and the job board (built 11 Dec, waiting for a yes)
+
+### What changed
+
+- **Flight** (`flight.ts`):
+  - Ships now have momentum. Each ship has a handling sheet (acceleration, turning, grip), and a better engine picks up speed faster.
+  - **Flight Assist** (the default) flies just as before.
+  - **Pilot** mode starts still. Hold Go to speed up. Let go and the ship keeps coasting; it slides sideways in turns until you brake.
+  - Stick sensitivity: Gentle, Normal or Quick.
+  - Both settings are saved for each child, and old saves get Flight Assist and Normal.
+- **Flying card:** a Flying button at Courier HQ opens it, with picture tiles for the mode and for the sensitivity.
+- **The new look** (`look.ts`):
+  - a painted nebula sky in pink, teal and violet;
+  - a giant ringed planet far away for scale;
+  - space dust that streams past and stretches into streaks when you boost;
+  - a glowing engine trail that turns teal on boost.
+- **HUD:**
+  - Glowing corner brackets round where you're going, with the distance (for example "820 m" or "2.3 km"). When the target is off screen, the bracket waits at the edge of the screen on that side.
+  - Tips from Nova and the cast now sit low in the middle, under the ship, so they never cover the space ahead.
+- **Job board** (`board.ts`): opens from Courier HQ once the first job (the cake) is done.
+  - Four deliveries a day; the same board all day.
+  - Each card shows the cargo picture, from-planet → to-planet, the name, and how many boxes it needs.
+  - Rush jobs (a clock badge, one bonus star) and fragile jobs (a glass badge; each rock bump knocks a star off, never below 1).
+  - At most one rush job and one 2-box job a day. A 2-box job needs the bigger cargo bay, and Nova says so.
+  - Times for stars match Gran Galaxy's jobs.
+  - Each board job pays its stars once a day, and can be flown again for fun.
+- Gran Galaxy's 18 story jobs, the hangar and Asteroid Patrol are unchanged.
+
+### Checked
+
+- `tsc` clean. All 43 test files pass (683 tests), including 10 new ones in `tests/cometGalaxy.test.ts`: Assist and Pilot flight, sliding, engine handling, the board, star pay, and saves for each child. `vite build` passes.
+- In the browser at phone size (844 × 390, emulated touch; not a real phone):
+  - the ship flew into the HQ ring and the HQ card opened with Job board and Flying;
+  - the board opened, and the 2-box job was greyed out with a 1-box cargo bay;
+  - Pilot mode: still at 0, 26.9 after holding Go, still 26.9 while coasting, 0 after Brake;
+  - a board job was flown to the end on autopilot: "Delivered!", +3 stars, paid once, recorded as done for the day;
+  - no page errors. The only console messages were the game failing to reach the home server, which was not running.
+- Loading to the Comet menu took about 2.3 s on the development server.
+
+![Flying with the new look](screenshots/cc2-flying.png)
+![Boosting on a board job](screenshots/cc2-boost-job.png)
+![Courier HQ](screenshots/cc2-hq.png)
+![Job board](screenshots/cc2-board.png)
+![Flying settings](screenshots/cc2-flying-settings.png)
+
+### Not done yet
+
+- Ship stats in the hangar (Stage 6).
+- Credits instead of stars (Stage 6).
+- Heavy cargo changing handling (Stage 5).
+- New ships, Comet Central and the new regions (Stages 3 to 7).
