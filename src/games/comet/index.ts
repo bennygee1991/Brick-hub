@@ -26,11 +26,11 @@ import { patrolMode } from './patrol';
 import { cometSave, courierRank, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
 import { BAY_ICONS, buildInterior, type BayId, type Interior } from './interior';
 import { CometBank } from './economy/bank';
-import { baseLevels, CARGO, contractsFor, dayKey, flyStats, REGION_REP, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, type Contract, type StopId } from './economy/rules';
+import { baseLevels, STARTERS, CARGO, contractsFor, dayKey, flyStats, REGION_REP, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, type Contract, type StopId } from './economy/rules';
 import { CARGO_ICONS, crateModel, CREDIT_ICON, HEAVY_TAG, REP_ICON } from './cargo';
 import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
 import { buildShip, HULLS } from './ship';
-import { openShowroom } from './showroom';
+import { hullIcon, openShowroom } from './showroom';
 import { buildLook, type Look } from './look';
 import { buildBloom, buildCentral, FIND_COUNT, LANES, nextHop, REGION_NAMES, sparkleRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
 import { buildWorld } from './worlds';
@@ -67,6 +67,8 @@ interface Session {
   look: Look;
   region: Region;
   regions: Partial<Record<RegionId, Region>>;
+  /** Resolves once the wallet has loaded. */
+  ready: Promise<void>;
   /** The weather round the ship this frame (far worlds only). */
   wx: WeatherFx | null;
   /** Where the galaxy map is taking you, if anywhere. */
@@ -114,7 +116,7 @@ const jobIcon = (j: JobDef) => PARCEL_ICONS[j.kind === 'race' ? 'rings' : j.kind
 function playerControls(s: Session): FlyControls {
   if (TEST.autopilot && s.target) {
     const d = Math.hypot(s.target.x - s.player.x, s.target.z - s.player.z);
-    return { turn: steerTo(s.player, s.target.x, s.target.z), throttle: 0, boost: d > 40 };
+    return { turn: steerTo(s.player, s.target.x, s.target.z), throttle: 1, boost: d > 40 };
   }
   const dock = dockAssist(s);
   if (dock) return dock;
@@ -125,11 +127,15 @@ function playerControls(s: Session): FlyControls {
   return { turn, throttle, boost: input.held('a') };
 }
 
+let stillT = 0;
 function fly(s: Session, dt: number, c: FlyControls = playerControls(s), drag = 1) {
   const p = s.player;
   const wasBoost = p.boosting;
   p.step(c, dt, drag);
   if (p.boosting && !wasBoost) sfx('whoosh');
+  // Sitting still for a while: remind them how to fly (the ship no longer moves by itself)
+  stillT = p.speed < 0.5 ? stillT + dt : 0;
+  if (stillT > 4 && !s.told.has('hold-go')) { s.told.add('hold-go'); s.hud.say('nova', 'Hold the green Go button to fly, Captain! Let go to slow down.', 4500); }
   // Weather nudges the ship: gusts, gravity and bumpy air (never stronger than the ship)
   const wx = s.wx;
   if (wx) {
@@ -552,7 +558,8 @@ function dockAssist(s: Session): FlyControls | null {
   if (!s.told.has('dock-assist')) { s.told.add('dock-assist'); s.hud.say('skye', 'Docking assist on! Your ship will line itself up. Lovely flying.', 3500); }
   const p = s.player;
   const aimZ = Math.max(z.spot.z, p.z - 22);
-  return { turn: steerTo(p, z.spot.x, aimZ), throttle: p.speed > DOCK_SPEED - 4 ? -1 : 0, boost: false };
+  // Creeps in at docking speed (the ship needs a little Go now it no longer cruises by itself)
+  return { turn: steerTo(p, z.spot.x, aimZ), throttle: p.speed > DOCK_SPEED - 4 ? -1 : p.speed < DOCK_SPEED - 7 ? 0.3 : 0, boost: false };
 }
 
 function bounceOffDock(s: Session) {
@@ -1336,6 +1343,7 @@ const TAG_ICON = {
   fragile: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M18 8h28l-3 22c-1 8-7 12-11 12s-10-4-11-12z" fill="#BFEFFF" stroke="#3A86FF" stroke-width="4"/><path d="M32 42v12M20 56h24" stroke="#3A86FF" stroke-width="5" stroke-linecap="round"/><path d="M30 12l-4 8 6 3-4 8" stroke="#E8443A" stroke-width="3" fill="none"/></svg>',
   standard: '',
 };
+const ROCKS_ICON = `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="11" fill="#A39882"/><circle cx="17" cy="17" r="3" fill="#8E8572"/><circle cx="46" cy="16" r="7" fill="#B48CF2"/><path d="M32 58c-6-6-8-16-2-26h4c6 10 4 20-2 26z" fill="#E8443A"/><circle cx="32" cy="40" r="3" fill="#BFEFFF"/><path d="M32 26l2 6h6l-5 3 2 6-5-4-5 4 2-6-5-3h6z" fill="#FFE680" transform="translate(12 -14) scale(.7)"/></svg>`;
 const BOX = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="16" width="44" height="36" rx="5" fill="#D9A066" stroke="#8A5A32" stroke-width="3"/><path d="M10 28h44M32 16v12" stroke="#8A5A32" stroke-width="3"/></svg>';
 
 function boardCard(s: Session, onClose: () => void, pick: (j: BoardJob) => void = (j) => { onClose(); startJob(s, j); }, back = onClose) {
@@ -1362,7 +1370,9 @@ function boardCard(s: Session, onClose: () => void, pick: (j: BoardJob) => void 
     grid.append(b);
   }
   card.append(grid, h('p', { class: 'comet-board-note' }, 'New jobs every day. Each pays stars once a day.'));
-  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { panel.remove(); back(); } })));
+  const patrolBtn = h('button', { class: 'btn purple big comet-patrol-btn', type: 'button', 'aria-label': 'Asteroid Patrol' }, h('span', { html: ROCKS_ICON }), 'Asteroid Patrol');
+  patrolBtn.addEventListener('click', () => { sfx('tap'); panel.remove(); onClose(); patrol(s); });
+  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { panel.remove(); back(); } }), patrolBtn));
   s.root.append(panel);
   s.hud.say('gran', "Today's jobs! Pick one, Captain.", 3000);
 }
@@ -1391,7 +1401,7 @@ function flyingCard(s: Session, onClose: () => void) {
     { label: 'Flight Assist', pic: ASSIST_PIC, on: !f.pilot, fn: () => (f.pilot = false) },
     { label: 'Pilot', pic: PILOT_PIC, on: f.pilot, fn: () => (f.pilot = true) },
   ]));
-  card.append(h('p', { class: 'comet-board-note' }, f.pilot ? 'Hold Go to speed up. Your ship keeps sliding until you brake!' : 'Your ship flies itself forward and turns smoothly.'));
+  card.append(h('p', { class: 'comet-board-note' }, f.pilot ? 'Hold Go to speed up. Your ship keeps sliding until you brake!' : 'Hold Go to fly forward. Let go and your ship slows to a stop.'));
   card.append(pick('sens', [
     { label: 'Gentle', pic: SENS_PIC(0), on: f.sens === 'gentle', fn: () => (f.sens = 'gentle') },
     { label: 'Normal', pic: SENS_PIC(0.5), on: f.sens === 'normal', fn: () => (f.sens = 'normal') },
@@ -1404,6 +1414,7 @@ function flyingCard(s: Session, onClose: () => void) {
 /** Puts the saved flying mode and the ship's handling on the player's ship. */
 function applyFlight(s: Session) {
   s.player.pilot = s.save.flight.pilot;
+  s.player.holdToGo = true;
   const st = stats(s);
   s.player.handling = { accel: st.accel, turn: st.turn, grip: st.grip };
 }
@@ -1767,13 +1778,60 @@ function intro(s: Session) {
   s.player.stop();
   s.cam.snap(s.player);
   visit(s, 'jellybean');
-  s.hud.say('gran', 'Welcome to Comet Couriers, Captain! Here are the keys to your very own ship, the Little Dipper.', 5200);
+  s.hud.say('gran', `Here's your first job, Captain! Fly the ${shipById(s.bank.wallet.active)?.name ?? 'ship'} over to Planet Fizz. Hold the green Go button to fly.`, 5600);
   const idle: Mode = { name: 'intro', dots: () => planetDots(s), update(dt) { s.player.stop(); s.player.sync(dt, s.t); }, dispose() {} };
   s.mode = idle;
-  setTimeout(() => {
-    if (S !== s) return;
-    hangar(s, () => { s.mode = null; startJob(s, JOBS[0]); });
-  }, 2600);
+  setTimeout(() => { if (S === s && s.mode === idle) { s.mode = null; startJob(s, JOBS[0]); } }, 1800);
+}
+
+/** Opening the game: a new courier picks a free first ship, then the tutorial job; everyone else flies straight from Courier HQ. */
+async function startUp(s: Session) {
+  s.hud.showRadar(false);
+  await s.ready;
+  if (S !== s) return;
+  if (s.save.done.cake) { couriers(s); return; }
+  if (s.bank.wallet.picked || s.bank.wallet.delivered > 0) { couriers(s); return; }
+  pickStarter(s, () => couriers(s));
+}
+
+const pips = (n: number, of = 3) => h('span', { class: 'pips', 'aria-hidden': 'true' }, ...Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
+const SPEED_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M36 6L14 36h16l-4 22 24-32H34z" fill="#FFC93C" stroke="#E8A21A" stroke-width="3" stroke-linejoin="round"/></svg>';
+const TURN_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M14 44a20 20 0 1 1 26 8" stroke="#3A86FF" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M34 44l8 9-11 3z" fill="#3A86FF"/></svg>';
+
+/** The free first ship: three to choose from, picked once. */
+function pickStarter(s: Session, then: () => void) {
+  const card = h('div', { class: 'card event-card comet-card comet-starter', role: 'dialog', 'aria-label': 'Pick your first ship' });
+  const panel = h('div', { class: 'panel' }, card);
+  card.style.background = 'linear-gradient(180deg, #DCD0FF, #FFF8EC 60%)';
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'host', html: FACES.gran }), h('h2', {}, 'Pick your first ship')));
+  const row = h('div', { class: 'comet-starters' });
+  let busy = false;
+  for (const id of STARTERS) {
+    const sh = shipById(id)!;
+    const speed = sh.speed >= 30 ? 3 : sh.speed >= 26 ? 2 : 1;
+    const turn = sh.turn >= 1.1 ? 3 : sh.turn >= 1 ? 2 : 1;
+    const b = h('button', { class: 'comet-starter-tile', type: 'button', 'aria-label': `${sh.name}: ${sh.blurb}` },
+      h('span', { class: 'pic', html: hullIcon(id) }),
+      h('b', {}, sh.name),
+      h('span', { class: 'stat' }, h('span', { html: SPEED_PIC }), pips(speed)),
+      h('span', { class: 'stat' }, h('span', { html: TURN_PIC }), pips(turn)),
+      h('span', { class: 'stat boxes' }, ...Array.from({ length: sh.cargo }, () => h('span', { html: BOX }))));
+    b.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true; sfx('tap');
+      const err = await s.bank.act({ op: 'starter', ship: id });
+      if (S !== s) return;
+      if (err && err !== 'Already picked') { busy = false; s.hud.say('gran', 'Oops, the hangar is busy. Try again in a moment!', 3200); return; }
+      rebuildShip(s);
+      panel.remove();
+      sfx('cheer');
+      then();
+    });
+    row.append(b);
+  }
+  card.append(row, h('p', { class: 'comet-board-note' }, 'It’s free! You can buy more ships in the Showroom later.'));
+  s.root.append(panel);
+  s.hud.say('gran', 'Welcome to Comet Couriers, Captain! Every courier needs a ship. Pick one, it’s free!', 5200);
 }
 
 // ---------------------------------------------------------------- Asteroid Patrol
@@ -1825,33 +1883,12 @@ function couriers(s: Session) {
   setCargo(s, []);
   if (s.region.id !== 'sparkle') enterRegion(s, 'sparkle', null);
   s.route = null;
-  if (!s.save.painted && !s.save.done.cake) { intro(s); return; }
+  if (!s.save.done.cake) { intro(s); return; }
   const hq = s.world.planet('jellybean');
   s.player.place(hq.ring.x, hq.ring.z + 30, Math.PI);
   s.at = 'jellybean';
   s.cam.snap(s.player);
   setMode(s, roam(s));
-}
-
-function chooser(s: Session) {
-  s.hud.showRadar(false);
-  const card = h('div', { class: 'card event-card comet-card', role: 'dialog', 'aria-label': 'Comet Couriers' });
-  const panel = h('div', { class: 'panel' }, card);
-  card.style.background = 'linear-gradient(180deg, #DCD0FF, #FFF8EC 60%)';
-  card.append(h('h2', {}, 'Comet Couriers'));
-  const old = legacyPatrolBest(s.profile);
-  const best = Math.max(s.save.patrolBest ?? 0, old ?? 0);
-  const tile = (label: string, pic: string, sub: string | null, fn: () => void) => {
-    const b = h('button', { class: 'comet-mode-tile', type: 'button', 'aria-label': label }, h('span', { class: 'pic', html: pic }), h('b', {}, label), sub ? h('span', { class: 'sub' }, sub) : null);
-    b.addEventListener('click', () => { sfx('tap'); panel.remove(); fn(); });
-    return b;
-  };
-  const rocks = `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="11" fill="#A39882"/><circle cx="17" cy="17" r="3" fill="#8E8572"/><circle cx="46" cy="16" r="7" fill="#B48CF2"/><path d="M32 58c-6-6-8-16-2-26h4c6 10 4 20-2 26z" fill="#E8443A"/><circle cx="32" cy="40" r="3" fill="#BFEFFF"/><path d="M32 26l2 6h6l-5 3 2 6-5-4-5 4 2-6-5-3h6z" fill="#FFE680" transform="translate(12 -14) scale(.7)"/></svg>`;
-  const done = Object.keys(s.save.done).length;
-  card.append(h('div', { class: 'comet-modes' },
-    tile('Couriers', shipIcon(s.save.ship) + PARCEL_ICONS.cake, done ? `${done} of ${JOBS.length} jobs` : null, () => couriers(s)),
-    tile('Asteroid Patrol', rocks, best ? `Best ${best}` : null, () => patrol(s))));
-  s.root.append(panel);
 }
 
 // ---------------------------------------------------------------- the module
@@ -1903,7 +1940,7 @@ const comet: GameModule = {
       root, profile, ctx, save, stage, world, player, cam, arrow, cargo,
       hud: null as unknown as CometHud, mode: null, target: null, trail: makeTrail(stage.scene, dot), at: 'jellybean',
       t: 0, effects: [], camOverride: false, told: new Set(), paused: false, bumps: 0, fragile: false, look: buildLook(stage.scene, save.ship.trim),
-      region: null as unknown as Region, regions: {}, wx: null, route: null, spotDone: false, dockCool: 0, inside: null, focus: null, pendingJob: null,
+      region: null as unknown as Region, regions: {}, wx: null, ready: Promise.resolve(), route: null, spotDone: false, dockCool: 0, inside: null, focus: null, pendingJob: null,
       bank, run: null,
     };
     S = sess;
@@ -1914,7 +1951,7 @@ const comet: GameModule = {
     const showCredits = () => { const w = sess.bank.wallet; sess.hud.credits(w.credits || w.delivered ? w.credits : null, CREDIT_ICON); };
     showCredits();
     sess.bank.onChange(showCredits);
-    void sess.bank.load().then(() => bringOver(sess));
+    sess.ready = sess.bank.load().then(() => bringOver(sess)).catch(() => {});
     applyFlight(sess);
     if (save.done.nest) world.nest.visible = true;
     // A soft fill light so the night side of the planets isn't black
@@ -1923,7 +1960,7 @@ const comet: GameModule = {
     const hq = world.planet('jellybean');
     player.place(hq.ring.x, hq.ring.z + 30, Math.PI);
     cam.snap(player);
-    chooser(sess);
+    void startUp(sess);
 
     stage.onFrame((dt, t) => {
       sess.t = t;

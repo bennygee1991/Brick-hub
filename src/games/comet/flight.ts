@@ -1,6 +1,6 @@
 /**
- * Floaty arcade flight on one plane: the ship always cruises forward, the
- * stick turns (and up/down speeds up or slows down), hold A to boost. Rocks
+ * Floaty arcade flight on one plane: the stick turns, hold Go to fly forward
+ * (let go and the ship glides to a stop), Brake stops quicker, hold A to boost. Rocks
  * bonk you away with a boing. Also: the chase camera, the guide trail, the
  * tow rope, and simple fliers for Zip, Zap and the Magpies.
  */
@@ -24,9 +24,11 @@ export class Flyer {
   boosting = false;
   /** Pilot mode: no auto-cruise, the ship keeps drifting until you brake, and it slides in turns. */
   pilot = false;
+  /** The player's ship only moves while Go or boost is held. Other fliers (rivals, Zip and Zap) cruise on their own. */
+  holdToGo = false;
   handling: Handling = { ...BASE_HANDLING };
   constructor(public model: ShipModel | null, public cruise = 26, public boostSpeed = 46, public radius = 2) {}
-  place(x: number, z: number, h: number) { this.x = x; this.z = z; this.h = h; this.speed = this.pilot ? 0 : this.cruise * 0.6; this.vx = this.vz = 0; this.ux = this.fx * this.speed; this.uz = this.fz * this.speed; }
+  place(x: number, z: number, h: number) { this.x = x; this.z = z; this.h = h; this.speed = this.pilot || this.holdToGo ? 0 : this.cruise * 0.6; this.vx = this.vz = 0; this.ux = this.fx * this.speed; this.uz = this.fz * this.speed; }
   stop() { this.speed = 0; this.ux = this.uz = 0; this.vx = this.vz = 0; }
   get fx() { return Math.sin(this.h); }
   get fz() { return Math.cos(this.h); }
@@ -36,7 +38,14 @@ export class Flyer {
   /** `drag` slows the ship (towing a bus). */
   step(c: FlyControls, dt: number, drag = 1) {
     const hd = this.handling;
-    if (!this.pilot) {
+    if (!this.pilot && this.holdToGo) {
+      // Go flies forward (the stick pushed up counts too); let go and it glides to a stop; Brake stops quicker
+      const go = c.boost ? 1 : Math.max(0, c.throttle);
+      const target = (c.boost ? this.boostSpeed : go > 0.1 ? this.cruise * (0.65 + 0.7 * go) : 0) * drag;
+      const rate = c.boost ? 3 : go > 0.1 ? 1.6 : c.throttle < -0.1 ? 3.5 : 2.2;
+      this.speed += (target - this.speed) * Math.min(1, dt * rate * hd.accel);
+      if (target === 0 && this.speed < 0.4) this.speed = 0;
+    } else if (!this.pilot) {
       const target = (c.boost ? this.boostSpeed : this.cruise * (1 + c.throttle * 0.35)) * drag;
       this.speed += (target - this.speed) * Math.min(1, dt * (c.boost ? 3 : 1.6) * hd.accel);
     } else {

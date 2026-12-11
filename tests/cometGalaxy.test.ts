@@ -143,4 +143,20 @@ describe('Comet galaxy: Star Lanes and saves', () => {
     expect(cometSave(b).regions).toEqual([]);
     expect(cometSave(b).finds).toEqual([]);
   });
+
+  it("the player's ship only moves while Go is held, and glides to a stop", () => {
+    const f = new Flyer(null, 26, 46);
+    f.holdToGo = true;
+    f.place(0, 0, 0);
+    expect(f.speed).toBe(0);
+    run(f, { turn: 0, throttle: 0, boost: false }, 2);
+    expect(Math.hypot(f.x, f.z)).toBe(0);
+    run(f, { turn: 0, throttle: 1, boost: false }, 2);
+    expect(f.speed).toBeGreaterThan(26);
+    run(f, { turn: 0, throttle: 0, boost: false }, 3);
+    expect(f.speed).toBe(0);
+    run(f, { turn: 0, throttle: 1, boost: false }, 2);
+    run(f, { turn: 0, throttle: -1, boost: false }, 1.6);
+    expect(f.speed).toBe(0);
+  });
 });

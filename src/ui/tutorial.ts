@@ -94,9 +94,9 @@ export const HELP: Partial<Record<GameId, HelpStep[]>> = {
     { pic: BIG(icons.helper), say: 'Old Granite gives you goals, one at a time. Follow them to dig deeper and find new places.' },
   ],
   comet: [
-    { pic: RINGS, say: 'Fly the Little Dipper round the Sparkle System. Fly through a planet\'s ring to land and pick up jobs.' },
+    { pic: RINGS, say: 'Fly your ship round the Sparkle System. Fly through a planet\'s ring to land and pick up jobs.' },
     { pic: (d) => (d === 'touch' ? STICK : ARROWS), say: (d) => (d === 'touch' ? 'Push the circle left and right to turn.' : 'Left and right arrows turn. Up speeds up, down slows down.') },
-    { pic: (d) => (d === 'touch' ? PEDALS : KEYS('↑', '↓')), say: (d) => (d === 'touch' ? 'Hold Go to fly faster, and Brake to slow down.' : 'Hold the up arrow to fly faster, and the down arrow to slow down.') },
+    { pic: (d) => (d === 'touch' ? PEDALS : KEYS('↑', '↓')), say: (d) => (d === 'touch' ? 'Hold Go to fly. Let go to stop, or press Brake to stop quicker.' : 'Hold the up arrow to fly. Let go to stop, or press the down arrow to stop quicker.') },
     { pic: (d) => (d === 'touch' ? BTN2(['#3BA7E8', BUBBLE], ['#F5A524', BOLT]) : KEYS('Space', 'Shift')), say: (d) => (d === 'touch' ? 'The orange button is Boost. In a Magpie chase, the blue button blows a bubble.' : 'Space is Boost. In a Magpie chase, Shift blows a bubble.') },
   ],
   blocks: [

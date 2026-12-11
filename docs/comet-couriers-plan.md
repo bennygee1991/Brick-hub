@@ -525,3 +525,33 @@ Each world is its own flying area, reached by a Star Lane gate. Each has a stati
 
 - **Storms are fairly gentle.** The fog and pushes are kept soft for Ezra; they can be turned up if they feel too easy.
 - **Far-world jobs on Gran Galaxy's board.** The far worlds have cargo contracts only; story jobs there could come with company progression (Stage 8).
+
+## After Stage 7: Go to fly, and a first ship to pick (11 Dec, committed)
+
+Asked for after trying Stage 7.
+
+- **The ship only moves while you press Go** (or the up arrow, or the stick pushed up). Let go and it glides to a stop in about two seconds; Brake stops it quicker; Boost still zooms. Before, the ship always flew forward by itself. Pilot mode is unchanged (it keeps drifting until you brake). Racing rivals, Zip and Zap still fly themselves.
+  - If the ship sits still for 4 seconds, Nova reminds you to hold the green Go button.
+  - Docking assist now creeps the ship in at docking speed, since the ship no longer moves on its own.
+- **Opening the game:**
+  - a new courier goes straight to **Pick your first ship**. There are three, all free: Little Dipper, Swift Sparrow and Moon Mule. Each shows its speed, turning and cargo boxes. Then Gran Galaxy gives the tutorial job (the cake for Planet Fizz) straight away;
+  - everyone else goes straight to flying from Courier HQ.
+  - The old opening menu (Couriers or Asteroid Patrol) has gone. **Asteroid Patrol** is now a big button on Gran's Job board.
+  - The free ship is a once-only wallet action (`starter`), checked by the same rules on the home server: only before your first delivery, only one of the three starters, and the Little Dipper is always kept as well.
+- Painting the ship is no longer part of the opening; it's in the Hangar as before.
+
+### Checked
+
+- 48 test files, 725 tests pass; build OK. New tests: the starter ship rule, and the ship staying still without Go, gliding to a stop, and braking.
+- In the browser at phone size (844 × 390, emulated touch) and tablet size (1024 × 768) with a brand-new player:
+  - the ship picker came up in under 3 s;
+  - picked the Swift Sparrow; the tutorial job started with the ship still;
+  - no movement in 2 s without Go; holding the Go button flew it; letting go stopped it (on the phone run, fully stopped within 3.5 s);
+  - the up arrow flies too;
+  - finished the tutorial job; restarted, and a returning player went straight to flying in the Sparrow with no picker;
+  - the Job board's Asteroid Patrol button started Patrol;
+  - no page errors.
+- Not checked on a real phone.
+
+![Pick your first ship](screenshots/cc7b-picker.png)
+![Asteroid Patrol on the Job board](screenshots/cc7b-board.png)

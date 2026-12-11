@@ -211,3 +211,22 @@ describe('Comet Showroom: models and screens', () => {
     expect(changes).toBe(2);
   });
 });
+
+describe('Comet first ship', () => {
+  it('a new courier gets one starter ship free, once', () => {
+    const w = newCometWallet();
+    const r = applyShipOp(w, { op: 'starter', ship: 'mule' });
+    expect('wallet' in r).toBe(true);
+    const w2 = (r as { wallet: CometWallet }).wallet;
+    expect(Object.keys(w2.ships).sort()).toEqual(['dipper', 'mule']);
+    expect(w2.active).toBe('mule');
+    expect(w2.credits).toBe(0);
+    expect(applyShipOp(w2, { op: 'starter', ship: 'sparrow' })).toEqual({ error: 'Already picked' });
+    expect(applyShipOp(w, { op: 'starter', ship: 'zoomtail' })).toEqual({ error: 'Not a starter ship' });
+    expect(applyShipOp({ ...w, delivered: 1 }, { op: 'starter', ship: 'sparrow' })).toEqual({ error: 'Already picked' });
+    // Picking the Little Dipper just marks it picked
+    const d = applyShipOp(w, { op: 'starter', ship: 'dipper' }) as { wallet: CometWallet };
+    expect(d.wallet.picked).toBe(true);
+    expect(Object.keys(d.wallet.ships)).toEqual(['dipper']);
+  });
+});

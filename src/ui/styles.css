@@ -2709,3 +2709,25 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .comet-node.locked .pic { opacity: .55; }
 .comet-node .need { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: #8A6212; }
 .comet-node .need .icon { width: 18px; height: 18px; }
+
+/* Comet Couriers: picking the free first ship */
+.comet-starter { max-width: min(760px, 94vw); }
+.comet-starter .comet-card-head .host .icon { width: 64px; height: 64px; }
+.comet-starters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 12px 0 6px; }
+.comet-starter-tile { border: 0; border-radius: 24px; background: #fff; box-shadow: 0 6px 0 #D6DEE8; padding: 10px 8px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; min-height: 64px; }
+.comet-starter-tile:active { transform: translateY(3px); box-shadow: 0 3px 0 #D6DEE8; }
+.comet-starter-tile:focus-visible { outline: 5px solid #FFB84D; }
+.comet-starter-tile .pic .icon { width: 96px; height: 96px; }
+.comet-starter-tile b { font-size: 21px; }
+.comet-starter-tile .stat { display: flex; align-items: center; gap: 6px; min-height: 30px; }
+.comet-starter-tile .stat .icon { width: 28px; height: 28px; }
+.comet-starter-tile .pips { display: flex; gap: 4px; }
+.comet-starter-tile .pips i { width: 18px; height: 14px; border-radius: 7px; background: #E2E8F0; }
+.comet-starter-tile .pips i.on { background: #6CC56B; }
+.comet-patrol-btn .icon { width: 40px; height: 40px; }
+@media (max-height: 460px) {
+  .comet-starter-tile .pic .icon { width: 64px; height: 64px; }
+  .comet-starter-tile { padding: 6px 6px 8px; gap: 2px; }
+  .comet-starters { margin: 6px 0 2px; }
+  .comet-starter .comet-card-head .host .icon { width: 48px; height: 48px; }
+}

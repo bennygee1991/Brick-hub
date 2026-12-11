@@ -220,6 +220,8 @@ export const SHIPS: ShipDef[] = [
 ];
 export const shipById = (id: string): ShipDef | null => SHIPS.find((x) => x.id === id) ?? null;
 export const STARTER_SHIP = 'dipper';
+/** A new courier picks one of these for free (the Little Dipper is always kept as well). */
+export const STARTERS = ['dipper', 'sparrow', 'mule'];
 export const SLOTS: ShipSlot[] = ['engine', 'cargo', 'beam'];
 export const baseLevels = (): Levels => ({ engine: 1, cargo: 1, beam: 1 });
 
@@ -261,6 +263,8 @@ export interface CometWallet {
   active: string;
   /** The old stars and upgrades have been brought over (once). */
   seeded: boolean;
+  /** The free first ship has been picked (once, before the first delivery). */
+  picked?: boolean;
 }
 
 export const newCometWallet = (): CometWallet => ({ credits: 0, rep: 0, day: '', done: [], today: 0, delivered: 0, ships: { [STARTER_SHIP]: baseLevels() }, active: STARTER_SHIP, seeded: false });
@@ -273,7 +277,7 @@ export function mendWallet(w: CometWallet): CometWallet {
   const ships: Record<string, Levels> = {};
   if (w.ships && typeof w.ships === 'object') for (const [id, lv] of Object.entries(w.ships)) if (shipById(id) && isLevels(lv)) ships[id] = { engine: lv.engine, cargo: lv.cargo, beam: lv.beam };
   if (!ships[STARTER_SHIP]) ships[STARTER_SHIP] = baseLevels();
-  return { ...w, ships, active: typeof w.active === 'string' && ships[w.active] ? w.active : STARTER_SHIP, seeded: w.seeded === true };
+  return { ...w, ships, active: typeof w.active === 'string' && ships[w.active] ? w.active : STARTER_SHIP, seeded: w.seeded === true, picked: w.picked === true };
 }
 
 export type ShipOp =
@@ -281,8 +285,10 @@ export type ShipOp =
   | { op: 'select'; ship: string }
   | { op: 'upgrade'; ship: string; slot: ShipSlot }
   /** Once: unspent stars become credits, and the Little Dipper keeps its old upgrades. */
-  | { op: 'seed'; stars: number; levels: Levels };
-export const SHIP_OPS = ['buy', 'select', 'upgrade', 'seed'];
+  | { op: 'seed'; stars: number; levels: Levels }
+  /** Once, for a new courier: one of the starter ships, free. */
+  | { op: 'starter'; ship: string };
+export const SHIP_OPS = ['buy', 'select', 'upgrade', 'seed', 'starter'];
 /** Credits for each unspent star when the old stars are brought over. */
 export const STAR_CREDITS = 10;
 /** Most stars that can be brought over. */
@@ -306,6 +312,11 @@ export function applyShipOp(w0: CometWallet, o: ShipOp): { wallet: CometWallet }
     if (w.rep < ship.rep) return { error: 'Needs more reputation' };
     if (w.credits < ship.price) return { error: 'Not enough credits' };
     return { wallet: { ...w, credits: w.credits - ship.price, ships: { ...w.ships, [ship.id]: baseLevels() }, active: ship.id } };
+  }
+  if (o.op === 'starter') {
+    if (w.picked || w.delivered > 0) return { error: 'Already picked' };
+    if (!STARTERS.includes(ship.id)) return { error: 'Not a starter ship' };
+    return { wallet: { ...w, ships: { ...w.ships, [ship.id]: w.ships[ship.id] ?? baseLevels() }, active: ship.id, picked: true } };
   }
   if (!w.ships[ship.id]) return { error: 'You do not have this ship' };
   if (o.op === 'select') return { wallet: { ...w, active: ship.id } };
