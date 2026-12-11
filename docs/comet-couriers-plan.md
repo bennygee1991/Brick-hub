@@ -458,3 +458,70 @@ Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan w
 - **Painting each ship differently.** All your ships wear the same paint for now; paint per ship could come with the Pilot Shop (Stage 10).
 - **Selling ships.** You keep every ship you buy.
 - **Very short screens:** on a phone held sideways, the third Workshop row needs a small scroll.
+
+## Stage 7: five new worlds and space weather (built 11 Dec, committed)
+
+### The worlds
+
+Each world is its own flying area, reached by a Star Lane gate. Each has a station to land at, a host, three things to find and its own weather.
+
+| World | Lane from | Opens at | Station and host | What's there | Weather |
+|---|---|---|---|---|---|
+| Crystal Cove | Comet Central | straight away | Crystal Cove Station, the penguins | ice planet, research station, icebergs, ice arches to fly through, northern lights | **ice storms**: snow and gusts that push you sideways |
+| Redrock | Comet Central | 2 reputation | Redrock Outpost, Dusty (a meerkat in goggles) | desert planet, canyons, mesas, huts, dust devils, a sun | **dust storms**: thick dust that cuts how far you can see |
+| Astro Mining Zone | Comet Central | 5 reputation | Digger Depot, Digger (a mining robot) | Old Lumpy (a huge asteroid), a field of 70 rocks, mining rigs, ore barges, meteor showers | **gravity**: Old Lumpy pulls ships towards it |
+| Neon Nova | Comet Central | 8 reputation | Neon Spaceport, Zip and Zap | a city planet with 160 neon towers, glowing roads, picture billboards (no words), busy traffic | **bumpy air** low over the city, and gales with rain |
+| Galaxy Edge | Planet Bloom | 12 reputation | Edge Outpost, the space whale | the Gravity Bubble, three odd planets, a sparkle curtain, space jellyfish | **solar storms** that make the radar fuzzy, and the Bubble's pull |
+
+### Weather
+
+- Storms come and go: a calm spell (35–55 s), a storm (20–28 s) that builds up and eases off over a few seconds, then calm again. Each visit starts calm.
+- Nova says when a storm starts and ends, with a tip (steer into the wind, follow the bracket). A small weather badge appears next to the credits while it lasts.
+- Weather only nudges. All the pushes together (wind and gravity) are capped at 9. The slowest ship, the Moon Mule, cruises at 22, so you can always fly out. Nothing in a storm hurts the ship or the cargo.
+- Weather switches off inside Comet Central, in Star Lanes and in the Hangar.
+- Bumpy air gives the steering a small wobble and moves the camera gently (a fraction of a unit), not a hard screen shake.
+
+### Reputation locks
+
+- Locked gates show a padlock. Flying into one bounces you back, and Nova says how much reputation it needs ("Neon Nova opens when you have 8 reputation...").
+- The Galaxy map shows all eight places and every Star Lane. Locked worlds show a padlock and the reputation needed; open worlds show how many things you've found there.
+- The Cargo Terminal now has **8 contracts a day**: 4 to the near places, as before, and 4 to far worlds, easiest first. Far contracts allow 10 seconds more for the weather. A locked one shows the reputation it needs instead of the pay, and Skye explains.
+- The home server refuses to load cargo for a world you haven't earned yet ("Needs more reputation"), whatever the game sends.
+
+### Checked
+
+- `tsc` clean (app and server); 48 test files, 723 tests pass; build OK.
+- New tests (`cometWorlds.test.ts`):
+  - all five worlds build with a station, their finds, the right gates and weather, and survive a minute of updates;
+  - every world is reachable through the Star Lanes;
+  - reputation locks in the rules;
+  - storms come and go, start calm, and `calm()` clears them at once;
+  - pushes never go over the cap, even with very strong settings;
+  - gravity pulls towards the well, more when closer, not at all outside its range.
+- Updated: cargo tests (gates match the worlds, 8 contracts), and a home server test that a far contract is refused without the reputation.
+- In the browser at phone size (844 × 390, emulated touch; not a real phone) and tablet size (1024 × 768), with a test player on 6 reputation:
+  - Comet Central's gates: Crystal Cove, Redrock and the Mining Zone open; Neon Nova locked. Flying into the Neon Nova gate bounced the ship back and Nova gave the reputation line;
+  - the Galaxy map showed the locks and find counts;
+  - visited all five worlds (each built in under 0.3 s), started a storm in each and flew through it: snow and wind at Crystal Cove, dust and fog at Redrock, bumpy air at Neon Nova, radar static at Galaxy Edge, the weather badge each time;
+  - near Old Lumpy the pull was about 4 and the badge showed gravity;
+  - landed at Redrock Outpost and Digger Depot: the right card, host and greeting;
+  - going inside Comet Central cleared the fog, tint and badge;
+  - no page errors at either size.
+- Fixed during the checks: the weather was never switched on in the far worlds; the badge kept an old label when hidden; the tint stayed on after going inside; the landing greeting said "Bloom Market" everywhere.
+- Not checked in the browser: flying a whole far-world contract from loading to delivery (the route and grading code is the same as Stage 5's), and a running home server.
+
+![Galaxy map](screenshots/cc7-p-map.png)
+![A locked Star Lane](screenshots/cc7-p-locked-gate.png)
+![Ice storm at Crystal Cove](screenshots/cc7-p-crystal-storm.png)
+![Dust storm at Redrock](screenshots/cc7-p-redrock-storm.png)
+![Astro Mining Zone](screenshots/cc7-p-mining.png)
+![Bumpy air at Neon Nova](screenshots/cc7-p-neon-storm.png)
+![Solar storm at Galaxy Edge](screenshots/cc7-p-edge-storm.png)
+![Landing at Redrock Outpost](screenshots/cc7-p-redrock-card.png)
+![Galaxy map on a tablet](screenshots/cc7-t-map.png)
+![Neon Nova on a tablet](screenshots/cc7-t-neon-storm.png)
+
+### Not done yet
+
+- **Storms are fairly gentle.** The fog and pushes are kept soft for Ezra; they can be turned up if they feel too easy.
+- **Far-world jobs on Gran Galaxy's board.** The far worlds have cargo contracts only; story jobs there could come with company progression (Stage 8).

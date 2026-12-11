@@ -1,27 +1,31 @@
 /**
  * Galaxy Adventures regions. Each region is its own flying area on the same
  * flat plane; only one is shown at a time. Star Lanes (glowing gates) join
- * them: Sparkle System <-> Comet Central <-> Planet Bloom. Each region has
- * hidden finds to discover, and Comet Central and Planet Bloom get meteor
- * showers now and then.
+ * them: Sparkle System <-> Comet Central <-> Planet Bloom, and out from
+ * Comet Central to the far worlds (worlds.ts): Crystal Cove, Redrock, Neon
+ * Nova and the Astro Mining Zone, with Galaxy Edge beyond Planet Bloom. Each
+ * region has hidden finds to discover; the far worlds have weather.
  */
 import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import type { RadarDot } from './hud';
 import { eyes } from './models';
 import { glow, type SystemWorld } from './system';
+import type { RegionKey } from './economy/rules';
+import type { Weather } from './weather';
 
-export type RegionId = 'sparkle' | 'central' | 'bloom';
-/** Regions to come: shown on the galaxy map as "soon". */
-export type FutureRegion = 'crystal' | 'redrock' | 'neon' | 'mining' | 'edge';
+export type RegionId = RegionKey;
 
-export const REGION_NAMES: Record<RegionId | FutureRegion, string> = {
+export const REGION_NAMES: Record<RegionId, string> = {
   sparkle: 'Sparkle System', central: 'Comet Central', bloom: 'Planet Bloom',
   crystal: 'Crystal Cove', redrock: 'Redrock', neon: 'Neon Nova', mining: 'Astro Mining Zone', edge: 'Galaxy Edge',
 };
 
 /** Which regions each Star Lane joins. */
-export const LANES: [RegionId, RegionId][] = [['sparkle', 'central'], ['central', 'bloom']];
+export const LANES: [RegionId, RegionId][] = [
+  ['sparkle', 'central'], ['central', 'bloom'],
+  ['central', 'crystal'], ['central', 'redrock'], ['central', 'neon'], ['central', 'mining'], ['bloom', 'edge'],
+];
 
 /** The next region to fly to on the way from `from` to `to` (null if already there or no way). */
 export function nextHop(from: RegionId, to: RegionId): RegionId | null {
@@ -55,7 +59,10 @@ export interface Region {
   /** Nebula colours for the sky. */
   palette: string[];
   collide(p: { x: number; z: number }, r: number): { hit: boolean; nx: number; nz: number };
-  update(dt: number, t: number): void;
+  /** `at` is where the ship is (for weather round it). */
+  update(dt: number, t: number, at?: { x: number; z: number }): void;
+  /** Storms and pulls (the far worlds). */
+  weather?: Weather;
   dots(): RadarDot[];
   /** 'shower' when a meteor shower starts. Read and cleared by the game. */
   events: string[];
@@ -67,11 +74,16 @@ export const PALETTES: Record<RegionId, string[]> = {
   sparkle: ['255,95,162', '46,196,182', '123,47,247', '58,134,255', '255,184,77'],
   central: ['58,134,255', '123,47,247', '255,140,66', '46,196,182', '255,95,162'],
   bloom: ['40,170,110', '30,140,170', '200,160,50', '70,110,210', '150,80,220'],
+  crystal: ['120,200,255', '80,140,230', '200,230,255', '110,90,220', '60,200,210'],
+  redrock: ['230,120,60', '200,80,50', '250,180,90', '150,70,120', '120,60,40'],
+  mining: ['140,120,100', '90,110,150', '200,150,80', '80,80,120', '170,130,200'],
+  neon: ['255,60,200', '60,220,255', '160,60,255', '255,200,60', '40,90,220'],
+  edge: ['90,40,160', '30,180,170', '200,60,160', '40,40,110', '120,220,255'],
 };
 
-const rng = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+export const rng = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-function onSurface(parent: THREE.Object3D, obj: THREE.Object3D, r: number, lat: number, lon: number, sink = 0) {
+export function onSurface(parent: THREE.Object3D, obj: THREE.Object3D, r: number, lat: number, lon: number, sink = 0) {
   const n = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
   obj.position.copy(n).multiplyScalar(r - sink);
   obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
@@ -112,10 +124,19 @@ export function makeGate(to: RegionId, x: number, z: number, dir: number): Gate 
   g.add(disc);
   g.userData.disc = disc;
   g.add(glow('#B48CF2', 34, 0.45));
+  // A big padlock in the middle while the world beyond is still closed
+  const lock = new THREE.Group();
+  put(lock, rbox(5, 4, 1.2, 0.5), mat('#FFC93C', 0.4, '#8A6212'), 0, -0.8, 0, false);
+  const shackle = put(lock, new THREE.TorusGeometry(1.7, 0.45, 10, 24, Math.PI), mat('#CBD5E1', 0.3), 0, 1.2, 0, false);
+  void shackle;
+  put(lock, sphere(0.55, 10, 8), mat('#2B2F45', 0.5), 0, -0.6, 0.65, false);
+  lock.visible = false;
+  g.add(lock);
+  g.userData.lock = lock;
   return { to, x, z, dir, group: g };
 }
 
-function spinGates(gates: Gate[], dt: number, t: number) {
+export function spinGates(gates: Gate[], dt: number, t: number) {
   for (const gt of gates) {
     (gt.group.userData.disc as THREE.Mesh).rotation.z -= dt * 1.6;
     gt.group.scale.setScalar(1 + Math.sin(t * 2.4) * 0.025);
@@ -217,21 +238,21 @@ function tinyComet(): THREE.Group {
   return g;
 }
 
-function makeFind(id: string, name: string, line: string, x: number, z: number, obj: THREE.Object3D, y = 1.5): Find {
+export function makeFind(id: string, name: string, line: string, x: number, z: number, obj: THREE.Object3D, y = 1.5): Find {
   obj.position.set(x, y, z);
   obj.userData.baseY = y;
   return { id, name, line, x, z, obj };
 }
 
-function bobFinds(finds: Find[], dt: number, t: number) {
+export function bobFinds(finds: Find[], dt: number, t: number) {
   for (const f of finds) { f.obj.rotation.y += dt * 0.4; f.obj.position.y = (f.obj.userData.baseY as number) + Math.sin(t * 1.3 + f.x) * 0.6; }
 }
 
-export const FIND_COUNT: Record<RegionId, number> = { sparkle: 2, central: 3, bloom: 3 };
+export const FIND_COUNT: Record<RegionId, number> = { sparkle: 2, central: 3, bloom: 3, crystal: 3, redrock: 3, mining: 3, neon: 3, edge: 3 };
 
 // ---------------------------------------------------------------- meteor showers
 
-function meteorShower(group: THREE.Group, seed: number) {
+export function meteorShower(group: THREE.Group, seed: number) {
   const R = rng(seed);
   const N = 14, TAIL = 6;
   const ms: { sprites: THREE.Sprite[]; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number }[] = [];
@@ -267,7 +288,7 @@ function meteorShower(group: THREE.Group, seed: number) {
 
 // ---------------------------------------------------------------- shared bits
 
-function circleCollide(list: { x: number; z: number; r: number }[], p: { x: number; z: number }, r: number) {
+export function circleCollide(list: { x: number; z: number; r: number }[], p: { x: number; z: number }, r: number) {
   let hit = false, nx = 0, nz = 0;
   for (const k of list) {
     const dx = p.x - k.x, dz = p.z - k.z, d = Math.hypot(dx, dz), min = k.r + r;
@@ -277,7 +298,7 @@ function circleCollide(list: { x: number; z: number; r: number }[], p: { x: numb
 }
 
 /** A sleek wedge ship for the background traffic. */
-function trafficShip(colour: string): THREE.Group {
+export function trafficShip(colour: string): THREE.Group {
   const g = new THREE.Group();
   const sh = new THREE.Shape();
   sh.moveTo(0, 2.6); sh.lineTo(1.6, -1.4); sh.lineTo(0.5, -1); sh.lineTo(0, -1.5); sh.lineTo(-0.5, -1); sh.lineTo(-1.6, -1.4); sh.closePath();
@@ -291,7 +312,7 @@ function trafficShip(colour: string): THREE.Group {
   return g;
 }
 
-function buoy(colour: string): THREE.Group {
+export function buoy(colour: string): THREE.Group {
   const g = new THREE.Group();
   put(g, cyl(0.5, 0.7, 2.4, 10), mat('#E2E8F0', 0.3), 0, -1.6, 0);
   put(g, sphere(0.6, 12, 10), mat(colour, 0.2, colour), 0, 0, 0, false);
@@ -400,7 +421,8 @@ export function buildCentral(): Region {
   // Far glows: the nebula around the spaceport
   for (let i = 0; i < 10; i++) { const s = glow(['#3A86FF', '#7B2FF7', '#FF8C42'][i % 3], 240 + R() * 200, 0.2); const a = R() * 6.28, r = 120 + R() * 300; s.position.set(Math.cos(a) * r, -160 - R() * 100, Math.sin(a) * r); group.add(s); }
 
-  const gates = [makeGate('sparkle', -240, 250, Math.atan2(-240, 250)), makeGate('bloom', 260, 230, Math.atan2(260, 230))];
+  const gates = [makeGate('sparkle', -240, 250, Math.atan2(-240, 250)), makeGate('bloom', 260, 230, Math.atan2(260, 230)),
+    ...([['crystal', -330, 60], ['redrock', 330, 40], ['neon', -150, -330], ['mining', 160, -330]] as const).map(([to, x, z]) => makeGate(to, x, z, Math.atan2(x, z)))];
   for (const g of gates) group.add(g.group);
   const finds = [
     makeFind('satellite', 'An old satellite', 'An old satellite! It has been circling here for years.', -250, -170, satellite()),
@@ -446,7 +468,7 @@ export function buildCentral(): Region {
 
 // ---------------------------------------------------------------- Planet Bloom
 
-function stripeTexture(a: string, b: string): THREE.CanvasTexture {
+export function stripeTexture(a: string, b: string): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
   const x = c.getContext('2d')!;
   for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? a : b; x.fillRect(0, i * 8, 64, 8); }
@@ -454,7 +476,7 @@ function stripeTexture(a: string, b: string): THREE.CanvasTexture {
   return t;
 }
 
-function roundTree(R: () => number): THREE.Group {
+export function roundTree(R: () => number): THREE.Group {
   const g = new THREE.Group();
   put(g, cyl(0.25, 0.35, 1.6, 8), mat('#8A5A32', 0.7), 0, 0.8, 0);
   put(g, sphere(1.3 + R() * 0.5, 14, 10), mat(['#4FA35C', '#5DB143', '#3F8F4F', '#7BC74D'][Math.floor(R() * 4)], 0.6), 0, 2.4, 0);
@@ -551,7 +573,7 @@ export function buildBloom(): Region {
   ring.add(glow('#FFE3A8', 16, 0.5));
   group.add(ring);
 
-  const gates = [makeGate('central', 0, 300, 0)];
+  const gates = [makeGate('central', 0, 300, 0), makeGate('edge', 0, -300, Math.PI)];
   for (const g of gates) group.add(g.group);
   const finds = [
     makeFind('flower', 'A giant space flower', 'A giant space flower! It grows without any soil at all.', -210, -60, spaceFlower(), 4),

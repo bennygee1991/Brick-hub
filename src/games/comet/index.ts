@@ -26,13 +26,15 @@ import { patrolMode } from './patrol';
 import { cometSave, courierRank, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
 import { BAY_ICONS, buildInterior, type BayId, type Interior } from './interior';
 import { CometBank } from './economy/bank';
-import { baseLevels, CARGO, contractsFor, dayKey, flyStats, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, type Contract, type StopId } from './economy/rules';
+import { baseLevels, CARGO, contractsFor, dayKey, flyStats, REGION_REP, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, type Contract, type StopId } from './economy/rules';
 import { CARGO_ICONS, crateModel, CREDIT_ICON, HEAVY_TAG, REP_ICON } from './cargo';
 import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
 import { buildShip, HULLS } from './ship';
 import { openShowroom } from './showroom';
 import { buildLook, type Look } from './look';
-import { buildBloom, buildCentral, FIND_COUNT, nextHop, REGION_NAMES, sparkleRegion, type FutureRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
+import { buildBloom, buildCentral, FIND_COUNT, LANES, nextHop, REGION_NAMES, sparkleRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
+import { buildWorld } from './worlds';
+import type { WeatherFx, WeatherKind } from './weather';
 import { BELT, buildSystem, glow, type Planet, type SystemWorld } from './system';
 
 interface Mode { name: string; update(dt: number, t: number): void; dispose(): void; dots?(): RadarDot[] }
@@ -65,6 +67,8 @@ interface Session {
   look: Look;
   region: Region;
   regions: Partial<Record<RegionId, Region>>;
+  /** The weather round the ship this frame (far worlds only). */
+  wx: WeatherFx | null;
   /** Where the galaxy map is taking you, if anywhere. */
   route: RegionId | null;
   /** The main place of this region (dock or landing ring) has been visited since arriving. */
@@ -126,6 +130,13 @@ function fly(s: Session, dt: number, c: FlyControls = playerControls(s), drag = 
   const wasBoost = p.boosting;
   p.step(c, dt, drag);
   if (p.boosting && !wasBoost) sfx('whoosh');
+  // Weather nudges the ship: gusts, gravity and bumpy air (never stronger than the ship)
+  const wx = s.wx;
+  if (wx) {
+    p.x += (wx.wind.x + wx.pull.x) * dt;
+    p.z += (wx.wind.z + wx.pull.z) * dt;
+    if (wx.shake > 0) p.h += (Math.random() - 0.5) * wx.shake * dt * 1.6;
+  }
   const hit = s.region.collide(p, p.radius);
   if (hit.hit && p.bonked <= 0) {
     p.bonk(hit.nx, hit.nz);
@@ -231,11 +242,12 @@ function roam(s: Session, msg?: [string, string]): Mode {
       for (const g of s.region.gates) {
         if (!crossed(px, pz, s.player.x, s.player.z, g, 9)) continue;
         if (!lanesOpen(s)) { s.player.bonk(-Math.sin(g.dir), -Math.cos(g.dir)); sfx('boing'); s.hud.say('nova', 'This Star Lane opens after your first delivery. Gran Galaxy has a job for you!', 4000); continue; }
+        if (!worldOpen(s, g.to)) { s.player.bonk(-Math.sin(g.dir), -Math.cos(g.dir)); sfx('boing'); s.hud.say('nova', lockedLine(s, g.to), 4200); continue; }
         setMode(s, laneTrip(s, g));
         return;
       }
       checkFinds(s);
-      for (const e of s.region.events.splice(0)) if (e === 'shower') s.hud.say('nova', 'A meteor shower! Look at them zoom. They are far away, so we are safe.', 4500);
+      for (const e of s.region.events.splice(0)) weatherEvent(s, e);
       aim();
       novaT -= dt;
       if (novaT <= 0) { novaT = 45 + Math.random() * 20; if (s.region.id === 'sparkle') s.hud.say('nova', NOVA_LINES[Math.floor(Math.random() * NOVA_LINES.length)], 4200); else s.hud.say('nova', REGION_LINES[s.region.id][Math.floor(Math.random() * REGION_LINES[s.region.id].length)], 4200); }
@@ -260,16 +272,49 @@ const REGION_LINES: Record<RegionId, string[]> = {
     'Planet Bloom is much bigger than Jellybean. Look how small we are!',
     'The little moon is called Petal. It has its own trees!',
   ],
+  crystal: [
+    'Crystal Cove is the coldest world in the galaxy. Brr!',
+    'The penguins at the station study ice and snow.',
+    'Fly through the ice arches. Whoosh!',
+    'Ice storms blow us sideways, so steer into the wind.',
+  ],
+  redrock: [
+    'Redrock is a desert world. It hardly ever rains here.',
+    'Those tall flat rocks are called mesas.',
+    'In a dust storm we can’t see far, but the bracket always knows the way.',
+    'The miners here dig for shiny metals.',
+  ],
+  mining: [
+    'Old Lumpy is so big it pulls ships towards it. That’s gravity!',
+    'The mining rigs dig rocks and metal out of the asteroids.',
+    'Bonk! Asteroids just bounce us away. No harm done.',
+    'Digger Depot is where the miners rest and refuel.',
+  ],
+  neon: [
+    'Neon Nova never sleeps. Look at all the lights!',
+    'The air is bumpy low over the city. Hold on!',
+    'So many ships! This is the busiest sky in the galaxy.',
+    'Zip and Zap love racing round the neon towers.',
+  ],
+  edge: [
+    'This is the edge of the galaxy. Beyond it, nobody knows!',
+    'The Gravity Bubble pulls ships in. Fly round the outside.',
+    'Solar storms make the radar fuzzy. Follow the bracket instead.',
+    'The space jellyfish glow to talk to each other.',
+  ],
 };
 
-const REGION_ICON = (id: RegionId | FutureRegion, locked = false): string => {
+const REGION_COLOUR: Record<RegionId, string> = { sparkle: '#FF8FAB', central: '#3A86FF', bloom: '#6CC56B', crystal: '#BFEFFF', redrock: '#E8843A', neon: '#B48CF2', mining: '#A39882', edge: '#5B2FA8' };
+const REGION_ICON = (id: RegionId, locked = false): string => {
   const svgIcon = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
-  if (locked) {
-    const c = { crystal: '#BFEFFF', redrock: '#E8843A', neon: '#B48CF2', mining: '#A39882', edge: '#2B2F45' }[id as FutureRegion] ?? '#94A3B8';
-    return svgIcon(`<circle cx="32" cy="32" r="22" fill="${c}" opacity=".45"/><rect x="22" y="30" width="20" height="16" rx="4" fill="#64748B"/><path d="M26 30v-5a6 6 0 0 1 12 0v5" stroke="#64748B" stroke-width="4" fill="none"/>`);
-  }
+  if (locked) return svgIcon(`<circle cx="32" cy="32" r="22" fill="${REGION_COLOUR[id]}" opacity=".45"/><rect x="22" y="30" width="20" height="16" rx="4" fill="#64748B"/><path d="M26 30v-5a6 6 0 0 1 12 0v5" stroke="#64748B" stroke-width="4" fill="none"/>`);
   if (id === 'sparkle') return PLANET_ICON('jellybean');
   if (id === 'central') return svgIcon('<ellipse cx="32" cy="42" rx="26" ry="9" fill="none" stroke="#D7DEE8" stroke-width="5"/><ellipse cx="32" cy="42" rx="26" ry="9" fill="none" stroke="#3A86FF" stroke-width="2"/><rect x="26" y="10" width="12" height="34" rx="5" fill="#E2E8F0"/><rect x="28.5" y="22" width="7" height="6" rx="1.5" fill="#FFB84D"/><circle cx="32" cy="8" r="3" fill="#FF5A5F"/>');
+  if (id === 'crystal') return svgIcon('<circle cx="32" cy="34" r="22" fill="#E6F6FF" stroke="#9ED8F5" stroke-width="3"/><path d="M20 40l4-14 4 14zM30 42l4-18 4 18zM40 40l3-10 3 10z" fill="#7FD8FF"/><path d="M14 22l2 2M48 16l2 2M52 30l2 2" stroke="#fff" stroke-width="3" stroke-linecap="round"/>');
+  if (id === 'redrock') return svgIcon('<circle cx="32" cy="34" r="22" fill="#D9733A"/><rect x="18" y="28" width="12" height="8" rx="2" fill="#B5532A"/><rect x="36" y="36" width="10" height="7" rx="2" fill="#B5532A"/><path d="M14 44q18-6 36 0" stroke="#8A3B1E" stroke-width="3" fill="none"/><circle cx="46" cy="22" r="4" fill="#FFD08A"/>');
+  if (id === 'mining') return svgIcon('<path d="M10 40l8-14 12 2 6 12-10 10z" fill="#A39882"/><path d="M38 20l10-4 8 8-4 10-10-2z" fill="#8E8572"/><circle cx="24" cy="38" r="3" fill="#FFC93C"/><path d="M36 44l14 10M46 44l-4 12" stroke="#FFC93C" stroke-width="4" stroke-linecap="round"/>');
+  if (id === 'neon') return svgIcon('<circle cx="32" cy="36" r="22" fill="#2B1B4A"/><rect x="20" y="22" width="6" height="22" fill="#FF3CC8"/><rect x="29" y="16" width="6" height="28" fill="#3CDCFF"/><rect x="38" y="26" width="6" height="18" fill="#FFC83C"/><path d="M12 44h40" stroke="#A03CFF" stroke-width="3"/>');
+  if (id === 'edge') return svgIcon('<circle cx="32" cy="32" r="24" fill="#1B1640"/><circle cx="28" cy="34" r="11" fill="#5B2FA8"/><ellipse cx="28" cy="34" rx="17" ry="5" fill="none" stroke="#5EE0C8" stroke-width="2.5" transform="rotate(-20 28 34)"/><circle cx="48" cy="18" r="2.5" fill="#FFE680"/><circle cx="14" cy="16" r="2" fill="#9EE7FF"/><circle cx="50" cy="46" r="1.8" fill="#F2B8FF"/>');
   return svgIcon('<circle cx="32" cy="34" r="22" fill="#6CC56B"/><circle cx="24" cy="28" r="5" fill="#A3D977"/><circle cx="40" cy="42" r="4" fill="#4CC9F0"/><path d="M32 12q6-8 12-6-2 8-12 6z" fill="#5DB143"/><ellipse cx="32" cy="34" rx="30" ry="7" fill="none" stroke="#A3D977" stroke-width="3" transform="rotate(-12 32 34)"/>');
 };
 
@@ -277,13 +322,84 @@ const SKYE_FACE = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.or
 const BLOOMLING_FACE = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M32 14q8-10 16-6-4 10-16 6z" fill="#5DB143"/><rect x="31" y="12" width="2.5" height="10" fill="#3F8F4F"/><circle cx="32" cy="38" r="20" fill="#FFB84D"/><circle cx="25" cy="35" r="5" fill="#FBFBF8"/><circle cx="39" cy="35" r="5" fill="#FBFBF8"/><circle cx="26" cy="36" r="2.6" fill="#1B1B24"/><circle cx="40" cy="36" r="2.6" fill="#1B1B24"/><path d="M26 45q6 5 12 0" stroke="#1B1B24" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
 FACES.skye = SKYE_FACE;
 FACES.bloomling = BLOOMLING_FACE;
+// Dusty, who runs Redrock Outpost (a meerkat in goggles), and Digger, the mining robot
+FACES.dusty = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><ellipse cx="32" cy="40" rx="17" ry="19" fill="#D9A066"/><ellipse cx="32" cy="46" rx="10" ry="9" fill="#F4E4C9"/><circle cx="17" cy="24" r="5" fill="#B5793F"/><circle cx="47" cy="24" r="5" fill="#B5793F"/><rect x="14" y="28" width="36" height="5" rx="2.5" fill="#8A5A32"/><circle cx="24" cy="31" r="7" fill="#5EB8E8" stroke="#2B2F45" stroke-width="3"/><circle cx="40" cy="31" r="7" fill="#5EB8E8" stroke="#2B2F45" stroke-width="3"/><ellipse cx="32" cy="42" rx="3" ry="2.2" fill="#1B1B24"/><path d="M28 48q4 3 8 0" stroke="#1B1B24" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+FACES.digger = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><rect x="31" y="4" width="2.5" height="10" fill="#94A3B8"/><circle cx="32" cy="5" r="3" fill="#7BC74D"/><rect x="12" y="14" width="40" height="36" rx="10" fill="#FFC93C"/><rect x="18" y="22" width="28" height="14" rx="7" fill="#2B2F45"/><circle cx="25" cy="29" r="4" fill="#5EE0C8"/><circle cx="39" cy="29" r="4" fill="#5EE0C8"/><rect x="24" y="41" width="16" height="4" rx="2" fill="#8A6212"/><rect x="6" y="26" width="6" height="12" rx="3" fill="#94A3B8"/><rect x="52" y="26" width="6" height="12" rx="3" fill="#94A3B8"/></svg>';
+
+/** Who meets you at each far world, and what the place card says. */
+const WORLD_INFO: Partial<Record<RegionId, { host: string; line: string; first: string; again: string; card: string }>> = {
+  crystal: { host: 'penguin', card: '#D6F0FF', line: 'You landed at Crystal Cove Station. The penguins study ice and snow here.', first: 'Brr! Welcome to Crystal Cove, Captain! Watch out for ice storms. Fly through the ring to land.', again: 'Welcome back to Crystal Cove! Wrap up warm.' },
+  redrock: { host: 'dusty', card: '#FFE0C2', line: 'You landed at Redrock Outpost. The miners here dig for shiny metals.', first: 'Howdy! Welcome to Redrock. Dust storms make it hard to see, so follow the bracket. Fly through the ring to land.', again: 'Welcome back to Redrock, partner!' },
+  mining: { host: 'digger', card: '#EDE6DA', line: 'You landed at Digger Depot, in the middle of the Astro Mining Zone.', first: 'Beep boop! Welcome to the Astro Mining Zone. Old Lumpy pulls ships in, so fly round it. Fly through the ring to land.', again: 'Beep! Welcome back to the Mining Zone.' },
+  neon: { host: 'zipzap', card: '#F1DBFF', line: 'You landed at Neon Spaceport. The city lights never go out!', first: 'Zip here! Welcome to Neon Nova, the city of lights. The air is bumpy low over the city. Fly through the ring to land.', again: 'Zoom! Welcome back to Neon Nova!' },
+  edge: { host: 'whale', card: '#DCD3FF', line: 'You landed at Edge Outpost, the last station before the end of the galaxy.', first: 'Hello, little ship. Welcome to Galaxy Edge. Keep clear of the Gravity Bubble. Fly through the ring to land.', again: 'Welcome back to the edge of everything.' },
+};
+
+const WEATHER_ICON: Record<WeatherKind, string> = {
+  ice: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M16 26a12 12 0 0 1 22-7 9 9 0 0 1 12 9H16z" fill="#E6F4FF" stroke="#9ED8F5" stroke-width="2"/><path d="M22 36v14M17 43h10M19 39l6 8M25 39l-6 8M40 36v14M35 43h10M37 39l6 8M43 39l-6 8" stroke="#5EB8E8" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  dust: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M8 22h34q8 0 8-6t-8-6M8 34h44q8 0 8 6t-8 6M8 46h26" stroke="#D9733A" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="48" cy="26" r="3" fill="#E8A060"/><circle cx="40" cy="54" r="2.5" fill="#E8A060"/></svg>',
+  bumpy: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M6 24q6-8 12 0t12 0 12 0 12 0 6 0M6 40q6-8 12 0t12 0 12 0 12 0 6 0" stroke="#3CDCFF" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M28 50l-4 8M38 50l-4 8" stroke="#9EE7FF" stroke-width="3" stroke-linecap="round"/></svg>',
+  solar: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="30" cy="32" r="12" fill="#FFC93C"/><path d="M30 8v8M30 48v8M6 32h8M46 32h8M13 15l6 6M41 43l6 6M13 49l6-6M41 21l6-6" stroke="#FFB84D" stroke-width="4" stroke-linecap="round"/><path d="M46 44l8-6-2 8 8-4" stroke="#E8443A" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>',
+  gravity: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="10" fill="#7C5CFF"/><circle cx="32" cy="32" r="18" fill="none" stroke="#B48CF2" stroke-width="3" stroke-dasharray="5 5"/><circle cx="32" cy="32" r="26" fill="none" stroke="#B48CF2" stroke-width="2" stroke-dasharray="3 6" opacity=".7"/></svg>',
+};
+const WEATHER_LINES: Record<WeatherKind, [string, string]> = {
+  ice: ['An ice storm! The wind pushes us sideways. Steer into it!', 'The ice storm is over. Lovely and calm again.'],
+  dust: ['A dust storm! We can’t see far. Follow the bracket, it always knows the way.', 'The dust is settling. We can see again!'],
+  bumpy: ['A big gale over Neon Nova! It’s going to be bumpy. Hold on!', 'The gale has gone. Smooth flying again.'],
+  solar: ['A solar storm! The radar has gone fuzzy. Follow the bracket instead.', 'The solar storm is over. The radar is working again.'],
+  gravity: ['', ''],
+};
+const WEATHER_NAMES: Record<WeatherKind, string> = { ice: 'Ice storm', dust: 'Dust storm', bumpy: 'Bumpy air', solar: 'Solar storm', gravity: 'Gravity' };
+
+/** Fog, tint, radar static and pushes from the weather where the ship is now. */
+const weatherFog = new THREE.FogExp2('#ffffff', 0);
+function applyWeather(s: Session) {
+  const w = s.region.weather;
+  const name = s.mode?.name ?? '';
+  const out = !w || name === 'inside' || name === 'lane' || name === 'hangar' || name.startsWith('patrol') || s.camOverride;
+  if (out) {
+    if (s.wx) { s.wx = null; s.stage.scene.fog = null; s.hud.tint('transparent', 0); s.hud.radarFuzz(0); s.hud.weather(null); }
+    return;
+  }
+  const fx = w!.fx;
+  s.wx = fx;
+  if (fx.fog > 0.0005) { weatherFog.color.set(fx.fogColour); weatherFog.density = fx.fog; s.stage.scene.fog = weatherFog; }
+  else s.stage.scene.fog = null;
+  s.hud.tint(fx.tint, fx.tintAmount);
+  s.hud.radarFuzz(fx.fuzz);
+  const kind: WeatherKind = w!.kind;
+  if (kind === 'gravity' || (kind === 'solar' && fx.storm < 0.3)) {
+    const pulled = Math.hypot(fx.pull.x, fx.pull.z) > 1;
+    s.hud.weather(pulled ? WEATHER_ICON.gravity : null, WEATHER_NAMES.gravity);
+  } else s.hud.weather(fx.storm > 0.3 ? WEATHER_ICON[kind] : null, WEATHER_NAMES[kind]);
+}
+
+/** Meteor showers and storms starting or ending. */
+function weatherEvent(s: Session, e: string) {
+  if (e === 'shower') { s.hud.say('nova', 'A meteor shower! Look at them zoom. They are far away, so we are safe.', 4500); return; }
+  const w = s.region.weather;
+  if (!w) return;
+  if (e === 'storm-start') { sfx('whoosh'); s.hud.say('nova', WEATHER_LINES[w.kind][0], 4600); }
+  if (e === 'storm-end') s.hud.say('nova', WEATHER_LINES[w.kind][1], 3200);
+}
+
+/** Can the Star Lane to this world be flown? (Far worlds open with reputation.) */
+const worldOpen = (s: Session, id: RegionId) => lanesOpen(s) && s.bank.wallet.rep >= REGION_REP[id];
+function lockedLine(s: Session, id: RegionId): string {
+  const need = REGION_REP[id] - s.bank.wallet.rep;
+  return `${REGION_NAMES[id]} opens when you have ${REGION_REP[id]} reputation. Deliver ${need === 1 ? 'one more load' : 'more cargo'} from the Cargo Terminal to earn it!`;
+}
+/** Padlocks on the Star Lanes to worlds that are still closed. */
+function showLocks(s: Session) {
+  for (const g of s.region.gates) { const lock = g.group.userData.lock as THREE.Object3D | undefined; if (lock) lock.visible = lanesOpen(s) && !worldOpen(s, g.to); }
+}
 
 const lanesOpen = (s: Session) => !!s.save.done.cake;
 
 function getRegion(s: Session, id: RegionId): Region {
   let r = s.regions[id];
   if (!r) {
-    r = id === 'central' ? buildCentral() : buildBloom();
+    r = id === 'central' ? buildCentral() : id === 'bloom' ? buildBloom() : buildWorld(id as 'crystal');
     r.group.visible = false;
     s.stage.scene.add(r.group);
     s.regions[id] = r;
@@ -309,8 +425,11 @@ function enterRegion(s: Session, to: RegionId, from: RegionId | null) {
   s.region = to === 'sparkle' ? s.regions.sparkle! : getRegion(s, to);
   s.region.group.visible = true;
   s.look.setPalette(s.region.palette);
-  s.look.showGiant(to !== 'bloom');
+  s.look.showGiant(to === 'sparkle' || to === 'central' || to === 'mining');
   s.spotDone = false;
+  // A fresh visit starts calm, with the first storm a little way in
+  s.region.weather?.calm();
+  showLocks(s);
   const g = from ? s.region.gates.find((x) => x.to === from) : null;
   if (g) s.player.place(g.x - Math.sin(g.dir) * 20, g.z - Math.cos(g.dir) * 20, g.dir + Math.PI);
   s.player.speed = Math.max(s.player.speed, s.player.cruise * 0.8);
@@ -382,6 +501,8 @@ function arrivalLine(s: Session): [string, string] {
   s.told.add('arrive-' + id);
   if (id === 'central') return ['skye', first ? 'Welcome to Comet Central, the busiest spaceport in the galaxy! Follow the lights into the docking bay.' : 'Welcome back to Comet Central, Captain!'];
   if (id === 'bloom') return ['bloomling', first ? 'Hello! Welcome to Planet Bloom! Fly through the ring to land.' : 'Hooray, you came back to Planet Bloom!'];
+  const info = WORLD_INFO[id];
+  if (info) return [info.host, first ? info.first : info.again];
   return ['gran', 'Welcome home to the Sparkle System, Captain!'];
 }
 
@@ -461,11 +582,12 @@ function placeCard(s: Session, sp: Spot, onClose: () => void): () => void {
   sfx('sparkle');
   s.player.stop();
   const central = s.region.id === 'central';
+  const info = WORLD_INFO[s.region.id];
   const card = h('div', { class: 'card event-card comet-card', role: 'dialog', 'aria-label': sp.name });
   const panel = h('div', { class: 'panel' }, card);
-  card.style.background = central ? 'linear-gradient(180deg, #D6E4FF, #FFF8EC 55%)' : 'linear-gradient(180deg, #D9F5CF, #FFF8EC 55%)';
-  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: REGION_ICON(s.region.id) }), h('h2', {}, sp.name), h('span', { class: 'host', html: central ? SKYE_FACE : BLOOMLING_FACE })));
-  card.append(h('p', { class: 'comet-board-note' }, central ? 'Docked! This is the biggest spaceport in the galaxy.' : 'You landed at Bloom Market. The Bloomlings grow star-fruit here.'));
+  card.style.background = `linear-gradient(180deg, ${info ? info.card : central ? '#D6E4FF' : '#D9F5CF'}, #FFF8EC 55%)`;
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: REGION_ICON(s.region.id) }), h('h2', {}, sp.name), h('span', { class: 'host', html: info ? FACES[info.host] : central ? SKYE_FACE : BLOOMLING_FACE })));
+  card.append(h('p', { class: 'comet-board-note' }, info ? info.line : central ? 'Docked! This is the biggest spaceport in the galaxy.' : 'You landed at Bloom Market. The Bloomlings grow star-fruit here.'));
   card.append(findsRow(s, s.region.id));
   const close = () => {
     panel.remove();
@@ -478,7 +600,8 @@ function placeCard(s: Session, sp: Spot, onClose: () => void): () => void {
   row.append(button({ icon: 'play', label: 'Fly', aria: 'Fly on', colour: 'green', big: true, onClick: close }));
   card.append(row);
   s.root.append(panel);
-  s.hud.say(central ? 'skye' : 'bloomling', central ? 'Hello, Captain! I am Skye, the dockmaster. Welcome aboard!' : 'Hello hello! Welcome to Bloom Market!', 3500);
+  if (info) s.hud.say(info.host, `Welcome to ${sp.name}, Captain!`, 3500);
+  else s.hud.say(central ? 'skye' : 'bloomling', central ? 'Hello, Captain! I am Skye, the dockmaster. Welcome aboard!' : 'Hello hello! Welcome to Bloom Market!', 3500);
   return () => panel.remove();
 }
 
@@ -679,7 +802,7 @@ function officeCard(s: Session, done: () => void): () => void {
 
 // ---------------------------------------------------------------- cargo contracts (the Cargo Terminal)
 
-const STOP_ICON = (id: StopId) => id === 'central' || id === 'bloom' ? REGION_ICON(id) : PLANET_ICON(id);
+const STOP_ICON = (id: StopId) => STOPS[id].region === 'sparkle' ? PLANET_ICON(id as PlanetId) : REGION_ICON(STOPS[id].region);
 const GRADE_WORD = { super: 'Super delivery!', great: 'Great delivery!', good: 'Delivered!' } as const;
 const CLOCK_PIC = () => TAG_ICON.rush;
 
@@ -697,21 +820,24 @@ function cargoTerminalCard(s: Session, done: () => void, go: (c: Contract, token
   for (const c of contractsFor(day)) {
     const isDone = w.done.includes(c.id);
     const tooBig = c.crates > cap;
+    const locked = w.rep < c.need;
     const tags = [
       ...(c.rush ? [h('span', { class: 'tag rush', html: CLOCK_PIC() })] : []),
       ...(CARGO[c.kind].heavy ? [h('span', { class: 'tag', html: HEAVY_TAG })] : []),
       ...(CARGO[c.kind].fragile ? [h('span', { class: 'tag fragile', html: TAG_ICON.fragile })] : []),
       ...Array.from({ length: c.crates }, () => h('span', { class: 'tag box', html: BOX })),
     ];
-    const b = h('button', { class: `comet-board-job${isDone ? ' done' : ''}${tooBig ? ' locked' : ''}`, type: 'button', 'aria-label': `${CARGO[c.kind].name} to ${STOPS[c.to].name}, ${c.crates} ${c.crates === 1 ? 'crate' : 'crates'}${c.rush ? ', rush' : ''}${isDone ? ', done today' : ''}${tooBig ? ', needs a bigger cargo bay' : ''}` },
+    const b = h('button', { class: `comet-board-job${isDone ? ' done' : ''}${tooBig || locked ? ' locked' : ''}`, type: 'button', 'aria-label': `${CARGO[c.kind].name} to ${STOPS[c.to].name}, ${c.crates} ${c.crates === 1 ? 'crate' : 'crates'}${c.rush ? ', rush' : ''}${isDone ? ', done today' : ''}${locked ? `, needs ${c.need} reputation` : tooBig ? ', needs a bigger cargo bay' : ''}` },
       h('span', { class: 'cargo', html: CARGO_ICONS[c.kind] }),
       h('span', { class: 'route' }, h('span', { class: 'pl', html: STOP_ICON(c.from) }), h('span', { class: 'to' }, '→'), h('span', { class: 'pl', html: STOP_ICON(c.to) })),
       h('span', { class: 'name' }, CARGO[c.kind].name),
       h('span', { class: 'tags' }, ...tags),
-      h('span', { class: 'pay credits' }, isDone ? h('b', { class: 'tick' }, '✓') : h('span', { html: CREDIT_ICON }), isDone ? '' : h('b', {}, String(c.pay))));
+      locked && !isDone ? h('span', { class: 'pay credits need' }, h('span', { html: REP_ICON }), h('b', {}, String(c.need)))
+        : h('span', { class: 'pay credits' }, isDone ? h('b', { class: 'tick' }, '✓') : h('span', { html: CREDIT_ICON }), isDone ? '' : h('b', {}, String(c.pay))));
     b.addEventListener('click', () => {
       sfx('tap');
       if (isDone) { s.hud.say('skye', 'You delivered that one today. New contracts tomorrow!', 3200); return; }
+      if (locked) { s.hud.say('skye', lockedLine(s, STOPS[c.to].region), 4200); return; }
       if (tooBig) { s.hud.say('skye', `That needs room for ${c.crates} crates. Upgrade your cargo bay in the Hangar!`, 3800); return; }
       close();
       loadingCard(s, c, () => cargoTerminalCard(s, done, go), go);
@@ -842,6 +968,7 @@ function cargoMode(s: Session): Mode {
         const sp = s.region.spots[0];
         if (Math.hypot(sp.x - s.player.x, sp.z - s.player.z) < 25) { s.told.add('cargo-dock'); s.hud.say('skye', 'Deliver your cargo first, Captain, then come back in!', 3200); }
       }
+      for (const e of s.region.events.splice(0)) weatherEvent(s, e);
       aim();
     },
     dispose() { s.hud.condition(null); },
@@ -917,11 +1044,10 @@ function deliverCargo(s: Session) {
 
 // The galaxy map
 
-const MAP_NODES: { id: RegionId | FutureRegion; x: number; y: number }[] = [
-  { id: 'sparkle', x: 16, y: 70 }, { id: 'central', x: 50, y: 70 }, { id: 'bloom', x: 84, y: 70 },
-  { id: 'crystal', x: 10, y: 22 }, { id: 'neon', x: 30, y: 22 }, { id: 'mining', x: 50, y: 22 }, { id: 'redrock', x: 70, y: 22 }, { id: 'edge', x: 90, y: 22 },
+const MAP_NODES: { id: RegionId; x: number; y: number }[] = [
+  { id: 'sparkle', x: 14, y: 72 }, { id: 'central', x: 46, y: 60 }, { id: 'bloom', x: 74, y: 72 },
+  { id: 'crystal', x: 12, y: 30 }, { id: 'neon', x: 33, y: 20 }, { id: 'mining', x: 58, y: 20 }, { id: 'redrock', x: 78, y: 36 }, { id: 'edge', x: 92, y: 20 },
 ];
-const MAP_LINKS: [string, string, boolean][] = [['sparkle', 'central', true], ['central', 'bloom', true], ['central', 'crystal', false], ['central', 'neon', false], ['central', 'mining', false], ['central', 'redrock', false], ['bloom', 'edge', false]];
 
 function galaxyMap(s: Session) {
   if (document.querySelector('.comet-galaxy')) return;
@@ -930,20 +1056,20 @@ function galaxyMap(s: Session) {
   card.append(h('h2', {}, 'Galaxy map'));
   const map = h('div', { class: 'comet-galaxy-map' });
   const pos = (id: string) => MAP_NODES.find((n) => n.id === id)!;
-  map.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="links">${MAP_LINKS.map(([a, b, open]) => `<line x1="${pos(a).x}" y1="${pos(a).y}" x2="${pos(b).x}" y2="${pos(b).y}" class="${open ? 'open' : 'soon'}"/>`).join('')}</svg>`;
+  map.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="links">${LANES.map(([a, b]) => `<line x1="${pos(a).x}" y1="${pos(a).y}" x2="${pos(b).x}" y2="${pos(b).y}" class="${worldOpen(s, a) && worldOpen(s, b) ? 'open' : 'soon'}"/>`).join('')}</svg>`;
   const close = () => panel.remove();
   for (const n of MAP_NODES) {
-    const open = n.id === 'sparkle' || n.id === 'central' || n.id === 'bloom';
+    const open = worldOpen(s, n.id) || n.id === s.region.id;
     const here = s.region.id === n.id;
     const going = s.route === n.id;
-    const found = open ? s.save.finds.filter((k) => k.startsWith(n.id + ':')).length : 0;
-    const b = h('button', { class: `comet-node${open ? '' : ' soon'}${here ? ' here' : ''}${going ? ' going' : ''}`, type: 'button', style: `left:${n.x}%;top:${n.y}%`, 'aria-label': `${REGION_NAMES[n.id]}${here ? ', you are here' : ''}${open ? '' : ', coming soon'}` },
+    const found = s.save.finds.filter((k) => k.startsWith(n.id + ':')).length;
+    const b = h('button', { class: `comet-node${open ? '' : ' locked'}${here ? ' here' : ''}${going ? ' going' : ''}`, type: 'button', style: `left:${n.x}%;top:${n.y}%`, 'aria-label': `${REGION_NAMES[n.id]}${here ? ', you are here' : ''}${open ? '' : `, needs ${REGION_REP[n.id]} reputation`}` },
       h('span', { class: 'pic', html: REGION_ICON(n.id, !open) }), h('b', {}, REGION_NAMES[n.id]),
-      open ? h('span', { class: 'found' }, `${found}/${FIND_COUNT[n.id as RegionId]}`) : null,
+      open ? h('span', { class: 'found' }, `${found}/${FIND_COUNT[n.id]}`) : h('span', { class: 'need', html: `${REP_ICON}${REGION_REP[n.id]}` }),
       here ? h('span', { class: 'you', html: shipIcon(s.save.ship) }) : null);
     b.addEventListener('click', () => {
       sfx('tap');
-      if (!open) { s.hud.say('nova', `${REGION_NAMES[n.id]} is coming soon. Keep delivering, Captain!`, 3200); return; }
+      if (!open) { s.hud.say('nova', lockedLine(s, n.id), 4200); return; }
       if (here) { s.hud.say('nova', `We are in ${REGION_NAMES[n.id]} right now!`, 2600); return; }
       s.route = n.id as RegionId;
       close();
@@ -1777,7 +1903,7 @@ const comet: GameModule = {
       root, profile, ctx, save, stage, world, player, cam, arrow, cargo,
       hud: null as unknown as CometHud, mode: null, target: null, trail: makeTrail(stage.scene, dot), at: 'jellybean',
       t: 0, effects: [], camOverride: false, told: new Set(), paused: false, bumps: 0, fragile: false, look: buildLook(stage.scene, save.ship.trim),
-      region: null as unknown as Region, regions: {}, route: null, spotDone: false, dockCool: 0, inside: null, focus: null, pendingJob: null,
+      region: null as unknown as Region, regions: {}, wx: null, route: null, spotDone: false, dockCool: 0, inside: null, focus: null, pendingJob: null,
       bank, run: null,
     };
     S = sess;
@@ -1803,12 +1929,19 @@ const comet: GameModule = {
       sess.t = t;
       input.update();
       if (input.pressed('pause')) ctx.menu();
-      sess.region.update(dt, t);
+      sess.region.update(dt, t, player);
+      applyWeather(sess);
       for (let k = 0; k < TEST.timeScale; k++) sess.mode?.update(dt, t + k * dt);
       if (!sess.mode) player.sync(dt, t);
       else if (!sess.mode.name.startsWith('patrol') && sess.mode.name !== 'hangar' && sess.mode.name !== 'intro' && sess.mode.name !== 'lane' && sess.mode.name !== 'inside') player.sync(dt, t);
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       if (!sess.camOverride) cam.update(player, dt);
+      // Bumpy air wobbles the camera a little
+      if (!sess.camOverride && sess.wx && sess.wx.shake > 0.02) {
+        const k = sess.wx.shake * 0.35;
+        stage.camera.position.x += Math.sin(t * 23) * k;
+        stage.camera.position.y += Math.sin(t * 31 + 1) * k * 0.7;
+      }
       // Parcels hang under the ship
       cargo.position.set(player.x, 0, player.z);
       cargo.rotation.y = player.h;
@@ -1879,7 +2012,11 @@ const comet: GameModule = {
         openBoard: () => boardCard(sess, () => {}),
         openFlying: () => flyingCard(sess, () => {}),
         region: () => ({ id: sess.region.id, route: sess.route, finds: [...sess.save.finds], regions: [...sess.save.regions], gates: sess.region.gates.map((g) => ({ to: g.to, x: g.x, z: g.z, dir: g.dir })), spots: sess.region.spots.map((x) => ({ ...x })), findAt: sess.region.finds.map((f) => ({ id: f.id, x: f.x, z: f.z })) }),
-        goRegion: (id: RegionId) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); enterRegion(sess, id, id === 'sparkle' ? 'central' : id === 'bloom' ? 'central' : 'sparkle'); setMode(sess, roam(sess)); },
+        goRegion: (id: RegionId) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); enterRegion(sess, id, LANES.find(([x, y]) => x === id || y === id)!.find((x) => x !== id)!); setMode(sess, roam(sess)); },
+        weather: () => sess.wx && { ...sess.wx, kind: sess.region.weather?.kind },
+        storm: () => sess.region.weather?.storm(),
+        calm: () => sess.region.weather?.calm(),
+        gates: () => sess.region.gates.map((g) => ({ to: g.to, x: g.x, z: g.z, locked: !worldOpen(sess, g.to) })),
         map: () => galaxyMap(sess),
         inside: () => { document.querySelectorAll('.panel').forEach((x) => x.remove()); setMode(sess, parked(sess)); if (sess.region.id !== 'central') enterRegion(sess, 'central', 'sparkle'); setMode(sess, insideMode(sess)); },
         cart: () => sess.inside ? { ...sess.inside.cart, bays: sess.inside.bays.map((b) => ({ id: b.id, x: b.x, z: b.z })) } : null,

@@ -5,6 +5,7 @@ import {
 import { deviceComet } from '../src/games/comet/economy/deviceBank';
 import { PLANET_DEFS } from '../src/games/comet/system';
 import { SPARKLE_GATE, buildBloom, buildCentral } from '../src/games/comet/regions';
+import { buildWorld } from '../src/games/comet/worlds';
 
 // jsdom has no 2D canvas: a do-nothing one is enough to build the regions
 const noop = (): unknown => new Proxy(() => {}, { get: (_t, k) => (k === 'then' ? undefined : noop()), apply: () => noop() });
@@ -23,6 +24,11 @@ describe('Comet cargo rules', () => {
       ...central.gates.map((g) => ({ region: 'central', to: g.to, x: g.x, z: g.z })),
       ...bloom.gates.map((g) => ({ region: 'bloom', to: g.to, x: g.x, z: g.z })),
     ];
+    for (const id of ['crystal', 'redrock', 'mining', 'neon', 'edge'] as const) {
+      const w = buildWorld(id);
+      expect(STOPS[id]).toMatchObject({ region: id, x: w.spots[0].x, z: w.spots[0].z });
+      game.push(...w.gates.map((g) => ({ region: id, to: g.to, x: g.x, z: g.z })));
+    }
     expect(GATES).toEqual(expect.arrayContaining(game));
     expect(GATES).toHaveLength(game.length);
   });
@@ -39,7 +45,12 @@ describe('Comet cargo rules', () => {
     const a = contractsFor(DAY);
     expect(contractsFor(DAY)).toEqual(a);
     expect(a).toHaveLength(CONTRACTS_PER_DAY);
-    expect(new Set(a.map((c) => c.to))).toEqual(new Set(['jellybean', 'hootle', 'fizz', 'bloom']));
+    // The first four are the near places; the rest go to the far worlds, easiest first
+    expect(new Set(a.slice(0, 4).map((c) => c.to))).toEqual(new Set(['jellybean', 'hootle', 'fizz', 'bloom']));
+    const far = a.slice(4).map((c) => c.to);
+    expect(far.every((t) => ['crystal', 'redrock', 'mining', 'neon', 'edge'].includes(t))).toBe(true);
+    expect(a.slice(4).map((c) => c.need)).toEqual([...a.slice(4).map((c) => c.need)].sort((x, y) => x - y));
+    expect(a.slice(0, 4).every((c) => c.need === 0)).toBe(true);
     expect(a.slice(0, 2).every((c) => c.crates === 1)).toBe(true);
     for (let d = 1; d <= 28; d++) {
       const list = contractsFor(`2027-02-${String(d).padStart(2, '0')}`);

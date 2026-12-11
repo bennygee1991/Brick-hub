@@ -66,4 +66,10 @@ describe('Comet wallet on the home server', () => {
     expect(Object.keys(got.ships).sort()).toEqual(['dipper', 'mule', 'sparrow']);
     expect(got.active).toBe('dipper');
   });
+
+  it('will not load cargo for a far world until the courier has the reputation', async () => {
+    const far = contractsFor(dayKey(new Date(clock))).find((c) => c.need > 0)!;
+    const r = await call({ player: 'p-new', op: 'start', contract: far.id });
+    expect(r.status).toBe(400);
+  });
 });

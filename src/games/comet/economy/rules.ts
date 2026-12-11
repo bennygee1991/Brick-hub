@@ -10,8 +10,8 @@
  * Star Lane gates are copies of the game's data; tests check they match.
  */
 
-export type RegionKey = 'sparkle' | 'central' | 'bloom';
-export type StopId = 'central' | 'jellybean' | 'hootle' | 'fizz' | 'bloom';
+export type RegionKey = 'sparkle' | 'central' | 'bloom' | 'crystal' | 'redrock' | 'mining' | 'neon' | 'edge';
+export type StopId = 'central' | 'jellybean' | 'hootle' | 'fizz' | 'bloom' | 'crystal' | 'redrock' | 'mining' | 'neon' | 'edge';
 export type CargoKind = 'parcel' | 'fragile' | 'heavy' | 'medical' | 'food' | 'rare' | 'science';
 
 /** Where cargo is picked up and dropped off (the landing ring or dock). */
@@ -21,13 +21,33 @@ export const STOPS: Record<StopId, { region: RegionKey; x: number; z: number; na
   hootle: { region: 'sparkle', x: 170, z: -150, name: 'Hootle Moon' },
   fizz: { region: 'sparkle', x: -190, z: -135, name: 'Fizz' },
   bloom: { region: 'bloom', x: 0, z: 14, name: 'Bloom Market' },
+  crystal: { region: 'crystal', x: 0, z: 14, name: 'Crystal Cove Station' },
+  redrock: { region: 'redrock', x: 0, z: 14, name: 'Redrock Outpost' },
+  mining: { region: 'mining', x: 0, z: 14, name: 'Digger Depot' },
+  neon: { region: 'neon', x: 0, z: 14, name: 'Neon Spaceport' },
+  edge: { region: 'edge', x: 0, z: 14, name: 'Edge Outpost' },
 };
+
+/** Reputation needed before a world's Star Lane opens (and before cargo can go there). */
+export const REGION_REP: Record<RegionKey, number> = { sparkle: 0, central: 0, bloom: 0, crystal: 0, redrock: 2, mining: 5, neon: 8, edge: 12 };
+/** Worlds with storms or strong pulls: contracts there allow a little extra time. */
+export const STORMY: RegionKey[] = ['crystal', 'redrock', 'mining', 'neon', 'edge'];
 /** Star Lane gates: in `region`, leading to `to`. */
 export const GATES: { region: RegionKey; to: RegionKey; x: number; z: number }[] = [
   { region: 'sparkle', to: 'central', x: -150, z: 290 },
   { region: 'central', to: 'sparkle', x: -240, z: 250 },
   { region: 'central', to: 'bloom', x: 260, z: 230 },
   { region: 'bloom', to: 'central', x: 0, z: 300 },
+  { region: 'central', to: 'crystal', x: -330, z: 60 },
+  { region: 'central', to: 'redrock', x: 330, z: 40 },
+  { region: 'central', to: 'neon', x: -150, z: -330 },
+  { region: 'central', to: 'mining', x: 160, z: -330 },
+  { region: 'bloom', to: 'edge', x: 0, z: -300 },
+  { region: 'crystal', to: 'central', x: 0, z: 300 },
+  { region: 'redrock', to: 'central', x: 0, z: 300 },
+  { region: 'neon', to: 'central', x: 0, z: 300 },
+  { region: 'mining', to: 'central', x: 0, z: 300 },
+  { region: 'edge', to: 'bloom', x: 0, z: 300 },
 ];
 /** How long a Star Lane trip takes (s). */
 export const LANE_SECS = 2.6;
@@ -36,7 +56,7 @@ export const MAX_SHIP_SPEED = 75;
 /** Most credits a player can earn in one day. */
 export const DAILY_LIMIT = 1500;
 /** Contracts on the board each day. */
-export const CONTRACTS_PER_DAY = 6;
+export const CONTRACTS_PER_DAY = 8;
 
 export const CARGO: Record<CargoKind, { name: string; pay: number; fragile: boolean; heavy: boolean }> = {
   parcel: { name: 'Parcels', pay: 1, fragile: false, heavy: false },
@@ -64,9 +84,14 @@ export interface Contract {
   pay: number;
   /** Reputation for a perfect delivery. */
   rep: number;
+  /** Reputation needed to take it (the world it goes to must be open). */
+  need: number;
 }
 
-const ADJ: Record<RegionKey, RegionKey[]> = { sparkle: ['central'], central: ['sparkle', 'bloom'], bloom: ['central'] };
+const ADJ: Record<RegionKey, RegionKey[]> = {
+  sparkle: ['central'], central: ['sparkle', 'bloom', 'crystal', 'redrock', 'neon', 'mining'], bloom: ['central', 'edge'],
+  crystal: ['central'], redrock: ['central'], neon: ['central'], mining: ['central'], edge: ['bloom'],
+};
 
 /** The regions in order from one to another, both ends included. */
 export function regionPath(a: RegionKey, b: RegionKey): RegionKey[] {
@@ -119,12 +144,16 @@ export function dayKey(d = new Date()): string {
 export function contractsFor(day: string): Contract[] {
   const r = rand(hash('comet-cargo-' + day));
   const dests: StopId[] = ['jellybean', 'hootle', 'fizz', 'bloom'];
+  const worlds: StopId[] = ['crystal', 'redrock', 'mining', 'neon', 'edge'];
+  // Four of the five far worlds each day, easiest to reach first
+  const skip = Math.floor(r() * worlds.length);
+  const far = worlds.filter((_, k) => k !== skip);
   const out: Contract[] = [];
   let big = 0;
   const first = Math.floor(r() * 4);
   for (let i = 0; i < CONTRACTS_PER_DAY; i++) {
-    // Every place gets at least one contract, then any
-    const to = i < dests.length ? dests[(first + i) % 4] : dests[Math.floor(r() * 4)];
+    // The first four go to every place near home, the rest to the far worlds
+    const to = i < dests.length ? dests[(first + i) % 4] : far[i - dests.length];
     let kind = CARGO_KINDS[Math.floor(r() * CARGO_KINDS.length)];
     // No two contracts carry the same cargo to the same place
     while (out.some((o) => o.to === to && o.kind === kind)) kind = CARGO_KINDS[(CARGO_KINDS.indexOf(kind) + 1) % CARGO_KINDS.length];
@@ -135,11 +164,11 @@ export function contractsFor(day: string): Contract[] {
     const rush = kind === 'medical' ? r() < 0.6 : r() > 0.8;
     const { dist, hops } = routeOf('central', to);
     // Cruising speed is 26; heavy cargo flies slower
-    const est = dist / (26 * (CARGO[kind].heavy ? 0.78 : 1)) + hops * LANE_SECS + 8;
+    const est = dist / (26 * (CARGO[kind].heavy ? 0.78 : 1)) + hops * LANE_SECS + 8 + (STORMY.includes(STOPS[to].region) ? 10 : 0);
     const par: [number, number] = [Math.round(est * (rush ? 1.15 : 1.35)), Math.round(est * 2.2)];
     const pay = Math.round(((40 + dist * 0.12) * CARGO[kind].pay * (1 + 0.35 * (crates - 1)) * (rush ? 1.25 : 1)) / 5) * 5;
     const rep = 1 + (crates >= 2 ? 1 : 0) + (rush ? 1 : 0);
-    out.push({ id: `cargo-${day}-${i + 1}`, from: 'central', to, kind, crates, rush, par, pay, rep });
+    out.push({ id: `cargo-${day}-${i + 1}`, from: 'central', to, kind, crates, rush, par, pay, rep, need: REGION_REP[STOPS[to].region] });
   }
   return out;
 }
@@ -307,6 +336,7 @@ export function checkStart(w: CometWallet, id: string, day: string): string | nu
   const c = contractById(id, day);
   if (!c) return 'No such contract today';
   if (rollDay(w, day).done.includes(id)) return 'Already delivered today';
+  if (w.rep < c.need) return 'Needs more reputation';
   return null;
 }
 

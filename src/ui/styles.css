@@ -2699,3 +2699,13 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .comet-cargo .comet-card-head { margin-bottom: 2px; }
   .comet-cargo .comet-card-head .pic .icon { width: 44px; height: 44px; }
 }
+
+/* Comet Couriers: storms on the far worlds */
+.comet-wash { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 2; transition: opacity .6s; }
+.comet-weather { padding: 4px 10px; }
+.comet-weather .icon { width: 36px; height: 36px; display: block; animation: comet-storm 1.6s ease-in-out infinite; }
+@keyframes comet-storm { 50% { transform: rotate(-8deg) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .comet-weather .icon { animation: none; } }
+.comet-node.locked .pic { opacity: .55; }
+.comet-node .need { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: #8A6212; }
+.comet-node .need .icon { width: 18px; height: 18px; }

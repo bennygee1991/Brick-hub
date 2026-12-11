@@ -59,6 +59,12 @@ export interface CometHud {
   say(face: string, text: string, ms?: number): void;
   big(text: string, colour?: string): void;
   radar(px: number, pz: number, ph: number, dots: RadarDot[], target: { x: number; z: number } | null, t: number): void;
+  /** Radar static in a solar storm (0..1). */
+  radarFuzz(v: number): void;
+  /** The weather pill (a picture of the storm), or null to hide it. */
+  weather(icon: string | null, label?: string): void;
+  /** A colour wash over the screen for storms (0 = none). */
+  tint(colour: string, amount: number): void;
   /** Radar on or off; the Go and Brake pedals follow it unless told otherwise. */
   showRadar(on: boolean, pedalsOn?: boolean): void;
   /** Hides the Bubble button where it does nothing (inside Comet Central). */
@@ -85,8 +91,13 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
   mapBtn.innerHTML = MAP_ICON;
   mapBtn.classList.add('comet-map-btn');
   mapBtn.style.display = 'none';
-  top.append(starPill, creditPill, h('div', { class: 'race-col' }, jobBox, condBar, targets), h('div', { class: 'spacer' }), mapBtn, home);
+  const weatherPill = h('div', { class: 'pill comet-weather', role: 'status', style: 'display:none' });
+  top.append(starPill, creditPill, weatherPill, h('div', { class: 'race-col' }, jobBox, condBar, targets), h('div', { class: 'spacer' }), mapBtn, home);
   parent.append(top);
+  const wash = h('div', { class: 'comet-wash', 'aria-hidden': 'true' });
+  parent.append(wash);
+  let fuzz = 0;
+  let shownWeather: string | null = null;
 
   const R = 170;
   const radar = h('canvas', { class: 'comet-radar', width: R * 2, height: R * 2, 'aria-hidden': 'true' }) as HTMLCanvasElement;
@@ -165,7 +176,8 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       c.strokeStyle = 'rgba(94,224,200,.25)'; c.lineWidth = 2;
       for (const rr of [0.33, 0.66]) { c.beginPath(); c.arc(R, R, R * rr, 0, Math.PI * 2); c.stroke(); }
       // North-up map centred on the ship (screen x = -world x, like the camera)
-      const toR = (x: number, z: number): [number, number] => [R - (x - px) * scale, R - (z - pz) * scale];
+      const jit = fuzz > 0.05 ? fuzz * 22 : 0;
+      const toR = (x: number, z: number): [number, number] => [R - (x - px) * scale + (jit ? (Math.random() - 0.5) * jit : 0), R - (z - pz) * scale + (jit ? (Math.random() - 0.5) * jit : 0)];
       for (const d of dots) {
         const [x, y] = toR(d.x, d.z);
         c.fillStyle = d.colour; c.beginPath(); c.arc(x, y, (d.size ?? 8) * 2, 0, Math.PI * 2); c.fill();
@@ -179,11 +191,31 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
         c.strokeStyle = '#FFB84D'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, pr, 0, Math.PI * 2); c.stroke();
         c.fillStyle = '#FFB84D'; c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill();
       }
+      // Solar storm: static and snow on the radar, and the dots jump about
+      if (fuzz > 0.02) {
+        c.fillStyle = `rgba(255,230,140,${0.18 * fuzz})`; c.fillRect(0, 0, S, S);
+        for (let i = 0; i < 160 * fuzz; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,.7)' : 'rgba(255,184,77,.6)'; c.fillRect(Math.random() * S, Math.random() * S, 4 + Math.random() * 6, 3); }
+        for (let y = 0; y < S; y += 10) if (Math.random() < 0.3 * fuzz) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, y, S, 4); }
+      }
       c.restore();
       c.save(); c.translate(R, R); c.rotate(Math.PI - ph);
       c.fillStyle = '#fff'; c.strokeStyle = '#E8443A'; c.lineWidth = 4;
       c.beginPath(); c.moveTo(0, 20); c.lineTo(14, -14); c.lineTo(0, -6); c.lineTo(-14, -14); c.closePath(); c.fill(); c.stroke();
       c.restore();
+    },
+    radarFuzz(v) { fuzz = v; },
+    weather(icon, label) {
+      // Called every frame: only touch the page when it changes
+      if (icon === shownWeather) return;
+      shownWeather = icon;
+      if (!icon) { weatherPill.style.display = 'none'; weatherPill.removeAttribute('aria-label'); return; }
+      weatherPill.style.display = '';
+      weatherPill.innerHTML = icon;
+      weatherPill.setAttribute('aria-label', label ?? 'Storm');
+    },
+    tint(colour, amount) {
+      wash.style.opacity = String(Math.max(0, Math.min(1, amount)));
+      if (amount > 0) wash.style.background = `radial-gradient(ellipse at center, transparent 35%, ${colour} 100%), ${colour}55`;
     },
     // The radar is on while flying; the pedals go with it (Asteroid Patrol only steers and fires)
     showRadar(on, pedalsOn = on) { radarWrap.style.display = on ? '' : 'none'; parent.classList.toggle('no-pedals', !pedalsOn); },
@@ -207,7 +239,7 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       br.remove();
       offPedals();
       offTouch();
-      top.remove(); radarWrap.remove(); bubble.remove(); bigText.remove();
+      top.remove(); radarWrap.remove(); bubble.remove(); bigText.remove(); wash.remove();
     },
   };
 }
