@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["*.ts", "../src/family/merge.ts"]
+  "include": ["*.ts", "../src/family/merge.ts", "../src/games/turbo/economy/rules.ts"]
 }

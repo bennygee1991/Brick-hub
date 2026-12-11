@@ -5,6 +5,8 @@
  *   Brick Town at /bricktown/.
  * - Keeps the family's data in two SQLite files (data/hh.db and data/bt.db):
  *   settings, train tickets, homework progress and Brick Town players.
+ * - Keeps each player's Turbo Town wallet (data/bt.db) and is the only thing
+ *   that changes it: race winnings are worked out here from checked results.
  * - Never contacts anything outside the house. A strict Content Security
  *   Policy stops the tablets from contacting anything else either.
  *
@@ -13,9 +15,11 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
+import { CAR_PRICES, TRACK_FACTS, applyOp, checkRace, isWallet, newWallet, payRace, type LayoutId, type Op, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
 interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
 /** A word list as the dashboard sends it: plain words, nothing else. */
@@ -25,6 +29,8 @@ export const validList = (l: any): l is WordListLike => !!l && typeof l.id === '
 /** Recording keys: "child:word". */
 const AUDIO_KEY = /^[\w-]{1,20}:[\p{L}' -]{1,40}$/u;
 const MAX_AUDIO = 400 * 1024;
+/** Brick Town player ids. */
+const TURBO_PLAYER = /^[\w-]{1,60}$/;
 /** Colouring pictures (Bible Quest): ids, child keys and page ids are plain words. */
 const ART_ID = /^[\w-]{1,60}$/;
 const MAX_ART = 4 * 1024 * 1024;
@@ -56,7 +62,7 @@ const TYPES: Record<string, string> = {
   '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.tmj': 'application/json',
 };
 
-export interface ServerOptions { port?: number; host?: string; dataDir?: string; staticDir?: string; quiet?: boolean }
+export interface ServerOptions { port?: number; host?: string; dataDir?: string; staticDir?: string; quiet?: boolean; /** For tests: the time now, in ms. */ clock?: () => number }
 
 export function startServer(o: ServerOptions = {}) {
   const dataDir = resolve(o.dataDir ?? process.env.DATA_DIR ?? 'data');
@@ -71,7 +77,9 @@ export function startServer(o: ServerOptions = {}) {
            CREATE TABLE IF NOT EXISTS audio (key TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, updated TEXT NOT NULL);
            CREATE TABLE IF NOT EXISTS art (id TEXT PRIMARY KEY, child TEXT NOT NULL, page TEXT NOT NULL, updated TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, data BLOB)`);
   bt.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
-           CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL)`);
+           CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL);
+           CREATE TABLE IF NOT EXISTS turbo (player TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
+           CREATE TABLE IF NOT EXISTS turbo_races (token TEXT PRIMARY KEY, player TEXT NOT NULL, track TEXT NOT NULL, layout TEXT NOT NULL, car TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)`);
 
   const getDocs = <T>(kind: string): Map<string, T> => {
     const rows = hh.prepare('SELECT key, json FROM docs WHERE kind = ?').all(kind) as { key: string; json: string }[];
@@ -147,6 +155,56 @@ export function startServer(o: ServerOptions = {}) {
     return { players: players(), deleted: deletedIds() };
   }
 
+  // ---------------------------------------------------------------- Turbo Town wallet
+  const wallet = (player: string): Wallet => {
+    const row = bt.prepare('SELECT json FROM turbo WHERE player = ?').get(player) as { json: string } | undefined;
+    const w = row ? JSON.parse(row.json) : null;
+    return isWallet(w) ? w : newWallet();
+  };
+  const putWallet = (player: string, w: Wallet) => bt.prepare('INSERT INTO turbo (player, json, updated) VALUES (?, ?, ?) ON CONFLICT(player) DO UPDATE SET json = excluded.json, updated = excluded.updated').run(player, JSON.stringify(w), now());
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  /** One call for everything: read the wallet, shop, upgrade, paint, and start or finish a race. */
+  function turbo(body: any, clock = (o.clock ?? Date.now)()): [number, unknown] {
+    const player = body?.player;
+    if (typeof player !== 'string' || !TURBO_PLAYER.test(player)) return [400, { error: 'Bad player' }];
+    let out: [number, unknown] = [500, { error: 'Server error' }];
+    tx(bt, () => {
+      const w = wallet(player);
+      const op = body.op;
+      if (op === 'get') { out = [200, { wallet: w }]; return; }
+      if (op === 'raceStart') {
+        const { track, layout, car } = body;
+        if (typeof track !== 'string' || !TRACK_FACTS[track] || !['short', 'standard', 'long'].includes(layout)) { out = [400, { error: 'Unknown track' }]; return; }
+        if (typeof car !== 'string' || !w.cars[car]) { out = [400, { error: 'You do not own this car' }]; return; }
+        // Old unfinished races for this player are dropped
+        bt.prepare('DELETE FROM turbo_races WHERE player = ? OR started < ?').run(player, clock - 2 * 60 * 60 * 1000);
+        const token = `race-${randomUUID()}`;
+        bt.prepare('INSERT INTO turbo_races (token, player, track, layout, car, started) VALUES (?, ?, ?, ?, ?, ?)').run(token, player, track, layout, car, clock);
+        out = [200, { token, wallet: w }];
+        return;
+      }
+      if (op === 'raceEnd') {
+        const race = bt.prepare('SELECT * FROM turbo_races WHERE token = ?').get(String(body.token ?? '')) as { token: string; player: string; track: string; layout: LayoutId; car: string; started: number; used: number } | undefined;
+        if (!race || race.player !== player) { out = [400, { error: 'No such race' }]; return; }
+        if (race.used) { out = [400, { error: 'Already paid' }]; return; }
+        const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes };
+        const bad = checkRace(r, clock - race.started);
+        bt.prepare('UPDATE turbo_races SET used = 1 WHERE token = ?').run(race.token);
+        if (bad) { out = [400, { error: bad }]; return; }
+        const paid = payRace(w, r, today());
+        putWallet(player, paid.wallet);
+        out = [200, { wallet: paid.wallet, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited }];
+        return;
+      }
+      if (!['starter', 'buy', 'upgrade', 'paint', 'drive'].includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) { out = [400, { error: 'Unknown action' }]; return; }
+      const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2 } as Op);
+      if ('error' in res) { out = [400, { error: res.error, wallet: w }]; return; }
+      putWallet(player, res.wallet);
+      out = [200, { wallet: res.wallet }];
+    });
+    return out;
+  }
+
   // ---------------------------------------------------------------- routes
   async function route(req: IncomingMessage, url: URL): Promise<[number, unknown]> {
     const p = url.pathname.replace(/^.*?\/api\//, '/');
@@ -155,6 +213,7 @@ export function startServer(o: ServerOptions = {}) {
     if (m === 'GET' && (p === '/hh/ping' || p === '/bt/ping')) return [200, { ok: true, app: 'learn-and-play' }];
     if (m === 'POST' && p === '/hh/sync') return [200, hhSync(body ?? {})];
     if (m === 'POST' && p === '/bt/sync') return [200, btSync(body ?? {})];
+    if (m === 'POST' && p === '/turbo') return turbo(body ?? {});
     if (m === 'GET' && p === '/hh/family/children') {
       return [200, (family()?.children ?? []).map((c) => ({ key: c.key, displayName: c.displayName, avatar: { animal: c.animal, colour: c.colour }, yearGroup: c.yearGroup, pid: c.pid }))];
     }

@@ -89,3 +89,7 @@
 .tt-laps { display: grid; gap: 6px; min-width: 260px; }
 .tt-lapline { display: flex; justify-content: space-between; gap: 20px; font-size: 22px; padding: 6px 14px; border-radius: 14px; background: #F1F5F9; font-variant-numeric: tabular-nums; }
 .tt-lapline.fast { background: #FFF3C4; }
+
+/* Coins won, on the results card */
+.tt-results .tt-win { display: inline-flex; flex-direction: row; align-items: center; gap: 10px; align-self: center; background: #FFF1C9; border-radius: 999px; padding: 8px 20px 8px 10px; font-size: 22px; color: #7A4E00; margin: 4px auto; }
+.tt-results .tt-win .icon { width: 34px; height: 34px; flex: none; }

@@ -569,7 +569,7 @@ function brickDigger(c1: string, c2: string, d: DriverLook): THREE.Group {
 }
 
 export const VEHICLES: VehicleDef[] = [
-  { id: 'zoomer', name: 'Zoomer', kind: 'kart', blurb: 'Quick off the line, turns on a coin.', price: 0, stats: { speed: 3, accel: 5, handling: 5, grip: 4, offroad: 2, weight: 1 }, colours: [TT.red, '#FFFFFF'], driver: { animal: 'fox', suit: TT.orange, helmet: TT.red, stripe: TT.yellow, number: 1 }, build: zoomer },
+  { id: 'zoomer', name: 'Zoomer', kind: 'kart', blurb: 'Quick off the line, turns on a coin.', price: 500, stats: { speed: 3, accel: 5, handling: 5, grip: 4, offroad: 2, weight: 1 }, colours: [TT.red, '#FFFFFF'], driver: { animal: 'fox', suit: TT.orange, helmet: TT.red, stripe: TT.yellow, number: 1 }, build: zoomer },
   { id: 'pocketgp', name: 'Pocket GP', kind: 'racer', blurb: 'Fastest on smooth roads. Hates mud.', price: 900, stats: { speed: 5, accel: 3, handling: 4, grip: 5, offroad: 1, weight: 2 }, colours: [TT.blue, '#FFFFFF'], driver: { animal: 'panda', suit: TT.teal, helmet: TT.blue, stripe: '#FFFFFF', number: 7 }, build: pocketGP },
   { id: 'pebble', name: 'Pebble', kind: 'car', blurb: 'Bouncy and nimble. Gets pushed about.', price: 300, stats: { speed: 2, accel: 4, handling: 4, grip: 3, offroad: 3, weight: 1 }, colours: ['#5FDCC8', '#FFFFFF'], driver: { animal: 'rabbit', suit: TT.pink, helmet: '#FFFFFF', stripe: TT.pink, number: 4 }, build: pebble },
   { id: 'dustdevil', name: 'Dust Devil', kind: 'buggy', blurb: 'Loves sand, grass and big jumps.', price: 600, stats: { speed: 3, accel: 4, handling: 3, grip: 3, offroad: 5, weight: 2 }, colours: [TT.orange, TT.yellow], driver: { animal: 'frog', suit: TT.lime, helmet: TT.purple, stripe: TT.lime, number: 3 }, build: dustDevil },

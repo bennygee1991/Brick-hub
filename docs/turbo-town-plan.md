@@ -121,7 +121,7 @@ Test page (development only, not in the build): `/turbo-drive.html?car=zoomer&tr
 
 Not yet: rivals, money, saving to the home server, the town, shortcuts in 3D, jumps. Those are Stages 3-5.
 
-## Stage 3: the town you drive around (built, waiting for the go-ahead to commit)
+## Stage 3: the town you drive around (committed)
 
 Open `/turbo-town.html` (development page, not yet linked from the Hub).
 
@@ -164,3 +164,51 @@ Open `/turbo-town.html` (development page, not yet linked from the Hub).
   "Ebony-Rose is here. Do you want to race?" (or "Ezra is here..."). Saying yes
   takes both to the Race Club to choose a circuit together.
 - Built in Stage 7; the economy (Stage 4) is server-checked so this can share it.
+
+## Stage 4: coins, starter car, shop and upgrades (committed)
+
+- **The home server keeps the wallet.** Each Brick Town player has a Turbo
+  wallet in `data/bt.db` (coins, cars owned with their upgrade levels and paint,
+  the car being driven, best laps, races, coins won today). Only the server
+  changes it, through `POST api/turbo`. Rules shared by both sides are in
+  `src/games/turbo/economy/rules.ts`.
+- **No free money.** A tablet never says how many coins it has or what something
+  costs. Races work like this:
+  1. When the lights go green the race page asks the server for a race token,
+     and the server notes the time.
+  2. At the finish the page sends the lap times.
+  3. The server checks that the number of laps is right, that the times add
+     up, and that no lap beats 48 m/s (faster than any car, fully upgraded and
+     boosting). It also checks that the race didn't finish sooner than the time
+     since the token was given out.
+  4. Only then does the server work out the prize itself, once per token.
+  - At most 2,500 coins a day per player.
+  - Tests try made-up coins, wrong prices, cashing another player's race,
+    finishing too soon and paying twice. All are refused.
+- **The loop.**
+  - First visit: choose any of the 10 cars, free, with level-0 engine, tyres and
+    steering (about 12% down on a stock car).
+  - Race for coins: you win by medal on your own for now (gold, silver, bronze
+    by average speed), and by finishing place from Stage 5. Longer and harder
+    circuits pay more: 50 to 165 coins for a win, plus 10 for a new best lap.
+  - Garage: each part goes up to level 6 (60, 90, 140, 200, 280, 380 coins).
+    It shows the top speed.
+  - Showroom: cars cost 300 to 2,000 and come at stock level (2).
+  - Switch between the cars you own in the Garage. Paint is free and saved per
+    car.
+- **Away from home** the town still shows your car and coins from the tablet's
+  copy; the shop and winnings wait until the home server can be reached.
+- **Rivals matching your upgrades** comes with the race grid in Stage 5
+  (`matchTune` in handling.ts is ready for it).
+- Turbo coins are separate from Brick Town coins.
+- **Checked in a browser** (software graphics, home server running alongside
+  through the development proxy):
+  - choosing a starter;
+  - being told you need more coins;
+  - a full race on Windmill Meadows paid +60 coins (silver medal) and showed in
+    town;
+  - an upgrade, buying a Vroom, and switching cars;
+  - the server switched off.
+  - No errors except the expected "server unreachable" ones.
+  - Fresh page loads took about 3.4 s; a reload straight after making a player
+    took about 5.2 s.

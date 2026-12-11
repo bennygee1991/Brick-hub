@@ -1,0 +1,206 @@
+/**
+ * Turbo Town's money rules, shared by the game and the home server.
+ *
+ * The home server keeps every player's wallet and is the only thing that
+ * changes it: it checks each race result is possible and works out the
+ * winnings itself, so a tablet can never give itself coins. The game uses the
+ * same rules to show prices and what a race could pay.
+ *
+ * This file imports nothing (the server loads it directly). The car prices and
+ * track facts are copies of the game's data; tests check they match.
+ */
+
+export const PARTS = ['engine', 'tyres', 'steering'] as const;
+export type Part = (typeof PARTS)[number];
+export type Tune = Record<Part, number>;
+export const MAX_LEVEL = 6;
+export const STOCK_LEVEL = 2;
+
+/** Price of each car in the Showroom. Any one car is free as your starter. */
+export const CAR_PRICES: Record<string, number> = {
+  zoomer: 500, pocketgp: 900, pebble: 300, dustdevil: 600, stomper: 1500,
+  rallyroo: 800, rumblerod: 1800, cometjet: 2000, vroom: 1200, brickdigger: 1000,
+};
+export const CAR_IDS = Object.keys(CAR_PRICES);
+
+/** Cost to go from level n to n + 1 (a starter car is level 0 everywhere). */
+export const UPGRADE_COST = [60, 90, 140, 200, 280, 380];
+export const upgradeCost = (level: number): number | null => (level >= 0 && level < MAX_LEVEL ? UPGRADE_COST[level] : null);
+
+export type LayoutId = 'short' | 'standard' | 'long';
+export interface TrackFacts { difficulty: 1 | 2 | 3; laps: number; length: Record<LayoutId, number> }
+/** Laps, difficulty and lap length in metres for each circuit and layout. */
+export const TRACK_FACTS: Record<string, TrackFacts> = {
+  sunny: { difficulty: 1, laps: 3, length: { short: 452, standard: 597, long: 691 } },
+  harbour: { difficulty: 1, laps: 3, length: { short: 562, standard: 703, long: 822 } },
+  pinewood: { difficulty: 2, laps: 3, length: { short: 516, standard: 781, long: 914 } },
+  dunes: { difficulty: 2, laps: 3, length: { short: 614, standard: 718, long: 828 } },
+  frosty: { difficulty: 3, laps: 3, length: { short: 357, standard: 811, long: 923 } },
+  volcano: { difficulty: 3, laps: 3, length: { short: 571, standard: 754, long: 881 } },
+  brickcity: { difficulty: 2, laps: 3, length: { short: 536, standard: 646, long: 804 } },
+  jungle: { difficulty: 2, laps: 3, length: { short: 559, standard: 762, long: 883 } },
+  meadows: { difficulty: 1, laps: 2, length: { short: 484, standard: 619, long: 699 } },
+  starlight: { difficulty: 3, laps: 3, length: { short: 652, standard: 879, long: 1025 } },
+};
+
+/** Faster than any car can go, even fully upgraded and boosting the whole lap (m/s). */
+export const MAX_SPEED = 48;
+/** A race token lasts this long (ms). */
+export const RACE_TOKEN_MS = 30 * 60 * 1000;
+/** Most a player can win in one day, so the bank can't be emptied by racing all night. */
+export const DAILY_LIMIT = 2500;
+
+export type Medal = 'gold' | 'silver' | 'bronze';
+/** Average speed (m/s) for a gold or silver medal, by difficulty: harder tracks are slower. */
+const MEDAL_SPEED: Record<1 | 2 | 3, [number, number]> = { 1: [26, 20], 2: [25, 19], 3: [24, 18] };
+
+export function medalFor(track: string, layout: LayoutId, time: number): Medal {
+  const f = TRACK_FACTS[track];
+  const avg = (f.length[layout] * f.laps) / Math.max(1, time);
+  const [gold, silver] = MEDAL_SPEED[f.difficulty];
+  return avg >= gold ? 'gold' : avg >= silver ? 'silver' : 'bronze';
+}
+
+export interface RaceResult {
+  track: string; layout: LayoutId;
+  /** Total race time, seconds. */
+  time: number;
+  lapTimes: number[];
+  /** Finishing place and field size, once there are other cars (Stage 5). */
+  place?: number; of?: number;
+  /** A new best lap on this circuit and layout. */
+  newBest?: boolean;
+}
+
+const PLACE_SHARE = [1, 0.8, 0.65, 0.55, 0.5, 0.45, 0.4, 0.4];
+const MEDAL_SHARE: Record<Medal, number> = { gold: 1, silver: 0.8, bronze: 0.6 };
+
+/** The most a race on this circuit and layout pays (a win, or gold on your own). */
+export function topPrize(track: string, layout: LayoutId): number {
+  const f = TRACK_FACTS[track];
+  const metres = f.length[layout] * f.laps;
+  return Math.round((30 + metres / 35) * (1 + (f.difficulty - 1) * 0.25) / 5) * 5;
+}
+
+/** Coins for a finished race: by place when racing others, by medal on your own. */
+export function payout(r: RaceResult): { coins: number; medal: Medal; bonus: number } {
+  const medal = medalFor(r.track, r.layout, r.time);
+  const share = r.place && r.of && r.of > 1 ? PLACE_SHARE[Math.min(r.place, PLACE_SHARE.length) - 1] : MEDAL_SHARE[medal];
+  const bonus = r.newBest ? 10 : 0;
+  return { coins: Math.round(topPrize(r.track, r.layout) * share / 5) * 5 + bonus, medal, bonus };
+}
+
+/** Is this a race result a real car could have driven? Returns why not, or null. */
+export function checkRace(r: RaceResult, elapsedMs: number): string | null {
+  const f = TRACK_FACTS[r.track];
+  if (!f || !(r.layout in f.length)) return 'Unknown track';
+  if (!Array.isArray(r.lapTimes) || r.lapTimes.length !== f.laps) return 'Wrong number of laps';
+  if (!r.lapTimes.every((t) => typeof t === 'number' && isFinite(t))) return 'Bad lap time';
+  const minLap = f.length[r.layout] / MAX_SPEED;
+  if (r.lapTimes.some((t) => t < minLap)) return 'Lap too fast';
+  const sum = r.lapTimes.reduce((a, b) => a + b, 0);
+  if (typeof r.time !== 'number' || Math.abs(sum - r.time) > 1) return 'Times do not add up';
+  // The race can't have taken longer than the time since it started (plus a little slack)
+  if (r.time * 1000 > elapsedMs + 3000) return 'Finished too soon';
+  if (elapsedMs > RACE_TOKEN_MS) return 'Race too old';
+  return null;
+}
+
+// ---------------------------------------------------------------- the wallet
+
+export interface OwnedCar { tune: Tune; c1?: string; c2?: string }
+export interface Wallet {
+  coins: number;
+  /** The car chosen as a free starter; null until chosen. */
+  starter: string | null;
+  /** The car being driven. */
+  current: string | null;
+  cars: Record<string, OwnedCar>;
+  /** Best lap per "track:layout", seconds. */
+  best: Record<string, number>;
+  /** Coins won today, and which day (YYYY-MM-DD). */
+  today: number;
+  day: string;
+  races: number;
+}
+
+export const newWallet = (): Wallet => ({ coins: 0, starter: null, current: null, cars: {}, best: {}, today: 0, day: '', races: 0 });
+export const STARTER_TUNE: Tune = { engine: 0, tyres: 0, steering: 0 };
+
+const COLOUR = /^#[0-9a-fA-F]{6}$/;
+
+export type Op =
+  | { op: 'starter'; car: string }
+  | { op: 'buy'; car: string }
+  | { op: 'upgrade'; car: string; part: Part }
+  | { op: 'paint'; car: string; c1?: string; c2?: string }
+  | { op: 'drive'; car: string };
+
+/** Apply a shop or garage action. Returns the changed wallet, or why it can't be done. */
+export function applyOp(w0: Wallet, o: Op): { wallet: Wallet } | { error: string } {
+  const w: Wallet = structuredClone(w0);
+  const car = (o as { car?: unknown }).car;
+  if (typeof car !== 'string' || !(car in CAR_PRICES)) return { error: 'Unknown car' };
+  switch (o.op) {
+    case 'starter':
+      if (w.starter) return { error: 'You already have a starter car' };
+      w.starter = car; w.current = car; w.cars[car] = { tune: { ...STARTER_TUNE } };
+      return { wallet: w };
+    case 'buy': {
+      if (!w.starter) return { error: 'Choose a starter car first' };
+      if (w.cars[car]) return { error: 'You already own this car' };
+      const price = CAR_PRICES[car];
+      if (w.coins < price) return { error: 'Not enough coins' };
+      // Bought cars come from the Showroom at stock level
+      w.coins -= price; w.cars[car] = { tune: { engine: STOCK_LEVEL, tyres: STOCK_LEVEL, steering: STOCK_LEVEL } }; w.current = car;
+      return { wallet: w };
+    }
+    case 'upgrade': {
+      const own = w.cars[car];
+      if (!own) return { error: 'You do not own this car' };
+      if (!(PARTS as readonly string[]).includes(o.part)) return { error: 'Unknown part' };
+      const cost = upgradeCost(own.tune[o.part]);
+      if (cost === null) return { error: 'Already the best' };
+      if (w.coins < cost) return { error: 'Not enough coins' };
+      w.coins -= cost; own.tune[o.part] += 1;
+      return { wallet: w };
+    }
+    case 'paint': {
+      const own = w.cars[car];
+      if (!own) return { error: 'You do not own this car' };
+      for (const k of ['c1', 'c2'] as const) {
+        const c = o[k];
+        if (c === undefined) continue;
+        if (typeof c !== 'string' || !COLOUR.test(c)) return { error: 'Bad colour' };
+        own[k] = c;
+      }
+      return { wallet: w };
+    }
+    case 'drive':
+      if (!w.cars[car]) return { error: 'You do not own this car' };
+      w.current = car;
+      return { wallet: w };
+    default:
+      return { error: 'Unknown action' };
+  }
+}
+
+/** Pay out a checked race into the wallet (today's limit applies). */
+export function payRace(w0: Wallet, r: RaceResult, day: string): { wallet: Wallet; coins: number; medal: Medal; newBest: boolean; limited: boolean } {
+  const w: Wallet = structuredClone(w0);
+  if (w.day !== day) { w.day = day; w.today = 0; }
+  const key = `${r.track}:${r.layout}`;
+  const lap = Math.min(...r.lapTimes);
+  const newBest = !w.best[key] || lap < w.best[key];
+  if (newBest) w.best[key] = Math.round(lap * 1000) / 1000;
+  const p = payout({ ...r, newBest });
+  const coins = Math.max(0, Math.min(p.coins, DAILY_LIMIT - w.today));
+  w.coins += coins; w.today += coins; w.races += 1;
+  return { wallet: w, coins, medal: p.medal, newBest, limited: coins < p.coins };
+}
+
+/** Is this a wallet the server wrote? (Used when reading it back.) */
+export function isWallet(w: unknown): w is Wallet {
+  const x = w as Wallet;
+  return !!x && typeof x.coins === 'number' && typeof x.cars === 'object' && typeof x.best === 'object';
+}

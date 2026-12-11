@@ -1,7 +1,10 @@
 /**
- * Turbo Town free roam (Stage 3 test page): drive your car round the town,
- * into the Showroom, Garage, Paint & Style, Cups Hall, Race Club and Launch
- * Pad, and out along the roads to each circuit's gate to race there.
+ * Turbo Town free roam (test page): drive your car round the town, into the
+ * Showroom, Garage, Paint & Style, Cups Hall, Race Club and Launch Pad, and
+ * out along the roads to each circuit's gate to race there.
+ * Coins, cars, upgrades and paint live in your wallet on the home server
+ * (economy/bank.ts): choose a free starter car, win coins racing, then buy
+ * cars and upgrades. Who's playing is the Brick Town player on this tablet.
  * Open /turbo-town.html (optionally ?at=<track id> to start outside that gate).
  */
 import * as THREE from 'three';
@@ -9,7 +12,8 @@ import '../../../ui/styles.css';
 import { createStage, setGamePaused } from '../../../core/engine';
 import { input } from '../../../core/input';
 import { sfx, startEngine, unlockAudio, type Engine } from '../../../core/audio';
-import { button, h, iconEl } from '../../../ui/dom';
+import { button, h, iconEl, toast } from '../../../ui/dom';
+import { choosePlayer } from '../../../core/profiles';
 import { openPauseMenu } from '../../../ui/pauseMenu';
 import { VEHICLES, buildVehicle, type Stats } from '../art/vehicles';
 import { TT } from '../art/kit';
@@ -17,14 +21,15 @@ import { buildTown } from '../art/townModel';
 import { TRACKS, lengths, type Layout, type TrackDef, type Weather } from '../world/tracks';
 import { PLACES, type PlaceId } from '../world/town';
 import { WORLD, WorldSense, areaName, padAt, type Pad } from '../world/worldMap';
-import { STARTER_TUNE } from '../race/handling';
+import { handlingFor } from '../race/handling';
 import { Kart } from '../race/kart';
 import { ChaseCam, KartView, Particles } from '../race/kartView';
 import { createDriveControls, askForTilt, type Feel, type SteerMode } from '../race/driveControls';
 import { carThumb, trackThumb } from '../race/thumbs';
 import { fmtTime } from '../race/raceHud';
 import { createTownHud } from './townHud';
-import { loadRide, saveRide, type Ride } from './ride';
+import { Bank, allDrivers, currentDriver } from '../economy/bank';
+import { CAR_PRICES, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
 
 const q = new URLSearchParams(location.search);
 const root = document.getElementById('app')!;
@@ -43,14 +48,22 @@ const sense = new WorldSense();
 const fx = new Particles();
 scene.add(fx.group);
 
-let ride: Ride = loadRide();
+// Who's playing, and their wallet (a stand-in until one is chosen)
+let bank = new Bank(currentDriver() ?? { id: 'nobody', name: '' });
+/** The car on screen: yours, or a Zoomer to look round in before you choose. */
+const carNow = () => bank.car ?? 'zoomer';
 let kart!: Kart, view: KartView, cam: ChaseCam;
+let shown = '';
 function makeCar() {
-  const v = VEHICLES.find((x) => x.id === ride.car) ?? VEHICLES[0];
+  const v = VEHICLES.find((x) => x.id === carNow()) ?? VEHICLES[0];
+  const paint = bank.paintOf(v.id), tune = bank.tuneOf(v.id);
+  const key = JSON.stringify([v.id, paint, tune]);
+  if (key === shown) return;
+  shown = key;
   const keep = view ? { x: kart.x, z: kart.z, h: kart.h } : null;
   if (view) scene.remove(view.root);
-  kart = new Kart(v.stats, STARTER_TUNE);
-  view = new KartView(buildVehicle(v.id, ride.c1, ride.c2), '#B9A27A');
+  kart = new Kart(v.stats, tune);
+  view = new KartView(buildVehicle(v.id, paint.c1, paint.c2), '#B9A27A');
   scene.add(view.root);
   if (cam) cam.setSize(view.size); else cam = new ChaseCam(camera, view.size);
   if (keep) kart.place(keep.x, keep.z, keep.h, sense);
@@ -71,7 +84,7 @@ spawn();
 
 const controls = createDriveControls(root);
 const hud = createTownHud(root, { onPause: () => pause() });
-hud.setCoins(0);
+hud.setCoins(bank.wallet.coins);
 
 // ---- cards
 let onPad: string | null = padAt(kart.x, kart.z)?.id ?? null;
@@ -93,52 +106,127 @@ const statBars = (s: Stats) => h('div', { class: 'tt-stats' }, ...STAT_ROWS.map(
 const img = (src: string) => h('img', { src, alt: '' });
 const placePic = (id: PlaceId) => { const p = PLACES.find((x) => x.id === id)!; const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d')!; x.fillStyle = p.colour; x.beginPath(); x.roundRect(0, 0, 96, 96, 22); x.fill(); x.fillStyle = p.roof; x.fillRect(10, 18, 76, 14); x.fillStyle = '#FFF4D6'; x.fillRect(30, 48, 36, 34); return c; };
 
+const coinLine = () => h('div', { class: 'tt-wallet' }, iconEl('coin'), h('b', {}, bank.wallet.coins.toLocaleString('en-GB')), h('span', {}, 'coins to spend'));
+
+/** Ask the home server to do something with the wallet; says why not if it can't. */
+async function doAct(o: Parameters<Bank['act']>[0], done?: string): Promise<boolean> {
+  const err = await bank.act(o);
+  if (err === 'offline') { sfx('bonk'); toast(root, 'The shop needs the home computer. Try again at home!', 'grownups', 2600); return false; }
+  if (err) { sfx('bonk'); toast(root, err, 'cross', 2200); return false; }
+  if (done) { sfx('coin'); toast(root, done, 'star', 1800); }
+  return true;
+}
+
+/** First visit: choose any car to keep, free, with a small engine to start. */
+function starterCard() {
+  if (cardOpen) return;
+  if (!bank.online) { toast(root, 'Choosing your first car needs the home computer.', 'grownups', 2600); return; }
+  let pick = 'zoomer';
+  const preview = img(carThumb(stage.renderer, pick)); preview.className = 'tt-preview';
+  const name = h('b', {}, '');
+  const bars = h('div', { class: 'tt-starterstats' });
+  const show = () => {
+    const v = VEHICLES.find((x) => x.id === pick)!;
+    (preview as HTMLImageElement).src = carThumb(stage.renderer, v.id);
+    name.textContent = `${v.name}: ${v.blurb}`;
+    bars.replaceChildren(statBars(v.stats));
+    grid.querySelectorAll('.tt-car').forEach((x) => { const on = x.getAttribute('data-car') === pick; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+    yes.lastChild!.textContent = `Choose ${v.name}`; yes.setAttribute('aria-label', `Choose ${v.name}`);
+  };
+  const grid = h('div', { class: 'tt-cars' });
+  for (const v of VEHICLES) {
+    const b = h('button', { class: 'btn white tt-car', type: 'button', 'aria-label': v.name, 'data-car': v.id }, img(carThumb(stage.renderer, v.id)), h('span', {}, v.name));
+    b.addEventListener('click', () => { pick = v.id; sfx('pop'); show(); });
+    grid.append(b);
+  }
+  const yes = button({ icon: 'tick', label: 'Choose', colour: 'orange', big: true, onClick: () => {
+    void doAct({ op: 'starter', car: pick }, 'Your first car! Win races to upgrade it.').then((ok) => { if (ok) { close(); makeCar(); } });
+  } });
+  const top = h('div', { class: 'tt-starter' }, preview, h('div', {}, name, bars, yes));
+  const close = card('Choose your first car', 'Any car you like, free! It starts with a small engine. Win races for coins and upgrade it in the Garage.', null, [top, grid]);
+  show();
+}
+
 function openPlace(id: PlaceId) {
   const p = PLACES.find((x) => x.id === id)!;
+  if (!bank.wallet.starter && (id === 'showroom' || id === 'garage' || id === 'paint')) { starterCard(); return; }
   if (id === 'showroom') {
-    card(p.name, 'Every car in Turbo Town. Win coins in races to buy them.', placePic(id), [
-      h('div', { class: 'tt-shop' }, ...VEHICLES.map((v) => h('div', { class: 'tt-shopcar' }, img(carThumb(stage.renderer, v.id)), h('span', { class: 'name' }, v.name),
-        h('span', { class: 'price' }, iconEl('coin'), v.price ? v.price.toLocaleString('en-GB') : 'Free starter'), statBars(v.stats)))),
+    let close = () => {};
+    const tiles = VEHICLES.map((v) => {
+      const owned = bank.owns(v.id), price = CAR_PRICES[v.id], afford = bank.wallet.coins >= price;
+      const buy = owned ? h('span', { class: 'tt-owned' }, iconEl('tick'), 'Yours')
+        : button({ icon: 'coin', label: `Buy ${price.toLocaleString('en-GB')}`, colour: afford ? 'orange' : 'white', onClick: () => {
+          if (!afford) { sfx('bonk'); toast(root, `${(price - bank.wallet.coins).toLocaleString('en-GB')} more coins to go. Win races to earn them!`, 'coin', 2400); return; }
+          void doAct({ op: 'buy', car: v.id }, `The ${v.name} is yours!`).then((ok) => { if (ok) { close(); openPlace('showroom'); } });
+        } });
+      if (!owned && !afford) buy.classList.add('dim');
+      return h('div', { class: `tt-shopcar ${owned ? 'mine' : ''}` }, img(carThumb(stage.renderer, v.id)), h('span', { class: 'name' }, v.name), statBars(v.stats), buy);
+    });
+    close = card(p.name, 'Every car in Turbo Town. New cars come with their stock engine, tyres and steering.', placePic(id), [
+      coinLine(), h('div', { class: 'tt-shop' }, ...tiles),
     ]);
   } else if (id === 'garage') {
-    const grid = h('div', { class: 'tt-cars' });
     let close = () => {};
-    for (const v of VEHICLES) {
-      const b = h('button', { class: `btn white tt-car ${v.id === ride.car ? 'on' : ''}`, type: 'button', 'aria-label': v.name }, img(carThumb(stage.renderer, v.id)), h('span', {}, v.name));
-      b.addEventListener('click', () => { ride = { car: v.id }; saveRide(ride); makeCar(); sfx('gear'); close(); openPlace('garage'); });
+    const cur = VEHICLES.find((v) => v.id === carNow())!;
+    const tune = bank.tuneOf(cur.id);
+    const PART_TEXT: Record<Part, [string, string, string]> = {
+      engine: ['Engine', 'Faster top speed and pull away', '#F0473D'],
+      tyres: ['Tyres', 'More grip in the corners', '#22C7B8'],
+      steering: ['Steering', 'Turns more sharply', '#3B8BFF'],
+    };
+    const rows = PARTS.map((part) => {
+      const lv = tune[part], cost = upgradeCost(lv);
+      const [label, help, col] = PART_TEXT[part];
+      const pips = h('i', { class: 'tt-pips', 'aria-label': `${label} level ${lv} of ${MAX_LEVEL}` }, ...Array.from({ length: MAX_LEVEL }, (_, n) => h('b', { class: n < lv ? 'on' : '' })));
+      const act = cost === null ? h('span', { class: 'tt-owned' }, iconEl('star'), 'Top level')
+        : button({ icon: 'plus', label: `${cost}`, colour: bank.wallet.coins >= cost ? 'green' : 'white', onClick: () => {
+          if (bank.wallet.coins < cost) { sfx('bonk'); toast(root, `${cost - bank.wallet.coins} more coins to go. Win races to earn them!`, 'coin', 2400); return; }
+          void doAct({ op: 'upgrade', car: cur.id, part }, `${label} upgraded!`).then((ok) => { if (ok) { close(); openPlace('garage'); } });
+        } });
+      if (cost !== null) act.setAttribute('aria-label', `Upgrade ${label} for ${cost} coins`);
+      return h('div', { class: 'tt-part', style: `--c:${col}` }, h('div', {}, h('b', {}, label), h('small', {}, help)), pips, act);
+    });
+    const hd = handlingFor(cur.stats, tune);
+    const mine = VEHICLES.filter((v) => bank.owns(v.id));
+    const grid = h('div', { class: 'tt-cars' });
+    for (const v of mine) {
+      const b = h('button', { class: `btn white tt-car ${v.id === cur.id ? 'on' : ''}`, type: 'button', 'aria-label': `Drive the ${v.name}`, 'aria-pressed': String(v.id === cur.id) }, img(carThumb(stage.renderer, v.id, bank.paintOf(v.id).c1, bank.paintOf(v.id).c2)), h('span', {}, v.name));
+      b.addEventListener('click', () => { if (v.id === cur.id) return; void doAct({ op: 'drive', car: v.id }).then((ok) => { if (ok) { sfx('gear'); close(); openPlace('garage'); } }); });
       grid.append(b);
     }
-    const cur = VEHICLES.find((v) => v.id === ride.car)!;
-    close = card(p.name, 'Pick the car you drive. Upgrades come with your winnings.', placePic(id), [
-      img(carThumb(stage.renderer, cur.id, ride.c1, ride.c2)), h('b', {}, cur.name), statBars(cur.stats), grid,
+    const preview = img(carThumb(stage.renderer, cur.id, bank.paintOf(cur.id).c1, bank.paintOf(cur.id).c2)); preview.className = 'tt-preview';
+    close = card(p.name, 'Upgrade your car with your winnings.', placePic(id), [
+      coinLine(), preview, h('b', {}, `${cur.name}: top speed ${Math.round(hd.top * 3.6)} km/h`), h('div', { class: 'tt-parts' }, ...rows),
+      ...(mine.length > 1 ? [h('b', {}, 'Your cars'), grid] : [h('p', { class: 'sub' }, 'Buy more cars in the Showroom.')]),
     ]);
-    const big = document.querySelector('.tt-place .tt-card > img') as HTMLElement | null; if (big) big.className = 'tt-preview';
   } else if (id === 'paint') {
-    const cur = VEHICLES.find((v) => v.id === ride.car)!;
-    const preview = img(carThumb(stage.renderer, cur.id, ride.c1, ride.c2)); preview.className = 'tt-preview';
+    const cur = VEHICLES.find((v) => v.id === carNow())!;
+    const paint = { ...bank.paintOf(cur.id) };
+    const preview = img(carThumb(stage.renderer, cur.id, paint.c1, paint.c2)); preview.className = 'tt-preview';
     const COLOURS = [TT.red, TT.orange, TT.yellow, TT.lime, TT.teal, TT.blue, TT.purple, TT.pink, '#FFFFFF', TT.ink];
     const row = (which: 'c1' | 'c2', label: string) => {
       const sw = h('div', { class: 'tt-swatches', role: 'group', 'aria-label': label });
       for (const col of COLOURS) {
         const b = h('button', { class: 'tt-swatch', type: 'button', style: `background:${col}`, 'aria-label': `${label} ${col}` });
-        b.classList.toggle('on', (ride[which] ?? cur.colours[which === 'c1' ? 0 : 1]).toLowerCase() === col.toLowerCase());
+        b.classList.toggle('on', (paint[which] ?? cur.colours[which === 'c1' ? 0 : 1]).toLowerCase() === col.toLowerCase());
         b.addEventListener('click', () => {
-          ride = { ...ride, [which]: col }; saveRide(ride); makeCar(); sfx('pop');
+          paint[which] = col; sfx('pop');
           sw.querySelectorAll('.tt-swatch').forEach((x) => x.classList.toggle('on', x === b));
-          (preview as HTMLImageElement).src = carThumb(stage.renderer, cur.id, ride.c1, ride.c2);
+          (preview as HTMLImageElement).src = carThumb(stage.renderer, cur.id, paint.c1, paint.c2);
+          void doAct({ op: 'paint', car: cur.id, [which]: col });
         });
         sw.append(b);
       }
       return h('div', { class: 'tt-settings' }, h('b', {}, label), sw);
     };
-    card(p.name, `Paint your ${cur.name}. Stickers, wheels and suits come later.`, placePic(id), [preview, row('c1', 'Main colour'), row('c2', 'Stripe colour')]);
+    card(p.name, `Paint your ${cur.name}. Painting is free!`, placePic(id), [preview, row('c1', 'Main colour'), row('c2', 'Stripe colour')]);
   } else if (id === 'cups') {
     const rows = TRACKS.map((t) => {
-      const bests = VEHICLES.map((v) => Number(localStorage.getItem(`turbo_testbest_${t.id}_standard_${v.id}`) ?? 0)).filter((x) => x > 0);
+      const bests = (['short', 'standard', 'long'] as const).map((l) => bank.wallet.best[`${t.id}:${l}`] ?? 0).filter((x) => x > 0);
       const best = bests.length ? Math.min(...bests) : 0;
       return h('div', { class: 'tt-best' }, trackThumb(t, 'standard', 128), h('span', {}, t.name), h('b', {}, best ? fmtTime(best) : '-'));
     });
-    card(p.name, 'Your best laps on every circuit. Cups and trophies arrive with racing.', placePic(id), [h('div', { class: 'tt-bests' }, ...rows)]);
+    card(p.name, `Your best laps on every circuit. ${bank.wallet.races} race${bank.wallet.races === 1 ? '' : 's'} so far. Cups and trophies arrive with racing.`, placePic(id), [h('div', { class: 'tt-bests' }, ...rows)]);
   } else if (id === 'club') {
     card(p.name, 'Race your family here, on the home computer. Family racing is being built next.', placePic(id), []);
   } else if (id === 'launchpad') {
@@ -172,20 +260,24 @@ function gateCard(t: TrackDef) {
     b.addEventListener('click', () => {
       layout = l;
       opts.querySelectorAll('.btn').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      prize.lastChild!.textContent = prizeText();
       const nc = trackThumb(t, layout, 192); picEl.getContext('2d')!.clearRect(0, 0, 192, 192); picEl.getContext('2d')!.drawImage(nc, 0, 0);
     });
     opts.append(b);
   }
+  const prizeText = () => bank.online ? `Win up to ${topPrize(t.id, layout)} coins` : 'Coins need the home computer';
+  const prize = h('div', { class: 'tt-wallet' }, iconEl('coin'), h('b', {}, prizeText()));
   const facts = h('div', { class: 'tt-facts' },
     h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><rect x="12" y="8" width="4" height="50" rx="2" fill="#2F3B52"/><rect x="16" y="10" width="34" height="22" fill="#1F2430"/><rect x="16" y="10" width="8.5" height="11" fill="#fff"/><rect x="33" y="10" width="8.5" height="11" fill="#fff"/><rect x="24.5" y="21" width="8.5" height="11" fill="#fff"/><rect x="41.5" y="21" width="8.5" height="11" fill="#fff"/></svg>${t.laps} laps` }),
     h('span', {}, ...[1, 2, 3].map((n) => h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><path d="M32 6l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 25l18-2z" fill="${n <= t.difficulty ? '#FFD23F' : '#E2E8F0'}" stroke="#C98A12" stroke-width="2"/></svg>` }))),
     ...t.weather.map((w) => h('span', { title: w, html: `<svg viewBox="0 0 64 64" class="icon" role="img" aria-label="${w}">${WEATHER_ICON[w]}</svg>` })),
   );
   const go = button({ icon: 'play', label: 'Race', colour: 'orange', big: true, onClick: () => {
+    if (bank.online && !bank.wallet.starter) { closeGate(); starterCard(); return; }
     sfx('go');
-    location.href = `/turbo-drive.html?track=${t.id}&layout=${layout}&car=${ride.car}&from=town`;
+    location.href = `/turbo-drive.html?track=${t.id}&layout=${layout}&car=${carNow()}&from=town`;
   } });
-  card(t.name, t.blurb, picEl, [facts, opts], [go]);
+  const closeGate = card(t.name, t.blurb, picEl, [facts, opts, prize], [go]);
 }
 
 function onEnterPad(p: Pad) {
@@ -263,7 +355,35 @@ stage.onFrame((dt, t) => {
   for (const m of town.pads) ((m.material as THREE.MeshStandardMaterial).emissiveIntensity = glow);
 });
 
+// ---- who's playing, then their wallet from the home server
+function whoCard() {
+  const people = allDrivers();
+  const list = h('div', { class: 'tt-cars' });
+  let close = () => {};
+  for (const d of people) {
+    const b = button({ label: d.name, colour: 'white', big: true, onClick: () => { choosePlayer(d.id); close(); void startWallet(); } });
+    list.append(b);
+  }
+  close = card("Who's driving?", people.length ? 'Choose who is playing.' : 'Make a player in Brick Town first, then come back.', null, people.length ? [list] : []);
+}
+async function startWallet() {
+  const d = currentDriver();
+  if (!d) { whoCard(); return; }
+  bank = new Bank(d);
+  bank.onChange((wl) => { hud.setCoins(wl.coins); makeCar(); });
+  hud.setCoins(bank.wallet.coins); makeCar();
+  const online = await bank.load();
+  if (!online) {
+    // Once the town is on screen, so it isn't missed while loading
+    await new Promise((ok) => setTimeout(ok, 1200));
+    toast(root, 'Playing away from home: coins and the shop wait until you are back.', 'grownups', 4500);
+    return;
+  }
+  if (!bank.wallet.starter) starterCard();
+}
+void startWallet();
+
 stage.start();
 const w = window as unknown as { __ready?: boolean; __town?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
-w.__town = { scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!) };
+w.__town = { scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!) };

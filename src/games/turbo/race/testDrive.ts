@@ -2,14 +2,16 @@
  * Turbo Town test drive (Stage 2, development page): any of the ten cars on
  * any of the ten circuits, with the new handling, controls and race HUD.
  * Open /turbo-drive.html?car=zoomer&track=sunny&layout=standard&weather=sun&tune=starter
- * No rivals, money or saving yet: those come in later stages.
+ * From the town (?from=town) it drives your own car with its upgrades and
+ * paint, and the home server pays coins for the finished race.
+ * No rivals yet: those come with racing (Stage 5).
  */
 import * as THREE from 'three';
 import '../../../ui/styles.css';
 import { createStage, setGamePaused } from '../../../core/engine';
 import { input } from '../../../core/input';
 import { sfx, startEngine, unlockAudio, type Engine } from '../../../core/audio';
-import { button, h } from '../../../ui/dom';
+import { button, h, iconEl } from '../../../ui/dom';
 import { openPauseMenu } from '../../../ui/pauseMenu';
 import { VEHICLES, buildVehicle } from '../art/vehicles';
 import { THEME3D, buildTrack, trackById } from '../art/trackModel';
@@ -23,6 +25,8 @@ import { askForTilt, createDriveControls, type Feel, type SteerMode } from './dr
 import { createRaceHud, fmtTime } from './raceHud';
 import { carThumb } from './thumbs';
 import { loadRide } from '../town/ride';
+import { Bank, currentDriver, type RaceReply } from '../economy/bank';
+import { topPrize } from '../economy/rules';
 
 const q = new URLSearchParams(location.search);
 const def = trackById(q.get('track') ?? 'sunny');
@@ -33,7 +37,10 @@ const ride = loadRide();
 let carId = VEHICLES.some((v) => v.id === q.get('car')) ? q.get('car')! : ride.car;
 const townUrl = `/turbo-town.html?at=${def.id}`;
 const TUNES: Record<string, Tune> = { starter: STARTER_TUNE, stock: STOCK_TUNE, max: { engine: 6, tyres: 6, steering: 6 } };
-const tune = TUNES[q.get('tune') ?? 'starter'] ?? STARTER_TUNE;
+const driver = fromTown ? currentDriver() : null;
+const bank = driver ? new Bank(driver) : null;
+if (bank?.car && !VEHICLES.some((v) => v.id === q.get('car'))) carId = bank.car;
+let tune = bank ? bank.tuneOf(carId) : TUNES[q.get('tune') ?? 'starter'] ?? STARTER_TUNE;
 
 const root = document.getElementById('app')!;
 input.attach();
@@ -66,12 +73,19 @@ function makeCar(id: string) {
   if (view) scene.remove(view.root);
   kart = new Kart(v.stats, tune);
   kart.weatherGrip = weatherGrip(weather);
-  const r = loadRide();
+  const r = bank ? { car: v.id, ...bank.paintOf(v.id) } : loadRide();
   view = new KartView(r.car === v.id ? buildVehicle(v.id, r.c1, r.c2) : buildVehicle(v.id), DUST[def.theme] ?? '#CFCFCF');
   scene.add(view.root);
   if (cam) cam.setSize(view.size); else cam = new ChaseCam(camera, view.size);
 }
 makeCar(carId);
+
+// The wallet copy on this tablet may be out of date: check with the home server before the lights go green
+let raceToken: Promise<string | null> | null = null;
+if (bank) void bank.load().then(() => {
+  const t2 = bank.tuneOf(carId);
+  if (phase === 'lights' && JSON.stringify(t2) !== JSON.stringify(tune)) { tune = t2; makeCar(carId); reset(); }
+});
 
 const controls = createDriveControls(root);
 const hud = createRaceHud(root, { onPause: () => pause(), onRescue: () => rescue() });
@@ -119,7 +133,7 @@ function pause() {
     title: `${def.name}: test drive`,
     extras: [
       { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => reset() },
-      { label: 'Try another car', icon: 'star', colour: 'pink', onClick: () => carPicker() },
+      ...(bank ? [] : [{ label: 'Try another car', icon: 'star' as const, colour: 'pink' as const, onClick: () => carPicker() }]),
       { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
     ],
     homeLabel: fromTown ? 'Back to town' : 'Back',
@@ -182,9 +196,24 @@ function results() {
   const wrap = h('div', { class: 'panel tt-results', role: 'dialog', 'aria-label': 'Finished' });
   const again = button({ icon: 'again', label: 'Drive again', colour: 'green', big: true, onClick: () => { wrap.remove(); reset(); } });
   const other = button({ icon: 'star', label: 'Another car', colour: 'pink', onClick: () => { wrap.remove(); carPicker(); } });
-  wrap.append(h('div', { class: 'card pause-card' }, h('h2', {}, 'Finished!'), h('p', { class: 'pause-sub' }, `Total ${fmtTime(raceT)}${isBest ? ' · new best lap' : ''}`), h('div', { class: 'tt-laps' }, ...rows), again, other, ...(fromTown ? [button({ icon: 'home', label: 'Back to town', colour: 'blue', onClick: () => { location.href = townUrl; } })] : [])));
+  const winnings = h('div', { class: 'tt-wallet tt-win' }, iconEl('coin'), h('b', {}, 'Counting your coins...'));
+  if (bank) void payMe(times, times.reduce((a, b) => a + b, 0)).then((r) => {
+    const b = winnings.querySelector('b')!;
+    if ('error' in r) { b.textContent = r.error === 'offline' ? 'Coins need the home computer' : 'No coins this time'; return; }
+    b.textContent = r.coins ? `+${r.coins} coins · ${MEDAL[r.medal]}${r.limited ? ' · that is all for today!' : ''}` : 'The bank is closed until tomorrow!';
+    if (r.coins) sfx('coin');
+  });
+  wrap.append(h('div', { class: 'card pause-card' }, h('h2', {}, 'Finished!'), h('p', { class: 'pause-sub' }, `Total ${fmtTime(raceT)}${isBest ? ' · new best lap' : ''}`), ...(bank ? [winnings] : []), h('div', { class: 'tt-laps' }, ...rows), again, ...(bank ? [] : [other]), ...(fromTown ? [button({ icon: 'home', label: 'Back to town', colour: 'blue', onClick: () => { location.href = townUrl; } })] : [])));
   root.append(wrap);
   sfx('cheer');
+}
+
+const MEDAL = { gold: 'gold medal', silver: 'silver medal', bronze: 'bronze medal' } as const;
+async function payMe(times: number[], total: number): Promise<RaceReply | { error: string }> {
+  const token = raceToken ? await raceToken : null;
+  raceToken = null;
+  if (!token) return { error: bank!.online ? 'no race' : 'offline' };
+  return bank!.raceEnd(token, total, times);
 }
 
 // ---- the frame loop
@@ -202,7 +231,11 @@ stage.onFrame((dt, t) => {
     lightsT += dt;
     const n = Math.min(3, Math.floor(lightsT / 0.8) + 1);
     if (lightsT < 2.4) { hud.lights(n); if (Math.floor((lightsT - dt) / 0.8) !== Math.floor(lightsT / 0.8)) sfx('beep'); }
-    else { phase = 'racing'; hud.lights(0, true); hud.big('GO!', '#5BE05A'); sfx('go'); setTimeout(() => hud.lights(0), 900); }
+    else {
+      phase = 'racing'; hud.lights(0, true); hud.big('GO!', '#5BE05A'); sfx('go'); setTimeout(() => hud.lights(0), 900);
+      // The home server starts its clock for this race, to check the finish later
+      if (bank) raceToken = bank.raceStart(def.id, layout, carId);
+    }
     kart.step(NO_INPUT, dt, sense);
   } else if (phase === 'racing') {
     raceT += dt;
@@ -240,4 +273,4 @@ stage.start();
 // For the browser tests
 const w = window as unknown as { __ready?: boolean; __drive?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
-w.__drive = { scene, get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
+w.__drive = { scene, bank, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };

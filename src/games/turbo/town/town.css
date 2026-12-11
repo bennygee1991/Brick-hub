@@ -44,3 +44,27 @@
 .tt-best { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; background: #fff; border-radius: 16px; padding: 6px 14px 6px 6px; font-size: 18px; text-align: left; }
 .tt-best canvas { width: 64px; height: 64px; border-radius: 12px; }
 .tt-best b { font-variant-numeric: tabular-nums; }
+
+/* ---- Stage 4: wallet, shop and upgrades */
+.tt-wallet { display: inline-flex; align-items: center; gap: 8px; align-self: center; background: #FFF1C9; border-radius: 999px; padding: 6px 16px 6px 8px; font-size: 20px; color: #7A4E00; }
+.tt-wallet .icon { width: 30px; height: 30px; }
+.tt-wallet span { font-size: 15px; opacity: 0.8; }
+.tt-owned { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; font-weight: 800; color: #1E8C4E; }
+.tt-owned .icon { width: 26px; height: 26px; }
+.tt-shopcar .btn { min-height: 56px; margin-top: 6px; }
+.tt-shopcar .btn.dim { opacity: 0.6; }
+.tt-shopcar.mine { outline: 3px solid #5BC46A; }
+.tt-parts { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.tt-part { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; background: #fff; border-radius: 18px; padding: 8px 10px 8px 16px; box-shadow: 0 3px 0 rgba(0,0,0,0.08); }
+.tt-part > div { display: flex; flex-direction: column; text-align: left; }
+.tt-part b { font-size: 20px; color: var(--c); }
+.tt-part small { font-size: 14px; color: #5B6577; }
+.tt-part .btn { min-height: 56px; min-width: 110px; }
+.tt-pips { display: flex; gap: 5px; }
+.tt-pips b { width: 18px; height: 26px; border-radius: 6px; background: #E2E8F0; }
+.tt-pips b.on { background: var(--c); }
+.tt-starter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; }
+.tt-starter .tt-preview { width: 100%; }
+.tt-starter > div { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.tt-starterstats { width: 100%; }
+.tt-starterstats .tt-stats { width: 100%; }

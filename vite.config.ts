@@ -63,6 +63,9 @@ export default defineConfig({
   // Relative base so the same build works on GitHub Pages or the home server.
   base: './',
   plugins: [serviceWorker()],
+  // While developing, the family server's API comes from a home server run
+  // alongside (node server/server.ts with PORT=8787), if one is running.
+  server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   build: {
     target: 'es2022',
     // The family launcher, Homework Hub, Brick Town and Bible Quest, plus a grown-ups'
