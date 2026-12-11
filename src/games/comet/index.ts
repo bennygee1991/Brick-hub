@@ -27,6 +27,7 @@ import { cometSave, legacyPatrolBest, recordJob, SENS, type CometSave } from './
 import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
 import { buildShip, shipHandling, shipStats } from './ship';
 import { buildLook, type Look } from './look';
+import { buildBloom, buildCentral, FIND_COUNT, nextHop, REGION_NAMES, sparkleRegion, type FutureRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
 import { BELT, buildSystem, glow, type Planet, type SystemWorld } from './system';
 
 interface Mode { name: string; update(dt: number, t: number): void; dispose(): void; dots?(): RadarDot[] }
@@ -57,6 +58,14 @@ interface Session {
   bumps: number;
   fragile: boolean;
   look: Look;
+  region: Region;
+  regions: Partial<Record<RegionId, Region>>;
+  /** Where the galaxy map is taking you, if anywhere. */
+  route: RegionId | null;
+  /** The main place of this region (dock or landing ring) has been visited since arriving. */
+  spotDone: boolean;
+  /** Seconds before docking is tried again after a bounce. */
+  dockCool: number;
 }
 
 let S: Session | null = null;
@@ -86,6 +95,8 @@ function playerControls(s: Session): FlyControls {
     const d = Math.hypot(s.target.x - s.player.x, s.target.z - s.player.z);
     return { turn: steerTo(s.player, s.target.x, s.target.z), throttle: 0, boost: d > 40 };
   }
+  const dock = dockAssist(s);
+  if (dock) return dock;
   let turn = THREE.MathUtils.clamp(input.move.x * SENS[s.save.flight.sens], -1, 1);
   // Helper: a gentle nudge towards the job when the stick is let go
   if (s.ctx.assist && s.target && Math.abs(turn) < 0.1) turn = steerTo(s.player, s.target.x, s.target.z) * 0.3;
@@ -98,7 +109,7 @@ function fly(s: Session, dt: number, c: FlyControls = playerControls(s), drag = 
   const wasBoost = p.boosting;
   p.step(c, dt, drag);
   if (p.boosting && !wasBoost) sfx('whoosh');
-  const hit = s.world.collide(p, p.radius);
+  const hit = s.region.collide(p, p.radius);
   if (hit.hit && p.bonked <= 0) {
     p.bonk(hit.nx, hit.nz);
     sfx('boing');
@@ -109,12 +120,12 @@ function fly(s: Session, dt: number, c: FlyControls = playerControls(s), drag = 
   }
   // The edge of the Sparkle System turns you gently round
   const r = Math.hypot(p.x, p.z);
-  if (r > s.world.edge) {
+  if (r > s.region.edge) {
     const home = Math.atan2(-p.x, -p.z);
     p.h += Math.atan2(Math.sin(home - p.h), Math.cos(home - p.h)) * Math.min(1, dt * 2);
-    if (!s.told.has('edge')) { s.told.add('edge'); s.hud.say('nova', "That's the edge of the Sparkle System. Let's turn round!"); setTimeout(() => s.told.delete('edge'), 15000); }
+    if (!s.told.has('edge')) { s.told.add('edge'); s.hud.say('nova', s.region.id === 'sparkle' ? "That's the edge of the Sparkle System. Let's turn round!" : `That's the edge of ${REGION_NAMES[s.region.id]}. Let's turn round!`); setTimeout(() => s.told.delete('edge'), 15000); }
   }
-  for (const l of s.world.locked) if (Math.hypot(l.x - p.x, l.z - p.z) < l.r + 30 && !s.told.has(l.id)) { s.told.add(l.id); s.hud.say('nova', `That's ${l.name}! We can't land there yet. Soon!`); }
+  if (s.region.id === 'sparkle') for (const l of s.world.locked) if (Math.hypot(l.x - p.x, l.z - p.z) < l.r + 30 && !s.told.has(l.id)) { s.told.add(l.id); s.hud.say('nova', `That's ${l.name}! We can't land there yet. Soon!`); }
 }
 
 /** Did the ship pass through a ring between two frames? */
@@ -156,7 +167,9 @@ function setCargo(s: Session, kinds: ParcelKind[]) {
 }
 
 function planetDots(s: Session): RadarDot[] {
-  return [
+  const gates = s.region.gates.map((g) => ({ x: g.x, z: g.z, colour: '#B48CF2', size: 4, ring: true }));
+  if (s.region.id !== 'sparkle') return [...s.region.dots(), ...gates];
+  return [...gates,
     ...s.world.planets.map((p) => ({ x: p.x, z: p.z, colour: p.colour, size: p.r * 0.45 })),
     ...s.world.locked.map((l) => ({ x: l.x, z: l.z, colour: '#5B6B99', size: 5 })),
   ];
@@ -168,24 +181,329 @@ function roam(s: Session, msg?: [string, string]): Mode {
   setCargo(s, []);
   s.hud.job(null);
   s.hud.targets(null);
-  const next = openJobs(s.save.done).find((j) => !s.save.done[j.id]);
-  s.target = next ? ringTarget(s, 'jellybean') : null;
+  s.hud.showMap(lanesOpen(s));
   let card: (() => void) | null = null;
   let novaT = 40;
+  const aim = () => { s.target = roamTarget(s); };
+  aim();
+  const next = openJobs(s.save.done).find((j) => !s.save.done[j.id]);
   if (msg) s.hud.say(msg[0], msg[1], 4200);
-  else if (next) setTimeout(() => S === s && s.mode?.name === 'roam' && s.hud.say('gran', 'Come back to Courier HQ for your next job, Captain!', 4000), 1200);
+  else if (next && s.region.id === 'sparkle' && !s.route) setTimeout(() => S === s && s.mode?.name === 'roam' && s.hud.say('gran', 'Come back to Courier HQ for your next job, Captain!', 4000), 1200);
   return {
     name: 'roam',
     dots: () => planetDots(s),
     update(dt) {
       if (card) { s.player.speed *= 0.9; s.player.sync(dt, s.t); return; }
-      const landed = flyAndLand(s, dt);
-      if (landed) { card = planetCard(s, landed, () => { card = null; }); }
+      const px = s.player.x, pz = s.player.z;
+      if (s.region.id === 'sparkle') {
+        const landed = flyAndLand(s, dt);
+        if (landed) { card = planetCard(s, landed, () => { card = null; aim(); }); return; }
+      } else {
+        s.dockCool = Math.max(0, s.dockCool - dt);
+        fly(s, dt);
+        for (const sp of s.region.spots) {
+          if (!crossed(px, pz, s.player.x, s.player.z, { x: sp.x, z: sp.z, dir: sp.dir }, sp.r)) continue;
+          if (sp.kind === 'dock' && (s.dockCool > 0 || !dockOk(s))) { bounceOffDock(s); continue; }
+          s.spotDone = true;
+          card = placeCard(s, sp, () => { card = null; aim(); });
+          return;
+        }
+      }
+      // Star Lanes
+      for (const g of s.region.gates) {
+        if (!crossed(px, pz, s.player.x, s.player.z, g, 9)) continue;
+        if (!lanesOpen(s)) { s.player.bonk(-Math.sin(g.dir), -Math.cos(g.dir)); sfx('boing'); s.hud.say('nova', 'This Star Lane opens after your first delivery. Gran Galaxy has a job for you!', 4000); continue; }
+        setMode(s, laneTrip(s, g));
+        return;
+      }
+      checkFinds(s);
+      for (const e of s.region.events.splice(0)) if (e === 'shower') s.hud.say('nova', 'A meteor shower! Look at them zoom. They are far away, so we are safe.', 4500);
+      aim();
       novaT -= dt;
-      if (novaT <= 0) { novaT = 45 + Math.random() * 20; s.hud.say('nova', NOVA_LINES[Math.floor(Math.random() * NOVA_LINES.length)], 4200); }
+      if (novaT <= 0) { novaT = 45 + Math.random() * 20; if (s.region.id === 'sparkle') s.hud.say('nova', NOVA_LINES[Math.floor(Math.random() * NOVA_LINES.length)], 4200); else s.hud.say('nova', REGION_LINES[s.region.id][Math.floor(Math.random() * REGION_LINES[s.region.id].length)], 4200); }
     },
     dispose() { card?.(); },
   };
+}
+
+// ---------------------------------------------------------------- the galaxy: regions, Star Lanes, finds
+
+const REGION_LINES: Record<RegionId, string[]> = {
+  sparkle: NOVA_LINES,
+  central: [
+    'Comet Central is the busiest spaceport in the galaxy. So many ships!',
+    'The big wheel turns slowly. That is where the pilots live.',
+    'Bonk! Those floating crates are cargo that got away.',
+    'Follow the chasing lights to fly into the docking bay.',
+  ],
+  bloom: [
+    'Bloomlings grow star-fruit on their farms. Yum!',
+    'Those fluffy seed pods float all the way across space.',
+    'Planet Bloom is much bigger than Jellybean. Look how small we are!',
+    'The little moon is called Petal. It has its own trees!',
+  ],
+};
+
+const REGION_ICON = (id: RegionId | FutureRegion, locked = false): string => {
+  const svgIcon = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+  if (locked) {
+    const c = { crystal: '#BFEFFF', redrock: '#E8843A', neon: '#B48CF2', mining: '#A39882', edge: '#2B2F45' }[id as FutureRegion] ?? '#94A3B8';
+    return svgIcon(`<circle cx="32" cy="32" r="22" fill="${c}" opacity=".45"/><rect x="22" y="30" width="20" height="16" rx="4" fill="#64748B"/><path d="M26 30v-5a6 6 0 0 1 12 0v5" stroke="#64748B" stroke-width="4" fill="none"/>`);
+  }
+  if (id === 'sparkle') return PLANET_ICON('jellybean');
+  if (id === 'central') return svgIcon('<ellipse cx="32" cy="42" rx="26" ry="9" fill="none" stroke="#D7DEE8" stroke-width="5"/><ellipse cx="32" cy="42" rx="26" ry="9" fill="none" stroke="#3A86FF" stroke-width="2"/><rect x="26" y="10" width="12" height="34" rx="5" fill="#E2E8F0"/><rect x="28.5" y="22" width="7" height="6" rx="1.5" fill="#FFB84D"/><circle cx="32" cy="8" r="3" fill="#FF5A5F"/>');
+  return svgIcon('<circle cx="32" cy="34" r="22" fill="#6CC56B"/><circle cx="24" cy="28" r="5" fill="#A3D977"/><circle cx="40" cy="42" r="4" fill="#4CC9F0"/><path d="M32 12q6-8 12-6-2 8-12 6z" fill="#5DB143"/><ellipse cx="32" cy="34" rx="30" ry="7" fill="none" stroke="#A3D977" stroke-width="3" transform="rotate(-12 32 34)"/>');
+};
+
+const SKYE_FACE = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="34" r="22" fill="#7C5CFF"/><ellipse cx="32" cy="40" rx="13" ry="9" fill="#B9A8FF"/><circle cx="25" cy="31" r="5" fill="#FBFBF8"/><circle cx="39" cy="31" r="5" fill="#FBFBF8"/><circle cx="26" cy="32" r="2.6" fill="#1B1B24"/><circle cx="40" cy="32" r="2.6" fill="#1B1B24"/><path d="M27 41q5 4 10 0" stroke="#1B1B24" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M10 30q0-20 22-20t22 20" stroke="#2B2F45" stroke-width="4" fill="none"/><rect x="6" y="28" width="7" height="12" rx="3" fill="#2B2F45"/><path d="M10 40q2 10 14 10" stroke="#2B2F45" stroke-width="3" fill="none"/><circle cx="25" cy="50" r="2.5" fill="#FF5A5F"/></svg>';
+const BLOOMLING_FACE = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M32 14q8-10 16-6-4 10-16 6z" fill="#5DB143"/><rect x="31" y="12" width="2.5" height="10" fill="#3F8F4F"/><circle cx="32" cy="38" r="20" fill="#FFB84D"/><circle cx="25" cy="35" r="5" fill="#FBFBF8"/><circle cx="39" cy="35" r="5" fill="#FBFBF8"/><circle cx="26" cy="36" r="2.6" fill="#1B1B24"/><circle cx="40" cy="36" r="2.6" fill="#1B1B24"/><path d="M26 45q6 5 12 0" stroke="#1B1B24" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
+FACES.skye = SKYE_FACE;
+FACES.bloomling = BLOOMLING_FACE;
+
+const lanesOpen = (s: Session) => !!s.save.done.cake;
+
+function getRegion(s: Session, id: RegionId): Region {
+  let r = s.regions[id];
+  if (!r) {
+    r = id === 'central' ? buildCentral() : buildBloom();
+    r.group.visible = false;
+    s.stage.scene.add(r.group);
+    s.regions[id] = r;
+  }
+  return r;
+}
+
+/** Where the bracket and trail point while roaming. */
+function roamTarget(s: Session): { x: number; z: number } | null {
+  if (s.route) {
+    const hop = nextHop(s.region.id, s.route);
+    if (!hop) s.route = null;
+    else { const g = s.region.gates.find((x) => x.to === hop); if (g) return { x: g.x, z: g.z }; }
+  }
+  if (s.region.id === 'sparkle') return openJobs(s.save.done).some((j) => !s.save.done[j.id]) ? ringTarget(s, 'jellybean') : null;
+  const sp = s.region.spots[0];
+  return sp && !s.spotDone ? { x: sp.x, z: sp.z } : null;
+}
+
+/** Puts the ship into another region, coming out of the Star Lane from `from`. */
+function enterRegion(s: Session, to: RegionId, from: RegionId | null) {
+  s.region.group.visible = false;
+  s.region = to === 'sparkle' ? s.regions.sparkle! : getRegion(s, to);
+  s.region.group.visible = true;
+  s.look.setPalette(s.region.palette);
+  s.look.showGiant(to !== 'bloom');
+  s.spotDone = false;
+  const g = from ? s.region.gates.find((x) => x.to === from) : null;
+  if (g) s.player.place(g.x - Math.sin(g.dir) * 20, g.z - Math.cos(g.dir) * 20, g.dir + Math.PI);
+  s.player.speed = Math.max(s.player.speed, s.player.cruise * 0.8);
+  s.player.ux = s.player.fx * s.player.speed; s.player.uz = s.player.fz * s.player.speed;
+  s.cam.snap(s.player);
+  const first = !s.save.regions.includes(to);
+  if (first) { s.told.add('new-' + to); s.save.regions.push(to); commit(); town.report({ game: 'comet', event: 'region_visited', data: { region: to } }, s.profile); }
+  if (s.route === to) s.route = null;
+}
+
+function laneTrip(s: Session, gate: Gate): Mode {
+  const from = s.region.id;
+  sfx('whoosh');
+  tune([0, 5, 9, 12, 17], { step: 0.06, volume: 0.08 });
+  s.target = null;
+  s.region.group.visible = false;
+  // A tunnel of glowing rings rushing past
+  const tunnel = new THREE.Group();
+  const cols = ['#7C5CFF', '#5EE0C8', '#F2729B', '#FFB84D'];
+  const rings: THREE.Mesh[] = [];
+  for (let i = 0; i < 26; i++) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(11, 0.5, 8, 40), new THREE.MeshBasicMaterial({ color: cols[i % 4], transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    tunnel.add(m); rings.push(m);
+  }
+  s.stage.scene.add(tunnel);
+  const flash = h('div', { class: 'comet-flash' });
+  s.root.append(flash);
+  let t = 0, swapped = false;
+  const DUR = 2.6;
+  if (!s.told.has('lane')) { s.told.add('lane'); s.hud.say('nova', 'Wheee! Star Lanes are space tunnels between places.', 3200); }
+  return {
+    name: 'lane',
+    update(dt) {
+      t += dt;
+      const p = s.player;
+      p.speed = 80; p.turnRate *= 0.9;
+      p.ux = p.fx * p.speed; p.uz = p.fz * p.speed; p.boosting = true;
+      p.x += p.ux * dt; p.z += p.uz * dt;
+      p.sync(dt, s.t);
+      rings.forEach((m, i) => {
+        const d = ((i * 14 - t * 140) % (26 * 14) + 26 * 14) % (26 * 14) - 30;
+        m.position.set(p.x + p.fx * d, Math.sin(i * 0.7 + t * 3) * 1.2, p.z + p.fz * d);
+        m.rotation.set(0, p.h, i * 0.3 + t);
+      });
+      flash.style.opacity = String(t > DUR - 0.5 ? Math.min(1, (t - (DUR - 0.5)) / 0.35) : 0);
+      if (t >= DUR && !swapped) {
+        swapped = true;
+        enterRegion(s, gate.to, from);
+        sfx('sparkle');
+        setMode(s, roam(s, arrivalLine(s)));
+      }
+    },
+    dispose() {
+      s.stage.scene.remove(tunnel);
+      for (const m of rings) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+      flash.classList.add('out');
+      setTimeout(() => flash.remove(), 600);
+    },
+  };
+}
+
+function arrivalLine(s: Session): [string, string] {
+  const id = s.region.id;
+  const first = s.told.has('new-' + id) && !s.told.has('arrive-' + id);
+  s.told.add('arrive-' + id);
+  if (id === 'central') return ['skye', first ? 'Welcome to Comet Central, the busiest spaceport in the galaxy! Follow the lights into the docking bay.' : 'Welcome back to Comet Central, Captain!'];
+  if (id === 'bloom') return ['bloomling', first ? 'Hello! Welcome to Planet Bloom! Fly through the ring to land.' : 'Hooray, you came back to Planet Bloom!'];
+  return ['gran', 'Welcome home to the Sparkle System, Captain!'];
+}
+
+function checkFinds(s: Session) {
+  const p = s.player;
+  for (const f of s.region.finds) {
+    const key = `${s.region.id}:${f.id}`;
+    if (s.save.finds.includes(key)) continue;
+    const d = Math.hypot(f.x - p.x, f.z - p.z);
+    if (d < 70 && !s.told.has('near-' + key)) { s.told.add('near-' + key); s.hud.say('nova', 'Ooh! Something interesting is close by. Can you find it?', 3500); }
+    if (d > 16) continue;
+    s.save.finds.push(key);
+    s.save.stars += 1;
+    commit();
+    s.hud.stars(s.save.stars);
+    sfx('sparkle'); sfx('coin');
+    s.hud.big('Found it!', '#FFE680');
+    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(f.x, 1, f.z), '#FFE680'));
+    town.report({ game: 'comet', event: 'find_found', data: { find: key } }, s.profile);
+    const n = s.save.finds.filter((k) => k.startsWith(s.region.id + ':')).length;
+    s.hud.say('nova', `${f.line} (+1 star. ${n} of ${FIND_COUNT[s.region.id]} found here.)`, 5000);
+  }
+}
+
+// Docking at Comet Central: line up with the lights, then fly in gently
+
+const DOCK_SPEED = 24;
+function dockZone(s: Session): { spot: Spot; inZone: boolean; aligned: boolean } | null {
+  const spot = s.region.spots.find((x) => x.kind === 'dock');
+  if (!spot) return null;
+  const p = s.player;
+  const along = (p.z - spot.z), side = p.x - spot.x;
+  const head = Math.abs(Math.atan2(Math.sin(p.h - spot.dir), Math.cos(p.h - spot.dir)));
+  const inZone = along > 0 && along < 95 && Math.abs(side) < 34 && head < 1.1;
+  const aligned = Math.abs(side) < 4.5 && head < 0.3;
+  return { spot, inZone, aligned };
+}
+const dockOk = (s: Session) => { const z = dockZone(s); return !!z && z.aligned && s.player.speed <= DOCK_SPEED + 0.5; };
+
+/** Flight Assist (or Easy) flies the last bit into the dock for you. */
+function dockAssist(s: Session): FlyControls | null {
+  if (s.mode?.name !== 'roam' || TEST.autopilot) return null;
+  const z = dockZone(s);
+  if (!z) return null;
+  s.region.dockHint?.(z.inZone ? (z.aligned && s.player.speed <= DOCK_SPEED + 0.5 ? 2 : 1) : 0);
+  if (!z.inZone || (s.save.flight.pilot && !s.ctx.assist)) return null;
+  if (!s.told.has('dock-assist')) { s.told.add('dock-assist'); s.hud.say('skye', 'Docking assist on! Your ship will line itself up. Lovely flying.', 3500); }
+  const p = s.player;
+  const aimZ = Math.max(z.spot.z, p.z - 22);
+  return { turn: steerTo(p, z.spot.x, aimZ), throttle: p.speed > DOCK_SPEED - 4 ? -1 : 0, boost: false };
+}
+
+function bounceOffDock(s: Session) {
+  const z = dockZone(s);
+  // Push clear of the mouth and stop, so a bounce never turns into a dock
+  if (z) s.player.z = z.spot.z + 3;
+  s.player.stop();
+  s.player.bonk(0, 1);
+  s.dockCool = 1.5;
+  sfx('boing');
+  s.hud.say('skye', z && !z.aligned ? 'Line up with the lights first, then fly straight in!' : 'Whoa, too fast to dock! Brake a little, then fly in gently.', 3500);
+}
+
+// Cards at Comet Central and Planet Bloom
+
+function findsRow(s: Session, id: RegionId): HTMLElement {
+  const row = h('div', { class: 'comet-finds', 'aria-label': 'Things to find here' });
+  const region = id === 'sparkle' ? s.regions.sparkle! : getRegion(s, id);
+  for (const f of region.finds) {
+    const got = s.save.finds.includes(`${id}:${f.id}`);
+    row.append(h('span', { class: `find${got ? ' got' : ''}`, title: got ? f.name : 'Not found yet' }, got ? h('span', { html: STAR }) : h('b', {}, '?')));
+  }
+  return row;
+}
+
+function placeCard(s: Session, sp: Spot, onClose: () => void): () => void {
+  sfx('sparkle');
+  s.player.stop();
+  const central = s.region.id === 'central';
+  const card = h('div', { class: 'card event-card comet-card', role: 'dialog', 'aria-label': sp.name });
+  const panel = h('div', { class: 'panel' }, card);
+  card.style.background = central ? 'linear-gradient(180deg, #D6E4FF, #FFF8EC 55%)' : 'linear-gradient(180deg, #D9F5CF, #FFF8EC 55%)';
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: REGION_ICON(s.region.id) }), h('h2', {}, sp.name), h('span', { class: 'host', html: central ? SKYE_FACE : BLOOMLING_FACE })));
+  card.append(h('p', { class: 'comet-board-note' }, central ? 'Docked! This is the biggest spaceport in the galaxy.' : 'You landed at Bloom Market. The Bloomlings grow star-fruit here.'));
+  card.append(findsRow(s, s.region.id));
+  const close = () => {
+    panel.remove();
+    // Leave the dock or ring flying outwards
+    s.player.place(sp.x - Math.sin(sp.dir) * 16, sp.z - Math.cos(sp.dir) * 16, sp.dir + Math.PI);
+    s.cam.snap(s.player);
+    onClose();
+  };
+  const row = h('div', { class: 'row' });
+  if (central) {
+    row.append(withPic(button({ label: 'Hangar', aria: 'Hangar: paint and upgrades', colour: 'pink', big: true, onClick: () => { panel.remove(); hangar(s, () => { close(); }); } }), shipIcon(s.save.ship)));
+    row.append(withPic(button({ label: 'Flying', aria: 'Flying: Flight Assist or Pilot', colour: 'white', big: true, onClick: () => { panel.remove(); flyingCard(s, close); } }), s.save.flight.pilot ? PILOT_PIC : ASSIST_PIC));
+  }
+  row.append(button({ icon: 'play', label: 'Fly', aria: 'Fly on', colour: 'green', big: true, onClick: close }));
+  card.append(row);
+  s.root.append(panel);
+  s.hud.say(central ? 'skye' : 'bloomling', central ? 'Hello, Captain! I am Skye, the dockmaster. Welcome aboard!' : 'Hello hello! Welcome to Bloom Market!', 3500);
+  return () => panel.remove();
+}
+
+// The galaxy map
+
+const MAP_NODES: { id: RegionId | FutureRegion; x: number; y: number }[] = [
+  { id: 'sparkle', x: 16, y: 70 }, { id: 'central', x: 50, y: 70 }, { id: 'bloom', x: 84, y: 70 },
+  { id: 'crystal', x: 10, y: 22 }, { id: 'neon', x: 30, y: 22 }, { id: 'mining', x: 50, y: 22 }, { id: 'redrock', x: 70, y: 22 }, { id: 'edge', x: 90, y: 22 },
+];
+const MAP_LINKS: [string, string, boolean][] = [['sparkle', 'central', true], ['central', 'bloom', true], ['central', 'crystal', false], ['central', 'neon', false], ['central', 'mining', false], ['central', 'redrock', false], ['bloom', 'edge', false]];
+
+function galaxyMap(s: Session) {
+  if (document.querySelector('.comet-galaxy')) return;
+  const card = h('div', { class: 'card event-card comet-card comet-galaxy', role: 'dialog', 'aria-label': 'Galaxy map' });
+  const panel = h('div', { class: 'panel' }, card);
+  card.append(h('h2', {}, 'Galaxy map'));
+  const map = h('div', { class: 'comet-galaxy-map' });
+  const pos = (id: string) => MAP_NODES.find((n) => n.id === id)!;
+  map.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="links">${MAP_LINKS.map(([a, b, open]) => `<line x1="${pos(a).x}" y1="${pos(a).y}" x2="${pos(b).x}" y2="${pos(b).y}" class="${open ? 'open' : 'soon'}"/>`).join('')}</svg>`;
+  const close = () => panel.remove();
+  for (const n of MAP_NODES) {
+    const open = n.id === 'sparkle' || n.id === 'central' || n.id === 'bloom';
+    const here = s.region.id === n.id;
+    const going = s.route === n.id;
+    const found = open ? s.save.finds.filter((k) => k.startsWith(n.id + ':')).length : 0;
+    const b = h('button', { class: `comet-node${open ? '' : ' soon'}${here ? ' here' : ''}${going ? ' going' : ''}`, type: 'button', style: `left:${n.x}%;top:${n.y}%`, 'aria-label': `${REGION_NAMES[n.id]}${here ? ', you are here' : ''}${open ? '' : ', coming soon'}` },
+      h('span', { class: 'pic', html: REGION_ICON(n.id, !open) }), h('b', {}, REGION_NAMES[n.id]),
+      open ? h('span', { class: 'found' }, `${found}/${FIND_COUNT[n.id as RegionId]}`) : null,
+      here ? h('span', { class: 'you', html: shipIcon(s.save.ship) }) : null);
+    b.addEventListener('click', () => {
+      sfx('tap');
+      if (!open) { s.hud.say('nova', `${REGION_NAMES[n.id]} is coming soon. Keep delivering, Captain!`, 3200); return; }
+      if (here) { s.hud.say('nova', `We are in ${REGION_NAMES[n.id]} right now!`, 2600); return; }
+      s.route = n.id as RegionId;
+      close();
+      s.hud.say('nova', `Off to ${REGION_NAMES[n.id]}! Follow the bracket to the Star Lane.`, 3600);
+      if (s.mode?.name === 'roam') s.target = roamTarget(s);
+    });
+    map.append(b);
+  }
+  card.append(map);
+  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: close })));
+  s.root.append(panel);
 }
 
 const withPic = (b: HTMLElement, pic: string) => { b.prepend(htmlEl(pic)); b.classList.add('with-pic'); return b; };
@@ -871,6 +1189,8 @@ function backToCouriers(s: Session) {
 
 function couriers(s: Session) {
   s.hud.showRadar(true);
+  if (s.region.id !== 'sparkle') enterRegion(s, 'sparkle', null);
+  s.route = null;
   if (!s.save.painted && !s.save.done.cake) { intro(s); return; }
   const hq = s.world.planet('jellybean');
   s.player.place(hq.ring.x, hq.ring.z + 30, Math.PI);
@@ -946,9 +1266,12 @@ const comet: GameModule = {
       root, profile, ctx, save, stage, world, player, cam, arrow, cargo,
       hud: null as unknown as CometHud, mode: null, target: null, trail: makeTrail(stage.scene, dot), at: 'jellybean',
       t: 0, effects: [], camOverride: false, told: new Set(), paused: false, bumps: 0, fragile: false, look: buildLook(stage.scene, save.ship.trim),
+      region: null as unknown as Region, regions: {}, route: null, spotDone: false, dockCool: 0,
     };
     S = sess;
-    sess.hud = createCometHud(root, { onHome: () => ctx.menu(), beam: true });
+    sess.hud = createCometHud(root, { onHome: () => ctx.menu(), beam: true, onMap: () => galaxyMap(sess) });
+    sess.region = sparkleRegion(world);
+    sess.regions.sparkle = sess.region;
     sess.hud.stars(save.stars);
     applyFlight(sess);
     if (save.done.nest) world.nest.visible = true;
@@ -964,10 +1287,10 @@ const comet: GameModule = {
       sess.t = t;
       input.update();
       if (input.pressed('pause')) ctx.menu();
-      world.update(dt, t);
+      sess.region.update(dt, t);
       for (let k = 0; k < TEST.timeScale; k++) sess.mode?.update(dt, t + k * dt);
       if (!sess.mode) player.sync(dt, t);
-      else if (!sess.mode.name.startsWith('patrol') && sess.mode.name !== 'hangar' && sess.mode.name !== 'intro') player.sync(dt, t);
+      else if (!sess.mode.name.startsWith('patrol') && sess.mode.name !== 'hangar' && sess.mode.name !== 'intro' && sess.mode.name !== 'lane') player.sync(dt, t);
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       if (!sess.camOverride) cam.update(player, dt);
       // Parcels hang under the ship
@@ -998,20 +1321,23 @@ const comet: GameModule = {
         let sx = (projV.x * 0.5 + 0.5) * W, sy = (-projV.y * 0.5 + 0.5) * H;
         const behind = projV.z > 1;
         if (behind) { sx = W - sx; sy = H - sy; }
-        const m = 48, top = 110;
-        const edge = behind || sx < m || sx > W - m || sy < top || sy > H - m;
+        // Keep clear of the top bar and the stick and buttons at the bottom
+        const m = 48, top = 110, bottom = H - Math.min(160, H * 0.4);
+        const edge = behind || sx < m || sx > W - m || sy < top || sy > bottom;
         if (edge) {
           // Pin to the edge of the screen in the direction of the target
           const cx = W / 2, cy = H / 2;
           let dx = sx - cx, dy = sy - cy;
           if (behind && Math.abs(dy) < 1) dy = 1;
           const kx = dx ? (dx > 0 ? (W - m - cx) / dx : (m - cx) / dx) : Infinity;
-          const ky = dy ? (dy > 0 ? (H - m - cy) / dy : (top - cy) / dy) : Infinity;
+          const ky = dy ? (dy > 0 ? (bottom - cy) / dy : (top - cy) / dy) : Infinity;
           const k = Math.min(kx, ky, 1);
           sx = cx + dx * k; sy = cy + dy * k;
         }
-        const near = sess.world.planets.find((pl) => Math.hypot(pl.ring.x - tp!.x, pl.ring.z - tp!.z) < 3);
-        sess.hud.bracket({ x: sx, y: sy, edge, close: dist < 40, metres: dist * 10, icon: near ? PLANET_ICON(near.id) : undefined });
+        const near = sess.region.id === 'sparkle' ? sess.world.planets.find((pl) => Math.hypot(pl.ring.x - tp!.x, pl.ring.z - tp!.z) < 3) : undefined;
+        const gate = sess.region.gates.find((g) => Math.hypot(g.x - tp!.x, g.z - tp!.z) < 3);
+        const icon = near ? PLANET_ICON(near.id) : gate ? REGION_ICON(gate.to) : sess.region.id !== 'sparkle' ? REGION_ICON(sess.region.id) : undefined;
+        sess.hud.bracket({ x: sx, y: sy, edge, close: dist < 40, metres: dist * 10, icon });
       } else sess.hud.bracket(null);
       stage.sun.position.set(player.x + 40, 60, player.z + 30);
       stage.sun.target.position.set(player.x, 0, player.z);
@@ -1035,6 +1361,9 @@ const comet: GameModule = {
         setFlight: (pilot: boolean, sens = 'normal') => { sess.save.flight = { pilot, sens: sens as 'normal' }; applyFlight(sess); },
         openBoard: () => boardCard(sess, () => {}),
         openFlying: () => flyingCard(sess, () => {}),
+        region: () => ({ id: sess.region.id, route: sess.route, finds: [...sess.save.finds], regions: [...sess.save.regions], gates: sess.region.gates.map((g) => ({ to: g.to, x: g.x, z: g.z, dir: g.dir })), spots: sess.region.spots.map((x) => ({ ...x })), findAt: sess.region.finds.map((f) => ({ id: f.id, x: f.x, z: f.z })) }),
+        goRegion: (id: RegionId) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); enterRegion(sess, id, id === 'sparkle' ? 'central' : id === 'bloom' ? 'central' : 'sparkle'); setMode(sess, roam(sess)); },
+        map: () => galaxyMap(sess),
         test: TEST,
       };
     }

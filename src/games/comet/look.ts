@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 
-function nebulaTexture(): THREE.CanvasTexture {
+function nebulaTexture(cols?: string[]): THREE.CanvasTexture {
   const W = 1024, H = 512;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
@@ -15,7 +15,9 @@ function nebulaTexture(): THREE.CanvasTexture {
   let seed = 9;
   const R = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   x.globalCompositeOperation = 'lighter';
-  const clouds: [string, number][] = [['255,95,162', 0.22], ['46,196,182', 0.2], ['123,47,247', 0.24], ['58,134,255', 0.18], ['255,184,77', 0.1]];
+  const base = cols ?? ['255,95,162', '46,196,182', '123,47,247', '58,134,255', '255,184,77'];
+  const alpha = [0.22, 0.2, 0.24, 0.18, 0.1];
+  const clouds: [string, number][] = base.map((c, i) => [c, alpha[i % 5]]);
   for (let i = 0; i < 70; i++) {
     const [col, a] = clouds[i % clouds.length];
     // Clouds gather in two broad bands, so the sky has shape
@@ -47,6 +49,10 @@ function bandTexture(cols: string[]): THREE.CanvasTexture {
 }
 
 export interface Look {
+  /** Repaints the nebula sky in a region's colours. */
+  setPalette(cols: string[]): void;
+  /** The far ringed giant (hidden where a region has its own big planet). */
+  showGiant(on: boolean): void;
   update(dt: number, ship: { x: number; z: number; h: number; ux: number; uz: number; boosting: boolean; tail: THREE.Vector3 | null }, cam: THREE.Camera, flying: boolean): void;
   dispose(): void;
 }
@@ -118,7 +124,15 @@ export function buildLook(scene: THREE.Scene, trailColour = '#FFB84D'): Look {
   const cTrail = new THREE.Color(trailColour), cBoost = new THREE.Color('#5EE0C8'), cNow = new THREE.Color();
   let boostMix = 0;
 
+  const skies = new Map<string, THREE.CanvasTexture>([['', skyTex]]);
   return {
+    showGiant(on) { giant.visible = on; },
+    setPalette(cols) {
+      const key = cols.join('|');
+      let t = skies.get(key);
+      if (!t) { t = nebulaTexture(cols); skies.set(key, t); disposables.push(t); }
+      (sky.material as THREE.MeshBasicMaterial).map = t;
+    },
     update(dt, ship, cam, flying) {
       sky.position.copy(cam.position);
       giant.position.set(GIANT.x + ship.x * 0.9, GIANT.y, GIANT.z + ship.z * 0.9);

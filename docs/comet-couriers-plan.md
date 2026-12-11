@@ -178,3 +178,63 @@ Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan w
 - Credits instead of stars (Stage 6).
 - Heavy cargo changing handling (Stage 5).
 - New ships, Comet Central and the new regions (Stages 3 to 7).
+
+## Stage 3: Star Lanes, Comet Central and Planet Bloom (built 11 Dec, waiting for a yes)
+
+### What changed
+
+- **Regions** (`regions.ts`): the galaxy now has three places to fly. Each is its own flying area, and only one is drawn at a time.
+  - **Sparkle System**: as before, plus a Star Lane gate and two finds.
+  - **Comet Central**: a huge spaceport.
+    - A great wheel of habitat pods turns slowly below you, and a central spire rises through the flying plane with a lit docking mouth.
+    - Lines of chasing approach lights lead in. Seven traffic ships circle high above.
+    - Floating cargo crates (space debris that bounces you away) and marker buoys.
+  - **Planet Bloom**: a big farming planet, about three times the size of Jellybean.
+    - Forests, ponds, striped fields, little towns of dome houses, and Bloom Market at the top with stalls and bouncing Bloomlings (new friendly characters).
+    - A leafy ring, a little moon called Petal, drifting seed pods that bounce you gently, and its own sun.
+- **Star Lanes:** glowing gates with a swirling portal.
+  - Fly in and you rush through a tunnel of coloured rings, then arrive in the next region, flying away from its gate.
+  - The lanes join Sparkle System ↔ Comet Central ↔ Planet Bloom. They open after the first delivery (the cake job); before that, Nova explains why.
+- **Galaxy map:** a new map button at the top (shown once the lanes are open).
+  - Each region shows how many of its finds you have discovered, and the five regions to come show as "soon".
+  - Tap a region and the bracket and trail lead you there, Star Lane by Star Lane.
+- **Docking at Comet Central:**
+  - The approach lights glow orange while you line up, and green when you are lined up and slow enough.
+  - With Flight Assist (or Easy), the ship lines itself up and slows down for you.
+  - In Pilot mode you line up yourself. Arriving too fast or crooked bounces you off with a word from Skye, the dockmaster (a new character). A bounce never turns into a dock.
+- **Place cards:**
+  - Comet Central has the Hangar and Flying, Planet Bloom has a hello from the Bloomlings, and both show the finds for that region.
+- **Finds:** eight hidden things to discover: two in the Sparkle System, three at Comet Central, three at Planet Bloom.
+  - Examples: a floating teapot, an old satellite, a giant space flower, a tiny comet.
+  - Nova says when you are close. Each find gives +1 star and a short fact, and is saved.
+- **Meteor showers** at Comet Central and Planet Bloom every minute or two (and soon after you first reach Bloom). They are always far from the ship, and Nova says so.
+- **Look:** each region has its own sky colours. The far ringed giant is hidden at Planet Bloom, which has its own big planet.
+- **Saves:** regions visited and finds, saved separately for each child. Old saves start with none.
+
+### Checked
+
+- `tsc` clean. All 43 test files pass (685 tests), including new ones for the route through the lanes and for region and find saves. `vite build` passes.
+- In the browser at phone size (844 × 390, emulated touch; not a real phone):
+  - opened the galaxy map and chose Comet Central;
+  - flew (on autopilot) through the Star Lane and arrived;
+  - Flight Assist docked by itself from the approach, and the Comet Central card opened;
+  - Pilot mode: boosting in was bounced off with "too fast to dock", and a gentle, lined-up approach docked;
+  - map to Planet Bloom: a meteor shower started, the ship landed through the ring, and the Bloom card opened;
+  - flew over the giant space flower: +1 star, saved as found;
+  - map back to the Sparkle System through two Star Lanes;
+  - no page errors.
+- Comet Central and Planet Bloom are built the first time you fly there (about 30 ms each in the test browser), so the game still starts as fast as before.
+
+![Galaxy map](screenshots/cc3-map.png)
+![Star Lane](screenshots/cc3-star-lane.png)
+![Arriving at Comet Central](screenshots/cc3-central.png)
+![Docking assist](screenshots/cc3-docking.png)
+![Docked](screenshots/cc3-docked.png)
+![Planet Bloom](screenshots/cc3-bloom.png)
+![A find](screenshots/cc3-find.png)
+
+### Not done yet
+
+- Inside Comet Central: offices, showroom, cargo terminal, mission control (Stage 4).
+- Jobs at Comet Central and Planet Bloom (Stage 5).
+- Planetary weather such as dust and ice storms (Stage 7).

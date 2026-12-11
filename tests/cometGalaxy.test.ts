@@ -118,3 +118,28 @@ describe('Comet save: flying settings and board', () => {
     expect(cometSave(b).board).toEqual({ day: '', done: [] });
   });
 });
+
+describe('Comet galaxy: Star Lanes and saves', () => {
+  beforeEach(() => initState(mem()));
+
+  it('finds the way between regions through Comet Central', async () => {
+    const { nextHop, LANES } = await import('../src/games/comet/regions');
+    expect(nextHop('sparkle', 'central')).toBe('central');
+    expect(nextHop('sparkle', 'bloom')).toBe('central');
+    expect(nextHop('central', 'bloom')).toBe('bloom');
+    expect(nextHop('bloom', 'sparkle')).toBe('central');
+    expect(nextHop('bloom', 'bloom')).toBeNull();
+    // Every lane joins two different regions, both ways
+    for (const [a, b] of LANES) { expect(a).not.toBe(b); expect(nextHop(a, b)).toBe(b); expect(nextHop(b, a)).toBe(a); }
+  });
+
+  it('keeps regions visited and finds per child, and mends bad ones', () => {
+    const a = addPlayer('Ebony', 'fox'), b = addPlayer('Ezra', 'robot');
+    a.games.comet = { regions: ['central'], finds: ['bloom:flower', 7] } as unknown as Record<string, unknown>;
+    b.games.comet = { regions: 'all', finds: null } as unknown as Record<string, unknown>;
+    expect(cometSave(a).regions).toEqual(['central']);
+    expect(cometSave(a).finds).toEqual(['bloom:flower']);
+    expect(cometSave(b).regions).toEqual([]);
+    expect(cometSave(b).finds).toEqual([]);
+  });
+});

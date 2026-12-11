@@ -302,7 +302,7 @@ export function buildSystem(): SystemWorld {
   const rocks: SystemWorld['rocks'] = [];
   {
     const R = rng(42);
-    const lanes = planets.filter((p) => p.id !== 'jellybean').map((p) => Math.atan2(p.z, p.x)).concat([Math.atan2(-330, 0), Math.atan2(70, 330), Math.atan2(85, -345), Math.atan2(300, 40)]);
+    const lanes = planets.filter((p) => p.id !== 'jellybean').map((p) => Math.atan2(p.z, p.x)).concat([Math.atan2(-330, 0), Math.atan2(70, 330), Math.atan2(85, -345), Math.atan2(300, 40), Math.atan2(290, -150)]); // the last is the Star Lane to Comet Central
     const geo = new THREE.IcosahedronGeometry(1, 1);
     const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), 260);
     const cols = ['#A39882', '#B9AE9A', '#8E8AA8', '#B48CF2', '#9AA3AF'];

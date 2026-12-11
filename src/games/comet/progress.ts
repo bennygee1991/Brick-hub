@@ -20,6 +20,9 @@ export interface CometSave {
   flight: FlightPrefs;
   /** Today's job board: which day it is for, and the jobs already flown. */
   board: { day: string; done: string[] };
+  /** Galaxy regions flown to, and hidden finds discovered. */
+  regions: string[];
+  finds: string[];
 }
 
 export interface FlightPrefs { pilot: boolean; sens: Sensitivity }
@@ -41,6 +44,8 @@ export function cometSave(p: Profile): CometSave {
       pilot: raw.flight?.pilot === true,
       sens: raw.flight && raw.flight.sens in SENS ? raw.flight.sens : 'normal',
     },
+    regions: Array.isArray(raw.regions) ? raw.regions.filter((x) => typeof x === 'string') : [],
+    finds: Array.isArray(raw.finds) ? raw.finds.filter((x) => typeof x === 'string') : [],
     board: raw.board && typeof raw.board.day === 'string' && Array.isArray(raw.board.done) ? { day: raw.board.day, done: raw.board.done.filter((x) => typeof x === 'string') } : { day: '', done: [] },
   };
   p.games.comet = s;

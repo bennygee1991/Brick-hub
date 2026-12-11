@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import type { ParcelKind } from './jobs';
 
-function eyes(parent: THREE.Object3D, y: number, z: number, gap: number, r: number) {
+export function eyes(parent: THREE.Object3D, y: number, z: number, gap: number, r: number) {
   for (const s of [-1, 1]) {
     put(parent, sphere(r, 14, 10), mat('#FBFBF8', 0.3), gap * s, y, z, false);
     put(parent, sphere(r * 0.55, 10, 8), mat('#1B1B24', 0.2), gap * s, y, z + r * 0.62, false);

@@ -57,18 +57,26 @@ export interface CometHud {
   radar(px: number, pz: number, ph: number, dots: RadarDot[], target: { x: number; z: number } | null, t: number): void;
   showRadar(on: boolean): void;
   setBeam(ready01: number): void;
+  /** Shows the galaxy map button (once the Star Lanes are open). */
+  showMap(on: boolean): void;
   /** Glowing corners round the target on screen, with the distance; null hides it. */
   bracket(b: { x: number; y: number; edge: boolean; close: boolean; metres: number; icon?: string } | null): void;
   dispose(): void;
 }
 
-export function createCometHud(parent: HTMLElement, o: { onHome: () => void; beam: boolean }): CometHud {
+export const MAP_ICON = svg(`<circle cx="14" cy="46" r="8" fill="#FF8FAB"/><circle cx="34" cy="22" r="9" fill="#D7DEE8" stroke="#3A86FF" stroke-width="3"/><circle cx="52" cy="44" r="8" fill="#6CC56B"/><path d="M20 41l8-12M40 28l7 10" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/>`);
+
+export function createCometHud(parent: HTMLElement, o: { onHome: () => void; beam: boolean; onMap?: () => void }): CometHud {
   const top = h('div', { class: 'topbar' });
   const starPill = h('div', { class: 'pill comet-stars', 'aria-label': 'stars' }, el(STAR), h('b', {}, '0'));
   const jobBox = h('div', { class: 'pill turbo-race comet-job', style: 'display:none' });
   const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   const targets = h('div', { class: 'hud-targets' });
-  top.append(starPill, h('div', { class: 'race-col' }, jobBox, targets), h('div', { class: 'spacer' }), home);
+  const mapBtn = button({ aria: 'Galaxy map', colour: 'white', round: true, onClick: () => o.onMap?.() });
+  mapBtn.innerHTML = MAP_ICON;
+  mapBtn.classList.add('comet-map-btn');
+  mapBtn.style.display = 'none';
+  top.append(starPill, h('div', { class: 'race-col' }, jobBox, targets), h('div', { class: 'spacer' }), mapBtn, home);
   parent.append(top);
 
   const R = 170;
@@ -154,6 +162,7 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
     },
     // The radar is on while flying; the pedals go with it (Asteroid Patrol only steers and fires)
     showRadar(on) { radarWrap.style.display = on ? '' : 'none'; parent.classList.toggle('no-pedals', !on); },
+    showMap(on) { mapBtn.style.display = on ? '' : 'none'; },
     setBeam(r) { if (beamBtn) { beamBtn.style.opacity = r >= 1 ? '1' : '0.55'; } },
     bracket(b) {
       if (!b) { br.classList.remove('on'); return; }
