@@ -93,6 +93,11 @@ export function weatherGrip(w: string): number {
   return ({ rain: 0.85, heavyrain: 0.76, snow: 0.74, wind: 0.95, fog: 0.97 } as Record<string, number>)[w] ?? 1;
 }
 
+/** Weather on the track: how well the brakes bite, 0..1 (wet roads take longer to stop). */
+export function weatherBrake(w: string): number {
+  return ({ rain: 0.82, heavyrain: 0.7, snow: 0.7 } as Record<string, number>)[w] ?? 1;
+}
+
 /** Drift charge levels for the mini-boost when a drift ends: seconds of boost. */
 export function driftBoost(charge: number): { level: 0 | 1 | 2 | 3; time: number } {
   if (charge >= 2.4) return { level: 3, time: 1.5 };

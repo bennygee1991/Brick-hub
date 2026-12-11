@@ -7,6 +7,8 @@
 import type { GameModule } from '../../core/game';
 import { openTown, type RaceParams } from './town/freeRoam';
 import { openRace } from './race/testDrive';
+import { stopMusic } from './audio/player';
+import { setMusic } from '../../core/music';
 
 let close: (() => void) | null = null;
 
@@ -19,11 +21,14 @@ const game: GameModule = {
       const q = new URLSearchParams({ track: p.track, layout: p.layout, car: p.car, mode: p.mode });
       if (p.cup) q.set('cup', p.cup);
       if (p.ct) q.set('ct', p.ct);
+      if (p.weather) q.set('weather', p.weather);
       return openRace(container, q, { fromTown: true, onTown: (at) => town(at), onNext: race, onExit: () => ctx.exit(), pause });
     });
+    // Turbo Town plays its own songs (audio/songs.ts) instead of the shared tune
+    setMusic(null);
     town(null);
   },
-  stop() { close?.(); close = null; },
+  stop() { close?.(); close = null; stopMusic(); },
 };
 
 export default game;

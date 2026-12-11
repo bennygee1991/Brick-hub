@@ -110,7 +110,9 @@ function track(g: THREE.Group, sm: Sample[], closed: boolean, w: number, look: T
   }
   g.add(band(sm, closed, -w / 2 - RUN, w / 2 + RUN, 0.02, () => look.runoff, vc(0.9)));
   g.add(band(sm, closed, -w / 2 - 1.2, w / 2 + 1.2, 0.05, (i) => (Math.floor(i / 2) % 2 ? look.kerb[0] : look.kerb[1]), vc(0.5)));
-  g.add(band(sm, closed, -w / 2, w / 2, 0.08, () => look.road, vc(0.85)));
+  const road = band(sm, closed, -w / 2, w / 2, 0.08, () => look.road, vc(0.85));
+  road.name = 'road'; // weather finds it to make it wet
+  g.add(road);
   // White edge lines and a dashed centre line
   for (const s of [-1, 1]) g.add(band(sm, closed, s * (w / 2 - 0.6), s * (w / 2 - 0.35), 0.11, () => '#FFFFFF', vc(0.6)));
   g.add(band(sm, closed, -0.12, 0.12, 0.11, (i) => (Math.floor(i / 3) % 2 ? '#FFFFFF' : look.road), vc(0.6)));

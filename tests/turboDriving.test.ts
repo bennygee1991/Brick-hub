@@ -160,3 +160,42 @@ describe('Turbo kart physics on a circuit', () => {
     expect(laps.lap).toBe(1);
   });
 });
+
+describe('Turbo weather on the road', () => {
+  const stopDistance = (brake: number) => {
+    const { k, sense } = onGrid('zoomer');
+    k.weatherBrake = brake;
+    for (let i = 0; i < 300; i++) k.step(robot(k, sense), DT, sense);
+    const x0 = k.x, z0 = k.z;
+    let d = 0, px = x0, pz = z0;
+    for (let i = 0; i < 600 && k.vf > 0.3; i++) { k.step({ ...robot(k, sense), go: 0, brake: 1 }, DT, sense); d += Math.hypot(k.x - px, k.z - pz); px = k.x; pz = k.z; }
+    return d;
+  };
+  it('takes longer to stop in the rain, and longer still in a storm', async () => {
+    const { weatherBrake } = await import('../src/games/turbo/race/handling');
+    const dry = stopDistance(weatherBrake('sun')), rain = stopDistance(weatherBrake('rain')), storm = stopDistance(weatherBrake('heavyrain'));
+    expect(rain).toBeGreaterThan(dry * 1.1);
+    expect(storm).toBeGreaterThan(rain);
+    expect(storm).toBeLessThan(dry * 2); // still stops: kind to small drivers
+  });
+  it('a gust pushes the car sideways, but the robot still drives a whole lap in the wind', () => {
+    const calm = onGrid('pebble'), windy = onGrid('pebble');
+    windy.k.wind = 2;
+    for (let i = 0; i < 120; i++) { calm.k.step({ ...NO_INPUT, go: 1 }, DT, calm.sense); windy.k.step({ ...NO_INPUT, go: 1 }, DT, windy.sense); }
+    expect(Math.hypot(windy.k.x - calm.k.x, windy.k.z - calm.k.z)).toBeGreaterThan(0.3);
+    const { k, sense } = onGrid('pebble');
+    const laps = new LapCounter(sense, k.spot!.along, 1);
+    let off = 0, t = 0;
+    for (let i = 0; i < 60 * 120 && !laps.finished; i++) {
+      t += DT; k.wind = 1.3 * Math.sin(t * 0.45) + 0.7 * Math.sin(t * 1.3 + 1);
+      k.step(robot(k, sense), DT, sense); laps.update(k.spot!.along, t);
+      if (k.surface === 'runoff') off++;
+    }
+    expect(laps.finished).toBe(true);
+    expect(off / (t * 60)).toBeLessThan(0.1);
+  });
+  it('every circuit offers at least one weather, and some offer an evening race', () => {
+    for (const t of TRACKS) expect(t.weather.length).toBeGreaterThan(0);
+    expect(TRACKS.filter((t) => t.weather.includes('evening')).length).toBeGreaterThanOrEqual(3);
+  });
+});

@@ -19,6 +19,8 @@ import { choosePlayer } from '../../../core/profiles';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import { VEHICLES, buildVehicle, type Stats } from '../art/vehicles';
 import { TT, drawSignPic, type SignPic } from '../art/kit';
+import { playSong, setLastLap, setMuffle } from '../audio/player';
+import { gamePause } from '../../../core/engine';
 import { buildTown, SIGN } from '../art/townModel';
 import { TRACKS, lengths, type Layout, type TrackDef, type Weather } from '../world/tracks';
 import { PLACES, type PlaceId } from '../world/town';
@@ -34,7 +36,7 @@ import { Bank, allDrivers, currentDriver } from '../economy/bank';
 import { CAR_PRICES, CUPS, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
 
 /** Which race to go to from a gate or the Cups Hall. */
-export interface RaceParams { track: string; layout: Layout; car: string; mode: 'trial' | 'race' | 'cup'; cup?: string; ct?: string }
+export interface RaceParams { track: string; layout: Layout; car: string; mode: 'trial' | 'race' | 'cup'; cup?: string; ct?: string; weather?: Weather }
 export interface TownOptions {
   /** Start outside this circuit's gate (coming back from a race there). */
   at?: string | null;
@@ -273,6 +275,9 @@ function openPlace(id: PlaceId) {
   }
 }
 
+/** Weather names for the weather buttons. */
+const WEATHER_WORD: Record<Weather, string> = { sun: 'Sunny', cloudy: 'Cloudy', rain: 'Rain', heavyrain: 'Storm', fog: 'Fog', wind: 'Windy', snow: 'Snow', night: 'Night', evening: 'Evening', space: 'Space' };
+
 const WEATHER_ICON: Record<Weather, string> = {
   sun: '<circle cx="32" cy="32" r="12" fill="#FFD23F"/><g stroke="#FFB020" stroke-width="5" stroke-linecap="round"><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13 13l6 6M45 45l6 6M51 13l-6 6M19 45l-6 6"/></g>',
   cloudy: '<path d="M18 46a10 10 0 0 1 2-20 14 14 0 0 1 27 4 8 8 0 0 1-1 16z" fill="#C9D6E2"/>',
@@ -282,6 +287,7 @@ const WEATHER_ICON: Record<Weather, string> = {
   wind: '<path d="M8 24h30a7 7 0 1 0-7-7M8 34h42a7 7 0 1 1-7 7M8 44h22" fill="none" stroke="#7FB8E8" stroke-width="5" stroke-linecap="round"/>',
   snow: '<g stroke="#7FB8E8" stroke-width="4" stroke-linecap="round"><path d="M32 10v44M13 21l38 22M51 21L13 43"/></g>',
   night: '<path d="M40 10a22 22 0 1 0 14 34A18 18 0 0 1 40 10z" fill="#FFD23F"/>',
+  evening: '<path d="M8 44h48" stroke="#FF8A2A" stroke-width="5" stroke-linecap="round"/><path d="M16 42a16 16 0 0 1 32 0z" fill="#FF8A2A"/><path d="M32 12v8M14 22l5 5M50 22l-5 5" stroke="#FFB020" stroke-width="4" stroke-linecap="round"/><path d="M14 52h36" stroke="#C86FA8" stroke-width="4" stroke-linecap="round"/>',
   space: '<circle cx="30" cy="34" r="14" fill="#B067FF"/><ellipse cx="30" cy="34" rx="24" ry="6" fill="none" stroke="#FFD23F" stroke-width="3"/><circle cx="52" cy="12" r="3" fill="#fff"/><circle cx="10" cy="14" r="2" fill="#fff"/>',
 };
 
@@ -305,23 +311,35 @@ function gateCard(t: TrackDef) {
     });
     opts.append(b);
   }
+  // Pick the weather: each circuit has its own few
+  let weather: Weather = t.weather[0];
+  const skies = h('div', { class: 'tt-layouts tt-weathers', role: 'group', 'aria-label': 'Weather' });
+  for (const wth of t.weather) {
+    const b = button({ label: WEATHER_WORD[wth], colour: 'white' });
+    b.prepend(h('span', { class: 'wx', html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true">${WEATHER_ICON[wth]}</svg>` }));
+    b.classList.toggle('on', wth === weather); b.setAttribute('aria-pressed', String(wth === weather));
+    b.addEventListener('click', () => {
+      weather = wth; sfx('pop');
+      skies.querySelectorAll('.btn').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    });
+    skies.append(b);
+  }
   const prizeText = () => bank.online ? `Win up to ${topPrize(t.id, layout)} coins` : 'Coins are taking a break';
   const prize = h('div', { class: 'tt-wallet' }, iconEl('coin'), h('b', {}, prizeText()));
   const facts = h('div', { class: 'tt-facts' },
     h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><rect x="12" y="8" width="4" height="50" rx="2" fill="#2F3B52"/><rect x="16" y="10" width="34" height="22" fill="#1F2430"/><rect x="16" y="10" width="8.5" height="11" fill="#fff"/><rect x="33" y="10" width="8.5" height="11" fill="#fff"/><rect x="24.5" y="21" width="8.5" height="11" fill="#fff"/><rect x="41.5" y="21" width="8.5" height="11" fill="#fff"/></svg>${t.laps} laps` }),
     h('span', {}, ...[1, 2, 3].map((n) => h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><path d="M32 6l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 25l18-2z" fill="${n <= t.difficulty ? '#FFD23F' : '#E2E8F0'}" stroke="#C98A12" stroke-width="2"/></svg>` }))),
-    ...t.weather.map((w) => h('span', { title: w, html: `<svg viewBox="0 0 64 64" class="icon" role="img" aria-label="${w}">${WEATHER_ICON[w]}</svg>` })),
   );
   const start = (mode: 'race' | 'trial') => {
     if (bank.online && !bank.wallet.starter) { closeGate(); starterCard(); return; }
     sfx('go');
-    o.onRace({ track: t.id, layout, car: carNow(), mode });
+    o.onRace({ track: t.id, layout, car: carNow(), mode, weather });
   };
   const go = button({ icon: 'play', label: 'Race', colour: 'orange', big: true, onClick: () => start('race') });
   go.setAttribute('aria-label', 'Race five computer drivers');
   const trial = button({ icon: 'medal', label: 'Time trial', colour: 'pink', onClick: () => start('trial') });
   trial.setAttribute('aria-label', 'Time trial on your own');
-  const closeGate = card(t.name, t.blurb, picEl, [facts, opts, prize], [go, trial]);
+  const closeGate = card(t.name, t.blurb, picEl, [facts, opts, ...(t.weather.length > 1 ? [skies] : []), prize], [go, trial]);
 }
 
 function onEnterPad(p: Pad) {
@@ -410,6 +428,13 @@ window.addEventListener('keydown', onFirst, { once: true });
 // Brick Town's runner has already unlocked sound when this opens as a game
 if (o.pause) onFirst();
 
+// Music: the town song, sounding muffled from inside a shop or while paused
+setLastLap(false);
+playSong('cruise');
+
+// (checked on a timer: frames stop while a card or the pause card is open)
+const muffleTimer = window.setInterval(() => setMuffle(cardOpen || gamePause.on), 200);
+
 stage.onFrame((dt, t) => {
   input.update();
   if (input.pressed('pause')) { pause(); return; }
@@ -467,6 +492,7 @@ w.__town = { scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() {
 return () => {
   if (gone) return;
   gone = true;
+  clearInterval(muffleTimer); setMuffle(false);
   window.removeEventListener('pointerdown', onFirst);
   window.removeEventListener('keydown', onFirst);
   engine?.stop();

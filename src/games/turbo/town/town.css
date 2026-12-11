@@ -107,3 +107,5 @@
   .tt-guide p { font-size: 17px; }
 }
 .tt-card .actions { position: sticky; bottom: -1px; background: inherit; z-index: 1; padding-top: 6px; width: 100%; }
+.tt-weathers .btn { min-width: 96px; min-height: 64px; font-size: 15px; }
+.tt-weathers .btn .wx .icon { width: 34px; height: 34px; }

@@ -230,3 +230,29 @@ Open `/turbo-town.html` (development page, not yet linked from the Hub).
 - Honest limit: a wallet kept on a device can be changed by someone who knows how, so only the home server's wallet is protected. Coins won on a device stay on that device; they don't move to the home computer. The first time a device has to keep the wallet, it starts from the last copy the home computer sent.
 - After choosing the starter car, a short picture guide, "How Turbo Town works", explains driving, drift and boost, race gates, the Garage, the Showroom, Paint & Style and the Cups Hall. It shows once and can be opened again from the pause card. Brick Town's own how-to-play cards no longer pop up over it for Turbo; they are still on the pause card.
 - Phones on their side: cards scroll with the buttons pinned at the bottom, the starter card shows the cars as a row, and the race results fit with their buttons in view.
+
+## Stage 6: weather and music (committed)
+
+### Music (from Ben: "fun, upbeat and imaginative")
+Turbo Town now has its own soundtrack, written note by note for the game (`src/games/turbo/audio/songs.ts`) and played by a small synthesiser built on Web Audio (`audio/player.ts`): no sound files and no outside music.
+- Instruments: a bright lead, a whistle, glassy bells, a marimba, brass, a plucked bass, chord stabs, soft pads and a drum kit (kick, snare, clap, hats, shaker).
+- Songs: **Turbo Town Cruise** (driving round town, funky), **Green Light Go!** (sunny circuits), **Dune Buggy Boogie** (sand, forest and jungle), **Snowflake Sprint** (snow), **Neon Night Drive** (city, volcano and night races) and **Starlight Ribbon** (space). Each is about a minute and loops past its intro.
+- Jingles: Victory Lap (first), On the Podium (2nd and 3rd), Well Driven (any finish and time trials), Trophy Time (a cup won) and Last Lap.
+- On the last lap the race song comes back a key higher and a little faster. In shops and while paused the music sounds muffled, as if heard from inside. Brick Town's own tune stops while Turbo Town is open and comes back when you leave.
+- Follows the sound switch and the grown-ups' music switch. Checked by rendering every song to a file: no clipping, and the tune sits 3-5 dB above the band.
+- Tests: every bar adds up, every circuit has a song, tunes stay in a comfortable range, no sour clashes against a chord's root on the beat.
+
+### Weather
+- The gate card has weather buttons (pictures and words) for that circuit's weathers; cups pick one of the circuit's weathers by surprise.
+- New **Evening** weather (warm sunset light) on Sunny Speedway, Harbour Loop, Sandy Dunes and Windmill Meadows.
+- Cloudy: grey sky and clouds. Rain and storm: a darker shiny road, puddles that splash and slow you a little, spray behind every car, rain sound; less grip (already there) and now longer braking (rain 82%, storm and snow 70%). Windy: gusts push the car gently sideways, leaves blow across, wind sound. Fog as before.
+- Kept light for tablets: a small particle pool, puddles are flat discs, sound is one looping noise.
+
+## Stage 7 (multiplayer): on hold until the home server is running (from Ben)
+
+Ben asked to leave multiplayer for now and build it on the home server once that is up and running. When it is, pick this up:
+- Ebony-Rose and Ezra race together, with computer drivers filling the other places.
+- When both are in Turbo Town, one gets a pop-up: "Ebony's here, do you want to race?" (or "Ezra's here...").
+- No typed chat. Everything goes through the home server only (a hand-written WebSocket, no new packages), with the server counting laps and places. Real players are clearly marked; computer drivers keep their robot badge.
+- The Race Club building in town is where this will live (its card already says family racing is coming).
+Stage 8 (final testing) follows, including two devices connected.

@@ -20,7 +20,11 @@ import { VEHICLES, buildVehicle } from '../art/vehicles';
 import { THEME3D, buildTrack, trackById } from '../art/trackModel';
 import { rain, snowfall } from '../art/kit';
 import { TRACKS, type Layout, type Weather } from '../world/tracks';
-import { STARTER_TUNE, STOCK_TUNE, weatherGrip, type Tune } from './handling';
+import { jingle, playSong, setLastLap, setMuffle } from '../audio/player';
+import { RACE_SONG } from '../audio/songs';
+import { gamePause } from '../../../core/engine';
+import { STARTER_TUNE, STOCK_TUNE, weatherBrake, weatherGrip, type Tune } from './handling';
+import { isWet, startWeather, weatherLook } from './weatherFx';
 import { Kart, NO_INPUT } from './kart';
 import { ChaseCam, KartView, Particles } from './kartView';
 import { LapCounter, TrackSense } from './trackSense';
@@ -54,7 +58,8 @@ export interface RaceOptions {
 export function openRace(container: HTMLElement, q: URLSearchParams, o: RaceOptions): () => void {
 const def = trackById(q.get('track') ?? 'sunny');
 const layout = (q.get('layout') as Layout) ?? 'standard';
-const weather = (q.get('weather') as Weather) ?? def.weather[0];
+// The weather chosen at the gate, or (in a cup) a surprise from this circuit's own
+const weather: Weather = def.weather.includes(q.get('weather') as Weather) ? q.get('weather') as Weather : def.weather[Math.floor(Math.random() * def.weather.length)];
 const fromTown = o.fromTown;
 const ride = loadRide();
 let carId = VEHICLES.some((v) => v.id === q.get('car')) ? q.get('car')! : ride.car;
@@ -80,13 +85,19 @@ container.append(root);
 const look = THEME3D[def.theme];
 const space = def.theme === 'space';
 const night = def.theme === 'city' || def.theme === 'volcano' || weather === 'night';
-const wet = weather === 'rain' || weather === 'heavyrain';
-const stage = createStage(root, { sky: wet ? '#8FA3BD' : look.sky, fov: 60, action: true });
+const wet = isWet(weather);
+const wl = weatherLook(weather, THEME3D[def.theme].sky);
+/** This circuit's song: by its look, and the night-time song at night. */
+const raceSong = weather === 'night' ? 'neon' : RACE_SONG[def.theme] ?? 'greenlight';
+const stage = createStage(root, { sky: space || night ? look.sky : wl.sky, fov: 60, action: true });
 const { scene, camera, sun } = stage;
 camera.near = 0.3; camera.far = 1600; camera.updateProjectionMatrix();
-scene.fog = space ? null : new THREE.Fog(wet ? '#8FA3BD' : weather === 'fog' ? '#C9D6E2' : look.sky, weather === 'fog' ? 30 : 140, weather === 'fog' ? 170 : 700);
+scene.fog = space ? null : new THREE.Fog(night ? look.sky : wl.fog, wl.fogNear, wl.fogFar);
+sun.intensity *= wl.sun;
+if (wl.sunColour) sun.color.set(wl.sunColour);
+if (wl.env !== undefined) scene.environmentIntensity = wl.env;
+if (wl.hemi) scene.add(new THREE.HemisphereLight(wl.hemi[0], wl.hemi[1], wl.hemi[2]));
 if (night || space) { sun.intensity *= space ? 0.8 : 0.45; scene.environmentIntensity = space ? 0.5 : 0.35; scene.add(new THREE.HemisphereLight('#6A7BD8', '#2A2030', 0.9)); }
-if (wet) { sun.intensity *= 0.55; scene.environmentIntensity = 0.7; }
 if (def.theme === 'snow') scene.environmentIntensity = 0.6;
 // The sun's shadow box follows the car
 sun.shadow.camera.left = -30; sun.shadow.camera.right = 30; sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
@@ -96,7 +107,7 @@ scene.add(sun.target);
 const built = buildTrack(def, layout);
 scene.add(built.group);
 const sense = new TrackSense(def, layout, built.samples);
-const fx = new Particles();
+const fx = new Particles(wet || weather === 'wind' ? 220 : 90);
 scene.add(fx.group);
 const DUST: Partial<Record<string, string>> = { desert: '#E8C98A', snow: '#FFFFFF', meadow: '#B9A27A', farm: '#B9A27A', forest: '#A88A62', jungle: '#8E7A55', volcano: '#7A6A66' };
 
@@ -106,6 +117,7 @@ function makeCar(id: string) {
   if (view) scene.remove(view.root);
   kart = new Kart(v.stats, tune);
   kart.weatherGrip = weatherGrip(weather);
+  kart.weatherBrake = weatherBrake(weather);
   const r = bank ? { car: v.id, ...bank.paintOf(v.id) } : loadRide();
   view = new KartView(r.car === v.id ? buildVehicle(v.id, r.c1, r.c2) : buildVehicle(v.id), DUST[def.theme] ?? '#CFCFCF');
   scene.add(view.root);
@@ -141,6 +153,7 @@ function makeField() {
   if (cup && !sheet) saveSheet({ cars: rivals.map((r) => r.car), points: {}, me: 0 });
   for (const r of rivals) {
     r.kart.weatherGrip = weatherGrip(weather);
+    r.kart.weatherBrake = weatherBrake(weather);
     const v = new KartView(buildVehicle(r.car), DUST[def.theme] ?? '#CFCFCF');
     const tag = nameTag(r.name); tag.position.y = v.size.y + 1.1; v.root.add(tag);
     rivalViews.set(r, v); scene.add(v.root);
@@ -164,6 +177,9 @@ scene.add(weatherBox);
 if (wet) rainFx = rain(70, weather === 'heavyrain' ? 2600 : 1600);
 if (weather === 'snow') rainFx = snowfall(60);
 if (rainFx) weatherBox.add(rainFx.obj);
+// Clouds, a wet road, puddles, spray, wind and the weather's sound
+const centre = built.samples.reduce((a, p) => a.add(new THREE.Vector3(p.x, 0, p.z)), new THREE.Vector3()).multiplyScalar(1 / built.samples.length);
+const wx = startWeather({ scene, group: built.group, samples: built.samples, width: def.width, weather, fx, centre, trackSeed: def.id.length * 977 + layout.length });
 
 // ---- race state
 type Phase = 'lights' | 'racing' | 'done';
@@ -188,6 +204,7 @@ function reset() {
   rivals.forEach((r, i) => { const g = built.grid[i]; r.start(sense, g.pos.x, g.pos.z, g.heading, def.laps); r.finish = null; r.kart.meter = 1; rivalViews.get(r)?.sync(r.kart, 0, 0); });
   rivalOff.clear(); stuck.clear();
   phase = 'lights'; lightsT = 0; raceT = 0; stuckT = 0; offT = 0;
+  setLastLap(false); playSong(raceSong);
   kart.meter = 1;
   cam.snap(kart);
   view.sync(kart, 0, 0);
@@ -274,6 +291,9 @@ function results() {
   const wrap = h('div', { class: 'panel tt-results', role: 'dialog', 'aria-label': 'Finished' });
   const order = standings(racers());
   const place = order.indexOf(me) + 1;
+  setLastLap(false);
+  // A fanfare for the finish (first, podium, or well done), then the town song while you look at the results
+  jingle(mode === 'trial' ? 'finish' : place === 1 ? 'win' : place <= 3 ? 'podium' : 'finish', 'cruise');
   const total = times.reduce((a, b) => a + b, 0);
   const body: HTMLElement[] = [];
   let title = 'Finished!';
@@ -312,7 +332,7 @@ function results() {
       trophyLine.hidden = false;
       trophyLine.classList.add(r.cup.trophy);
       trophyLine.querySelector('b')!.textContent = `${TROPHY[r.cup.trophy]} trophy! ${r.cup.points} points${r.cup.bonus ? ` · +${r.cup.bonus} coins` : ''}`;
-      sfx('cheer');
+      jingle('trophy', 'cruise');
     }
   });
   const again = button({ icon: 'again', label: mode === 'trial' ? 'Drive again' : 'Race again', colour: 'green', big: true, onClick: () => { wrap.remove(); reset(); } });
@@ -364,6 +384,8 @@ window.addEventListener('pointerdown', onFirst, { once: true });
 window.addEventListener('keydown', onFirst, { once: true });
 if (o.pause) onFirst();
 
+const muffleTimer = window.setInterval(() => setMuffle(gamePause.on), 200);
+
 stage.onFrame((dt, t) => {
   input.update();
   if (input.pressed('pause')) { pause(); return; }
@@ -388,7 +410,11 @@ stage.onFrame((dt, t) => {
     const ev = laps.update(kart.spot!.along, raceT);
     if (ev === 'lap') {
       if (laps.finished) { me.finish = raceT; phase = 'done'; hud.big(mode === 'trial' ? 'Finish!' : standings(racers()).indexOf(me) === 0 ? 'You won!' : 'Finish!', '#FFD23F'); results(); }
-      else { hud.big(laps.lap === def.laps ? 'Final lap!' : `Lap ${laps.lap}`, laps.lap === def.laps ? '#FFD23F' : '#fff'); sfx('checkpoint'); }
+      else {
+        hud.big(laps.lap === def.laps ? 'Final lap!' : `Lap ${laps.lap}`, laps.lap === def.laps ? '#FFD23F' : '#fff'); sfx('checkpoint');
+        // Last lap: a quick call, then the song comes back up a key
+        if (laps.lap === def.laps && def.laps > 1) { setLastLap(true); jingle('lastlap', raceSong); }
+      }
     }
     // Stuck, lost or facing the wrong way: offer the "back on track" button
     stuckT = ctl.go > 0 && kart.speed < 1.2 ? stuckT + dt : Math.max(0, stuckT - dt);
@@ -418,18 +444,22 @@ stage.onFrame((dt, t) => {
   sun.position.set(kart.x + 40, kart.y + 80, kart.z + 30); sun.target.position.set(kart.x, kart.y, kart.z);
   weatherBox.position.set(kart.x, kart.y, kart.z);
   rainFx?.update(dt);
+  kart.wind = phase === 'racing' ? wx.gust(t) : 0;
+  if (wx.update(dt, t, kart, rivals.map((r) => r.kart)) ) sfx('splash');
 });
 
 stage.start();
 // For the browser tests
 const w = window as unknown as { __ready?: boolean; __drive?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
-w.__drive = { scene, bank, mode, track: def.id, get rivals() { return rivals; }, get place() { return standings(racers()).indexOf(me) + 1; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
+w.__drive = { scene, bank, mode, track: def.id, weather, puddles: wx.puddles, get rivals() { return rivals; }, get place() { return standings(racers()).indexOf(me) + 1; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
 
 return () => {
   window.removeEventListener('pointerdown', onFirst);
   window.removeEventListener('keydown', onFirst);
   engine?.stop();
+  wx.dispose();
+  clearInterval(muffleTimer); setMuffle(false);
   setGamePaused(false);
   controls.dispose();
   stage.dispose();

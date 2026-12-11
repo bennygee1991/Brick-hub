@@ -14,7 +14,7 @@
 export type Pt = [number, number, number?];
 /** Run-off width outside the kerbs, in metres, before the fence. */
 export const RUN = 9;
-export type Weather = 'sun' | 'cloudy' | 'rain' | 'heavyrain' | 'fog' | 'wind' | 'snow' | 'night' | 'space';
+export type Weather = 'sun' | 'cloudy' | 'rain' | 'heavyrain' | 'fog' | 'wind' | 'snow' | 'night' | 'evening' | 'space';
 export type Theme = 'meadow' | 'harbour' | 'forest' | 'desert' | 'snow' | 'volcano' | 'city' | 'jungle' | 'farm' | 'space';
 export type Layout = 'short' | 'standard' | 'long';
 
@@ -47,7 +47,7 @@ export const TRACKS: TrackDef[] = [
   {
     id: 'sunny', name: 'Sunny Speedway', theme: 'meadow', difficulty: 1, laps: 3, width: 16,
     blurb: 'The home circuit next to town. Wide, friendly and fast.',
-    weather: ['sun', 'cloudy'],
+    weather: ['sun', 'cloudy', 'evening'],
     loop: [[0, -60], [60, -60], [100, -40], [112, 0], [92, 45], [40, 60], [0, 42], [-40, 60], [-92, 45], [-112, 0], [-100, -40], [-60, -60]],
     short: { from: 2, via: [[40, 6], [-40, 6]], to: 10, name: 'Infield cut' },
     long: { from: 5, via: [[45, 100], [0, 118], [-45, 100]], to: 7, name: 'Hill loop' },
@@ -59,7 +59,7 @@ export const TRACKS: TrackDef[] = [
   {
     id: 'harbour', name: 'Harbour Loop', theme: 'harbour', difficulty: 1, laps: 3, width: 14,
     blurb: 'Along the docks and out on the pier. Watch the sea spray.',
-    weather: ['wind', 'cloudy', 'rain'],
+    weather: ['wind', 'cloudy', 'rain', 'evening'],
     loop: [[0, -65], [70, -65], [115, -55], [125, -15], [95, 10], [112, 45], [70, 70], [20, 55], [-20, 75], [-75, 70], [-110, 35], [-95, 0], [-115, -40], [-70, -65]],
     short: { from: 4, via: [[40, 12], [-40, 8]], to: 11, name: 'Drawbridge' },
     long: { from: 1, via: [[90, -100], [125, -112], [150, -82]], to: 2, name: 'Pier run' },
@@ -83,7 +83,7 @@ export const TRACKS: TrackDef[] = [
   {
     id: 'dunes', name: 'Sandy Dunes', theme: 'desert', difficulty: 2, laps: 3, width: 15,
     blurb: 'Big sweeping bends and dune jumps under a hot sun.',
-    weather: ['sun', 'wind'],
+    weather: ['sun', 'wind', 'evening'],
     loop: [[0, -70], [80, -70], [125, -30], [115, 30], [70, 60], [20, 40], [-20, 75], [-80, 80], [-120, 40], [-100, 0], [-125, -40], [-70, -70]],
     short: { from: 3, via: [[40, 2], [-30, -2]], to: 9, name: 'Oasis cut' },
     long: { from: 6, via: [[-18, 118], [-60, 130], [-98, 112]], to: 7, name: 'Canyon run' },
@@ -143,7 +143,7 @@ export const TRACKS: TrackDef[] = [
   {
     id: 'meadows', name: 'Windmill Meadows', theme: 'farm', difficulty: 1, laps: 2, width: 17,
     blurb: 'Gentle farm roads, windmills and fields. Great for beginners.',
-    weather: ['sun', 'wind', 'cloudy'],
+    weather: ['sun', 'wind', 'cloudy', 'evening'],
     loop: [[0, -60], [70, -60], [110, -30], [110, 20], [80, 55], [30, 55], [0, 32], [-30, 55], [-80, 55], [-110, 20], [-110, -30], [-70, -60]],
     short: { from: 2, via: [[40, 2], [-40, 2]], to: 10, name: 'Farm track' },
     long: { from: 5, via: [[34, 96], [0, 104], [-34, 96]], to: 7, name: 'Orchard loop' },

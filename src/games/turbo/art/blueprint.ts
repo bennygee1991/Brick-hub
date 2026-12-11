@@ -92,9 +92,10 @@ function weatherIcon(w: Weather, x: number, y: number, r: number) {
   else if (w === 'wind') { c.strokeStyle = '#6FB7E8'; c.lineWidth = 3.5; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x - r * 0.8, y - r * 0.4 + i * r * 0.4); c.quadraticCurveTo(x + r * 0.3, y - r * 0.4 + i * r * 0.4, x + r * (0.5 - i * 0.15), y - r * 0.65 + i * r * 0.4); c.stroke(); } }
   else if (w === 'snow') { c.strokeStyle = '#7FB8E8'; c.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; c.beginPath(); c.moveTo(x - Math.cos(a) * r * 0.7, y - Math.sin(a) * r * 0.7); c.lineTo(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7); c.stroke(); } }
   else if (w === 'night') { circ(x, y, r * 0.6, '#FFE9A6'); circ(x + r * 0.28, y - r * 0.18, r * 0.5, '#FFFFFF'); }
+  else if (w === 'evening') { circ(x, y + r * 0.2, r * 0.55, '#FF8A2A'); c.fillStyle = '#C86FA8'; c.fillRect(x - r, y + r * 0.25, r * 2, r * 0.25); }
   else if (w === 'space') { circ(x, y, r * 0.5, '#B067FF'); c.strokeStyle = '#FFD23F'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, r * 0.9, r * 0.28, -0.3, 0, Math.PI * 2); c.stroke(); }
 }
-const WNAME: Record<Weather, string> = { sun: 'Sunny', cloudy: 'Cloudy', rain: 'Rain', heavyrain: 'Heavy rain', fog: 'Fog', wind: 'Windy', snow: 'Snow', night: 'Night', space: 'Space' };
+const WNAME: Record<Weather, string> = { sun: 'Sunny', cloudy: 'Cloudy', rain: 'Rain', heavyrain: 'Heavy rain', fog: 'Fog', wind: 'Windy', snow: 'Snow', night: 'Night', evening: 'Evening', space: 'Space' };
 
 function prop(kind: string, x: number, z: number, r: number, rnd: () => number) {
   const px = X(x), py = Y(z), s = r * S;

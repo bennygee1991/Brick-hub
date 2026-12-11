@@ -68,6 +68,10 @@ export class Kart {
   hd: Handling;
   /** Grip from the weather, 0..1. */
   weatherGrip = 1;
+  /** How well the brakes bite in this weather, 0..1. */
+  weatherBrake = 1;
+  /** A sideways push from the wind, m/s². */
+  wind = 0;
   private padCool = 0;
   private lastSpotI = -1;
 
@@ -117,7 +121,7 @@ export class Kart {
       else if (this.vf < top) this.vf = Math.min(top, this.vf + hd.accel * inp.go * (1 - 0.65 * (this.vf / top) ** 2) * dt);
     }
     if (inp.brake > 0) {
-      if (this.vf > 0.3) this.vf = Math.max(0, this.vf - hd.brake * inp.brake * dt);
+      if (this.vf > 0.3) this.vf = Math.max(0, this.vf - hd.brake * this.weatherBrake * inp.brake * dt);
       else if (inp.go <= 0) this.vf = Math.max(-hd.reverse, this.vf - hd.accel * 0.6 * inp.brake * dt);
     }
     // Over the top speed (ran onto grass, a boost ended): ease back, not a wall
@@ -157,6 +161,7 @@ export class Kart {
     // Sideways slide dies away with grip (slowly while drifting)
     this.vl *= Math.exp(-(this.drifting ? hd.driftGrip : grip) * dt);
     if (this.drifting) this.vl += this.driftDir * this.vf * 0.5 * dt; // the tail swings out: the car slides to its left in a right-hand drift
+    if (this.wind && Math.abs(this.vf) > 2) this.vl += this.wind * dt; // a gust pushes the car sideways
 
     // Boost meter: fills slowly while driving
     if (this.vf > 5) this.meter = Math.min(3, this.meter + dt * 0.03);
