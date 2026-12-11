@@ -34,6 +34,7 @@ import { hullIcon, openShowroom } from './showroom';
 import { buildLook, type Look } from './look';
 import { buildBloom, buildCentral, FIND_COUNT, LANES, nextHop, REGION_NAMES, sparkleRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
 import { buildWorld } from './worlds';
+import { bakeWhenSettled, type Baker } from './bake';
 import type { WeatherFx, WeatherKind } from './weather';
 import { BELT, buildSystem, glow, type Planet, type SystemWorld } from './system';
 
@@ -67,6 +68,8 @@ interface Session {
   look: Look;
   region: Region;
   regions: Partial<Record<RegionId, Region>>;
+  /** Makes each area cheaper to draw (see bake.ts). */
+  bakers: Map<THREE.Object3D, Baker>;
   /** Resolves once the wallet has loaded. */
   ready: Promise<void>;
   /** The weather round the ship this frame (far worlds only). */
@@ -409,6 +412,7 @@ function getRegion(s: Session, id: RegionId): Region {
     r.group.visible = false;
     s.stage.scene.add(r.group);
     s.regions[id] = r;
+    s.bakers.set(r.group, bakeWhenSettled(r.group));
   }
   return r;
 }
@@ -627,6 +631,7 @@ const CLOSED_LINES: Partial<Record<BayId, string>> = {
 function insideMode(s: Session): Mode {
   if (!s.inside) {
     s.inside = buildInterior({ animal: s.profile.animal, colour: s.profile.colour }, s.save.ship.trim);
+    s.bakers.set(s.inside.group, bakeWhenSettled(s.inside.group));
   }
   const im = s.inside;
   s.stage.scene.add(im.group);
@@ -1912,7 +1917,7 @@ const comet: GameModule = {
   start(container, profile, ctx) {
     const root = h('div', { class: 'screen game-comet', style: 'position:absolute;inset:0' });
     container.append(root);
-    const stage = createStage(root, { sky: '#17154A', fov: 58 , action: true });
+    const stage = createStage(root, { sky: '#17154A', fov: 58, action: true, shadows: false, saverFps: 30 });
     stage.camera.far = 3000; stage.camera.updateProjectionMatrix();
     stage.sun.intensity = 2.2;
     stage.sun.shadow.camera.left = -40; stage.sun.shadow.camera.right = 40; stage.sun.shadow.camera.top = 40; stage.sun.shadow.camera.bottom = -40;
@@ -1940,13 +1945,14 @@ const comet: GameModule = {
       root, profile, ctx, save, stage, world, player, cam, arrow, cargo,
       hud: null as unknown as CometHud, mode: null, target: null, trail: makeTrail(stage.scene, dot), at: 'jellybean',
       t: 0, effects: [], camOverride: false, told: new Set(), paused: false, bumps: 0, fragile: false, look: buildLook(stage.scene, save.ship.trim),
-      region: null as unknown as Region, regions: {}, wx: null, ready: Promise.resolve(), route: null, spotDone: false, dockCool: 0, inside: null, focus: null, pendingJob: null,
+      region: null as unknown as Region, regions: {}, wx: null, bakers: new Map(), ready: Promise.resolve(), route: null, spotDone: false, dockCool: 0, inside: null, focus: null, pendingJob: null,
       bank, run: null,
     };
     S = sess;
     sess.hud = createCometHud(root, { onHome: () => ctx.menu(), beam: true, onMap: () => galaxyMap(sess) });
     sess.region = sparkleRegion(world);
     sess.regions.sparkle = sess.region;
+    sess.bakers.set(sess.region.group, bakeWhenSettled(sess.region.group));
     sess.hud.stars(save.stars);
     const showCredits = () => { const w = sess.bank.wallet; sess.hud.credits(w.credits || w.delivered ? w.credits : null, CREDIT_ICON); };
     showCredits();
@@ -1968,6 +1974,10 @@ const comet: GameModule = {
       if (input.pressed('pause')) ctx.menu();
       sess.region.update(dt, t, player);
       applyWeather(sess);
+      // Merge still scenery once it has settled, and skip small things far away
+      const inside = sess.mode?.name === 'inside' && sess.inside;
+      const shownRoot = inside ? sess.inside!.group : sess.region.group.visible ? sess.region.group : null;
+      if (shownRoot) sess.bakers.get(shownRoot)?.update(dt, stage.camera);
       for (let k = 0; k < TEST.timeScale; k++) sess.mode?.update(dt, t + k * dt);
       if (!sess.mode) player.sync(dt, t);
       else if (!sess.mode.name.startsWith('patrol') && sess.mode.name !== 'hangar' && sess.mode.name !== 'intro' && sess.mode.name !== 'lane' && sess.mode.name !== 'inside') player.sync(dt, t);
@@ -2064,6 +2074,8 @@ const comet: GameModule = {
         cargo: async (id: string) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); const c = contractsFor(dayKey()).find((x) => x.id === id)!; const r = await sess.bank.start(id); if ('error' in r) return r.error; if (sess.region.id !== 'central') { setMode(sess, parked(sess)); enterRegion(sess, 'central', 'sparkle'); } else setMode(sess, parked(sess)); const sp = sess.region.spots[0]; sess.player.place(sp.x, sp.z + 16, 0); sess.cam.snap(sess.player); startCargo(sess, c, r.token); return null; },
         run: () => sess.run ? { id: sess.run.c.id, to: sess.run.c.to, t: sess.run.t, condition: sess.run.condition, hops: sess.run.hops } : null,
         test: TEST,
+        scene: () => sess.stage.scene,
+        baked: () => [...sess.bakers.entries()].map(([g, b]) => ({ region: Object.entries(sess.regions).find(([, r]) => r?.group === g)?.[0] ?? 'inside', ...b.stats() })),
       };
     }
   },

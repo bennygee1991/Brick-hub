@@ -17,6 +17,7 @@
  * Everything here is original to Comet Couriers.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import { penguin, whale } from './models';
 import {
@@ -26,6 +27,15 @@ import {
 import { glow } from './system';
 import { makeWeather, type Weather } from './weather';
 import type { RadarDot } from './hud';
+
+/** Plain glowing colours are shared, so the scenery can be merged into fewer draws (see bake.ts). */
+const basicCache = new Map<string, THREE.MeshBasicMaterial>();
+const basic = (color: string, twoSided = false) => {
+  const k = color + (twoSided ? '2' : '');
+  let m = basicCache.get(k);
+  if (!m) { m = new THREE.MeshBasicMaterial({ color, side: twoSided ? THREE.DoubleSide : THREE.FrontSide }); basicCache.set(k, m); }
+  return m;
+};
 
 type Solid = { x: number; z: number; r: number };
 
@@ -271,7 +281,7 @@ export function buildRedrock(): Region {
     devils.push({ g, a: R() * 6.28, d: 120 + R() * 180, sp: (R() > 0.5 ? 1 : -1) * (0.03 + R() * 0.03) });
   }
   farGlows(group, R, ['#E8843A', '#B5532A', '#FFB84D']);
-  const sun = put(group, sphere(30, 24, 16), new THREE.MeshBasicMaterial({ color: '#FFD08A' }), 380, -60, -560, false);
+  const sun = put(group, sphere(30, 24, 16), basic('#FFD08A'), 380, -60, -560, false);
   sun.add(glow('#FFB84D', 220, 0.8));
   const finds = [
     makeFind('rover', 'An old rover', 'An old rover! Explorers drove it here long ago. It still beeps.', findSpots[0].x, findSpots[0].z, rover(), 1),
@@ -417,30 +427,30 @@ function neonTower(R: () => number): THREE.Group {
   const h = 2 + R() * 6, w = 0.8 + R() * 1.2;
   put(g, rbox(w, h, w, 0.1), mat('#1F1640', 0.5), 0, h / 2, 0);
   const col = ['#FF3CC8', '#3CDCFF', '#FFC83C', '#A03CFF'][Math.floor(R() * 4)];
-  for (let k = 1; k < h; k += 1.3) put(g, rbox(w + 0.06, 0.15, w + 0.06, 0.02), new THREE.MeshBasicMaterial({ color: col }), 0, k, 0, false);
-  if (R() > 0.6) put(g, sphere(0.25, 8, 6), new THREE.MeshBasicMaterial({ color: '#FF5A5F' }), 0, h + 0.3, 0, false);
+  for (let k = 1; k < h; k += 1.3) put(g, rbox(w + 0.06, 0.15, w + 0.06, 0.02), basic(col), 0, k, 0, false);
+  if (R() > 0.6) put(g, sphere(0.25, 8, 6), basic('#FF5A5F'), 0, h + 0.3, 0, false);
   return g;
 }
 
 function billboard(colour: string, shape: 'star' | 'heart' | 'rocket'): THREE.Group {
   const g = new THREE.Group();
   put(g, rbox(7, 4.2, 0.5, 0.3), mat('#1F1640', 0.4), 0, 0, 0);
-  put(g, rbox(7.3, 4.5, 0.3, 0.3), new THREE.MeshBasicMaterial({ color: colour }), 0, 0, -0.1, false);
+  put(g, rbox(7.3, 4.5, 0.3, 0.3), basic(colour), 0, 0, -0.1, false);
   const sh = new THREE.Shape();
   if (shape === 'star') { for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.7 : 1.6; if (i) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } }
   else if (shape === 'heart') { sh.moveTo(0, -1.4); sh.bezierCurveTo(-2.4, 0, -1.4, 1.8, 0, 0.7); sh.bezierCurveTo(1.4, 1.8, 2.4, 0, 0, -1.4); }
   else { sh.moveTo(0, 1.8); sh.quadraticCurveTo(0.9, 0.6, 0.7, -1); sh.lineTo(1.3, -1.6); sh.lineTo(-1.3, -1.6); sh.lineTo(-0.7, -1); sh.quadraticCurveTo(-0.9, 0.6, 0, 1.8); }
-  for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide })); m.position.z = sd * 0.27; g.add(m); }
+  for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), basic(colour, true)); m.position.z = sd * 0.27; g.add(m); }
   g.add(glow(colour, 12, 0.35));
   return g;
 }
 
 function neonCat(): THREE.Group {
   const g = new THREE.Group();
-  const neon = new THREE.MeshBasicMaterial({ color: '#FF3CC8' });
+  const neon = basic('#FF3CC8');
   put(g, new THREE.TorusGeometry(1.8, 0.16, 8, 32), neon, 0, 0, 0, false);
   for (const sd of [-1, 1]) { const e = put(g, new THREE.TorusGeometry(0.8, 0.14, 6, 3), neon, sd * 1.1, 1.8, 0, false); e.rotation.z = Math.PI / 2 + sd * 0.2; }
-  for (const sd of [-1, 1]) put(g, sphere(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#3CDCFF' }), sd * 0.65, 0.3, 0.1, false);
+  for (const sd of [-1, 1]) put(g, sphere(0.22, 8, 6), basic('#3CDCFF'), sd * 0.65, 0.3, 0.1, false);
   for (const sd of [-1, 1]) for (const k of [-0.2, 0.2]) { const w = put(g, cyl(0.05, 0.05, 1.4, 4), neon, sd * 1.6, -0.3 + k, 0, false); w.rotation.z = Math.PI / 2 + sd * k; }
   g.add(glow('#FF3CC8', 9, 0.5));
   return g;
@@ -456,7 +466,7 @@ function robotCafe(): THREE.Group {
   const bot = new THREE.Group(); bot.position.set(-2, 0, 0); g.add(bot);
   put(bot, rbox(0.9, 1.1, 0.7, 0.2), mat('#E2E8F0', 0.3), 0, 0, 0);
   put(bot, rbox(0.8, 0.6, 0.6, 0.2), mat('#E2E8F0', 0.3), 0, 0.95, 0);
-  for (const sd of [-1, 1]) put(bot, sphere(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: '#3CDCFF' }), sd * 0.18, 1, 0.31, false);
+  for (const sd of [-1, 1]) put(bot, sphere(0.1, 8, 6), basic('#3CDCFF'), sd * 0.18, 1, 0.31, false);
   return g;
 }
 
@@ -464,7 +474,7 @@ function hoverBoard(): THREE.Group {
   const g = new THREE.Group();
   put(g, rbox(3.4, 0.25, 1, 0.12), mat('#FFC83C', 0.3), 0, 0, 0);
   put(g, rbox(3, 0.05, 0.7, 0.02), mat('#A03CFF', 0.4), 0, 0.15, 0, false);
-  for (const x of [-1.1, 1.1]) { put(g, cyl(0.3, 0.3, 0.12, 12), new THREE.MeshBasicMaterial({ color: '#3CDCFF' }), x, -0.2, 0, false); g.add(glow('#3CDCFF', 3, 0.7)).position.set(x, -0.4, 0); }
+  for (const x of [-1.1, 1.1]) { put(g, cyl(0.3, 0.3, 0.12, 12), basic('#3CDCFF'), x, -0.2, 0, false); g.add(glow('#3CDCFF', 3, 0.7)).position.set(x, -0.4, 0); }
   return g;
 }
 
@@ -478,8 +488,8 @@ export function buildNeon(): Region {
   for (let i = 0; i < 4; i++) { const t = put(spin, new THREE.TorusGeometry(PR * Math.cos(-0.6 + i * 0.4) + 0.1, 0.18, 4, 96), new THREE.MeshBasicMaterial({ color: ['#3CDCFF', '#FF3CC8', '#FFC83C', '#A03CFF'][i] }), 0, PR * Math.sin(-0.6 + i * 0.4), 0, false); t.rotation.x = Math.PI / 2; }
   // Neon Spaceport on top: a wide deck, pylons and lights
   put(top, cyl(7, 7.5, 0.8, 32), mat('#3A2F66', 0.4), 0, 0.4, 0);
-  put(top, new THREE.TorusGeometry(7, 0.2, 6, 48), new THREE.MeshBasicMaterial({ color: '#3CDCFF' }), 0, 0.85, 0, false).rotation.x = Math.PI / 2;
-  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; put(top, rbox(0.8, 6, 0.8, 0.1), mat('#1F1640', 0.4), Math.cos(a) * 6, 3.4, Math.sin(a) * 6); put(top, sphere(0.4, 8, 6), new THREE.MeshBasicMaterial({ color: '#FF3CC8' }), Math.cos(a) * 6, 6.6, Math.sin(a) * 6, false); }
+  put(top, new THREE.TorusGeometry(7, 0.2, 6, 48), basic('#3CDCFF'), 0, 0.85, 0, false).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; put(top, rbox(0.8, 6, 0.8, 0.1), mat('#1F1640', 0.4), Math.cos(a) * 6, 3.4, Math.sin(a) * 6); put(top, sphere(0.4, 8, 6), basic('#FF3CC8'), Math.cos(a) * 6, 6.6, Math.sin(a) * 6, false); }
   const zip = new THREE.Group(); top.add(zip);
   const findSpots = [{ x: -200, z: -160 }, { x: 200, z: -200 }, { x: -120, z: 230 }];
   const solid: Solid[] = [];
@@ -525,10 +535,13 @@ export function buildNeon(): Region {
 
 // ---------------------------------------------------------------- Galaxy Edge
 
+let tentacles: THREE.BufferGeometry | null = null;
 function spaceJelly(colour = '#9EE7FF'): THREE.Group {
   const g = new THREE.Group();
   put(g, new THREE.SphereGeometry(1.6, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.5, transparent: true, opacity: 0.7 }), 0, 0, 0, false);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; put(g, cyl(0.08, 0.02, 3, 4), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.7 }), Math.cos(a) * 0.9, -1.5, Math.sin(a) * 0.9, false); }
+  // Six tentacles in one shape: one draw instead of six
+  tentacles ??= mergeGeometries(Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return cyl(0.08, 0.02, 3, 4).clone().translate(Math.cos(a) * 0.9, -1.5, Math.sin(a) * 0.9); }))!;
+  put(g, tentacles, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.7 }), 0, 0, 0, false);
   g.add(glow(colour, 7, 0.5));
   return g;
 }

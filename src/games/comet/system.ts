@@ -348,6 +348,7 @@ export function buildSystem(): SystemWorld {
     for (let i = 0; i < 12; i++) put(nest, sphere(0.6, 10, 8), new THREE.MeshStandardMaterial({ color: ['#FFC93C', '#E2E8F0', '#F2729B'][i % 3], metalness: 0.7, roughness: 0.2 }), Math.cos(i * 0.52) * 2, 10.2, Math.sin(i * 0.52) * 2, false);
   }
   nest.visible = false;
+  nest.userData.live = true;
   group.add(nest);
 
   return {

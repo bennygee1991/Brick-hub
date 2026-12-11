@@ -27,6 +27,10 @@ export interface StageOptions {
   action?: boolean;
   /** When to draw slowly (default: any card, menu or homework round is up). */
   rest?: () => boolean;
+  /** Real-time shadows (default on with Fancy graphics). Space has nothing to cast them on. */
+  shadows?: boolean;
+  /** Frames a second in Battery saver for an action game (default 60). */
+  saverFps?: number;
 }
 
 /**
@@ -124,7 +128,9 @@ export function graphicsFancy(): boolean {
 
 export function createStage(container: HTMLElement, opts: StageOptions = {}): Stage {
   const fancy = graphicsFancy();
-  const budget = renderBudget(fancy, batterySaver(), !!opts.action, window.devicePixelRatio || 1);
+  const saver = batterySaver();
+  const budget = renderBudget(fancy, saver, !!opts.action, window.devicePixelRatio || 1);
+  if (saver && opts.action && opts.saverFps) budget.fps = opts.saverFps;
   // 'default' lets laptops with two graphics chips use the cooler one
   const renderer = new THREE.WebGLRenderer({ antialias: budget.antialias, powerPreference: 'default' });
   // Pixel ratio from the budget; lowered further on its own if frames run slow
@@ -135,7 +141,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.92;
   // Fast mode skips real-time shadows: the biggest saving on a cheap tablet
-  renderer.shadowMap.enabled = fancy;
+  renderer.shadowMap.enabled = fancy && opts.shadows !== false;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   if (budget.shadowHz) renderer.shadowMap.autoUpdate = false;
   let lastShadow = -1e9;

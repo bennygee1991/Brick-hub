@@ -298,6 +298,7 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
     if (i !== 0) {
       // Room for another ship: a dotted outline that glows faintly
       const empty = new THREE.Group();
+      empty.userData.live = true;
       const out = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.75, 6), new THREE.MeshBasicMaterial({ color: '#B48CF2', transparent: true, opacity: 0.6 }));
       out.rotation.x = -Math.PI / 2; out.position.y = 0.6;
       empty.add(out); disposables.push(out.geometry, out.material as THREE.Material);

@@ -131,6 +131,7 @@ export function makeGate(to: RegionId, x: number, z: number, dir: number): Gate 
   void shackle;
   put(lock, sphere(0.55, 10, 8), mat('#2B2F45', 0.5), 0, -0.6, 0.65, false);
   lock.visible = false;
+  lock.userData.live = true;
   g.add(lock);
   g.userData.lock = lock;
   return { to, x, z, dir, group: g };

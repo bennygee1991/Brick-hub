@@ -555,3 +555,38 @@ Asked for after trying Stage 7.
 
 ![Pick your first ship](screenshots/cc7b-picker.png)
 ![Asteroid Patrol on the Job board](screenshots/cc7b-board.png)
+
+## Making Comet Couriers lighter for phones (11 Dec, committed)
+
+Asked for because a phone ran very hot. The game looks and plays the same; the phone just does much less work.
+
+1. **No real-time shadows in Comet.** Space has nothing for them to fall on, and they cost about as much as the picture itself. (Other games keep theirs.)
+2. **Still scenery is merged** (`bake.ts`). For about a second after you arrive somewhere, the game watches which things move. Everything that sits still is then merged into a few big shapes, one per colour and patch of space, so the phone draws a few hundred fewer things each frame. Things that move (spinning gates, bobbing finds, traffic, Zip and Zap) stay as they are; still things sitting on something that turns (trees on a planet) are merged onto it, so they still turn with it. A safety net puts a patch back as it was if anything in it moves, hides or shows later. Padlocks, the bird's nest and the empty Hangar bays are marked to be left alone.
+3. **Lighter shapes.** Spheres, rounded boxes, cylinders, cones and rings get only as many facets as their size needs (a pebble doesn't need as many as a planet). Glowing colours are now shared, so more of them can merge, and each jellyfish's six tentacles are one shape.
+4. **30 frames a second in Battery saver.** Battery saver is on by default on phones and tablets. Comet now draws 30 frames a second there instead of 60; with Battery saver off (in the grown-ups' settings) it is still 60.
+5. **Small things far away aren't drawn:** small merged details and small glows more than 240 away from the camera.
+
+### Measured
+
+In a test browser at phone size, after each area had settled. These are draw calls and triangles per frame, not readings from a real phone.
+
+| Area | Draw calls before | after | Triangles before | after |
+|---|---|---|---|---|
+| Sparkle System | 768 | 236 | 193,000 | 86,000 |
+| Comet Central | 438 | 190 | 189,000 | 70,000 |
+| Planet Bloom | 950 | 222 | 194,000 | 62,000 |
+| Crystal Cove | 335 | 155 | 99,000 | 48,000 |
+| Redrock | 335 | 170 | 109,000 | 52,000 |
+| Astro Mining Zone | 262 | 155 | 112,000 | 56,000 |
+| Neon Nova | 1,036 | 181 | 532,000 | 155,000 |
+| Galaxy Edge | 276 | 175 | 91,000 | 50,000 |
+| Inside Comet Central | 298 | 148 | 208,000 | 80,000 |
+
+On top of that: no shadow drawing, and half as many frames in Battery saver. Together that should be several times less graphics work per second in every area, though only a real phone can say how much cooler it runs.
+
+### Checked
+
+- 49 test files, 728 tests pass; build OK. New tests (`cometBake.test.ts`): still things merge and moving things don't; things on a turning planet merge onto it; a patch is undone when something in it moves or hides; small shapes get fewer facets, big ones are left alone.
+- Before-and-after pictures of Comet Central, Planet Bloom, Neon Nova, Redrock and inside Comet Central look the same.
+- Re-ran the Stage 7 and new-player checks in the browser: storms in all five worlds, the locked Neon Nova gate, landing at Redrock and Digger Depot, picking a first ship, hold Go to fly, the tutorial delivery, Asteroid Patrol; no page errors.
+- Not checked on a real phone, so how much cooler it runs there still needs trying.
