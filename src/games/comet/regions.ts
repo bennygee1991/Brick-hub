@@ -176,7 +176,7 @@ function rainbowBuoy(): THREE.Group {
   return g;
 }
 
-function bloomling(colour: string): THREE.Group {
+export function bloomling(colour: string): THREE.Group {
   const g = new THREE.Group();
   const b = put(g, sphere(0.6, 18, 14), mat(colour, 0.5), 0, 0.6, 0); b.scale.set(1, 0.9, 1);
   eyes(g, 0.75, 0.48, 0.2, 0.14);

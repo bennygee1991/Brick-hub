@@ -2549,3 +2549,32 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .comet-finds .find { width: 36px; height: 36px; }
   .comet-map-btn .icon { width: 32px; height: 32px; }
 }
+/* Comet Couriers: inside Comet Central */
+.comet-exit-btn .icon { width: 40px; height: 40px; }
+.comet-exit-btn { margin-right: 10px; }
+.comet-rank { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 18px; padding: 10px 16px; margin: 4px auto 10px; max-width: 460px; box-shadow: 0 2px 0 rgba(0,0,0,.08); }
+.comet-rank .pic .icon { width: 64px; height: 64px; display: block; }
+.comet-rank > div { display: flex; flex-direction: column; gap: 2px; flex: 1; text-align: left; }
+.comet-rank b { font-size: 20px; }
+.comet-rank span { color: #3A86FF; font-weight: 700; }
+.comet-rank .bar { display: block; height: 12px; border-radius: 6px; background: #E2E8F0; overflow: hidden; margin-top: 4px; }
+.comet-rank .bar i { display: block; height: 100%; background: linear-gradient(90deg, #FFB84D, #FFC93C); border-radius: 6px; }
+.comet-rank small { color: #475569; font-size: 14px; }
+.comet-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 520px; margin: 0 auto 10px; }
+.comet-stats .stat { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 8px; background: #fff; border-radius: 14px; padding: 6px 10px; text-align: left; }
+.comet-stats .pic { grid-row: span 2; }
+.comet-stats .pic .icon { width: 40px; height: 40px; display: block; }
+.comet-stats b { font-size: 20px; line-height: 1; }
+.comet-stats span:not(.pic) { font-size: 13px; color: #475569; }
+@media (max-height: 520px) {
+  .comet-exit-btn .icon { width: 32px; height: 32px; }
+  .comet-office { padding-top: 8px !important; padding-bottom: 8px !important; }
+  .comet-office h2 { font-size: 24px; margin: 0; }
+  .comet-rank { padding: 6px 12px; margin: 2px auto 6px; }
+  .comet-rank .pic .icon { width: 44px; height: 44px; }
+  .comet-rank b { font-size: 17px; }
+  .comet-stats { gap: 6px; margin-bottom: 6px; }
+  .comet-stats .stat { padding: 4px 8px; }
+  .comet-stats .pic .icon { width: 30px; height: 30px; }
+  .comet-stats b { font-size: 17px; }
+}

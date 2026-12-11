@@ -127,7 +127,7 @@ Only devices actually tested are claimed.
 
 Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan was committed on the same day. The Little Dipper stays as the first starter, and the Sparkle System stays as the home region. Both were my recommendations, and neither has been objected to so far.
 
-## Stage 2: flight, the new look and the job board (built 11 Dec, waiting for a yes)
+## Stage 2: flight, the new look and the job board (built 11 Dec, committed)
 
 ### What changed
 
@@ -179,7 +179,7 @@ Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan w
 - Heavy cargo changing handling (Stage 5).
 - New ships, Comet Central and the new regions (Stages 3 to 7).
 
-## Stage 3: Star Lanes, Comet Central and Planet Bloom (built 11 Dec, waiting for a yes)
+## Stage 3: Star Lanes, Comet Central and Planet Bloom (built 11 Dec, committed)
 
 ### What changed
 
@@ -238,3 +238,60 @@ Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan w
 - Inside Comet Central: offices, showroom, cargo terminal, mission control (Stage 4).
 - Jobs at Comet Central and Planet Bloom (Stage 5).
 - Planetary weather such as dust and ice storms (Stage 7).
+
+## Stage 4: inside Comet Central (built 11 Dec, committed)
+
+### What changed
+
+- **Going inside:** docking at Comet Central now takes you inside the station instead of showing a card. You ride a hover-cart round a big round hall under a glass dome, and you can see the nebula through the dome.
+- **The hover-cart:** your animal sits in it, in your own colours.
+  - The stick steers. Go (or stick up) drives, and Boost goes faster.
+  - Brake backs up. Let go and the cart stops by itself.
+  - The wall, the info desk and the planters stop the cart gently.
+  - The Go and Brake pedals show inside. The Bubble button is hidden there because it does nothing.
+- **Eight bays round the wall.** Each has a picture sign and a glowing pad on the floor. Roll onto a pad to use it; roll off and back on to use it again.
+  - **Docking Bay:** back to your ship, flying out of the dock. There is also a ship button at the top of the screen that does the same from anywhere in the hall.
+  - **Hangar:** your ship on a turntable behind a big window, with two empty turntables ("room for more ships"). The paint and upgrades panel opens here, and the turntable ship changes as you paint it.
+  - **Mission Control** has three choices:
+    - **Job board:** pick a job and you fly out. The job starts when you come through the Star Lane home to the Sparkle System, where the jobs are, so the clock is fair.
+    - **Galaxy map:** plan a trip.
+    - **Gran's jobs:** go home for the story jobs. Shown only while some are left.
+  - **Courier Office:** your courier card, with your rank and how many more deliveries to the next one, plus deliveries, stars, story jobs, finds, places and your Asteroid Patrol best.
+  - **Showroom, Cargo Terminal, Race Desk and Pilot Shop:** closed shutters marked "Opening soon". Skye says what is coming. They open in Stages 5, 6, 9 and 10.
+- **People:**
+  - Skye, the dockmaster, stands at the info desk in the middle, under a slowly turning hologram of the galaxy.
+  - Two Bloomlings, a penguin, a purple owl and Zip in a saucer wander about. They turn to look at you and say hello when you drive up.
+- **Ranks:** Rookie Courier, Courier (10 deliveries), Senior Courier (25) and Star Courier (50). The company ladder grows in Stage 8.
+- The old Comet Central card is gone. Planet Bloom still uses its landing card.
+
+### Checked
+
+- `tsc` is clean, and `vite build` passes.
+- All 44 test files pass (691 tests). The new tests cover:
+  - the ranks;
+  - the eight bays;
+  - a pad opening only once until you roll off it;
+  - the wall and desk stopping the cart;
+  - the cart stopping by itself and Brake backing up.
+- In the browser at phone size (844 × 390, emulated touch; not a real phone):
+  - Flight Assist docked by itself and took the ship inside, in about 5 s from the approach.
+  - I drove the cart with the keyboard to the Hangar, Mission Control, the Courier Office and the Showroom shutter. Each opened or spoke as it should.
+  - The Go pedal drives the cart, it stops by itself, Brake backs up, and the Bubble button is hidden.
+  - The ship button at the top took me back to the ship. Docking again went back inside, and backing onto the Docking Bay pad left again.
+  - Taking a job at Mission Control flew me out. Going through the Star Lane home started that job in the Sparkle System.
+  - Quitting and starting the game again while inside worked.
+  - There were no page errors.
+- The hall is built the first time you dock, which took about 55 ms in the test browser. The game still opens to its menu as fast as before.
+
+![Inside Comet Central](screenshots/cc4-inside.png)
+![The Hangar](screenshots/cc4-hangar.png)
+![Mission Control](screenshots/cc4-mission.png)
+![The job board from Mission Control](screenshots/cc4-board.png)
+![Courier Office](screenshots/cc4-office.png)
+![A closed shutter](screenshots/cc4-showroom.png)
+
+### Not done yet
+
+- **Jobs that start at Comet Central and Planet Bloom.** Board jobs still run between the Sparkle System planets (Stage 5, with the Cargo Terminal).
+- **More ships to fill the empty turntables.** Buying ships with credits comes in Stage 6, with the Showroom and server-checked credits.
+- **Walking about on foot.** Inside is by hover-cart only for now.

@@ -55,7 +55,10 @@ export interface CometHud {
   say(face: string, text: string, ms?: number): void;
   big(text: string, colour?: string): void;
   radar(px: number, pz: number, ph: number, dots: RadarDot[], target: { x: number; z: number } | null, t: number): void;
-  showRadar(on: boolean): void;
+  /** Radar on or off; the Go and Brake pedals follow it unless told otherwise. */
+  showRadar(on: boolean, pedalsOn?: boolean): void;
+  /** Hides the Bubble button where it does nothing (inside Comet Central). */
+  showBeam(on: boolean): void;
   setBeam(ready01: number): void;
   /** Shows the galaxy map button (once the Star Lanes are open). */
   showMap(on: boolean): void;
@@ -161,7 +164,8 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       c.restore();
     },
     // The radar is on while flying; the pedals go with it (Asteroid Patrol only steers and fires)
-    showRadar(on) { radarWrap.style.display = on ? '' : 'none'; parent.classList.toggle('no-pedals', !on); },
+    showRadar(on, pedalsOn = on) { radarWrap.style.display = on ? '' : 'none'; parent.classList.toggle('no-pedals', !pedalsOn); },
+    showBeam(on) { const cell = beamBtn?.closest<HTMLElement>('.tcell') ?? beamBtn; if (cell) cell.style.visibility = on ? '' : 'hidden'; },
     showMap(on) { mapBtn.style.display = on ? '' : 'none'; },
     setBeam(r) { if (beamBtn) { beamBtn.style.opacity = r >= 1 ? '1' : '0.55'; } },
     bracket(b) {

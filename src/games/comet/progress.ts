@@ -82,3 +82,17 @@ export function legacyPatrolBest(p: Profile): number | null {
   for (const e of p.scores) if (e.game === 'comet' && e.board.startsWith('legacy-') && (best === null || e.value > best)) best = e.value;
   return best;
 }
+
+/** Courier ranks by deliveries made. The company ladder grows in a later stage. */
+export const RANKS: { name: string; at: number }[] = [
+  { name: 'Rookie Courier', at: 0 }, { name: 'Courier', at: 10 }, { name: 'Senior Courier', at: 25 }, { name: 'Star Courier', at: 50 },
+];
+
+/** Your rank, the next one (if any) and how far along to it you are (0..1). */
+export function courierRank(deliveries: number): { name: string; next: string | null; toNext: number; progress: number } {
+  let i = 0;
+  while (i + 1 < RANKS.length && deliveries >= RANKS[i + 1].at) i++;
+  const next = RANKS[i + 1];
+  if (!next) return { name: RANKS[i].name, next: null, toNext: 0, progress: 1 };
+  return { name: RANKS[i].name, next: next.name, toNext: next.at - deliveries, progress: (deliveries - RANKS[i].at) / (next.at - RANKS[i].at) };
+}

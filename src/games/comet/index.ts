@@ -19,11 +19,12 @@ import { sparkleBurst } from '../../hub/props';
 import { button, h, htmlEl } from '../../ui/dom';
 import { Flyer, makeTrail, SpaceCam, steerTo, Tow, type FlyControls } from './flight';
 import { openHangar, shipIcon } from './hangar';
-import { createCometHud, FACES, PARCEL_ICONS, STAR, type CometHud, type RadarDot } from './hud';
+import { createCometHud, FACES, MAP_ICON, PARCEL_ICONS, STAR, type CometHud, type RadarDot } from './hud';
 import { JOBS, jobStars, openJobs, PLANET_NAMES, type JobDef, type ParcelKind, type PlanetId } from './jobs';
 import { alienRacer, magpie, parcel, spaceBus } from './models';
 import { patrolMode } from './patrol';
-import { cometSave, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
+import { cometSave, courierRank, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
+import { BAY_ICONS, buildInterior, type BayId, type Interior } from './interior';
 import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
 import { buildShip, shipHandling, shipStats } from './ship';
 import { buildLook, type Look } from './look';
@@ -66,6 +67,12 @@ interface Session {
   spotDone: boolean;
   /** Seconds before docking is tried again after a bounce. */
   dockCool: number;
+  /** Inside Comet Central (built the first time you dock). */
+  inside: Interior | null;
+  /** What the sun and shadows follow, when it isn't the ship. */
+  focus: { x: number; z: number } | null;
+  /** A job board job picked at Mission Control: it starts when you get home. */
+  pendingJob: BoardJob | null;
 }
 
 let S: Session | null = null;
@@ -205,6 +212,7 @@ function roam(s: Session, msg?: [string, string]): Mode {
           if (!crossed(px, pz, s.player.x, s.player.z, { x: sp.x, z: sp.z, dir: sp.dir }, sp.r)) continue;
           if (sp.kind === 'dock' && (s.dockCool > 0 || !dockOk(s))) { bounceOffDock(s); continue; }
           s.spotDone = true;
+          if (sp.kind === 'dock') { setMode(s, insideMode(s)); return; }
           card = placeCard(s, sp, () => { card = null; aim(); });
           return;
         }
@@ -342,7 +350,10 @@ function laneTrip(s: Session, gate: Gate): Mode {
         swapped = true;
         enterRegion(s, gate.to, from);
         sfx('sparkle');
-        setMode(s, roam(s, arrivalLine(s)));
+        const pending = gate.to === 'sparkle' ? s.pendingJob : null;
+        s.pendingJob = null;
+        if (pending) { setMode(s, roam(s)); startJob(s, pending); }
+        else setMode(s, roam(s, arrivalLine(s)));
       }
     },
     dispose() {
@@ -453,15 +464,180 @@ function placeCard(s: Session, sp: Spot, onClose: () => void): () => void {
     onClose();
   };
   const row = h('div', { class: 'row' });
-  if (central) {
-    row.append(withPic(button({ label: 'Hangar', aria: 'Hangar: paint and upgrades', colour: 'pink', big: true, onClick: () => { panel.remove(); hangar(s, () => { close(); }); } }), shipIcon(s.save.ship)));
-    row.append(withPic(button({ label: 'Flying', aria: 'Flying: Flight Assist or Pilot', colour: 'white', big: true, onClick: () => { panel.remove(); flyingCard(s, close); } }), s.save.flight.pilot ? PILOT_PIC : ASSIST_PIC));
-  }
   row.append(button({ icon: 'play', label: 'Fly', aria: 'Fly on', colour: 'green', big: true, onClick: close }));
   card.append(row);
   s.root.append(panel);
   s.hud.say(central ? 'skye' : 'bloomling', central ? 'Hello, Captain! I am Skye, the dockmaster. Welcome aboard!' : 'Hello hello! Welcome to Bloom Market!', 3500);
   return () => panel.remove();
+}
+
+// ---------------------------------------------------------------- inside Comet Central
+
+const ROCKS_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="22" r="12" fill="#A39882"/><circle cx="17" cy="19" r="3" fill="#8E8572"/><circle cx="46" cy="18" r="8" fill="#B48CF2"/><circle cx="40" cy="46" r="10" fill="#A39882"/></svg>';
+const FIND_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="26" cy="26" r="16" fill="#BFEFFF" stroke="#3A86FF" stroke-width="6"/><path d="M38 38l16 16" stroke="#3A86FF" stroke-width="8" stroke-linecap="round"/><path d="M26 18l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#FFC93C"/></svg>';
+const iconOf = (id: BayId) => BAY_ICONS[id].replace('width="128" height="128"', 'class="icon"');
+
+const CLOSED_LINES: Partial<Record<BayId, string>> = {
+  showroom: 'The Showroom opens soon! New ships are on their way.',
+  cargo: 'The Cargo Terminal opens soon. Big crates need big ships!',
+  race: 'The Race Desk opens soon. Zip and Zap are practising!',
+  shop: 'The Pilot Shop opens soon, with helmets and suits for you.',
+};
+
+/** Driving the hover-cart round the concourse inside Comet Central. */
+function insideMode(s: Session): Mode {
+  if (!s.inside) {
+    s.inside = buildInterior({ animal: s.profile.animal, colour: s.profile.colour }, s.save.ship.trim);
+  }
+  const im = s.inside;
+  s.stage.scene.add(im.group);
+  const showShip = () => im.setShip(buildShip(s.save.ship, { animal: s.profile.animal, colour: s.profile.colour }, s.save.upgrades).group);
+  showShip();
+  s.region.group.visible = false;
+  s.player.model!.group.visible = false;
+  s.player.stop();
+  s.cargo.visible = false;
+  s.look.showGiant(false);
+  s.camOverride = true;
+  s.target = null;
+  s.hud.showRadar(false, true);
+  s.hud.showBeam(false);
+  s.hud.showMap(false);
+  s.hud.job(null);
+  s.focus = im.cart;
+  im.placeAt('dock');
+  im.chase(s.stage.camera, 1, true);
+  sfx('sparkle');
+  tune([0, 4, 7, 12], { step: 0.09, volume: 0.07 });
+  let view: 'cart' | 'hangar' | 'card' = 'cart';
+  let closeCard: (() => void) | null = null;
+  let left = false;
+  const exitBtn = button({ aria: 'Back to your ship', colour: 'white', round: true, onClick: () => { sfx('tap'); leave(); } });
+  exitBtn.innerHTML = shipIcon(s.save.ship);
+  exitBtn.classList.add('comet-exit-btn');
+  s.root.querySelector('.topbar .spacer')?.after(exitBtn);
+  const first = !s.told.has('inside');
+  s.told.add('inside');
+  s.hud.say('skye', first ? 'Welcome inside Comet Central! Hop in the hover-cart and drive to a glowing pad.' : 'Welcome back inside, Captain!', 4800);
+
+  const back = () => { closeCard = null; view = 'cart'; im.chase(s.stage.camera, 1, true); };
+  const card = (open: (done: () => void) => () => void) => { view = 'card'; closeCard = open(back); };
+
+  function leave(then?: () => void) {
+    if (left) return;
+    closeCard?.();
+    document.querySelector('.garage-panel')?.remove();
+    const sp = s.region.spots.find((x) => x.kind === 'dock')!;
+    setMode(s, roam(s));
+    s.player.place(sp.x - Math.sin(sp.dir) * 16, sp.z - Math.cos(sp.dir) * 16, sp.dir + Math.PI);
+    s.player.stop();
+    s.dockCool = 1.5;
+    s.cam.snap(s.player);
+    s.stage.camera.fov = 58; s.stage.camera.updateProjectionMatrix();
+    then?.();
+  }
+
+  const bay = (id: BayId) => {
+    s.inside!.cart.v = 0;
+    if (id === 'dock') { sfx('pop'); leave(() => s.hud.say('skye', 'Safe flying, Captain! Come back soon.', 3000)); return; }
+    sfx('sparkle');
+    if (id === 'hangar') {
+      view = 'hangar';
+      s.hud.say('skye', 'Your ship, on the turntable! There is room here for more ships one day.', 4200);
+      openHangar(s.root, s.save, () => { rebuildShip(s); showShip(); s.player.model!.group.visible = false; }, () => { hangarDone(s); back(); }, (n) => s.hud.stars(n));
+      return;
+    }
+    if (id === 'mission') { card((done) => missionCard(s, done, (j) => { s.pendingJob = j; s.route = 'sparkle'; leave(() => s.hud.say('nova', `Let's go! Fly the Star Lane home to the Sparkle System and the job starts.`, 4800)); }, () => leave(() => galaxyMap(s)), () => { s.route = 'sparkle'; leave(() => s.hud.say('gran', 'Come home to Courier HQ, Captain! I have a job for you.', 4200)); })); return; }
+    if (id === 'office') { card((done) => officeCard(s, done)); return; }
+    sfx('boing');
+    s.hud.say('skye', CLOSED_LINES[id] ?? 'Opening soon!', 3600);
+  };
+
+  return {
+    name: 'inside',
+    update(dt, t) {
+      const c = view === 'cart' ? (() => {
+        const turn = THREE.MathUtils.clamp(input.move.x * SENS[s.save.flight.sens], -1, 1);
+        const throttle = input.held('brake') ? -1 : input.held('go') ? 1 : input.move.y;
+        return { turn, throttle, boost: input.held('a') };
+      })() : null;
+      const hit = im.update(dt, t, c);
+      if (view === 'hangar') im.hangarCam(s.stage.camera, s.root.clientWidth > s.root.clientHeight);
+      else im.chase(s.stage.camera, dt);
+      if (hit && view === 'cart') bay(hit);
+      const chat = view === 'cart' ? im.chat(t) : null;
+      if (chat) s.hud.say(chat[0], chat[1], 3800);
+    },
+    dispose() {
+      left = true;
+      closeCard?.();
+      document.querySelector('.garage-panel')?.remove();
+      exitBtn.remove();
+      s.stage.scene.remove(im.group);
+      s.region.group.visible = true;
+      s.player.model!.group.visible = true;
+      s.cargo.visible = true;
+      s.look.showGiant(s.region.id !== 'bloom');
+      s.camOverride = false;
+      s.focus = null;
+      s.hud.showRadar(true);
+      s.hud.showBeam(true);
+      s.hud.showMap(lanesOpen(s));
+    },
+  };
+}
+
+function missionCard(s: Session, done: () => void, pick: (j: BoardJob) => void, map: () => void, story: () => void): () => void {
+  const card = h('div', { class: 'card event-card comet-card comet-flying', role: 'dialog', 'aria-label': 'Mission Control' });
+  const panel = h('div', { class: 'panel' }, card);
+  card.style.background = 'linear-gradient(180deg, #D6E4FF, #FFF8EC 55%)';
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: iconOf('mission') }), h('h2', {}, 'Mission Control'), h('span', { class: 'host', html: SKYE_FACE })));
+  const storyLeft = JOBS.filter((j) => !s.save.done[j.id]).length;
+  card.append(h('p', { class: 'comet-board-note' }, storyLeft ? `Gran Galaxy has ${storyLeft} story ${storyLeft === 1 ? 'job' : 'jobs'} left at Courier HQ.` : 'Pick a job, or plan a trip on the galaxy map.'));
+  const close = () => panel.remove();
+  const row = h('div', { class: 'comet-pick', role: 'group' });
+  const tile = (label: string, aria: string, pic: string, fn: () => void) => {
+    const b = h('button', { class: 'comet-pick-tile', type: 'button', 'aria-label': aria }, h('span', { class: 'pic', html: pic }), h('b', {}, label));
+    b.addEventListener('click', () => { sfx('tap'); close(); fn(); });
+    row.append(b);
+  };
+  tile('Job board', 'Job board', BOX, () => boardCard(s, done, pick));
+  tile('Galaxy map', 'Galaxy map', MAP_ICON, map);
+  if (storyLeft) tile('Gran’s jobs', 'Go home for Gran Galaxy’s story jobs', FACES.gran, story);
+  card.append(row);
+  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { close(); done(); } })));
+  s.root.append(panel);
+  s.hud.say('skye', 'This is Mission Control. Every job in the galaxy starts here!', 3600);
+  return close;
+}
+
+function officeCard(s: Session, done: () => void): () => void {
+  const card = h('div', { class: 'card event-card comet-card comet-office', role: 'dialog', 'aria-label': 'Courier Office' });
+  const panel = h('div', { class: 'panel' }, card);
+  card.style.background = 'linear-gradient(180deg, #FFE7C2, #FFF8EC 55%)';
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: iconOf('office') }), h('h2', {}, 'Courier Office'), h('span', { class: 'host', html: SKYE_FACE })));
+  const rank = courierRank(s.save.deliveries);
+  const badge = h('div', { class: 'comet-rank' },
+    h('span', { class: 'pic', html: shipIcon(s.save.ship) }),
+    h('div', {}, h('b', {}, `${s.profile.name}`), h('span', {}, rank.name),
+      h('span', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(rank.progress * 100)), 'aria-label': rank.next ? `${rank.toNext} more deliveries to ${rank.next}` : 'Top rank' }, h('i', { style: `width:${Math.round(rank.progress * 100)}%` })),
+      h('small', {}, rank.next ? `${rank.toNext} more ${rank.toNext === 1 ? 'delivery' : 'deliveries'} to ${rank.next}` : 'Top rank!')));
+  card.append(badge);
+  const findsTotal = Object.values(FIND_COUNT).reduce((a, b) => a + b, 0);
+  const tiles: [string, string, string][] = [
+    [BOX, String(s.save.deliveries), 'Deliveries'],
+    [STAR, String(s.save.stars), 'Stars'],
+    [FACES.gran, `${Object.keys(s.save.done).length}/${JOBS.length}`, 'Story jobs'],
+    [FIND_PIC, `${s.save.finds.length}/${findsTotal}`, 'Finds'],
+    [MAP_ICON, `${new Set(['sparkle', ...s.save.regions]).size}/3`, 'Places'],
+    [ROCKS_PIC, String(Math.max(s.save.patrolBest ?? 0, legacyPatrolBest(s.profile) ?? 0)), 'Patrol best'],
+  ];
+  card.append(h('div', { class: 'comet-stats' }, ...tiles.map(([pic, n, label]) => h('div', { class: 'stat', 'aria-label': `${label}: ${n}` }, h('span', { class: 'pic', html: pic }), h('b', {}, n), h('span', {}, label)))));
+  const close = () => panel.remove();
+  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { close(); done(); } })));
+  s.root.append(panel);
+  s.hud.say('skye', 'Here is your courier card. Look how much you have done!', 3600);
+  return close;
 }
 
 // The galaxy map
@@ -574,14 +750,19 @@ function hangar(s: Session, then: () => void) {
   s.hud.say('nova', 'Paint your ship! Stars buy upgrades.', 3500);
   openHangar(s.root, s.save, () => rebuildShip(s), () => {
     orbit.dispose();
-    const first = !s.save.painted;
-    s.save.painted = true; commit();
-    if (first || !s.profile.town.stats.comet?.ship_painted) town.report({ game: 'comet', event: 'ship_painted', data: { ...s.save.ship } }, s.profile);
-    tune([0, 7, 12], { step: 0.08, volume: 0.08 });
+    hangarDone(s);
     s.mode = prev;
     s.cam.snap(p);
     then();
   }, (n) => s.hud.stars(n));
+}
+
+/** Saves the paint job when the Hangar closes. */
+function hangarDone(s: Session) {
+  const first = !s.save.painted;
+  s.save.painted = true; commit();
+  if (first || !s.profile.town.stats.comet?.ship_painted) town.report({ game: 'comet', event: 'ship_painted', data: { ...s.save.ship } }, s.profile);
+  tune([0, 7, 12], { step: 0.08, volume: 0.08 });
 }
 
 function rebuildShip(s: Session) {
@@ -707,7 +888,7 @@ const TAG_ICON = {
 };
 const BOX = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="16" width="44" height="36" rx="5" fill="#D9A066" stroke="#8A5A32" stroke-width="3"/><path d="M10 28h44M32 16v12" stroke="#8A5A32" stroke-width="3"/></svg>';
 
-function boardCard(s: Session, onClose: () => void) {
+function boardCard(s: Session, onClose: () => void, pick: (j: BoardJob) => void = (j) => { onClose(); startJob(s, j); }, back = onClose) {
   const jobs = todaysBoard(s);
   const cap = shipStats(s.save.upgrades).cargo;
   const card = h('div', { class: 'card event-card comet-card comet-board', role: 'dialog', 'aria-label': 'Job board' });
@@ -726,12 +907,12 @@ function boardCard(s: Session, onClose: () => void) {
     b.addEventListener('click', () => {
       sfx('tap');
       if (tooBig) { s.hud.say('nova', 'That needs a cargo bay for 2 boxes. Upgrade it in the Hangar!', 3600); return; }
-      panel.remove(); onClose(); startJob(s, j);
+      panel.remove(); pick(j);
     });
     grid.append(b);
   }
   card.append(grid, h('p', { class: 'comet-board-note' }, 'New jobs every day. Each pays stars once a day.'));
-  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { panel.remove(); onClose(); } })));
+  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { panel.remove(); back(); } })));
   s.root.append(panel);
   s.hud.say('gran', "Today's jobs! Pick one, Captain.", 3000);
 }
@@ -1266,7 +1447,7 @@ const comet: GameModule = {
       root, profile, ctx, save, stage, world, player, cam, arrow, cargo,
       hud: null as unknown as CometHud, mode: null, target: null, trail: makeTrail(stage.scene, dot), at: 'jellybean',
       t: 0, effects: [], camOverride: false, told: new Set(), paused: false, bumps: 0, fragile: false, look: buildLook(stage.scene, save.ship.trim),
-      region: null as unknown as Region, regions: {}, route: null, spotDone: false, dockCool: 0,
+      region: null as unknown as Region, regions: {}, route: null, spotDone: false, dockCool: 0, inside: null, focus: null, pendingJob: null,
     };
     S = sess;
     sess.hud = createCometHud(root, { onHome: () => ctx.menu(), beam: true, onMap: () => galaxyMap(sess) });
@@ -1290,7 +1471,7 @@ const comet: GameModule = {
       sess.region.update(dt, t);
       for (let k = 0; k < TEST.timeScale; k++) sess.mode?.update(dt, t + k * dt);
       if (!sess.mode) player.sync(dt, t);
-      else if (!sess.mode.name.startsWith('patrol') && sess.mode.name !== 'hangar' && sess.mode.name !== 'intro' && sess.mode.name !== 'lane') player.sync(dt, t);
+      else if (!sess.mode.name.startsWith('patrol') && sess.mode.name !== 'hangar' && sess.mode.name !== 'intro' && sess.mode.name !== 'lane' && sess.mode.name !== 'inside') player.sync(dt, t);
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       if (!sess.camOverride) cam.update(player, dt);
       // Parcels hang under the ship
@@ -1339,8 +1520,9 @@ const comet: GameModule = {
         const icon = near ? PLANET_ICON(near.id) : gate ? REGION_ICON(gate.to) : sess.region.id !== 'sparkle' ? REGION_ICON(sess.region.id) : undefined;
         sess.hud.bracket({ x: sx, y: sy, edge, close: dist < 40, metres: dist * 10, icon });
       } else sess.hud.bracket(null);
-      stage.sun.position.set(player.x + 40, 60, player.z + 30);
-      stage.sun.target.position.set(player.x, 0, player.z);
+      const fc = sess.focus ?? player;
+      stage.sun.position.set(fc.x + 40, 60, fc.z + 30);
+      stage.sun.target.position.set(fc.x, 0, fc.z);
       stage.sun.target.updateMatrixWorld();
     });
     stage.start();
@@ -1364,6 +1546,9 @@ const comet: GameModule = {
         region: () => ({ id: sess.region.id, route: sess.route, finds: [...sess.save.finds], regions: [...sess.save.regions], gates: sess.region.gates.map((g) => ({ to: g.to, x: g.x, z: g.z, dir: g.dir })), spots: sess.region.spots.map((x) => ({ ...x })), findAt: sess.region.finds.map((f) => ({ id: f.id, x: f.x, z: f.z })) }),
         goRegion: (id: RegionId) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); enterRegion(sess, id, id === 'sparkle' ? 'central' : id === 'bloom' ? 'central' : 'sparkle'); setMode(sess, roam(sess)); },
         map: () => galaxyMap(sess),
+        inside: () => { document.querySelectorAll('.panel').forEach((x) => x.remove()); setMode(sess, parked(sess)); if (sess.region.id !== 'central') enterRegion(sess, 'central', 'sparkle'); setMode(sess, insideMode(sess)); },
+        cart: () => sess.inside ? { ...sess.inside.cart, bays: sess.inside.bays.map((b) => ({ id: b.id, x: b.x, z: b.z })) } : null,
+        pending: () => sess.pendingJob?.id ?? null,
         test: TEST,
       };
     }
@@ -1373,6 +1558,7 @@ const comet: GameModule = {
     S.mode?.dispose();
     S.trail.dispose();
     S.look.dispose();
+    S.inside?.dispose();
     S.hud.dispose();
     S.stage.dispose();
     document.querySelectorAll('.panel, .garage-panel').forEach((x) => x.remove());
