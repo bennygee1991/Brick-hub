@@ -1,0 +1,128 @@
+# Comet Couriers: Galaxy Adventures — Stage 1 audit and plan
+
+Brief: "Comet Couriers: Galaxy Adventures" (10 Dec). This page is Stage 1: what exists today, what can be kept, and how the twelve stages fit the house rules. Nothing in the game has been changed for this brief yet.
+
+The Game Worlds brief (section 3) also covers Comet Couriers. Its ideas of a flight-assist mode, a living galaxy and gentle hazards are used here. Its real-Solar-System map is left out, because the Galaxy Adventures brief asks for an invented galaxy.
+
+## What exists today (audit)
+
+Checked by reading all of `src/games/comet/` (about 2,400 lines) and `tests/comet.test.ts`, and by playing the start of the first job in the browser at phone size (844 × 390, emulated touch; not a real phone). There were no errors.
+
+| Area | Today | Keep? |
+| --- | --- | --- |
+| Engine and drawing | Three.js through the shared `createStage`: toy look, shadows, Battery saver frame caps, shared pause card | Keep |
+| The world (`system.ts`) | The **Sparkle System**: Jellybean (Courier HQ), Hootle Moon (owls), Fizz (sea world with whales), an asteroid belt, a far Sun, the Magpie comet nest, and three "Soon" worlds (Snowglobe, Gizmo, Toastie). Everything flies on one flat plane. | Keep. It becomes the home region, and the "Soon" worlds become doors to the new ones. |
+| Flight (`flight.ts`) | Always cruises forward. The stick turns; Go and Brake (or up and down) change speed; Boost. Rocks bounce you away and nothing can crash. Chase camera, glowing trail, tow rope. No momentum, pitch or roll; the ship banks for show only. | Keep as **Flight Assist**. Add momentum and per-ship handling. |
+| Ship (`ship.ts`, `hangar.ts`) | One ship, the **Little Dipper**: a tin rocket with the child's animal in a bubble helmet. Paint, trim, sticker. Upgrades to engine, cargo bay and bubble beam, bought with stars. The hangar is a card over the flying scene. | Keep. The Little Dipper becomes the first starter ship, and the hangar card becomes a real place. |
+| Jobs (`jobs.ts`) | 18 jobs from Gran Galaxy: deliveries, ring races against Zip and Zap, towing the space bus, Magpie chases with the bubble beam, the Magpie nest, post rounds. 1 to 3 stars by time; jobs open one at a time. | Keep all 18 as the **Sparkle Story**, and add a job board of repeatable deliveries. |
+| Extra mode (`patrol.ts`) | Asteroid Patrol: the old Star Patrol shooter. | Keep. |
+| HUD (`hud.ts`) | Stars, job chip with clock, "Beat Leo" times, a radar, Pause, a stick, Bubble and Boost, Brake and Go. | Keep the layout. Tidy it for the brief (see below). |
+| The mission bubble | The M8 phone screenshot shows a huge speech bubble over the stick and ship. The HUD polish pass has since made it a small card at the top with a close button. It still covers the space just ahead of the ship for a few seconds. | Move it into the job chip area; see Stage 2. |
+| Saving (`progress.ts`) | `profile.games.comet`: ship, upgrades, stars, best stars per job, worlds visited, deliveries, Patrol best. Saved per child and copied to the home server with the rest of the player. | Keep. Grows a fleet, credits and a company. |
+| Rewards | Brick Town coins after each job, added on the tablet. Stars stay inside Comet. | Credits move to a server-checked wallet, as in Turbo Town. |
+| Multiplayer and server | None in Comet. The home server already has Turbo Town's checked wallet (`/turbo`: race tokens, no double buys, no negative balance), with an on-device wallet when the server can't be reached. | Reuse the same pattern for Comet credits. |
+| Tests | Jobs, stars, unlock order, upgrades, mending a broken save, the old Star Patrol high score, village unlocks. | Keep, and add more. |
+
+## How the brief fits the house rules
+
+- **Original look only.** No ships, characters, logos or music from other games. The cast stays our own: Nova, Gran Galaxy, Zip and Zap, Captain Glint and the Magpies, the owls, whales and penguins.
+- **Credits are game money only.** They are earned by playing, never bought, and kept separate from Brick Town coins, as in Turbo Town.
+- **The server checks money.** Deliveries get a token when they start. The server checks the time and route is possible before paying, and refuses double buys and negative balances. When there is no home server, the wallet lives on the device under the same rules (this is how Turbo Town already works).
+- **Multiplayer is the family only, and waits for the home server**, as agreed for Turbo Town. Stage 11 is planned but not built until the server is running.
+- **No crashing, no running out of fuel, no losing cargo for good.** A knocked parcel gets a dent and a lower grade, never a failed job. Hazards always show a warning first.
+- **Younger child (Year R):** Flight Assist on, auto-go, no clocks shown, picture-first cards.
+- Ticket time and the pause card work as in every other game.
+
+## Look (agreed 11 Dec)
+
+Grown-up spaceflight feel, kept bright and friendly. The feel comes from big space-trading games in general; no ship, station, logo or screen design is copied from any one game.
+
+- **Scale:** huge planets and stations, so the ship feels small. Space dust streams past at speed. A short streak effect plays when you boost.
+- **Colour:** bold nebulae in pink, teal and violet; coloured sunlight; bright, glowing engine trails.
+- **Ships:** sleek, angular, made from panels, with glowing engine vents and running lights. The Little Dipper stays round and toy-like, as the friendly starter.
+- **Stations:** big rotating rings and spoked wheels with a lit docking mouth and guide lights.
+- **HUD:** glowing glass panels with a target bracket round the destination and a distance readout. Big, round, child-sized buttons stay.
+
+## Job board
+
+A board at Courier HQ (later also at Comet Central) with a fresh set of jobs every day, alongside Gran Galaxy's story jobs. Each job card shows a picture of the cargo, where it goes, its size and its pay. Jobs can be flown again and again. The board grows as new regions open.
+
+## The galaxy (built bit by bit)
+
+The flat flying plane stays: children never get lost upside down. Height is added for show (swoops, banking, flying low over planets), not as a third control axis. Each region is its own flying area, so only a few worlds are drawn at once. Regions are joined by **Star Lanes**: glowing tunnels you fly into to cross to the next region.
+
+| Region | What it is | From the brief |
+| --- | --- | --- |
+| **Sparkle System** | Home. Jellybean, Hootle Moon, Fizz, the Magpie nest. | Kept as it is. |
+| **Comet Central** | A big spaceport you fly into and dock at. Inside you drive a little hover-cart between the docking bay, Courier Office, Hangar, Showroom, Cargo Terminal, Mission Control, Workshop and Race Desk. | Main spaceport and HQ. |
+| **Planet Bloom** | A lush farming world with alien towns and forests. | |
+| **Crystal Cove** | An ice world with ice caves, snowstorms and a research station. | Replaces the "Snowglobe" soon-world. |
+| **Redrock** | A desert world with dust storms, canyons, mining towns and outposts. | Replaces "Toastie". |
+| **Neon Nova** | A city planet with neon towers, a big spaceport, high-value deliveries, racing and tech shops. | Replaces "Gizmo". |
+| **Astro Mining Zone** | Asteroid fields, mining stations and heavy freight. | |
+| **Galaxy Edge** | Unknown planets, rare finds, harder jobs and special ships. | |
+
+## Stages (each one stops and is shown before the next)
+
+1. **Audit** (this page).
+2. **Flight and controls.**
+   - A ship model with stats: top speed, acceleration, turning, handling, cargo space, shield, fuel efficiency, boost.
+   - Momentum and drifting.
+   - Flight Assist (today's feel) and Pilot mode (more drift, manual braking), saved per child.
+   - Stick sensitivity.
+   - HUD: objective and destination arrow at the top; stick at the bottom left; Go, Brake and Boost at the bottom right. Tutorial tips become small chips that never cover the ship.
+   - The new look in the Sparkle System: nebula sky, space dust, engine trails, target bracket.
+   - The first **job board** at Courier HQ.
+3. **Explorable space.** Star Lanes and the region map. Comet Central and Planet Bloom as the first two new regions. Nebulae, meteor showers and space debris, kept light for tablets.
+4. **Comet Central inside.** Dock at the spaceport and drive the hover-cart between rooms. The Hangar shows the ships you own, life size, with a turntable.
+5. **Deliveries and cargo.**
+   - A job board.
+   - Cargo types: parcels, fragile, heavy, medical, food, rare finds, science kit, rush jobs.
+   - Loading at the Cargo Terminal; heavy cargo makes the ship slower.
+   - Landing pads and docking ports.
+   - Grades from time, cargo condition and route.
+   - Pay in credits, plus reputation.
+6. **Showroom, buying and upgrades.**
+   - About ten original ships across six kinds: starter, fast courier, heavy cargo, racer, explorer, special.
+   - Inspect, spin and compare.
+   - Buy with credits through the server-checked wallet.
+   - Owned ships are kept; pick the active ship; upgrades in the Workshop.
+7. **More worlds.** Crystal Cove, Redrock, Astro Mining Zone, Neon Nova and Galaxy Edge, each with its own weather: dust storms that cut how far you can see, solar storms that make the radar fuzzy, ice storms, pulls from planets' gravity, and bumpy flying in atmospheres.
+8. **Company progression.**
+   - Ranks: Rookie Courier, Junior Pilot, Professional Courier, Senior Pilot, Fleet Commander, Galaxy Courier Legend.
+   - HQ upgrades, more fleet bays, computer pilots you hire who fly jobs while you play, bigger contracts and regional contracts.
+9. **Space racing.**
+   - Circuits round planets and through asteroids, time trials, checkpoints in order, timers, places, boost zones.
+   - Computer rivals (Zip, Zap and new racers), ship classes so races are fair, and championships.
+10. **Customisation.** Pilot suit, helmet, colours, badges. Ship paint, decals, lights, engine trails and wings. Rare items from achievements.
+11. **Multiplayer (on hold until the home server is running).**
+    - See the other child in the same region; fly together; deliveries done as a team; family races with a synced start; visit each other's hangar.
+    - Real players are clearly marked; computer pilots are labelled.
+    - Hand-written WebSocket to the home server only, no new packages; the server checks results. Shared with Turbo Town's Stage 7.
+12. **Final testing**:
+    - phone, tablet and desktop sizes;
+    - touch and keyboard;
+    - saves and purchases kept after reload;
+    - load time under 5 s;
+    - an original Comet soundtrack using the Turbo Town music engine.
+
+Only devices actually tested are claimed.
+
+## The game loop
+
+1. **Start with a little ship.** The Little Dipper, or one of two other starter ships, each in the child's colours.
+2. **Take jobs.** From Gran Galaxy's Sparkle Story, or from the job board at Comet Central.
+3. **Fly, land and deliver.** Earn credits, reputation and stars.
+4. **Upgrade and buy.** Spend credits in the Workshop and Showroom. Every ship you buy is kept, and the fleet grows.
+5. **Grow the company.** Rank up, upgrade HQ, hire pilots, and open new regions and bigger contracts.
+6. **Race and explore.** For prizes, rare finds and special ships.
+
+## Risks and how they are handled
+
+- **Old saves:** new fields sit inside `games.comet`, and `cometSave()` keeps mending old saves. A test loads a v1 save. Stars already earned convert into starting credits, so nobody loses anything.
+- **Speed on phones:** one region drawn at a time, instanced rocks, light weather effects, and Battery saver respected.
+- **Too big for one go:** each stage leaves the game playable, and the plan is updated at each stop.
+
+## Decisions
+
+Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan was committed on the same day. The Little Dipper stays as the first starter, and the Sparkle System stays as the home region. Both were my recommendations, and neither has been objected to so far.
