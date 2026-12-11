@@ -1,0 +1,91 @@
+/* Turbo Town driving controls and race HUD (race/driveControls.ts, race/raceHud.ts) */
+
+.tt-drive { position: absolute; inset: 0; pointer-events: none; z-index: 12; display: none; }
+.tt-drive.on { display: block; }
+.tt-drive .cap { font-weight: 700; font-size: 16px; color: #fff; text-shadow: 0 2px 0 rgba(20, 40, 70, .55), 0 0 6px rgba(20, 40, 70, .4); pointer-events: none; line-height: 1.1; }
+
+/* Left: steering */
+.tt-left { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); pointer-events: auto; }
+.tt-wheel { width: 150px; height: 150px; border-radius: 50%; touch-action: none; display: none; background: radial-gradient(circle, rgba(255, 255, 255, .28) 0 58%, rgba(255, 255, 255, 0) 60%); filter: drop-shadow(0 6px 8px rgba(20, 40, 70, .35)); }
+.tt-wheel svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.tt-wheel.held { background: radial-gradient(circle, rgba(255, 255, 255, .45) 0 58%, rgba(255, 255, 255, 0) 60%); }
+.tt-drive[data-steer="wheel"] .tt-wheel { display: block; }
+.tt-arrows { display: none; gap: 18px; }
+.tt-drive[data-steer="buttons"] .tt-arrows { display: flex; }
+.tt-arrow { width: 92px; height: 92px; touch-action: none; }
+.tt-arrow svg { width: 62%; height: 62%; pointer-events: none; }
+.tt-tilt { display: none; width: 72px; height: 72px; padding: 10px; border-radius: 50%; }
+.tt-tilt svg { width: 100%; height: 100%; }
+.tt-drive[data-steer="tilt"] .tt-tilt { display: grid; place-items: center; }
+
+/* Right: pedals, drift and boost */
+.tt-right { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: auto; }
+.tt-row { display: flex; gap: 14px; align-items: flex-end; }
+.tt-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tt-btn { padding: 0; touch-action: none; position: relative; }
+.tt-btn svg { width: 58%; height: 58%; pointer-events: none; }
+.tt-btn.go { width: 104px; height: 124px; border-radius: 28px; }
+.tt-btn.brake { width: 84px; height: 98px; border-radius: 26px; }
+.tt-btn.round { width: 80px; height: 80px; border-radius: 50%; }
+.tt-drive.auto-go .tt-btn.go { box-shadow: 0 6px 0 var(--d), 0 0 0 5px rgba(255, 255, 255, .8), 0 10px 18px rgba(20, 40, 70, .22); }
+.tt-bars { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); display: flex; gap: 3px; pointer-events: none; }
+.tt-bars i { width: 13px; height: 8px; border-radius: 3px; background: linear-gradient(to right, #FFF6C9 calc(var(--f, 0) * 100%), rgba(0, 0, 0, .28) 0); }
+.tt-bars i.full { background: #FFF6C9; box-shadow: 0 0 6px #FFF6C9; }
+.tt-btn.boost:not(.ready) { filter: saturate(.45) brightness(.92); }
+.tt-btn.boost.lit { animation: tt-pulse .25s infinite alternate; }
+@keyframes tt-pulse { to { transform: scale(1.06); } }
+
+@media (max-height: 460px) {
+  .tt-wheel { width: 124px; height: 124px; }
+  .tt-btn.go { width: 88px; height: 100px; }
+  .tt-btn.brake { width: 72px; height: 82px; }
+  .tt-btn.round { width: 66px; height: 66px; }
+  .tt-arrow { width: 76px; height: 76px; }
+  .tt-drive .cap { font-size: 13px; }
+  .tt-right { gap: 6px; }
+}
+
+/* Race HUD: top bar */
+.tt-race { gap: 14px; padding: 6px 18px; font-size: 24px; font-weight: 700; display: inline-flex; align-items: center; }
+.tt-race .place { font-size: 34px; min-width: 64px; color: #23324A; }
+.tt-race .place.p1 { color: #E0A800; }
+.tt-race .place sup { font-size: 18px; }
+.tt-race .lap { display: inline-flex; align-items: center; gap: 6px; }
+.tt-race .lap .icon { width: 30px; height: 30px; }
+.tt-race .time { font-variant-numeric: tabular-nums; min-width: 88px; }
+.tt-race .best { font-size: 17px; color: #56657C; font-variant-numeric: tabular-nums; }
+.tt-keys { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 16px; padding: 6px 14px; gap: 12px; z-index: 11; }
+.tt-keys kbd { font-family: inherit; font-weight: 700; background: #fff; border: 2px solid #CBD5E1; border-bottom-width: 4px; border-radius: 8px; padding: 1px 8px; margin-right: 4px; }
+.tt-drive.on ~ .tt-keys { display: none; }
+
+/* Middle of the screen: countdown lights, big words, the wrong-way sign */
+.tt-lights { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; padding: 14px 18px; border-radius: 26px; background: #23324A; box-shadow: 0 8px 0 #121A2A; z-index: 14; pointer-events: none; }
+.tt-lights i { width: 54px; height: 54px; border-radius: 50%; background: #3A4660; }
+.tt-lights i.red { background: #F0473D; box-shadow: 0 0 22px #F0473D; }
+.tt-lights i.green { background: #5BE05A; box-shadow: 0 0 22px #5BE05A; }
+.tt-big { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: 72px; font-weight: 700; color: #fff; -webkit-text-stroke: 3px #23324A; paint-order: stroke fill; text-shadow: 0 6px 0 #23324A; pointer-events: none; z-index: 14; opacity: 0; }
+.tt-big.pop { animation: tt-big 1.6s ease-out; }
+@keyframes tt-big { 0% { opacity: 0; transform: scale(.5); } 12% { opacity: 1; transform: scale(1.12); } 22% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+.tt-wrong { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 6px; padding: 12px 22px 10px; border-radius: 26px; background: #F0473D; color: #fff; font-size: 26px; font-weight: 700; box-shadow: 0 6px 0 #B42F35; z-index: 14; pointer-events: none; }
+.tt-wrong.on { display: flex; animation: tt-pulse .4s infinite alternate; }
+.tt-wrong svg { width: 84px; height: 84px; }
+.tt-help { position: absolute; top: 96px; right: max(16px, env(safe-area-inset-right)); z-index: 15; display: none; }
+.tt-help.on { display: inline-flex; animation: tt-pulse .5s infinite alternate; }
+.tt-help .icon { width: 40px; height: 40px; }
+
+/* Grown-up driving settings (the pause card's extras) */
+.tt-settings { display: grid; gap: 12px; }
+.tt-settings .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.tt-settings .row > b { min-width: 110px; text-align: right; font-size: 20px; }
+.tt-settings .btn { font-size: 18px; min-height: 56px; padding: 8px 14px; }
+.tt-settings .btn.on { outline: 4px solid #23324A; outline-offset: 2px; }
+.tt-settings .btn .pic { width: 36px; height: 36px; }
+
+/* Test drive: car picker and lap times */
+.tt-cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; width: 100%; }
+.tt-car { flex-direction: column; gap: 6px; padding: 8px; font-size: 18px; min-height: 120px; }
+.tt-car img { width: 100%; aspect-ratio: 240 / 150; border-radius: 14px; display: block; }
+.tt-car.on { outline: 4px solid #23324A; outline-offset: 2px; }
+.tt-laps { display: grid; gap: 6px; min-width: 260px; }
+.tt-lapline { display: flex; justify-content: space-between; gap: 20px; font-size: 22px; padding: 6px 14px; border-radius: 14px; background: #F1F5F9; font-variant-numeric: tabular-nums; }
+.tt-lapline.fast { background: #FFF3C4; }

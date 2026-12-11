@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { VEHICLES } from '../src/games/turbo/art/vehicles';
+import { STARTER_TUNE, STOCK_TUNE, driftBoost, handlingFor, levelFactor, matchTune, powerRating, weatherGrip } from '../src/games/turbo/race/handling';
+import { Kart, NO_INPUT, type DriveInput } from '../src/games/turbo/race/kart';
+import { LapCounter, TrackSense } from '../src/games/turbo/race/trackSense';
+import { TRACKS } from '../src/games/turbo/world/tracks';
+
+const car = (id: string) => VEHICLES.find((v) => v.id === id)!;
+const DT = 1 / 60;
+
+/** A simple robot driver: aims a little ahead on the centre line. */
+function robot(k: Kart, sense: TrackSense, extra: Partial<DriveInput> = {}): DriveInput {
+  const sm = sense.samples, n = sm.length;
+  const i = k.spot ? k.spot.i : sense.nearest(k.x, k.z);
+  const look = sm[(i + 6 + Math.round(k.speed * 0.4)) % n];
+  const want = Math.atan2(look.x - k.x, look.z - k.z);
+  const diff = Math.atan2(Math.sin(want - k.h), Math.cos(want - k.h));
+  // heading goes down when steering right
+  return { ...NO_INPUT, steer: Math.max(-1, Math.min(1, -diff * 3)), go: 1, ...extra };
+}
+
+function onGrid(id: string, trackId = 'sunny', tune = STOCK_TUNE) {
+  const def = TRACKS.find((t) => t.id === trackId)!;
+  const sense = new TrackSense(def);
+  const k = new Kart(car(id).stats, tune);
+  const p = sense.samples[sense.samples.length - 8];
+  k.place(p.x, p.z, Math.atan2(p.tx, p.tz), sense);
+  return { k, sense };
+}
+
+describe('Turbo handling from stats', () => {
+  it('faster stats give a higher top speed and better acceleration', () => {
+    const gp = handlingFor(car('pocketgp').stats), pebble = handlingFor(car('pebble').stats);
+    expect(gp.top).toBeGreaterThan(pebble.top);
+    expect(handlingFor(car('zoomer').stats).accel).toBeGreaterThan(handlingFor(car('stomper').stats).accel);
+  });
+  it('off-road cars keep more speed on grass', () => {
+    expect(handlingFor(car('dustdevil').stats).offroadTop).toBeGreaterThan(handlingFor(car('pocketgp').stats).offroadTop);
+  });
+  it('a starter car is down on power, and upgrades raise it past stock', () => {
+    const s = car('zoomer').stats;
+    expect(powerRating(s, STARTER_TUNE)).toBeLessThan(powerRating(s, STOCK_TUNE));
+    expect(powerRating(s, { engine: 6, tyres: 6, steering: 6 })).toBeGreaterThan(powerRating(s, STOCK_TUNE));
+    expect(levelFactor(0)).toBeCloseTo(0.88); expect(levelFactor(2)).toBe(1); expect(levelFactor(99)).toBeCloseTo(1.12);
+  });
+  it('rivals are tuned to land near the player', () => {
+    const target = powerRating(car('zoomer').stats, STARTER_TUNE);
+    for (const v of VEHICLES) {
+      const r = powerRating(v.stats, matchTune(v.stats, target));
+      expect(Math.abs(r - target)).toBeLessThan(target * 0.2);
+    }
+  });
+  it('wet weather and snow take grip away', () => {
+    expect(weatherGrip('sun')).toBe(1);
+    expect(weatherGrip('rain')).toBeLessThan(1);
+    expect(weatherGrip('snow')).toBeLessThan(weatherGrip('rain'));
+  });
+  it('longer drifts give longer boosts', () => {
+    expect(driftBoost(0.3).level).toBe(0);
+    expect(driftBoost(1).level).toBe(1);
+    expect(driftBoost(2).time).toBeGreaterThan(driftBoost(1).time);
+    expect(driftBoost(3).level).toBe(3);
+  });
+});
+
+describe('Turbo kart physics on a circuit', () => {
+  it('pulls away and reaches its top speed on the start straight', () => {
+    const { k, sense } = onGrid('pocketgp');
+    for (let t = 0; t < 4; t += DT) k.step({ ...NO_INPUT, go: 1 }, DT, sense);
+    expect(k.vf).toBeGreaterThan(k.hd.top * 0.7);
+    expect(k.vf).toBeLessThanOrEqual(k.hd.top + 0.01);
+  });
+  it('brakes to a stop and then reverses', () => {
+    const { k, sense } = onGrid('zoomer');
+    for (let t = 0; t < 2; t += DT) k.step({ ...NO_INPUT, go: 1 }, DT, sense);
+    for (let t = 0; t < 2; t += DT) k.step({ ...NO_INPUT, brake: 1 }, DT, sense);
+    expect(k.vf).toBeLessThan(0);
+    expect(k.vf).toBeGreaterThanOrEqual(-k.hd.reverse);
+  });
+  it('a robot driver gets round three laps of every circuit inside the fences', () => {
+    for (const def of TRACKS) {
+      const { k, sense } = onGrid('zoomer', def.id);
+      const laps = new LapCounter(sense, k.spot!.along, 3);
+      let t = 0, worst = 0;
+      while (!laps.finished && t < 400) {
+        k.step(robot(k, sense), DT, sense);
+        laps.update(k.spot!.along, t);
+        worst = Math.max(worst, Math.abs(k.spot!.lat) - sense.limit(k.spot!.lat, k.spot!.along));
+        t += DT;
+      }
+      expect(laps.finished, `${def.id} finished`).toBe(true);
+      expect(laps.lapTimes.length, def.id).toBe(3);
+      expect(worst, `${def.id} stayed inside`).toBeLessThan(0.01);
+    }
+  });
+  it('a faster car laps quicker than a slow one', () => {
+    const lap = (id: string) => {
+      const { k, sense } = onGrid(id);
+      const laps = new LapCounter(sense, k.spot!.along, 1);
+      let t = 0;
+      while (!laps.finished && t < 200) { k.step(robot(k, sense), DT, sense); laps.update(k.spot!.along, t); t += DT; }
+      return t;
+    };
+    expect(lap('pocketgp')).toBeLessThan(lap('pebble'));
+  });
+  it('grass slows a road car more than a buggy', () => {
+    const onGrass = (id: string) => {
+      const { k, sense } = onGrid(id);
+      // Onto the run-off beside the start straight, away from the pit lane, already at full speed
+      const p = sense.samples[20];
+      const off = -sense.pit.side * (sense.width / 2 + 5);
+      k.place(p.x - p.tz * off, p.z + p.tx * off, Math.atan2(p.tx, p.tz), sense);
+      k.vf = k.hd.top;
+      for (let t = 0; t < 1; t += DT) k.step({ ...NO_INPUT, go: 1 }, DT, sense);
+      expect(k.surface).toBe('runoff');
+      return k.vf / k.hd.top;
+    };
+    expect(onGrass('dustdevil')).toBeGreaterThan(onGrass('pocketgp'));
+  });
+  it('driving into the fence bounces back without getting through', () => {
+    const { k, sense } = onGrid('stomper');
+    const p = sense.samples[20];
+    k.place(p.x, p.z, Math.atan2(-p.tz, p.tx), sense); // facing straight at the fence
+    for (let t = 0; t < 3; t += DT) k.step({ ...NO_INPUT, go: 1 }, DT, sense);
+    expect(Math.abs(k.spot!.lat)).toBeLessThanOrEqual(sense.limit(k.spot!.lat, k.spot!.along));
+  });
+  it('a held drift through a bend charges a mini-boost', () => {
+    const { k, sense } = onGrid('zoomer');
+    for (let t = 0; t < 3; t += DT) k.step({ ...NO_INPUT, go: 1 }, DT, sense);
+    let level = 0;
+    for (let t = 0; t < 2; t += DT) { k.step({ ...NO_INPUT, go: 1, steer: 1, drift: true }, DT, sense); }
+    expect(k.drifting).toBe(true);
+    k.step({ ...NO_INPUT, go: 1 }, DT, sense);
+    level = k.events.driftLevel;
+    expect(level).toBeGreaterThan(0);
+    expect(k.boosting).toBe(true);
+  });
+  it('the boost button uses one bar of the meter', () => {
+    const { k, sense } = onGrid('zoomer');
+    k.meter = 2;
+    k.step({ ...NO_INPUT, go: 1, boost: true }, DT, sense);
+    expect(k.boosting).toBe(true);
+    expect(k.meter).toBeCloseTo(1, 1);
+  });
+  it('turning round shows the wrong-way warning', () => {
+    const { k, sense } = onGrid('zoomer');
+    const p = sense.samples[20];
+    k.place(p.x, p.z, Math.atan2(-p.tx, -p.tz), sense);
+    for (let t = 0; t < 2; t += DT) k.step({ ...NO_INPUT, go: 1 }, DT, sense);
+    expect(k.wrongT).toBeGreaterThan(1);
+  });
+  it('laps are not counted by reversing back and forth over the line', () => {
+    const def = TRACKS[0];
+    const sense = new TrackSense(def);
+    const laps = new LapCounter(sense, sense.total - 10, 3);
+    expect(laps.update(2, 1)).toBe('start');
+    laps.update(sense.total - 5, 2);
+    laps.update(3, 3);
+    expect(laps.done).toBe(0);
+    expect(laps.lap).toBe(1);
+  });
+});

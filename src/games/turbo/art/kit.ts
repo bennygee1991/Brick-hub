@@ -170,7 +170,8 @@ export function grandstand(len: number, seed = 3): THREE.Group {
   const shirts = [TT.red, TT.orange, TT.yellow, TT.lime, TT.teal, TT.blue, TT.purple, TT.pink];
   const skin = ['#F6D2B4', '#E2A97F', '#B97A55', '#8A5A3C', '#FBE2CF'];
   const n = Math.floor(len / 0.7) * 4;
-  const bodyGeo = new THREE.CapsuleGeometry(0.2, 0.22, 4, 10), headGeo = new THREE.SphereGeometry(0.2, 14, 10);
+  // Low-poly people: they are small and far away, and a long stand holds hundreds
+  const bodyGeo = new THREE.CapsuleGeometry(0.2, 0.22, 2, 7), headGeo = new THREE.SphereGeometry(0.2, 9, 6);
   const bodies = new THREE.InstancedMesh(bodyGeo, mat('#FFFFFF', 0.5), n), heads = new THREE.InstancedMesh(headGeo, mat('#FFFFFF', 0.5), n);
   const m = new THREE.Matrix4(), c = new THREE.Color();
   let k = 0;
@@ -221,8 +222,8 @@ export function trafficCone(): THREE.Group {
 export function lollipopTree(colour = TT.grassDark, h = 2.4): THREE.Group {
   const g = new THREE.Group();
   put(g, cyl(0.14, 0.2, h, 10), mat('#B5784A', 0.7), 0, h / 2, 0);
-  put(g, sphere(1.1, 20, 14), paint(colour), 0, h + 0.7, 0);
-  put(g, sphere(0.35, 12, 8), paint('#FFFFFF'), 0.45, h + 1.2, 0.6).scale.set(1, 0.6, 1);
+  put(g, sphere(1.1, 16, 11), paint(colour), 0, h + 0.7, 0);
+  put(g, sphere(0.35, 10, 6), paint('#FFFFFF'), 0.45, h + 1.2, 0.6).scale.set(1, 0.6, 1);
   return g;
 }
 export function cloud(): THREE.Group {
@@ -286,6 +287,32 @@ export function podium(r: number, colour = TT.purple): THREE.Group {
 }
 
 /** Rain: falling streaks (a light LineSegments cloud) to move each frame. */
+/** Soft snowflakes drifting down (dots, not streaks), in a box that follows the camera. */
+export function snowfall(area: number, count = 1400): { obj: THREE.Points; update(dt: number): void } {
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) pos.set([(Math.random() - 0.5) * area, Math.random() * 18, (Math.random() - 0.5) * area], i * 3);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d')!; const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const obj = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.28, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, color: '#FFFFFF' }));
+  let t = 0;
+  return {
+    obj,
+    update(dt) {
+      t += dt;
+      const a = geo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < count; i++) {
+        let y = a.getY(i) - dt * (1.6 + (i % 5) * 0.25);
+        if (y < 0) y += 18;
+        a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t * 1.3 + i) * dt * 0.4);
+      }
+      a.needsUpdate = true;
+    },
+  };
+}
+
 export function rain(area: number, count = 1600): { obj: THREE.LineSegments; update(dt: number): void } {
   const pos = new Float32Array(count * 6);
   for (let i = 0; i < count; i++) { const x = (Math.random() - 0.5) * area, y = Math.random() * 18, z = (Math.random() - 0.5) * area; pos.set([x, y, z, x - 0.05, y - 0.7, z], i * 6); }

@@ -6,12 +6,12 @@
  * and planets instead.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cone, cyl, mat, put, rbox, sphere } from '../../../hub/toy';
-import { TRACKS, atFraction, curveLength, layoutPoints, sampleCurve, type Layout, type Sample, type Theme, type TrackDef } from '../world/tracks';
+import { RUN, TRACKS, atFraction, curveLength, layoutPoints, sampleCurve, type Layout, type Sample, type Theme, type TrackDef } from '../world/tracks';
 import { TT, chequer, grandstand, lollipopTree, startGantry, tyreStack } from './kit';
 import { paint } from '../carModel';
 
-const RUN = 9;
 const RAINBOW = ['#FF5A5A', '#FF9F43', '#FFD23F', '#7BE05A', '#3BC8FF', '#5B7BFF', '#B067FF'];
 
 interface ThemeLook { ground: string; runoff: string; road: string; kerb: [string, string]; boards: [string, string]; sky: string }
@@ -119,7 +119,7 @@ function track(g: THREE.Group, sm: Sample[], closed: boolean, w: number, look: T
 
 export interface BuiltTrack { group: THREE.Group; samples: Sample[]; total: number; grid: { pos: THREE.Vector3; heading: number }[]; def: TrackDef }
 
-export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { scenery?: boolean } = {}): BuiltTrack {
+export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { scenery?: boolean; merge?: boolean } = {}): BuiltTrack {
   const g = new THREE.Group();
   const look = THEME3D[def.theme];
   const space = def.theme === 'space';
@@ -136,7 +136,10 @@ export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { s
 
   // Start gantry across the track (its beam spans the width; the chequered line lies across the road)
   const heading = (p: Sample) => Math.atan2(p.tx, p.tz);
-  const gantry = startGantry(w, 3, false);
+  // Built a size up so the chase camera passes under the lights, not through them
+  const GS = 1.6;
+  const gantry = startGantry(w / GS, 3, false);
+  gantry.scale.setScalar(GS);
   gantry.position.set(s0.x, s0.h, s0.z); gantry.rotation.y = heading(s0);
   g.add(gantry);
 
@@ -199,7 +202,44 @@ export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { s
   });
 
   if (opts.scenery !== false) scenery(g, def, sm);
+  if (opts.merge !== false) mergeStatic(g);
   return { group: g, samples: sm, total, grid, def };
+}
+
+/**
+ * Join every still mesh that shares a material into one, so a circuit with
+ * hundreds of trees, posts and garages draws in a few dozen calls. Instanced
+ * meshes (the crowds) and anything marked userData.keep stay as they are.
+ */
+export function mergeStatic(root: THREE.Object3D): void {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const groups = new Map<string, { m: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
+  const local = new THREE.Matrix4();
+  root.traverse((o) => {
+    const me = o as THREE.Mesh;
+    if (!me.isMesh || (me as THREE.InstancedMesh).isInstancedMesh || Array.isArray(me.material) || me.userData.keep) return;
+    local.multiplyMatrices(inv, me.matrixWorld);
+    if (local.determinant() < 0) return; // mirrored: would turn inside out
+    const geo = me.geometry;
+    if (Object.keys(geo.morphAttributes).length) return;
+    const sig = Object.keys(geo.attributes).sort().join(',') + (geo.index ? '|i' : '|n');
+    const key = `${me.material.uuid}|${sig}|${me.castShadow}|${me.receiveShadow}`;
+    let grp = groups.get(key);
+    if (!grp) { grp = { m: me.material, cast: me.castShadow, recv: me.receiveShadow, geos: [], meshes: [] }; groups.set(key, grp); }
+    const c = geo.clone(); c.applyMatrix4(local);
+    grp.geos.push(c); grp.meshes.push(me);
+  });
+  for (const grp of groups.values()) {
+    if (grp.meshes.length < 2) { grp.geos.forEach((x) => x.dispose()); continue; }
+    const merged = mergeGeometries(grp.geos, false);
+    grp.geos.forEach((x) => x.dispose());
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, grp.m);
+    mesh.castShadow = grp.cast; mesh.receiveShadow = grp.recv;
+    for (const me of grp.meshes) me.removeFromParent();
+    root.add(mesh);
+  }
 }
 
 let _chev: THREE.CanvasTexture | null = null;

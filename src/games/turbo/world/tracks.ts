@@ -12,6 +12,8 @@
  */
 
 export type Pt = [number, number, number?];
+/** Run-off width outside the kerbs, in metres, before the fence. */
+export const RUN = 9;
 export type Weather = 'sun' | 'cloudy' | 'rain' | 'heavyrain' | 'fog' | 'wind' | 'snow' | 'night' | 'space';
 export type Theme = 'meadow' | 'harbour' | 'forest' | 'desert' | 'snow' | 'volcano' | 'city' | 'jungle' | 'farm' | 'space';
 export type Layout = 'short' | 'standard' | 'long';

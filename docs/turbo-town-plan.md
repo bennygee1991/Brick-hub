@@ -105,3 +105,18 @@ flight, the galaxy, Comet Central and the hangar, deliveries and cargo, the show
 more planets, the courier company, racing, customisation and family multiplayer. The same
 house rules apply (family-only multiplayer, coins not real money, server-checked rewards,
 nothing committed without your say-so).
+
+## Stage 2: driving foundation (built, waiting for Ben's go-ahead to commit)
+
+Test page (development only, not in the build): `/turbo-drive.html?car=zoomer&track=sunny&layout=standard&weather=sun&tune=starter`
+
+- `race/handling.ts`: each car's 1-5 stats plus garage levels (engine, tyres, steering, 0-6) become top speed, pull-away, braking, turning, grip, drift grip, off-road speed and grip, and weight. Starter cars run at level 0 (88% power); showroom cars arrive at level 2; level 6 is 112%. `powerRating` and `matchTune` let rivals be tuned to match the player's car. Weather takes grip away (rain, heavy rain, snow).
+- `race/trackSense.ts`: where a car is on the circuit (searched near its last spot, so the figure of eight works), surface (road, kerb, run-off, pit lane), fence limits, boost pads, and lap counting that can't be cheated by reversing over the line.
+- `race/kart.ts`: arcade physics. Go and brake (then reverse), steering that eases in, drifting with a mini-boost when it ends (blue, orange, purple), a Boost button with a three-bar meter, boost pads, grass and sand that slow you (less in off-road cars), soft fences that bounce you back, car-to-car bumps by weight, a wrong-way warning and a "back on track" rescue.
+- `race/kartView.ts`: wheels spin and steer, body roll and pitch, tail swing in drifts, sparks, dust, boost flames, chase camera.
+- `race/driveControls.ts`: small steering wheel bottom left (or big arrow buttons, or tilt); Go, Brake, Drift, Boost bottom right; feel setting (gentle, normal, quick) and Auto go. Keyboard (arrows/WASD, Space drift, Shift boost, Esc pause) and gamepad (stick, triggers, A drift, B boost) use the same input layer.
+- `race/raceHud.ts`: lap, race clock, best lap and pause along the top (position shows once there are rivals), start lights, big words, turn-round sign.
+- Performance: crowds and trees are lower-poly and still scenery is merged by material (Sunny Speedway: about 340k triangles, about 200 meshes, including the car).
+- Tests: `tests/turboDriving.test.ts` (16 tests, including a robot driver doing three clean laps of all ten circuits).
+
+Not yet: rivals, money, saving to the home server, the town, shortcuts in 3D, jumps. Those are Stages 3-5.
