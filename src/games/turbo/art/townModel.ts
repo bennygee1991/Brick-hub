@@ -1,0 +1,262 @@
+/**
+ * Turbo Town in 3D, drawn from world/worldMap.ts: the paved town with its
+ * roads and fountain square, a big toy building for each place with a giant
+ * picture sign and a glowing drive-in pad at the door, the launch pad and its
+ * rocket, the practice lot, roads out to every circuit, each circuit's fenced
+ * compound with its name over the gate, and trees and hills between.
+ */
+import * as THREE from 'three';
+import { cone, cyl, mat, put, rbox, sphere } from '../../../hub/toy';
+import { paint } from '../carModel';
+import { WORLD, WORLD_RADIUS, TOWN_PAVED, type Box, type Pad, type Seg } from '../world/worldMap';
+import type { PlaceId } from '../world/town';
+import { TT, canvasTex, chequer, cloud, grandstand, hill, lampPost, signTex, trafficCone, type SignPic } from './kit';
+import { THEME3D, mergeStatic } from './trackModel';
+import { buildVehicle } from './vehicles';
+
+const ROAD = '#4B5470';
+const PAVED = '#EFE3C8';
+
+/** A flat layer that sits a little above the one below without flickering. */
+function flat(colour: string, layer: number): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ color: colour, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 4 });
+}
+function picPlane(tex: THREE.Texture, w: number, h: number, glow = 0.25): THREE.Mesh {
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5, emissive: '#FFFFFF', emissiveMap: tex, emissiveIntensity: glow }));
+}
+
+/** A straight strip along a road segment (or a round blob at a corner). */
+function strip(g: THREE.Group, s: Seg, width: number, y: number, m: THREE.Material) {
+  const [ax, az] = s.a, [bx, bz] = s.b;
+  const len = Math.hypot(bx - ax, bz - az);
+  if (len < 0.01) { const c = new THREE.Mesh(new THREE.CircleGeometry(width / 2, 24), m); c.rotation.x = -Math.PI / 2; c.position.set(ax, y, az); g.add(c); return; }
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(width, len), m);
+  p.rotation.order = 'YXZ'; p.rotation.y = Math.atan2(bx - ax, bz - az); p.rotation.x = -Math.PI / 2;
+  p.position.set((ax + bx) / 2, y, (az + bz) / 2);
+  p.receiveShadow = true;
+  g.add(p);
+}
+
+function roads(g: THREE.Group) {
+  const road = flat(ROAD, 2), white = flat('#FFFFFF', 3), kerb = flat('#D8CCB0', 1);
+  for (const s of WORLD.roads) {
+    const outside = Math.hypot(s.a[0], s.a[1]) > TOWN_PAVED - 20 || Math.hypot(s.b[0], s.b[1]) > TOWN_PAVED;
+    if (outside) strip(g, s, s.w + 2.4, 0.03, kerb);
+    strip(g, s, s.w, 0.05, road);
+    // Dashed centre line
+    const [ax, az] = s.a, [bx, bz] = s.b, len = Math.hypot(bx - ax, bz - az);
+    for (let d = 3; d < len - 3; d += 7) {
+      const t0 = d / len, t1 = Math.min(1, (d + 3.5) / len);
+      strip(g, { a: [ax + (bx - ax) * t0, az + (bz - az) * t0], b: [ax + (bx - ax) * t1, az + (bz - az) * t1], w: 0 }, 0.35, 0.07, white);
+    }
+    // Round the joins so the ring's corners are filled
+    for (const p of [s.a, s.b]) strip(g, { a: p, b: p, w: s.w }, s.w, 0.05, road);
+  }
+}
+
+function squareAndFountain(g: THREE.Group) {
+  const f = WORLD.fountain;
+  const lawn = new THREE.Mesh(new THREE.CircleGeometry(14, 40), flat(TT.grass, 4)); lawn.rotation.x = -Math.PI / 2; lawn.position.y = 0.08; g.add(lawn);
+  put(g, cyl(f.r, f.r + 0.3, 0.9, 36), mat('#FFFFFF', 0.4), f.x, 0.45, f.z);
+  put(g, cyl(f.r - 0.5, f.r - 0.5, 0.1, 36), new THREE.MeshPhysicalMaterial({ color: '#59C6FF', roughness: 0.05, clearcoat: 1, emissive: '#2A9AE0', emissiveIntensity: 0.2 }), f.x, 0.85, f.z, false);
+  put(g, cyl(0.8, 1.1, 2.6, 18), mat('#FFFFFF', 0.4), f.x, 1.8, f.z);
+  put(g, cyl(2.4, 2.0, 0.5, 24), mat('#FFFFFF', 0.4), f.x, 3.1, f.z);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; put(g, sphere(0.35, 10, 8), mat('#BDEBFF', 0.1), f.x + Math.cos(a) * 3.2, 1.4, f.z + Math.sin(a) * 3.2, false); }
+  put(g, sphere(0.9, 16, 12), paint(TT.yellow), f.x, 4.0, f.z);
+  // Flower beds round the lawn
+  const cols = [TT.pink, TT.yellow, TT.red, TT.purple];
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; put(g, sphere(0.45, 8, 6), mat(cols[i % 4], 0.6), Math.cos(a) * 11, 0.35, Math.sin(a) * 11, false); }
+}
+
+const SIGN: Partial<Record<PlaceId, { pic: SignPic; word: string; bg: string }>> = {
+  showroom: { pic: 'car', word: 'SHOWROOM', bg: TT.pink },
+  garage: { pic: 'wrench', word: 'GARAGE', bg: TT.orange },
+  paint: { pic: 'brush', word: 'PAINT & STYLE', bg: TT.purple },
+  cups: { pic: 'cup', word: 'CUPS HALL', bg: TT.blue },
+  club: { pic: 'helmet', word: 'RACE CLUB', bg: TT.red },
+};
+
+function buildings(g: THREE.Group) {
+  for (const b of WORLD.buildings) {
+    const p = b.place;
+    const box = b.box;
+    const door = p.door;
+    // Local frame: +z out of the door
+    const rot = door === 's' ? 0 : door === 'n' ? Math.PI : door === 'e' ? Math.PI / 2 : -Math.PI / 2;
+    const W = door === 'e' || door === 'w' ? box.z1 - box.z0 : box.x1 - box.x0;
+    const D = door === 'e' || door === 'w' ? box.x1 - box.x0 : box.z1 - box.z0;
+    const H = p.id === 'club' ? 9 : 11;
+    const h = new THREE.Group();
+    h.position.set((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2); h.rotation.y = rot;
+    put(h, rbox(W, H, D, 0.8), paint(p.colour), 0, H / 2, 0);
+    put(h, rbox(W + 1, 0.9, D + 1, 0.4), paint(p.roof), 0, H + 0.3, 0);
+    const front = D / 2 + 0.05;
+    // A wide drive-in opening, lit inside
+    put(h, rbox(14, 6.4, 0.3, 0.3), mat('#2A2F45', 0.6), 0, 3.2, front);
+    put(h, rbox(13, 5.6, 0.1, 0.2), new THREE.MeshStandardMaterial({ color: '#FFF4D6', emissive: '#FFE7A8', emissiveIntensity: 0.55, roughness: 0.6 }), 0, 3.0, front + 0.12);
+    put(h, rbox(15.2, 0.8, 0.6, 0.3), paint(p.roof), 0, 6.8, front + 0.1);
+    // Windows along the front, either side of the opening
+    const glass = new THREE.MeshPhysicalMaterial({ color: '#A9E4FF', roughness: 0.05, clearcoat: 1, emissive: '#4FB6E8', emissiveIntensity: 0.15 });
+    for (let x = -W / 2 + 3; x <= W / 2 - 3; x += 4) {
+      if (Math.abs(x) < 9.5) continue;
+      put(h, rbox(2.6, 3.2, 0.2, 0.4), glass, x, 4.2, front);
+      put(h, rbox(3.0, 0.3, 0.5, 0.1), mat('#FFFFFF', 0.4), x, 2.45, front + 0.1);
+    }
+    // Giant picture sign on the roof edge
+    const sg = SIGN[p.id];
+    if (sg) { const s = picPlane(signTex(sg.pic, sg.word, sg.bg), 18, 4.5, 0.3); s.position.set(0, H + 3.0, front - 1.2); h.add(s); put(h, rbox(18.6, 0.4, 0.6, 0.15), mat('#FFFFFF', 0.4), 0, H + 0.75, front - 1.2); }
+    // A bit of personality for each
+    if (p.id === 'garage') for (const x of [-10, 10]) for (let k = 0; k < 3; k++) put(h, new THREE.TorusGeometry(0.55, 0.28, 10, 20), mat('#1F2430', 0.7), x, 0.3 + k * 0.55, front + 1.6).rotation.x = Math.PI / 2;
+    if (p.id === 'cups') { put(h, cyl(1.4, 0.6, 2.6, 24), paint(TT.yellow), 0, H + 6.6, -2); put(h, cyl(0.4, 0.4, 1.2, 12), paint(TT.yellow), 0, H + 4.8, -2); put(h, cyl(1.2, 1.4, 0.6, 20), paint(TT.orange), 0, H + 4.0, -2); }
+    if (p.id === 'paint') for (const [x, c] of [[-11, TT.red], [-9.6, TT.yellow], [9.6, TT.teal], [11, TT.purple]] as const) { put(h, cyl(0.7, 0.7, 1.3, 18), mat('#E8EDF3', 0.3), x, 0.65, front + 1.4); put(h, cyl(0.68, 0.68, 0.1, 18), mat(c, 0.4), x, 1.32, front + 1.4); }
+    if (p.id === 'club') for (const x of [-W / 2 + 1, W / 2 - 1]) { put(h, cyl(0.12, 0.12, 9, 8), mat('#FFFFFF', 0.4), x, H + 4.5, front - 1); const fl = picPlane(chequer(4, 3), 3, 2, 0); fl.position.set(x + (x < 0 ? 1.6 : -1.6), H + 8, front - 1); h.add(fl); }
+    g.add(h);
+  }
+}
+
+let _arrows: THREE.CanvasTexture | null = null;
+function arrowsTex(): THREE.CanvasTexture {
+  if (_arrows) return _arrows;
+  _arrows = canvasTex(256, 256, (c) => {
+    c.fillStyle = 'rgba(255,210,63,.35)'; c.beginPath(); c.roundRect(6, 6, 244, 244, 30); c.fill();
+    c.lineWidth = 10; c.strokeStyle = '#FFD23F'; c.stroke();
+    c.fillStyle = '#FFFFFF';
+    for (const y of [40, 110, 180]) { c.beginPath(); c.moveTo(60, y + 50); c.lineTo(128, y); c.lineTo(196, y + 50); c.lineTo(170, y + 50); c.lineTo(128, y + 22); c.lineTo(86, y + 50); c.closePath(); c.fill(); }
+  });
+  return _arrows;
+}
+
+/** Glowing arrow pads pointing in through each door, gate and onto the launch pad. */
+function pads(g: THREE.Group): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  const m = new THREE.MeshStandardMaterial({ map: arrowsTex(), transparent: true, emissive: '#FFD23F', emissiveMap: arrowsTex(), emissiveIntensity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 });
+  for (const p of WORLD.pads) {
+    const across = Math.abs(Math.sin(p.h)) > 0.7 ? p.d : p.w, along = Math.abs(Math.sin(p.h)) > 0.7 ? p.w : p.d;
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(across - 1, along - 1), m);
+    pad.rotation.order = 'YXZ'; pad.rotation.y = p.h + Math.PI; pad.rotation.x = -Math.PI / 2;
+    pad.position.set(p.x, 0.12, p.z);
+    pad.userData.keep = true; pad.userData.pad = p.id;
+    g.add(pad); out.push(pad);
+  }
+  return out;
+}
+
+function launchPad(g: THREE.Group) {
+  const r = WORLD.rocket;
+  const base = new THREE.Mesh(new THREE.CircleGeometry(15, 48), flat('#2A2F45', 4)); base.rotation.x = -Math.PI / 2; base.position.set(r.x + 3, 0.09, r.z); g.add(base);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(14, 15, 48), flat(TT.yellow, 5)); ring.rotation.x = -Math.PI / 2; ring.position.set(r.x + 3, 0.1, r.z); g.add(ring);
+  const k = new THREE.Group(); k.position.set(r.x, 0, r.z); g.add(k);
+  put(k, cyl(2.4, 2.4, 11, 28), paint('#FFFFFF'), 0, 7.5, 0);
+  put(k, cone(2.4, 4.5, 28), paint(TT.red), 0, 15.2, 0);
+  put(k, sphere(1.0, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#7FD3FF', clearcoat: 1, roughness: 0.05, emissive: '#3BA7E8', emissiveIntensity: 0.3 }), 0, 10, 2.15).scale.set(1, 1, 0.5);
+  put(k, cyl(2.5, 2.5, 0.8, 28), paint(TT.blue), 0, 4.2, 0);
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; const fin = put(k, rbox(0.4, 4, 2.6, 0.15), paint(TT.red), Math.cos(a) * 2.6, 3.4, Math.sin(a) * 2.6); fin.rotation.y = -a; }
+  put(k, cyl(1.6, 2.0, 1.2, 20), mat('#3A3F52', 0.5), 0, 1.6, 0);
+  // Gantry tower beside it
+  put(k, rbox(1.2, 16, 1.2, 0.2), paint(TT.orange), 5.5, 8, 0);
+  for (let y = 3; y < 16; y += 4) put(k, rbox(3.6, 0.4, 0.6, 0.1), paint(TT.orange), 3.8, y, 0);
+  const sg = picPlane(signTex('rocket', 'LAUNCH PAD', '#1F2430'), 10, 2.5, 0.35); sg.position.set(5.5, 17.5, 0); sg.rotation.y = -Math.PI / 2; k.add(sg);
+}
+
+function practiceLot(g: THREE.Group) {
+  const p = { x: -146, z: -34, w: 50, d: 40 };
+  const lot = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.d), flat('#C9D0DC', 4)); lot.rotation.x = -Math.PI / 2; lot.position.set(p.x, 0.09, p.z); g.add(lot);
+  for (let i = -2; i <= 2; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.4, p.d - 4), flat('#FFFFFF', 5)); l.rotation.x = -Math.PI / 2; l.position.set(p.x + i * 9, 0.1, p.z); g.add(l); }
+  for (const c of WORLD.practiceCones) { const t = trafficCone(); t.position.set(c.x, 0.1, c.z); g.add(t); }
+  const sg = picPlane(signTex('flag', 'PRACTICE', TT.lime), 10, 2.5, 0.3); sg.position.set(p.x, 4.2, p.z - p.d / 2 - 0.5); g.add(sg);
+  for (const x of [-4.6, 4.6]) put(g, cyl(0.15, 0.15, 4.2, 8), mat('#FFFFFF', 0.4), p.x + x, 2.1, p.z - p.d / 2 - 0.6);
+}
+
+/** Each circuit's compound: themed ground behind a fence of advert boards, stands peeking over, its name over the gate. */
+function compounds(g: THREE.Group) {
+  const postGeo = new THREE.BoxGeometry(0.25, 2.6, 0.25);
+  let posts = 0;
+  for (const c of WORLD.compounds) posts += Math.ceil(2 * ((c.box.x1 - c.box.x0) + (c.box.z1 - c.box.z0)) / 6) + 4;
+  const postMesh = new THREE.InstancedMesh(postGeo, mat('#FFFFFF', 0.4), posts);
+  let k = 0;
+  const m4 = new THREE.Matrix4();
+  for (const c of WORLD.compounds) {
+    const look = THEME3D[c.track.theme];
+    const b = c.box;
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, w = b.x1 - b.x0, d = b.z1 - b.z0;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(w, d), flat(look.ground, 1)); ground.rotation.x = -Math.PI / 2; ground.position.set(cx, 0.02, cz); ground.receiveShadow = true; g.add(ground);
+    // Fence boards round the box, with a gap at the gate
+    const gate = c.gate;
+    const sides: [number, number, number, number][] = [[b.x0, b.z0, b.x1, b.z0], [b.x1, b.z0, b.x1, b.z1], [b.x1, b.z1, b.x0, b.z1], [b.x0, b.z1, b.x0, b.z0]];
+    const boardA = mat(look.boards[0], 0.5), boardB = mat(look.boards[1], 0.5);
+    for (const [x0, z0, x1, z1] of sides) {
+      const len = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(len / 6);
+      for (let i = 0; i < n; i++) {
+        const t0 = i / n, t1 = (i + 1) / n;
+        const ax = x0 + (x1 - x0) * t0, az = z0 + (z1 - z0) * t0, bx = x0 + (x1 - x0) * t1, bz = z0 + (z1 - z0) * t1;
+        const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+        if (k < posts) { m4.makeTranslation(ax, 1.3, az); postMesh.setMatrixAt(k++, m4); }
+        if (Math.hypot(mx - gate.x, mz - gate.z) < 10) continue; // the gateway
+        const bd = put(g, new THREE.BoxGeometry(Math.hypot(bx - ax, bz - az), 1.4, 0.15), i % 2 ? boardA : boardB, mx, 0.8, mz);
+        bd.rotation.y = -Math.atan2(bz - az, bx - ax);
+      }
+    }
+    // Gate arch over the road with the circuit's name
+    const arch = new THREE.Group(); arch.position.set(gate.x, 0, gate.z); arch.rotation.y = gate.h; g.add(arch);
+    for (const s of [-1, 1]) { put(arch, rbox(1, 8, 1, 0.4), paint(look.kerb[0] === '#FFFFFF' ? TT.red : look.kerb[0]), s * 8, 4, 0); put(arch, sphere(0.8, 14, 10), paint(TT.yellow), s * 8, 8.4, 0); }
+    put(arch, rbox(17.5, 2.2, 0.9, 0.5), paint(TT.yellow), 0, 7.4, 0);
+    const sg = picPlane(signTex('flag', c.track.name.toUpperCase(), TT.red), 15, 3.75, 0.3); sg.position.set(0, 7.4, -0.5); sg.rotation.y = Math.PI; arch.add(sg);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.6), new THREE.MeshStandardMaterial({ map: chequer(12, 2), roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -20 }));
+    line.rotation.x = -Math.PI / 2; line.position.set(0, 0.1, 4); arch.add(line);
+    // A grandstand inside, facing the gate, so the crowd peeks over the fence
+    const gs = grandstand(30, k, 0.45);
+    gs.position.set(gate.x + Math.sin(gate.h) * 30, 0, gate.z + Math.cos(gate.h) * 30); gs.rotation.y = gate.h + Math.PI; g.add(gs);
+  }
+  postMesh.count = k; postMesh.castShadow = true;
+  g.add(postMesh);
+}
+
+function countryside(g: THREE.Group) {
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(WORLD_RADIUS + 400, 72), new THREE.MeshStandardMaterial({ color: TT.grass, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
+  const town = new THREE.Mesh(new THREE.CircleGeometry(TOWN_PAVED, 72), flat(PAVED, 1)); town.rotation.x = -Math.PI / 2; town.position.y = 0.01; town.receiveShadow = true; g.add(town);
+  // Trees: instanced trunks and crowns
+  const n = WORLD.trees.length;
+  const trunks = new THREE.InstancedMesh(cyl(0.18, 0.26, 2.6, 8), mat('#B5784A', 0.7), n);
+  const crowns = new THREE.InstancedMesh(sphere(1.4, 12, 9), mat('#FFFFFF', 0.5), n);
+  const m4 = new THREE.Matrix4(), col = new THREE.Color(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+  const greens = [TT.grassDark, '#5CC94F', '#7ADB5E', '#3FA34A'];
+  WORLD.trees.forEach((t, i) => {
+    const s = 0.9 + ((i * 37) % 10) / 14;
+    m4.compose(new THREE.Vector3(t.x, 1.3 * s, t.z), q, sc.set(s, s, s)); trunks.setMatrixAt(i, m4);
+    m4.compose(new THREE.Vector3(t.x, 3.3 * s, t.z), q, sc.set(s, s * 1.05, s)); crowns.setMatrixAt(i, m4);
+    crowns.setColorAt(i, col.set(greens[i % greens.length]));
+  });
+  trunks.castShadow = crowns.castShadow = true;
+  g.add(trunks, crowns);
+  // Hills and a hedge round the edge of the world
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; const h = hill(70 + (i % 3) * 25, i % 2 ? '#5CC94F' : '#7ADB5E'); h.position.set(Math.cos(a) * (WORLD_RADIUS + 90), 0, Math.sin(a) * (WORLD_RADIUS + 90)); g.add(h); }
+  const hedge = new THREE.Mesh(new THREE.TorusGeometry(WORLD_RADIUS + 2, 2.2, 8, 120), mat(TT.grassDark, 0.8)); hedge.rotation.x = Math.PI / 2; hedge.scale.z = 0.8; hedge.position.y = 0.8; g.add(hedge);
+  // Lamp posts along the avenues
+  for (const l of WORLD.lamps) { const a = lampPost(false); a.position.set(l.x, 0, l.z); g.add(a); }
+  // Show cars on turntables outside the Showroom
+  const cols = [TT.lime, TT.blue];
+  WORLD.displays.forEach((d, i) => {
+    put(g, cyl(d.r, d.r + 0.15, 0.3, 32), paint(cols[i % 2]), d.x, 0.15, d.z);
+    const car = buildVehicle(d.id); car.position.set(d.x, 0.3, d.z); car.rotation.y = d.h; car.scale.setScalar(1.3); g.add(car);
+  });
+  for (const [x, y, z, s] of [[-200, 60, -300, 3], [250, 70, -250, 3.5], [320, 55, 200, 3], [-280, 65, 260, 3.2], [60, 75, 400, 3.6], [-420, 60, -60, 3]] as const) { const c = cloud(); c.position.set(x, y, z); c.scale.setScalar(s); g.add(c); }
+}
+
+export interface BuiltTown { group: THREE.Group; pads: THREE.Mesh[] }
+
+export function buildTown(): BuiltTown {
+  const g = new THREE.Group();
+  countryside(g);
+  roads(g);
+  squareAndFountain(g);
+  buildings(g);
+  launchPad(g);
+  practiceLot(g);
+  compounds(g);
+  const padMeshes = pads(g);
+  mergeStatic(g);
+  return { group: g, pads: padMeshes };
+}
+
+export { type Box, type Pad };

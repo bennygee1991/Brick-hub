@@ -8,7 +8,21 @@
  */
 import { driftBoost, handlingFor, type Handling, type Tune } from './handling';
 import type { Stats } from '../art/vehicles';
-import type { Spot, Surface, TrackSense } from './trackSense';
+import type { Spot, Surface } from './trackSense';
+
+/**
+ * What a car drives on: a circuit (TrackSense) or the open town (WorldSense).
+ * The physics only needs to know where it is, what it hits and where boosts are.
+ */
+export interface DriveGround {
+  locate(x: number, z: number, hint?: number): Spot;
+  /** If a car of radius r at (x, z) is into a wall: the way back out (unit normal) and how far. */
+  contact(x: number, z: number, r: number, spot: Spot): { nx: number; nz: number; over: number } | null;
+  /** Is this spot on a boost pad? */
+  boostHere(spot: Spot): boolean;
+  /** Where to put a lost car back, facing the right way. */
+  rescueAt(spot: Spot): { x: number; z: number; h: number };
+}
 
 export interface DriveInput {
   /** -1 (left) .. 1 (right). */
@@ -68,14 +82,14 @@ export class Kart {
   /** Drift spark level right now (0 none, 1 blue, 2 orange, 3 purple). */
   get sparkLevel(): 0 | 1 | 2 | 3 { return this.drifting ? driftBoost(this.driftCharge).level : 0; }
 
-  place(x: number, z: number, h: number, sense?: TrackSense) {
+  place(x: number, z: number, h: number, sense?: DriveGround) {
     this.x = x; this.z = z; this.h = h;
     this.vf = this.vl = 0; this.steer = 0; this.boostT = 0;
     this.drifting = false; this.driftCharge = 0; this.wrongT = 0;
     if (sense) { this.spot = sense.locate(x, z, -1); this.lastSpotI = this.spot.i; this.y = this.spot.h; }
   }
 
-  step(inp: DriveInput, dt: number, sense: TrackSense) {
+  step(inp: DriveInput, dt: number, sense: DriveGround) {
     const ev = this.events; ev.bump = 0; ev.boostStart = false; ev.driftLevel = 0; ev.pad = false;
     const hd = this.hd;
     const spot = this.spot ?? sense.locate(this.x, this.z, -1);
@@ -89,9 +103,7 @@ export class Kart {
     // ---- boost: button (uses a bar), pads, and the end of a drift
     if (inp.boost && this.boostT <= 0.15 && this.meter >= 1) { this.meter -= 1; this.startBoost(BUTTON_TIME); }
     this.padCool = Math.max(0, this.padCool - dt);
-    if (this.padCool <= 0 && Math.abs(spot.lat) < sense.width * 0.25 + 0.6) {
-      for (const b of sense.boosts) if (Math.abs(sense.delta(b, spot.along)) < 2.8) { this.startBoost(PAD_TIME); this.padCool = 1; ev.pad = true; break; }
-    }
+    if (this.padCool <= 0 && sense.boostHere(spot)) { this.startBoost(PAD_TIME); this.padCool = 1; ev.pad = true; }
 
     // ---- engine and brakes
     const boosting = this.boostT > 0;
@@ -158,14 +170,13 @@ export class Kart {
 
     // ---- fences: soft bounce back onto the track
     let s2 = sense.locate(this.x, this.z, this.lastSpotI);
-    const lim = sense.limit(s2.lat, s2.along) - this.radius;
-    if (Math.abs(s2.lat) > lim) {
-      const nx = -s2.tz, nz = s2.tx, sgn = Math.sign(s2.lat);
-      const over = Math.abs(s2.lat) - lim;
-      this.x -= nx * sgn * over; this.z -= nz * sgn * over;
-      const vn = (wx * nx + wz * nz) * sgn; // speed into the fence
+    const hit = sense.contact(this.x, this.z, this.radius, s2);
+    if (hit) {
+      const { nx, nz, over } = hit;
+      this.x += nx * over; this.z += nz * over;
+      const vn = -(wx * nx + wz * nz); // speed into the wall
       if (vn > 0) {
-        wx -= nx * sgn * vn * 1.35; wz -= nz * sgn * vn * 1.35;
+        wx += nx * vn * 1.35; wz += nz * vn * 1.35;
         const keep = Math.max(0.55, 1 - vn / (14 * Math.sqrt(hd.mass)));
         wx *= keep; wz *= keep;
         this.vf = sh * wx + ch * wz;
@@ -189,10 +200,10 @@ export class Kart {
   }
 
   /** Put the car back in the middle of the track, facing the right way (the "help" button). */
-  rescue(sense: TrackSense) {
+  rescue(sense: DriveGround) {
     const s = this.spot ?? sense.locate(this.x, this.z, -1);
-    const p = sense.samples[s.i];
-    this.place(p.x, p.z, Math.atan2(p.tx, p.tz), sense);
+    const p = sense.rescueAt(s);
+    this.place(p.x, p.z, p.h, sense);
   }
 
   /** Two cars touching: push apart and share the knock by weight. Returns the knock speed. */

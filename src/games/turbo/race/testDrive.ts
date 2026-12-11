@@ -21,12 +21,17 @@ import { ChaseCam, KartView, Particles } from './kartView';
 import { LapCounter, TrackSense } from './trackSense';
 import { askForTilt, createDriveControls, type Feel, type SteerMode } from './driveControls';
 import { createRaceHud, fmtTime } from './raceHud';
+import { carThumb } from './thumbs';
+import { loadRide } from '../town/ride';
 
 const q = new URLSearchParams(location.search);
 const def = trackById(q.get('track') ?? 'sunny');
 const layout = (q.get('layout') as Layout) ?? 'standard';
 const weather = (q.get('weather') as Weather) ?? def.weather[0];
-let carId = VEHICLES.some((v) => v.id === q.get('car')) ? q.get('car')! : 'zoomer';
+const fromTown = q.get('from') === 'town';
+const ride = loadRide();
+let carId = VEHICLES.some((v) => v.id === q.get('car')) ? q.get('car')! : ride.car;
+const townUrl = `/turbo-town.html?at=${def.id}`;
 const TUNES: Record<string, Tune> = { starter: STARTER_TUNE, stock: STOCK_TUNE, max: { engine: 6, tyres: 6, steering: 6 } };
 const tune = TUNES[q.get('tune') ?? 'starter'] ?? STARTER_TUNE;
 
@@ -61,7 +66,8 @@ function makeCar(id: string) {
   if (view) scene.remove(view.root);
   kart = new Kart(v.stats, tune);
   kart.weatherGrip = weatherGrip(weather);
-  view = new KartView(buildVehicle(v.id), DUST[def.theme] ?? '#CFCFCF');
+  const r = loadRide();
+  view = new KartView(r.car === v.id ? buildVehicle(v.id, r.c1, r.c2) : buildVehicle(v.id), DUST[def.theme] ?? '#CFCFCF');
   scene.add(view.root);
   if (cam) cam.setSize(view.size); else cam = new ChaseCam(camera, view.size);
 }
@@ -116,8 +122,8 @@ function pause() {
       { label: 'Try another car', icon: 'star', colour: 'pink', onClick: () => carPicker() },
       { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
     ],
-    homeLabel: 'Back',
-    onHome: () => { location.href = '/'; },
+    homeLabel: fromTown ? 'Back to town' : 'Back',
+    onHome: () => { location.href = fromTown ? townUrl : '/'; },
   });
 }
 
@@ -154,33 +160,7 @@ function settings() {
     ));
 }
 
-/** Small pictures of the cars, drawn once with the game's own renderer. */
-const thumbs = new Map<string, string>();
-function thumb(id: string): string {
-  const got = thumbs.get(id); if (got) return got;
-  const W = 240, H = 150;
-  const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
-  const sc = new THREE.Scene(); sc.background = new THREE.Color('#FFE7F1');
-  sc.add(new THREE.HemisphereLight('#FFFFFF', '#B0A0C0', 1.6));
-  const l = new THREE.DirectionalLight('#FFFFFF', 2.2); l.position.set(3, 5, 4); sc.add(l);
-  const car = buildVehicle(id); car.rotation.y = 0.9; sc.add(car);
-  const box = new THREE.Box3().setFromObject(car); const c = box.getCenter(new THREE.Vector3()); const s = box.getSize(new THREE.Vector3()).length();
-  const cm = new THREE.PerspectiveCamera(30, W / H, 0.1, 50);
-  cm.position.set(c.x + s * 0.72, c.y + s * 0.4, c.z + s * 0.98); cm.lookAt(c);
-  const r = stage.renderer;
-  const prev = r.getRenderTarget();
-  r.setRenderTarget(rt); r.render(sc, cm); r.setRenderTarget(prev);
-  const px = new Uint8Array(W * H * 4);
-  r.readRenderTargetPixels(rt, 0, 0, W, H, px);
-  rt.dispose();
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const cx = cv.getContext('2d')!; const img = cx.createImageData(W, H);
-  for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
-  cx.putImageData(img, 0, 0);
-  const url = cv.toDataURL('image/png');
-  thumbs.set(id, url);
-  return url;
-}
+const thumb = (id: string) => carThumb(stage.renderer, id);
 
 function carPicker() {
   const grid = h('div', { class: 'tt-cars' });
@@ -202,7 +182,7 @@ function results() {
   const wrap = h('div', { class: 'panel tt-results', role: 'dialog', 'aria-label': 'Finished' });
   const again = button({ icon: 'again', label: 'Drive again', colour: 'green', big: true, onClick: () => { wrap.remove(); reset(); } });
   const other = button({ icon: 'star', label: 'Another car', colour: 'pink', onClick: () => { wrap.remove(); carPicker(); } });
-  wrap.append(h('div', { class: 'card pause-card' }, h('h2', {}, 'Finished!'), h('p', { class: 'pause-sub' }, `Total ${fmtTime(raceT)}${isBest ? ' · new best lap' : ''}`), h('div', { class: 'tt-laps' }, ...rows), again, other));
+  wrap.append(h('div', { class: 'card pause-card' }, h('h2', {}, 'Finished!'), h('p', { class: 'pause-sub' }, `Total ${fmtTime(raceT)}${isBest ? ' · new best lap' : ''}`), h('div', { class: 'tt-laps' }, ...rows), again, other, ...(fromTown ? [button({ icon: 'home', label: 'Back to town', colour: 'blue', onClick: () => { location.href = townUrl; } })] : [])));
   root.append(wrap);
   sfx('cheer');
 }

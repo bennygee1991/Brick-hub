@@ -106,7 +106,7 @@ more planets, the courier company, racing, customisation and family multiplayer.
 house rules apply (family-only multiplayer, coins not real money, server-checked rewards,
 nothing committed without your say-so).
 
-## Stage 2: driving foundation (built, waiting for Ben's go-ahead to commit)
+## Stage 2: driving foundation (committed)
 
 Test page (development only, not in the build): `/turbo-drive.html?car=zoomer&track=sunny&layout=standard&weather=sun&tune=starter`
 
@@ -120,3 +120,47 @@ Test page (development only, not in the build): `/turbo-drive.html?car=zoomer&tr
 - Tests: `tests/turboDriving.test.ts` (16 tests, including a robot driver doing three clean laps of all ten circuits).
 
 Not yet: rivals, money, saving to the home server, the town, shortcuts in 3D, jumps. Those are Stages 3-5.
+
+## Stage 3: the town you drive around (built, waiting for the go-ahead to commit)
+
+Open `/turbo-town.html` (development page, not yet linked from the Hub).
+
+- **One world, worked out from the data.** `world/worldMap.ts` builds the drivable
+  world from the town places and the ten circuits: the paved town with its ring
+  road and avenues, a building at the back of each lot with a drive-in door pad,
+  a road out to every circuit ending at a gate in its fenced compound, lamp posts,
+  the fountain, the practice lot, trees and a hedge round the edge (680 m out).
+  No Three.js in it, so it is tested directly.
+- **Same driving as the races.** The kart physics now runs on any `DriveGround`:
+  `TrackSense` for circuits, `WorldSense` for the town (paved or grass, bump into
+  buildings, fences, lamps, trees, cones and the hedge; no wrong-way warning).
+- **Places open when you drive onto their pad:**
+  - Showroom: all ten cars with price and stat bars (buying comes in Stage 4).
+  - Garage: pick the car you drive (upgrades come in Stage 4).
+  - Paint & Style: main and stripe colour, live preview; saved for races too.
+  - Cups Hall: your best laps on each circuit.
+  - Race Club: "Family racing is being built next" (Stage 7).
+  - Launch Pad: the gate card for Starlight Raceway.
+- **Circuit gates:** a card with the track picture, laps, difficulty, weather and
+  Short / Normal / Long, then Race. After the race, "Back to town" returns you
+  outside that gate, facing town.
+- **Town HUD:** coins (always 0 until Stage 4), where you are ("Road to Sunny
+  Speedway", "The countryside"...), pause, and a minimap: small, whole world, or
+  hidden (remembered).
+- **Tests:** `tests/turboTown.test.ts` checks every place and circuit has its pad,
+  compounds never overlap each other or the town and stay inside the hedge,
+  roads only cross their own compound, pads are clear, a car driven at a
+  building stops at its wall, and a robot car drives from the square to every
+  door and along every road to its gate.
+- **Checked in a browser (software graphics, not a real device):** ready in about
+  3.4 s; touch driving into the garage pad, showroom, paint, gate card and Race
+  all worked with no errors. About 450 draw calls. Real-device speed is unknown.
+
+## Multiplayer decision (from Ben)
+
+- Ezra and Ebony-Rose race each other through the home server only; computer
+  drivers fill the other grid slots. No typed chat and no one outside the house.
+- When both children are in Turbo Town at the same time, each gets a pop-up:
+  "Ebony-Rose is here. Do you want to race?" (or "Ezra is here..."). Saying yes
+  takes both to the Race Club to choose a circuit together.
+- Built in Stage 7; the economy (Stage 4) is server-checked so this can share it.

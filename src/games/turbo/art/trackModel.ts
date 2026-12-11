@@ -216,9 +216,10 @@ export function mergeStatic(root: THREE.Object3D): void {
   const inv = root.matrixWorld.clone().invert();
   const groups = new Map<string, { m: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
   const local = new THREE.Matrix4();
-  root.traverse((o) => {
+  const visit = (o: THREE.Object3D, cb: (o: THREE.Object3D) => void) => { if (o.userData.keep) return; cb(o); for (const c of o.children) visit(c, cb); };
+  visit(root, (o) => {
     const me = o as THREE.Mesh;
-    if (!me.isMesh || (me as THREE.InstancedMesh).isInstancedMesh || Array.isArray(me.material) || me.userData.keep) return;
+    if (!me.isMesh || (me as THREE.InstancedMesh).isInstancedMesh || Array.isArray(me.material)) return;
     local.multiplyMatrices(inv, me.matrixWorld);
     if (local.determinant() < 0) return; // mirrored: would turn inside out
     const geo = me.geometry;

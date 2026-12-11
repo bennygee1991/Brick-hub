@@ -5,6 +5,7 @@
  * driving on. Also counts laps from distance travelled round the loop.
  * No Three.js, so it can be tested on its own.
  */
+import type { DriveGround } from './kart';
 import { RUN, atFraction, curveLength, layoutPoints, sampleCurve, type Layout, type Sample, type TrackDef } from '../world/tracks';
 
 export type Surface = 'road' | 'kerb' | 'runoff' | 'pit';
@@ -24,7 +25,7 @@ export interface Spot {
   surface: Surface;
 }
 
-export class TrackSense {
+export class TrackSense implements DriveGround {
   readonly samples: Sample[];
   readonly total: number;
   readonly width: number;
@@ -106,6 +107,25 @@ export class TrackSense {
   limit(lat: number, along: number): number {
     // Let cars into the pit lane, which runs just past the fence line
     return Math.sign(lat) === this.pit.side && this.inPit(this.pit.side * this.pit.inner, along) ? Math.max(this.fence, this.pit.outer) : this.fence;
+  }
+
+  contact(_x: number, _z: number, r: number, spot: Spot): { nx: number; nz: number; over: number } | null {
+    const lim = this.limit(spot.lat, spot.along) - r;
+    const a = Math.abs(spot.lat);
+    if (a <= lim) return null;
+    const sgn = Math.sign(spot.lat);
+    // Back towards the centre line: minus the track normal (-tz, tx) on this side
+    return { nx: spot.tz * sgn, nz: -spot.tx * sgn, over: a - lim };
+  }
+
+  boostHere(spot: Spot): boolean {
+    if (Math.abs(spot.lat) >= this.width * 0.25 + 0.6) return false;
+    return this.boosts.some((b) => Math.abs(this.delta(b, spot.along)) < 2.8);
+  }
+
+  rescueAt(spot: Spot): { x: number; z: number; h: number } {
+    const p = this.samples[spot.i];
+    return { x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz) };
   }
 
   /** Signed shortest distance from a to b round the loop. */

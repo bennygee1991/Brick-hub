@@ -36,8 +36,10 @@ export const numberTex = (n: number, bg = '#FFFFFF', fg = '#1F2430') => canvasTe
   c.fillStyle = fg; c.font = '800 72px Fredoka, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), 64, 70);
 });
 
-type SignPic = 'wrench' | 'car' | 'flag' | 'cup' | 'helmet';
+export type SignPic = 'wrench' | 'car' | 'flag' | 'cup' | 'helmet' | 'brush' | 'rocket';
 const PICS: Record<SignPic, (c: CanvasRenderingContext2D) => void> = {
+  brush: (c) => { c.save(); c.translate(64, 64); c.rotate(0.7); c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(-7, -6, 14, 50, 7); c.fill(); c.fillStyle = '#C9CED8'; c.fillRect(-11, -14, 22, 10); c.fillStyle = '#FFD23F'; c.beginPath(); c.moveTo(-12, -14); c.quadraticCurveTo(0, -60, 12, -14); c.fill(); c.restore(); },
+  rocket: (c) => { c.save(); c.translate(64, 66); c.rotate(0.6); c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(0, -46); c.quadraticCurveTo(20, -20, 14, 22); c.lineTo(-14, 22); c.quadraticCurveTo(-20, -20, 0, -46); c.fill(); c.fillStyle = '#3B8BFF'; c.beginPath(); c.arc(0, -10, 7, 0, Math.PI * 2); c.fill(); c.fillStyle = '#FFD23F'; c.beginPath(); c.moveTo(-10, 24); c.lineTo(0, 46); c.lineTo(10, 24); c.fill(); c.restore(); },
   wrench: (c) => { c.save(); c.translate(64, 64); c.rotate(-0.8); c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(-9, -8, 18, 54, 9); c.fill(); c.beginPath(); c.arc(0, -22, 22, 0, Math.PI * 2); c.fill(); c.fillStyle = '#3B8BFF'; c.beginPath(); c.roundRect(-8, -48, 16, 26, 4); c.fill(); c.restore(); },
   car: (c) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(14, 58, 100, 30, 14); c.fill(); c.beginPath(); c.roundRect(36, 36, 56, 30, 14); c.fill(); c.fillStyle = '#1F2430'; for (const x of [38, 90]) { c.beginPath(); c.arc(x, 90, 13, 0, Math.PI * 2); c.fill(); } },
   flag: (c) => { c.fillStyle = '#FFFFFF'; c.fillRect(28, 20, 7, 90); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { c.fillStyle = (i + j) % 2 ? '#1F2430' : '#FFFFFF'; c.fillRect(35 + i * 17, 22 + j * 15, 17, 15); } },
@@ -163,10 +165,11 @@ export function startGantry(width: number, lit: number, green = false): THREE.Gr
 }
 
 /** A grandstand with a cheering crowd (round heads in bright shirts) and a striped roof. */
-export function grandstand(len: number, seed = 3): THREE.Group {
+/** `fill` is the share of seats with someone in (far-away stands need fewer people). */
+export function grandstand(len: number, seed = 3, fill = 1): THREE.Group {
   const g = new THREE.Group();
   let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-  for (let row = 0; row < 4; row++) put(g, rbox(len, 0.6, 1.2, 0.1), mat(row % 2 ? '#E9EEF6' : '#D6DEEA', 0.6), 0, 0.3 + row * 0.6, -row * 1.1);
+  for (let row = 0; row < 4; row++) put(g, new THREE.BoxGeometry(len, 0.6, 1.2), mat(row % 2 ? '#E9EEF6' : '#D6DEEA', 0.6), 0, 0.3 + row * 0.6, -row * 1.1);
   const shirts = [TT.red, TT.orange, TT.yellow, TT.lime, TT.teal, TT.blue, TT.purple, TT.pink];
   const skin = ['#F6D2B4', '#E2A97F', '#B97A55', '#8A5A3C', '#FBE2CF'];
   const n = Math.floor(len / 0.7) * 4;
@@ -175,17 +178,22 @@ export function grandstand(len: number, seed = 3): THREE.Group {
   const bodies = new THREE.InstancedMesh(bodyGeo, mat('#FFFFFF', 0.5), n), heads = new THREE.InstancedMesh(headGeo, mat('#FFFFFF', 0.5), n);
   const m = new THREE.Matrix4(), c = new THREE.Color();
   let k = 0;
-  for (let row = 0; row < 4; row++) for (let i = 0; i < Math.floor(len / 0.7); i++, k++) {
+  for (let row = 0; row < 4; row++) for (let i = 0; i < Math.floor(len / 0.7); i++) {
+    if (fill < 1 && rnd() > fill) continue;
     const x = -len / 2 + 0.35 + i * 0.7 + (rnd() - 0.5) * 0.15, y = 0.6 + row * 0.6, z = -row * 1.1 + 0.1;
     const cheer = rnd() > 0.6 ? 0.15 : 0;
     m.makeTranslation(x, y + 0.3 + cheer, z); bodies.setMatrixAt(k, m); bodies.setColorAt(k, c.set(shirts[Math.floor(rnd() * shirts.length)]));
     m.makeTranslation(x, y + 0.72 + cheer, z); heads.setMatrixAt(k, m); heads.setColorAt(k, c.set(skin[Math.floor(rnd() * skin.length)]));
+    k++;
   }
+  bodies.count = heads.count = k;
   bodies.castShadow = heads.castShadow = true;
   g.add(bodies, heads);
   // Striped roof on posts
   for (const x of [-len / 2, len / 2]) put(g, cyl(0.12, 0.12, 4.4, 10), mat('#FFFFFF', 0.4), x, 2.6, -3.4);
-  for (let i = 0; i < Math.ceil(len / 1.5); i++) put(g, rbox(1.5, 0.2, 4.6, 0.08), paint(i % 2 ? TT.red : '#FFFFFF'), -len / 2 + 0.75 + i * 1.5, 4.8, -1.9).rotation.x = 0.12;
+  // Plain boxes: a long stand has dozens of stripes
+  const slabGeo = new THREE.BoxGeometry(1.5, 0.2, 4.6);
+  for (let i = 0; i < Math.ceil(len / 1.5); i++) put(g, slabGeo, paint(i % 2 ? TT.red : '#FFFFFF'), -len / 2 + 0.75 + i * 1.5, 4.8, -1.9).rotation.x = 0.12;
   return g;
 }
 
