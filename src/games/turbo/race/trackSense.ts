@@ -163,7 +163,10 @@ export class LapCounter {
   /** Returns 'lap' when a lap was just completed, 'start' on the first crossing. */
   update(along: number, time: number): 'lap' | 'start' | null {
     const before = this.best;
-    this.progress += this.sense.delta(this.last, along);
+    const step = this.sense.delta(this.last, along);
+    // A jump further than any car can drive between two frames (a shortcut, or being put
+    // back on the track somewhere else) doesn't count: the lap isn't done until it's driven
+    this.progress += Math.abs(step) <= LapCounter.MAX_STEP ? step : 0;
     this.last = along;
     if (this.progress <= this.best) return null;
     this.best = this.progress;
@@ -176,6 +179,12 @@ export class LapCounter {
     }
     return null;
   }
+  /** Most a car can move along the track in one update, metres. */
+  static MAX_STEP = 12;
+  /** Checkpoints per lap: a quarter, half and three-quarters round, then the line. */
+  static CHECKPOINTS = 4;
+  /** Checkpoints passed in order since the start (counts on into later laps). */
+  get checkpoints(): number { return this.best < 0 ? 0 : Math.floor(this.best / (this.sense.total / LapCounter.CHECKPOINTS)); }
   /** Seconds into the current lap. */
   lapTime(time: number): number { return this.best < 0 ? 0 : time - this.lapStart; }
 }

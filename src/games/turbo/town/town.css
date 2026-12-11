@@ -68,3 +68,12 @@
 .tt-starter > div { display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .tt-starterstats { width: 100%; }
 .tt-starterstats .tt-stats { width: 100%; }
+
+/* ---- Stage 5: cups */
+.tt-cups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.tt-cup { background: #fff; border-radius: 20px; padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; box-shadow: 0 4px 0 #E2D7C0; }
+.tt-cup.gold { box-shadow: 0 0 0 4px #FFD23F, 0 4px 0 #E2D7C0; } .tt-cup.silver { box-shadow: 0 0 0 4px #C9D3E0, 0 4px 0 #E2D7C0; } .tt-cup.bronze { box-shadow: 0 0 0 4px #E3A36F, 0 4px 0 #E2D7C0; }
+.tt-cup .pics { display: flex; gap: 6px; }
+.tt-cup .pics canvas { width: 64px; height: 64px; border-radius: 14px; }
+.tt-cup .won { font-weight: 700; color: #7A4E00; }
+.tt-cup .btn { min-height: 56px; width: 100%; }

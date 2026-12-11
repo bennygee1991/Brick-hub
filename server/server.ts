@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
-import { CAR_PRICES, TRACK_FACTS, applyOp, checkRace, isWallet, newWallet, payRace, type LayoutId, type Op, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
+import { CAR_PRICES, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
 interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
 /** A word list as the dashboard sends it: plain words, nothing else. */
@@ -79,7 +79,12 @@ export function startServer(o: ServerOptions = {}) {
   bt.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
            CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL);
            CREATE TABLE IF NOT EXISTS turbo (player TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
-           CREATE TABLE IF NOT EXISTS turbo_races (token TEXT PRIMARY KEY, player TEXT NOT NULL, track TEXT NOT NULL, layout TEXT NOT NULL, car TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)`);
+           CREATE TABLE IF NOT EXISTS turbo_races (token TEXT PRIMARY KEY, player TEXT NOT NULL, track TEXT NOT NULL, layout TEXT NOT NULL, car TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+           CREATE TABLE IF NOT EXISTS turbo_cups (token TEXT PRIMARY KEY, player TEXT NOT NULL, cup TEXT NOT NULL, round INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL)`);
+  // Race modes and cups arrived after the first wallets: add their columns to older files
+  for (const col of ["mode TEXT NOT NULL DEFAULT 'trial'", 'cup TEXT']) {
+    try { bt.exec(`ALTER TABLE turbo_races ADD COLUMN ${col}`); } catch { /* already there */ }
+  }
 
   const getDocs = <T>(kind: string): Map<string, T> => {
     const rows = hh.prepare('SELECT key, json FROM docs WHERE kind = ?').all(kind) as { key: string; json: string }[];
@@ -172,28 +177,67 @@ export function startServer(o: ServerOptions = {}) {
       const w = wallet(player);
       const op = body.op;
       if (op === 'get') { out = [200, { wallet: w }]; return; }
+      if (op === 'cupStart') {
+        const cup = cupById(String(body.cup ?? ''));
+        if (!cup) { out = [400, { error: 'Unknown cup' }]; return; }
+        if (!w.starter) { out = [400, { error: 'Choose a starter car first' }]; return; }
+        // One cup at a time: starting again throws away an unfinished one
+        bt.prepare('DELETE FROM turbo_cups WHERE player = ? OR started < ?').run(player, clock - 24 * 60 * 60 * 1000);
+        const token = `cup-${randomUUID()}`;
+        bt.prepare('INSERT INTO turbo_cups (token, player, cup, started) VALUES (?, ?, ?, ?)').run(token, player, cup.id, clock);
+        out = [200, { cupToken: token, cup: { id: cup.id, round: 0, points: 0 }, wallet: w }];
+        return;
+      }
       if (op === 'raceStart') {
         const { track, layout, car } = body;
+        const mode: RaceMode = body.mode === 'race' || body.mode === 'cup' ? body.mode : 'trial';
         if (typeof track !== 'string' || !TRACK_FACTS[track] || !['short', 'standard', 'long'].includes(layout)) { out = [400, { error: 'Unknown track' }]; return; }
         if (typeof car !== 'string' || !w.cars[car]) { out = [400, { error: 'You do not own this car' }]; return; }
+        let cupToken: string | null = null;
+        if (mode === 'cup') {
+          const c = bt.prepare('SELECT * FROM turbo_cups WHERE token = ?').get(String(body.cupToken ?? '')) as { token: string; player: string; cup: string; round: number } | undefined;
+          const def = c && cupById(c.cup);
+          if (!c || !def || c.player !== player) { out = [400, { error: 'No such cup' }]; return; }
+          if (def.tracks[c.round] !== track || layout !== 'standard') { out = [400, { error: 'Not this cup\'s next race' }]; return; }
+          cupToken = c.token;
+        }
         // Old unfinished races for this player are dropped
         bt.prepare('DELETE FROM turbo_races WHERE player = ? OR started < ?').run(player, clock - 2 * 60 * 60 * 1000);
         const token = `race-${randomUUID()}`;
-        bt.prepare('INSERT INTO turbo_races (token, player, track, layout, car, started) VALUES (?, ?, ?, ?, ?, ?)').run(token, player, track, layout, car, clock);
+        bt.prepare('INSERT INTO turbo_races (token, player, track, layout, car, started, mode, cup) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(token, player, track, layout, car, clock, mode, cupToken);
         out = [200, { token, wallet: w }];
         return;
       }
       if (op === 'raceEnd') {
-        const race = bt.prepare('SELECT * FROM turbo_races WHERE token = ?').get(String(body.token ?? '')) as { token: string; player: string; track: string; layout: LayoutId; car: string; started: number; used: number } | undefined;
+        const race = bt.prepare('SELECT * FROM turbo_races WHERE token = ?').get(String(body.token ?? '')) as { token: string; player: string; track: string; layout: LayoutId; car: string; started: number; used: number; mode: RaceMode; cup: string | null } | undefined;
         if (!race || race.player !== player) { out = [400, { error: 'No such race' }]; return; }
         if (race.used) { out = [400, { error: 'Already paid' }]; return; }
         const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes };
-        const bad = checkRace(r, clock - race.started);
+        if (race.mode !== 'trial') { r.place = body.place; r.of = FIELD; }
+        const bad = checkRace(r, clock - race.started) ?? checkPlace(race.mode, body.place);
         bt.prepare('UPDATE turbo_races SET used = 1 WHERE token = ?').run(race.token);
         if (bad) { out = [400, { error: bad }]; return; }
         const paid = payRace(w, r, today());
-        putWallet(player, paid.wallet);
-        out = [200, { wallet: paid.wallet, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited }];
+        let wl = paid.wallet;
+        let cupReply: unknown = undefined;
+        if (race.cup) {
+          const c = bt.prepare('SELECT * FROM turbo_cups WHERE token = ?').get(race.cup) as { token: string; cup: string; round: number; points: number } | undefined;
+          const def = c && cupById(c.cup);
+          if (c && def) {
+            const points = c.points + CUP_POINTS[(r.place ?? FIELD) - 1], round = c.round + 1;
+            if (round >= def.tracks.length) {
+              const cp = payCup(wl, def, points, today());
+              wl = cp.wallet;
+              bt.prepare('DELETE FROM turbo_cups WHERE token = ?').run(c.token);
+              cupReply = { id: def.id, round, points, done: true, trophy: cp.trophy, bonus: cp.bonus };
+            } else {
+              bt.prepare('UPDATE turbo_cups SET round = ?, points = ? WHERE token = ?').run(round, points, c.token);
+              cupReply = { id: def.id, round, points, done: false };
+            }
+          }
+        }
+        putWallet(player, wl);
+        out = [200, { wallet: wl, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited, cup: cupReply }];
         return;
       }
       if (!['starter', 'buy', 'upgrade', 'paint', 'drive'].includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) { out = [400, { error: 'Unknown action' }]; return; }

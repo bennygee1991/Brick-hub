@@ -8,6 +8,7 @@ import { VEHICLES } from '../src/games/turbo/art/vehicles';
 import { MAX_LEVEL as H_MAX, STOCK_LEVEL as H_STOCK, handlingFor } from '../src/games/turbo/race/handling';
 import { TRACKS, lengths } from '../src/games/turbo/world/tracks';
 import {
+  CUPS, CUP_POINTS, FIELD, cupBonus, payCup, trophyFor, checkPlace,
   CAR_PRICES, DAILY_LIMIT, MAX_LEVEL, MAX_SPEED, STOCK_LEVEL, TRACK_FACTS, UPGRADE_COST, applyOp, checkRace, medalFor, newWallet, payRace, payout, topPrize,
   type Wallet,
 } from '../src/games/turbo/economy/rules';
@@ -127,6 +128,32 @@ describe('Turbo economy rules', () => {
   });
 });
 
+describe('Turbo cups and places', () => {
+  it('cups use real circuits, trophies follow points, the best trophy is kept', () => {
+    for (const c of CUPS) for (const t of c.tracks) expect(TRACK_FACTS[t], `${c.id}/${t}`).toBeTruthy();
+    expect(CUP_POINTS.length).toBe(FIELD);
+    expect(trophyFor(30)).toBe('gold');
+    expect(trophyFor(26)).toBe('gold');
+    expect(trophyFor(20)).toBe('silver');
+    expect(trophyFor(9)).toBe('bronze');
+    const cup = CUPS[0];
+    let w = newWallet();
+    const a = payCup(w, cup, 28, '2026-12-11');
+    expect(a.trophy).toBe('gold'); expect(a.bonus).toBe(cupBonus(cup, 'gold'));
+    w = payCup(a.wallet, cup, 10, '2026-12-11').wallet;
+    expect(w.cups![cup.id]).toBe('gold');
+    expect(w.coins).toBe(cupBonus(cup, 'gold') + cupBonus(cup, 'bronze'));
+  });
+  it('places must be 1 to 6 in a race; a time trial has none', () => {
+    expect(checkPlace('race', 1)).toBeNull();
+    expect(checkPlace('race', 7)).toBe('Bad place');
+    expect(checkPlace('cup', 0)).toBe('Bad place');
+    expect(checkPlace('race', 1.5)).toBe('Bad place');
+    expect(checkPlace('race', undefined)).toBe('Bad place');
+    expect(checkPlace('trial', undefined)).toBeNull();
+  });
+});
+
 describe('Turbo wallet on the home server', () => {
   let base = '';
   let close: () => Promise<void>;
@@ -190,5 +217,45 @@ describe('Turbo wallet on the home server', () => {
     expect(up.body.wallet.cars.zoomer.tune.engine).toBe(1);
     expect(up.body.wallet.coins).toBe(before.coins - UPGRADE_COST[0]);
     expect((await call({ player: 'p-ezra', op: 'upgrade', car: 'zoomer', part: 'wings' })).body.error).toBe('Unknown part');
+  });
+
+  const raceOnce = async (player: string, extra: Record<string, unknown>, finish: Record<string, unknown>, track = 'sunny') => {
+    const lap = 30;
+    const s = await call({ player, op: 'raceStart', track, layout: 'standard', car: 'zoomer', ...extra });
+    if (s.status !== 200) return s;
+    clock += 100_000;
+    return call({ player, op: 'raceEnd', token: s.body.token, time: lap * TRACK_FACTS[track].laps, lapTimes: lapsOf(track, lap), ...finish });
+  };
+
+  it('pays a race against the computer by finishing place', async () => {
+    const first = await raceOnce('p-ezra', { mode: 'race' }, { place: 1 });
+    const fifth = await raceOnce('p-ezra', { mode: 'race' }, { place: 5 });
+    expect(first.status).toBe(200);
+    expect(first.body.coins).toBeGreaterThan(fifth.body.coins);
+    expect(first.body.wallet.wins).toBe(1);
+    expect((await raceOnce('p-ezra', { mode: 'race' }, { place: 9 })).body.error).toBe('Bad place');
+    expect((await raceOnce('p-ezra', { mode: 'race' }, {})).body.error).toBe('Bad place');
+  });
+
+  it('runs a cup: three rounds in order, points add up, then a trophy and its bonus', async () => {
+    const cup = CUPS[0];
+    const st = await call({ player: 'p-ezra', op: 'cupStart', cup: cup.id });
+    expect(st.status).toBe(200);
+    const tok = st.body.cupToken;
+    // The wrong circuit for this round is refused
+    expect((await raceOnce('p-ezra', { mode: 'cup', cupToken: tok }, { place: 1 }, cup.tracks[1])).body.error).toMatch(/next race/);
+    // Someone else's cup is refused
+    expect((await raceOnce('p-ebony', { mode: 'cup', cupToken: tok }, { place: 1 }, cup.tracks[0])).status).toBe(400);
+    const before = (await call({ player: 'p-ezra', op: 'get' })).body.wallet.coins;
+    const r1 = await raceOnce('p-ezra', { mode: 'cup', cupToken: tok }, { place: 1 }, cup.tracks[0]);
+    expect(r1.body.cup).toEqual({ id: cup.id, round: 1, points: 10, done: false });
+    const r2 = await raceOnce('p-ezra', { mode: 'cup', cupToken: tok }, { place: 2 }, cup.tracks[1]);
+    expect(r2.body.cup.points).toBe(18);
+    const r3 = await raceOnce('p-ezra', { mode: 'cup', cupToken: tok }, { place: 1 }, cup.tracks[2]);
+    expect(r3.body.cup).toEqual({ id: cup.id, round: 3, points: 28, done: true, trophy: 'gold', bonus: cupBonus(cup, 'gold') });
+    expect(r3.body.wallet.cups[cup.id]).toBe('gold');
+    expect(r3.body.wallet.coins).toBe(before + r1.body.coins + r2.body.coins + r3.body.coins + cupBonus(cup, 'gold'));
+    // The cup is over: its token can't be used again
+    expect((await raceOnce('p-ezra', { mode: 'cup', cupToken: tok }, { place: 1 }, cup.tracks[0])).body.error).toBe('No such cup');
   });
 });

@@ -4,7 +4,9 @@
  * Open /turbo-drive.html?car=zoomer&track=sunny&layout=standard&weather=sun&tune=starter
  * From the town (?from=town) it drives your own car with its upgrades and
  * paint, and the home server pays coins for the finished race.
- * No rivals yet: those come with racing (Stage 5).
+ * Race types (?mode=): trial (on your own against the clock), race (you and
+ * five computer drivers tuned to match your car) and cup (three races in a
+ * row for points and a trophy: &cup=<id>&ct=<the server's cup token>).
  */
 import * as THREE from 'three';
 import '../../../ui/styles.css';
@@ -12,7 +14,8 @@ import { createStage, setGamePaused } from '../../../core/engine';
 import { input } from '../../../core/input';
 import { sfx, startEngine, unlockAudio, type Engine } from '../../../core/audio';
 import { button, h, iconEl } from '../../../ui/dom';
-import { openPauseMenu } from '../../../ui/pauseMenu';
+import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
+import type { RaceParams } from '../town/freeRoam';
 import { VEHICLES, buildVehicle } from '../art/vehicles';
 import { THEME3D, buildTrack, trackById } from '../art/trackModel';
 import { rain, snowfall } from '../art/kit';
@@ -26,24 +29,54 @@ import { createRaceHud, fmtTime } from './raceHud';
 import { carThumb } from './thumbs';
 import { loadRide } from '../town/ride';
 import { Bank, currentDriver, type RaceReply } from '../economy/bank';
-import { topPrize } from '../economy/rules';
+import { CUP_POINTS, cupById, topPrize, type RaceMode } from '../economy/rules';
+import { makeRivals, mulberry, standings, type Racer, type Rival, type RivalLevel } from './rivals';
+import { activePlayer } from '../../../core/state';
+import { difficultyOf } from '../../../core/difficulty';
 
-const q = new URLSearchParams(location.search);
+export interface RaceOptions {
+  /** Came from Turbo Town: drive your own car and get paid; offer the way back. */
+  fromTown: boolean;
+  /** Back to town, outside this circuit's gate. */
+  onTown(at: string): void;
+  /** The next race of a cup. */
+  onNext(p: RaceParams): void;
+  /** Leave altogether (the test page only). */
+  onExit(): void;
+  /** In Brick Town: open the game's shared pause card with these extra buttons. */
+  pause?: (extras: MenuExtra[]) => void;
+}
+
+/**
+ * Build a race in a container; returns a function that takes it all down.
+ * `q` holds track, layout, weather, car, tune, mode, cup and ct.
+ */
+export function openRace(container: HTMLElement, q: URLSearchParams, o: RaceOptions): () => void {
 const def = trackById(q.get('track') ?? 'sunny');
 const layout = (q.get('layout') as Layout) ?? 'standard';
 const weather = (q.get('weather') as Weather) ?? def.weather[0];
-const fromTown = q.get('from') === 'town';
+const fromTown = o.fromTown;
 const ride = loadRide();
 let carId = VEHICLES.some((v) => v.id === q.get('car')) ? q.get('car')! : ride.car;
-const townUrl = `/turbo-town.html?at=${def.id}`;
 const TUNES: Record<string, Tune> = { starter: STARTER_TUNE, stock: STOCK_TUNE, max: { engine: 6, tyres: 6, steering: 6 } };
 const driver = fromTown ? currentDriver() : null;
 const bank = driver ? new Bank(driver) : null;
 if (bank?.car && !VEHICLES.some((v) => v.id === q.get('car'))) carId = bank.car;
 let tune = bank ? bank.tuneOf(carId) : TUNES[q.get('tune') ?? 'starter'] ?? STARTER_TUNE;
+const qm = q.get('mode');
+const cupToken = q.get('ct') ?? '';
+const cup = qm === 'cup' && cupToken ? cupById(q.get('cup') ?? '') ?? null : null;
+const mode: RaceMode = cup ? 'cup' : qm === 'race' || qm === 'cup' ? 'race' : 'trial';
+const cupRound = cup ? cup.tracks.indexOf(def.id) : -1;
+const level: RivalLevel = (() => { const p = activePlayer(); return p ? difficultyOf(p) : 'normal'; })();
+/** A cup's line-up and points, kept on this tablet between its three races. */
+interface CupSheet { cars: string[]; points: Record<string, number>; me: number }
+const sheetKey = `turbo_cup_${cupToken}`;
+const loadSheet = (): CupSheet | null => { try { return JSON.parse(sessionStorage.getItem(sheetKey) ?? 'null'); } catch { return null; } };
+const saveSheet = (c: CupSheet) => { try { sessionStorage.setItem(sheetKey, JSON.stringify(c)); } catch { /* private mode */ } };
 
-const root = document.getElementById('app')!;
-input.attach();
+const root = h('div', { class: 'tt-scene', style: 'position:absolute;inset:0' });
+container.append(root);
 const look = THEME3D[def.theme];
 const space = def.theme === 'space';
 const night = def.theme === 'city' || def.theme === 'volcano' || weather === 'night';
@@ -80,11 +113,46 @@ function makeCar(id: string) {
 }
 makeCar(carId);
 
+// ---- the computer drivers
+let rivals: Rival[] = [];
+const rivalViews = new Map<Rival, KartView>();
+const rivalOff = new Map<Rival, number>();
+const stuck = new Map<Rival, number>();
+/** A little name label over each computer car, with a robot face so it's clear it's the computer. */
+function nameTag(name: string): THREE.Sprite {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 72;
+  const x = c.getContext('2d')!;
+  x.fillStyle = 'rgba(255,255,255,0.92)'; x.beginPath(); x.roundRect(4, 6, 248, 60, 30); x.fill();
+  x.fillStyle = '#8E9AAF'; x.beginPath(); x.roundRect(18, 18, 40, 34, 8); x.fill();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(30, 34, 5, 0, 7); x.arc(46, 34, 5, 0, 7); x.fill();
+  x.fillStyle = '#8E9AAF'; x.fillRect(36, 8, 4, 10);
+  x.fillStyle = '#22304A'; x.font = '700 34px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(name, 70, 38);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(2.8, 0.8, 1);
+  return sp;
+}
+function makeField() {
+  for (const v of rivalViews.values()) scene.remove(v.root);
+  rivalViews.clear(); rivals = [];
+  if (mode === 'trial') return;
+  const sheet = cup ? loadSheet() : null;
+  rivals = makeRivals(carId, tune, level, mulberry(Date.now() & 0xffff), 5, sheet?.cars);
+  if (cup && !sheet) saveSheet({ cars: rivals.map((r) => r.car), points: {}, me: 0 });
+  for (const r of rivals) {
+    r.kart.weatherGrip = weatherGrip(weather);
+    const v = new KartView(buildVehicle(r.car), DUST[def.theme] ?? '#CFCFCF');
+    const tag = nameTag(r.name); tag.position.y = v.size.y + 1.1; v.root.add(tag);
+    rivalViews.set(r, v); scene.add(v.root);
+  }
+}
+makeField();
+
 // The wallet copy on this tablet may be out of date: check with the home server before the lights go green
 let raceToken: Promise<string | null> | null = null;
 if (bank) void bank.load().then(() => {
   const t2 = bank.tuneOf(carId);
-  if (phase === 'lights' && JSON.stringify(t2) !== JSON.stringify(tune)) { tune = t2; makeCar(carId); reset(); }
+  if (phase === 'lights' && JSON.stringify(t2) !== JSON.stringify(tune)) { tune = t2; makeCar(carId); makeField(); reset(); }
 });
 
 const controls = createDriveControls(root);
@@ -107,10 +175,18 @@ let best = Number(localStorage.getItem(`turbo_testbest_${def.id}_${layout}_${car
 let stuckT = 0, offT = 0;
 let engine: Engine | null = null;
 
+/** You, as a racer alongside the computer drivers. */
+const me: Racer = { name: driver?.name ?? 'You', car: carId, get kart() { return kart; }, get laps() { return laps; }, finish: null, computer: false };
+const racers = (): Racer[] => [...rivals, me];
+
 function reset() {
-  const slot = built.grid[0];
+  // On your own you start on pole; in a race, from the third row
+  const slot = built.grid[mode === 'trial' ? 0 : 5];
   kart.place(slot.pos.x, slot.pos.z, slot.heading, sense);
   laps = new LapCounter(sense, kart.spot!.along, def.laps);
+  me.finish = null; me.car = carId;
+  rivals.forEach((r, i) => { const g = built.grid[i]; r.start(sense, g.pos.x, g.pos.z, g.heading, def.laps); r.finish = null; r.kart.meter = 1; rivalViews.get(r)?.sync(r.kart, 0, 0); });
+  rivalOff.clear(); stuck.clear();
   phase = 'lights'; lightsT = 0; raceT = 0; stuckT = 0; offT = 0;
   kart.meter = 1;
   cam.snap(kart);
@@ -129,15 +205,18 @@ function rescue() {
 // ---- pause, with the driving settings and a car picker for testing
 function pause() {
   if (document.querySelector('.pause-sheet, .tt-panel')) return;
+  const extras: MenuExtra[] = [
+    { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => reset() },
+    ...(bank ? [] : [{ label: 'Try another car', icon: 'star' as const, colour: 'pink' as const, onClick: () => carPicker() }]),
+    { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
+  ];
+  // In Brick Town the card's own home button leaves the game, so going back to town is an extra
+  if (o.pause) { o.pause(fromTown ? [{ label: 'Back to town', icon: 'back', colour: 'blue', onClick: () => o.onTown(def.id) }, ...extras] : extras); return; }
   openPauseMenu(root, {
-    title: `${def.name}: test drive`,
-    extras: [
-      { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => reset() },
-      ...(bank ? [] : [{ label: 'Try another car', icon: 'star' as const, colour: 'pink' as const, onClick: () => carPicker() }]),
-      { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
-    ],
+    title: `${def.name}`,
+    extras,
     homeLabel: fromTown ? 'Back to town' : 'Back',
-    onHome: () => { location.href = fromTown ? townUrl : '/'; },
+    onHome: () => { if (fromTown) o.onTown(def.id); else o.onExit(); },
   });
 }
 
@@ -192,34 +271,96 @@ function results() {
   const fastest = Math.min(...times);
   const isBest = !best || fastest < best;
   if (isBest) { best = fastest; localStorage.setItem(`turbo_testbest_${def.id}_${layout}_${carId}`, String(best)); }
-  const rows = times.map((t, i) => h('div', { class: `tt-lapline ${t === fastest ? 'fast' : ''}` }, h('b', {}, `Lap ${i + 1}`), h('span', {}, fmtTime(t))));
   const wrap = h('div', { class: 'panel tt-results', role: 'dialog', 'aria-label': 'Finished' });
-  const again = button({ icon: 'again', label: 'Drive again', colour: 'green', big: true, onClick: () => { wrap.remove(); reset(); } });
-  const other = button({ icon: 'star', label: 'Another car', colour: 'pink', onClick: () => { wrap.remove(); carPicker(); } });
+  const order = standings(racers());
+  const place = order.indexOf(me) + 1;
+  const total = times.reduce((a, b) => a + b, 0);
+  const body: HTMLElement[] = [];
+  let title = 'Finished!';
+  if (mode === 'trial') {
+    body.push(h('div', { class: 'tt-laps' }, ...times.map((t, i) => h('div', { class: `tt-lapline ${t === fastest ? 'fast' : ''}` }, h('b', {}, `Lap ${i + 1}`), h('span', {}, fmtTime(t))))));
+  } else {
+    title = place === 1 ? 'You won!' : `${ORD[place - 1]} place!`;
+    // The finishing order (computer cars still driving are placed by how far round they are)
+    body.push(h('div', { class: 'tt-order' }, ...order.map((r, i) => h('div', { class: `tt-orderline ${r === me ? 'me' : ''}` },
+      h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
+      h('span', { class: 'who' }, r.computer ? h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }) : null, r.name),
+      h('span', { class: 't' }, r.finish !== null ? fmtTime(r === me ? total : r.finish) : 'still racing')))));
+    if (cup) {
+      // Cup points so far, kept on this tablet (the server keeps your own)
+      const sheet = loadSheet() ?? { cars: rivals.map((r) => r.car), points: {}, me: 0 };
+      order.forEach((r, i) => { if (r === me) sheet.me += CUP_POINTS[i]; else sheet.points[r.car] = (sheet.points[r.car] ?? 0) + CUP_POINTS[i]; });
+      saveSheet(sheet);
+      const table = [...rivals.map((r) => ({ name: r.name, car: r.car, pts: sheet.points[r.car] ?? 0, cpu: true })), { name: me.name, car: carId, pts: sheet.me, cpu: false }].sort((a, b) => b.pts - a.pts);
+      body.push(h('b', { class: 'tt-cuphead' }, `${cup.name}: race ${cupRound + 1} of 3`),
+        h('div', { class: 'tt-order tt-points' }, ...table.map((r, i) => h('div', { class: `tt-orderline ${r.cpu ? '' : 'me'}` }, h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
+          h('span', { class: 'who' }, r.cpu ? h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }) : null, r.name), h('span', { class: 't' }, `${r.pts} pts`)))));
+    }
+  }
   const winnings = h('div', { class: 'tt-wallet tt-win' }, iconEl('coin'), h('b', {}, 'Counting your coins...'));
-  if (bank) void payMe(times, times.reduce((a, b) => a + b, 0)).then((r) => {
+  const trophyLine = h('div', { class: 'tt-wallet tt-win tt-trophy' }, iconEl('trophy'), h('b', {}, ''));
+  trophyLine.hidden = true;
+  if (bank) void payMe(times, total, mode === 'trial' ? undefined : place).then((r) => {
     const b = winnings.querySelector('b')!;
     if ('error' in r) { b.textContent = r.error === 'offline' ? 'Coins need the home computer' : 'No coins this time'; return; }
-    b.textContent = r.coins ? `+${r.coins} coins · ${MEDAL[r.medal]}${r.limited ? ' · that is all for today!' : ''}` : 'The bank is closed until tomorrow!';
+    const why = mode === 'trial' ? MEDAL[r.medal] : place === 1 ? 'first place' : `${ORD[place - 1].toLowerCase()} place`;
+    b.textContent = r.coins ? `+${r.coins} coins · ${why}${r.limited ? ' · that is all for today!' : ''}` : 'The bank is closed until tomorrow!';
     if (r.coins) sfx('coin');
+    if (r.cup?.done && r.cup.trophy) {
+      trophyLine.hidden = false;
+      trophyLine.classList.add(r.cup.trophy);
+      trophyLine.querySelector('b')!.textContent = `${TROPHY[r.cup.trophy]} trophy! ${r.cup.points} points${r.cup.bonus ? ` · +${r.cup.bonus} coins` : ''}`;
+      sfx('cheer');
+    }
   });
-  wrap.append(h('div', { class: 'card pause-card' }, h('h2', {}, 'Finished!'), h('p', { class: 'pause-sub' }, `Total ${fmtTime(raceT)}${isBest ? ' · new best lap' : ''}`), ...(bank ? [winnings] : []), h('div', { class: 'tt-laps' }, ...rows), again, ...(bank ? [] : [other]), ...(fromTown ? [button({ icon: 'home', label: 'Back to town', colour: 'blue', onClick: () => { location.href = townUrl; } })] : [])));
+  const again = button({ icon: 'again', label: mode === 'trial' ? 'Drive again' : 'Race again', colour: 'green', big: true, onClick: () => { wrap.remove(); reset(); } });
+  const other = button({ icon: 'star', label: 'Another car', colour: 'pink', onClick: () => { wrap.remove(); carPicker(); } });
+  const actions: HTMLElement[] = [];
+  if (cup && cupRound < cup.tracks.length - 1) {
+    const next = cup.tracks[cupRound + 1];
+    actions.push(button({ icon: 'play', label: `Next race: ${trackById(next).name}`, colour: 'orange', big: true, onClick: () => {
+      o.onNext({ track: next, layout: 'standard', car: carId, mode: 'cup', cup: cup.id, ct: cupToken });
+    } }));
+  } else if (!cup) actions.push(again);
+  if (!bank && mode === 'trial') actions.push(other);
+  if (fromTown) actions.push(button({ icon: 'home', label: 'Back to town', colour: 'blue', onClick: () => o.onTown(def.id) }));
+  wrap.append(h('div', { class: 'card pause-card tt-resultcard' }, h('h2', {}, title), h('p', { class: 'pause-sub' }, `Time ${fmtTime(total)}${isBest ? ' · new best lap' : ''}`), ...(bank ? [winnings, trophyLine] : []), ...body, ...actions));
   root.append(wrap);
   sfx('cheer');
 }
 
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+const TROPHY = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' } as const;
 const MEDAL = { gold: 'gold medal', silver: 'silver medal', bronze: 'bronze medal' } as const;
-async function payMe(times: number[], total: number): Promise<RaceReply | { error: string }> {
+async function payMe(times: number[], total: number, place?: number): Promise<RaceReply | { error: string }> {
   const token = raceToken ? await raceToken : null;
   raceToken = null;
   if (!token) return { error: bank!.online ? 'no race' : 'offline' };
-  return bank!.raceEnd(token, total, times);
+  return bank!.raceEnd(token, total, times, place);
+}
+
+/** The computer cars drive (and are put back on the track if they get lost). */
+function driveRivals(dt: number) {
+  const all = racers();
+  for (const r of rivals) {
+    if (r.finish !== null) { r.kart.step({ ...NO_INPUT, brake: 0.3 }, dt, sense); continue; }
+    const lead = r.laps.best - laps.best;
+    r.kart.step(r.drive(sense, dt, all.filter((o) => o !== r).map((o) => o.kart), lead), dt, sense);
+    if (r.laps.update(r.kart.spot!.along, raceT) === 'lap' && r.laps.finished) r.finish = raceT;
+    const off = r.kart.surface === 'runoff' ? (rivalOff.get(r) ?? 0) + dt : 0;
+    rivalOff.set(r, off);
+    // Stopped against something for a few seconds, or lost on the grass: back on the track
+    const still = r.kart.speed < 0.8 ? (stuck.get(r) ?? 0) + dt : 0;
+    stuck.set(r, still);
+    if (off > 5 || still > 3) { r.kart.rescue(sense); rivalOff.set(r, 0); stuck.set(r, 0); }
+  }
 }
 
 // ---- the frame loop
 const onFirst = () => { unlockAudio(); if (!engine) engine = startEngine(0.04); };
 window.addEventListener('pointerdown', onFirst, { once: true });
 window.addEventListener('keydown', onFirst, { once: true });
+if (o.pause) onFirst();
 
 stage.onFrame((dt, t) => {
   input.update();
@@ -234,15 +375,17 @@ stage.onFrame((dt, t) => {
     else {
       phase = 'racing'; hud.lights(0, true); hud.big('GO!', '#5BE05A'); sfx('go'); setTimeout(() => hud.lights(0), 900);
       // The home server starts its clock for this race, to check the finish later
-      if (bank) raceToken = bank.raceStart(def.id, layout, carId);
+      if (bank) raceToken = bank.raceStart(def.id, layout, carId, mode, cup ? cupToken : undefined);
     }
     kart.step(NO_INPUT, dt, sense);
+    for (const r of rivals) r.kart.step(NO_INPUT, dt, sense);
   } else if (phase === 'racing') {
     raceT += dt;
     kart.step(ctl, dt, sense);
+    driveRivals(dt);
     const ev = laps.update(kart.spot!.along, raceT);
     if (ev === 'lap') {
-      if (laps.finished) { phase = 'done'; hud.big('Finish!', '#FFD23F'); results(); }
+      if (laps.finished) { me.finish = raceT; phase = 'done'; hud.big(mode === 'trial' ? 'Finish!' : standings(racers()).indexOf(me) === 0 ? 'You won!' : 'Finish!', '#FFD23F'); results(); }
       else { hud.big(laps.lap === def.laps ? 'Final lap!' : `Lap ${laps.lap}`, laps.lap === def.laps ? '#FFD23F' : '#fff'); sfx('checkpoint'); }
     }
     // Stuck, lost or facing the wrong way: offer the "back on track" button
@@ -250,14 +393,20 @@ stage.onFrame((dt, t) => {
     offT = kart.surface === 'runoff' ? offT + dt : 0;
     hud.help(stuckT > 2.5 || offT > 6 || kart.wrongT > 4);
   } else {
+    raceT += dt;
     kart.step({ ...NO_INPUT, brake: 0.4 }, dt, sense);
+    driveRivals(dt);
   }
+  // Cars bump each other
+  const all = racers();
+  for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) { const hit = Kart.bump(all[a].kart, all[b].kart); if (hit > 4 && (all[a] === me || all[b] === me)) sfx('boing'); }
+  for (const r of rivals) rivalViews.get(r)!.sync(r.kart, dt, t, fx);
   const ev = kart.events;
   if (ev.bump > 4) sfx('boing');
   if (ev.boostStart) sfx('nitro');
   if (ev.driftLevel) sfx('whoosh');
   hud.wrongWay(kart.wrongT > 1.2 && phase === 'racing');
-  hud.show({ lap: laps.lap, laps: def.laps, time: phase === 'lights' ? 0 : raceT, best: best || undefined });
+  hud.show({ lap: laps.lap, laps: def.laps, time: phase === 'lights' ? 0 : me.finish ?? raceT, best: best || undefined, ...(mode === 'trial' ? {} : { place: standings(racers()).indexOf(me) + 1, of: rivals.length + 1 }) });
   controls.setMeter(kart.meter, kart.boosting);
   engine?.set(Math.min(1, Math.abs(kart.vf) / kart.hd.top), kart.boosting);
 
@@ -273,4 +422,17 @@ stage.start();
 // For the browser tests
 const w = window as unknown as { __ready?: boolean; __drive?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
-w.__drive = { scene, bank, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
+w.__drive = { scene, bank, mode, get rivals() { return rivals; }, get place() { return standings(racers()).indexOf(me) + 1; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
+
+return () => {
+  window.removeEventListener('pointerdown', onFirst);
+  window.removeEventListener('keydown', onFirst);
+  engine?.stop();
+  setGamePaused(false);
+  controls.dispose();
+  stage.dispose();
+  root.remove();
+  w.__ready = false;
+  delete w.__drive;
+};
+}

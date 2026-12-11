@@ -76,10 +76,11 @@ export const HELP: Partial<Record<GameId, HelpStep[]>> = {
     { pic: (d) => (d === 'touch' ? BTN('#F5A524', SPIN) : KEYS('Shift')), say: (d) => `${d === 'touch' ? 'Tap the orange button' : 'Press Shift'} to spin. Spin into baddies to bump them away!` },
   ],
   turbo: [
-    { pic: CAR, say: 'Drive anywhere on the island. Drive into a ring to start a race or a chase.' },
-    { pic: (d) => (d === 'touch' ? STICK : ARROWS), say: (d) => (d === 'touch' ? 'Push the circle left and right to steer.' : 'Left and right arrows steer. Up goes, down brakes.') },
+    { pic: CAR, say: 'Drive round Turbo Town. Drive onto a glowing arrow to go into a shop, or out along a road to race at a circuit.' },
+    { pic: (d) => (d === 'touch' ? STICK : ARROWS), say: (d) => (d === 'touch' ? 'Drag the steering wheel left and right to steer.' : 'Left and right arrows steer. Up goes, down brakes.') },
     { pic: (d) => (d === 'touch' ? PEDALS : KEYS('↑', '↓')), say: (d) => (d === 'touch' ? 'Hold the green Go pedal to drive. Hold the red Brake pedal to slow down.' : 'Hold the up arrow to go, and the down arrow to brake.') },
-    { pic: (d) => (d === 'touch' ? BTN2(['#3BA7E8', '<path d="M30 14L8 32l22 18zM56 14L34 32l22 18z" stroke-width="0"/>'], ['#F5A524', BOLT]) : KEYS('R', 'Space')), say: (d) => (d === 'touch' ? 'The orange button is Nitro for a burst of speed. The blue one rewinds if you crash.' : 'Space is Nitro for a burst of speed. R rewinds if you crash.') },
+    { pic: (d) => (d === 'touch' ? BTN2(['#8E5CF6', '<path d="M12 44c10-18 26-24 40-22" fill="none" stroke-width="7" stroke-linecap="round"/>'], ['#F5A524', BOLT]) : KEYS('Space', 'Shift')), say: (d) => (d === 'touch' ? 'Hold the purple button round corners to drift. The orange button is a boost.' : 'Hold Space round corners to drift. Shift is a boost.') },
+    { pic: BIG(icons.coin), say: 'Win coins in races. Spend them on new cars in the Showroom and upgrades in the Garage.' },
   ],
   tower: [
     { pic: CANDLE, say: 'You are Wick, a brave little candle. Climb the tower room by room to light the Great Lantern.' },

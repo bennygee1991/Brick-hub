@@ -212,3 +212,13 @@ Open `/turbo-town.html` (development page, not yet linked from the Hub).
   - No errors except the expected "server unreachable" ones.
   - Fresh page loads took about 3.4 s; a reload straight after making a player
     took about 5.2 s.
+
+## Turbo Town in Brick Town, and Stage 5 so far (in progress)
+
+- The Turbo spot in Brick Town now opens the new Turbo Town (`src/games/turbo/townGame.ts`) instead of the old Turbo game. The town and the races run inside the Brick Town page, and the pause card keeps "Back to Brick Town". The old Turbo files stay in the repo but nothing loads them, so the old Turbo leaderboards and unlocks no longer update.
+- Turbo coins are separate from Brick Town coins. They live in the home server's Turbo wallet.
+- Races: five computer drivers with original names (shown with a robot icon). Their skill follows the player's difficulty, their cars are tuned to match the player's upgrades, and a gentle rubber band keeps races close.
+- Each race gate offers "Race" (six cars, grid start) and "Time trial" (on your own, medals by speed).
+- Cups Hall: four cups of three races each, points 10/8/6/5/4/3, and a trophy and bonus coins at the end. The server keeps each cup's progress and checks the next track. It can't prove what place a child finished in, so pay for each race is capped at the winner's prize and the daily limit still applies.
+- Shortcuts don't count: the lap counter ignores jumps of more than 12 m.
+- Still to do in Stage 5: play a full cup in the browser, polish, screenshot board.

@@ -106,6 +106,41 @@ export function checkRace(r: RaceResult, elapsedMs: number): string | null {
   return null;
 }
 
+// ---------------------------------------------------------------- races and cups
+
+/** How a race is run: on your own against the clock, against five computer cars, or as a round of a cup. */
+export type RaceMode = 'trial' | 'race' | 'cup';
+/** Cars on the grid in a race or cup round (you and five computer drivers). */
+export const FIELD = 6;
+/** Points for each place in a cup round. */
+export const CUP_POINTS = [10, 8, 6, 5, 4, 3];
+export type Trophy = 'gold' | 'silver' | 'bronze';
+
+export interface CupDef { id: string; name: string; tracks: [string, string, string]; prize: number }
+/** Three circuits each, on the normal layout. Bigger cups pay more. */
+export const CUPS: CupDef[] = [
+  { id: 'sunshine', name: 'Sunshine Cup', tracks: ['sunny', 'meadows', 'harbour'], prize: 200 },
+  { id: 'wild', name: 'Wild Cup', tracks: ['pinewood', 'dunes', 'jungle'], prize: 280 },
+  { id: 'bigcity', name: 'Big City Cup', tracks: ['brickcity', 'frosty', 'volcano'], prize: 340 },
+  { id: 'star', name: 'Star Cup', tracks: ['jungle', 'volcano', 'starlight'], prize: 400 },
+];
+export const cupById = (id: string) => CUPS.find((c) => c.id === id);
+
+/** Trophy for a cup's points (30 is three wins). */
+export function trophyFor(points: number): Trophy {
+  return points >= 26 ? 'gold' : points >= 18 ? 'silver' : 'bronze';
+}
+const TROPHY_SHARE: Record<Trophy, number> = { gold: 1, silver: 0.6, bronze: 0.35 };
+export const cupBonus = (cup: CupDef, t: Trophy) => Math.round(cup.prize * TROPHY_SHARE[t] / 5) * 5;
+const TROPHY_RANK: Record<Trophy, number> = { gold: 3, silver: 2, bronze: 1 };
+
+/** Is this place possible in this mode? */
+export function checkPlace(mode: RaceMode, place: unknown): string | null {
+  if (mode === 'trial') return null;
+  if (typeof place !== 'number' || !Number.isInteger(place) || place < 1 || place > FIELD) return 'Bad place';
+  return null;
+}
+
 // ---------------------------------------------------------------- the wallet
 
 export interface OwnedCar { tune: Tune; c1?: string; c2?: string }
@@ -122,9 +157,13 @@ export interface Wallet {
   today: number;
   day: string;
   races: number;
+  /** Best trophy won in each cup. */
+  cups?: Record<string, Trophy>;
+  /** Races won against the computer drivers. */
+  wins?: number;
 }
 
-export const newWallet = (): Wallet => ({ coins: 0, starter: null, current: null, cars: {}, best: {}, today: 0, day: '', races: 0 });
+export const newWallet = (): Wallet => ({ coins: 0, starter: null, current: null, cars: {}, best: {}, today: 0, day: '', races: 0, cups: {}, wins: 0 });
 export const STARTER_TUNE: Tune = { engine: 0, tyres: 0, steering: 0 };
 
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
@@ -196,7 +235,22 @@ export function payRace(w0: Wallet, r: RaceResult, day: string): { wallet: Walle
   const p = payout({ ...r, newBest });
   const coins = Math.max(0, Math.min(p.coins, DAILY_LIMIT - w.today));
   w.coins += coins; w.today += coins; w.races += 1;
+  if (r.place === 1 && (r.of ?? 1) > 1) w.wins = (w.wins ?? 0) + 1;
   return { wallet: w, coins, medal: p.medal, newBest, limited: coins < p.coins };
+}
+
+/** Pay a finished cup: the trophy (best kept) and its bonus (today's limit applies). */
+export function payCup(w0: Wallet, cup: CupDef, points: number, day: string): { wallet: Wallet; trophy: Trophy; bonus: number; limited: boolean } {
+  const w: Wallet = structuredClone(w0);
+  if (w.day !== day) { w.day = day; w.today = 0; }
+  const trophy = trophyFor(points);
+  const want = cupBonus(cup, trophy);
+  const bonus = Math.max(0, Math.min(want, DAILY_LIMIT - w.today));
+  w.coins += bonus; w.today += bonus;
+  w.cups ??= {};
+  const had = w.cups[cup.id];
+  if (!had || TROPHY_RANK[trophy] > TROPHY_RANK[had]) w.cups[cup.id] = trophy;
+  return { wallet: w, trophy, bonus, limited: bonus < want };
 }
 
 /** Is this a wallet the server wrote? (Used when reading it back.) */

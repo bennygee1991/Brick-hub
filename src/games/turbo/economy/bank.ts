@@ -8,7 +8,7 @@
  */
 import { activePlayer, getSave } from '../../../core/state';
 import { appRoot } from '../../../family/sync';
-import { STARTER_TUNE, isWallet, newWallet, type LayoutId, type Medal, type Op, type Tune, type Wallet } from './rules';
+import { STARTER_TUNE, isWallet, newWallet, type LayoutId, type Medal, type Op, type RaceMode, type Trophy, type Tune, type Wallet } from './rules';
 
 export interface Driver { id: string; name: string }
 
@@ -20,8 +20,9 @@ export function currentDriver(): Driver | null {
 /** Everyone who plays on this tablet, for choosing when nobody is chosen yet. */
 export const allDrivers = (): Driver[] => getSave().players.map((p) => ({ id: p.id, name: p.name }));
 
-export interface RaceReply { coins: number; medal: Medal; newBest: boolean; limited: boolean }
-type Reply = { wallet?: Wallet; error?: string; token?: string } & Partial<RaceReply>;
+export interface CupReply { id: string; round: number; points: number; done: boolean; trophy?: Trophy; bonus?: number }
+export interface RaceReply { coins: number; medal: Medal; newBest: boolean; limited: boolean; cup?: CupReply }
+type Reply = { wallet?: Wallet; error?: string; token?: string; cupToken?: string } & Partial<RaceReply>;
 
 export class Bank {
   wallet: Wallet;
@@ -65,15 +66,22 @@ export class Bank {
   /** Shop, garage or paint action. Resolves to an error message, or null when done. */
   async act(o: Op): Promise<string | null> { const r = await this.call({ ...o }); return r.error ?? null; }
 
-  async raceStart(track: string, layout: LayoutId, car: string): Promise<string | null> {
-    const r = await this.call({ op: 'raceStart', track, layout, car });
+  /** Start a cup; resolves to its token, or null. */
+  async cupStart(cup: string): Promise<string | null> {
+    const r = await this.call({ op: 'cupStart', cup });
+    return r.cupToken ?? null;
+  }
+
+  async raceStart(track: string, layout: LayoutId, car: string, mode: RaceMode = 'trial', cupToken?: string): Promise<string | null> {
+    const r = await this.call({ op: 'raceStart', track, layout, car, mode, cupToken });
     return r.token ?? null;
   }
 
-  async raceEnd(token: string, time: number, lapTimes: number[]): Promise<RaceReply | { error: string }> {
-    const r = await this.call({ op: 'raceEnd', token, time, lapTimes });
+  /** Finish a race: lap times, and the place when racing others. */
+  async raceEnd(token: string, time: number, lapTimes: number[], place?: number): Promise<RaceReply | { error: string }> {
+    const r = await this.call({ op: 'raceEnd', token, time, lapTimes, place });
     if (r.error) return { error: r.error };
-    return { coins: r.coins ?? 0, medal: r.medal ?? 'bronze', newBest: !!r.newBest, limited: !!r.limited };
+    return { coins: r.coins ?? 0, medal: r.medal ?? 'bronze', newBest: !!r.newBest, limited: !!r.limited, cup: r.cup };
   }
 
   /** The car being driven (or null before a starter is chosen). */

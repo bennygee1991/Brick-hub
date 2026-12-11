@@ -5,7 +5,9 @@
  * Coins, cars, upgrades and paint live in your wallet on the home server
  * (economy/bank.ts): choose a free starter car, win coins racing, then buy
  * cars and upgrades. Who's playing is the Brick Town player on this tablet.
- * Open /turbo-town.html (optionally ?at=<track id> to start outside that gate).
+ * openTown() builds it in a container and returns a function that takes it
+ * all down again. Brick Town runs it as a game (townGame.ts); the test page
+ * /turbo-town.html runs it on its own (townPage.ts).
  */
 import * as THREE from 'three';
 import '../../../ui/styles.css';
@@ -14,7 +16,7 @@ import { input } from '../../../core/input';
 import { sfx, startEngine, unlockAudio, type Engine } from '../../../core/audio';
 import { button, h, iconEl, toast } from '../../../ui/dom';
 import { choosePlayer } from '../../../core/profiles';
-import { openPauseMenu } from '../../../ui/pauseMenu';
+import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import { VEHICLES, buildVehicle, type Stats } from '../art/vehicles';
 import { TT } from '../art/kit';
 import { buildTown } from '../art/townModel';
@@ -29,11 +31,23 @@ import { carThumb, trackThumb } from '../race/thumbs';
 import { fmtTime } from '../race/raceHud';
 import { createTownHud } from './townHud';
 import { Bank, allDrivers, currentDriver } from '../economy/bank';
-import { CAR_PRICES, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
+import { CAR_PRICES, CUPS, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
 
-const q = new URLSearchParams(location.search);
-const root = document.getElementById('app')!;
-input.attach();
+/** Which race to go to from a gate or the Cups Hall. */
+export interface RaceParams { track: string; layout: Layout; car: string; mode: 'trial' | 'race' | 'cup'; cup?: string; ct?: string }
+export interface TownOptions {
+  /** Start outside this circuit's gate (coming back from a race there). */
+  at?: string | null;
+  onRace(p: RaceParams): void;
+  /** Leave Turbo Town. */
+  onExit(): void;
+  /** In Brick Town: open the game's shared pause card with these extra buttons. */
+  pause?: (extras: MenuExtra[]) => void;
+}
+
+export function openTown(container: HTMLElement, o: TownOptions): () => void {
+const root = h('div', { class: 'tt-scene', style: 'position:absolute;inset:0' });
+container.append(root);
 const stage = createStage(root, { sky: TT.sky, fov: 60, action: true });
 const { scene, camera, sun } = stage;
 camera.near = 0.3; camera.far = 1800; camera.updateProjectionMatrix();
@@ -72,7 +86,7 @@ makeCar();
 
 // Start by the fountain facing north up the avenue, or outside the gate you came back from
 function spawn() {
-  const at = q.get('at');
+  const at = o.at;
   const gate = at ? WORLD.pads.find((p) => p.kind === 'gate' && p.id === at) : null;
   if (gate) {
     // Facing back towards town, a little way down the road
@@ -115,6 +129,16 @@ async function doAct(o: Parameters<Bank['act']>[0], done?: string): Promise<bool
   if (err) { sfx('bonk'); toast(root, err, 'cross', 2200); return false; }
   if (done) { sfx('coin'); toast(root, done, 'star', 1800); }
   return true;
+}
+
+/** Start a cup with the home server, then off to its first circuit. */
+async function startCup(id: string) {
+  if (!bank.wallet.starter) { document.querySelector('.tt-place')?.remove(); setGamePaused(false); cardOpen = false; starterCard(); return; }
+  const tok = await bank.cupStart(id);
+  if (!tok) { sfx('bonk'); toast(root, bank.online ? 'That cup cannot start right now.' : 'Cups need the home computer. Try again at home!', 'grownups', 2600); return; }
+  const c = CUPS.find((x) => x.id === id)!;
+  sfx('go');
+  o.onRace({ track: c.tracks[0], layout: 'standard', car: carNow(), mode: 'cup', cup: c.id, ct: tok });
 }
 
 /** First visit: choose any car to keep, free, with a small engine to start. */
@@ -226,7 +250,16 @@ function openPlace(id: PlaceId) {
       const best = bests.length ? Math.min(...bests) : 0;
       return h('div', { class: 'tt-best' }, trackThumb(t, 'standard', 128), h('span', {}, t.name), h('b', {}, best ? fmtTime(best) : '-'));
     });
-    card(p.name, `Your best laps on every circuit. ${bank.wallet.races} race${bank.wallet.races === 1 ? '' : 's'} so far. Cups and trophies arrive with racing.`, placePic(id), [h('div', { class: 'tt-bests' }, ...rows)]);
+    const cups = CUPS.map((c) => {
+      const got = bank.wallet.cups?.[c.id];
+      const b = button({ icon: 'trophy', label: `${c.name}`, colour: 'orange', onClick: () => void startCup(c.id) });
+      b.setAttribute('aria-label', `Start the ${c.name}`);
+      return h('div', { class: `tt-cup ${got ?? ''}` },
+        h('div', { class: 'pics' }, ...c.tracks.map((tid) => trackThumb(TRACKS.find((x) => x.id === tid)!, 'standard', 96))),
+        h('span', { class: 'won' }, got ? `${got[0].toUpperCase()}${got.slice(1)} trophy` : `Up to ${c.prize} coins`), b);
+    });
+    card(p.name, `Cups are three races in a row against five computer drivers: 10 points for a win. ${bank.wallet.wins ?? 0} win${bank.wallet.wins === 1 ? '' : 's'} so far.`, placePic(id), [
+      h('div', { class: 'tt-cups' }, ...cups), h('b', {}, 'Your best laps'), h('div', { class: 'tt-bests' }, ...rows)]);
   } else if (id === 'club') {
     card(p.name, 'Race your family here, on the home computer. Family racing is being built next.', placePic(id), []);
   } else if (id === 'launchpad') {
@@ -272,12 +305,16 @@ function gateCard(t: TrackDef) {
     h('span', {}, ...[1, 2, 3].map((n) => h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><path d="M32 6l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 25l18-2z" fill="${n <= t.difficulty ? '#FFD23F' : '#E2E8F0'}" stroke="#C98A12" stroke-width="2"/></svg>` }))),
     ...t.weather.map((w) => h('span', { title: w, html: `<svg viewBox="0 0 64 64" class="icon" role="img" aria-label="${w}">${WEATHER_ICON[w]}</svg>` })),
   );
-  const go = button({ icon: 'play', label: 'Race', colour: 'orange', big: true, onClick: () => {
+  const start = (mode: 'race' | 'trial') => {
     if (bank.online && !bank.wallet.starter) { closeGate(); starterCard(); return; }
     sfx('go');
-    location.href = `/turbo-drive.html?track=${t.id}&layout=${layout}&car=${carNow()}&from=town`;
-  } });
-  const closeGate = card(t.name, t.blurb, picEl, [facts, opts, prize], [go]);
+    o.onRace({ track: t.id, layout, car: carNow(), mode });
+  };
+  const go = button({ icon: 'play', label: 'Race', colour: 'orange', big: true, onClick: () => start('race') });
+  go.setAttribute('aria-label', 'Race five computer drivers');
+  const trial = button({ icon: 'medal', label: 'Time trial', colour: 'pink', onClick: () => start('trial') });
+  trial.setAttribute('aria-label', 'Time trial on your own');
+  const closeGate = card(t.name, t.blurb, picEl, [facts, opts, prize], [go, trial]);
 }
 
 function onEnterPad(p: Pad) {
@@ -291,15 +328,12 @@ function onEnterPad(p: Pad) {
 // ---- pause: the shared card, with steering settings
 function pause() {
   if (document.querySelector('.pause-sheet, .panel')) return;
-  openPauseMenu(root, {
-    title: 'Turbo Town',
-    extras: [
-      { label: 'Back to the square', icon: 'home', colour: 'orange', onClick: () => { kart.place(0, 34, Math.PI, sense); cam.snap(kart); onPad = null; } },
-      { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
-    ],
-    homeLabel: 'Back',
-    onHome: () => { location.href = '/'; },
-  });
+  const extras: MenuExtra[] = [
+    { label: 'Back to the square', icon: 'home', colour: 'orange', onClick: () => { kart.place(0, 34, Math.PI, sense); cam.snap(kart); onPad = null; } },
+    { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
+  ];
+  if (o.pause) { o.pause(extras); return; }
+  openPauseMenu(root, { title: 'Turbo Town', extras, homeLabel: 'Back', onHome: () => o.onExit() });
 }
 function settings() {
   const p = controls.prefs;
@@ -330,6 +364,8 @@ let engine: Engine | null = null;
 const onFirst = () => { unlockAudio(); if (!engine) engine = startEngine(0.04); };
 window.addEventListener('pointerdown', onFirst, { once: true });
 window.addEventListener('keydown', onFirst, { once: true });
+// Brick Town's runner has already unlocked sound when this opens as a game
+if (o.pause) onFirst();
 
 stage.onFrame((dt, t) => {
   input.update();
@@ -386,4 +422,20 @@ void startWallet();
 stage.start();
 const w = window as unknown as { __ready?: boolean; __town?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
+let gone = false;
 w.__town = { scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!) };
+
+return () => {
+  if (gone) return;
+  gone = true;
+  window.removeEventListener('pointerdown', onFirst);
+  window.removeEventListener('keydown', onFirst);
+  engine?.stop();
+  setGamePaused(false);
+  controls.dispose();
+  stage.dispose();
+  root.remove();
+  w.__ready = false;
+  delete w.__town;
+};
+}
