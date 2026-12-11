@@ -8,6 +8,7 @@
  * Screens: the storybook map, Mrs Thimbleby's shop, the storybook, and a level.
  */
 import * as THREE from 'three';
+import { pickRay } from '../../core/bake';
 import { sfx, type Sfx } from '../../core/audio';
 import { createStage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
@@ -367,7 +368,7 @@ function openMap() {
     void openLevel(path[at]);
   };
 
-  const ray = new THREE.Raycaster();
+  const ray = pickRay();
   const onDown = (e: PointerEvent) => {
     const r = stage.renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);

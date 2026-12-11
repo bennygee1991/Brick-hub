@@ -51,7 +51,7 @@ export interface TownOptions {
 export function openTown(container: HTMLElement, o: TownOptions): () => void {
 const root = h('div', { class: 'tt-scene', style: 'position:absolute;inset:0' });
 container.append(root);
-const stage = createStage(root, { sky: TT.sky, fov: 60, action: true, saverFps: 30 });
+const stage = createStage(root, { sky: TT.sky, fov: 60, action: true, saverFps: 30, bake: false });
 const { scene, camera, sun } = stage;
 camera.near = 0.3; camera.far = 1800; camera.updateProjectionMatrix();
 scene.fog = new THREE.Fog(TT.sky, 160, 760);

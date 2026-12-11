@@ -5,6 +5,7 @@
  */
 import { openNumberRocket } from './rocket/world';
 import * as THREE from 'three';
+import { pickRay } from '../core/bake';
 import { sfx, tune } from '../core/audio';
 import { buildAvatar } from '../core/avatar3d';
 import { createStage } from '../core/engine';
@@ -55,7 +56,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const rocket = c.track === 'rocket';
   const screen = h('div', { class: 'screen classroom', 'data-child': c.key });
   root.replaceChildren(screen);
-  const stage = createStage(screen, { sky: rocket ? '#CFE8FF' : '#F1E6FF', fov: 40 });
+  const stage = createStage(screen, { sky: rocket ? '#CFE8FF' : '#F1E6FF', fov: 40, hidden: () => !!screen.querySelector(':scope > .hw-round, :scope > .ft') });
   const { scene, camera, sun } = stage;
   scene.fog = null;
   sun.position.set(4, 14, 8);
@@ -331,7 +332,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   }
 
   // ---------------------------------------------------------------- taps
-  const ray = new THREE.Raycaster();
+  const ray = pickRay();
   const ndc = new THREE.Vector2();
   const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   function tapAt(ev: PointerEvent) {

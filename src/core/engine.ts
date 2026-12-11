@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { getSave } from './state';
+import { bakeWhenSettled, type Baker } from './bake';
 
 export interface Stage {
   renderer: THREE.WebGLRenderer;
@@ -31,6 +32,13 @@ export interface StageOptions {
   shadows?: boolean;
   /** Frames a second in Battery saver for an action game (default 60). */
   saverFps?: number;
+  /**
+   * Merge still scenery into a few big meshes once things settle (default on;
+   * see core/bake.ts). Off for areas that do their own merging.
+   */
+  bake?: boolean;
+  /** When the scene is completely covered (a full-screen activity on top): nothing is drawn at all. */
+  hidden?: () => boolean;
 }
 
 /**
@@ -211,18 +219,23 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       resize();
       perf.slow = 0;
     }
-    (globalThis as { __perf?: unknown }).__perf = { fps: Math.round(perf.fps), cap: resting ? budget.restFps : budget.fps, cpuMs: Math.round(cpuMs * 10) / 10, pixelRatio, shadows: renderer.shadowMap.enabled, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+    (globalThis as { __perf?: unknown }).__perf = { fps: Math.round(perf.fps), cap: resting ? budget.restFps : budget.fps, cpuMs: Math.round(cpuMs * 10) / 10, pixelRatio, shadows: renderer.shadowMap.enabled, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, baked: baker?.stats(), rebakes };
   };
   // Frame cap: skip screen refreshes we don't need (120 Hz screens, Battery saver, menus open)
   let lastDraw = -1e9;
   let resting = false;
+  let covered = false;
   let restCheck = 0;
   const tick = (now: number) => {
     if (now - restCheck > 500) {
       restCheck = now;
       // A full-screen card or menu is up: the game behind is waiting, so draw it slowly
       resting = gamePause.on || (opts.rest ? opts.rest() : !!document.querySelector('.panel, .hw-round, .hw-busy, .results'));
+      const was = covered;
+      covered = !!opts.hidden?.();
+      if (was && !covered) timer.reset();
     }
+    if (covered) return;
     const gap = 1000 / (resting ? budget.restFps : budget.fps);
     if (now - lastDraw < gap - 3) return;
     lastDraw = now;
@@ -239,9 +252,31 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     }
     if (scene.background instanceof THREE.Color) dome.update(scene.background, camera); else dome.mesh.visible = false;
     if (budget.shadowHz && now - lastShadow >= 1000 / budget.shadowHz - 3) { renderer.shadowMap.needsUpdate = true; lastShadow = now; }
+    if (!resting && !gamePause.on) bakeTick(raw < 2 ? raw : 0);
     renderer.render(scene, camera);
     perf.cpu += performance.now() - c0;
   };
+  // Still scenery is merged once the scene settles, and again after a new level or
+  // area is built (a dozen or more new pieces). Small effects coming and going
+  // (sparkles, coins) don't restart it.
+  let baker: Baker | null = null;
+  /** ?test&nobake turns merging off, to compare. */
+  const noBake = typeof location !== 'undefined' && location.search.includes('nobake');
+  let count = 0, bakedCount = 0, stable = 0, since = 0, rebakes = 0;
+  const countMeshes = () => { let n = 0; scene.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.baked) n++; }); return n; };
+  const bakeTick = (raw: number) => {
+    if (opts.bake === false || noBake) return;
+    since += raw;
+    if (since >= 0.5) {
+      const n = countMeshes();
+      stable = Math.abs(n - count) <= 3 ? stable + since : 0;
+      count = n; since = 0;
+      if (stable >= 1 && (!baker || count - bakedCount >= 12)) { baker?.dispose(); baker = bakeWhenSettled(scene); bakedCount = count; rebakes++; }
+    }
+    baker?.update(Math.min(raw, 0.5), camera);
+  };
+  // Test hook: the scene being drawn (only with ?test in the address)
+  if (typeof location !== 'undefined' && location.search.includes('test')) Object.assign(globalThis, { __scene: scene, __camera: camera });
   const onVis = () => {
     if (document.hidden) renderer.setAnimationLoop(null);
     else if (running) { timer.reset(); renderer.setAnimationLoop(tick); }
@@ -259,6 +294,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       document.removeEventListener('visibilitychange', onVis);
       ro.disconnect();
       timer.dispose();
+      baker?.dispose(); baker = null;
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose?.();

@@ -6,6 +6,7 @@
  * gives a stamp in the child's passport.
  */
 import * as THREE from 'three';
+import { pickRay } from '../../core/bake';
 import { sfx, tune } from '../../core/audio';
 import { buildAvatar } from '../../core/avatar3d';
 import { createStage } from '../../core/engine';
@@ -343,7 +344,7 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   }
 
   // ---------------------------------------------------------------- taps
-  const ray = new THREE.Raycaster();
+  const ray = pickRay();
   const ndc = new THREE.Vector2();
   function tapAt(ev: PointerEvent) {
     if (inside || root.querySelector('.ft-passport')) return;

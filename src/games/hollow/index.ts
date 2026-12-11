@@ -6,6 +6,7 @@
  * the Crystal Caves and Glowworm Lake. Nobody is ever hurt, leaves or dies.
  */
 import * as THREE from 'three';
+import { pickRay } from '../../core/bake';
 import { sfx, tune } from '../../core/audio';
 import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
@@ -82,7 +83,7 @@ const currentFloor = (s: Session) => floorOf(Math.max(0, Math.round(-s.cam.cy)))
 const floorsOpen = (s: Session) => [true, s.s.flags.caves, s.s.flags.lake];
 
 /** Screen point to cell, through the front of the hill. */
-const ray = new THREE.Raycaster();
+const ray = pickRay();
 const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.45);
 function cellFromScreen(s: Session, px: number, py: number): [number, number] | null {
   const r = s.stage.renderer.domElement.getBoundingClientRect();

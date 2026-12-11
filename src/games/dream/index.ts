@@ -8,6 +8,7 @@
  * rooms can be walked through, but nothing can be moved and nothing is saved.
  */
 import * as THREE from 'three';
+import { pickRay } from '../../core/bake';
 import { sfx, tune } from '../../core/audio';
 import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
@@ -241,7 +242,7 @@ function persist(s: Session) { if (s.view) return; storeDream(s.profile, s.save)
 
 // ---------------------------------------------------------------- pointer
 
-const ray = new THREE.Raycaster();
+const ray = pickRay();
 const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const wallPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), RZ - 0.05);
 

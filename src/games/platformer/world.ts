@@ -181,7 +181,7 @@ function grassDetail(g: THREE.Group, w: number, d: number, round: boolean) {
 
 export function createWorld(o: WorldOptions): World {
   const { def, R } = o;
-  const stage = createStage(o.container, { sky: def.sky , action: true });
+  const stage = createStage(o.container, { sky: def.sky, action: true, saverFps: 30 });
   const { scene, camera, sun } = stage;
   scene.fog = new THREE.Fog(def.sky, 35, 110);
   const updates: ((dt: number, t: number) => void)[] = [];

@@ -1266,7 +1266,7 @@ const tower: GameModule = {
   start(container, profile, ctx) {
     const root = h('div', { class: 'screen game-tower', style: 'position:absolute;inset:0' });
     container.append(root);
-    const stage = createStage(root, { sky: '#2B1E3F', fov: 42 , action: true });
+    const stage = createStage(root, { sky: '#2B1E3F', fov: 42, action: true, saverFps: 30 });
     stage.scene.fog = null;
     stage.sun.color.set('#FFD9A8');
     stage.sun.intensity = 1.5;

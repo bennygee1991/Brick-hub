@@ -89,7 +89,7 @@ const wet = isWet(weather);
 const wl = weatherLook(weather, THEME3D[def.theme].sky);
 /** This circuit's song: by its look, and the night-time song at night. */
 const raceSong = weather === 'night' ? 'neon' : RACE_SONG[def.theme] ?? 'greenlight';
-const stage = createStage(root, { sky: space || night ? look.sky : wl.sky, fov: 60, action: true, saverFps: 30 });
+const stage = createStage(root, { sky: space || night ? look.sky : wl.sky, fov: 60, action: true, saverFps: 30, bake: false });
 const { scene, camera, sun } = stage;
 camera.near = 0.3; camera.far = 1600; camera.updateProjectionMatrix();
 scene.fog = space ? null : new THREE.Fog(night ? look.sky : wl.fog, wl.fogNear, wl.fogFar);

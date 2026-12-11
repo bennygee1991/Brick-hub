@@ -5,6 +5,7 @@
  * decorations stand on real spots, and day and night follow the UK clock.
  */
 import * as THREE from 'three';
+import { pickRay } from '../core/bake';
 import { sfx, startAmbient, tune } from '../core/audio';
 import { setMusic } from '../core/music';
 import { buildAvatar } from '../core/avatar3d';
@@ -686,7 +687,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   }
 
   // ---------------------------------------------------------------- taps and drags
-  const ray = new THREE.Raycaster();
+  const ray = pickRay();
   const ndc = new THREE.Vector2();
   const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const pointers = new Map<number, { x: number; y: number; sx: number; sy: number }>();

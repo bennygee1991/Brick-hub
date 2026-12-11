@@ -9,6 +9,7 @@
  * live in growGarden.ts, shared with the tests.
  */
 import * as THREE from 'three';
+import { pickRay } from '../../core/bake';
 import { sfx } from '../../core/audio';
 import { buildAvatar } from '../../core/avatar3d';
 import { createStage } from '../../core/engine';
@@ -438,7 +439,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   }
 
   // Dragging the can with a finger (or mouse)
-  const ray = new THREE.Raycaster();
+  const ray = pickRay();
   const ndc = new THREE.Vector2();
   const bedUnder = (x: number, y: number): number | null => {
     const r = stage3.renderer.domElement.getBoundingClientRect();

@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { lighter } from '../../../core/bake';
+import { lighter, lookKey } from '../../../core/bake';
 import { cone, cyl, mat, put, rbox, sphere } from '../../../hub/toy';
 import { RUN, TRACKS, atFraction, curveLength, layoutPoints, sampleCurve, type Layout, type Sample, type Theme, type TrackDef } from '../world/tracks';
 import { TT, chequer, grandstand, lollipopTree, startGantry, tyreStack } from './kit';
@@ -301,15 +301,6 @@ export function mergeStatic(root: THREE.Object3D): void {
  * identical materials merge together. Anything marked userData.unique (a
  * material the game changes later) keeps its own.
  */
-function lookKey(m: THREE.Material): string {
-  if (m.userData.unique) return m.uuid;
-  const a = m as THREE.MeshPhysicalMaterial;
-  const maps = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'envMap'].map((k) => (a as unknown as Record<string, THREE.Texture | null>)[k]?.uuid ?? '').join(',');
-  const parts: unknown[] = [m.type, a.color?.getHex(), a.emissive?.getHex(), a.emissiveIntensity, a.roughness, a.metalness, a.clearcoat, a.clearcoatRoughness, a.sheen, a.transmission, a.envMapIntensity,
-    m.side, m.transparent, m.opacity, m.alphaTest, m.depthWrite, m.depthTest, m.vertexColors, (a as THREE.MeshStandardMaterial).flatShading, a.wireframe, m.blending, maps, (m as THREE.Material & { fog?: boolean }).fog,
-    m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile ? '' : m.customProgramCacheKey()];
-  return JSON.stringify(parts);
-}
 const lookOf = new Map<string, THREE.Material>();
 
 const _c = new THREE.Vector3();

@@ -91,7 +91,7 @@ export function createView(stage: Stage, world: World): View {
   const dummy = new THREE.Object3D();
 
   // ---------------------------------------------------------------- blocks
-  const boxGeo = new RoundedBoxGeometry(0.98, 0.98, 0.98, 2, 0.12);
+  const boxGeo = new RoundedBoxGeometry(0.98, 0.98, 0.98, 1, 0.12);
   const mats: THREE.MeshStandardMaterial[] = [];
   const meshes: (THREE.InstancedMesh | null)[] = [];
   for (let k = 0; k < BLOCK_COUNT; k++) {
@@ -114,7 +114,7 @@ export function createView(stage: Stage, world: World): View {
     meshes.push(mesh); mats.push(m);
   }
   // Grass gets a soil skirt so it reads as a turf block
-  const skirt = new THREE.InstancedMesh(new RoundedBoxGeometry(0.99, 0.5, 0.99, 2, 0.1), new THREE.MeshStandardMaterial({ color: BLOCKS[B.Dirt].colour, roughness: 0.8 }), N);
+  const skirt = new THREE.InstancedMesh(new RoundedBoxGeometry(0.99, 0.5, 0.99, 1, 0.1), new THREE.MeshStandardMaterial({ color: BLOCKS[B.Dirt].colour, roughness: 0.8 }), N);
   skirt.receiveShadow = true; skirt.frustumCulled = false; group.add(skirt);
   // Studs on toy bricks
   const studGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.12, 18);

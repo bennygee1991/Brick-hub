@@ -6,6 +6,7 @@
  * appears in the village quarry.
  */
 import * as THREE from 'three';
+import { pickRay } from '../../core/bake';
 import { sfx, tune } from '../../core/audio';
 import { buildAvatar, type Avatar } from '../../core/avatar3d';
 import { createStage, type Stage } from '../../core/engine';
@@ -206,7 +207,7 @@ function placeCamera(s: Session, dt: number) {
   sun.target.updateMatrixWorld();
 }
 
-const ray = new THREE.Raycaster();
+const ray = pickRay();
 const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.49);
 const hitV = new THREE.Vector3();
 

@@ -13,8 +13,15 @@
  *    sitting still on something that moves (trees on a turning planet) are
  *    merged onto it, so they still turn with it.
  * 3. A safety net: the originals are kept (just not drawn). If one of them ever
- *    moves, hides or shows later, its merged patch is undone at once.
+ *    moves, hides, shows or changes colour later, its merged patch is undone at once.
+ *    Things wearing look-alike copies of a material are merged together.
  * 4. Small details far from the camera are not drawn.
+ *
+ * The engine runs this on every 3D scene by itself (StageOptions.bake); Comet
+ * and Turbo bake their own areas instead.
+ *
+ * Tapping on merged things still works: raycasters made with `pickRay()` also
+ * see the originals.
  *
  * Anything marked `userData.live = true` (with everything inside it) is never merged.
  * Anything marked `userData.anchor = true` (a wheel that will spin) is treated as
@@ -92,6 +99,53 @@ export function lighter(g: THREE.BufferGeometry, scale: number): THREE.BufferGeo
 
 // ---------------------------------------------------------------- merging
 
+/**
+ * Two materials with the same key look exactly alike, so the things wearing
+ * them can be merged. `userData.unique` on a material keeps it apart.
+ */
+export function lookKey(m: THREE.Material, anyColour = false): string {
+  if (m.userData.unique) return m.uuid;
+  const a = m as THREE.MeshPhysicalMaterial;
+  const maps = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'envMap'].map((k) => (a as unknown as Record<string, THREE.Texture | null>)[k]?.uuid ?? '').join(',');
+  const parts: unknown[] = [m.type, anyColour ? '*' : a.color?.getHex(), a.emissive?.getHex(), a.emissiveIntensity, a.roughness, a.metalness, a.clearcoat, a.clearcoatRoughness, a.sheen, a.transmission, a.envMapIntensity,
+    m.side, m.transparent, m.opacity, m.alphaTest, m.depthWrite, m.depthTest, m.vertexColors, (a as THREE.MeshStandardMaterial).flatShading, a.wireframe, m.blending, maps, (m as THREE.Material & { fog?: boolean }).fog,
+    m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile ? '' : m.customProgramCacheKey()];
+  return JSON.stringify(parts);
+}
+
+/**
+ * Plain painted materials (no picture on them) can be merged across colours:
+ * each piece's colour is painted onto its corners instead.
+ */
+const paintable = (m: THREE.Material) => (m.type === 'MeshStandardMaterial' || m.type === 'MeshLambertMaterial' || m.type === 'MeshPhongMaterial' || m.type === 'MeshBasicMaterial')
+  && !(m as THREE.MeshStandardMaterial).map && !m.vertexColors && !m.userData.unique;
+const painted = new Map<string, THREE.Material>();
+function paintedLook(key: string, like: THREE.Material): THREE.Material {
+  let m = painted.get(key);
+  if (!m) {
+    m = like.clone();
+    (m as THREE.MeshStandardMaterial).color.setRGB(1, 1, 1);
+    m.vertexColors = true;
+    m.userData.painted = true;
+    painted.set(key, m);
+  }
+  return m;
+}
+
+/** A cheap number that changes when a material's colour, glow or see-through-ness is changed. */
+const tint = (m: THREE.Material) => {
+  const a = m as THREE.MeshStandardMaterial;
+  const c = a.color, e = a.emissive;
+  return (c ? c.r + c.g * 3.1 + c.b * 7.3 : 0) + (e ? e.r * 11 + e.g * 13 + e.b * 17 + a.emissiveIntensity * 19 : 0) + m.opacity * 23 + (m.visible ? 0 : 29) + (a.map ? a.map.id * 31 : 0);
+};
+
+/** A raycaster for taps that also hits merged originals (they sit on a layer the camera skips). */
+export function pickRay(): THREE.Raycaster {
+  const r = new THREE.Raycaster();
+  r.layers.enableAll();
+  return r;
+}
+
 interface Snap { parent: THREE.Object3D | null; mat: unknown; geo: unknown; px: number; py: number; pz: number; qx: number; qy: number; qz: number; qw: number; sx: number; sy: number; sz: number; vis: boolean }
 const snap = (o: THREE.Object3D): Snap => ({ parent: o.parent, mat: (o as THREE.Mesh).material, geo: (o as THREE.Mesh).geometry, px: o.position.x, py: o.position.y, pz: o.position.z, qx: o.quaternion.x, qy: o.quaternion.y, qz: o.quaternion.z, qw: o.quaternion.w, sx: o.scale.x, sy: o.scale.y, sz: o.scale.z, vis: o.visible });
 const same = (a: Snap, o: THREE.Object3D) => {
@@ -101,7 +155,7 @@ const same = (a: Snap, o: THREE.Object3D) => {
     && Math.abs(a.sx - o.scale.x) < e && Math.abs(a.sy - o.scale.y) < e && Math.abs(a.sz - o.scale.z) < e;
 };
 
-interface Patch { mesh: THREE.Mesh; members: THREE.Mesh[]; watch: THREE.Object3D[]; small: boolean; centre: THREE.Vector3; radius: number }
+interface Patch { mesh: THREE.Mesh; members: THREE.Mesh[]; tints: number[]; watch: THREE.Object3D[]; small: boolean; centre: THREE.Vector3; radius: number }
 
 export interface Baker {
   /** Call every frame while the area is on screen. */
@@ -156,11 +210,11 @@ export function bakeWhenSettled(root: THREE.Object3D, opts: BakeOptions = {}): B
     settled = true;
     root.updateMatrixWorld(true);
     // Each mesh that sits still is merged onto its nearest moving ancestor (or the area itself)
-    const groups = new Map<string, { anchor: THREE.Object3D; members: THREE.Mesh[]; watch: Set<THREE.Object3D>; small: boolean }>();
+    const groups = new Map<string, { anchor: THREE.Object3D; look: string; members: THREE.Mesh[]; watch: Set<THREE.Object3D>; small: boolean }>();
     const inv = new Map<THREE.Object3D, THREE.Matrix4>();
     root.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (!m.isMesh || moved.has(m) || !first.has(m) || !mergeable(m) || isLive(m) || !shown(m)) return;
+      if (!m.isMesh || moved.has(m) || !first.has(m) || !mergeable(m) || isLive(m) || !shown(m) || !m.layers.isEnabled(0)) return;
       let anchor: THREE.Object3D = root;
       const chain: THREE.Object3D[] = [m];
       for (let x = m.parent; x && x !== root; x = x.parent) {
@@ -178,19 +232,32 @@ export function bakeWhenSettled(root: THREE.Object3D, opts: BakeOptions = {}): B
       v.copy(bs.center).applyMatrix4(rel);
       const cell = anchor === root ? `${Math.floor(v.x / CELL)},${Math.floor(v.z / CELL)}` : '';
       const attrs = Object.keys(m.geometry.attributes).sort().join('+') + (m.geometry.index ? 'i' : 'n');
-      const key = `${anchor.uuid}|${(m.material as THREE.Material).uuid}|${attrs}|${m.castShadow ? 1 : 0}${m.receiveShadow ? 1 : 0}|${small ? 's' : 'b'}|${cell}`;
+      const mat = m.material as THREE.Material;
+      const look = paintable(mat) ? 'P' + lookKey(mat, true) : lookKey(mat);
+      const key = `${anchor.uuid}|${look}|${attrs}|${m.castShadow ? 1 : 0}${m.receiveShadow ? 1 : 0}|${small ? 's' : 'b'}|${cell}`;
       let gr = groups.get(key);
-      if (!gr) { gr = { anchor, members: [], watch: new Set(), small }; groups.set(key, gr); }
+      if (!gr) { gr = { anchor, look, members: [], watch: new Set(), small }; groups.set(key, gr); }
       gr.members.push(m);
       chain.forEach((x) => gr!.watch.add(x));
     });
     for (const gr of groups.values()) {
       if (gr.members.length < 2) continue;
+      const paint = gr.look.startsWith('P');
       const geos = gr.members.map((m) => {
         const g = m.geometry.clone();
         for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'color') g.deleteAttribute(k);
+        if (paint) {
+          // The piece's own colour (in the same working colours a material uses)
+          const c = (m.material as THREE.MeshStandardMaterial).color;
+          const n = g.attributes.position.count, col = new Float32Array(n * 3);
+          for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+          g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        }
         return g.applyMatrix4(m.userData.__rel as THREE.Matrix4);
       });
+      // Every piece needs the same kinds of data to be merged (some shapes have no uv)
+      const kinds = (g: THREE.BufferGeometry) => Object.keys(g.attributes).sort().join('+');
+      if (geos.some((g) => kinds(g) !== kinds(geos[0]))) { geos.forEach((g) => g.dispose()); continue; }
       // All indexed or none
       if (geos.some((g) => !!g.index) && geos.some((g) => !g.index)) { geos.forEach((g) => g.dispose()); continue; }
       const merged = mergeGeometries(geos, false);
@@ -198,15 +265,17 @@ export function bakeWhenSettled(root: THREE.Object3D, opts: BakeOptions = {}): B
       if (!merged) continue;
       merged.computeBoundingSphere();
       const src = gr.members[0];
-      const mesh = new THREE.Mesh(merged, src.material);
+      const mesh = new THREE.Mesh(merged, paint ? paintedLook(gr.look, src.material as THREE.Material) : src.material);
       mesh.castShadow = src.castShadow; mesh.receiveShadow = src.receiveShadow;
       mesh.name = 'baked';
       mesh.userData.baked = true;
+      // Taps go to the originals underneath (with their labels), never the merged copy
+      mesh.raycast = () => {};
       gr.anchor.add(mesh);
       for (const m of gr.members) { m.layers.set(HIDDEN); delete m.userData.__rel; }
       const watch = [...gr.watch];
       watch.forEach((x) => { if (!watchSnaps.has(x)) watchSnaps.set(x, snap(x)); });
-      patches.push({ mesh, members: gr.members, watch, small: gr.small, centre: merged.boundingSphere!.center.clone(), radius: merged.boundingSphere!.radius });
+      patches.push({ mesh, members: gr.members, tints: gr.members.map((m) => tint(m.material as THREE.Material)), watch, small: gr.small, centre: merged.boundingSphere!.center.clone(), radius: merged.boundingSphere!.radius });
     }
     root.traverse((o) => {
       const sp = o as THREE.Sprite;
@@ -235,7 +304,7 @@ export function bakeWhenSettled(root: THREE.Object3D, opts: BakeOptions = {}): B
       for (let k = 0; k < n; k++) {
         cursor = (cursor + 1) % patches.length;
         const p = patches[cursor];
-        if (p.watch.some((x) => !same(watchSnaps.get(x)!, x))) {
+        if (p.watch.some((x) => !same(watchSnaps.get(x)!, x)) || p.members.some((m, i) => tint(m.material as THREE.Material) !== p.tints[i])) {
           undo(p);
           patches = patches.filter((q) => q !== p);
           cursor = 0;
