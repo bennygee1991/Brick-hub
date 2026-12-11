@@ -32,7 +32,7 @@ export const GATES: { region: RegionKey; to: RegionKey; x: number; z: number }[]
 /** How long a Star Lane trip takes (s). */
 export const LANE_SECS = 2.6;
 /** Faster than any ship can fly, even fully upgraded and boosting all the way (units/s). */
-export const MAX_SHIP_SPEED = 70;
+export const MAX_SHIP_SPEED = 75;
 /** Most credits a player can earn in one day. */
 export const DAILY_LIMIT = 1500;
 /** Contracts on the board each day. */
@@ -162,6 +162,61 @@ export function gradeDelivery(c: Contract, r: DeliveryResult): { score: number; 
 
 // ---------------------------------------------------------------- the wallet
 
+// ---------------------------------------------------------------- ships
+
+export type ShipClass = 'starter' | 'courier' | 'hauler' | 'racer' | 'explorer' | 'special';
+export type ShipSlot = 'engine' | 'cargo' | 'beam';
+export type Levels = Record<ShipSlot, 1 | 2 | 3>;
+export interface ShipDef {
+  id: string; name: string; cls: ShipClass; price: number;
+  /** Reputation needed before it can be bought. */
+  rep: number;
+  speed: number; boost: number; accel: number; turn: number; grip: number; cargo: number; beam: 1 | 2 | 3;
+  /** One line for the Showroom. */
+  blurb: string;
+}
+
+/** The Showroom: every ship is original to Comet Couriers. The Little Dipper is everyone's first. */
+export const SHIPS: ShipDef[] = [
+  { id: 'dipper', name: 'Little Dipper', cls: 'starter', price: 0, rep: 0, speed: 26, boost: 46, accel: 1, turn: 1, grip: 1, cargo: 1, beam: 1, blurb: 'Your trusty first rocket.' },
+  { id: 'sparrow', name: 'Swift Sparrow', cls: 'courier', price: 600, rep: 0, speed: 30, boost: 52, accel: 1.15, turn: 1.1, grip: 1, cargo: 1, beam: 1, blurb: 'Quick and light, for small parcels.' },
+  { id: 'mule', name: 'Moon Mule', cls: 'hauler', price: 800, rep: 0, speed: 22, boost: 38, accel: 0.85, turn: 0.85, grip: 1.1, cargo: 3, beam: 1, blurb: 'Slow and strong. Carries three crates.' },
+  { id: 'pathfinder', name: 'Pathfinder', cls: 'explorer', price: 1000, rep: 3, speed: 28, boost: 48, accel: 1.05, turn: 1.3, grip: 1.2, cargo: 2, beam: 2, blurb: 'Turns on a star. Great for finding things.' },
+  { id: 'dart', name: 'Comet Dart', cls: 'courier', price: 1100, rep: 5, speed: 32, boost: 54, accel: 1.2, turn: 1.05, grip: 1, cargo: 2, beam: 1, blurb: 'A fast courier with room for two.' },
+  { id: 'zoomtail', name: 'Zoomtail', cls: 'racer', price: 1300, rep: 6, speed: 34, boost: 52, accel: 1.35, turn: 1.15, grip: 1.1, cargo: 1, beam: 1, blurb: 'Built for racing. Zoom!' },
+  { id: 'barge', name: 'Bumble Barge', cls: 'hauler', price: 1500, rep: 8, speed: 23, boost: 40, accel: 0.9, turn: 0.9, grip: 1.15, cargo: 4, beam: 1, blurb: 'The biggest cargo hold in the galaxy.' },
+  { id: 'nomad', name: 'Nebula Nomad', cls: 'explorer', price: 1700, rep: 10, speed: 30, boost: 50, accel: 1.1, turn: 1.35, grip: 1.25, cargo: 2, beam: 2, blurb: 'Goes anywhere, sees everything.' },
+  { id: 'streak', name: 'Star Streak', cls: 'racer', price: 2200, rep: 14, speed: 36, boost: 54, accel: 1.45, turn: 1.2, grip: 1.15, cargo: 1, beam: 1, blurb: 'The fastest ship in the Showroom.' },
+  { id: 'glider', name: 'Rainbow Glider', cls: 'special', price: 3000, rep: 25, speed: 33, boost: 54, accel: 1.3, turn: 1.3, grip: 1.2, cargo: 3, beam: 3, blurb: 'A very special ship for top couriers.' },
+];
+export const shipById = (id: string): ShipDef | null => SHIPS.find((x) => x.id === id) ?? null;
+export const STARTER_SHIP = 'dipper';
+export const SLOTS: ShipSlot[] = ['engine', 'cargo', 'beam'];
+export const baseLevels = (): Levels => ({ engine: 1, cargo: 1, beam: 1 });
+
+/** Credits to take a slot from its level to the next, or null at the top. */
+export function slotCost(ship: ShipDef, level: number): number | null {
+  if (level >= 3) return null;
+  return Math.round(((level === 1 ? 120 : 260) + ship.price * (level === 1 ? 0.1 : 0.2)) / 10) * 10;
+}
+
+export interface FlyStats { speed: number; boost: number; accel: number; turn: number; grip: number; cargo: number; beam: 1 | 2 | 3; beamRadius: number; beamReload: number }
+
+/** How a ship flies with its Workshop upgrades. */
+export function flyStats(ship: ShipDef, lv: Levels): FlyStats {
+  const beam = Math.min(3, ship.beam + lv.beam - 1) as 1 | 2 | 3;
+  return {
+    speed: ship.speed + (lv.engine - 1) * 4,
+    boost: ship.boost + (lv.engine - 1) * 8,
+    accel: ship.accel * [1, 1, 1.15, 1.3][lv.engine],
+    turn: ship.turn, grip: ship.grip,
+    cargo: ship.cargo + lv.cargo - 1,
+    beam,
+    beamRadius: [0, 2.2, 3, 3.8][beam],
+    beamReload: [0, 0.9, 0.65, 0.45][beam],
+  };
+}
+
 export interface CometWallet {
   credits: number;
   rep: number;
@@ -171,9 +226,70 @@ export interface CometWallet {
   today: number;
   /** Lifetime totals for the Courier Office. */
   delivered: number;
+  /** Ships owned, with their Workshop upgrades. */
+  ships: Record<string, Levels>;
+  /** The ship being flown. */
+  active: string;
+  /** The old stars and upgrades have been brought over (once). */
+  seeded: boolean;
 }
 
-export const newCometWallet = (): CometWallet => ({ credits: 0, rep: 0, day: '', done: [], today: 0, delivered: 0 });
+export const newCometWallet = (): CometWallet => ({ credits: 0, rep: 0, day: '', done: [], today: 0, delivered: 0, ships: { [STARTER_SHIP]: baseLevels() }, active: STARTER_SHIP, seeded: false });
+
+const isLevel = (v: unknown) => v === 1 || v === 2 || v === 3;
+const isLevels = (v: unknown): v is Levels => !!v && typeof v === 'object' && SLOTS.every((k) => isLevel((v as Levels)[k]));
+
+/** Mends a wallet from before ships came along (Stage 5), and anything odd. */
+export function mendWallet(w: CometWallet): CometWallet {
+  const ships: Record<string, Levels> = {};
+  if (w.ships && typeof w.ships === 'object') for (const [id, lv] of Object.entries(w.ships)) if (shipById(id) && isLevels(lv)) ships[id] = { engine: lv.engine, cargo: lv.cargo, beam: lv.beam };
+  if (!ships[STARTER_SHIP]) ships[STARTER_SHIP] = baseLevels();
+  return { ...w, ships, active: typeof w.active === 'string' && ships[w.active] ? w.active : STARTER_SHIP, seeded: w.seeded === true };
+}
+
+export type ShipOp =
+  | { op: 'buy'; ship: string }
+  | { op: 'select'; ship: string }
+  | { op: 'upgrade'; ship: string; slot: ShipSlot }
+  /** Once: unspent stars become credits, and the Little Dipper keeps its old upgrades. */
+  | { op: 'seed'; stars: number; levels: Levels };
+export const SHIP_OPS = ['buy', 'select', 'upgrade', 'seed'];
+/** Credits for each unspent star when the old stars are brought over. */
+export const STAR_CREDITS = 10;
+/** Most stars that can be brought over. */
+export const MAX_SEED_STARS = 300;
+
+/** Buy, pick or upgrade a ship. The new wallet, or an error message. */
+export function applyShipOp(w0: CometWallet, o: ShipOp): { wallet: CometWallet } | { error: string } {
+  const w = mendWallet(w0);
+  if (o.op === 'seed') {
+    if (w.seeded) return { error: 'Already brought over' };
+    const stars = Math.max(0, Math.min(MAX_SEED_STARS, Math.floor(Number(o.stars) || 0)));
+    const lv = isLevels(o.levels) ? o.levels : baseLevels();
+    const old = w.ships[STARTER_SHIP];
+    const dipper: Levels = { engine: Math.max(old.engine, lv.engine) as 1 | 2 | 3, cargo: Math.max(old.cargo, lv.cargo) as 1 | 2 | 3, beam: Math.max(old.beam, lv.beam) as 1 | 2 | 3 };
+    return { wallet: { ...w, credits: w.credits + stars * STAR_CREDITS, ships: { ...w.ships, [STARTER_SHIP]: dipper }, seeded: true } };
+  }
+  const ship = shipById(String(o.ship ?? ''));
+  if (!ship) return { error: 'No such ship' };
+  if (o.op === 'buy') {
+    if (w.ships[ship.id]) return { error: 'You already have this ship' };
+    if (w.rep < ship.rep) return { error: 'Needs more reputation' };
+    if (w.credits < ship.price) return { error: 'Not enough credits' };
+    return { wallet: { ...w, credits: w.credits - ship.price, ships: { ...w.ships, [ship.id]: baseLevels() }, active: ship.id } };
+  }
+  if (!w.ships[ship.id]) return { error: 'You do not have this ship' };
+  if (o.op === 'select') return { wallet: { ...w, active: ship.id } };
+  if (o.op === 'upgrade') {
+    if (!SLOTS.includes(o.slot)) return { error: 'No such part' };
+    const lv = w.ships[ship.id][o.slot];
+    const cost = slotCost(ship, lv);
+    if (cost === null) return { error: 'Already the best' };
+    if (w.credits < cost) return { error: 'Not enough credits' };
+    return { wallet: { ...w, credits: w.credits - cost, ships: { ...w.ships, [ship.id]: { ...w.ships[ship.id], [o.slot]: (lv + 1) as 1 | 2 | 3 } } } };
+  }
+  return { error: 'Unknown action' };
+}
 
 export function isCometWallet(v: unknown): v is CometWallet {
   const w = v as CometWallet;

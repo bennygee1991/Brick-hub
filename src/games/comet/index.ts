@@ -26,10 +26,11 @@ import { patrolMode } from './patrol';
 import { cometSave, courierRank, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
 import { BAY_ICONS, buildInterior, type BayId, type Interior } from './interior';
 import { CometBank } from './economy/bank';
-import { CARGO, contractsFor, dayKey, routeOf, STOPS, type Contract, type StopId } from './economy/rules';
+import { baseLevels, CARGO, contractsFor, dayKey, flyStats, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, type Contract, type StopId } from './economy/rules';
 import { CARGO_ICONS, crateModel, CREDIT_ICON, HEAVY_TAG, REP_ICON } from './cargo';
 import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
-import { buildShip, shipHandling, shipStats } from './ship';
+import { buildShip, HULLS } from './ship';
+import { openShowroom } from './showroom';
 import { buildLook, type Look } from './look';
 import { buildBloom, buildCentral, FIND_COUNT, nextHop, REGION_NAMES, sparkleRegion, type FutureRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
 import { BELT, buildSystem, glow, type Planet, type SystemWorld } from './system';
@@ -488,7 +489,6 @@ const FIND_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org
 const iconOf = (id: BayId) => BAY_ICONS[id].replace('width="128" height="128"', 'class="icon"');
 
 const CLOSED_LINES: Partial<Record<BayId, string>> = {
-  showroom: 'The Showroom opens soon! New ships are on their way.',
   race: 'The Race Desk opens soon. Zip and Zap are practising!',
   shop: 'The Pilot Shop opens soon, with helmets and suits for you.',
 };
@@ -500,7 +500,11 @@ function insideMode(s: Session): Mode {
   }
   const im = s.inside;
   s.stage.scene.add(im.group);
-  const showShip = () => im.setShip(buildShip(s.save.ship, { animal: s.profile.animal, colour: s.profile.colour }, s.save.upgrades).group);
+  const showShip = () => {
+    im.setShip(makeShip(s).group);
+    const w = s.bank.wallet;
+    im.setFleet(Object.keys(w.ships).filter((id) => id !== w.active).slice(0, 2).map((id) => makeShip(s, id, true).group));
+  };
   showShip();
   s.region.group.visible = false;
   s.player.model!.group.visible = false;
@@ -518,7 +522,7 @@ function insideMode(s: Session): Mode {
   im.chase(s.stage.camera, 1, true);
   sfx('sparkle');
   tune([0, 4, 7, 12], { step: 0.09, volume: 0.07 });
-  let view: 'cart' | 'hangar' | 'card' = 'cart';
+  let view: 'cart' | 'hangar' | 'showroom' | 'card' = 'cart';
   let closeCard: (() => void) | null = null;
   let left = false;
   const exitBtn = button({ aria: 'Back to your ship', colour: 'white', round: true, onClick: () => { sfx('tap'); leave(); } });
@@ -529,8 +533,9 @@ function insideMode(s: Session): Mode {
   s.told.add('inside');
   s.hud.say('skye', first ? 'Welcome inside Comet Central! Hop in the hover-cart and drive to a glowing pad.' : 'Welcome back inside, Captain!', 4800);
 
-  const back = () => { closeCard = null; view = 'cart'; im.chase(s.stage.camera, 1, true); };
-  const card = (open: (done: () => void) => () => void) => { view = 'card'; closeCard = open(back); };
+  const panelOpen = (on: boolean) => s.root.classList.toggle('comet-in-panel', on);
+  const back = () => { closeCard = null; view = 'cart'; panelOpen(false); im.chase(s.stage.camera, 1, true); };
+  const card = (open: (done: () => void) => () => void) => { view = 'card'; panelOpen(true); closeCard = open(back); };
 
   function leave(then?: () => void) {
     if (left) return;
@@ -552,8 +557,26 @@ function insideMode(s: Session): Mode {
     sfx('sparkle');
     if (id === 'hangar') {
       view = 'hangar';
-      s.hud.say('skye', 'Your ship, on the turntable! There is room here for more ships one day.', 4200);
-      openHangar(s.root, s.save, () => { rebuildShip(s); showShip(); s.player.model!.group.visible = false; }, () => { hangarDone(s); back(); }, (n) => s.hud.stars(n));
+      panelOpen(true);
+      const many = Object.keys(s.bank.wallet.ships).length > 1;
+      s.hud.say('skye', many ? 'Your ships, on the turntables! Pick one to fly, or visit the Workshop.' : 'Your ship, on the turntable! Paint it, or visit the Workshop for upgrades.', 4200);
+      closeCard = openHangar(s.root, { save: s.save, bank: s.bank, onChange: () => { rebuildShip(s); showShip(); s.player.model!.group.visible = false; }, onDone: () => { closeCard = null; hangarDone(s); back(); } });
+      return;
+    }
+    if (id === 'showroom') {
+      view = 'showroom';
+      panelOpen(true);
+      const w = s.bank.wallet;
+      s.hud.say('skye', Object.keys(w.ships).length > 1 || w.credits >= 600 ? 'Welcome to the Showroom! Tap the arrows to see every ship. Drag to spin it.' : 'Welcome to the Showroom! Earn credits at the Cargo Terminal to buy a new ship.', 5200);
+      const unspin = spinDrag(s, (by) => im.spinShowroom(by));
+      const shut = openShowroom(s.root, {
+        bank: s.bank, paint: s.save.ship,
+        show: (sid, owned) => im.setShowroomShip(makeShip(s, sid, owned).group),
+        onActive: () => { rebuildShip(s); showShip(); s.player.model!.group.visible = false; },
+        say: (line) => s.hud.say('skye', line, 4200),
+        onDone: () => { unspin(); im.setShowroomShip(null); closeCard = null; back(); },
+      });
+      closeCard = () => { unspin(); shut(); };
       return;
     }
     if (id === 'mission') { card((done) => missionCard(s, done, (j) => { s.pendingJob = j; s.route = 'sparkle'; leave(() => s.hud.say('nova', `Let's go! Fly the Star Lane home to the Sparkle System and the job starts.`, 4800)); }, () => leave(() => galaxyMap(s)), () => { s.route = 'sparkle'; leave(() => s.hud.say('gran', 'Come home to Courier HQ, Captain! I have a job for you.', 4200)); })); return; }
@@ -573,6 +596,7 @@ function insideMode(s: Session): Mode {
       })() : null;
       const hit = im.update(dt, t, c);
       if (view === 'hangar') im.hangarCam(s.stage.camera, s.root.clientWidth > s.root.clientHeight);
+      else if (view === 'showroom') im.showroomCam(s.stage.camera, s.root.clientWidth > s.root.clientHeight);
       else im.chase(s.stage.camera, dt);
       if (hit && view === 'cart') bay(hit);
       const chat = view === 'cart' ? im.chat(t) : null;
@@ -581,6 +605,7 @@ function insideMode(s: Session): Mode {
     dispose() {
       left = true;
       closeCard?.();
+      panelOpen(false);
       document.querySelector('.garage-panel')?.remove();
       exitBtn.remove();
       s.stage.scene.remove(im.group);
@@ -661,7 +686,7 @@ const CLOCK_PIC = () => TAG_ICON.rush;
 function cargoTerminalCard(s: Session, done: () => void, go: (c: Contract, token: string) => void): () => void {
   const day = dayKey();
   const w = s.bank.wallet.day === day ? s.bank.wallet : { ...s.bank.wallet, done: [] as string[] };
-  const cap = shipStats(s.save.upgrades).cargo;
+  const cap = stats(s).cargo;
   const card = h('div', { class: 'card event-card comet-card comet-board comet-cargo', role: 'dialog', 'aria-label': 'Cargo Terminal' });
   const panel = h('div', { class: 'panel' }, card);
   card.style.background = 'linear-gradient(180deg, #FFE7C2, #FFF8EC 55%)';
@@ -702,7 +727,7 @@ function cargoTerminalCard(s: Session, done: () => void, go: (c: Contract, token
 
 /** Tap each crate to load it into your ship's hold, then launch. */
 function loadingCard(s: Session, c: Contract, back: () => void, go: (c: Contract, token: string) => void) {
-  const cap = shipStats(s.save.upgrades).cargo;
+  const cap = stats(s).cargo;
   const card = h('div', { class: 'card event-card comet-card comet-loading', role: 'dialog', 'aria-label': 'Loading cargo' });
   const panel = h('div', { class: 'panel' }, card);
   card.style.background = 'linear-gradient(180deg, #FFE7C2, #FFF8EC 55%)';
@@ -997,14 +1022,14 @@ function hangar(s: Session, then: () => void) {
   };
   const prev = s.mode;
   s.mode = orbit;
-  s.hud.say('nova', 'Paint your ship! Stars buy upgrades.', 3500);
-  openHangar(s.root, s.save, () => rebuildShip(s), () => {
+  s.hud.say('nova', 'Paint your ship! Credits buy upgrades in the Workshop.', 3500);
+  openHangar(s.root, { save: s.save, bank: s.bank, onChange: () => rebuildShip(s), onDone: () => {
     orbit.dispose();
     hangarDone(s);
     s.mode = prev;
     s.cam.snap(p);
     then();
-  }, (n) => s.hud.stars(n));
+  } });
 }
 
 /** Saves the paint job when the Hangar closes. */
@@ -1015,16 +1040,65 @@ function hangarDone(s: Session) {
   tune([0, 7, 12], { step: 0.08, volume: 0.08 });
 }
 
+/** The ship you fly (from the wallet), with its Workshop upgrades. */
+function activeShip(s: Session) {
+  const w = s.bank.wallet;
+  const def = shipById(w.active) ?? shipById(STARTER_SHIP)!;
+  return { def, levels: w.ships[def.id] ?? baseLevels() };
+}
+/** How the ship you fly flies. */
+function stats(s: Session) { const a = activeShip(s); return flyStats(a.def, a.levels); }
+
+/** A ship model: yours by default; another of your ships in your paint; or a Showroom ship in its own colours. */
+function makeShip(s: Session, id?: string, yours = true) {
+  const w = s.bank.wallet;
+  const sid = id ?? w.active;
+  const lv = w.ships[sid] ?? baseLevels();
+  const factory = HULLS[sid]?.factory ?? HULLS.dipper.factory;
+  const cfg = yours ? s.save.ship : { colour: factory[0], trim: factory[1], sticker: 'star' as const };
+  return buildShip(cfg, yours ? { animal: s.profile.animal, colour: s.profile.colour } : null, lv, sid);
+}
+
+/** Drag across the screen to spin something (the Showroom turntable). Returns a function that stops it. */
+function spinDrag(s: Session, spin: (by: number) => void): () => void {
+  const el = s.stage.renderer.domElement;
+  let last: number | null = null;
+  const down = (e: PointerEvent) => { last = e.clientX; };
+  const move = (e: PointerEvent) => { if (last === null) return; spin((e.clientX - last) * 0.012); last = e.clientX; };
+  const up = () => { last = null; };
+  el.addEventListener('pointerdown', down);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  return () => { el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+}
+
 function rebuildShip(s: Session) {
   const old = s.player.model!;
-  const m = buildShip(s.save.ship, { animal: s.profile.animal, colour: s.profile.colour }, s.save.upgrades);
+  const m = makeShip(s);
   s.stage.scene.remove(old.group);
   s.stage.scene.add(m.group);
+  m.group.visible = old.group.visible;
   s.player.model = m;
-  const st = shipStats(s.save.upgrades);
+  const st = stats(s);
   s.player.cruise = st.speed; s.player.boostSpeed = st.boost;
   applyFlight(s);
   s.player.sync(0, s.t);
+}
+
+/**
+ * Once, when the wallet first loads: stars not spent on upgrades become
+ * credits, and the Little Dipper keeps the upgrades bought with stars. Stars
+ * stay on the courier card as a score.
+ */
+async function bringOver(s: Session) {
+  const w = s.bank.wallet;
+  if (!s.bank.online || w.seeded) return;
+  const stars = s.save.stars;
+  const lv = s.save.upgrades;
+  const err = await s.bank.act({ op: 'seed', stars, levels: { engine: lv.engine, cargo: lv.cargo, beam: lv.beam } });
+  if (err || S !== s) return;
+  rebuildShip(s);
+  if (stars > 0) s.hud.say('nova', `Your ${stars} stars just turned into ${stars * STAR_CREDITS} credits! Spend them in the Showroom or the Workshop.`, 5200);
 }
 
 function setMode(s: Session, m: Mode) { s.mode?.dispose(); s.mode = m; }
@@ -1140,7 +1214,7 @@ const BOX = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000
 
 function boardCard(s: Session, onClose: () => void, pick: (j: BoardJob) => void = (j) => { onClose(); startJob(s, j); }, back = onClose) {
   const jobs = todaysBoard(s);
-  const cap = shipStats(s.save.upgrades).cargo;
+  const cap = stats(s).cargo;
   const card = h('div', { class: 'card event-card comet-card comet-board', role: 'dialog', 'aria-label': 'Job board' });
   const panel = h('div', { class: 'panel' }, card);
   card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: BOX }), h('h2', {}, 'Job board'), h('span', { class: 'host', html: FACES.gran })));
@@ -1204,7 +1278,8 @@ function flyingCard(s: Session, onClose: () => void) {
 /** Puts the saved flying mode and the ship's handling on the player's ship. */
 function applyFlight(s: Session) {
   s.player.pilot = s.save.flight.pilot;
-  s.player.handling = shipHandling(s.save.upgrades);
+  const st = stats(s);
+  s.player.handling = { accel: st.accel, turn: st.turn, grip: st.grip };
 }
 
 function deliverJob(s: Session, job: JobDef): Mode {
@@ -1235,7 +1310,7 @@ function deliverJob(s: Session, job: JobDef): Mode {
 
 function postJob(s: Session, job: JobDef): Mode {
   const clock = jobClock(s, job);
-  const cap = shipStats(s.save.upgrades).cargo;
+  const cap = stats(s).cargo;
   const left = [...job.drops!];
   let hold: PlanetId[] = [];
   const load = () => { hold = left.slice(0, cap); setCargo(s, hold.map(() => 'letter')); sfx('pop'); };
@@ -1427,7 +1502,7 @@ function magpieJob(s: Session, job: JobDef): Mode {
   const nest = job.kind === 'nest';
   const centre = nest ? s.world.nestAt : (() => { const p = s.world.planet(job.from); return { x: p.x, z: p.z }; })();
   if (nest) s.world.nest.visible = true;
-  const st = shipStats(s.save.upgrades);
+  const st = stats(s);
   const group = new THREE.Group();
   s.stage.scene.add(group);
   const birds: Bird[] = Array.from({ length: job.magpies! }, (_, i) => {
@@ -1684,9 +1759,12 @@ const comet: GameModule = {
     stage.scene.add(world.group);
     const save = cometSave(profile);
     commit();
-    const model = buildShip(save.ship, { animal: profile.animal, colour: profile.colour }, save.upgrades);
+    const bank = new CometBank(profile.id);
+    const def = shipById(bank.wallet.active) ?? shipById(STARTER_SHIP)!;
+    const lv = bank.wallet.ships[def.id] ?? baseLevels();
+    const model = buildShip(save.ship, { animal: profile.animal, colour: profile.colour }, lv, def.id);
     stage.scene.add(model.group);
-    const st = shipStats(save.upgrades);
+    const st = flyStats(def, lv);
     const player = new Flyer(model, st.speed, st.boost, 2.2);
     const cam = new SpaceCam(stage.camera);
     const arrow = arrowModel();
@@ -1700,7 +1778,7 @@ const comet: GameModule = {
       hud: null as unknown as CometHud, mode: null, target: null, trail: makeTrail(stage.scene, dot), at: 'jellybean',
       t: 0, effects: [], camOverride: false, told: new Set(), paused: false, bumps: 0, fragile: false, look: buildLook(stage.scene, save.ship.trim),
       region: null as unknown as Region, regions: {}, route: null, spotDone: false, dockCool: 0, inside: null, focus: null, pendingJob: null,
-      bank: new CometBank(profile.id), run: null,
+      bank, run: null,
     };
     S = sess;
     sess.hud = createCometHud(root, { onHome: () => ctx.menu(), beam: true, onMap: () => galaxyMap(sess) });
@@ -1710,7 +1788,7 @@ const comet: GameModule = {
     const showCredits = () => { const w = sess.bank.wallet; sess.hud.credits(w.credits || w.delivered ? w.credits : null, CREDIT_ICON); };
     showCredits();
     sess.bank.onChange(showCredits);
-    void sess.bank.load();
+    void sess.bank.load().then(() => bringOver(sess));
     applyFlight(sess);
     if (save.done.nest) world.nest.visible = true;
     // A soft fill light so the night side of the planets isn't black

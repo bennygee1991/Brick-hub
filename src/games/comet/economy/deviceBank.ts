@@ -6,7 +6,7 @@
  * Honest limit: anything kept on a device can be changed by someone who knows
  * how, so only the home server's wallet is protected.
  */
-import { checkDelivery, checkStart, contractById, dayKey, isCometWallet, newCometWallet, payDelivery, rollDay, type CometWallet } from './rules';
+import { SHIP_OPS, applyShipOp, checkDelivery, checkStart, contractById, dayKey, isCometWallet, mendWallet, newCometWallet, payDelivery, rollDay, type CometWallet, type ShipOp } from './rules';
 
 interface Run { token: string; contract: string; day: string; started: number; used: boolean }
 interface Store { wallet: CometWallet; runs: Run[] }
@@ -18,9 +18,9 @@ export const hasCometDeviceWallet = (player: string) => { try { return !!localSt
 function load(player: string, seed?: CometWallet): Store {
   try {
     const s = JSON.parse(localStorage.getItem(cometDeviceKey(player)) ?? 'null') as Store | null;
-    if (s && isCometWallet(s.wallet) && Array.isArray(s.runs)) return s;
+    if (s && isCometWallet(s.wallet) && Array.isArray(s.runs)) return { ...s, wallet: mendWallet(s.wallet) };
   } catch { /* broken copy: start again */ }
-  return { wallet: seed && isCometWallet(seed) ? seed : newCometWallet(), runs: [] };
+  return { wallet: mendWallet(seed && isCometWallet(seed) ? seed : newCometWallet()), runs: [] };
 }
 function save(player: string, s: Store) { try { localStorage.setItem(cometDeviceKey(player), JSON.stringify(s)); } catch { /* private mode */ } }
 
@@ -53,6 +53,12 @@ export function deviceComet(player: string, body: Record<string, any>, seed?: Co
     const paid = payDelivery(s.wallet, c, r, day);
     s.wallet = paid.wallet;
     return done(200, { credits: paid.credits, rep: paid.rep, grade: paid.grade, stars: paid.stars, onTime: paid.onTime, limited: paid.limited });
+  }
+  if (SHIP_OPS.includes(body.op)) {
+    const res = applyShipOp(s.wallet, { op: body.op, ship: body.ship, slot: body.slot, stars: body.stars, levels: body.levels } as ShipOp);
+    if ('error' in res) return done(400, { error: res.error });
+    s.wallet = res.wallet;
+    return done(200, {});
   }
   return done(400, { error: 'Unknown action' });
 }

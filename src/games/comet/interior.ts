@@ -47,7 +47,7 @@ const BAYS: Omit<Bay, 'x' | 'z'>[] = [
   { id: 'hangar', name: 'Hangar', a: Math.PI / 4, closed: false, colour: '#F2729B' },
   { id: 'mission', name: 'Mission Control', a: Math.PI / 2, closed: false, colour: '#3A86FF' },
   { id: 'office', name: 'Courier Office', a: (3 * Math.PI) / 4, closed: false, colour: '#FFB84D' },
-  { id: 'showroom', name: 'Showroom', a: Math.PI, closed: true, colour: '#B48CF2' },
+  { id: 'showroom', name: 'Showroom', a: Math.PI, closed: false, colour: '#B48CF2' },
   { id: 'cargo', name: 'Cargo Terminal', a: (5 * Math.PI) / 4, closed: false, colour: '#D9A066' },
   { id: 'race', name: 'Race Desk', a: (3 * Math.PI) / 2, closed: true, colour: '#6CC56B' },
   { id: 'shop', name: 'Pilot Shop', a: (7 * Math.PI) / 4, closed: true, colour: '#FF8FAB' },
@@ -166,6 +166,14 @@ export interface Interior {
   hangarCam(cam: THREE.PerspectiveCamera, wide: boolean): void;
   /** Puts a copy of your ship on the middle turntable. */
   setShip(model: THREE.Group): void;
+  /** Your other ships on the side turntables (up to two). */
+  setFleet(models: THREE.Group[]): void;
+  /** The camera looks into the Showroom at the big turntable. */
+  showroomCam(cam: THREE.PerspectiveCamera, wide: boolean): void;
+  /** The ship on the Showroom turntable. */
+  setShowroomShip(model: THREE.Group | null): void;
+  /** Turns the Showroom turntable by hand (it turns by itself again after a moment). */
+  spinShowroom(by: number): void;
   /** Puts the cart on a bay's pad, facing the middle of the hall. */
   placeAt(id: BayId): void;
   /** A pilot nearby wants to say hello (face, line), or null. */
@@ -194,7 +202,8 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
   const wallTrim = mat('#2B3358', 0.4);
   const SEG = 24;
   const segW = 2 * HALL_R * Math.tan(Math.PI / SEG) + 0.1;
-  const hangarK = [2, 3, 4];
+  // Windows into the Hangar (a = π/4) and the Showroom (a = π)
+  const hangarK = [2, 3, 4, 11, 12, 13];
   for (let k = 0; k < SEG; k++) {
     const frame = new THREE.Group();
     frame.rotation.y = (k / SEG) * Math.PI * 2;
@@ -230,7 +239,7 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
     f.rotation.y = b.a;
     solid.add(f);
     const col = b.closed ? '#5B6B99' : b.colour;
-    if (b.id !== 'hangar') {
+    if (b.id !== 'hangar' && b.id !== 'showroom') {
       // Door frame, and either a glowing doorway or a striped shutter
       put(f, rbox(5.4, 6.2, 0.4, 0.2), mat(col, 0.35, col), 0, 3.1, HALL_R - 0.1, false);
       if (b.closed) {
@@ -242,7 +251,8 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
       }
     }
     const s = sign(b.name, BAY_ICONS[b.id], b.colour, b.closed);
-    s.position.set(0, b.id === 'hangar' ? WALL_H - 1.6 : 7.5, HALL_R - (b.id === 'hangar' ? 0.6 : 0.35));
+    const win = b.id === 'hangar' || b.id === 'showroom';
+    s.position.set(0, win ? WALL_H - 1.6 : 7.5, HALL_R - (win ? 0.6 : 0.35));
     s.rotation.y = Math.PI;
     f.add(s);
     disposables.push(s.geometry, s.material as THREE.MeshBasicMaterial, (s.material as THREE.MeshBasicMaterial).map!);
@@ -275,6 +285,7 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
   put(room, rbox(28, 0.6, 16, 0.05), mat('#2B3358', 0.6), 0, WALL_H, HALL_R + 8, false);
   for (let i = 0; i < 5; i++) put(room, rbox(3, 0.2, 0.6, 0.05), mat('#FFE3A8', 0.3, '#FFC56B'), -10 + i * 5, WALL_H - 0.3, HALL_R + 8, false);
   const tables: THREE.Group[] = [];
+  const sides: { empty: THREE.Group; spin: THREE.Group }[] = [];
   for (let i = -1; i <= 1; i++) {
     const tt = new THREE.Group();
     tt.position.set(i * 8.5, 0, HALL_R + 8);
@@ -286,10 +297,14 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
     edge.rotation.x = Math.PI / 2;
     if (i !== 0) {
       // Room for another ship: a dotted outline that glows faintly
+      const empty = new THREE.Group();
       const out = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.75, 6), new THREE.MeshBasicMaterial({ color: '#B48CF2', transparent: true, opacity: 0.6 }));
       out.rotation.x = -Math.PI / 2; out.position.y = 0.6;
-      tt.add(out); disposables.push(out.geometry, out.material as THREE.Material);
-      const gl = glow('#B48CF2', 5, 0.35); gl.position.y = 1.5; tt.add(gl);
+      empty.add(out); disposables.push(out.geometry, out.material as THREE.Material);
+      const gl = glow('#B48CF2', 5, 0.35); gl.position.y = 1.5; empty.add(gl);
+      tt.add(empty);
+      const sp = new THREE.Group(); sp.position.y = 1.5; tt.add(sp);
+      sides.push({ empty, spin: sp });
     }
     tables.push(tt);
   }
@@ -299,6 +314,43 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
   const hLight = new THREE.PointLight('#FFE3A8', 40, 22, 1.6);
   hLight.position.set(0, WALL_H - 1.5, HALL_R + 6);
   room.add(hLight);
+
+  // The Showroom behind its window: one big turntable under a spotlight, with ships on show along the back
+  const showBay = bays.find((b) => b.id === 'showroom')!;
+  const show = new THREE.Group();
+  show.rotation.y = showBay.a;
+  group.add(show);
+  const showFloor = put(show, new THREE.PlaneGeometry(28, 16), mat('#3B2A66', 0.35), 0, 0, HALL_R + 8, false);
+  showFloor.rotation.x = -Math.PI / 2; showFloor.receiveShadow = true;
+  put(show, rbox(28, WALL_H, 0.6, 0.05), mat('#2B2152', 0.6), 0, WALL_H / 2, HALL_R + 16, false);
+  const stripeCols = ['#E8443A', '#FFB84D', '#FFC93C', '#7BC74D', '#5EE0C8', '#3A86FF', '#B48CF2'];
+  stripeCols.forEach((c, i) => put(show, rbox(2.6, 0.4, 0.7, 0.05), mat(c, 0.3, c), -11.7 + i * 3.9, 7.2, HALL_R + 15.6, false));
+  for (const s of [-1, 1]) put(show, rbox(0.6, WALL_H, 16, 0.05), mat('#2B2152', 0.6), 14 * s, WALL_H / 2, HALL_R + 8, false);
+  put(show, rbox(28, 0.6, 16, 0.05), mat('#1B1640', 0.6), 0, WALL_H, HALL_R + 8, false);
+  const bigTable = new THREE.Group();
+  bigTable.position.set(0, 0, HALL_R + 8);
+  show.add(bigTable);
+  put(bigTable, cyl(4.4, 4.7, 0.6, 56), mat('#E2E8F0', 0.3), 0, 0.3, 0, false);
+  const bigEdge = put(bigTable, new THREE.TorusGeometry(4.5, 0.12, 8, 64), mat('#B48CF2', 0.3, '#B48CF2'), 0, 0.6, 0, false);
+  bigEdge.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; put(bigTable, sphere(0.12, 8, 6), mat('#FFE680', 0.3, '#FFE680'), Math.cos(a) * 4.5, 0.75, Math.sin(a) * 4.5, false); }
+  const showSpin = new THREE.Group();
+  showSpin.position.y = 2.2;
+  bigTable.add(showSpin);
+  // Podiums with ship shapes along the back wall
+  for (const x of [-10, -5.5, 5.5, 10]) {
+    put(show, cyl(1.1, 1.3, 0.8, 24), mat('#5B4A99', 0.4), x, 0.4, HALL_R + 13.5, false);
+    const sil = put(show, new THREE.SphereGeometry(0.7, 16, 10), mat('#B48CF2', 0.3, '#7C5CFF'), x, 1.6, HALL_R + 13.5, false);
+    sil.scale.set(0.7, 0.7, 1.6);
+  }
+  const spot = new THREE.SpotLight('#FFF3E0', 160, 26, 0.55, 0.5, 1.4);
+  spot.position.set(0, WALL_H - 0.5, HALL_R + 4);
+  spot.target = bigTable;
+  show.add(spot);
+  const sLight = new THREE.PointLight('#D9C8FF', 30, 22, 1.6);
+  sLight.position.set(0, WALL_H - 2, HALL_R + 10);
+  show.add(sLight);
+  let showHold = 0;
 
   // Info desk with Skye, and the hologram of the galaxy above it
   put(solid, cyl(DESK_R, DESK_R + 0.3, 1.3, 48), mat('#F4F6FB', 0.4), 0, 0.65, 0, false);
@@ -376,6 +428,19 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
 
   const solids = [{ x: 0, z: 0, r: DESK_R + 0.3 }, ...planters.map((p) => ({ ...p, r: 1.35 }))];
 
+  /** From inside the hall, looking through a window; on wide screens the ship sits left of the panel. */
+  function roomCam(cam: THREE.PerspectiveCamera, a: number, wide: boolean, y: number, lookY: number, fov: number, wideSide = -4.5, d = HALL_R - 2) {
+    const fx = Math.sin(a), fz = Math.cos(a), sx = Math.cos(a), sz = -Math.sin(a);
+    // Looking outwards, screen-right is the room's -x: aim there so the ship sits left of the panel
+    const side = wide ? wideSide : 0;
+    // Squarer screens (tablets) see less from side to side: step back into the hall
+    d -= Math.max(0, 2.1 - cam.aspect) * 7;
+    cam.position.set(fx * d + sx * side * 0.4, y, fz * d + sz * side * 0.4);
+    const tx = fx * (HALL_R + 8), tz = fz * (HALL_R + 8);
+    cam.lookAt(tx + sx * side, lookY, tz + sz * side);
+    if (Math.abs(cam.fov - fov) > 0.1) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  }
+
   return {
     group, bays, cart,
     update(dt, t, c) {
@@ -408,6 +473,8 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
       // Hologram and turntables
       mini.rotation.y += dt * 0.4;
       spinner.rotation.y += dt * 0.5;
+      for (const sd of sides) sd.spin.rotation.y -= dt * 0.35;
+      if (showHold > 0) showHold -= dt; else showSpin.rotation.y += dt * 0.45;
       sky.rotation.y = Math.atan2(cart.x - sky.position.x, cart.z - sky.position.z) * 0.5;
       sky.position.y = 0.4 + Math.sin(t * 2) * 0.05;
       // Pilots
@@ -452,21 +519,24 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
       cam.lookAt(camLook);
       if (Math.abs(cam.fov - 62) > 0.1) { cam.fov = 62; cam.updateProjectionMatrix(); }
     },
-    hangarCam(cam, wide) {
-      const a = hangarBay.a;
-      const fx = Math.sin(a), fz = Math.cos(a), sx = Math.cos(a), sz = -Math.sin(a);
-      // From inside the hall, through the window; on wide screens the ship sits left of the panel
-      // Looking outwards, screen-right is the room's -x: aim there so the ship sits left of the panel
-      const side = wide ? -4.5 : 0;
-      const d = HALL_R - 2;
-      cam.position.set(fx * d + sx * side * 0.4, 4.2, fz * d + sz * side * 0.4);
-      const tx = fx * (HALL_R + 8), tz = fz * (HALL_R + 8);
-      cam.lookAt(tx + sx * side, 1.2, tz + sz * side);
-      if (Math.abs(cam.fov - 50) > 0.1) { cam.fov = 50; cam.updateProjectionMatrix(); }
+    hangarCam(cam, wide) { roomCam(cam, hangarBay.a, wide, 4.2, 1.2, 50); },
+    showroomCam(cam, wide) { roomCam(cam, showBay.a, wide, 5.4, 1.6, 50, -5.5, HALL_R - 4); },
+    setFleet(models) {
+      sides.forEach((sd, k) => {
+        sd.spin.clear();
+        const m = models[k];
+        sd.empty.visible = !m;
+        if (m) { m.scale.setScalar(1.5); sd.spin.add(m); }
+      });
     },
+    setShowroomShip(model) {
+      showSpin.clear();
+      if (model) { model.scale.setScalar(1.35); showSpin.add(model); }
+    },
+    spinShowroom(by) { showSpin.rotation.y += by; showHold = 2.5; },
     setShip(model) {
       spinner.clear();
-      model.scale.setScalar(1.7);
+      model.scale.setScalar(1.5);
       spinner.add(model);
     },
     placeAt(id) {

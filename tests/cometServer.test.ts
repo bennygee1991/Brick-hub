@@ -44,4 +44,26 @@ describe('Comet wallet on the home server', () => {
     expect((await call({ player: 'p-ezra', op: 'start', contract: c.id })).status).toBe(400);
     expect((await call({ player: 'p-ebony', op: 'get' })).body.wallet.credits).toBe(0);
   });
+
+  it('sells ships and upgrades, checking every one itself', async () => {
+    const p = 'p-ships';
+    const seed = await call({ player: p, op: 'seed', stars: 150, levels: { engine: 2, cargo: 1, beam: 1 } });
+    expect(seed.status).toBe(200);
+    expect(seed.body.wallet).toMatchObject({ credits: 1500, seeded: true, active: 'dipper' });
+    expect(seed.body.wallet.ships.dipper.engine).toBe(2);
+    expect((await call({ player: p, op: 'seed', stars: 150, levels: { engine: 1, cargo: 1, beam: 1 } })).status).toBe(400);
+    // The price comes from the server, not the game
+    const buy = await call({ player: p, op: 'buy', ship: 'mule', price: 1 });
+    expect(buy.status).toBe(200);
+    expect(buy.body.wallet).toMatchObject({ credits: 700, active: 'mule' });
+    expect((await call({ player: p, op: 'buy', ship: 'pathfinder' })).body.error).toMatch(/reputation/);
+    expect((await call({ player: p, op: 'buy', ship: 'sparrow' })).body.wallet.credits).toBe(100);
+    expect((await call({ player: p, op: 'upgrade', ship: 'sparrow', slot: 'engine' })).body.error).toMatch(/credits/);
+    expect((await call({ player: p, op: 'select', ship: 'dipper' })).body.wallet.active).toBe('dipper');
+    expect((await call({ player: p, op: 'select', ship: 'glider' })).status).toBe(400);
+    // It is all still there next time
+    const got = (await call({ player: p, op: 'get' })).body.wallet;
+    expect(Object.keys(got.ships).sort()).toEqual(['dipper', 'mule', 'sparrow']);
+    expect(got.active).toBe('dipper');
+  });
 });

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { boardDay, boardJobs, boardStars, type BoardPlace } from '../src/games/comet/board';
 import { BASE_HANDLING, Flyer } from '../src/games/comet/flight';
 import { cometSave } from '../src/games/comet/progress';
-import { shipHandling } from '../src/games/comet/ship';
+import { flyStats, shipById } from '../src/games/comet/economy/rules';
 import { addPlayer } from '../src/core/profiles';
 import { initState } from '../src/core/state';
 import type { Store } from '../src/core/save';
@@ -49,9 +49,10 @@ describe('Comet flight: Flight Assist and Pilot mode', () => {
   });
 
   it('a better engine picks up speed faster', () => {
-    expect(shipHandling({ engine: 1, cargo: 1, beam: 1 })).toEqual(BASE_HANDLING);
+    const handling = (engine: 1 | 2 | 3) => { const f = flyStats(shipById('dipper')!, { engine, cargo: 1, beam: 1 }); return { accel: f.accel, turn: f.turn, grip: f.grip }; };
+    expect(handling(1)).toEqual(BASE_HANDLING);
     const slow = new Flyer(null, 26, 46); slow.pilot = true; slow.place(0, 0, 0); run(slow, go, 0.5);
-    const fast = new Flyer(null, 26, 46); fast.pilot = true; fast.handling = shipHandling({ engine: 3, cargo: 1, beam: 1 }); fast.place(0, 0, 0); run(fast, go, 0.5);
+    const fast = new Flyer(null, 26, 46); fast.pilot = true; fast.handling = handling(3); fast.place(0, 0, 0); run(fast, go, 0.5);
     expect(fast.speed).toBeGreaterThan(slow.speed);
   });
 });

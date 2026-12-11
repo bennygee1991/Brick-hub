@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { JOBS, jobStars, openJobs } from '../src/games/comet/jobs';
-import { buyUpgrade, cometSave, legacyPatrolBest, recordJob, upgradeCost } from '../src/games/comet/progress';
-import { shipStats } from '../src/games/comet/ship';
+import { cometSave, legacyPatrolBest, recordJob } from '../src/games/comet/progress';
+import { flyStats, shipById } from '../src/games/comet/economy/rules';
 import { addPlayer } from '../src/core/profiles';
 import { migrateV1, type Store } from '../src/core/save';
 import { initState } from '../src/core/state';
@@ -49,16 +49,11 @@ describe('the ship and its save', () => {
     expect(s.done.cake).toBe(3);
   });
 
-  it('buys upgrades with stars, up to level 3', () => {
+  it('keeps the old star upgrades in the save, for bringing over to the Little Dipper', () => {
     const s = cometSave(addPlayer('Mia', 'fox'));
-    expect(buyUpgrade(s, 'engine')).toBe(false);
-    s.stars = 20;
-    expect(buyUpgrade(s, 'engine')).toBe(true);
-    expect(buyUpgrade(s, 'engine')).toBe(true);
-    expect(s.stars).toBe(20 - 4 - 8);
-    expect(upgradeCost(s.upgrades, 'engine')).toBeNull();
-    expect(buyUpgrade(s, 'engine')).toBe(false);
-    expect(shipStats(s.upgrades).speed).toBeGreaterThan(shipStats({ engine: 1, cargo: 1, beam: 1 }).speed);
+    expect(s.upgrades).toEqual({ engine: 1, cargo: 1, beam: 1 });
+    const dipper = shipById('dipper')!;
+    expect(flyStats(dipper, { engine: 3, cargo: 1, beam: 1 }).speed).toBeGreaterThan(flyStats(dipper, s.upgrades).speed);
   });
 
   it('mends a broken save', () => {

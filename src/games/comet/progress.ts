@@ -2,12 +2,13 @@
 import { commit } from '../../core/state';
 import type { Profile } from '../../core/types';
 import type { PlanetId } from './jobs';
-import { defaultShip, defaultUpgrades, isShip, UPGRADE_COST, type ShipConfig, type Slot, type Upgrades } from './ship';
+import { defaultShip, defaultUpgrades, isShip, type ShipConfig, type Upgrades } from './ship';
 
 export interface CometSave {
   ship: ShipConfig;
+  /** Upgrades bought with stars before Stage 6; brought over to the Little Dipper once (economy/rules seed). */
   upgrades: Upgrades;
-  /** Stars to spend in the hangar. */
+  /** Job stars: a score now. Unspent ones became credits once, when ships came to the Showroom. */
   stars: number;
   /** Best stars for each finished job. */
   done: Record<string, number>;
@@ -60,20 +61,6 @@ export function recordJob(s: CometSave, id: string, stars: number): number {
   s.stars += gain;
   commit();
   return gain;
-}
-
-export function upgradeCost(u: Upgrades, slot: Slot): number | null {
-  const next = u[slot] + 1;
-  return next > 3 ? null : UPGRADE_COST[next as 2 | 3];
-}
-
-export function buyUpgrade(s: CometSave, slot: Slot): boolean {
-  const cost = upgradeCost(s.upgrades, slot);
-  if (cost === null || s.stars < cost) return false;
-  s.stars -= cost;
-  s.upgrades[slot] = (s.upgrades[slot] + 1) as 1 | 2 | 3;
-  commit();
-  return true;
 }
 
 /** The old Star Patrol high score from the v1 save, if there was one. */

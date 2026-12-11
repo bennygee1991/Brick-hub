@@ -8,6 +8,7 @@ import type { CarConfig } from '../games/turbo/car';
 import { balloon, bunting, tree } from './props';
 import { buildShip } from '../games/comet/ship';
 import { cometSave } from '../games/comet/progress';
+import { cachedCometWallet } from '../games/comet/economy/bank';
 import { magpie } from '../games/comet/models';
 import { bramble, mrsTeacup, prop } from '../games/tower/models';
 import { pebblingModel } from '../games/hollow/models';
@@ -154,7 +155,9 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
     case 'player_ship': {
       if (!player) return null;
       const save = cometSave(player);
-      const ship = buildShip(save.ship, { animal: player.animal, colour: player.colour }, save.upgrades);
+      // The ship they fly now, from the last copy of their Comet wallet on this tablet
+      const w = cachedCometWallet(player.id);
+      const ship = buildShip(save.ship, { animal: player.animal, colour: player.colour }, w.ships[w.active] ?? save.upgrades, w.active);
       ship.flame.visible = false;
       ship.shield.visible = false;
       const g = new THREE.Group();

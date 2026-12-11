@@ -6,7 +6,7 @@
  */
 import { appRoot } from '../../../family/sync';
 import { deviceComet, hasCometDeviceWallet } from './deviceBank';
-import { isCometWallet, newCometWallet, type CometWallet, type Grade } from './rules';
+import { isCometWallet, mendWallet, newCometWallet, type CometWallet, type Grade, type ShipOp } from './rules';
 
 export interface DeliveryReply { credits: number; rep: number; grade: Grade; stars: 1 | 2 | 3; onTime: boolean; limited: boolean }
 type Reply = { wallet?: CometWallet; error?: string; token?: string } & Partial<DeliveryReply>;
@@ -22,15 +22,14 @@ export class CometBank {
 
   constructor(public player: string) {
     this.key = `comet_wallet_${player}`;
-    let w: unknown = null;
-    try { w = JSON.parse(localStorage.getItem(this.key) ?? 'null'); } catch { /* broken copy */ }
-    this.wallet = isCometWallet(w) ? w : newCometWallet();
+    this.wallet = cachedCometWallet(player);
   }
 
   onChange(fn: (w: CometWallet) => void): () => void { this.listeners.add(fn); return () => this.listeners.delete(fn); }
 
   private keep(w: CometWallet | undefined) {
     if (!w || !isCometWallet(w)) return;
+    w = mendWallet(w);
     this.wallet = w;
     try { localStorage.setItem(this.key, JSON.stringify(w)); } catch { /* private mode */ }
     this.listeners.forEach((l) => l(w));
@@ -62,6 +61,9 @@ export class CometBank {
 
   async load(): Promise<boolean> { await this.call({ op: 'get' }); return this.online; }
 
+  /** Buy, pick or upgrade a ship. Resolves to an error message, or null when done. */
+  async act(o: ShipOp): Promise<string | null> { const r = await this.call({ ...o }); return r.error ?? null; }
+
   /** The cargo is loaded: start the clock. Resolves to the delivery token, or an error. */
   async start(contract: string): Promise<{ token: string } | { error: string }> {
     const r = await this.call({ op: 'start', contract });
@@ -74,6 +76,13 @@ export class CometBank {
     if (r.error || !r.grade) return { error: r.error ?? 'offline' };
     return { credits: r.credits ?? 0, rep: r.rep ?? 0, grade: r.grade, stars: r.stars ?? 1, onTime: !!r.onTime, limited: !!r.limited };
   }
+}
+
+/** The last copy of a player's wallet kept on this tablet (for the ship in Brick Town, and before the wallet loads). */
+export function cachedCometWallet(player: string): CometWallet {
+  let w: unknown = null;
+  try { w = JSON.parse(localStorage.getItem(`comet_wallet_${player}`) ?? 'null'); } catch { /* broken copy */ }
+  return mendWallet(isCometWallet(w) ? w : newCometWallet());
 }
 
 /** POST api/comet on the home server; a refusal (400) comes back as Refused with the reason. */

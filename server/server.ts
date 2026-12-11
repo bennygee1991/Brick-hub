@@ -21,7 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
-import { checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
+import { SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
 import { CAR_PRICES, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
 interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
@@ -258,7 +258,7 @@ export function startServer(o: ServerOptions = {}) {
   const cometWallet = (player: string): CometWallet => {
     const row = bt.prepare('SELECT json FROM comet WHERE player = ?').get(player) as { json: string } | undefined;
     const w = row ? JSON.parse(row.json) : null;
-    return isCometWallet(w) ? w : newCometWallet();
+    return cometMend(isCometWallet(w) ? w : newCometWallet());
   };
   const putCometWallet = (player: string, w: CometWallet) => bt.prepare('INSERT INTO comet (player, json, updated) VALUES (?, ?, ?) ON CONFLICT(player) DO UPDATE SET json = excluded.json, updated = excluded.updated').run(player, JSON.stringify(w), now());
   /** Read the wallet, start a cargo contract (loaded) and end it (delivered): the server works out the pay. */
@@ -294,6 +294,13 @@ export function startServer(o: ServerOptions = {}) {
         const paid = cometPay(w, c, r, day);
         putCometWallet(player, paid.wallet);
         out = [200, { wallet: paid.wallet, credits: paid.credits, rep: paid.rep, grade: paid.grade, stars: paid.stars, onTime: paid.onTime, limited: paid.limited }];
+        return;
+      }
+      if (COMET_SHIP_OPS.includes(body.op)) {
+        const res = cometShipOp(w, { op: body.op, ship: body.ship, slot: body.slot, stars: body.stars, levels: body.levels } as CometShipOp);
+        if ('error' in res) { out = [400, { error: res.error, wallet: w }]; return; }
+        putCometWallet(player, res.wallet);
+        out = [200, { wallet: res.wallet }];
         return;
       }
       out = [400, { error: 'Unknown action', wallet: w }];

@@ -383,7 +383,7 @@ body.tower-play .ticket-badge { left: auto; right: calc(max(14px, env(safe-area-
 .event-card .cup-row span .icon { width: 48px; height: 48px; }
 .event-card .cup-row span.rev::after { content: ''; position: absolute; right: -4px; top: -4px; width: 22px; height: 22px; border-radius: 50%; background: #3A86FF url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M44 20a18 18 0 1 0 4 20' fill='none' stroke='white' stroke-width='8' stroke-linecap='round'/><path d='M52 8v18H34z' fill='white'/></svg>") center/70% no-repeat; }
 .garage-panel { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 86px; bottom: 16px; width: min(430px, 52vw); background: var(--paper); border-radius: 30px; padding: 14px; z-index: 18; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 0 #E6D9BF, 0 18px 40px rgba(20, 40, 70, .25); animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
-.garage-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.garage-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 8px; }
 .garage-tab { display: grid; place-items: center; min-height: 60px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 #D6DEE8; cursor: pointer; padding: 4px; }
 .garage-tab .icon { width: 46px; height: 46px; }
 .garage-tab.on { background: #DCEBFF; outline: 4px solid var(--blue); }
@@ -444,6 +444,74 @@ body.tower-play .ticket-badge { left: auto; right: calc(max(14px, env(safe-area-
 .hangar-buy.shake { animation: shake .3s; }
 .hangar-max { display: inline-flex; }
 .hangar-max .icon { width: 26px; height: 26px; }
+.hangar-fleet .garage-tile .pic { font-size: 14px; text-transform: none; gap: 2px; }
+.hangar-fleet .garage-tile { min-height: 104px; }
+.hangar-hint { grid-column: 1 / -1; margin: 6px 0 0; text-align: center; color: var(--ink); font-size: 18px; }
+.hangar-for { display: flex; align-items: center; gap: 10px; font-size: 20px; color: var(--ink); }
+.hangar-for .icon { width: 52px; height: 52px; }
+/* Comet Couriers: the Showroom */
+.showroom-panel { gap: 8px; }
+.showroom-nav { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 8px; }
+.showroom-nav > .btn { width: 64px; height: 64px; min-height: 64px; }
+.showroom-nav > .btn:last-child .icon { transform: scaleX(-1); }
+.showroom-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.showroom-head > .pic .icon { width: 58px; height: 58px; display: block; }
+.showroom-head > div { display: flex; flex-direction: column; min-width: 0; }
+.showroom-name { font-size: 22px; line-height: 1.1; color: var(--ink); }
+.showroom-class { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 2px 10px 2px 4px; border-radius: 14px; background: #EFE7FF; color: #5B3FA8; font-size: 14px; font-weight: 700; }
+.showroom-class .icon { width: 24px; height: 24px; display: block; }
+.showroom-class.cls-courier { background: #E0F7FF; color: #126B8A; }
+.showroom-class.cls-hauler { background: #FBEBD9; color: #8A5A32; }
+.showroom-class.cls-racer { background: #FFE3E1; color: #A8322A; }
+.showroom-class.cls-explorer { background: #E5F6DA; color: #3F7A22; }
+.showroom-class.cls-starter { background: #FFF1D6; color: #8A6212; }
+.showroom-blurb { margin: 0 0 4px; font-size: 17px; color: var(--ink); }
+.showroom-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.showroom-stat { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; }
+.showroom-stat .pic { grid-row: span 2; }
+.showroom-stat .pic .icon { width: 32px; height: 32px; display: block; }
+.showroom-stat .bar { position: relative; height: 18px; border-radius: 9px; background: #E2E8F0; }
+.showroom-stat .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: linear-gradient(90deg, #B48CF2, #7C5CFF); transition: width .3s; }
+.showroom-stat .bar i.up { background: linear-gradient(90deg, #7BC74D, #3FA34D); }
+.showroom-stat .bar em, .showroom-legend em { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 3px; background: #2B2F45; opacity: .75; }
+.showroom-stat small { font-size: 12px; line-height: 1; color: #5B6B99; }
+.showroom-legend { position: relative; margin: 0; padding-left: 16px; font-size: 13px; color: #5B6B99; min-height: 16px; }
+.showroom-legend em { top: 0; bottom: 0; left: 4px; }
+.showroom-price { display: flex; align-items: center; gap: 4px; font-size: 24px; color: var(--ink); margin-right: auto; flex-wrap: wrap; }
+.showroom-price .icon { width: 38px; height: 38px; display: block; }
+.showroom-price.own { font-size: 16px; color: #3F7A22; max-width: 120px; line-height: 1.1; }
+.showroom-lock { display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 16px; background: #FFF3C4; font-size: 18px; }
+.showroom-lock .icon { width: 26px; height: 26px; }
+.showroom-dots { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+.showroom-dots i { width: 10px; height: 10px; border-radius: 50%; background: #CBD5E1; }
+.showroom-dots i.own { background: #7BC74D; }
+.showroom-dots i.on { outline: 3px solid #7C5CFF; outline-offset: 1px; }
+.showroom-actions { gap: 10px; align-items: center; justify-content: flex-end; }
+.showroom-actions > .btn.round { width: 64px; height: 64px; min-height: 64px; flex: none; }
+.showroom-body { display: flex; flex-direction: column; gap: 6px; }
+.game-comet.comet-in-panel .touch { display: none; }
+/* Short phone screens held sideways: tabs and the Fly button share a row, and the extras go */
+@media (max-height: 460px) {
+  .garage-panel { top: 76px; bottom: 10px; width: min(470px, 56vw); display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto minmax(0, 1fr); align-items: start; }
+  .garage-panel > .garage-tabs { grid-column: 1; grid-row: 1; }
+  .garage-panel > .garage-done { grid-column: 2; grid-row: 1; }
+  .garage-panel > .garage-body { grid-column: 1 / -1; grid-row: 2; height: 100%; }
+  .garage-panel > .garage-done .btn.big { min-height: 60px; padding: 0 14px; font-size: 21px; }
+  .garage-tabs { grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 6px; }
+  .garage-tab { min-height: 56px; }
+  .garage-tab .icon { width: 40px; height: 40px; }
+  .hangar-for { display: none; }
+  .hangar-slots { gap: 8px; }
+  .hangar-slot { padding: 2px 10px; }
+  .hangar-slot .slot-pic .icon { width: 48px; height: 48px; }
+  .hangar-buy { min-height: 56px; }
+  .showroom-panel { display: flex; align-items: stretch; }
+  .showroom-dots { display: none; }
+  .showroom-blurb { font-size: 15px; margin: 0; }
+  .showroom-head > .pic { display: none; }
+  .showroom-actions .btn.big { min-height: 64px; font-size: 22px; padding: 0 18px; }
+}
+.showroom-actions .btn.shake { animation: shake .3s; }
 .btn.with-pic { display: inline-flex; align-items: center; gap: 8px; }
 .btn.with-pic > .icon { width: 48px; height: 48px; }
 

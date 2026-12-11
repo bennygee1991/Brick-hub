@@ -337,7 +337,7 @@ Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan w
   - a credits pill appears at the top once you've earned some;
   - the Cargo Terminal shows your credits and reputation;
   - the Courier Office card now has Credits and Reputation tiles.
-- **What credits are for:** credits buy ships in Stage 6. Stars still pay for the Hangar upgrades.
+- **What credits are for:** credits buy ships in Stage 6. Stars still pay for the Hangar upgrades (until Stage 6, when the Workshop takes credits).
 - Every cargo delivery counts towards your courier rank.
 
 ### Checked
@@ -379,3 +379,82 @@ Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan w
 - **Contracts that start somewhere else.** Every contract picks up at Comet Central for now; pick-ups at Planet Bloom and the Sparkle System could come later.
 - **Docking ports at the destination.** Deliveries land through rings and landing spots, plus the dock at Comet Central. New stations with their own docks arrive with the new worlds in Stage 7.
 - **Spending credits.** That comes in Stage 6, with the Showroom.
+
+## Stage 6: Showroom, buying and upgrades (built 11 Dec, committed)
+
+### What changed
+
+- **The Showroom is open** inside Comet Central, behind a big window like the Hangar's. Inside is a big turntable under a spotlight.
+- **Ten original ships in six kinds.** Each one is built from the same toy-rocket parts in a new shape: needle noses, swept or delta wings, twin engines, cargo pods, halo rings and stripes.
+
+  | Ship | Kind | Credits | Reputation needed | Good at |
+  |---|---|---|---|---|
+  | Little Dipper | Starter | free | 0 | everyone's first ship |
+  | Swift Sparrow | Fast courier | 600 | 0 | quick, 1 crate |
+  | Moon Mule | Heavy cargo | 800 | 0 | slow, 3 crates |
+  | Pathfinder | Explorer | 1,000 | 3 | sharp turns, better bubble beam |
+  | Comet Dart | Fast courier | 1,100 | 5 | fast, 2 crates |
+  | Zoomtail | Racer | 1,300 | 6 | quick to speed up |
+  | Bumble Barge | Heavy cargo | 1,500 | 8 | 4 crates |
+  | Nebula Nomad | Explorer | 1,700 | 10 | best turning |
+  | Star Streak | Racer | 2,200 | 14 | the fastest |
+  | Rainbow Glider | Special | 3,000 | 25 | good at everything |
+
+- **In the Showroom you can:**
+  - flick through the ships with big arrow buttons;
+  - watch each one turn on the turntable, or drag across the screen to spin it yourself;
+  - see each ship's kind and four picture bars: speed, turning, cargo and bubble beam. A dark marker on each bar shows the ship you fly now, so you can compare, and a bar turns green where the new ship is better;
+  - see the price in credits, and a padlock with the reputation needed if it's locked;
+  - buy it. The ship you buy goes straight on and is ready to fly. Ships you don't own show in their own showroom colours; ships you own show in your paint.
+  - If you can't buy a ship yet, Skye says why ("You need 100 more credits", or "needs 14 reputation, deliver more cargo"). Nothing is bought.
+- **The Hangar** has two new tabs:
+  - **Your ships:** a picture of every ship you own. Tap one to fly it.
+  - **Workshop:** engine, cargo bay and bubble beam upgrades for the ship you're flying, paid in credits now. Each ship keeps its own upgrades. They cost more on dearer ships and for the top level (from 120 credits on the Little Dipper).
+  - Your other ships sit on the two side turntables (they were empty before).
+- **Your old stars become credits, once.** The first time the wallet loads, each unspent star becomes 10 credits (up to 300 stars). The Little Dipper keeps the upgrades bought with stars. Nova says how many credits you got. Stars stay on the courier card as a score.
+- **The ship you fly is the one you picked** everywhere: flying, cargo space for contracts and the job board, the bubble beam in the magpie jobs, and the ship parked by your house in Brick Town.
+- **The wallet checks every sale.** The home server (or the device wallet when there's no home server) checks you own the ship, have the credits and the reputation. The price comes from its own list, not from the game. Turning old stars into credits only works once.
+- On short phone screens, the Hangar and Showroom panels squeeze to fit: the tabs and the Fly button share a row, and the stats sit in two columns. The thumb stick hides while a Hangar, Showroom or desk card is open.
+
+### Checked
+
+- `tsc` is clean for the game and the home server, and `vite build` passes.
+- All 47 test files pass (716 tests). The new tests cover:
+  - ten ships, six kinds, a shape for each, and none faster than the server's speed check, even fully upgraded;
+  - the Little Dipper flies exactly as before (26 cruise, 46 boost, and so on);
+  - Workshop prices;
+  - buying, picking and upgrading, and refusing things you can't have;
+  - old stars brought over once, with silly numbers capped;
+  - mending a Stage 5 wallet that has no ships;
+  - the device wallet;
+  - building every ship;
+  - the Showroom and Hangar rooms;
+  - the Showroom and Hangar panels (buying, a refusal, picking a ship, a Workshop upgrade);
+  - the home server over HTTP. The price it charges comes from its own list, even when the game sends a different one.
+- In the browser at phone size (844 × 390, emulated touch; not a real phone), using the device wallet because the dev server has no home server. The test player had 150 old stars, star upgrades, and a Stage 5 wallet with 130 credits and 6 reputation:
+  - the stars became 1,500 credits (1,630 in all), and the Little Dipper kept its upgrades;
+  - drove the cart onto the Showroom pad and flicked through all ten ships;
+  - dragged to spin the turntable;
+  - Star Streak was locked, and Skye said it needs 14 reputation;
+  - bought the Comet Dart (1,630 to 530 credits), and it became the active ship;
+  - the Hangar's "Your ships" tab showed both ships;
+  - a Workshop engine upgrade cost 230 credits and went on the Dart only;
+  - left Comet Central and flew the Dart;
+  - no page errors. The only console messages were the expected failed calls to the home server, which isn't running in dev.
+- The same run at tablet size (1024 × 768) also had no errors. The room camera steps back on squarer screens so the ship fits.
+- Not checked in the browser: buying from a running home server. The server's side is covered by the HTTP tests above.
+
+![Showroom](screenshots/cc6-showroom.png)
+![Comparing with your ship](screenshots/cc6-compare.png)
+![A locked ship](screenshots/cc6-locked.png)
+![Just bought](screenshots/cc6-bought.png)
+![Your ships](screenshots/cc6-fleet.png)
+![Workshop](screenshots/cc6-workshop.png)
+![Flying the new ship](screenshots/cc6-flying.png)
+![Showroom on a tablet](screenshots/cc6-tablet.png)
+
+### Not done yet
+
+- **Painting each ship differently.** All your ships wear the same paint for now; paint per ship could come with the Pilot Shop (Stage 10).
+- **Selling ships.** You keep every ship you buy.
+- **Very short screens:** on a phone held sideways, the third Workshop row needs a small scroll.

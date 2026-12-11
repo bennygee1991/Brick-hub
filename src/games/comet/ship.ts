@@ -1,12 +1,14 @@
 /**
- * The Little Dipper: a round 1960s tin rocket with the child's own animal in
- * a bubble helmet. Paint, trim and sticker are cosmetic; the three upgrade
- * slots (engine, cargo bay, bubble beam) change how it flies. Nose faces +z.
+ * Comet Couriers' ships: round tin rockets with the child's own animal in a
+ * bubble helmet. The Little Dipper is everyone's first; the Showroom's other
+ * ships use the same parts in new shapes (HULLS). Paint, trim and sticker are
+ * cosmetic; the three upgrade slots (engine, cargo bay, bubble beam) change
+ * how it flies. Nose faces +z.
  */
 import * as THREE from 'three';
 import { buildAvatar } from '../../core/avatar3d';
 import type { AnimalId } from '../../core/types';
-import { cone, cyl, mat, put, sphere } from '../../hub/toy';
+import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 
 export type ShipSticker = 'none' | 'star' | 'moon' | 'heart' | 'bolt' | 'planet';
 export interface ShipConfig { colour: string; trim: string; sticker: ShipSticker }
@@ -18,20 +20,8 @@ export const SHIP_STICKERS: ShipSticker[] = ['none', 'star', 'moon', 'heart', 'b
 export const defaultShip = (colour = '#E8443A'): ShipConfig => ({ colour, trim: '#FFB84D', sticker: 'star' });
 export const defaultUpgrades = (): Upgrades => ({ engine: 1, cargo: 1, beam: 1 });
 
-/** Stars needed to reach a level (from the level below). */
-export const UPGRADE_COST: Record<2 | 3, number> = { 2: 4, 3: 8 };
 
 /** What each slot does at each level, for flying and for the hangar's picture bars. */
-export function shipStats(u: Upgrades): { speed: number; boost: number; cargo: number; beamRadius: number; beamReload: number } {
-  return {
-    speed: [0, 26, 30, 34][u.engine],
-    boost: [0, 46, 54, 62][u.engine],
-    cargo: u.cargo,
-    beamRadius: [0, 2.2, 3, 3.8][u.beam],
-    beamReload: [0, 0.9, 0.65, 0.45][u.beam],
-  };
-}
-
 export function isShip(v: unknown): v is ShipConfig {
   const s = v as ShipConfig;
   return !!s && typeof s === 'object' && typeof s.colour === 'string' && typeof s.trim === 'string' && SHIP_STICKERS.includes(s.sticker);
@@ -67,61 +57,135 @@ function stickerShape(s: ShipSticker): THREE.Shape | null {
 }
 const STICKER_COL: Record<ShipSticker, string> = { none: '#fff', star: '#FFC93C', moon: '#FFF3B0', heart: '#F2729B', bolt: '#FFC93C', planet: '#5EE0C8' };
 
-export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: string } | null, u: Upgrades = defaultUpgrades()): ShipModel {
+/** The shape of each ship in the Showroom. All built from the same toy-rocket parts, original to Comet Couriers. */
+export interface HullDef {
+  /** Length and fatness against the Little Dipper. */
+  len: number; rad: number;
+  nose: 'cone' | 'needle' | 'round';
+  /** Fin angles round the hull (0 is straight up), and their size. */
+  fins: number[]; finScale: number;
+  /** 0 none, 1 swept wings, 2 delta wings. */
+  wings: 0 | 1 | 2;
+  /** Two extra engines on the sides. */
+  twin: boolean;
+  /** Cargo pods along the sides (haulers). */
+  pods: 0 | 2 | 4;
+  /** A ring round the middle (explorers). */
+  halo: boolean;
+  /** Stripes round the tail: one colour, or a rainbow. */
+  stripes: string[];
+  /** Showroom colours before you paint it: body and trim. */
+  factory: [string, string];
+}
+const UP = 0, SIDE = Math.PI / 2;
+export const HULLS: Record<string, HullDef> = {
+  dipper: { len: 1, rad: 1, nose: 'cone', fins: [Math.PI, Math.PI / 3, -Math.PI / 3], finScale: 1, wings: 0, twin: false, pods: 0, halo: false, stripes: [], factory: ['#E8443A', '#FFB84D'] },
+  sparrow: { len: 1.1, rad: 0.82, nose: 'needle', fins: [UP], finScale: 0.8, wings: 1, twin: false, pods: 0, halo: false, stripes: ['#FBFBF8'], factory: ['#4CC9F0', '#FBFBF8'] },
+  mule: { len: 0.95, rad: 1.25, nose: 'round', fins: [Math.PI, SIDE, -SIDE], finScale: 0.8, wings: 0, twin: false, pods: 2, halo: false, stripes: [], factory: ['#94A3B8', '#FFC93C'] },
+  pathfinder: { len: 1.05, rad: 0.95, nose: 'cone', fins: [Math.PI, Math.PI / 3, -Math.PI / 3], finScale: 0.9, wings: 0, twin: false, pods: 0, halo: true, stripes: [], factory: ['#7BC74D', '#2B2F45'] },
+  dart: { len: 1.25, rad: 0.8, nose: 'needle', fins: [Math.PI / 3, -Math.PI / 3], finScale: 0.9, wings: 2, twin: true, pods: 0, halo: false, stripes: [], factory: ['#FFB84D', '#E8443A'] },
+  zoomtail: { len: 1.3, rad: 0.74, nose: 'needle', fins: [UP], finScale: 1.35, wings: 1, twin: false, pods: 0, halo: false, stripes: ['#FFC93C', '#2B2F45'], factory: ['#2B2F45', '#FFC93C'] },
+  barge: { len: 1.1, rad: 1.32, nose: 'round', fins: [SIDE, -SIDE], finScale: 0.9, wings: 0, twin: true, pods: 4, halo: false, stripes: ['#2B2F45'], factory: ['#FFC93C', '#2B2F45'] },
+  nomad: { len: 1.15, rad: 1, nose: 'round', fins: [SIDE, -SIDE], finScale: 1.1, wings: 1, twin: false, pods: 0, halo: true, stripes: [], factory: ['#B48CF2', '#5EE0C8'] },
+  streak: { len: 1.4, rad: 0.7, nose: 'needle', fins: [Math.PI, SIDE, -SIDE], finScale: 1.1, wings: 2, twin: true, pods: 0, halo: false, stripes: ['#FBFBF8'], factory: ['#E8443A', '#FBFBF8'] },
+  glider: { len: 1.2, rad: 0.9, nose: 'needle', fins: [Math.PI, Math.PI / 3, -Math.PI / 3], finScale: 1.2, wings: 2, twin: false, pods: 0, halo: true, stripes: ['#E8443A', '#FFC93C', '#7BC74D', '#3A86FF'], factory: ['#FBFBF8', '#B48CF2'] },
+};
+
+export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: string } | null, u: Upgrades = defaultUpgrades(), hullId = 'dipper'): ShipModel {
+  const H = HULLS[hullId] ?? HULLS.dipper;
+  const L = H.len, R = H.rad;
   const g = new THREE.Group();
   const body = new THREE.Group();
   g.add(body);
   const paint = tin(cfg.colour);
   const trim = tin(cfg.trim);
   const chrome = new THREE.MeshStandardMaterial({ color: '#E2E8F0', roughness: 0.15, metalness: 0.9 });
-  const dark = mat('#2B2F45', 0.4);
 
   // Round egg body (lathe along y, then laid along z)
   const prof: THREE.Vector2[] = [];
+  const shape = H.nose === 'needle' ? 0.8 : H.nose === 'round' ? 0.4 : 0.6;
   for (let i = 0; i <= 24; i++) {
     const t = i / 24; // 0 tail .. 1 nose
-    const r = 1.05 * Math.pow(Math.sin(Math.PI * (0.12 + 0.88 * t)), 0.6);
-    prof.push(new THREE.Vector2(Math.max(0.001, r), -1.7 + t * 3.6));
+    const r = 1.05 * R * Math.pow(Math.sin(Math.PI * (0.12 + 0.88 * t)), shape);
+    prof.push(new THREE.Vector2(Math.max(0.001, r), (-1.7 + t * 3.6) * L));
   }
   const hull = new THREE.LatheGeometry(prof, 32);
   hull.rotateX(Math.PI / 2);
   put(body, hull, paint, 0, 0, 0);
-  // Trim band, nose cone and the tail ring
-  const band = put(body, cyl(1.08, 1.08, 0.36, 32), trim, 0, 0, 0.35); band.rotation.x = Math.PI / 2;
-  const nose = put(body, cone(0.5, 0.9, 24), trim, 0, 0, 2.1); nose.rotation.x = Math.PI / 2;
-  const ring = put(body, new THREE.TorusGeometry(0.7, 0.1, 10, 28), chrome, 0, 0, -1.6);
-  void ring;
+  // Trim band, nose and the tail ring
+  const band = put(body, cyl(1.08 * R, 1.08 * R, 0.36, 32), trim, 0, 0, 0.35 * L); band.rotation.x = Math.PI / 2;
+  if (H.nose === 'cone') { const nose = put(body, cone(0.5 * R, 0.9, 24), trim, 0, 0, 1.9 * L + 0.2); nose.rotation.x = Math.PI / 2; }
+  if (H.nose === 'needle') { const nose = put(body, cone(0.32 * R, 1.5, 20), trim, 0, 0, 1.9 * L + 0.5); nose.rotation.x = Math.PI / 2; }
+  put(body, new THREE.TorusGeometry(0.7 * R, 0.1, 10, 28), chrome, 0, 0, -1.6 * L);
+  H.stripes.forEach((c, i) => { const st = put(body, cyl(1.0 * R - i * 0.04, 1.0 * R - i * 0.04, 0.16, 32), tin(c), 0, 0, -0.55 * L - i * 0.2); st.rotation.x = Math.PI / 2; });
   // Rivets round the band
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; put(body, sphere(0.05, 6, 5), chrome, Math.cos(a) * 1.1, Math.sin(a) * 1.1, 0.35, false); }
-  // Three fins: two side, one under
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; put(body, sphere(0.05, 6, 5), chrome, Math.cos(a) * 1.1 * R, Math.sin(a) * 1.1 * R, 0.35 * L, false); }
+  // Fins
   const fin = new THREE.Shape();
   // Shape x runs back along the hull, shape y out from it
   fin.moveTo(0, 0); fin.lineTo(1.05, 0); fin.lineTo(1.35, 0.95); fin.quadraticCurveTo(1.3, 1.1, 1.05, 1.05); fin.lineTo(0.15, 0.12); fin.closePath();
   const finGeo = new THREE.ExtrudeGeometry(fin, { depth: 0.14, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 });
   finGeo.translate(0, 0, -0.07);
-  for (const a of [Math.PI, Math.PI / 3, -Math.PI / 3]) {
+  for (const a of H.fins) {
     const f = new THREE.Mesh(finGeo, trim);
     f.castShadow = true;
-    // Fin in the plane containing the ship's axis; rotate round the axis
     const holder = new THREE.Group();
     f.rotation.y = Math.PI / 2; // shape x -> -z (backwards), shape y -> out, depth -> x
-    f.position.set(0, 0.72, -0.45);
+    f.position.set(0, 0.72 * R, -0.45 * L);
+    f.scale.setScalar(H.finScale);
     holder.add(f);
+    // Angle 0 is up; the Little Dipper's fins are measured from the bottom
     holder.rotation.z = a;
     body.add(holder);
   }
+  // Wings
+  if (H.wings) for (const sd of [-1, 1]) {
+    const w = new THREE.Shape();
+    const pts = H.wings === 1 ? [[0, 0.5], [1.9, -0.7], [1.9, -1.1], [0, -0.7]] : [[0, 0.9], [2.0, -1.0], [0, -1.0]];
+    pts.forEach(([x, y], i) => (i ? w.lineTo(x * sd, y * L) : w.moveTo(x * sd, y * L)));
+    w.closePath();
+    const wg = new THREE.ExtrudeGeometry(w, { depth: 0.12, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 });
+    wg.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(wg, trim);
+    m.castShadow = true;
+    m.position.set(0.75 * R * sd, -0.15 * R, -0.3 * L);
+    body.add(m);
+  }
+  // Side engines
+  const nacelles: THREE.Mesh[] = [];
+  if (H.twin) for (const sd of [-1, 1]) {
+    const x = (1.05 * R + 0.55) * sd;
+    const n = put(body, cyl(0.32, 0.26, 1.7 * L, 16), paint, x, -0.2, -0.6 * L); n.rotation.x = Math.PI / 2;
+    put(body, cyl(0.34, 0.34, 0.14, 16), trim, x, -0.2, 0.25 * L).rotation.x = Math.PI / 2;
+    const glowEnd = put(body, cyl(0.22, 0.22, 0.06, 14), new THREE.MeshBasicMaterial({ color: '#FFB84D' }), x, -0.2, -0.6 * L - 0.87 * L, false); glowEnd.rotation.x = Math.PI / 2;
+    put(body, rbox(0.6, 0.1, 0.5, 0.04), trim, x * 0.75, -0.2, -0.6 * L);
+    nacelles.push(glowEnd);
+  }
+  // Cargo pods
+  for (let i = 0; i < H.pods; i++) {
+    const sd = i % 2 ? 1 : -1, z = H.pods === 4 ? (i < 2 ? 0.4 : -0.8) * L : -0.2 * L;
+    const pod = put(body, rbox(0.7, 0.7, 1.0 * L, 0.18), trim, (1.05 * R + 0.3) * sd, -0.35 * R, z);
+    put(body, rbox(0.74, 0.12, 1.04 * L, 0.04), paint, (1.05 * R + 0.3) * sd, -0.35 * R + 0.15, z, false);
+    void pod;
+  }
+  // Halo ring with little lights
+  if (H.halo) {
+    const halo = put(body, new THREE.TorusGeometry(1.55 * R, 0.09, 8, 40), trim, 0, 0, -0.1 * L); void halo;
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; put(body, sphere(0.09, 8, 6), mat('#5EE0C8', 0.3, '#5EE0C8'), Math.cos(a) * 1.55 * R, Math.sin(a) * 1.55 * R, -0.1 * L, false); }
+    for (const a of [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4]) { const sp = put(body, cyl(0.04, 0.04, 0.55 * R, 6), chrome, Math.cos(a) * 1.28 * R, Math.sin(a) * 1.28 * R, -0.1 * L); sp.rotation.z = a - Math.PI / 2; }
+  }
   // Sticker on both sides
   const sh = stickerShape(cfg.sticker);
-  if (sh) for (const s of [-1, 1]) {
+  if (sh) for (const sd of [-1, 1]) {
     const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 6), new THREE.MeshStandardMaterial({ color: STICKER_COL[cfg.sticker] === cfg.colour ? '#FBFBF8' : STICKER_COL[cfg.sticker], roughness: 0.4, side: THREE.DoubleSide }));
-    m.position.set(1.0 * s, 0.05, -0.55);
-    m.rotation.y = s * Math.PI / 2;
+    m.position.set(1.0 * R * sd, 0.05, -0.55 * L + (H.stripes.length ? 0.5 : 0));
+    m.rotation.y = sd * Math.PI / 2;
     body.add(m);
-    if (cfg.sticker === 'planet') { const r = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 6, 20), m.material); r.position.copy(m.position); r.position.x += 0.005 * s; r.rotation.set(0, s * Math.PI / 2, 0.5); r.scale.set(1, 0.4, 1); body.add(r); }
+    if (cfg.sticker === 'planet') { const r = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 6, 20), m.material); r.position.copy(m.position); r.position.x += 0.005 * sd; r.rotation.set(0, sd * Math.PI / 2, 0.5); r.scale.set(1, 0.4, 1); body.add(r); }
   }
   // Cockpit: glass dome on top with the pilot in a bubble helmet
   const pit = new THREE.Group();
-  pit.position.set(0, 0.72, 0.55);
+  pit.position.set(0, 0.72 * R, 0.55 * L);
   body.add(pit);
   put(pit, cyl(0.62, 0.68, 0.16, 28), chrome, 0, 0, 0);
   if (pilot) {
@@ -137,28 +201,28 @@ export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: st
   dome.renderOrder = 3;
   pit.add(dome);
   // Antenna with a light
-  put(body, cyl(0.025, 0.025, 0.6, 6), chrome, 0, 1.0, -0.6);
-  const tip = put(body, sphere(0.09, 10, 8), mat('#FF5A5F', 0.3, '#FF5A5F'), 0, 1.32, -0.6, false);
+  put(body, cyl(0.025, 0.025, 0.6, 6), chrome, 0, 0.95 * R + 0.05, -0.6 * L);
+  const tip = put(body, sphere(0.09, 10, 8), mat('#FF5A5F', 0.3, '#FF5A5F'), 0, 0.95 * R + 0.37, -0.6 * L, false);
   // Upgrade bits you can see: bigger engine bell, a cargo pod, a beam dish
-  const bell = put(body, cyl(0.42 + u.engine * 0.08, 0.3, 0.45, 20), chrome, 0, 0, -1.9); bell.rotation.x = Math.PI / 2;
-  if (u.cargo >= 2) { const pod = put(body, cyl(0.32, 0.32, 1.1, 16), trim, 0, -0.95, -0.2); pod.rotation.x = Math.PI / 2; for (const z of [-0.75, 0.35]) { const c = put(body, sphere(0.32, 12, 8), trim, 0, -0.95, z); c.scale.set(1, 1, 0.6); } }
-  if (u.cargo >= 3) for (const s of [-1, 1]) { const pod = put(body, cyl(0.22, 0.22, 0.8, 12), paint, 1.05 * s, -0.45, -0.3); pod.rotation.x = Math.PI / 2; }
-  const dish = put(body, cyl(0.12 + u.beam * 0.08, 0.04, 0.12, 16), mat('#5EE0C8', 0.3, '#2A8C7C'), 0, -0.82, 1.3); dish.rotation.x = Math.PI / 2 + 0.4;
+  const tailZ = -1.9 * L;
+  const bell = put(body, cyl(0.42 + u.engine * 0.08, 0.3, 0.45, 20), chrome, 0, 0, tailZ); bell.rotation.x = Math.PI / 2;
+  if (u.cargo >= 2) { const pod = put(body, cyl(0.32, 0.32, 1.1, 16), trim, 0, -0.95 * R, -0.2 * L); pod.rotation.x = Math.PI / 2; for (const z of [-0.75, 0.35]) { const c = put(body, sphere(0.32, 12, 8), trim, 0, -0.95 * R, z * L); c.scale.set(1, 1, 0.6); } }
+  if (u.cargo >= 3 && !H.pods) for (const sd of [-1, 1]) { const pod = put(body, cyl(0.22, 0.22, 0.8, 12), paint, 1.05 * R * sd, -0.45 * R, -0.3 * L); pod.rotation.x = Math.PI / 2; }
+  const dish = put(body, cyl(0.12 + u.beam * 0.08, 0.04, 0.12, 16), mat('#5EE0C8', 0.3, '#2A8C7C'), 0, -0.82 * R, 1.3 * L); dish.rotation.x = Math.PI / 2 + 0.4;
   const hook = new THREE.Object3D();
-  hook.position.set(0, -0.3, -2.2);
+  hook.position.set(0, -0.3, tailZ - 0.3);
   body.add(hook);
   // Exhaust flame
   const flame = new THREE.Mesh(cone(0.45, 1.6, 16), new THREE.MeshBasicMaterial({ color: '#FFB84D', transparent: true, opacity: 0.9, depthWrite: false }));
   flame.rotation.x = -Math.PI / 2;
-  flame.position.set(0, 0, -2.9);
+  flame.position.set(0, 0, tailZ - 1);
   body.add(flame);
   const core = new THREE.Mesh(cone(0.22, 1.0, 12), new THREE.MeshBasicMaterial({ color: '#FFF6C9', transparent: true, opacity: 0.95, depthWrite: false }));
   core.position.y = 0.2;
   flame.add(core);
-  const shield = new THREE.Mesh(new THREE.SphereGeometry(2.6, 24, 16), new THREE.MeshBasicMaterial({ color: '#5EE0C8', transparent: true, opacity: 0.18, depthWrite: false }));
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(2.6 * Math.max(1, L * 0.95, R), 24, 16), new THREE.MeshBasicMaterial({ color: '#5EE0C8', transparent: true, opacity: 0.18, depthWrite: false }));
   shield.visible = false;
   g.add(shield);
-  void dark;
 
   return {
     group: g, body, flame, hook, shield,
@@ -168,15 +232,12 @@ export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: st
       body.position.y = Math.sin(t * 2.2) * 0.12;
       const f = (boost ? 1.6 : 0.6 + speed01 * 0.5) * (1 + Math.sin(t * 40) * 0.12);
       flame.scale.set(boost ? 1.2 : 1, f, boost ? 1.2 : 1);
-      flame.position.z = -2.2 - f * 0.75;
+      flame.position.z = tailZ - 0.3 - f * 0.75;
       (flame.material as THREE.MeshBasicMaterial).color.set(boost ? '#5EE0C8' : '#FFB84D');
+      for (const n of nacelles) (n.material as THREE.MeshBasicMaterial).color.set(boost ? '#5EE0C8' : '#FFB84D');
       (tip.material as THREE.MeshStandardMaterial).emissiveIntensity = Math.sin(t * 5) > 0 ? 1.4 : 0.2;
       if (shield.visible) shield.scale.setScalar(1 + Math.sin(t * 6) * 0.03);
     },
   };
 }
 
-/** How the ship handles: a better engine picks up speed faster. */
-export function shipHandling(u: Upgrades): { accel: number; turn: number; grip: number } {
-  return { accel: [0, 1, 1.15, 1.3][u.engine], turn: 1, grip: 1 };
-}
