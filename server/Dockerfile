@@ -31,4 +31,7 @@ COPY server/voice/kokoro_worker.py ./server/voice/kokoro_worker.py
 COPY --from=build /app/src ./src
 VOLUME /data
 EXPOSE 8080
+# No curl or wget in this image, so Node checks the server answers
+HEALTHCHECK --interval=5s --timeout=3s --start-period=2s --retries=10 \
+  CMD node -e "fetch('http://127.0.0.1:8080/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "server/server.ts"]
