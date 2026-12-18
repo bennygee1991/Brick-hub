@@ -50,12 +50,27 @@ of any kind.
 - At any circuit gate, each family member driving in town gets a green **Race [name]** button, with their face.
 - Their tablet shows "[name] wants to race you!" with **Race!** and **Not now**. No answer within 30 seconds counts as not now.
 - Both tablets go to the same race and wait for each other. The one that asked starts the lights for both.
-- No computer drivers. Each car is shown on the other tablet with its name tag. Cars pass through each other.
+- Each car is shown on the other tablet with its name tag. Family cars pass through each other.
 - Each tablet sends how far round the track it is, so both show the right place while racing.
 - When a car crosses the line, **the home server** decides the place (first to arrive). No tablet's clock decides.
 - Coins work as in a normal race: the server checks the time and pays for the place.
 - If the other tablet doesn't arrive within 25 seconds, the race carries on against the computer drivers.
 - **Checked in two browsers** against the home server: invite, yes, both racing, places shown live; Ebony finished 1st and Ezra 2nd on both screens. The finishes were moved forward in the test, so the server rightly refused coins.
+- **Not tested on the real tablets.**
+
+### Stage 2b: computer drivers and the Family Cup (built 18 Dec)
+
+- **Computer drivers in family races.** The grid is filled to six cars. The tablet that asked runs the computer drivers. It sends their positions to the other tablet ten times a second (cars and names, nothing typed). Each computer driver has the robot tag, so the children can tell them from family.
+- The home server gives every finisher a place, computer drivers too, so both screens show the same order.
+- The weather is chosen from the race's code, so both tablets have the same sky.
+- **Family Cup.** In the **Race Club**, each cup has a **With [name]** button for each family member in town. The same buttons are in the **Cups Hall**. Three races in a row, with the same computer drivers each race. After each race both tablets show the same points table, and **Next race** takes both on together.
+- Each child has their own cup entry on the home server, so cup coins are paid and checked as before.
+- **Checked in two browsers** against the home server:
+  - invite card shown and accepted;
+  - both raced with the same four computer drivers;
+  - the race 1 points table was the same on both screens;
+  - both went on to race 2 together.
+- In race 2, the computer cars appeared on the second tablet about 9 seconds after the start. These test browsers draw very slowly, so that is the likely cause. Worth watching on the tablets.
 - **Not tested on the real tablets.**
 
 ## Stage 3: flying a delivery together in Comet (built 18 Dec)

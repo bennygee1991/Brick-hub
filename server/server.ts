@@ -676,10 +676,12 @@ export function startServer(o: ServerOptions = {}) {
       // A family race: "go" starts a fresh finishing order; "fin" gets its place from the server, and the finisher hears it too
       if (m.k === 'go' && p.place.startsWith('turbo:race:')) finishes.set(p.place, []);
       if (m.k === 'fin' && p.place.startsWith('turbo:race:')) {
+        // A computer driver run by this tablet finishes as "<tablet>#<number>"
+        const who = typeof d.bot === 'number' && d.bot >= 0 && d.bot < 8 ? `${p.sid}#${d.bot}` : p.sid;
         const order = finishes.get(p.place) ?? [];
-        if (!order.includes(p.sid)) order.push(p.sid);
+        if (!order.includes(who) && order.length < 16) order.push(who);
         finishes.set(p.place, order);
-        d.place = order.indexOf(p.sid) + 1;
+        d.place = order.indexOf(who) + 1;
         for (const q of peers.values()) if (q.place === p.place) sendTo(q, ev);
         return;
       }

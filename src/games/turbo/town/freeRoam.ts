@@ -292,12 +292,19 @@ function openPlace(id: PlaceId) {
       b.setAttribute('aria-label', `Start the ${c.name}`);
       return h('div', { class: `tt-cup ${got ?? ''}` },
         h('div', { class: 'pics' }, ...c.tracks.map((tid) => trackThumb(TRACKS.find((x) => x.id === tid)!, 'standard', 96))),
-        h('span', { class: 'won' }, got ? `${got[0].toUpperCase()}${got.slice(1)} trophy` : `Up to ${c.prize} coins`), b);
+        h('span', { class: 'won' }, got ? `${got[0].toUpperCase()}${got.slice(1)} trophy` : `Up to ${c.prize} coins`), b, ...familyCupButtons(c.id));
     });
     card(p.name, `Cups are three races in a row against five computer drivers: 10 points for a win. ${bank.wallet.wins ?? 0} win${bank.wallet.wins === 1 ? '' : 's'} so far.`, placePic(id), [
       h('div', { class: 'tt-cups' }, ...cups), h('b', {}, 'Your best laps'), h('div', { class: 'tt-bests' }, ...rows)]);
   } else if (id === 'club') {
-    card(p.name, 'Race your family here, on the home computer. Family racing is being built next.', placePic(id), []);
+    // The family's place: race a cup together with whoever is driving in town
+    const fam = here();
+    const cups = CUPS.map((c) => h('div', { class: 'tt-cup' },
+      h('div', { class: 'pics' }, ...c.tracks.map((tid) => trackThumb(TRACKS.find((x) => x.id === tid)!, 'standard', 96))),
+      h('span', { class: 'won' }, c.name), ...familyCupButtons(c.id)));
+    card(p.name, fam.length
+      ? `Race a cup with ${fam.map((x) => x.name).join(' and ')}: three races in a row, with computer drivers to fill the grid. For one race, drive to any circuit gate.`
+      : 'Nobody else is driving in town right now. When your family is here too, you can race cups together.', placePic(id), fam.length ? [h('div', { class: 'tt-cups' }, ...cups)] : []);
   } else if (id === 'launchpad') {
     gateCard(TRACKS.find((t) => t.world.gate === 'launchpad')!);
   }
@@ -379,15 +386,41 @@ function gateCard(t: TrackDef) {
 
 // ---- racing the family: ask, wait for a yes, then both tablets go to the same race
 const RID = () => Math.random().toString(36).slice(2, 8);
-let asking: { room: string; to: string; t: TrackDef; layout: Layout; weather: Weather; close: () => void; timer: number } | null = null;
+let asking: { room: string; to: string; t: TrackDef; layout: Layout; weather: Weather; cup?: { id: string; ct: string }; close: () => void; timer: number } | null = null;
 function askToRace(p: Peer, t: TrackDef, layout: Layout, weather: Weather) {
   if (bank.online && !bank.wallet.starter) { starterCard(); return; }
   const room = RID();
   sendEvent('race-ask', { r: room, track: t.id, layout, weather }, p.sid);
+  waitForYes(p, { room, t, layout, weather }, `To race at ${t.name}.`);
+}
+/** A cup together: three races in a row, each child with their own cup entry on the home server. */
+async function askToCup(p: Peer, cupId: string) {
+  const c = CUPS.find((x) => x.id === cupId);
+  if (!c) return;
+  if (!bank.wallet.starter) { closeCards(); starterCard(); return; }
+  const ct = await bank.cupStart(cupId);
+  if (!ct) { sfx('bonk'); toast(root, bank.online ? 'That cup cannot start right now.' : 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return; }
+  closeCards();
+  const room = RID();
+  const t = TRACKS.find((x) => x.id === c.tracks[0])!;
+  sendEvent('race-ask', { r: room, cup: cupId }, p.sid);
+  waitForYes(p, { room, t, layout: 'standard', weather: t.weather[0], cup: { id: cupId, ct } }, `To race the ${c.name} together.`);
+}
+function closeCards() { document.querySelector('.tt-place')?.remove(); setGamePaused(false); cardOpen = false; }
+function waitForYes(p: Peer, a: { room: string; t: TrackDef; layout: Layout; weather: Weather; cup?: { id: string; ct: string } }, what: string) {
   sfx('pop');
   const cancel = button({ icon: 'cross', label: 'Stop asking', colour: 'white', onClick: () => stopAsking(true) });
-  const close = card(`Asking ${p.name}...`, `To race at ${t.name}. Waiting for ${p.name} to say yes.`, h('span', { class: 'tt-face big', html: avatarIcon(p.animal as AnimalId, p.colour) }), [], [cancel], false);
-  asking = { room, to: p.sid, t, layout, weather, close, timer: window.setTimeout(() => { stopAsking(true); toast(root, `${p.name} can't race right now.`, 'helper', 2600); }, 30_000) };
+  const close = card(`Asking ${p.name}...`, `${what} Waiting for ${p.name} to say yes.`, h('span', { class: 'tt-face big', html: avatarIcon(p.animal as AnimalId, p.colour) }), [], [cancel], false);
+  asking = { ...a, to: p.sid, close, timer: window.setTimeout(() => { stopAsking(true); toast(root, `${p.name} can't race right now.`, 'helper', 2600); }, 30_000) };
+}
+/** "Race [name]" and "Cup with [name]" buttons for each family member driving in town. */
+function familyCupButtons(cupId: string): HTMLElement[] {
+  return here().map((p) => {
+    const b = button({ label: `With ${p.name}`, colour: 'green', onClick: () => void askToCup(p, cupId) });
+    b.prepend(h('span', { class: 'tt-face', html: avatarIcon(p.animal as AnimalId, p.colour) }));
+    b.setAttribute('aria-label', `Race this cup with ${p.name} (a real player)`);
+    return b;
+  });
 }
 function stopAsking(tell: boolean) {
   if (!asking) return;
@@ -397,9 +430,29 @@ function stopAsking(tell: boolean) {
   asking = null;
 }
 let invite: { room: string; from: string; close: () => void } | null = null;
+/** Asked to race a cup together: say yes, get my own cup entry, and go. */
+function cupInvite(who: Peer, room: string, cupId: string) {
+  const c = CUPS.find((x) => x.id === cupId);
+  if (!c || asking || invite || (bank.online && !bank.wallet.starter)) { sendEvent('race-no', { r: room }, who.sid); return; }
+  if (cardOpen) closeCards();
+  sfx('pop');
+  const yes = button({ icon: 'trophy', label: 'Race the cup!', colour: 'orange', big: true, onClick: async () => {
+    const ct = await bank.cupStart(cupId);
+    invite?.close(); invite = null;
+    if (!ct) { sendEvent('race-no', { r: room }, who.sid); sfx('bonk'); toast(root, bank.online ? 'That cup cannot start right now.' : 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return; }
+    sendEvent('race-yes', { r: room }, who.sid);
+    sfx('go');
+    o.onRace({ track: c.tracks[0], layout: 'standard', car: carNow(), mode: 'cup', cup: cupId, ct, room });
+  } });
+  const no = button({ icon: 'cross', label: 'Not now', colour: 'white', onClick: () => { invite?.close(); invite = null; sendEvent('race-no', { r: room }, who.sid); } });
+  const pics = h('div', { class: 'pics tt-cuppics' }, ...c.tracks.map((tid) => trackThumb(TRACKS.find((x) => x.id === tid)!, 'standard', 96)));
+  invite = { room, from: who.sid, close: card(`${who.name} wants to race a cup with you!`, `The ${c.name}: three races in a row with computer drivers too. ${who.name} is a real player.`, h('span', { class: 'tt-face big', html: avatarIcon(who.animal as AnimalId, who.colour) }), [pics], [yes, no], false) };
+  (yes as HTMLElement).focus({ preventScroll: true });
+}
 const offEvents = onEvent((e) => {
   const who = here().find((p) => p.sid === e.from);
   if (!who) return;
+  if (e.k === 'race-ask' && typeof e.d.r === 'string' && typeof e.d.cup === 'string') { cupInvite(who, e.d.r, e.d.cup); return; }
   if (e.k === 'race-ask' && typeof e.d.r === 'string') {
     const t = TRACKS.find((x) => x.id === e.d.track);
     const layout = (['short', 'standard', 'long'] as Layout[]).find((l) => l === e.d.layout) ?? 'standard';
@@ -428,7 +481,8 @@ const offEvents = onEvent((e) => {
   if (e.k === 'race-yes') {
     const a = asking; stopAsking(false);
     sfx('go');
-    o.onRace({ track: a.t.id, layout: a.layout, car: carNow(), mode: 'race', weather: a.weather, room: a.room, host: true });
+    if (a.cup) o.onRace({ track: a.t.id, layout: 'standard', car: carNow(), mode: 'cup', cup: a.cup.id, ct: a.cup.ct, room: a.room, host: true });
+    else o.onRace({ track: a.t.id, layout: a.layout, car: carNow(), mode: 'race', weather: a.weather, room: a.room, host: true });
   }
 });
 
@@ -582,7 +636,7 @@ stage.start();
 const w = window as unknown as { __ready?: boolean; __town?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
 let gone = false;
-w.__town = { peers: () => peers.list().map((q) => ({ name: q.peer.name, x: q.x, z: q.z })), scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!), askToRace: (sid: string, track: string) => { const p = here().find((x) => x.sid === sid); if (p) askToRace(p, TRACKS.find((t) => t.id === track)!, 'short', TRACKS.find((t) => t.id === track)!.weather[0]); } };
+w.__town = { peers: () => peers.list().map((q) => ({ name: q.peer.name, x: q.x, z: q.z })), scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!), askToCup: (sid: string, cup: string) => { const p = here().find((x) => x.sid === sid); if (p) void askToCup(p, cup); }, askToRace: (sid: string, track: string) => { const p = here().find((x) => x.sid === sid); if (p) askToRace(p, TRACKS.find((t) => t.id === track)!, 'short', TRACKS.find((t) => t.id === track)!.weather[0]); } };
 
 return () => {
   if (gone) return;

@@ -90,6 +90,15 @@ describe('Playing together on the home server', () => {
     ezra.send({ t: 'ev', k: 'fin', d: { t: 50 } });
     await settle();
     expect(ezra.last('ev')).toMatchObject({ k: 'fin', from: ezraSid, d: { place: 1 } });
+    // The host's computer drivers each get their own place, once
+    ezra.send({ t: 'ev', k: 'fin', d: { t: 51, bot: 0 } });
+    await settle(60);
+    ezra.send({ t: 'ev', k: 'fin', d: { t: 52, bot: 2 } });
+    ezra.send({ t: 'ev', k: 'fin', d: { t: 52, bot: 2 } });
+    ezra.send({ t: 'ev', k: 'fin', d: { t: 53, bot: 99 } });
+    await settle();
+    expect(ebony.heard.filter((m) => m.t === 'ev' && m.k === 'fin').slice(-4).map((m) => [m.d.bot, m.d.place]))
+      .toEqual([[0, 2], [2, 3], [2, 3], [99, 1]]);
     // "fin" outside a race place is just passed on, without a place
     ebony.send({ t: 'place', place: 'turbo:town' });
     ezra.send({ t: 'place', place: 'turbo:town' });
