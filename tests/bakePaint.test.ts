@@ -85,3 +85,46 @@ describe('Merging scenery in every game', () => {
     expect(drawn(root)).toBe(5);
   });
 });
+
+describe('Merging Blender models', () => {
+  /** A box packed the way compressed models arrive: whole-number corners and shading colours with four numbers. */
+  function packed(x: number, shade: number, colour: string) {
+    const src = new THREE.BoxGeometry(1, 1, 1);
+    const p = src.attributes.position, n = p.count;
+    const pos = new Int16Array(n * 3), col = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = Math.round(p.getX(i) * 32767); pos[i * 3 + 1] = Math.round(p.getY(i) * 32767); pos[i * 3 + 2] = Math.round(p.getZ(i) * 32767);
+      col.set([shade, shade, shade, 255], i * 4);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3, true));
+    g.setAttribute('normal', src.attributes.normal);
+    g.setAttribute('uv', src.attributes.uv);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
+    g.setIndex(src.index);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: colour, vertexColors: true, name: 'accent' }));
+    // Packed corners are scaled back up by the model (a box 2 wide here)
+    m.scale.setScalar(2);
+    m.position.set(x, 0, 0);
+    return m;
+  }
+
+  it('keeps packed shapes their real size and multiplies their shading by their colour', () => {
+    const root = new THREE.Group();
+    root.add(packed(2, 255, '#FF0000'), packed(8, 128, '#0000FF'));
+    const b = bakeWhenSettled(root);
+    run(b, 1.5);
+    expect(drawn(root)).toBe(1);
+    const baked = root.children.find((c) => c.userData.baked) as THREE.Mesh;
+    baked.geometry.computeBoundingBox();
+    // Without unpacking, the corners would be clipped to -1..1 (so 1..3 and 7..9 would not survive)
+    expect(baked.geometry.boundingBox!.min.x).toBeCloseTo(1, 2);
+    expect(baked.geometry.boundingBox!.max.x).toBeCloseTo(9, 2);
+    const col = baked.geometry.attributes.color;
+    expect(col.itemSize).toBe(3);
+    let red = 0, blue = 0;
+    for (let i = 0; i < col.count; i++) { red = Math.max(red, col.getX(i)); blue = Math.max(blue, col.getZ(i)); }
+    expect(red).toBeCloseTo(1, 2);
+    expect(blue).toBeCloseTo(128 / 255, 2);
+  });
+});

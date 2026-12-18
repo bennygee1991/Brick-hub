@@ -2,12 +2,24 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mesh, toyMaterial } from '../core/engine';
+import { cloneModel, recolour, swapMaterial } from '../core/models';
+
+/** A Blender-made prop (art/blender/hub), or null to build the code-made one. */
+function made(name: string, paint?: [string, string][]): THREE.Object3D | null {
+  const o = cloneModel('hub', name, { lod: false });
+  if (!o) return null;
+  for (const [mat, c] of paint ?? []) recolour(o, mat, c);
+  return o;
+}
 
 const sphere = (r: number) => new THREE.SphereGeometry(r, 28, 20);
 
 /** A lollipop tree. `fruit` dots it with apples, oranges or blossom. */
-export function tree(scale = 1, leaf = '#6CC04A', fruit?: string): THREE.Group {
+export type TreeKind = 'round' | 'pine' | 'tall';
+export function tree(scale = 1, leaf = '#6CC04A', fruit?: string, kind: TreeKind = 'round'): THREE.Group {
   const g = new THREE.Group();
+  const m = made(kind === 'round' ? 'tree' : `tree_${kind}`, [['accent', kind === 'pine' ? '#3F8F4E' : leaf], ['accent2', fruit ?? (kind === 'pine' ? '#FFD84D' : leaf)]]) ?? (kind !== 'round' ? made('tree', [['accent', leaf], ['accent2', fruit ?? leaf]]) : null);
+  if (m) { g.add(m); g.scale.setScalar(scale); return g; }
   const trunk = mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.8, 16), toyMaterial('#A86B3C', { rough: 0.6 }));
   trunk.position.y = 0.4;
   g.add(trunk);
@@ -41,6 +53,8 @@ export const TREE_LOOKS: [string, string | undefined][] = [
 
 export function bush(colour = '#5DB143', flowerColour = '#FFB4C8'): THREE.Group {
   const g = new THREE.Group();
+  const b = made('bush', [['accent', flowerColour]]);
+  if (b) { g.add(b); return g; }
   const m = toyMaterial(colour, { rough: 0.5 });
   for (const [x, z, r] of [[0, 0, 0.32], [0.3, 0.05, 0.24], [-0.28, 0.06, 0.26]]) {
     const b = mesh(sphere(r), m);
@@ -59,6 +73,19 @@ export function bush(colour = '#5DB143', flowerColour = '#FFB4C8'): THREE.Group 
 export function fountain(): THREE.Group {
   const g = new THREE.Group();
   const stone = toyMaterial('#E8E1D3', { rough: 0.55 });
+  const f = made('fountain');
+  if (f) {
+    g.add(f);
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.05, 40), new THREE.MeshStandardMaterial({ color: '#6EC6F5', roughness: 0.08, transparent: true, opacity: 0.9 }));
+    water.position.y = 0.32;
+    const bowlWater = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 24), water.material);
+    bowlWater.position.y = 1.16;
+    const jet = new THREE.Mesh(sphere(0.16), new THREE.MeshStandardMaterial({ color: '#BFE9FF', roughness: 0.05, transparent: true, opacity: 0.85 }));
+    jet.position.y = 1.32;
+    jet.name = 'jet';
+    g.add(water, bowlWater, jet);
+    return g;
+  }
   const basin = mesh(new THREE.TorusGeometry(1.0, 0.2, 16, 48), stone);
   basin.rotation.x = Math.PI / 2;
   basin.position.y = 0.25;
@@ -175,4 +202,18 @@ export function island(radius = 9): THREE.Group {
   path.position.y = 0.01;
   g.add(path);
   return g;
+}
+
+/** A street lamp: its bulb wears `bulb` (the village lights them all at night). Null if the model is not loaded. */
+export function lampPost(bulb: THREE.Material): THREE.Object3D | null {
+  const l = cloneModel('hub', 'lamp', { lod: false });
+  if (!l) return null;
+  swapMaterial(l, 'glow', bulb);
+  return l;
+}
+
+/** Benches, bins and planters (Blender-made only; null if not loaded). */
+export type StreetProp = 'bench' | 'bin' | 'planter' | 'signpost' | 'hedge' | 'flowerbed' | 'drain';
+export function streetProp(name: StreetProp, accent?: string): THREE.Object3D | null {
+  return made(name, accent ? [['accent', accent]] : []);
 }

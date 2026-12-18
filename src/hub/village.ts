@@ -26,7 +26,7 @@ import { topbar } from '../ui/topbar';
 import { buildingModel, type BuildingModel } from './buildings3d';
 import { daylight } from './daynight';
 import { shopModel, unlockModel, type Decor } from './decor3d';
-import { bush, fountain, sparkleBurst, tree, TREE_LOOKS } from './props';
+import { bush, fountain, lampPost, sparkleBurst, streetProp, tree, TREE_LOOKS, type StreetProp, type TreeKind } from './props';
 import { signSprite, sideBanner, BUILDING_ICONS } from './signs';
 import { avatarIcon } from '../ui/avatarIcon';
 import { PADLOCK } from '../family/art';
@@ -148,8 +148,8 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       for (const b of BUILDINGS) if (Math.abs(x - b.x) < 4.4 && Math.abs(z - b.z) < 4.6) return false;
       return true;
     };
-    for (let i = 0; i < 2400 && spots.length < 520; i++) {
-      const x = (rnd() - 0.5) * 76, z = -30 + rnd() * 64;
+    for (let i = 0; i < 3200 && spots.length < 680; i++) {
+      const x = (rnd() - 0.5) * 92, z = -36 + rnd() * 80;
       if (clear(x, z)) spots.push([x, z]);
     }
     const petals = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 10, 6), mat('#FFFFFF', 0.5), spots.length);
@@ -170,11 +170,11 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
 
   // ---------------------------------------------------------------- ground, roads, river, pond, hills
   const grass = mat('#7DC65E', 0.85);
-  const table = new THREE.Mesh(rbox(80, 3, 72, 1.2, 4), grass);
-  table.position.set(0, -1.5, 4);
+  const table = new THREE.Mesh(rbox(96, 3, 86, 1.2, 4), grass);
+  table.position.set(0, -1.5, 5);
   table.receiveShadow = true;
   statics.add(table);
-  put(statics, rbox(80.4, 2.4, 72.4, 1.2, 4), mat('#C98F5E', 0.9), 0, -2.0, 4, false);
+  put(statics, rbox(96.4, 2.4, 86.4, 1.2, 4), mat('#C98F5E', 0.9), 0, -2.0, 5, false);
   const paving = mat('#F8E2BE', 0.8);
   put(statics, rbox(70, 0.08, 5.2, 0.04, 1), paving, 0, 0.02, 0, false);
   put(statics, cyl(8.2, 8.2, 0.1, 64), mat('#F6DDB4', 0.8), 0, 0.03, 0, false);
@@ -239,7 +239,16 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const trees: [number, number, number][] = [[-36, -24, 1.4], [-30, -18, 1.1], [-22, -22, 1.3], [-6, -27, 1.2], [6, -27, 1.4], [22, -23, 1.2], [30, -18, 1.3], [36, -24, 1.1],
     [-36, 6, 1.2], [36, 6, 1.3], [-36, 14, 1.1], [36, 13, 1.2], [-35, 26, 1.3], [35, 26, 1.1], [-30, 35, 1.2], [-18, 35, 1.3], [0, 36, 1.1], [18, 35, 1.2], [30, 35, 1.4],
     [-4, -21, 0.9], [4, -21.5, 1], [-22, -14, 0.8], [22, -14, 0.9], [-4.5, 12, 0.8], [4.5, 12.5, 0.85]];
-  trees.forEach(([x, z, s], i) => { const [leaf, fruit] = TREE_LOOKS[i % TREE_LOOKS.length]; const t = tree(s, leaf, fruit); t.position.set(x, 0, z); t.rotation.y = x * 2.3 + z; statics.add(t); obstacles.push({ kind: 'circle', x, z, hx: 0, hz: 0, r: 0.45 * s }); });
+  const kinds: TreeKind[] = ['round', 'tall', 'round', 'pine'];
+  trees.forEach(([x, z, s], i) => { const [leaf, fruit] = TREE_LOOKS[i % TREE_LOOKS.length]; const t = tree(s, leaf, fruit, kinds[i % kinds.length]); t.position.set(x, 0, z); t.rotation.y = x * 2.3 + z; statics.add(t); obstacles.push({ kind: 'circle', x, z, hx: 0, hz: 0, r: 0.45 * s }); });
+  // The wider town edge: a ring of pines and tall trees round the table
+  for (let i = 0; i < 34; i++) {
+    const side = i % 4, k = Math.floor(i / 4) / 8;
+    const [x, z] = side === 0 ? [-44 + (i % 3) * 1.5, -36 + k * 82] : side === 1 ? [44 - (i % 3) * 1.5, -36 + k * 82] : side === 2 ? [-40 + k * 80, -37 + (i % 3)] : [-40 + k * 80, 45 - (i % 3)];
+    const t = tree(1 + ((i * 7) % 5) * 0.12, TREE_LOOKS[i % 2 ? 0 : 4][0], undefined, i % 3 ? 'pine' : 'tall');
+    t.position.set(x, 0, z); t.rotation.y = i * 1.7;
+    statics.add(t);
+  }
   ([[-13.5, -5], [13.5, -5.2], [-4, 6.5], [4, 6.5], [-31, -6], [31, -6], [-22, 14], [22, 14], [-8, 14.2], [8, 14.2]] as [number, number][]).forEach(([x, z], i) => { const b = bush('#5DB143', ['#FFB4C8', '#FFD84D', '#C9A7FF', '#FF8A5C', '#FFFFFF'][i % 5]); b.position.set(x, 0, z); statics.add(b); });
   wildflowers();
 
@@ -257,15 +266,43 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   for (const x of [-31, -22.5, -13.5, 13.5, 22.5, 31]) { lampSpots.push([x, -3.1]); lampSpots.push([x + 2, 3.1]); }
   lampSpots.push([-1.8, -8], [1.8, -8], [-2.6, 14.6], [2.6, 14.6], [-6, 21], [6, 21], [-18, 21], [18, 21]);
   for (const [x, z] of lampSpots) {
-    put(statics, cyl(0.07, 0.1, 2.6, 10), mat('#2F3B52', 0.4), x, 1.3, z);
-    put(statics, rbox(0.4, 0.1, 0.4, 0.04), mat('#2F3B52', 0.4), x, 2.62, z);
-    put(statics, sphere(0.2, 14, 10), bulbMat, x, 2.85, z, false);
+    const made = lampPost(bulbMat);
+    if (made) { made.position.set(x, 0, z); statics.add(made); } else {
+      put(statics, cyl(0.07, 0.1, 2.6, 10), mat('#2F3B52', 0.4), x, 1.3, z);
+      put(statics, rbox(0.4, 0.1, 0.4, 0.04), mat('#2F3B52', 0.4), x, 2.62, z);
+      put(statics, sphere(0.2, 14, 10), bulbMat, x, 2.85, z, false);
+    }
     const glow = new THREE.Sprite(glowMat);
-    glow.position.set(x, 2.85, z);
+    glow.position.set(x, made ? 2.64 : 2.85, z);
     glow.scale.setScalar(2.4);
     scene.add(glow);
     obstacles.push({ kind: 'circle', x, z, hx: 0, hz: 0, r: 0.25 });
   }
+
+  // Benches round the square and by the pond, bins and planters along the high street (Blender-made only)
+  const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
+  const street: [StreetProp, number, number, number, number][] = [
+    ['signpost', -2.7, 8.6, 0.3, 0.3], ['hedge', -2.6, -11.6, Math.PI / 2, 0], ['hedge', 2.6, -11.6, Math.PI / 2, 0],
+    ['flowerbed', -6.6, -11.4, 0, 1.0], ['flowerbed', 6.6, -11.4, 0, 1.0],
+    ['drain', -6.6, 1.9, 0, 0], ['drain', 6.6, -1.9, 0, 0], ['drain', -19, -1.9, 0, 0], ['drain', 19, 1.9, 0, 0], ['drain', -31, 1.9, 0, 0], ['drain', 31, -1.9, 0, 0],
+    ['bench', -3.3, -6.5, face(-3.3, -6.5, 0, 0), 0.8], ['bench', 3.3, -6.5, face(3.3, -6.5, 0, 0), 0.8],
+    ['bench', -12, -16.4, face(-12, -16.4, POND.x, POND.z), 0.8],
+    ['bin', -9.8, 3.3, 0, 0.35], ['bin', 9.8, 3.3, 0, 0.35],
+    ['planter', -10, -3.4, 0, 0.6], ['planter', 10, -3.4, 0, 0.6], ['planter', -24.5, -3.4, 0, 0.6], ['planter', 24.5, -3.4, 0, 0.6],
+  ];
+  for (const [kind, x, z, ry, r] of street) {
+    const o = streetProp(kind);
+    if (!o) continue;
+    o.position.set(x, 0, z);
+    o.rotation.y = ry;
+    statics.add(o);
+    if (r) obstacles.push({ kind: 'circle', x, z, hx: 0, hz: 0, r });
+  }
+  // Kerbs along the high street (gaps where paths cross), and zebra crossings
+  const kerb = mat('#D8CDB8', 0.8);
+  for (const z of [-2.7, 2.7]) for (const [a, b] of [[-35, -8.3], [8.3, 35]] as const) put(statics, rbox(b - a, 0.14, 0.22, 0.05, 1), kerb, (a + b) / 2, 0.07, z, false);
+  const zebra = mat('#FFFFFF', 0.6);
+  for (const cx of [-13.5, 13.5]) for (let k = 0; k < 6; k++) put(statics, rbox(1.4, 0.03, 0.4, 0.02, 1), zebra, cx + 2, 0.075, -2.0 + k * 0.8, false);
 
   // ---------------------------------------------------------------- buildings
   const placed: Placed[] = [];

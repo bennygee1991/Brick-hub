@@ -16,6 +16,8 @@ beforeAll(async () => {
   writeFileSync(join(stat, 'index.html'), '<!doctype html><title>Launcher</title>');
   writeFileSync(join(stat, 'homework', 'index.html'), '<!doctype html><title>Homework</title>');
   writeFileSync(join(stat, 'sw.js'), '// sw');
+  mkdirSync(join(stat, 'models', 'hub'), { recursive: true });
+  writeFileSync(join(stat, 'models', 'hub', 'cottage.glb'), Buffer.alloc(8000, 7));
   const s = startServer({ port: 0, host: '127.0.0.1', dataDir: join(dir, 'data'), staticDir: stat, quiet: true });
   base = `http://127.0.0.1:${await s.ready}/`;
   close = s.close;
@@ -48,6 +50,20 @@ describe('Family server', () => {
     expect((await fetch(base + 'sw.js')).headers.get('cache-control')).toBe('no-cache');
     expect((await fetch(base + '..%2f..%2fetc/passwd')).status).not.toBe(200);
     expect((await fetch(base + 'nothing-here.js')).status).toBe(404);
+  });
+
+  it('zips models and sends them again only when they change', async () => {
+    const r = await fetch(base + 'models/hub/cottage.glb', { headers: { 'accept-encoding': 'gzip' } });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-encoding')).toBe('gzip');
+    expect(r.headers.get('content-type')).toBe('model/gltf-binary');
+    expect((await r.arrayBuffer()).byteLength).toBe(8000);
+    const tag = r.headers.get('etag')!;
+    expect(tag).toMatch(/^"[\w-]+"$/);
+    const again = await fetch(base + 'models/hub/cottage.glb', { headers: { 'if-none-match': tag } });
+    expect(again.status).toBe(304);
+    // Small files are not worth zipping
+    expect((await fetch(base + 'sw.js', { headers: { 'accept-encoding': 'gzip' } })).headers.get('content-encoding')).toBeNull();
   });
 
   it('joins family settings, tickets and progress from two tablets', async () => {

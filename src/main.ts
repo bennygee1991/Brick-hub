@@ -12,6 +12,7 @@ import { secondsLeft } from './core/timelimit';
 import { requirePlayer } from './core/state';
 import { addPlayer, canAddPlayer, choosePlayer } from './core/profiles';
 import { village } from './hub/village';
+import { preloadArea } from './core/models';
 import type { GameId, Profile } from './core/types';
 import { child, gamesOpen, goldCarriage, ruleNow, startTicket, type Child } from './family/family';
 import { startPlayerSync } from './family/btSync';
@@ -110,8 +111,13 @@ const useSquare = /[?&]square\b/.test(location.search) && location.search.includ
 /** Test hook: open any game straight away (only with ?test in the address). */
 if (location.search.includes('test')) (window as unknown as { __runGame: (id: GameId) => void }).__runGame = (id) => { dispose?.(); dispose = null; inGame = true; void runGame(id, { root, onExit: () => home() }); };
 
+/** The village's Blender models start loading straight away; the village waits for them (or 8 s at most). */
+let hubModels: 'loading' | 'ready' = 'loading';
+const hubLoad = preloadArea('hub').then(() => { hubModels = 'ready'; });
+
 function home(returnFrom?: string, suggest?: string) {
   if (!activePlayer()) return players();
+  if (hubModels !== 'ready') { void hubLoad.then(() => home(returnFrom, suggest)); return; }
   inGame = false;
   if (!clock) startClock();
   if (useSquare) {

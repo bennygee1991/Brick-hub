@@ -31,6 +31,7 @@ import type { Duplex } from 'node:stream';
 import { createInterface } from 'node:readline';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { gzipSync } from 'node:zlib';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
 import { COMPANY_OPS as COMET_COMPANY_OPS, applyCompanyOp as cometCompanyOp, type CompanyOp as CometCompanyOp, SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, payEscort as cometEscort, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
 import { CAR_PRICES, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
@@ -127,6 +128,8 @@ export function cleanEventData(d: unknown): Record<string, number | string | boo
 }
 interface TogetherPeer { sid: string; sock: Duplex; buf: Buffer; id: string | null; name: string; animal: string; colour: string; place: string | null; heard: number; lastPos: number }
 
+/** Worth zipping: text, scripts, data and 3D models (pictures and sounds are already squeezed). */
+const ZIPPABLE = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.glb', '.gltf', '.wasm', '.txt', '.tmj']);
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
@@ -574,7 +577,9 @@ export function startServer(o: ServerOptions = {}) {
   }
 
   // ---------------------------------------------------------------- static files
-  function serveFile(res: ServerResponse, url: URL) {
+  /** Zipped copies of text, script and model files, made once per file version. */
+  const zipped = new Map<string, { tag: string; gz: Buffer }>();
+  function serveFile(req: IncomingMessage, res: ServerResponse, url: URL) {
     let rel = decodeURIComponent(url.pathname);
     if (rel.endsWith('/')) rel += 'index.html';
     const file = normalize(join(staticDir, rel));
@@ -586,11 +591,24 @@ export function startServer(o: ServerOptions = {}) {
       return send(res, 404, 'Not found', 'text/plain');
     }
     const ext = extname(target);
-    const headers: Record<string, string> = { 'content-type': TYPES[ext] ?? 'application/octet-stream' };
+    const st = statSync(target);
+    const tag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const headers: Record<string, string> = { 'content-type': TYPES[ext] ?? 'application/octet-stream', etag: tag };
     if (rel.includes('/assets/') && /-[\w-]{8,}\.\w+$/.test(rel)) headers['cache-control'] = 'public, max-age=31536000, immutable';
     else headers['cache-control'] = 'no-cache';
+    // Unchanged since last time: the tablet keeps its copy (models and pages are not sent again)
+    if (req.headers['if-none-match'] === tag) { res.writeHead(304, headers); return res.end(); }
+    const zip = ZIPPABLE.has(ext) && st.size > 1024 && st.size < 16e6 && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
+    if (zip) {
+      let z = zipped.get(target);
+      if (!z || z.tag !== tag) { z = { tag, gz: gzipSync(readFileSync(target), { level: 6 }) }; zipped.set(target, z); }
+      headers['content-encoding'] = 'gzip';
+      headers.vary = 'accept-encoding';
+      res.writeHead(200, headers);
+      return res.end(req.method === 'HEAD' ? undefined : z.gz);
+    }
     res.writeHead(200, headers);
-    res.end(readFileSync(target));
+    res.end(req.method === 'HEAD' ? undefined : readFileSync(target));
   }
 
   const server = createServer(async (req, res) => {
@@ -625,7 +643,7 @@ export function startServer(o: ServerOptions = {}) {
         return send(res, code, JSON.stringify(data), 'application/json', { 'cache-control': 'no-store' });
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
-      serveFile(res, url);
+      serveFile(req, res, url);
     } catch (e) {
       const bad = e instanceof BadRequest;
       if (!bad && !o.quiet) console.error(e);

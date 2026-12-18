@@ -1,0 +1,191 @@
+{
+ "bench": {
+  "bytes": 21620,
+  "tris": {
+   "lod0": 476,
+   "lod1": 396
+  }
+ },
+ "bin": {
+  "bytes": 6840,
+  "tris": {
+   "lod0": 204,
+   "lod1": 80
+  }
+ },
+ "burrow": {
+  "bytes": 118376,
+  "tris": {
+   "lod0": 7448,
+   "lod1": 2124
+  }
+ },
+ "bush": {
+  "bytes": 21232,
+  "tris": {
+   "lod0": 1076,
+   "lod1": 252
+  }
+ },
+ "cottage": {
+  "bytes": 275596,
+  "tris": {
+   "lod0": 11716,
+   "lod1": 4900
+  }
+ },
+ "crooked_tower": {
+  "bytes": 202724,
+  "tris": {
+   "lod0": 10104,
+   "lod1": 4028
+  }
+ },
+ "dragongate": {
+  "bytes": 153448,
+  "tris": {
+   "lod0": 7956,
+   "lod1": 3090
+  }
+ },
+ "drain": {
+  "bytes": 11632,
+  "tris": {
+   "lod0": 456,
+   "lod1": 208
+  }
+ },
+ "engineshed": {
+  "bytes": 227428,
+  "tris": {
+   "lod0": 10510,
+   "lod1": 4340
+  }
+ },
+ "flowerbed": {
+  "bytes": 35760,
+  "tris": {
+   "lod0": 1772,
+   "lod1": 580
+  }
+ },
+ "fountain": {
+  "bytes": 45424,
+  "tris": {
+   "lod0": 2750,
+   "lod1": 556
+  }
+ },
+ "garage": {
+  "bytes": 201568,
+  "tris": {
+   "lod0": 11254,
+   "lod1": 4146
+  }
+ },
+ "hedge": {
+  "bytes": 9976,
+  "tris": {
+   "lod0": 336,
+   "lod1": 44
+  }
+ },
+ "lamp": {
+  "bytes": 21836,
+  "tris": {
+   "lod0": 792,
+   "lod1": 432
+  }
+ },
+ "launchpad": {
+  "bytes": 149044,
+  "tris": {
+   "lod0": 7432,
+   "lod1": 3232
+  }
+ },
+ "mountain": {
+  "bytes": 120196,
+  "tris": {
+   "lod0": 5564,
+   "lod1": 2590
+  }
+ },
+ "planter": {
+  "bytes": 23688,
+  "tris": {
+   "lod0": 576,
+   "lod1": 268
+  }
+ },
+ "quarry": {
+  "bytes": 209700,
+  "tris": {
+   "lod0": 8790,
+   "lod1": 3268
+  }
+ },
+ "shop": {
+  "bytes": 265344,
+  "tris": {
+   "lod0": 12762,
+   "lod1": 4396
+  }
+ },
+ "signpost": {
+  "bytes": 24448,
+  "tris": {
+   "lod0": 628,
+   "lod1": 308
+  }
+ },
+ "soon": {
+  "bytes": 170316,
+  "tris": {
+   "lod0": 8532,
+   "lod1": 3348
+  }
+ },
+ "station": {
+  "bytes": 341040,
+  "tris": {
+   "lod0": 16796,
+   "lod1": 6612
+  }
+ },
+ "townhall": {
+  "bytes": 302824,
+  "tris": {
+   "lod0": 15534,
+   "lod1": 6272
+  }
+ },
+ "tree": {
+  "bytes": 33060,
+  "tris": {
+   "lod0": 1508,
+   "lod1": 236
+  }
+ },
+ "tree_pine": {
+  "bytes": 27412,
+  "tris": {
+   "lod0": 666,
+   "lod1": 310
+  }
+ },
+ "tree_tall": {
+  "bytes": 23296,
+  "tris": {
+   "lod0": 840,
+   "lod1": 180
+  }
+ },
+ "workshop": {
+  "bytes": 268880,
+  "tris": {
+   "lod0": 14778,
+   "lod1": 4568
+  }
+ }
+}

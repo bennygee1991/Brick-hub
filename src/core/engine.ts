@@ -219,7 +219,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       resize();
       perf.slow = 0;
     }
-    (globalThis as { __perf?: unknown }).__perf = { fps: Math.round(perf.fps), cap: resting ? budget.restFps : budget.fps, cpuMs: Math.round(cpuMs * 10) / 10, pixelRatio, shadows: renderer.shadowMap.enabled, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, baked: baker?.stats(), rebakes };
+    (globalThis as { __perf?: unknown }).__perf = { fps: Math.round(perf.fps), cap: resting ? budget.restFps : budget.fps, cpuMs: Math.round(cpuMs * 10) / 10, pixelRatio, shadows: renderer.shadowMap.enabled, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, baked: baker?.stats(), rebakes };
   };
   // Frame cap: skip screen refreshes we don't need (120 Hz screens, Battery saver, menus open)
   let lastDraw = -1e9;
@@ -276,7 +276,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     baker?.update(Math.min(raw, 0.5), camera);
   };
   // Test hook: the scene being drawn (only with ?test in the address)
-  if (typeof location !== 'undefined' && location.search.includes('test')) Object.assign(globalThis, { __scene: scene, __camera: camera });
+  if (typeof location !== 'undefined' && location.search.includes('test')) Object.assign(globalThis, { __scene: scene, __camera: camera, __renderer: renderer });
   const onVis = () => {
     if (document.hidden) renderer.setAnimationLoop(null);
     else if (running) { timer.reset(); renderer.setAnimationLoop(tick); }

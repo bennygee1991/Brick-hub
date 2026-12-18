@@ -115,10 +115,11 @@ export function lookKey(m: THREE.Material, anyColour = false): string {
 
 /**
  * Plain painted materials (no picture on them) can be merged across colours:
- * each piece's colour is painted onto its corners instead.
+ * each piece's colour is painted onto its corners instead (times any corner
+ * colours it already had, such as the shading baked into Blender models).
  */
 const paintable = (m: THREE.Material) => (m.type === 'MeshStandardMaterial' || m.type === 'MeshLambertMaterial' || m.type === 'MeshPhongMaterial' || m.type === 'MeshBasicMaterial')
-  && !(m as THREE.MeshStandardMaterial).map && !m.vertexColors && !m.userData.unique;
+  && !(m as THREE.MeshStandardMaterial).map && !m.userData.unique;
 const painted = new Map<string, THREE.Material>();
 function paintedLook(key: string, like: THREE.Material): THREE.Material {
   let m = painted.get(key);
@@ -130,6 +131,19 @@ function paintedLook(key: string, like: THREE.Material): THREE.Material {
     painted.set(key, m);
   }
   return m;
+}
+
+/** A copy of a shape's data as plain unpacked numbers. */
+function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute {
+  const n = a.count, k = a.itemSize, out = new Float32Array(n * k);
+  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) out[i * k + j] = a.getComponent(i, j);
+  return new THREE.BufferAttribute(out, k);
+}
+/** Corner colours without see-through-ness (so every piece in a merge has three numbers per colour). */
+function rgb(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute {
+  const n = a.count, out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { out[i * 3] = a.getX(i); out[i * 3 + 1] = a.getY(i); out[i * 3 + 2] = a.getZ(i); }
+  return new THREE.BufferAttribute(out, 3);
 }
 
 /** A cheap number that changes when a material's colour, glow or see-through-ness is changed. */
@@ -245,12 +259,23 @@ export function bakeWhenSettled(root: THREE.Object3D, opts: BakeOptions = {}): B
       const paint = gr.look.startsWith('P');
       const geos = gr.members.map((m) => {
         const g = m.geometry.clone();
-        for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'color') g.deleteAttribute(k);
+        for (const k of Object.keys(g.attributes)) {
+          if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'color') { g.deleteAttribute(k); continue; }
+          // Packed numbers (compressed models) become plain ones, so moving them into place
+          // cannot clip them, and every piece in the merge stores them the same way
+          const a = g.attributes[k];
+          if (!(a.array instanceof Float32Array) || a.normalized || (a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) g.setAttribute(k, plain(a));
+        }
+        if (g.attributes.color && g.attributes.color.itemSize === 4) g.setAttribute('color', rgb(g.attributes.color));
         if (paint) {
           // The piece's own colour (in the same working colours a material uses)
           const c = (m.material as THREE.MeshStandardMaterial).color;
+          const had = (m.material as THREE.Material).vertexColors ? g.attributes.color : undefined;
           const n = g.attributes.position.count, col = new Float32Array(n * 3);
-          for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+          for (let i = 0; i < n; i++) {
+            const r = had ? had.getX(i) : 1, gg = had ? had.getY(i) : 1, b = had ? had.getZ(i) : 1;
+            col[i * 3] = c.r * r; col[i * 3 + 1] = c.g * gg; col[i * 3 + 2] = c.b * b;
+          }
           g.setAttribute('color', new THREE.BufferAttribute(col, 3));
         }
         return g.applyMatrix4(m.userData.__rel as THREE.Matrix4);

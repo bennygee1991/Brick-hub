@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from './toy';
+import { glbBuilding } from './buildingsGlb';
 
 export interface BuildingModel {
   group: THREE.Group;
@@ -503,6 +504,14 @@ export function dragonGate(): BuildingModel {
 }
 
 export function buildingModel(model: string, colour: string, playerColours: string[]): BuildingModel {
+  // The Blender-made model if it has loaded, else the code-made one below
+  const made = glbBuilding(model, colour, playerColours);
+  if (made) return made;
+  return codeBuilding(model, colour, playerColours);
+}
+
+/** The original code-made buildings (the fallback). */
+export function codeBuilding(model: string, colour: string, playerColours: string[]): BuildingModel {
   switch (model) {
     case 'station': return station();
     case 'workshop': return workshop();

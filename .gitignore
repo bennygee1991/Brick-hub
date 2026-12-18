@@ -8,3 +8,9 @@ dist
 server/voice/*.onnx
 server/voice/*.npz
 server/voice/*.bin
+
+# Blender build output (models are rebuilt with npm run models)
+art/blender/.build/
+art/blender/.renders/
+art/blender/.bpy/
+__pycache__/
