@@ -11,7 +11,7 @@ import type { BuildingModel } from './buildings3d';
 
 /** Footprint half-sizes, the same as the code-made buildings (paths and collisions use them). */
 const HALF: Record<string, [number, number]> = {
-  station: [2.6, 1.6], workshop: [2.9, 2.2], crooked_tower: [1.9, 1.9], shop: [2.7, 2], townhall: [4.5, 3.2],
+  station: [2.6, 1.6], workshop: [2.9, 2.2], crooked_tower: [1.9, 1.9], shop: [2.7, 2], boutique: [2.7, 2], townhall: [4.5, 3.2],
   garage: [3, 2.2], cottage: [2.4, 2], burrow: [3.2, 2.8], launchpad: [3.6, 2.8], quarry: [3.6, 2.4],
   mountain: [3.4, 2.6], dragongate: [3.4, 2.6], engineshed: [2.5, 2], soon: [2.5, 2],
 };

@@ -8,9 +8,11 @@ import * as THREE from 'three';
 import { pickRay } from '../core/bake';
 import { sfx, startAmbient, tune } from '../core/audio';
 import { setMusic } from '../core/music';
-import { buildAvatar } from '../core/avatar3d';
+import { buildAvatar, profileAvatar, type Avatar } from '../core/avatar3d';
+import { lookOf, MOODS, unpackLook } from '../core/look';
+import { LOOK_ICONS, MOOD_ICONS } from '../app/dressingRoom';
 import { peersInScene } from '../core/peers3d';
-import { joinPlace, leavePlace, onRoster, others, placeName, sendPos, type Peer } from '../core/together';
+import { joinPlace, leavePlace, onEvent, onRoster, others, placeName, sendEvent, sendPos, type Peer } from '../core/together';
 import { createStage, graphicsFancy } from '../core/engine';
 import { input } from '../core/input';
 import { getSave, requirePlayer } from '../core/state';
@@ -41,6 +43,10 @@ export interface VillageOpts {
   onPlayer(): void;
   onGrownups(): void;
   onShop(done: (bought: ShopItem | null) => void): void;
+  /** The Outfit Shop (clothes for your character). */
+  onOutfits?(): void;
+  /** Change your character's look. */
+  onLook?(): void;
   onTownHall(): void;
   onSoon(b: BuildingDef): void;
   /** When today's time is used up, show the rest card instead of entering. */
@@ -462,13 +468,16 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   freeze(statics);
 
   // ---------------------------------------------------------------- avatar
-  const av = buildAvatar(player.animal, player.colour);
+  const av = profileAvatar(player);
   scene.add(av.group);
+  /** Your own special move (the others in town see it too). */
+  const myMove = () => { if (av.moving) return; sfx('whoosh'); av.move(); sendEvent('emote', { m: lookOf(player).mood }); };
   const pos = new THREE.Vector3(0, 0, 4.5);
   let facing = Math.PI;
   const back = o.returnFrom ? placed.find((p) => p.def.id === o.returnFrom) : undefined;
   if (back) {
-    pos.copy(back.door).add(new THREE.Vector3(0, 0, back.def.facing === 'south' ? 1.2 : -1.2));
+    // A door facing away from the camera: step further out, so the building does not hide you
+    pos.copy(back.door).add(new THREE.Vector3(0, 0, back.def.facing === 'south' ? 1.2 : -4.2));
     facing = back.def.facing === 'south' ? 0 : Math.PI;
     back.inside = true;
     back.model.door.rotation.y = -1.6;
@@ -478,11 +487,19 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   // ---------------------------------------------------------------- playing together
   // The family's other tablets: each child walks round town as their own animal
   joinPlace('village', player);
+  const peerAvatars = new Map<string, Avatar>();
   const peers = peersInScene(scene, {
     tagY: 2.35,
-    build: (p) => { const a = buildAvatar(p.animal as AnimalId, p.colour); return { group: a.group, update: (dt, t, s) => { a.speed = s; a.update(dt, t); } }; },
+    build: (p) => {
+      const a = buildAvatar(p.animal as AnimalId, p.colour, unpackLook(p.look), p.name);
+      peerAvatars.set(p.sid, a);
+      return { group: a.group, update: (dt, t, s) => { a.speed = s; a.update(dt, t); }, dispose: () => peerAvatars.delete(p.sid) };
+    },
     onArrive: (p) => { sfx('pop'); toast(screen, `${p.name} is in Brick Town!`, 'helper', 2600); },
   });
+
+  // Their special moves
+  const offEmote = onEvent((e) => { if (e.k === 'emote') peerAvatars.get(e.from)?.move(); });
 
   // Where the others are playing, so they can go and join in
   const where = h('div', { class: 'together-chips', 'aria-live': 'polite' });
@@ -683,7 +700,12 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const zoomBox = h('div', { class: 'above-touch', style: 'right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px' }, zoomIn, zoomOut);
   const grown = button({ icon: 'grownups', aria: 'Grown-ups', colour: 'white', round: true, onClick: o.onGrownups });
   const decorate = button({ icon: 'paint', aria: 'Move my things', colour: 'white', round: true, onClick: () => setDecorating(!decorating) });
-  const leftDock = h('div', { class: 'above-touch', style: 'left:16px;bottom:22px;display:flex;gap:12px' }, grown, decorate);
+  const lookBtn = h('button', { class: 'btn white round village-look', type: 'button', 'aria-label': 'My look', html: LOOK_ICONS.hanger });
+  lookBtn.addEventListener('click', () => { sfx('tap'); if (leaving || !o.onLook) return; dispose(); o.onLook(); });
+  const mood = MOODS.find((m) => m.id === lookOf(player).mood)!;
+  const moveBtn = h('button', { class: 'btn white round village-look', type: 'button', 'aria-label': `My move: ${mood.move}`, html: MOOD_ICONS[mood.id] });
+  moveBtn.addEventListener('click', myMove);
+  const leftDock = h('div', { class: 'above-touch', style: 'left:16px;bottom:22px;display:flex;gap:12px' }, grown, ...(o.onLook ? [lookBtn] : []), moveBtn, decorate);
   if (player.shop.length === 0) decorate.style.display = 'none';
   // Big Play button: walks to the next game, or offers every game once all are tried
   const picOf = (def: BuildingDef) => (def.kind === 'house' ? faceOf(def.owner) : undefined) ?? BUILDING_ICONS[def.model === 'crooked_tower' ? 'tower' : def.model] ?? BUILDING_ICONS.townhall;
@@ -717,6 +739,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     const def = p.def;
     if (def.kind === 'shop') { sfx('pop'); o.onShop((item) => { if (item) { placeDeco(item); decorate.style.display = ''; const s = DECO_SPOTS[item.spot!]; reveal(new THREE.Vector3(s[0], 0, s[1]), `Your new ${item.id === 'bigwheel' ? 'big wheel' : item.id}!`); } }); return; }
     if (def.kind === 'townhall') { sfx('pop'); o.onTownHall(); return; }
+    if (def.kind === 'outfits') { sfx('pop'); tune(def.tune, { step: 0.1 }); if (o.onOutfits) { dispose(); o.onOutfits(); } return; }
     if (def.kind === 'station') { sfx('pop'); tune(def.tune, { step: 0.12 }); o.onStation?.(); return; }
     if (def.kind === 'soon' || !def.built || !def.game) { sfx('pop'); o.onSoon(def); return; }
     // A house: your own opens Dream House; the other child's is look-only
@@ -843,6 +866,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   function tapAt(ev: PointerEvent) {
     if (leaving || cinematic) return;
     const hit = pick(ev);
+    for (let x: THREE.Object3D | null = hit?.object ?? null; x; x = x.parent) if (x === av.group) { myMove(); return; }
     const bid = hit?.object.userData.building as string | undefined;
     const uid = hit?.object.userData.unlock as string | undefined;
     if (bid) { const pl = placed.find((x) => x.def.id === bid)!; sfx('tap'); walkTo(0, 0, pl); return; }
@@ -965,11 +989,14 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       camera.position.lerp(camTarget.clone().add(offset), Math.min(1, dt * 6));
       camera.lookAt(camTarget.x, camTarget.y + 0.8, camTarget.z);
     }
-    // Signs right in front of the camera fade out so they never block the view
+    // Signs right in front of the camera fade out so they never block the view,
+    // and so does one between the camera and you (by a door that faces away)
     for (const sg of signs) {
       const d = sg.position.distanceTo(camera.position);
       const m = sg.material as THREE.SpriteMaterial;
-      m.opacity = Math.min(1, Math.max(0, (d - 11) / 5));
+      const dz = sg.position.z - pos.z;
+      const hides = Math.abs(sg.position.x - pos.x) < 4.5 && dz > 0 && dz < 7;
+      m.opacity = Math.min(hides ? 0.25 : 1, Math.max(0, (d - 11) / 5));
       sg.visible = m.opacity > 0.02;
     }
     sun.position.set(camTarget.x + 18, 30, camTarget.z + 14);
@@ -997,6 +1024,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     disposed = true;
     peers.dispose();
     offWhere();
+    offEmote();
     leavePlace('village');
     clearInterval(dayTimer);
     clearInterval(lockTimer);

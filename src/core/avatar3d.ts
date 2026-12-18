@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { animal } from './animals';
 import { mesh, toyMaterial } from './engine';
-import type { AnimalId } from './types';
+import { DEFAULT_LOOK, cleanLook, type EyeId, type Look, type MoodId } from './look';
+import { dressUp, type Anatomy } from './outfits3d';
+import type { AnimalId, Profile } from './types';
 
 const sphere = (r: number, seg = 32) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75));
 const capsule = (r: number, l: number) => new THREE.CapsuleGeometry(r, l, 8, 20);
@@ -17,12 +19,22 @@ export interface Avatar {
   speed: number;
   /** Gentle idle bob, blink, look-around and walk cycle; call each frame. */
   update(dt: number, t: number): void;
+  /** Play the character's own special move (from its personality). */
+  move(): void;
+  /** True while the special move is playing. */
+  readonly moving: boolean;
 }
 
-export function buildAvatar(id: AnimalId, colour?: string): Avatar {
+/** A player's character, dressed as they chose. */
+export function profileAvatar(p: Pick<Profile, 'animal' | 'colour' | 'look' | 'name'>): Avatar {
+  return buildAvatar(p.animal, p.colour, p.look, p.name);
+}
+
+export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look>, label?: string): Avatar {
   const def = animal(id);
+  const look: Look = lookIn ? cleanLook(lookIn) : { ...DEFAULT_LOOK };
   const main = toyMaterial(colour ?? def.colour);
-  const accent = toyMaterial(def.accent);
+  const accent = toyMaterial(look.accent ?? def.accent);
   const dark = toyMaterial('#22232B', { rough: 0.25 });
   const white = toyMaterial('#FFFFFF', { rough: 0.2 });
   const cheek = toyMaterial('#FF7FA0', { rough: 0.7 });
@@ -44,6 +56,7 @@ export function buildAvatar(id: AnimalId, colour?: string): Avatar {
 
   // Feet and hands, a bit oversized (each on a pivot so it can swing)
   const feet: THREE.Object3D[] = [], hands: THREE.Object3D[] = [];
+  const footMeshes: THREE.Mesh[] = [], arms: THREE.Mesh[] = [];
   const sole = toyMaterial(id === 'panda' ? '#4A4A55' : def.accent, { rough: 0.6 });
   for (const s of [-1, 1]) {
     const footPivot = new THREE.Group();
@@ -52,6 +65,7 @@ export function buildAvatar(id: AnimalId, colour?: string): Avatar {
     foot.scale.set(1, 0.6, 1.35);
     foot.position.y = -0.2;
     footPivot.add(foot);
+    footMeshes.push(foot);
     const pad = mesh(sphere(0.07), sole);
     pad.scale.set(1.2, 0.5, 1);
     pad.position.set(0, -0.24, 0.12);
@@ -63,6 +77,7 @@ export function buildAvatar(id: AnimalId, colour?: string): Avatar {
     arm.position.set(0.03 * s, -0.1, 0.02);
     arm.rotation.z = 0.35 * s;
     handPivot.add(arm);
+    arms.push(arm);
     const hand = mesh(sphere(0.13), id === 'panda' ? dark : main);
     hand.position.set(0.06 * s, -0.2, 0.04);
     handPivot.add(hand);
@@ -93,18 +108,39 @@ export function buildAvatar(id: AnimalId, colour?: string): Avatar {
 
   // Eyes (and blink by scaling)
   const eyes: THREE.Object3D[] = [];
+  const eyeMat = robot ? toyMaterial('#7DF9FF', { emissive: '#2BC6D9' }) : dark;
+  let eyeX = 0, eyeY = 0, eyeZ = 0;
   for (const s of [-1, 1]) {
     const eye = new THREE.Group();
-    const ball = mesh(sphere(robot ? 0.09 : 0.1), robot ? toyMaterial('#7DF9FF', { emissive: '#2BC6D9' }) : dark);
-    ball.scale.set(1, 1.25, 0.6);
-    eye.add(ball);
-    if (!robot) {
-      const glint = mesh(sphere(0.034), white);
-      glint.position.set(0.035, 0.05, 0.055);
-      eye.add(glint);
-      const glint2 = mesh(sphere(0.016), white);
-      glint2.position.set(-0.03, -0.04, 0.056);
-      eye.add(glint2);
+    // Which eye style this side wears (a wink closes the right eye only)
+    const style: EyeId = look.eyes === 'wink' ? (s > 0 ? 'happy' : 'round') : look.eyes;
+    if (style === 'happy') {
+      // Closed, smiling eyes: little arches
+      const arc = mesh(new THREE.TorusGeometry(0.075, 0.024, 8, 18, Math.PI), eyeMat);
+      arc.position.y = -0.02;
+      eye.add(arc);
+    } else {
+      const big = style === 'sparkle' ? 1.22 : 1;
+      const ball = mesh(sphere(robot ? 0.09 : 0.1), eyeMat);
+      ball.scale.set(big, 1.25 * big, 0.6);
+      eye.add(ball);
+      if (!robot) {
+        const glint = mesh(sphere(style === 'sparkle' ? 0.045 : 0.034), white);
+        glint.position.set(0.035 * big, 0.05 * big, 0.055);
+        eye.add(glint);
+        const glint2 = mesh(sphere(0.016), white);
+        glint2.position.set(-0.03 * big, -0.04 * big, 0.056);
+        eye.add(glint2);
+        if (style === 'sparkle') { const g3 = mesh(sphere(0.012), white); g3.position.set(-0.045, 0.04, 0.056); eye.add(g3); }
+      }
+      if (style === 'sleepy') {
+        // Heavy eyelids in the fur colour (dark blue on the robot's screen)
+        const lid = mesh(new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), robot ? toyMaterial('#17324D', { rough: 0.15 }) : main);
+        lid.scale.set(1.05, 1.3, 0.75);
+        lid.position.y = -0.005;
+        lid.rotation.x = 0.35;
+        eye.add(lid);
+      }
     }
     const ex = id === 'frog' ? 0.26 : 0.19;
     eye.position.set(ex * s, id === 'frog' ? 0.38 : 0.08, robot ? 0.49 : 0.44);
@@ -116,11 +152,20 @@ export function buildAvatar(id: AnimalId, colour?: string): Avatar {
     }
     head.add(eye);
     eyes.push(eye);
+    eyeX = Math.abs(eye.position.x); eyeY = eye.position.y; eyeZ = eye.position.z;
     if (!robot && id !== 'penguin') {
       const c = mesh(sphere(0.07), cheek);
       c.scale.set(1.35, 0.8, 0.4);
       c.position.set(0.33 * s, -0.12, 0.36);
       head.add(c);
+      if (look.freckles) {
+        const fm = toyMaterial('#B0703F', { rough: 0.8 });
+        for (const [fx, fy] of [[0.25, -0.02], [0.31, 0.0], [0.28, -0.07]]) {
+          const f = mesh(sphere(0.017, 8), fm);
+          f.position.set(fx * s, fy, 0.43);
+          head.add(f);
+        }
+      }
     }
     if (id === 'panda') {
       const patch = mesh(sphere(0.13), dark);
@@ -129,8 +174,8 @@ export function buildAvatar(id: AnimalId, colour?: string): Avatar {
       patch.rotation.z = 0.4 * s;
       head.add(patch);
       eye.position.z = 0.47;
-      (eye.children[0] as THREE.Mesh).material = white;
-      (eye.children[0] as THREE.Mesh).scale.multiplyScalar(0.7);
+      const ball = eye.children[0] as THREE.Mesh;
+      if (ball.geometry.type === 'SphereGeometry') { ball.material = white; ball.scale.multiplyScalar(0.7); } else ball.material = white;
     }
   }
 
@@ -209,19 +254,52 @@ export function buildAvatar(id: AnimalId, colour?: string): Avatar {
     head.add(face);
   }
 
-  // A happy little smile
-  if (!robot) {
-    const smile = mesh(new THREE.TorusGeometry(0.075, 0.02, 8, 20, Math.PI), dark);
-    smile.rotation.z = Math.PI;
+  // The mouth, in the chosen style
+  {
     const noMuzzle = id === 'octopus' || id === 'frog';
-    smile.position.set(0, noMuzzle ? -0.1 : -0.2, noMuzzle ? 0.48 : 0.56);
-    if (!noMuzzle) smile.rotation.x = -0.35;
-    head.add(smile);
-  } else {
-    const smile = mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 20, Math.PI), toyMaterial('#7DF9FF', { emissive: '#2BC6D9' }));
-    smile.rotation.z = Math.PI;
-    smile.position.set(0, -0.06, 0.49);
-    head.add(smile);
+    const mouth = new THREE.Group();
+    if (robot) mouth.position.set(0, -0.06, 0.49);
+    else { mouth.position.set(0, noMuzzle ? -0.1 : -0.2, noMuzzle ? 0.48 : 0.56); if (!noMuzzle) mouth.rotation.x = -0.35; }
+    const ink = robot ? toyMaterial('#7DF9FF', { emissive: '#2BC6D9' }) : dark;
+    const k = robot ? 1.5 : 1;
+    const arc = (r: number, x = 0) => { const a = mesh(new THREE.TorusGeometry(r * k, 0.02 * (robot ? 1.25 : 1), 8, 20, Math.PI), ink); a.rotation.z = Math.PI; a.position.x = x; mouth.add(a); return a; };
+    switch (look.mouth) {
+      case 'grin': {
+        const open = mesh(new THREE.CircleGeometry(0.1 * k, 20, Math.PI, Math.PI), robot ? ink : toyMaterial('#5A1E2B', { rough: 0.6 }));
+        open.position.z = 0.012;
+        mouth.add(open);
+        if (!robot) {
+          const teeth = mesh(new THREE.BoxGeometry(0.13, 0.03, 0.01), white);
+          teeth.position.set(0, -0.016, 0.02);
+          mouth.add(teeth);
+          const tongue = mesh(sphere(0.045, 12), toyMaterial('#FF7FA0', { rough: 0.6 }));
+          tongue.scale.set(1.2, 0.6, 0.3);
+          tongue.position.set(0, -0.07, 0.016);
+          mouth.add(tongue);
+        }
+        break;
+      }
+      case 'ooh': {
+        const o = mesh(new THREE.TorusGeometry(0.04 * k, 0.018 * k, 8, 20), ink);
+        o.position.y = -0.03;
+        mouth.add(o);
+        break;
+      }
+      case 'tongue': {
+        arc(0.075);
+        const tongue = mesh(capsule(0.035, 0.03), toyMaterial('#FF7FA0', { rough: 0.6 }));
+        tongue.scale.set(1.1, 1, 0.5);
+        tongue.position.set(0.02, -0.09, 0.02);
+        mouth.add(tongue);
+        break;
+      }
+      case 'cat':
+        arc(0.042, -0.042); arc(0.042, 0.042);
+        break;
+      default:
+        arc(robot ? 0.08 : 0.075);
+    }
+    head.add(mouth);
   }
   // Ear insides, in the accent colour
   if (def.ears === 'pointy' || def.ears === 'long' || (def.ears === 'round' && id !== 'panda')) {
@@ -268,13 +346,18 @@ export function buildAvatar(id: AnimalId, colour?: string): Avatar {
       body.add(wing);
     }
   }
+  const chestBits: THREE.Object3D[] = [];
   if (id === 'robot') {
     for (const s of [-1, 1]) { const bolt = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 12), gold); bolt.rotation.z = Math.PI / 2; bolt.position.set(0.56 * s, 0, 0); head.add(bolt); }
     const panel = mesh(new RoundedBoxGeometry(0.36, 0.24, 0.06, 3, 0.04), toyMaterial('#17324D', { rough: 0.2 }));
-    panel.position.set(0, 0.72, 0.3); body.add(panel);
-    for (let i = 0; i < 3; i++) { const led = mesh(sphere(0.035, 12), toyMaterial(['#F2729B', '#FFD84D', '#7BC74D'][i], { emissive: ['#A0294F', '#8A6A00', '#2E7A12'][i] })); led.position.set(-0.1 + i * 0.1, 0.72, 0.34); body.add(led); }
+    panel.position.set(0, 0.72, 0.3); body.add(panel); chestBits.push(panel);
+    for (let i = 0; i < 3; i++) { const led = mesh(sphere(0.035, 12), toyMaterial(['#F2729B', '#FFD84D', '#7BC74D'][i], { emissive: ['#A0294F', '#8A6A00', '#2E7A12'][i] })); led.position.set(-0.1 + i * 0.1, 0.72, 0.34); body.add(led); chestBits.push(led); }
   }
   void gold;
+
+  // Clothes, in the chosen colours (see outfits3d.ts)
+  const anatomy: Anatomy = { id, robot, body, head, torso, belly: robot ? null : belly, arms, hands, feet, footMeshes, chestBits, eye: { x: eyeX, y: eyeY, z: eyeZ }, label };
+  const dressed = dressUp(anatomy, look);
 
   // Soft blob shadow helps it sit on any floor.
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.18, depthWrite: false }));
@@ -283,37 +366,112 @@ export function buildAvatar(id: AnimalId, colour?: string): Avatar {
   g.add(blob);
 
   let nextBlink = 2;
-  let nextLook = 3, lookTo = 0, look = 0;
+  let nextLook = 3, lookTo = 0, gaze = 0;
   let walk = 0, phase = 0;
+  /** The special move: seconds since it started (or -1). */
+  let moveT = -1;
+  const MOVE_LEN = 1.8;
+  const mood: MoodId = look.mood;
+  let nextFidget = 2.5 + Math.random() * 2;
+  let fidget = -1;
+  const lift = dressed.lift;
   const av: Avatar = {
     group: g,
     speed: 0,
+    get moving() { return moveT >= 0; },
+    move() { moveT = 0; },
     update(dt, t) {
       walk += (Math.min(1, Math.max(0, av.speed)) - walk) * Math.min(1, dt * 8);
       phase += dt * (4 + walk * 8);
-      const bob = Math.sin(t * 2.4) * (1 - walk);
+      const still = 1 - walk;
+      // Each personality breathes at its own pace
+      const pace = mood === 'chilled' ? 1.5 : mood === 'sporty' ? 4 : mood === 'bouncy' ? 3 : 2.4;
+      const bob = Math.sin(t * pace) * still;
       // Breathing when still, a bouncy squash when walking
       const step = Math.abs(Math.sin(phase));
-      body.position.y = Math.max(0, bob) * 0.03 + step * walk * 0.05;
+      let y = lift + Math.max(0, bob) * (mood === 'sporty' ? 0.06 : 0.03) + step * walk * 0.05;
       const sq = bob * 0.015 + (step - 0.5) * walk * 0.04;
       body.scale.set(1 + sq, 1 - sq, 1 + sq);
-      body.rotation.x = walk * 0.12;
+      body.rotation.set(walk * 0.12, 0, 0);
       // Legs and arms swing opposite each other
       const sw = Math.sin(phase) * walk;
-      feet[0].rotation.x = sw * 0.7; feet[1].rotation.x = -sw * 0.7;
-      hands[0].rotation.x = -sw * 0.9; hands[1].rotation.x = sw * 0.9;
-      // A little wave of the arms while standing
-      const idleArm = Math.sin(t * 1.8) * 0.06 * (1 - walk);
+      feet[0].rotation.set(sw * 0.7, 0, 0); feet[1].rotation.set(-sw * 0.7, 0, 0);
+      hands[0].rotation.set(-sw * 0.9, 0, 0); hands[1].rotation.set(sw * 0.9, 0, 0);
+      // How each personality stands about
+      const idleArm = Math.sin(t * 1.8) * 0.06 * still;
       hands[0].rotation.z = -idleArm; hands[1].rotation.z = idleArm;
+      if (mood === 'brave') { hands[0].rotation.z -= 0.45 * still; hands[1].rotation.z += 0.45 * still; hands[0].rotation.x += 0.5 * still; hands[1].rotation.x += 0.5 * still; }
+      if (mood === 'cheeky') body.rotation.z = Math.sin(t * 3.2) * 0.06 * still;
+      if (mood === 'chilled') { body.rotation.z = Math.sin(t * 0.9) * 0.05 * still; }
+      if (mood === 'dancer') { feet[1].rotation.x += Math.max(0, Math.sin(t * 6)) * 0.35 * still; body.rotation.z = Math.sin(t * 3) * 0.07 * still; }
+      // Now and then a little fidget: a hop, a wink, a stretch
+      if (t > nextFidget && fidget < 0 && walk < 0.2) { fidget = 0; nextFidget = t + 3 + Math.random() * 4; }
+      if (fidget >= 0) {
+        fidget += dt;
+        const k = Math.min(1, fidget / 0.5), arc = Math.sin(k * Math.PI);
+        if (mood === 'bouncy') y += arc * 0.22;
+        else if (mood === 'sporty') { hands[0].rotation.z -= arc * 2.2; hands[1].rotation.z += arc * 2.2; }
+        else if (mood === 'brave') body.scale.y *= 1 + arc * 0.05;
+        else if (mood === 'cheeky' && eyes[1]) eyes[1].scale.y = 1 - arc * 0.9;
+        else if (mood === 'dancer') body.rotation.y = arc * 0.6;
+        if (k >= 1) fidget = -1;
+      }
       tail.rotation.y = Math.sin(t * 3 + phase) * (0.25 + walk * 0.3);
       // Now and then, look around
       if (t > nextLook) { lookTo = walk > 0.3 ? 0 : (Math.random() - 0.5) * 0.9; nextLook = t + 2.5 + Math.random() * 3; }
-      look += (lookTo * (1 - walk) - look) * Math.min(1, dt * 3);
-      head.rotation.y = look;
-      head.rotation.z = Math.sin(t * 1.3) * 0.05 + Math.sin(phase) * walk * 0.05;
+      gaze += (lookTo * still - gaze) * Math.min(1, dt * 3);
+      head.rotation.y = gaze;
+      head.rotation.z = Math.sin(t * 1.3) * 0.05 + Math.sin(phase) * walk * 0.05 + (mood === 'chilled' ? 0.08 * still : 0);
+      // The special move
+      if (moveT >= 0) {
+        moveT += dt;
+        const k = Math.min(1, moveT / MOVE_LEN);
+        const s = Math.sin(k * Math.PI);
+        switch (mood) {
+          case 'bouncy': {
+            const j = Math.sin(Math.min(1, k / 0.6) * Math.PI);
+            y += j * 0.9; body.rotation.y = Math.min(1, k / 0.6) * Math.PI * 2;
+            hands[0].rotation.z -= j * 2.4; hands[1].rotation.z += j * 2.4;
+            break;
+          }
+          case 'chilled':
+            body.rotation.x = -0.18 * s; body.rotation.y = k * Math.PI * 2;
+            hands[0].rotation.x = -1.2 * s; hands[1].rotation.x = -1.2 * s; hands[0].rotation.z -= 0.8 * s; hands[1].rotation.z += 0.8 * s;
+            break;
+          case 'cheeky':
+            body.rotation.z = Math.sin(moveT * 22) * 0.22 * s; head.rotation.y = Math.sin(moveT * 16) * 0.4 * s;
+            y += Math.abs(Math.sin(moveT * 11)) * 0.08 * s;
+            if (eyes[1]) eyes[1].scale.y = 1 - 0.9 * s;
+            break;
+          case 'dancer':
+            body.rotation.z = Math.sin(moveT * 9) * 0.25 * s; body.rotation.y = Math.sin(moveT * 4.5) * 0.8;
+            hands[0].rotation.z -= (2.2 + Math.sin(moveT * 9) * 0.5) * s; hands[1].rotation.z += (2.2 - Math.sin(moveT * 9) * 0.5) * s;
+            feet[0].rotation.x = Math.sin(moveT * 9) * 0.5 * s; feet[1].rotation.x = -Math.sin(moveT * 9) * 0.5 * s;
+            y += Math.abs(Math.sin(moveT * 9)) * 0.1 * s;
+            break;
+          case 'brave': {
+            const j = Math.sin(Math.min(1, k / 0.45) * Math.PI);
+            y += j * 0.55;
+            hands[1].rotation.x = -2.9 * s; hands[1].rotation.z = 0.2;
+            hands[0].rotation.z -= 0.5 * s;
+            body.scale.y *= 1 + 0.06 * s;
+            break;
+          }
+          case 'sporty': {
+            const n = Math.abs(Math.sin(k * Math.PI * 2));
+            y += n * 0.35;
+            hands[0].rotation.z -= n * 2.5; hands[1].rotation.z += n * 2.5;
+            feet[0].rotation.z = -n * 0.35; feet[1].rotation.z = n * 0.35;
+            break;
+          }
+        }
+        if (k >= 1) moveT = -1;
+      }
+      body.position.y = y;
+      dressed.update(dt, t, walk, moveT >= 0);
       const blinking = t > nextBlink && t < nextBlink + 0.12;
       if (t > nextBlink + 0.12) nextBlink = t + 2 + Math.random() * 3;
-      eyes.forEach((e) => (e.scale.y = blinking ? 0.1 : 1));
+      if (!(mood === 'cheeky' && (fidget >= 0 || moveT >= 0))) eyes.forEach((e) => (e.scale.y = blinking ? 0.1 : 1));
     },
   };
   return av;

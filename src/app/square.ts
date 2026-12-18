@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { sfx } from '../core/audio';
-import { buildAvatar } from '../core/avatar3d';
+import { profileAvatar } from '../core/avatar3d';
 import { createStage } from '../core/engine';
 import { input } from '../core/input';
 import { requirePlayer } from '../core/state';
@@ -57,7 +57,7 @@ export function townSquare(root: HTMLElement, o: SquareOpts): () => void {
     if (m && SPOTS[u.spot]) { m.position.copy(SPOTS[u.spot]); scene.add(m); }
   }
 
-  const av = buildAvatar(player.animal, player.colour);
+  const av = profileAvatar(player);
   av.group.position.set(0, 0, 2.6);
   scene.add(av.group);
 

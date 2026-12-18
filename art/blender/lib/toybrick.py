@@ -510,13 +510,17 @@ class Model:
         return self.studs(x0, z, n, 1, y, col, mat, pitch=step if n > 1 else STUD_PITCH)
 
     def window(self, x, y, z, w=0.9, h=0.9, frame='white', facing='front', panes=True, sill=True, shutters=None, shutter_mat='toy'):
-        """A framed window with glass, cross bars and a sill, on a wall whose face is at z (front) or x (side)."""
+        """A framed window with glass, cross bars and a sill, on a wall whose face is at z (front, back) or x (side)."""
         fd = 0.1
         parts = []
         if facing == 'front':
             def at(dx, dy, dz):
                 return (x + dx, y + dy, z + dz)
             rot = None
+        elif facing == 'back':
+            def at(dx, dy, dz):
+                return (x - dx, y + dy, z - dz)
+            rot = (0, math.pi, 0)
         else:
             sgn = 1 if facing == 'right' else -1
 

@@ -100,6 +100,7 @@ export interface PlayerLike {
   scores?: ScoreLike[];
   log?: LogLike[];
   weeklyWins?: WinLike[];
+  wardrobe?: string[];
 }
 
 function union<T>(a: T[] | undefined, b: T[] | undefined, key: (x: T) => string): T[] {
@@ -114,6 +115,8 @@ export function mergePlayer<T extends PlayerLike>(a: T, b: T): T {
   out.scores = union(a.scores, b.scores, (s) => `${s.board}|${s.date}|${s.value}`).sort((x, y) => (x.date < y.date ? -1 : 1));
   out.log = union(a.log, b.log, (l) => `${l.game}|${l.start}`).sort((x, y) => (x.start < y.start ? -1 : 1));
   if (a.weeklyWins || b.weeklyWins) out.weeklyWins = union(a.weeklyWins, b.weeklyWins, (w) => `${w.week}|${w.challenge}`);
+  // Clothes bought on either tablet stay bought
+  if (a.wardrobe || b.wardrobe) out.wardrobe = union(a.wardrobe, b.wardrobe, (w) => w);
   return out;
 }
 

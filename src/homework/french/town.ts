@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { pickRay } from '../../core/bake';
 import { sfx, tune } from '../../core/audio';
-import { buildAvatar } from '../../core/avatar3d';
+import { buildAvatar, profileAvatar } from '../../core/avatar3d';
 import { createStage } from '../../core/engine';
 import { input } from '../../core/input';
 import { getSave } from '../../core/state';
@@ -215,7 +215,7 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
 
   // ---------------------------------------------------------------- the child
   const pl = getSave().players.find((x) => x.child === c.key);
-  const av = buildAvatar(pl?.animal ?? c.animal, pl?.colour ?? c.colour);
+  const av = pl ? profileAvatar(pl) : buildAvatar(c.animal, c.colour);
   scene.add(av.group);
   const pos = new THREE.Vector3(0, 0, 3.6);
   const vel = new THREE.Vector3();

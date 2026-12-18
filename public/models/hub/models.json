@@ -13,6 +13,13 @@
    "lod1": 80
   }
  },
+ "boutique": {
+  "bytes": 354116,
+  "tris": {
+   "lod0": 19210,
+   "lod1": 6500
+  }
+ },
  "burrow": {
   "bytes": 118376,
   "tris": {

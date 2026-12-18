@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { pickRay } from '../../core/bake';
 import { sfx, tune } from '../../core/audio';
-import { buildAvatar, type Avatar } from '../../core/avatar3d';
+import { type Avatar, profileAvatar } from '../../core/avatar3d';
 import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
 import { input } from '../../core/input';
@@ -417,7 +417,7 @@ const game: GameModule = {
     stage.renderer.domElement.setAttribute('aria-label', 'Block Builder world');
     const { save, world } = loadBlocks(profile);
     const view = createView(stage, world);
-    const av = buildAvatar(profile.animal, profile.colour);
+    const av = profileAvatar(profile);
     av.group.scale.setScalar(0.82);
     stage.scene.add(av.group);
     const s: Session = {

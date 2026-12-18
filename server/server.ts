@@ -126,7 +126,7 @@ export function cleanEventData(d: unknown): Record<string, number | string | boo
   }
   return out;
 }
-interface TogetherPeer { sid: string; sock: Duplex; buf: Buffer; id: string | null; name: string; animal: string; colour: string; place: string | null; heard: number; lastPos: number }
+interface TogetherPeer { sid: string; sock: Duplex; buf: Buffer; id: string | null; name: string; animal: string; colour: string; look: string; place: string | null; heard: number; lastPos: number }
 
 /** Worth zipping: text, scripts, data and 3D models (pictures and sounds are already squeezed). */
 const ZIPPABLE = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.glb', '.gltf', '.wasm', '.txt', '.tmj']);
@@ -653,7 +653,7 @@ export function startServer(o: ServerOptions = {}) {
 
   // ---------------------------------------------------------------- playing together
   const peers = new Map<string, TogetherPeer>();
-  const roster = () => [...peers.values()].filter((p) => p.id).map((p) => ({ sid: p.sid, id: p.id, name: p.name, animal: p.animal, colour: p.colour, place: p.place }));
+  const roster = () => [...peers.values()].filter((p) => p.id).map((p) => ({ sid: p.sid, id: p.id, name: p.name, animal: p.animal, colour: p.colour, look: p.look, place: p.place }));
   const sendTo = (p: TogetherPeer, msg: unknown) => { if (!p.sock.destroyed) p.sock.write(wsFrame(1, Buffer.from(JSON.stringify(msg)))); };
   /** Family races: who has crossed the line in each race place, in order (the server counts the places, so no tablet's clock decides). */
   const finishes = new Map<string, string[]>();
@@ -672,6 +672,8 @@ export function startServer(o: ServerOptions = {}) {
       p.name = typeof m.name === 'string' ? m.name.replace(/[^\p{L}\p{N} '-]/gu, '').slice(0, 20).trim() || 'Player' : 'Player';
       p.animal = typeof m.animal === 'string' && /^[a-z]{1,12}$/.test(m.animal) ? m.animal : 'cat';
       p.colour = typeof m.colour === 'string' && /^#[0-9a-fA-F]{6}$/.test(m.colour) ? m.colour : '#4FC3F7';
+      // The character's look: a short code of picked parts only (see core/look packLook)
+      p.look = typeof m.look === 'string' && /^[a-z0-9:;.]{0,200}$/i.test(m.look) ? m.look : '';
       tellRoster();
     } else if (m.t === 'place') {
       const place = m.place === null ? null : typeof m.place === 'string' && PLACE.test(m.place) ? m.place : undefined;
@@ -717,7 +719,7 @@ export function startServer(o: ServerOptions = {}) {
     }
     const accept = createHash('sha1').update(key + WS_GUID).digest('base64');
     sock.write(`HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-accept: ${accept}\r\n\r\n`);
-    const p: TogetherPeer = { sid: randomUUID().slice(0, 8), sock, buf: Buffer.alloc(0), id: null, name: 'Player', animal: 'cat', colour: '#4FC3F7', place: null, heard: Date.now(), lastPos: 0 };
+    const p: TogetherPeer = { sid: randomUUID().slice(0, 8), sock, buf: Buffer.alloc(0), id: null, name: 'Player', animal: 'cat', colour: '#4FC3F7', look: '', place: null, heard: Date.now(), lastPos: 0 };
     peers.set(p.sid, p);
     sock.on('data', (chunk: Buffer) => {
       p.heard = Date.now();

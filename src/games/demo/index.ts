@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
-import { buildAvatar } from '../../core/avatar3d';
+import { profileAvatar } from '../../core/avatar3d';
 import { createStage, mesh, toyMaterial, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
 import { input } from '../../core/input';
@@ -46,7 +46,7 @@ const game: GameModule = {
     }
     for (const [x, z] of [[-2.5, -5.6], [2.8, -5.4], [0, 5.8]]) { const b = bush(); b.position.set(x, 0, z); scene.add(b); }
 
-    const av = buildAvatar(profile.animal, profile.colour);
+    const av = profileAvatar(profile);
     scene.add(av.group);
     camera.position.set(0, 10, 10.5);
     camera.lookAt(0, 0, 0.6);

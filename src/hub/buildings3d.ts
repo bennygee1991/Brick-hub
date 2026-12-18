@@ -516,7 +516,7 @@ export function codeBuilding(model: string, colour: string, playerColours: strin
     case 'station': return station();
     case 'workshop': return workshop();
     case 'crooked_tower': return crookedTower();
-    case 'shop': return shop();
+    case 'shop': case 'boutique': return shop();
     case 'townhall': return townHall(playerColours);
     case 'garage': return garage();
     case 'cottage': return cottage(colour);

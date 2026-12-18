@@ -12,6 +12,7 @@ import { secondsLeft } from './core/timelimit';
 import { requirePlayer } from './core/state';
 import { addPlayer, canAddPlayer, choosePlayer } from './core/profiles';
 import { village } from './hub/village';
+import { dressingRoom } from './app/dressingRoom';
 import { preloadArea } from './core/models';
 import type { GameId, Profile } from './core/types';
 import { child, gamesOpen, goldCarriage, ruleNow, startTicket, type Child } from './family/family';
@@ -150,6 +151,8 @@ function home(returnFrom?: string, suggest?: string) {
     onPlayer: () => { dispose = null; players(); },
     onGrownups: () => grownupsLock(root, () => startClock(), (p) => editPlayer(p)),
     onShop: (done) => shopPanel(top(), done),
+    onLook: () => wardrobe(),
+    onOutfits: () => outfitShop(),
     onTownHall: () => townHallPanel(top()),
     onSoon: (b) => soonCard(top(), b),
     canPlay: () => secondsLeft(requirePlayer()) > 0,
@@ -160,6 +163,16 @@ function home(returnFrom?: string, suggest?: string) {
   }));
   weeklyWinners(top());
   if (mustLeave()) allAboard();
+}
+
+/** Change your character: animal, colours, face, clothes and special move. */
+function wardrobe() {
+  swap(() => dressingRoom(root, { mode: 'wardrobe', onDone: () => home(), onShop: () => outfitShop() }));
+}
+
+/** The Outfit Shop: new clothes for coins earned in the games. */
+function outfitShop() {
+  swap(() => dressingRoom(root, { mode: 'shop', onDone: () => home('outfits') }));
 }
 
 function rest() {

@@ -11,15 +11,16 @@
  * Everything here is optional: with no home server (or with it switched off)
  * nothing is sent and games play exactly as before.
  */
+import { lookOf, packLook } from './look';
 import { getSave } from './state';
 import type { Profile } from './types';
 
-export interface Peer { sid: string; id: string; name: string; animal: string; colour: string; place: string | null }
+export interface Peer { sid: string; id: string; name: string; animal: string; colour: string; place: string | null; /** Packed character look (core/look packLook). */ look?: string }
 export interface PeerPos { x: number; y: number; z: number; h: number; s: number; /** Metres round a race track (family races). */ p?: number }
 export interface PeerEvent { from: string; k: string; d: Record<string, number | string | boolean> }
 
 let ws: WebSocket | null = null;
-let me: Pick<Profile, 'id' | 'name' | 'animal' | 'colour'> | null = null;
+let me: (Pick<Profile, 'id' | 'name' | 'animal' | 'colour'> & { look: string }) | null = null;
 let place: string | null = null;
 let you = '';
 let list: Peer[] = [];
@@ -82,10 +83,11 @@ function connect(): void {
 }
 
 /** Be seen in a place (and see who else is there). */
-export function joinPlace(where: string, who: Pick<Profile, 'id' | 'name' | 'animal' | 'colour'>): void {
+export function joinPlace(where: string, who: Pick<Profile, 'id' | 'name' | 'animal' | 'colour'> & Partial<Pick<Profile, 'look'>>): void {
   if (!togetherOn()) return;
-  const changed = !me || me.id !== who.id || me.name !== who.name || me.animal !== who.animal || me.colour !== who.colour;
-  me = { id: who.id, name: who.name, animal: who.animal, colour: who.colour };
+  const look = packLook(lookOf(who));
+  const changed = !me || me.id !== who.id || me.name !== who.name || me.animal !== who.animal || me.colour !== who.colour || me.look !== look;
+  me = { id: who.id, name: who.name, animal: who.animal, colour: who.colour, look };
   if (place !== where) { lastSent = null; knownHere = new Set(); }
   place = where;
   if (!ws) return connect();

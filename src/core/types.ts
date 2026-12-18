@@ -71,6 +71,10 @@ export interface Profile {
   child?: string;
   /** Where they were when the ticket ran out, so the train brings them back there. */
   lastPlace?: string;
+  /** Face, second colour, personality and clothes worn (see core/look.ts). */
+  look?: import('./look').Look;
+  /** Clothes bought at the Outfit Shop (ids; the free ones are not listed). */
+  wardrobe?: string[];
   /** Games whose how-to-play cards this player has seen. */
   helpSeen?: string[];
   /** Last change, for joining copies from different tablets. */

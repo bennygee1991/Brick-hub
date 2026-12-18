@@ -120,6 +120,16 @@ describe('Playing together on the home server', () => {
     a.ws.close();
   });
 
+  it('passes on a character look only as a short code of picked parts', async () => {
+    const a = await tablet({ id: 'p-look', name: 'Ezra', animal: 'fox', colour: '#F28C28', look: 'e:happy;m:grin;p:dancer;h:cap.E5484D' } as never);
+    await settle();
+    expect(a.last('roster').list.find((p: any) => p.id === 'p-look').look).toBe('e:happy;m:grin;p:dancer;h:cap.E5484D');
+    a.send({ t: 'hello', id: 'p-look', name: 'Ezra', animal: 'fox', colour: '#F28C28', look: 'hi there <script>' });
+    await settle();
+    expect(a.last('roster').list.find((p: any) => p.id === 'p-look').look).toBe('');
+    a.ws.close();
+  });
+
   it('only answers WebSockets from its own pages at its own address', async () => {
     const reply = await new Promise<string>((ok) => {
       const c = createConnection(port, '127.0.0.1', () => c.write(`GET /api/together HTTP/1.1\r\nhost: 127.0.0.1:${port}\r\norigin: http://somewhere.else\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-key: dGhlIHNhbXBsZSBub25jZQ==\r\nsec-websocket-version: 13\r\n\r\n`));
