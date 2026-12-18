@@ -80,6 +80,14 @@ export class CometBank {
     return r.token ? { token: r.token } : { error: r.error ?? 'offline' };
   }
 
+  /** Flew alongside a family member's delivery (needs the home server). */
+  async escort(token: string): Promise<{ credits: number; rep: number; limited: boolean } | { error: string }> {
+    if (this.where === 'device') return { error: 'offline' };
+    const r = await this.call({ op: 'escort', token });
+    if (r.error || r.credits === undefined) return { error: r.error ?? 'offline' };
+    return { credits: r.credits, rep: r.rep ?? 0, limited: !!r.limited };
+  }
+
   /** Delivered: the server (or this device) checks it and pays. */
   async end(token: string, secs: number, condition: number, hops: number): Promise<DeliveryReply | { error: string }> {
     const r = await this.call({ op: 'end', token, secs, condition, hops });

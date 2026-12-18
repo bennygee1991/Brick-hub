@@ -436,6 +436,22 @@ export function payDelivery(w0: CometWallet, c: Contract, r: DeliveryResult, day
   };
 }
 
+/** A helper's share for flying alongside a family member's delivery (playing together). */
+export const ESCORT_SHARE = 0.4;
+/**
+ * Pays a helper who flew with someone else's delivery: a share of the
+ * contract's pay and one reputation. The contract is not marked done for
+ * the helper (they can still take it themselves).
+ */
+export function payEscort(w0: CometWallet, c: Contract, day: string): { wallet: CometWallet; credits: number; rep: number; limited: boolean } {
+  const w = rollDay(w0, day);
+  let credits = Math.round((c.pay * ESCORT_SHARE) / 5) * 5;
+  const room = Math.max(0, DAILY_LIMIT - w.today);
+  const limited = credits > room;
+  credits = Math.min(credits, room);
+  return { wallet: { ...w, credits: w.credits + credits, rep: w.rep + 1, today: w.today + credits }, credits, rep: 1, limited };
+}
+
 // ---------------------------------------------------------------- the company (Stage 8)
 
 /** Courier ranks by reputation, which only cargo deliveries earn (so the home server can check it). */

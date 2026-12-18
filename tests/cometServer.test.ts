@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer } from '../server/server';
-import { contractsFor, dayKey, routeOf } from '../src/games/comet/economy/rules';
+import { ESCORT_SHARE, contractsFor, dayKey, routeOf } from '../src/games/comet/economy/rules';
 
 describe('Comet wallet on the home server', () => {
   let base = '';
@@ -43,6 +43,31 @@ describe('Comet wallet on the home server', () => {
     expect((await call({ player: 'p-ezra', op: 'end', token: s2.body.token, secs: c.par[0], condition: 1, hops })).status).toBe(400);
     expect((await call({ player: 'p-ezra', op: 'start', contract: c.id })).status).toBe(400);
     expect((await call({ player: 'p-ebony', op: 'get' })).body.wallet.credits).toBe(0);
+  });
+
+  it('pays a family member who flew alongside: once, and only for a real, finished delivery', async () => {
+    const c = contractsFor(dayKey(new Date(clock)))[1];
+    const hops = routeOf(c.from, c.to).hops;
+    const s = await call({ player: 'p-lead', op: 'start', contract: c.id });
+    // Not delivered yet
+    expect((await call({ player: 'p-wing', op: 'escort', token: s.body.token })).body.error).toBe('Not delivered yet');
+    clock += c.par[0] * 1000;
+    expect((await call({ player: 'p-lead', op: 'end', token: s.body.token, secs: c.par[0], condition: 1, hops })).status).toBe(200);
+    // The leader can't also be their own helper; a made-up token is refused
+    expect((await call({ player: 'p-lead', op: 'escort', token: s.body.token })).body.error).toBe('That was your own delivery');
+    expect((await call({ player: 'p-wing', op: 'escort', token: 'run-made-up' })).body.error).toBe('No such delivery');
+    const e = await call({ player: 'p-wing', op: 'escort', token: s.body.token, credits: 999999 });
+    expect(e.status).toBe(200);
+    expect(e.body.credits).toBe(Math.round((c.pay * ESCORT_SHARE) / 5) * 5);
+    expect(e.body.wallet).toMatchObject({ credits: e.body.credits, rep: 1, delivered: 0, done: [] });
+    expect((await call({ player: 'p-wing', op: 'escort', token: s.body.token })).body.error).toBe('Already paid');
+    // A second helper is paid too; the leader starting the next contract doesn't spoil it
+    const n = contractsFor(dayKey(new Date(clock)))[2];
+    expect((await call({ player: 'p-lead', op: 'start', contract: n.id })).status).toBe(200);
+    expect((await call({ player: 'p-wing2', op: 'escort', token: s.body.token })).status).toBe(200);
+    // Much later: too long ago
+    clock += 3 * 60 * 60 * 1000;
+    expect((await call({ player: 'p-wing3', op: 'escort', token: s.body.token })).body.error).toBe('Too long ago');
   });
 
   it('sells ships and upgrades, checking every one itself', async () => {

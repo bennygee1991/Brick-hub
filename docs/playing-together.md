@@ -58,6 +58,19 @@ of any kind.
 - **Checked in two browsers** against the home server: invite, yes, both racing, places shown live; Ebony finished 1st and Ezra 2nd on both screens. The finishes were moved forward in the test, so the server rightly refused coins.
 - **Not tested on the real tablets.**
 
-## Next
+## Stage 3: flying a delivery together in Comet (built 18 Dec)
 
-- **Comet:** fly a delivery together.
+- While flying a cargo contract, there's an **Ask [name] to fly with you** button for each family member flying in the same world.
+- Their tablet asks "Fly with Ezra?" with **Fly together** and **Not now**. No answer within 30 seconds counts as not now.
+- The helper gets the same arrow and trail to the same destination, through the Star Lanes. A **Stop helping** button lets them leave.
+- When the leader delivers, their report says who flew with them. The helper's tablet is told, and once the helper reaches the destination, **the home server** pays them a helper's share.
+  - The share is 40% of the contract's pay, plus 1 reputation, within the usual daily limit.
+  - The server only pays for a delivery it has already checked and paid, never to the leader themselves, and only once per helper.
+  - It won't pay for deliveries more than 2 hours old.
+- If the leader takes too long, the helper waits 3 minutes at the destination, then flies on.
+- Needs the home server. On a tablet using its own wallet, the helper is thanked but not paid.
+- **Checked in two browsers** against the home server:
+  - Ezra took a Fizz contract and asked Ebony. She said yes, and both autopiloted there.
+  - Ezra got a super delivery report saying "Ebony flew with you". Ebony got "You helped Ezra! +105 +1", and her wallet on the server showed 105 credits and 1 reputation.
+- **Not tested on the real tablets.**
+- **Seen while testing:** in my very slow test browsers, both wallets first fell back to the tablet's own wallet, because the home server's first answer took over 5 seconds. A test-only hook reconnected them. Worth watching on the real tablets.

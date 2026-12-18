@@ -32,7 +32,7 @@ import { createInterface } from 'node:readline';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
-import { COMPANY_OPS as COMET_COMPANY_OPS, applyCompanyOp as cometCompanyOp, type CompanyOp as CometCompanyOp, SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
+import { COMPANY_OPS as COMET_COMPANY_OPS, applyCompanyOp as cometCompanyOp, type CompanyOp as CometCompanyOp, SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, payEscort as cometEscort, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
 import { CAR_PRICES, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
 interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
@@ -254,7 +254,8 @@ export function startServer(o: ServerOptions = {}) {
            CREATE TABLE IF NOT EXISTS turbo_races (token TEXT PRIMARY KEY, player TEXT NOT NULL, track TEXT NOT NULL, layout TEXT NOT NULL, car TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
            CREATE TABLE IF NOT EXISTS turbo_cups (token TEXT PRIMARY KEY, player TEXT NOT NULL, cup TEXT NOT NULL, round INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL);
            CREATE TABLE IF NOT EXISTS comet (player TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
-           CREATE TABLE IF NOT EXISTS comet_runs (token TEXT PRIMARY KEY, player TEXT NOT NULL, contract TEXT NOT NULL, day TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)`);
+           CREATE TABLE IF NOT EXISTS comet_runs (token TEXT PRIMARY KEY, player TEXT NOT NULL, contract TEXT NOT NULL, day TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+           CREATE TABLE IF NOT EXISTS comet_escorts (token TEXT NOT NULL, player TEXT NOT NULL, PRIMARY KEY (token, player))`);
   // Race modes and cups arrived after the first wallets: add their columns to older files
   for (const col of ["mode TEXT NOT NULL DEFAULT 'trial'", 'cup TEXT']) {
     try { bt.exec(`ALTER TABLE turbo_races ADD COLUMN ${col}`); } catch { /* already there */ }
@@ -444,7 +445,9 @@ export function startServer(o: ServerOptions = {}) {
         const bad = cometCheckStart(w, id, day);
         if (bad) { out = [400, { error: bad, wallet: w }]; return; }
         // One contract at a time; old ones are dropped
-        bt.prepare('DELETE FROM comet_runs WHERE player = ? OR started < ?').run(player, clock - 6 * 60 * 60 * 1000);
+        // (Finished ones stay a while, so a family member who flew alongside can still be paid)
+        bt.prepare('DELETE FROM comet_runs WHERE (player = ? AND used = 0) OR started < ?').run(player, clock - 6 * 60 * 60 * 1000);
+        bt.prepare('DELETE FROM comet_escorts WHERE token NOT IN (SELECT token FROM comet_runs)').run();
         const token = `run-${randomUUID()}`;
         bt.prepare('INSERT INTO comet_runs (token, player, contract, day, started) VALUES (?, ?, ?, ?, ?)').run(token, player, id, day, clock);
         out = [200, { token, wallet: w }];
@@ -463,6 +466,22 @@ export function startServer(o: ServerOptions = {}) {
         const paid = cometPay(w, c, r, day);
         putCometWallet(player, paid.wallet);
         out = [200, { wallet: paid.wallet, credits: paid.credits, rep: paid.rep, grade: paid.grade, stars: paid.stars, onTime: paid.onTime, limited: paid.limited }];
+        return;
+      }
+      // Playing together: flew alongside a family member's delivery, which the server has already paid
+      if (body.op === 'escort') {
+        const run = bt.prepare('SELECT * FROM comet_runs WHERE token = ?').get(String(body.token ?? '')) as { token: string; player: string; contract: string; day: string; started: number; used: number } | undefined;
+        if (!run) { out = [400, { error: 'No such delivery', wallet: w }]; return; }
+        if (run.player === player) { out = [400, { error: 'That was your own delivery', wallet: w }]; return; }
+        if (!run.used) { out = [400, { error: 'Not delivered yet', wallet: w }]; return; }
+        if (clock - run.started > 2 * 60 * 60 * 1000) { out = [400, { error: 'Too long ago', wallet: w }]; return; }
+        if (bt.prepare('SELECT 1 FROM comet_escorts WHERE token = ? AND player = ?').get(run.token, player)) { out = [400, { error: 'Already paid', wallet: w }]; return; }
+        const c = cometContract(run.contract, run.day);
+        if (!c) { out = [400, { error: 'No such contract', wallet: w }]; return; }
+        bt.prepare('INSERT INTO comet_escorts (token, player) VALUES (?, ?)').run(run.token, player);
+        const paid = cometEscort(w, c, day);
+        putCometWallet(player, paid.wallet);
+        out = [200, { wallet: paid.wallet, credits: paid.credits, rep: paid.rep, limited: paid.limited }];
         return;
       }
       if (COMET_SHIP_OPS.includes(body.op)) {
