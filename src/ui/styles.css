@@ -2527,7 +2527,7 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .la-cab b { font-size: 14.5px; }
 }
 /* Comet Couriers Galaxy Adventures: job board, flying settings, glass HUD */
-.comet-board-jobs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 12px 0 6px; }
+.comet-board-jobs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 6px; }
 .comet-board-job { position: relative; min-height: 64px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 5px 0 #D6DEE8; cursor: pointer; padding: 8px 10px; display: grid; grid-template-columns: 64px 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; font: inherit; }
 .comet-board-job:active { transform: translateY(3px); box-shadow: 0 2px 0 #D6DEE8; }
 .comet-board-job .cargo { grid-row: 1 / 3; }
@@ -2536,7 +2536,10 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .comet-board-job .route .pl .icon { width: 34px; height: 34px; display: block; }
 .comet-board-job .route .to { font-size: 22px; font-weight: 700; color: #64748B; }
 .comet-board-job .name { grid-column: 2; font-size: 16px; font-weight: 600; line-height: 1.15; }
-.comet-board-job .tags { grid-column: 3; grid-row: 1; display: flex; gap: 2px; justify-content: flex-end; }
+.comet-board-job .tags { grid-column: 3; grid-row: 1; display: flex; flex-wrap: wrap; max-width: 130px; gap: 2px; justify-content: flex-end; }
+.comet-board-job .route, .comet-board-job .name { min-width: 0; }
+/* The cargo boards have the most on each tile: a little wider where there's room */
+.comet-card.comet-cargo { width: min(780px, 94vw) !important; }
 .comet-board-job .tags .icon { width: 28px; height: 28px; display: block; }
 .comet-board-job .pay { grid-column: 3; grid-row: 2; display: flex; align-items: center; gap: 2px; justify-content: flex-end; font-size: 20px; }
 .comet-board-job .pay .icon { width: 26px; height: 26px; display: block; }
@@ -2730,4 +2733,68 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .comet-starter-tile { padding: 6px 6px 8px; gap: 2px; }
   .comet-starters { margin: 6px 0 2px; }
   .comet-starter .comet-card-head .host .icon { width: 48px; height: 48px; }
+}
+/* Comet Couriers: the company (Courier Office, Stage 8) */
+.comet-company { max-height: 92vh; overflow-y: auto; }
+.cc-tabs { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
+.cc-tab { min-height: 56px; min-width: 120px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 #D6DEE8; font: inherit; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; padding: 4px 14px 4px 6px; cursor: pointer; color: #2B2F45; }
+.cc-tab .icon { width: 40px; height: 40px; display: block; }
+.cc-tab.on { background: #3A86FF; color: #fff; box-shadow: 0 4px 0 #2A5FC0; }
+.cc-tab:active { transform: translateY(3px); box-shadow: 0 1px 0 #D6DEE8; }
+.cc-next { display: flex; align-items: center; gap: 4px; }
+.cc-next .icon, .cc-ladder small .icon { width: 20px; height: 20px; display: inline-block; vertical-align: middle; }
+.cc-ladder { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: 560px; margin: 0 auto 10px; padding: 0; }
+.cc-ladder li { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.6); border-radius: 14px; padding: 4px 8px; font-size: 14px; color: #64748B; text-align: left; }
+.cc-ladder li .pic { flex: none; display: block; width: 34px; height: 34px; filter: grayscale(1) opacity(.55); }
+.cc-part .need { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #7C5CBF; }
+.cc-part .need .pic { width: 24px; height: 24px; display: block; }
+.cc-part .need .pic svg { width: 100%; height: 100%; display: block; }
+.cc-ladder li .pic svg, .cc-ladder li .pic svg.icon { width: 100%; height: 100%; display: block; }
+.cc-ladder li.got, .cc-ladder li.now { background: #fff; color: #2B2F45; }
+.cc-ladder li.got .pic, .cc-ladder li.now .pic { filter: none; }
+.cc-ladder li.now { outline: 3px solid #FFC93C; font-weight: 700; }
+.cc-ladder li .n { flex: 1; line-height: 1.1; }
+.cc-hq, .cc-crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; max-width: 620px; margin: 0 auto 8px; }
+.cc-part, .cc-pilot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; border-radius: 18px; padding: 10px; box-shadow: 0 4px 0 #D6DEE8; text-align: center; }
+.cc-part .pic .icon { width: 64px; height: 64px; display: block; }
+.cc-part b, .cc-pilot b { font-size: 17px; }
+.cc-part .now { font-size: 14px; color: #2B2F45; }
+.cc-part .next { font-size: 13px; color: #3A86FF; font-weight: 600; }
+.cc-part .pips, .cc-pilot .pips { display: flex; gap: 4px; }
+.cc-part .pips i { width: 14px; height: 14px; border-radius: 50%; background: #E2E8F0; }
+.cc-part .pips i.on { background: #FFC93C; }
+.cc-money { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
+.cc-money .icon { width: 22px; height: 22px; display: block; }
+.cc-part .btn, .cc-pilot .btn { min-height: 56px; margin-top: auto; }
+.cc-pilot .face .icon { width: 64px; height: 64px; display: block; }
+.cc-pilot .bot { position: absolute; top: 8px; right: 8px; }
+.cc-pilot .bot .icon { width: 30px; height: 30px; display: block; }
+.cc-pilot .tagline { font-size: 12px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .04em; }
+.cc-pilot small { font-size: 13px; color: #475569; line-height: 1.2; }
+.cc-pilot.hired { outline: 3px solid #5EE0C8; }
+.cc-pilot .state { font-size: 14px; color: #2B2F45; display: flex; align-items: center; gap: 4px; }
+.cc-pilot .state .icon { width: 30px; height: 30px; display: block; }
+.cc-pilot .state b { font-size: 16px; }
+.cc-send-head { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cc-send-head .icon { width: 48px; height: 48px; display: block; }
+.cc-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; max-width: 620px; margin: 0 auto 8px; }
+.cc-choice { min-height: 64px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 #D6DEE8; font: inherit; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px; cursor: pointer; color: #2B2F45; }
+.cc-choice .icon { width: 44px; height: 44px; display: block; }
+.cc-choice small { font-weight: 600; color: #475569; display: flex; align-items: center; gap: 2px; }
+.cc-choice small .icon { width: 18px; height: 18px; }
+.cc-choice.locked { opacity: .55; }
+.comet-desk { display: flex; align-items: center; gap: 4px; justify-content: center; margin: 10px 0 0; font-size: 18px; }
+.comet-desk .icon { width: 26px; height: 26px; display: block; }
+.comet-board-job.locked .pay.need .icon { width: 30px; height: 30px; }
+@media (max-height: 520px) {
+  .cc-tabs { margin: 2px 0 6px; }
+  .cc-tab { min-height: 56px; min-width: 100px; font-size: 14px; }
+  .cc-tab .icon { width: 32px; height: 32px; }
+  .cc-ladder { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cc-ladder li { flex-direction: column; font-size: 11px; padding: 4px; text-align: center; }
+  .cc-ladder li .pic { width: 28px; height: 28px; }
+  .cc-hq, .cc-crew { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .cc-part .pic .icon, .cc-pilot .face .icon { width: 44px; height: 44px; }
+  .cc-part, .cc-pilot { padding: 6px; gap: 2px; }
+  .cc-pilot small { display: none; }
 }

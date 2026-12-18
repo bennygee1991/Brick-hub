@@ -74,8 +74,8 @@ export interface Contract {
   from: StopId;
   to: StopId;
   kind: CargoKind;
-  /** How many crates: needs that much cargo bay. */
-  crates: 1 | 2 | 3;
+  /** How many crates: needs that much cargo bay (big contracts carry 4 or 5). */
+  crates: number;
   /** Time-sensitive: a bonus for arriving on time. */
   rush: boolean;
   /** Seconds for the best grade, and for a good one. */
@@ -86,6 +86,8 @@ export interface Contract {
   rep: number;
   /** Reputation needed to take it (the world it goes to must be open). */
   need: number;
+  /** Which desk it comes from: the daily board, the Big Contracts desk, or a world's own station. */
+  desk?: 'big' | 'regional';
 }
 
 const ADJ: Record<RegionKey, RegionKey[]> = {
@@ -158,7 +160,7 @@ export function contractsFor(day: string): Contract[] {
     // No two contracts carry the same cargo to the same place
     while (out.some((o) => o.to === to && o.kind === kind)) kind = CARGO_KINDS[(CARGO_KINDS.indexOf(kind) + 1) % CARGO_KINDS.length];
     // The first two always fit the starter ship's cargo bay
-    let crates = (i < 2 ? 1 : 1 + Math.floor(r() * 3)) as 1 | 2 | 3;
+    let crates = i < 2 ? 1 : 1 + Math.floor(r() * 3);
     if (crates === 3 && big >= 1) crates = 2;
     if (crates === 3) big++;
     const rush = kind === 'medical' ? r() < 0.6 : r() > 0.8;
@@ -173,7 +175,44 @@ export function contractsFor(day: string): Contract[] {
   return out;
 }
 
-export const contractById = (id: string, day: string): Contract | null => contractsFor(day).find((c) => c.id === id) ?? null;
+/** One contract's par, pay and reputation from its route, cargo and load. */
+function priced(id: string, from: StopId, to: StopId, kind: CargoKind, crates: number, rush: boolean, desk?: 'big' | 'regional'): Contract {
+  const { dist, hops } = routeOf(from, to);
+  const est = dist / (26 * (CARGO[kind].heavy ? 0.78 : 1)) + hops * LANE_SECS + 8 + (STORMY.includes(STOPS[to].region) ? 10 : 0);
+  const par: [number, number] = [Math.round(est * (rush ? 1.15 : 1.35)), Math.round(est * 2.2)];
+  const pay = Math.round(((40 + dist * 0.12) * CARGO[kind].pay * (1 + 0.35 * (crates - 1)) * (rush ? 1.25 : 1)) / 5) * 5;
+  const rep = 1 + (crates >= 2 ? 1 : 0) + (rush ? 1 : 0) + (crates >= 4 ? 1 : 0);
+  const need = Math.max(REGION_REP[STOPS[to].region], REGION_REP[STOPS[from].region]);
+  return { id, from, to, kind, crates, rush, par, pay, rep, need, ...(desk ? { desk } : {}) };
+}
+
+/** The Big Contracts desk (Dispatch Office level 2): two heavy loads a day, four or five crates each. */
+export function bigContractsFor(day: string): Contract[] {
+  const r = rand(hash('comet-big-' + day));
+  const worlds: StopId[] = ['bloom', 'crystal', 'redrock', 'mining', 'neon', 'edge'];
+  const a = Math.floor(r() * worlds.length);
+  const b = (a + 1 + Math.floor(r() * (worlds.length - 1))) % worlds.length;
+  return [worlds[a], worlds[b]].map((to, i) => priced(`big-${day}-${i + 1}`, 'central', to, (['heavy', 'parcel', 'food', 'science'] as CargoKind[])[Math.floor(r() * 4)], 4 + Math.floor(r() * 2), false, 'big'));
+}
+
+/** Where each world's own station sends cargo (Dispatch Office level 3). */
+export const REGIONAL_FROM: StopId[] = ['bloom', 'crystal', 'redrock', 'mining', 'neon', 'edge'];
+/** A world's own contracts for a day: two, picked up at its station and flown to another world. */
+export function regionalFor(day: string, from: StopId): Contract[] {
+  if (!REGIONAL_FROM.includes(from)) return [];
+  const r = rand(hash(`comet-regional-${from}-${day}`));
+  const dests = (['jellybean', 'bloom', 'crystal', 'redrock', 'mining', 'neon', 'edge'] as StopId[]).filter((x) => x !== from);
+  const out: Contract[] = [];
+  for (let i = 0; i < 2; i++) {
+    let to = dests[Math.floor(r() * dests.length)];
+    if (out.some((o) => o.to === to)) to = dests[(dests.indexOf(to) + 1) % dests.length];
+    out.push(priced(`reg-${from}-${day}-${i + 1}`, from, to, CARGO_KINDS[Math.floor(r() * CARGO_KINDS.length)], 1 + Math.floor(r() * 3), r() > 0.7, 'regional'));
+  }
+  return out;
+}
+
+export const contractById = (id: string, day: string): Contract | null =>
+  [...contractsFor(day), ...bigContractsFor(day), ...REGIONAL_FROM.flatMap((f) => regionalFor(day, f))].find((c) => c.id === id) ?? null;
 
 export type Grade = 'super' | 'great' | 'good';
 export interface DeliveryResult { secs: number; condition: number; hops: number }
@@ -265,9 +304,13 @@ export interface CometWallet {
   seeded: boolean;
   /** The free first ship has been picked (once, before the first delivery). */
   picked?: boolean;
+  /** Courier HQ's three parts, each level 1 to 3 (Stage 8). */
+  hq: Hq;
+  /** Computer pilots you have hired, and the trip each is on. */
+  crew: Record<string, CrewMember>;
 }
 
-export const newCometWallet = (): CometWallet => ({ credits: 0, rep: 0, day: '', done: [], today: 0, delivered: 0, ships: { [STARTER_SHIP]: baseLevels() }, active: STARTER_SHIP, seeded: false });
+export const newCometWallet = (): CometWallet => ({ credits: 0, rep: 0, day: '', done: [], today: 0, delivered: 0, ships: { [STARTER_SHIP]: baseLevels() }, active: STARTER_SHIP, seeded: false, hq: baseHq(), crew: {} });
 
 const isLevel = (v: unknown) => v === 1 || v === 2 || v === 3;
 const isLevels = (v: unknown): v is Levels => !!v && typeof v === 'object' && SLOTS.every((k) => isLevel((v as Levels)[k]));
@@ -277,7 +320,16 @@ export function mendWallet(w: CometWallet): CometWallet {
   const ships: Record<string, Levels> = {};
   if (w.ships && typeof w.ships === 'object') for (const [id, lv] of Object.entries(w.ships)) if (shipById(id) && isLevels(lv)) ships[id] = { engine: lv.engine, cargo: lv.cargo, beam: lv.beam };
   if (!ships[STARTER_SHIP]) ships[STARTER_SHIP] = baseLevels();
-  return { ...w, ships, active: typeof w.active === 'string' && ships[w.active] ? w.active : STARTER_SHIP, seeded: w.seeded === true, picked: w.picked === true };
+  const hq = baseHq();
+  if (w.hq && typeof w.hq === 'object') for (const k of HQ_PARTS) if (isLevel(w.hq[k])) hq[k] = w.hq[k];
+  const crew: Record<string, CrewMember> = {};
+  if (w.crew && typeof w.crew === 'object') for (const [id, m] of Object.entries(w.crew)) {
+    if (!pilotById(id) || !m || typeof m !== 'object') continue;
+    const t = m.trip;
+    const trip = t && typeof t === 'object' && ships[t.ship] && t.to in STOPS && [t.started, t.secs, t.pay].every(Number.isFinite) ? { ship: t.ship, to: t.to, started: t.started, secs: t.secs, pay: t.pay } : undefined;
+    crew[id] = { trips: Number.isFinite(m.trips) ? Math.max(0, Math.floor(m.trips)) : 0, ...(trip ? { trip } : {}) };
+  }
+  return { ...w, ships, active: typeof w.active === 'string' && ships[w.active] ? w.active : STARTER_SHIP, seeded: w.seeded === true, picked: w.picked === true, hq, crew };
 }
 
 export type ShipOp =
@@ -319,7 +371,11 @@ export function applyShipOp(w0: CometWallet, o: ShipOp): { wallet: CometWallet }
     return { wallet: { ...w, ships: { ...w.ships, [ship.id]: w.ships[ship.id] ?? baseLevels() }, active: ship.id, picked: true } };
   }
   if (!w.ships[ship.id]) return { error: 'You do not have this ship' };
-  if (o.op === 'select') return { wallet: { ...w, active: ship.id } };
+  if (o.op === 'select') {
+    const away = Object.entries(w.crew).find(([, m]) => m.trip?.ship === ship.id);
+    if (away) return { error: `${pilotById(away[0])!.name} is flying it` };
+    return { wallet: { ...w, active: ship.id } };
+  }
   if (o.op === 'upgrade') {
     if (!SLOTS.includes(o.slot)) return { error: 'No such part' };
     const lv = w.ships[ship.id][o.slot];
@@ -348,6 +404,9 @@ export function checkStart(w: CometWallet, id: string, day: string): string | nu
   if (!c) return 'No such contract today';
   if (rollDay(w, day).done.includes(id)) return 'Already delivered today';
   if (w.rep < c.need) return 'Needs more reputation';
+  const hq = mendWallet(w).hq;
+  if (c.desk === 'big' && hq.office < 2) return 'Needs a bigger Dispatch Office';
+  if (c.desk === 'regional' && hq.office < 3) return 'Needs a bigger Dispatch Office';
   return null;
 }
 
@@ -375,4 +434,118 @@ export function payDelivery(w0: CometWallet, c: Contract, r: DeliveryResult, day
     wallet: { ...w, credits: w.credits + credits, rep: w.rep + rep, done: [...w.done, c.id], today: w.today + credits, delivered: w.delivered + 1 },
     credits, rep, grade: g.grade, stars: g.stars, onTime: g.onTime, limited,
   };
+}
+
+// ---------------------------------------------------------------- the company (Stage 8)
+
+/** Courier ranks by reputation, which only cargo deliveries earn (so the home server can check it). */
+export const RANKS: { name: string; rep: number }[] = [
+  { name: 'Rookie Courier', rep: 0 },
+  { name: 'Junior Pilot', rep: 4 },
+  { name: 'Professional Courier', rep: 12 },
+  { name: 'Senior Pilot', rep: 25 },
+  { name: 'Fleet Commander', rep: 45 },
+  { name: 'Galaxy Courier Legend', rep: 75 },
+];
+/** Your rank (0 = Rookie Courier), the next one, and how far along to it you are (0..1). */
+export function rankOf(rep: number): { index: number; name: string; next: string | null; toNext: number; progress: number } {
+  let i = 0;
+  while (i + 1 < RANKS.length && rep >= RANKS[i + 1].rep) i++;
+  const next = RANKS[i + 1];
+  if (!next) return { index: i, name: RANKS[i].name, next: null, toNext: 0, progress: 1 };
+  return { index: i, name: RANKS[i].name, next: next.name, toNext: next.rep - rep, progress: (rep - RANKS[i].rep) / (next.rep - RANKS[i].rep) };
+}
+
+export type HqPart = 'bays' | 'office' | 'lounge';
+export type Hq = Record<HqPart, 1 | 2 | 3>;
+export const HQ_PARTS: HqPart[] = ['bays', 'office', 'lounge'];
+export const baseHq = (): Hq => ({ bays: 1, office: 1, lounge: 1 });
+/** What each part of Courier HQ does, its cost to reach levels 2 and 3, and the rank each level needs. */
+export const HQ: Record<HqPart, { name: string; does: [string, string, string]; cost: [number, number]; rank: [number, number] }> = {
+  bays: { name: 'Fleet bays', does: ['Room for 1 pilot', 'Room for 2 pilots', 'Room for 3 pilots'], cost: [800, 1600], rank: [2, 4] },
+  office: { name: 'Dispatch Office', does: ['Daily contracts', 'Big contracts: 4 or 5 crates', 'Contracts from every world'], cost: [600, 1200], rank: [1, 3] },
+  lounge: { name: 'Pilot lounge', does: ['Pilots paid as normal', 'Pilots earn a quarter more', 'Pilots earn half as much again'], cost: [700, 1400], rank: [2, 4] },
+};
+/** The rank you need before you can hire your first pilot. */
+export const HIRE_RANK = 1;
+
+export interface PilotDef { id: string; name: string; animal: string; cost: number; skill: number; blurb: string }
+/** Computer pilots for hire. They are labelled as computer pilots everywhere. */
+export const PILOTS: PilotDef[] = [
+  { id: 'bramble', name: 'Bramble', animal: 'badger', cost: 300, skill: 1, blurb: 'Steady and careful. Never drops a parcel.' },
+  { id: 'juniper', name: 'Juniper', animal: 'owl', cost: 500, skill: 1.1, blurb: 'Knows every Star Lane by heart.' },
+  { id: 'taffy', name: 'Taffy', animal: 'penguin', cost: 700, skill: 1.2, blurb: 'Loves a cold run to Crystal Cove.' },
+  { id: 'moss', name: 'Moss', animal: 'tortoise', cost: 900, skill: 1.3, blurb: 'Slow to start, never late.' },
+];
+export const pilotById = (id: string): PilotDef | null => PILOTS.find((p) => p.id === id) ?? null;
+
+export interface Trip { ship: string; to: StopId; started: number; secs: number; pay: number }
+export interface CrewMember { trips: number; trip?: Trip }
+
+/** Where hired pilots can be sent (from Comet Central). */
+export const TRIP_STOPS: StopId[] = ['jellybean', 'hootle', 'fizz', 'bloom', 'crystal', 'redrock', 'mining', 'neon', 'edge'];
+
+/** How long a pilot's trip takes in real time (s) and what it pays, for a ship and a place. */
+export function tripPlan(w: CometWallet, pilot: PilotDef, shipId: string, to: StopId): { secs: number; pay: number } {
+  const ship = shipById(shipId)!;
+  const stats = flyStats(ship, w.ships[shipId] ?? baseLevels());
+  const { dist } = routeOf('central', to);
+  const lounge = [1, 1, 1.25, 1.5][w.hq.lounge];
+  // Two to ten minutes; faster ships come back sooner
+  const secs = Math.round(Math.max(120, Math.min(600, 90 + (dist * 0.6) / (stats.speed / 26))));
+  const pay = Math.round(((25 + dist * 0.06) * (0.6 + 0.4 * Math.min(stats.cargo, 4)) * pilot.skill * lounge) / 5) * 5;
+  return { secs, pay };
+}
+
+export type CompanyOp =
+  | { op: 'hq'; part: HqPart }
+  | { op: 'hire'; pilot: string }
+  | { op: 'send'; pilot: string; ship: string; to: StopId }
+  | { op: 'collect'; pilot: string };
+export const COMPANY_OPS = ['hq', 'hire', 'send', 'collect'];
+
+/** Grow the company. `now` is the clock of whoever keeps the wallet (the home server, or this device). */
+export function applyCompanyOp(w0: CometWallet, o: CompanyOp, now: number, day: string): { wallet: CometWallet; paid?: number; limited?: boolean } | { error: string } {
+  const w = rollDay(mendWallet(w0), day);
+  const rank = rankOf(w.rep).index;
+  if (o.op === 'hq') {
+    if (!HQ_PARTS.includes(o.part)) return { error: 'No such part' };
+    const lv = w.hq[o.part];
+    if (lv >= 3) return { error: 'Already the best' };
+    const def = HQ[o.part];
+    if (rank < def.rank[lv - 1]) return { error: `Needs the rank ${RANKS[def.rank[lv - 1]].name}` };
+    const cost = def.cost[lv - 1];
+    if (w.credits < cost) return { error: 'Not enough credits' };
+    return { wallet: { ...w, credits: w.credits - cost, hq: { ...w.hq, [o.part]: (lv + 1) as 1 | 2 | 3 } } };
+  }
+  const pilot = pilotById(String(o.pilot ?? ''));
+  if (!pilot) return { error: 'No such pilot' };
+  if (o.op === 'hire') {
+    if (w.crew[pilot.id]) return { error: 'Already in your crew' };
+    if (rank < HIRE_RANK) return { error: `Needs the rank ${RANKS[HIRE_RANK].name}` };
+    if (Object.keys(w.crew).length >= w.hq.bays) return { error: 'No room: build more fleet bays' };
+    if (w.credits < pilot.cost) return { error: 'Not enough credits' };
+    return { wallet: { ...w, credits: w.credits - pilot.cost, crew: { ...w.crew, [pilot.id]: { trips: 0 } } } };
+  }
+  const m = w.crew[pilot.id];
+  if (!m) return { error: 'Not in your crew' };
+  if (o.op === 'send') {
+    if (m.trip) return { error: 'Already on a trip' };
+    if (!w.ships[o.ship]) return { error: 'You do not have this ship' };
+    if (o.ship === w.active) return { error: 'You are flying that ship' };
+    if (Object.values(w.crew).some((x) => x.trip?.ship === o.ship)) return { error: 'Another pilot is flying it' };
+    if (!TRIP_STOPS.includes(o.to)) return { error: 'No such place' };
+    if (w.rep < REGION_REP[STOPS[o.to].region]) return { error: 'Needs more reputation' };
+    const plan = tripPlan(w, pilot, o.ship, o.to);
+    return { wallet: { ...w, crew: { ...w.crew, [pilot.id]: { ...m, trip: { ship: o.ship, to: o.to, started: now, ...plan } } } } };
+  }
+  if (o.op === 'collect') {
+    const t = m.trip;
+    if (!t) return { error: 'Not on a trip' };
+    if (now - t.started < t.secs * 1000) return { error: 'Still flying' };
+    const room = Math.max(0, DAILY_LIMIT - w.today);
+    const paid = Math.min(t.pay, room);
+    return { wallet: { ...w, credits: w.credits + paid, today: w.today + paid, crew: { ...w.crew, [pilot.id]: { trips: m.trips + 1 } } }, paid, limited: paid < t.pay };
+  }
+  return { error: 'Unknown action' };
 }

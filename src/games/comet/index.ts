@@ -23,10 +23,11 @@ import { createCometHud, FACES, MAP_ICON, PARCEL_ICONS, STAR, type CometHud, typ
 import { JOBS, jobStars, openJobs, PLANET_NAMES, type JobDef, type ParcelKind, type PlanetId } from './jobs';
 import { alienRacer, magpie, parcel, spaceBus } from './models';
 import { patrolMode } from './patrol';
-import { cometSave, courierRank, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
+import { cometSave, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
+import { HQ_ICONS, openCompany, tripsBack } from './company';
 import { BAY_ICONS, buildInterior, type BayId, type Interior } from './interior';
 import { CometBank } from './economy/bank';
-import { baseLevels, STARTERS, CARGO, contractsFor, dayKey, flyStats, REGION_REP, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, type Contract, type StopId } from './economy/rules';
+import { baseLevels, bigContractsFor, contractById, regionalFor, REGIONAL_FROM, STARTERS, CARGO, contractsFor, dayKey, flyStats, REGION_REP, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, type Contract, type StopId } from './economy/rules';
 import { CARGO_ICONS, crateModel, CREDIT_ICON, HEAVY_TAG, REP_ICON } from './cargo';
 import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
 import { buildShip, HULLS } from './ship';
@@ -608,6 +609,13 @@ function placeCard(s: Session, sp: Spot, onClose: () => void): () => void {
     onClose();
   };
   const row = h('div', { class: 'row' });
+  // A world's own station has cargo to send (Dispatch Office level 3)
+  const stop = REGIONAL_FROM.find((id) => STOPS[id].region === s.region.id);
+  if (stop) row.append(withPic(button({ label: 'Cargo here', aria: `Cargo from ${STOPS[stop].name}`, colour: 'blue', big: true, onClick: () => {
+    sfx('tap');
+    panel.style.display = 'none';
+    regionalCard(s, stop, () => { panel.style.display = ''; }, (c, token) => { close(); startCargo(s, c, token); });
+  } }), CARGO_ICONS.parcel));
   row.append(button({ icon: 'play', label: 'Fly', aria: 'Fly on', colour: 'green', big: true, onClick: close }));
   card.append(row);
   s.root.append(panel);
@@ -638,7 +646,7 @@ function insideMode(s: Session): Mode {
   const showShip = () => {
     im.setShip(makeShip(s).group);
     const w = s.bank.wallet;
-    im.setFleet(Object.keys(w.ships).filter((id) => id !== w.active).slice(0, 2).map((id) => makeShip(s, id, true).group));
+    im.setFleet(Object.keys(w.ships).filter((id) => id !== w.active && !Object.values(w.crew).some((m) => m.trip?.ship === id)).slice(0, 2).map((id) => makeShip(s, id, true).group));
   };
   showShip();
   s.region.group.visible = false;
@@ -782,33 +790,26 @@ function missionCard(s: Session, done: () => void, pick: (j: BoardJob) => void, 
 }
 
 function officeCard(s: Session, done: () => void): () => void {
-  const card = h('div', { class: 'card event-card comet-card comet-office', role: 'dialog', 'aria-label': 'Courier Office' });
-  const panel = h('div', { class: 'panel' }, card);
-  card.style.background = 'linear-gradient(180deg, #FFE7C2, #FFF8EC 55%)';
-  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: iconOf('office') }), h('h2', {}, 'Courier Office'), h('span', { class: 'host', html: SKYE_FACE })));
-  const rank = courierRank(s.save.deliveries);
-  const badge = h('div', { class: 'comet-rank' },
-    h('span', { class: 'pic', html: shipIcon(s.save.ship) }),
-    h('div', {}, h('b', {}, `${s.profile.name}`), h('span', {}, rank.name),
-      h('span', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(rank.progress * 100)), 'aria-label': rank.next ? `${rank.toNext} more deliveries to ${rank.next}` : 'Top rank' }, h('i', { style: `width:${Math.round(rank.progress * 100)}%` })),
-      h('small', {}, rank.next ? `${rank.toNext} more ${rank.toNext === 1 ? 'delivery' : 'deliveries'} to ${rank.next}` : 'Top rank!')));
-  card.append(badge);
   const findsTotal = Object.values(FIND_COUNT).reduce((a, b) => a + b, 0);
-  const tiles: [string, string, string][] = [
-    [BOX, String(s.save.deliveries), 'Deliveries'],
-    [STAR, String(s.save.stars), 'Stars'],
-    [FACES.gran, `${Object.keys(s.save.done).length}/${JOBS.length}`, 'Story jobs'],
-    [FIND_PIC, `${s.save.finds.length}/${findsTotal}`, 'Finds'],
-    [MAP_ICON, `${new Set(['sparkle', ...s.save.regions]).size}/3`, 'Places'],
-    [ROCKS_PIC, String(Math.max(s.save.patrolBest ?? 0, legacyPatrolBest(s.profile) ?? 0)), 'Patrol best'],
-    [CREDIT_ICON, String(s.bank.wallet.credits), 'Credits'],
-    [REP_ICON, String(s.bank.wallet.rep), 'Reputation'],
-  ];
-  card.append(h('div', { class: 'comet-stats' }, ...tiles.map(([pic, n, label]) => h('div', { class: 'stat', 'aria-label': `${label}: ${n}` }, h('span', { class: 'pic', html: pic }), h('b', {}, n), h('span', {}, label)))));
-  const close = () => panel.remove();
-  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { close(); done(); } })));
-  s.root.append(panel);
-  s.hud.say('skye', 'Here is your courier card. Look how much you have done!', 3600);
+  const statsTiles = () => {
+    const tiles: [string, string, string][] = [
+      [BOX, String(s.save.deliveries), 'Deliveries'],
+      [STAR, String(s.save.stars), 'Stars'],
+      [FACES.gran, `${Object.keys(s.save.done).length}/${JOBS.length}`, 'Story jobs'],
+      [FIND_PIC, `${s.save.finds.length}/${findsTotal}`, 'Finds'],
+      [MAP_ICON, `${new Set(['sparkle', ...s.save.regions]).size}/8`, 'Places'],
+      [ROCKS_PIC, String(Math.max(s.save.patrolBest ?? 0, legacyPatrolBest(s.profile) ?? 0)), 'Patrol best'],
+    ];
+    return h('div', { class: 'comet-stats' }, ...tiles.map(([pic, n, label]) => h('div', { class: 'stat', 'aria-label': `${label}: ${n}` }, h('span', { class: 'pic', html: pic }), h('b', {}, n), h('span', {}, label))));
+  };
+  const close = openCompany(s.root, {
+    bank: s.bank, name: s.profile.name, stopIcon: STOP_ICON,
+    say: (line) => s.hud.say('skye', line, 4200),
+    onDone: done,
+    now: () => Date.now() + s.bank.skew,
+  }, statsTiles);
+  const back = tripsBack(s.bank.wallet, Date.now() + s.bank.skew);
+  s.hud.say('skye', back.length ? `${back.join(' and ')} ${back.length === 1 ? 'is' : 'are'} back! Collect the pay under Pilots.` : 'Your Courier Office! Your card, Courier HQ and your pilots.', 4200);
   return close;
 }
 
@@ -817,6 +818,35 @@ function officeCard(s: Session, done: () => void): () => void {
 const STOP_ICON = (id: StopId) => STOPS[id].region === 'sparkle' ? PLANET_ICON(id as PlanetId) : REGION_ICON(STOPS[id].region);
 const GRADE_WORD = { super: 'Super delivery!', great: 'Great delivery!', good: 'Delivered!' } as const;
 const CLOCK_PIC = () => TAG_ICON.rush;
+
+/** One contract on a board: cargo, route, load, pay; tap to load it (or hear why not). */
+function contractTile(s: Session, c: Contract, w: { done: string[]; rep: number }, cap: number, load: () => void, deskLock: string | null = null): HTMLElement {
+    const isDone = w.done.includes(c.id);
+    const tooBig = c.crates > cap;
+    const locked = w.rep < c.need || !!deskLock;
+    const tags = [
+      ...(c.rush ? [h('span', { class: 'tag rush', html: CLOCK_PIC() })] : []),
+      ...(CARGO[c.kind].heavy ? [h('span', { class: 'tag', html: HEAVY_TAG })] : []),
+      ...(CARGO[c.kind].fragile ? [h('span', { class: 'tag fragile', html: TAG_ICON.fragile })] : []),
+      ...Array.from({ length: c.crates }, () => h('span', { class: 'tag box', html: BOX })),
+    ];
+    const b = h('button', { class: `comet-board-job${isDone ? ' done' : ''}${tooBig || locked ? ' locked' : ''}`, type: 'button', 'aria-label': `${CARGO[c.kind].name} to ${STOPS[c.to].name}, ${c.crates} ${c.crates === 1 ? 'crate' : 'crates'}${c.rush ? ', rush' : ''}${isDone ? ', done today' : ''}${deskLock ? ', needs a bigger Dispatch Office' : locked ? `, needs ${c.need} reputation` : tooBig ? ', needs a bigger cargo bay' : ''}` },
+      h('span', { class: 'cargo', html: CARGO_ICONS[c.kind] }),
+      h('span', { class: 'route' }, h('span', { class: 'pl', html: STOP_ICON(c.from) }), h('span', { class: 'to' }, '→'), h('span', { class: 'pl', html: STOP_ICON(c.to) })),
+      h('span', { class: 'name' }, CARGO[c.kind].name),
+      h('span', { class: 'tags' }, ...tags),
+      locked && !isDone ? h('span', { class: 'pay credits need' }, h('span', { html: deskLock ? HQ_ICONS.office : REP_ICON }), h('b', {}, deskLock ? '' : String(c.need)))
+        : h('span', { class: 'pay credits' }, isDone ? h('b', { class: 'tick' }, '✓') : h('span', { html: CREDIT_ICON }), isDone ? '' : h('b', {}, String(c.pay))));
+    b.addEventListener('click', () => {
+      sfx('tap');
+      if (isDone) { s.hud.say('skye', 'You delivered that one today. New contracts tomorrow!', 3200); return; }
+      if (deskLock) { s.hud.say('skye', deskLock, 4200); return; }
+      if (locked) { s.hud.say('skye', lockedLine(s, STOPS[c.need > REGION_REP[STOPS[c.to].region] ? c.from : c.to].region), 4200); return; }
+      if (tooBig) { s.hud.say('skye', `That needs room for ${c.crates} crates. Upgrade your cargo bay in the Hangar!`, 3800); return; }
+      load();
+    });
+    return b;
+}
 
 function cargoTerminalCard(s: Session, done: () => void, go: (c: Contract, token: string) => void): () => void {
   const day = dayKey();
@@ -829,37 +859,35 @@ function cargoTerminalCard(s: Session, done: () => void, go: (c: Contract, token
     h('span', { class: 'comet-wallet', 'aria-label': `${w.credits} credits, ${w.rep} reputation` }, h('span', { html: CREDIT_ICON }), h('b', {}, String(w.credits)), h('span', { html: REP_ICON }), h('b', {}, String(w.rep)))));
   const close = () => panel.remove();
   const grid = h('div', { class: 'comet-board-jobs' });
-  for (const c of contractsFor(day)) {
-    const isDone = w.done.includes(c.id);
-    const tooBig = c.crates > cap;
-    const locked = w.rep < c.need;
-    const tags = [
-      ...(c.rush ? [h('span', { class: 'tag rush', html: CLOCK_PIC() })] : []),
-      ...(CARGO[c.kind].heavy ? [h('span', { class: 'tag', html: HEAVY_TAG })] : []),
-      ...(CARGO[c.kind].fragile ? [h('span', { class: 'tag fragile', html: TAG_ICON.fragile })] : []),
-      ...Array.from({ length: c.crates }, () => h('span', { class: 'tag box', html: BOX })),
-    ];
-    const b = h('button', { class: `comet-board-job${isDone ? ' done' : ''}${tooBig || locked ? ' locked' : ''}`, type: 'button', 'aria-label': `${CARGO[c.kind].name} to ${STOPS[c.to].name}, ${c.crates} ${c.crates === 1 ? 'crate' : 'crates'}${c.rush ? ', rush' : ''}${isDone ? ', done today' : ''}${locked ? `, needs ${c.need} reputation` : tooBig ? ', needs a bigger cargo bay' : ''}` },
-      h('span', { class: 'cargo', html: CARGO_ICONS[c.kind] }),
-      h('span', { class: 'route' }, h('span', { class: 'pl', html: STOP_ICON(c.from) }), h('span', { class: 'to' }, '→'), h('span', { class: 'pl', html: STOP_ICON(c.to) })),
-      h('span', { class: 'name' }, CARGO[c.kind].name),
-      h('span', { class: 'tags' }, ...tags),
-      locked && !isDone ? h('span', { class: 'pay credits need' }, h('span', { html: REP_ICON }), h('b', {}, String(c.need)))
-        : h('span', { class: 'pay credits' }, isDone ? h('b', { class: 'tick' }, '✓') : h('span', { html: CREDIT_ICON }), isDone ? '' : h('b', {}, String(c.pay))));
-    b.addEventListener('click', () => {
-      sfx('tap');
-      if (isDone) { s.hud.say('skye', 'You delivered that one today. New contracts tomorrow!', 3200); return; }
-      if (locked) { s.hud.say('skye', lockedLine(s, STOPS[c.to].region), 4200); return; }
-      if (tooBig) { s.hud.say('skye', `That needs room for ${c.crates} crates. Upgrade your cargo bay in the Hangar!`, 3800); return; }
-      close();
-      loadingCard(s, c, () => cargoTerminalCard(s, done, go), go);
-    });
-    grid.append(b);
-  }
-  card.append(grid, h('p', { class: 'comet-board-note' }, 'Pick some cargo, load it, then fly it there. New contracts every day.'));
+  for (const c of contractsFor(day)) grid.append(contractTile(s, c, w, cap, () => { close(); loadingCard(s, c, () => cargoTerminalCard(s, done, go), go); }));
+  // The Big Contracts desk: Dispatch Office level 2
+  const bigLock = s.bank.wallet.hq.office < 2 ? 'Big contracts need a bigger Dispatch Office. Build it in the Courier Office!' : null;
+  const big = h('div', { class: 'comet-board-jobs big' }, ...bigContractsFor(day).map((c) => contractTile(s, c, w, cap, () => { close(); loadingCard(s, c, () => cargoTerminalCard(s, done, go), go); }, bigLock)));
+  card.append(grid, h('h3', { class: 'comet-desk' }, h('span', { html: BOX }), h('span', { html: BOX }), 'Big contracts'), big,
+    h('p', { class: 'comet-board-note' }, 'Pick some cargo, load it, then fly it there. New contracts every day.'));
   card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { close(); done(); } })));
   s.root.append(panel);
   s.hud.say('skye', 'The Cargo Terminal! Pick a contract and we will load your ship.', 3600);
+  return close;
+}
+
+/** A world's own contracts, picked up at its station. */
+function regionalCard(s: Session, from: StopId, done: () => void, go: (c: Contract, token: string) => void): () => void {
+  const day = dayKey();
+  const w = s.bank.wallet.day === day ? s.bank.wallet : { ...s.bank.wallet, done: [] as string[] };
+  const cap = stats(s).cargo;
+  const card = h('div', { class: 'card event-card comet-card comet-board comet-cargo', role: 'dialog', 'aria-label': `Cargo from ${STOPS[from].name}` });
+  const panel = h('div', { class: 'panel' }, card);
+  card.style.background = 'linear-gradient(180deg, #D6E4FF, #FFF8EC 55%)';
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: STOP_ICON(from) }), h('h2', {}, STOPS[from].name),
+    h('span', { class: 'comet-wallet', 'aria-label': `${w.credits} credits, ${w.rep} reputation` }, h('span', { html: CREDIT_ICON }), h('b', {}, String(w.credits)), h('span', { html: REP_ICON }), h('b', {}, String(w.rep)))));
+  const close = () => panel.remove();
+  const lock = s.bank.wallet.hq.office < 3 ? 'Cargo from other worlds needs the biggest Dispatch Office. Build it in the Courier Office!' : null;
+  card.append(h('div', { class: 'comet-board-jobs' }, ...regionalFor(day, from).map((c) => contractTile(s, c, w, cap, () => { close(); loadingCard(s, c, () => regionalCard(s, from, done, go), go); }, lock))));
+  card.append(h('p', { class: 'comet-board-note' }, lock ? 'Every world has cargo to send. Grow your Dispatch Office to carry it!' : 'Cargo from this world to another. Load it here and fly it there.'));
+  card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { close(); done(); } })));
+  s.root.append(panel);
+  s.hud.say('nova', lock ? 'This world has cargo to send, but we need a bigger Dispatch Office first.' : 'Cargo from this world! Pick one and we will load up here.', 3800);
   return close;
 }
 
@@ -2071,7 +2099,12 @@ const comet: GameModule = {
         cartNear: (id: BayId) => { const im = sess.inside; if (!im) return; const b = im.bays.find((x) => x.id === id)!; const k = (Math.hypot(b.x, b.z) - 5) / Math.hypot(b.x, b.z); im.cart.x = b.x * k; im.cart.z = b.z * k; im.cart.h = Math.atan2(b.x, b.z); im.cart.v = 0; },
         wallet: () => ({ ...sess.bank.wallet, where: sess.bank.where }),
         contracts: () => contractsFor(dayKey()),
-        cargo: async (id: string) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); const c = contractsFor(dayKey()).find((x) => x.id === id)!; const r = await sess.bank.start(id); if ('error' in r) return r.error; if (sess.region.id !== 'central') { setMode(sess, parked(sess)); enterRegion(sess, 'central', 'sparkle'); } else setMode(sess, parked(sess)); const sp = sess.region.spots[0]; sess.player.place(sp.x, sp.z + 16, 0); sess.cam.snap(sess.player); startCargo(sess, c, r.token); return null; },
+        big: () => bigContractsFor(dayKey()),
+        regional: (from: StopId) => regionalFor(dayKey(), from),
+        company: (o: Parameters<CometBank['company']>[0]) => sess.bank.company(o),
+        office: () => { document.querySelectorAll('.panel').forEach((x) => x.remove()); officeCard(sess, () => {}); },
+        terminal: () => { document.querySelectorAll('.panel').forEach((x) => x.remove()); cargoTerminalCard(sess, () => {}, (c, token) => startCargo(sess, c, token)); },
+        cargo: async (id: string) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); const c = contractById(id, dayKey())!; const r = await sess.bank.start(id); if ('error' in r) return r.error; if (sess.region.id !== 'central') { setMode(sess, parked(sess)); enterRegion(sess, 'central', 'sparkle'); } else setMode(sess, parked(sess)); const sp = sess.region.spots[0]; sess.player.place(sp.x, sp.z + 16, 0); sess.cam.snap(sess.player); startCargo(sess, c, r.token); return null; },
         run: () => sess.run ? { id: sess.run.c.id, to: sess.run.c.to, t: sess.run.t, condition: sess.run.condition, hops: sess.run.hops } : null,
         test: TEST,
         scene: () => sess.stage.scene,

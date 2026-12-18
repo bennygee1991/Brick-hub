@@ -6,7 +6,7 @@
  * Honest limit: anything kept on a device can be changed by someone who knows
  * how, so only the home server's wallet is protected.
  */
-import { SHIP_OPS, applyShipOp, checkDelivery, checkStart, contractById, dayKey, isCometWallet, mendWallet, newCometWallet, payDelivery, rollDay, type CometWallet, type ShipOp } from './rules';
+import { COMPANY_OPS, applyCompanyOp, type CompanyOp, SHIP_OPS, applyShipOp, checkDelivery, checkStart, contractById, dayKey, isCometWallet, mendWallet, newCometWallet, payDelivery, rollDay, type CometWallet, type ShipOp } from './rules';
 
 interface Run { token: string; contract: string; day: string; started: number; used: boolean }
 interface Store { wallet: CometWallet; runs: Run[] }
@@ -59,6 +59,12 @@ export function deviceComet(player: string, body: Record<string, any>, seed?: Co
     if ('error' in res) return done(400, { error: res.error });
     s.wallet = res.wallet;
     return done(200, {});
+  }
+  if (COMPANY_OPS.includes(body.op)) {
+    const res = applyCompanyOp(s.wallet, { op: body.op, part: body.part, pilot: body.pilot, ship: body.ship, to: body.to } as CompanyOp, clock, day);
+    if ('error' in res) return done(400, { error: res.error });
+    s.wallet = res.wallet;
+    return done(200, { paid: res.paid, limited: res.limited });
   }
   return done(400, { error: 'Unknown action' });
 }

@@ -21,7 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
-import { SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
+import { COMPANY_OPS as COMET_COMPANY_OPS, applyCompanyOp as cometCompanyOp, type CompanyOp as CometCompanyOp, SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
 import { CAR_PRICES, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
 interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
@@ -303,8 +303,18 @@ export function startServer(o: ServerOptions = {}) {
         out = [200, { wallet: res.wallet }];
         return;
       }
+      // The company: HQ upgrades, hiring pilots, sending them on trips and collecting their pay (the server's clock)
+      if (COMET_COMPANY_OPS.includes(body.op)) {
+        const res = cometCompanyOp(w, { op: body.op, part: body.part, pilot: body.pilot, ship: body.ship, to: body.to } as CometCompanyOp, clock, day);
+        if ('error' in res) { out = [400, { error: res.error, wallet: w }]; return; }
+        putCometWallet(player, res.wallet);
+        out = [200, { wallet: res.wallet, paid: res.paid, limited: res.limited }];
+        return;
+      }
       out = [400, { error: 'Unknown action', wallet: w }];
     });
+    // The server's clock, so pilots' trip timers count down right on every tablet
+    if (out[1] && typeof out[1] === 'object') (out[1] as Record<string, unknown>).now = clock;
     return out;
   }
 

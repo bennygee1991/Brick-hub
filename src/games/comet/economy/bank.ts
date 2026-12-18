@@ -6,10 +6,10 @@
  */
 import { appRoot } from '../../../family/sync';
 import { deviceComet, hasCometDeviceWallet } from './deviceBank';
-import { isCometWallet, mendWallet, newCometWallet, type CometWallet, type Grade, type ShipOp } from './rules';
+import { isCometWallet, mendWallet, newCometWallet, type CometWallet, type CompanyOp, type Grade, type ShipOp } from './rules';
 
 export interface DeliveryReply { credits: number; rep: number; grade: Grade; stars: 1 | 2 | 3; onTime: boolean; limited: boolean }
-type Reply = { wallet?: CometWallet; error?: string; token?: string } & Partial<DeliveryReply>;
+type Reply = { wallet?: CometWallet; error?: string; token?: string; paid?: number; now?: number } & Partial<DeliveryReply>;
 
 class Refused extends Error { constructor(public reply: Reply) { super(reply.error ?? 'Refused'); } }
 
@@ -17,6 +17,8 @@ export class CometBank {
   wallet: CometWallet;
   online = false;
   where: 'home' | 'device' | null = null;
+  /** How far the wallet keeper's clock is ahead of this tablet's (ms): pilots' trips are timed by it. */
+  skew = 0;
   private key: string;
   private listeners = new Set<(w: CometWallet) => void>();
 
@@ -40,10 +42,11 @@ export class CometBank {
     try {
       const r = await fetchComet({ player: this.player, ...body });
       this.online = true; this.where = 'home';
+      if (Number.isFinite(r.now)) this.skew = r.now! - Date.now();
       this.keep(r.wallet);
       return r;
     } catch (e) {
-      if (e instanceof Refused) { this.online = true; this.where = 'home'; this.keep(e.reply.wallet); return e.reply; }
+      if (e instanceof Refused) { this.online = true; this.where = 'home'; if (Number.isFinite(e.reply.now)) this.skew = e.reply.now! - Date.now(); this.keep(e.reply.wallet); return e.reply; }
       // The home server went away part-way through: wait for it rather than mix two wallets
       if (this.where === 'home') { this.online = false; return { error: 'offline' }; }
       this.where = 'device';
@@ -53,6 +56,7 @@ export class CometBank {
 
   private onDevice(body: Record<string, unknown>): Reply {
     const seed = hasCometDeviceWallet(this.player) ? undefined : this.wallet;
+    this.skew = 0;
     const r = deviceComet(this.player, body, seed).body as Reply;
     this.online = true;
     this.keep(r.wallet);
@@ -63,6 +67,12 @@ export class CometBank {
 
   /** Buy, pick or upgrade a ship. Resolves to an error message, or null when done. */
   async act(o: ShipOp): Promise<string | null> { const r = await this.call({ ...o }); return r.error ?? null; }
+
+  /** Grow the company: HQ, hiring, sending pilots and collecting their pay. */
+  async company(o: CompanyOp): Promise<{ error: string } | { paid: number; limited: boolean }> {
+    const r = await this.call({ ...o });
+    return r.error ? { error: r.error } : { paid: r.paid ?? 0, limited: !!r.limited };
+  }
 
   /** The cargo is loaded: start the clock. Resolves to the delivery token, or an error. */
   async start(contract: string): Promise<{ token: string } | { error: string }> {

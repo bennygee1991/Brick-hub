@@ -261,7 +261,7 @@ Agreed on 11 Dec: each stage is shown, and committed only with a yes. The plan w
 - **People:**
   - Skye, the dockmaster, stands at the info desk in the middle, under a slowly turning hologram of the galaxy.
   - Two Bloomlings, a penguin, a purple owl and Zip in a saucer wander about. They turn to look at you and say hello when you drive up.
-- **Ranks:** Rookie Courier, Courier (10 deliveries), Senior Courier (25) and Star Courier (50). The company ladder grows in Stage 8.
+- **Ranks:** Rookie Courier, Courier (10 deliveries), Senior Courier (25) and Star Courier (50). Replaced in Stage 8 by six ranks from reputation.
 - The old Comet Central card is gone. Planet Bloom still uses its landing card.
 
 ### Checked
@@ -590,3 +590,56 @@ On top of that: no shadow drawing, and half as many frames in Battery saver. Tog
 - Before-and-after pictures of Comet Central, Planet Bloom, Neon Nova, Redrock and inside Comet Central look the same.
 - Re-ran the Stage 7 and new-player checks in the browser: storms in all five worlds, the locked Neon Nova gate, landing at Redrock and Digger Depot, picking a first ship, hold Go to fly, the tutorial delivery, Asteroid Patrol; no page errors.
 - Not checked on a real phone, so how much cooler it runs there still needs trying.
+
+## Stage 8: the courier company (built 18 Dec, not yet committed)
+
+### What changed
+- **Courier Office** now has three tabs:
+  - **My card:** your rank, a bar to the next one, and the ladder of six ranks.
+  - **Courier HQ:** three parts to upgrade with credits.
+  - **Pilots:** hire computer pilots and send them on trips.
+- **Ranks come from reputation** (Rookie Courier 0, Junior Pilot 4, Professional Courier 12, Senior Pilot 25, Fleet Commander 45, Galaxy Courier Legend 75). They replace the old delivery-count ranks.
+- **Courier HQ** (each part has levels 1 to 3, and the higher ranks open the bigger upgrades):
+
+  | Part | What it does | Cost to level 2 / 3 | Rank needed for level 2 / 3 |
+  |---|---|---|---|
+  | Fleet bays | room for 1, 2 or 3 pilots | 800 / 1600 | Professional Courier / Fleet Commander |
+  | Dispatch Office | level 2: big contracts; level 3: contracts from every world | 600 / 1200 | Junior Pilot / Senior Pilot |
+  | Pilot lounge | pilots earn a quarter more, then half more | 700 / 1400 | Professional Courier / Fleet Commander |
+
+- **Computer pilots:** Bramble the badger, Juniper the owl, Taffy the penguin and Moss the tortoise. Each card and badge says "Computer pilot".
+  - You need Junior Pilot to hire one.
+  - A pilot flies one of your other ships (never the one you're flying) to an open world. A trip takes 2 to 10 minutes.
+  - When the pilot is back, you tap Collect. The pay depends on the distance, the ship's hold, the pilot and the lounge.
+  - A ship that's out can't be picked until it's back.
+  - Pilot pay counts towards the daily credit limit.
+- **Big contracts:** two a day at the Cargo Terminal, 4 or 5 crates, to the far worlds. They need Dispatch Office level 2.
+- **Regional cargo:** "Cargo here" on every far world's card opens two contracts from that world to another. These need Dispatch Office level 3.
+- **The server checks it all:** rank, credits, room, whether a ship is free, and trip times by its own clock. The tablet's clock is never trusted. Replies carry the server's time, so the countdowns match. The device wallet uses the same rules.
+- Old wallets are mended: HQ at level 1, no crew.
+
+### Checked
+- New tests in `tests/cometCompany.test.ts` cover:
+  - ranks;
+  - HQ costs and rank locks;
+  - hiring rules;
+  - send and collect timing;
+  - pay and the daily limit;
+  - big and regional contracts, including that each one can be flown at its par time;
+  - old-wallet mending;
+  - the server using its own clock, even when the tablet says it's later.
+- Full suite: 52 files, 746 tests pass. Build OK.
+- Browser, at phone (844×390) and tablet (1024×768) sizes, with a seeded device wallet:
+  - My card, HQ upgrade, hiring Bramble, picking a ship and a place, and the trip countdown;
+  - Cargo Terminal with Big contracts;
+  - landing at Redrock and opening its locked regional cargo.
+  - No buttons under 56 px. No page errors.
+- Fixed along the way:
+  - the rank ladder badges were far too big;
+  - the cargo boards overflowed their card on the tablet (the card is now wider);
+  - locked HQ parts say "Locked" and show the rank needed.
+
+### Not done yet
+- Story jobs don't add reputation, so a child who only does story jobs stays a Rookie Courier.
+- Gran Galaxy's board still has no far-world story jobs.
+- A trip can't be cut short or cancelled.
