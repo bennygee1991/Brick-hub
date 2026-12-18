@@ -112,10 +112,14 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
   const table = hall;
 
   // ---------------------------------------------------------------- My Garden (seeds that grow in real time)
+  // My Garden has moved to Brick Town (a plot next to each child's house). The
+  // museum keeps a little sign saying where it went; the garden room itself is
+  // only opened here by the tests.
   function gardenBtn() {
-    const b = h('button', { class: 'mu-case disc-obj mg-door', type: 'button', style: '--c:#4E9A2C', 'aria-label': 'My Garden: plant seeds and watch them grow' },
-      h('span', { class: 'disc-obj-pic', html: WATER_CAN }), h('b', {}, 'My Garden'));
-    b.addEventListener('click', () => { sfx('tap'); myGardenPage(); });
+    const line = young ? 'My Garden has moved to Brick Town! It is next to your house.' : 'My Garden has moved to Brick Town: look for it next to your house. Your plants came too!';
+    const b = h('button', { class: 'mu-case disc-obj mg-door', type: 'button', style: '--c:#4E9A2C', 'aria-label': line },
+      h('span', { class: 'disc-obj-pic', html: WATER_CAN }), h('b', {}, 'My Garden'), h('small', {}, 'Now in Brick Town'));
+    b.addEventListener('click', () => { sfx('tap'); void speak(line); });
     return b;
   }
   let closeGarden: (() => void) | null = null;

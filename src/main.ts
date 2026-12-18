@@ -13,9 +13,12 @@ import { requirePlayer } from './core/state';
 import { addPlayer, canAddPlayer, choosePlayer } from './core/profiles';
 import { village } from './hub/village';
 import { dressingRoom } from './app/dressingRoom';
+import { openGardenRoom } from './homework/museum/garden3d';
+import { emptyGarden } from './homework/museum/growGarden';
+import { speak } from './homework/speech';
 import { preloadArea } from './core/models';
 import type { GameId, Profile } from './core/types';
-import { child, gamesOpen, goldCarriage, ruleNow, startTicket, type Child } from './family/family';
+import { child, gamesOpen, goldCarriage, progressFor, ruleNow, startTicket, touchProgress, type Child } from './family/family';
 import { startPlayerSync } from './family/btSync';
 import { go, registerSW, startSync } from './family/sync';
 import { ticketClock, type TicketClock } from './family/ticketClock';
@@ -152,6 +155,7 @@ function home(returnFrom?: string, suggest?: string) {
     onGrownups: () => grownupsLock(root, () => startClock(), (p) => editPlayer(p)),
     onShop: (done) => shopPanel(top(), done),
     onLook: () => wardrobe(),
+    onGarden: (owner, building) => garden(owner, building),
     onOutfits: () => outfitShop(),
     onTownHall: () => townHallPanel(top()),
     onSoon: (b) => soonCard(top(), b),
@@ -168,6 +172,30 @@ function home(returnFrom?: string, suggest?: string) {
 /** Change your character: animal, colours, face, clothes and special move. */
 function wardrobe() {
   swap(() => dressingRoom(root, { mode: 'wardrobe', onDone: () => home(), onShop: () => outfitShop() }));
+}
+
+/** A child's garden: theirs to plant and water, or the other child's to visit and look round. */
+function garden(owner: string, building: string) {
+  const c = child(owner);
+  const me = activePlayer();
+  if (!c || !me) return home(building);
+  const mine = me.child === owner;
+  const viewer = child(me.child);
+  let quiet = false;
+  swap(() => {
+    const close = openGardenRoom({
+      parent: root,
+      young: (viewer ?? c).track === 'rocket',
+      garden: () => (mine ? (progressFor(owner).myGarden ??= emptyGarden()) : progressFor(owner).myGarden ?? emptyGarden()),
+      look: { animal: me.animal, colour: me.colour },
+      save: () => touchProgress(owner),
+      say: (t) => void speak(t),
+      visitOf: mine ? undefined : c.displayName,
+      backLabel: 'Back to Brick Town',
+      onClose: () => { if (!quiet) home(building); },
+    });
+    return () => { quiet = true; close(); };
+  });
 }
 
 /** The Outfit Shop: new clothes for coins earned in the games. */

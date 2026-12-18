@@ -35,6 +35,10 @@ export interface GardenRoomOpts {
   say(text: string): void;
   onClose(): void;
   now?: () => number;
+  /** Visiting someone else's garden: their name. You can walk round and look, but only they can plant and water. */
+  visitOf?: string;
+  /** What the back button says (default: back to the museum). */
+  backLabel?: string;
 }
 
 // ---------------------------------------------------------------- layout
@@ -69,6 +73,9 @@ interface Bed {
 export function openGardenRoom(o: GardenRoomOpts): () => void {
   let g = o.garden();
   const young = o.young;
+  const visit = o.visitOf ?? null;
+  const onlyOwner = () => say(young ? `This is ${visit}'s garden. Only ${visit} can plant and water here.` : `This is ${visit}'s garden: you can look round, but only ${visit} can plant, water and dig here.`);
+  const save = () => { if (!visit) o.save(); };
   /** Test runs can jump ahead in time (see `__garden.skip`). */
   let skew = 0;
   const now = () => (o.now ?? Date.now)() + skew;
@@ -339,16 +346,17 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   }
 
   // ---------------------------------------------------------------- HUD
-  const back = button({ icon: 'back', aria: 'Back to the museum', colour: 'white', round: true, onClick: () => leave() });
+  const back = button({ icon: 'back', aria: o.backLabel ?? 'Back to the museum', colour: 'white', round: true, onClick: () => leave() });
   const sayBtn = button({ icon: 'soundOn', aria: 'What do I do?', colour: 'white', round: true, onClick: () => explain() });
   const bloomPill = h('div', { class: 'pill mg3-pill', role: 'status' });
   const biggerBtn = h('button', { class: 'btn green mg3-bigger', type: 'button', hidden: '' }, htmlEl(BIGGER_ICON), h('b', {}, young ? 'More room!' : 'Make my garden bigger'));
   biggerBtn.addEventListener('click', () => { sfx('cheer'); makeBigger(); });
-  const top = h('div', { class: 'mg3-top' }, back, h('div', { class: 'pill mg3-title' }, htmlEl(SEED_ICON), 'My Garden'), bloomPill, h('div', { class: 'spacer' }), biggerBtn, sayBtn);
+  const top = h('div', { class: 'mg3-top' }, back, h('div', { class: 'pill mg3-title' }, htmlEl(SEED_ICON), visit ? `${visit}'s Garden` : 'My Garden'), bloomPill, h('div', { class: 'spacer' }), biggerBtn, sayBtn);
   const msg = h('div', { class: 'mg3-msg', role: 'status', 'aria-live': 'polite' });
   const near = h('div', { class: 'mg3-near', hidden: '' });
   const canBtn = h('button', { class: 'mg3-can', type: 'button', 'aria-label': young ? 'Watering can: drag it to a plant' : 'Watering can: drag it onto a planter, or tap it next to one' }, htmlEl(WATER_CAN), h('b', {}, 'Water'));
   const panel = h('div', { class: 'mg3-panel', hidden: '', role: 'group' });
+  if (visit) canBtn.style.display = 'none';
   root.append(top, msg, near, canBtn, panel);
   const offTouch = touchControls(root, [], { onTap: (e) => tapAt(e) });
 
@@ -367,6 +375,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   drawPill();
 
   function explain() {
+    if (visit) { onlyOwner(); return; }
     const planted = g.spots.filter(Boolean).length;
     const thirsty = g.spots.some((s) => s && isDry(s, now()));
     const line = !planted
@@ -394,14 +403,14 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
       return b;
     };
     if (!s) {
-      near.replaceChildren(h('p', {}, young ? 'An empty planter' : 'An empty planter, ready for a seed'), h('div', { class: 'row' }, btn(SEED_ICON, 'Plant a seed', 'green', () => openPanel(i))));
+      near.replaceChildren(h('p', {}, young ? 'An empty planter' : 'An empty planter, ready for a seed'), ...(visit ? [] : [h('div', { class: 'row' }, btn(SEED_ICON, 'Plant a seed', 'green', () => openPanel(i)))]));
       return;
     }
     const info = seedInfo(s.seed), k = stage(s, t);
     const status = done(s, t) ? (young ? 'All grown!' : 'Fully grown') : isDry(s, t) ? 'Thirsty!' : young ? 'Growing' : `Next: ${stageNames(s)[k + 1].toLowerCase()} in ${aboutTime(msToNext(s, t)!)}`;
     near.replaceChildren(
       h('p', {}, h('b', {}, `${info.name}: ${stageNames(s)[k].toLowerCase()}`), ` ${status}`),
-      h('div', { class: 'row' }, done(s, t) ? null : btn(DROP_ICON, 'Water', 'blue', () => waterBed(i)), btn(LOOK_ICON, 'Look closer', 'white', () => openPanel(i))));
+      h('div', { class: 'row' }, done(s, t) || visit ? null : btn(DROP_ICON, 'Water', 'blue', () => waterBed(i)), btn(LOOK_ICON, 'Look closer', 'white', () => openPanel(i))));
   }
 
   // ---------------------------------------------------------------- watering
@@ -423,12 +432,13 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   let pourT = 0, pourBed: Bed | null = null;
 
   function waterBed(i: number) {
+    if (visit) { onlyOwner(); return; }
     fresh();
     const s = g.spots[i];
     if (!s) { sfx('oops'); say(young ? 'Plant a seed there first!' : 'Plant a seed in that planter first.'); return; }
     if (done(s, now())) { say(young ? 'It is all grown already!' : 'That one is fully grown, so it does not need watering.'); return; }
     water(s, now());
-    o.save();
+    save();
     sfx('splash');
     pourBed = beds[i]; pourT = 1.6;
     canModel.visible = true;
@@ -533,6 +543,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
     const i = panelBed;
     const s = g.spots[i];
     const t = now();
+    if (!s && visit) { closePanel(false); onlyOwner(); return; }
     if (!s) {
       if (!force && panelShown === 'seeds') return;
       panelShown = 'seeds';
@@ -544,7 +555,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
           sfx('pop');
           fresh();
           g.spots[i] = plant(sd.id as SeedId, now());
-          o.save();
+          save();
           refreshBed(beds[i], true);
           drawPanel(true);
           say(young ? 'Planted! Now give it some water.' : `You planted a ${sd.name.toLowerCase()} seed. Look: you can see it through the glass. Now water it so it can start to grow.`);
@@ -580,18 +591,18 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
     panelShown = key;
     const fill = h('i', { style: `width:${pct}%` });
     const bar = h('div', { class: `mg-bar${dry ? ' dry' : ''}`, role: 'progressbar', 'aria-label': 'Growing to the next stage', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, fill);
-    const waterBtn = fin ? null : button({ label: 'Water it', colour: 'blue', onClick: () => waterBed(i) });
+    const waterBtn = fin || visit ? null : button({ label: 'Water it', colour: 'blue', onClick: () => waterBed(i) });
     waterBtn?.prepend(htmlEl(DROP_ICON));
     waterBtn?.classList.add('mg3-water');
     const shut = button({ icon: 'back', label: 'Garden', colour: 'white', onClick: () => closePanel() });
     let digBtn: HTMLElement | null = null;
-    if (fin) {
+    if (fin && !visit) {
       digBtn = button({ label: 'Plant something new', colour: 'grey', onClick: () => {
         const keep = button({ icon: 'back', label: 'Keep it', colour: 'green', onClick: () => { ask.remove(); digBtn!.focus(); } });
         const dig = button({ label: 'Dig it up', colour: 'red', onClick: () => {
           const m = beds[i].model;
           if (m) { beds[i].holder.remove(m.group); disposePlant(m); beds[i].model = null; }
-          fresh(); g.spots[i] = null; o.save(); refreshBed(beds[i], true); drawPanel(true);
+          fresh(); g.spots[i] = null; save(); refreshBed(beds[i], true); drawPanel(true);
         } });
         dig.prepend(htmlEl(SPADE_ICON));
         const ask = h('div', { class: 'mg-ask', role: 'group', 'aria-label': 'Dig it up?' }, h('p', {}, young ? 'Dig it up and plant a new seed?' : `Dig up the ${info.name.toLowerCase()} and plant a new seed here?`), h('div', { class: 'row' }, keep, dig));
@@ -632,17 +643,18 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
     if (b.shown >= 0 && k > b.shown) {
       b.pop = 1;
       sfx('sparkle');
-      if (panelBed !== b.i && nearBed !== b.i) say(young ? `Your ${seedInfo(s.seed).name.toLowerCase()} grew!` : `Your ${seedInfo(s.seed).name.toLowerCase()} has grown: ${stageNames(s)[k].toLowerCase()}.`, false);
+      if (panelBed !== b.i && nearBed !== b.i) say(`${visit ? `${visit}'s` : 'Your'} ${seedInfo(s.seed).name.toLowerCase()} ${young ? 'grew!' : `has grown: ${stageNames(s)[k].toLowerCase()}.`}`, false);
     }
     b.shown = k;
   }
   beds.forEach((b) => refreshBed(b, true));
 
   function makeBigger() {
+    if (visit) return;
     fresh();
     if (!canGrowGarden(g, now())) return;
     growGarden(g);
-    o.save();
+    save();
     for (let i = beds.length; i < g.size; i++) refreshBed(makeBed(i, true), true);
     drawPill();
     say(young ? 'More room to grow! Six new planters!' : 'Your garden is bigger: six new planters at the sides, ready for seeds.');
@@ -651,10 +663,11 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   const tick = window.setInterval(() => {
     if (!root.isConnected) return;
     fresh();
-    const grownNow = tallyBlooms(g, now());
+    // (Someone else's garden is only looked at: its owner's tablet does the counting)
+    const grownNow = visit ? [] : tallyBlooms(g, now());
     beds.forEach((b) => refreshBed(b));
     if (grownNow.length) {
-      o.save();
+      save();
       sfx('cheer');
       const names = grownNow.map((i) => seedInfo(g.spots[i]!.seed).name.toLowerCase());
       let line = young ? `Your ${names[0]} is all grown!` : `Your ${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} fully grown!`;
@@ -665,7 +678,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
       say(line);
       drawPill();
     }
-    biggerBtn.hidden = !canGrowGarden(g, now());
+    biggerBtn.hidden = !!visit || !canGrowGarden(g, now());
     drawPanel();
     drawNear();
   }, 1000);

@@ -11,7 +11,7 @@
  */
 import type { GameId } from '../core/types';
 
-export type BuildingKind = 'game' | 'townhall' | 'shop' | 'outfits' | 'soon' | 'station' | 'house';
+export type BuildingKind = 'game' | 'townhall' | 'shop' | 'outfits' | 'garden' | 'soon' | 'station' | 'house';
 
 export interface BuildingDef {
   id: string;
@@ -51,6 +51,8 @@ export const BUILDINGS: BuildingDef[] = [
   // The middle: Town Hall and the shop are for everyone
   { id: 'townhall', name: 'Town Hall', kind: 'townhall', model: 'townhall', x: 0, z: -16, facing: 'south', colour: '#F5A524', teaser: 'Who is best at what? Trophies and scores!', tune: [0, 7, 12, 16, 12, 19] },
   { id: 'shop', name: 'Town Shop', kind: 'shop', model: 'shop', x: 9, z: 9, facing: 'north', colour: '#F2729B', teaser: 'Spend your coins on things for the town!', tune: [7, 9, 12, 9, 7] },
+  { id: 'garden_ezra', name: "Ezra's Garden", kind: 'garden', model: 'garden', x: -13.25, z: -8.6, facing: 'south', colour: '#3BA7E8', teaser: 'Seeds that really grow!', tune: [0, 4, 7, 9, 7], side: 'ezra', owner: 'ezra' },
+  { id: 'garden_ebony', name: "Ebony-Rose's Garden", kind: 'garden', model: 'garden', x: 13.75, z: -8.6, facing: 'south', colour: '#C9A7FF', teaser: 'Seeds that really grow!', tune: [12, 9, 7, 4, 7], side: 'ebony', owner: 'ebony' },
   { id: 'outfits', name: 'Outfit Shop', kind: 'outfits', model: 'boutique', x: 0, z: 29, facing: 'north', colour: '#2EC4B6', teaser: 'New hats, tops and more for your character!', tune: [12, 7, 9, 12, 16] },
   // Ebony-Rose's side (east): her house nearest the square, then her games
   { id: 'house_ebony', name: "Ebony-Rose's House", kind: 'house', game: 'dream', built: true, model: 'cottage', x: 9, z: -9, facing: 'south', colour: '#C9A7FF', teaser: 'Ebony-Rose\'s own house, room by room!', tune: [12, 11, 9, 7, 4], side: 'ebony', owner: 'ebony' },
@@ -64,6 +66,8 @@ export const BUILDINGS: BuildingDef[] = [
 
 export const building = (id: string) => BUILDINGS.find((b) => b.id === id);
 export const buildingForGame = (g: GameId) => BUILDINGS.find((b) => b.game === g && b.kind === 'game');
+/** A child's own garden. */
+export const gardenOf = (child: string | undefined) => BUILDINGS.find((b) => b.kind === 'garden' && b.owner === child);
 /** A child's own house. */
 export const houseOf = (child: string | undefined) => BUILDINGS.find((b) => b.kind === 'house' && b.owner === child);
 

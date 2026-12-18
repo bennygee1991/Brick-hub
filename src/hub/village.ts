@@ -13,12 +13,12 @@ import { lookOf, MOODS, unpackLook } from '../core/look';
 import { LOOK_ICONS, MOOD_ICONS } from '../app/dressingRoom';
 import { peersInScene } from '../core/peers3d';
 import { joinPlace, leavePlace, onEvent, onRoster, others, placeName, sendEvent, sendPos, type Peer } from '../core/together';
-import { createStage, graphicsFancy } from '../core/engine';
+import { batterySaver, createStage, graphicsFancy } from '../core/engine';
 import { input } from '../core/input';
 import { getSave, requirePlayer } from '../core/state';
 import { town } from '../core/town';
 import type { AnimalId, GameId, Profile, ShopItem } from '../core/types';
-import { child as familyChild } from '../family/family';
+import { child as familyChild, progressFor } from '../family/family';
 import { BUILDINGS, houseOf, SPOTS, type BuildingDef } from '../town/buildings';
 import { DECO_SPOTS, moveItem, placeUnplaced } from '../town/shop';
 import { UNLOCKS, type Unlock } from '../town/unlocks';
@@ -27,6 +27,9 @@ import { touchControls } from '../ui/touchControls';
 import { topbar } from '../ui/topbar';
 import { buildingModel, type BuildingModel } from './buildings3d';
 import { daylight } from './daynight';
+import { SEASON_LOOK, townSeason, weatherDim, weatherFx } from './seasons';
+import { makeVisitors, type Visitors } from './visitors';
+import { gardenPlot, type GardenPlot } from './gardenPlot';
 import { shopModel, unlockModel, type Decor } from './decor3d';
 import { bush, fountain, lampPost, sparkleBurst, streetProp, tree, TREE_LOOKS, type StreetProp, type TreeKind } from './props';
 import { signSprite, sideBanner, BUILDING_ICONS } from './signs';
@@ -47,6 +50,8 @@ export interface VillageOpts {
   onOutfits?(): void;
   /** Change your character's look. */
   onLook?(): void;
+  /** A child's garden (theirs to tend, or someone else's to visit). */
+  onGarden?(owner: string, building: string): void;
   onTownHall(): void;
   onSoon(b: BuildingDef): void;
   /** When today's time is used up, show the rest card instead of entering. */
@@ -139,6 +144,8 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const obstacles: Obstacle[] = [];
   const statics = new THREE.Group();
   scene.add(statics);
+  // The season and the weather, from the real date
+  const { season, weather } = townSeason();
 
   /** Hundreds of little flowers on the grass (two instanced meshes, so cheap to draw). */
   function wildflowers() {
@@ -154,13 +161,15 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       for (const b of BUILDINGS) if (Math.abs(x - b.x) < 4.4 && Math.abs(z - b.z) < 4.6) return false;
       return true;
     };
-    for (let i = 0; i < 3200 && spots.length < 680; i++) {
+    const want = Math.round(680 * SEASON_LOOK[season].flowers);
+    if (!want) return;
+    for (let i = 0; i < 3200 && spots.length < want; i++) {
       const x = (rnd() - 0.5) * 92, z = -36 + rnd() * 80;
       if (clear(x, z)) spots.push([x, z]);
     }
     const petals = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 10, 6), mat('#FFFFFF', 0.5), spots.length);
     const middles = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 8, 5), mat('#FFC93C', 0.4), spots.length);
-    const colours = ['#FF7AA8', '#FFFFFF', '#C9A7FF', '#FFD84D', '#7FC8FF', '#FF9F5A'].map((c) => new THREE.Color(c));
+    const colours = (SEASON_LOOK[season].flowerColours ?? ['#FF7AA8', '#FFFFFF', '#C9A7FF', '#FFD84D', '#7FC8FF', '#FF9F5A']).map((c) => new THREE.Color(c));
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     spots.forEach(([x, z], i) => {
       const k = 0.7 + rnd() * 0.6;
@@ -175,7 +184,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   }
 
   // ---------------------------------------------------------------- ground, roads, river, pond, hills
-  const grass = mat('#7DC65E', 0.85);
+  const grass = mat(SEASON_LOOK[season].grass, 0.85);
   const table = new THREE.Mesh(rbox(96, 3, 86, 1.2, 4), grass);
   table.position.set(0, -1.5, 5);
   table.receiveShadow = true;
@@ -231,7 +240,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   }
   obstacles.push({ kind: 'circle', x: POND.x, z: POND.z, hx: 0, hz: 0, r: POND.r + 0.5 });
   // Hills behind the village ("a village on a hill")
-  const hillMats = [mat('#86C95E', 0.9), mat('#6FBF73', 0.9), mat('#A3D65C', 0.9)];
+  const hillMats = (SEASON_LOOK[season].hills ?? ['#86C95E', '#6FBF73', '#A3D65C']).map((c) => mat(c, 0.9));
   for (const [i, [x, z, r, hgt]] of ([[-16, -33, 9, 0.4], [14, -34, 10, 0.4], [-32, -30, 8, 0.5], [32, -30, 8, 0.45], [0, -38, 12, 0.35]] as const).entries()) {
     const hill = put(statics, new THREE.SphereGeometry(r, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), hillMats[i % 3], x, -0.1, z);
     hill.scale.y = hgt;
@@ -322,9 +331,13 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   const myHouse = houseOf(player.child)?.id ?? null;
   const faceOf = (key?: string) => { const c = sideChild(key); return c ? avatarIcon(c.animal, c.colour) : undefined; };
   const houseName = (def: BuildingDef) => { const c = sideChild(def.owner); return c ? `${c.displayName}'s House` : def.name; };
+  const plots: GardenPlot[] = [];
   for (const def of BUILDINGS) {
     if (def.kind === 'house') { const c = sideChild(def.owner); if (c) def.colour = c.colour; def.name = houseName(def); }
-    const model = buildingModel(def.model, def.colour, playerColours);
+    if (def.kind === 'garden') { const c = sideChild(def.owner); if (c) { def.colour = c.colour; def.name = `${c.displayName}'s Garden`; } }
+    const plot = def.kind === 'garden' ? gardenPlot(def.colour, () => (def.owner ? progressFor(def.owner).myGarden ?? null : null)) : null;
+    if (plot) plots.push(plot);
+    const model = plot ?? buildingModel(def.model, def.colour, playerColours);
     model.group.position.set(def.x, 0, def.z);
     if (def.facing === 'north') model.group.rotation.y = Math.PI;
     scene.add(model.group);
@@ -342,8 +355,9 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     const face = faceOf(def.side);
     const icon = def.kind === 'house' ? (faceOf(def.owner) ?? 'cottage') : def.id === 'townhall' ? 'townhall' : def.kind === 'soon' ? def.id : def.model === 'crooked_tower' ? 'tower' : def.model;
     const sign = signSprite(icon, def.name, def.colour, def.kind === 'soon' || (def.kind === 'game' && !def.built), face && def.kind !== 'house' ? { svg: face, colour: sideChild(def.side)!.colour } : undefined);
-    const signY: Record<string, number> = { townhall: 12.6, crooked_tower: 12.4, workshop: 8, burrow: 5.8, launchpad: 7.4, cottage: 6.8 };
-    sign.position.set(def.x, signY[def.model] ?? 6.8, def.z + dz * 1.2);
+    const signY: Record<string, number> = { garden: 3.4, townhall: 12.6, crooked_tower: 12.4, workshop: 8, burrow: 5.8, launchpad: 7.4, cottage: 6.8 };
+    // A garden's sign stands at the back, so it does not hide the plants
+    sign.position.set(def.x, signY[def.model] ?? 6.8, def.z + dz * (def.kind === 'garden' ? -2.4 : 1.2));
     sign.userData.building = def.id;
     scene.add(sign);
     signs.push(sign);
@@ -355,9 +369,10 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     const c = sideChild(key);
     if (!c) continue;
     const b = sideBanner(avatarIcon(c.animal, c.colour), c.displayName, c.colour, x < 0);
-    b.position.set(x, 5.2, 0);
+    b.position.set(x, 4.2, 1.6);
     b.userData.side = key;
     scene.add(b);
+    signs.push(b); // fades like the signs when it would hide you
   }
 
   // ---------------------------------------------------------------- ticket padlocks over game doors
@@ -581,6 +596,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
 
   // ---------------------------------------------------------------- day and night
   const hourParam = new URLSearchParams(location.search).get('hour');
+  const greySky = new THREE.Color('#A9B4C2');
   const daySky = new THREE.Color('#AEE0FF'), duskSky = new THREE.Color('#F7B58A'), nightSky = new THREE.Color('#1B2A4A');
   const hemi = scene.children.find((c) => (c as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight;
   const stars = new THREE.Points(
@@ -596,9 +612,12 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   function applyDaylight() {
     const d = daylight(new Date(), hourParam ? Number(hourParam) : undefined);
     const sky = new THREE.Color().copy(nightSky).lerp(d < 0.5 ? duskSky : daySky, d < 0.5 ? d * 2 * 0.8 : 1).lerp(daySky, Math.max(0, (d - 0.5) * 2));
+    // Rain and snow: a greyer sky and softer sun
+    const dim = weatherDim(weather);
+    if (dim < 1) sky.lerp(greySky, (1 - dim) * 1.6 * d);
     (scene.background as THREE.Color).copy(sky);
     (scene.fog as THREE.Fog).color.copy(sky);
-    sun.intensity = 0.12 + d * 2.3;
+    sun.intensity = (0.12 + d * 2.3) * dim;
     hemi.intensity = 0.22 + d * 0.98;
     hemi.color.set(d < 0.3 ? '#6F86C9' : '#DDF1FF');
     hemi.groundColor.set(d < 0.3 ? '#2B3A5C' : '#B8E0A0');
@@ -618,6 +637,15 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   }
   applyDaylight();
   const dayTimer = window.setInterval(applyDaylight, 30000);
+  // The gardens' plants keep growing while you are in town
+  const plotTimer = window.setInterval(() => plots.forEach((p) => p.refresh()), 4000);
+  // Falling snow, rain, blossom or leaves round the camera
+  const fx = weatherFx(weather, batterySaver());
+  if (fx.object) scene.add(fx.object);
+
+  // ---------------------------------------------------------------- visitors from the games
+  let visitors: Visitors | null = null;
+  void makeVisitors(scene, batterySaver()).then((v) => { if (disposed) v.dispose(); else { visitors = v; for (const x of v.list) pickables.push(x.group); } }).catch(() => { /* the town works without them */ });
 
   // ---------------------------------------------------------------- finding the games
   // The next game to try glows: a bouncing star over its door and a trail of
@@ -739,6 +767,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     const def = p.def;
     if (def.kind === 'shop') { sfx('pop'); o.onShop((item) => { if (item) { placeDeco(item); decorate.style.display = ''; const s = DECO_SPOTS[item.spot!]; reveal(new THREE.Vector3(s[0], 0, s[1]), `Your new ${item.id === 'bigwheel' ? 'big wheel' : item.id}!`); } }); return; }
     if (def.kind === 'townhall') { sfx('pop'); o.onTownHall(); return; }
+    if (def.kind === 'garden') { sfx('pop'); tune(def.tune, { step: 0.1 }); if (o.onGarden && def.owner) { dispose(); o.onGarden(def.owner, def.id); } return; }
     if (def.kind === 'outfits') { sfx('pop'); tune(def.tune, { step: 0.1 }); if (o.onOutfits) { dispose(); o.onOutfits(); } return; }
     if (def.kind === 'station') { sfx('pop'); tune(def.tune, { step: 0.12 }); o.onStation?.(); return; }
     if (def.kind === 'soon' || !def.built || !def.game) { sfx('pop'); o.onSoon(def); return; }
@@ -867,6 +896,8 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     if (leaving || cinematic) return;
     const hit = pick(ev);
     for (let x: THREE.Object3D | null = hit?.object ?? null; x; x = x.parent) if (x === av.group) { myMove(); return; }
+    const guest = visitors?.find(hit?.object ?? null);
+    if (guest) { sfx('pop'); guest.greet(); toast(screen, `${guest.name}: ${guest.line}`, 'helper', 4200); return; }
     const bid = hit?.object.userData.building as string | undefined;
     const uid = hit?.object.userData.unlock as string | undefined;
     if (bid) { const pl = placed.find((x) => x.def.id === bid)!; sfx('tap'); walkTo(0, 0, pl); return; }
@@ -971,6 +1002,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     }
     av.update(dt, t);
     peers.update(dt, t);
+    visitors?.update(dt, t, pos, isNight);
     sendPos({ x: pos.x, z: pos.z, h: av.group.rotation.y, s: av.speed });
     ambient.setFountain(Math.max(0, 1 - Math.hypot(pos.x, pos.z) / 14));
 
@@ -999,6 +1031,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       m.opacity = Math.min(hides ? 0.25 : 1, Math.max(0, (d - 11) / 5));
       sg.visible = m.opacity > 0.02;
     }
+    fx.update(dt, t, camTarget);
     sun.position.set(camTarget.x + 18, 30, camTarget.z + 14);
     sun.target.position.copy(camTarget);
     sun.target.updateMatrixWorld();
@@ -1025,8 +1058,9 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     peers.dispose();
     offWhere();
     offEmote();
+    visitors?.dispose(); fx.dispose();
     leavePlace('village');
-    clearInterval(dayTimer);
+    clearInterval(dayTimer); clearInterval(plotTimer);
     clearInterval(lockTimer);
     ambient.stop();
     offTouch(); tb.dispose(); stage.dispose();
