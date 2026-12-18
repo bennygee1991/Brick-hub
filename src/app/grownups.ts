@@ -122,6 +122,10 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
         ['On', batterySaver(), () => { save.settings.saver = true; commit(); }],
         ['Off', !batterySaver(), () => { save.settings.saver = false; commit(); }],
       ])),
+      h('div', { class: 'setting' }, 'Play together (see the family on other tablets)', seg([
+        ['On', save.settings.together !== false, () => { save.settings.together = true; commit(); }],
+        ['Off', save.settings.together === false, () => { save.settings.together = false; commit(); }],
+      ])),
       h('div', { class: 'setting' }, 'Graphics', seg([
         ['Fancy', save.settings.graphics === 'fancy', () => { save.settings.graphics = 'fancy'; commit(); }],
         ['Fast', save.settings.graphics === 'fast', () => { save.settings.graphics = 'fast'; commit(); }],

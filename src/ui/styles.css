@@ -2798,3 +2798,15 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .cc-part, .cc-pilot { padding: 6px; gap: 2px; }
   .cc-pilot small { display: none; }
 }
+
+/* ---------------------------------------------------------------- playing together */
+.together-chips { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 84px); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 6; pointer-events: none; }
+.together-chip { pointer-events: auto; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 14px 4px 4px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 4px 0 #D6DEE8; font: inherit; color: #23324A; cursor: pointer; }
+.together-chip:active { transform: translateY(2px); box-shadow: 0 2px 0 #D6DEE8; }
+.together-chip .face { width: 48px; height: 48px; display: block; }
+.together-chip .face svg { width: 100%; height: 100%; display: block; }
+.together-chip .who { display: flex; flex-direction: column; line-height: 1.1; text-align: left; }
+.together-chip .who b { font-size: 16px; }
+.together-chip .who small { font-size: 13px; color: #64748B; }
+.together-chip .live { width: 12px; height: 12px; border-radius: 50%; background: #2EB872; box-shadow: 0 0 0 3px rgba(46,184,114,.25); }
+@media (max-height: 520px) { .together-chips { top: calc(env(safe-area-inset-top, 0px) + 70px); } }

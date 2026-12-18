@@ -95,6 +95,8 @@ export interface Settings {
   touchShow?: 'auto' | 'always' | 'off';
   /** Battery saver: fewer frames and pixels so tablets stay cool (default on for touch screens). */
   saver?: boolean;
+  /** Play together: see the family's other tablets in Brick Town, Turbo Town and Comet Couriers (default on; home server only). */
+  together?: boolean;
   /** Daily minutes, 0 = no limit. Used from Milestone 2. */
   dailyLimitMinutes: number;
 }

@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CSP, startServer } from '../server/server';
+import { CSP, cspFor, startServer } from '../server/server';
 
 let base = '';
 let close: () => Promise<void>;
@@ -38,8 +38,11 @@ describe('Family server', () => {
     expect(r.status).toBe(200);
     expect(await r.text()).toContain('Homework');
     const csp = r.headers.get('content-security-policy')!;
-    expect(csp).toBe(CSP);
-    expect(csp).toContain("connect-src 'self'");
+    const host = new URL(base).host;
+    expect(csp).toBe(cspFor(host));
+    // Only this server, by page or by WebSocket
+    expect(csp).toContain(`connect-src 'self' ws://${host} wss://${host};`);
+    expect(cspFor('evil host')).toBe(CSP);
     expect(csp).toContain("default-src 'self'");
     expect(csp).not.toMatch(/https?:/);
     expect((await fetch(base + 'sw.js')).headers.get('cache-control')).toBe('no-cache');
@@ -177,7 +180,14 @@ describe('No outside calls', () => {
       const sourceUrls = isPack ? new Set([...text.matchAll(/url: '(https:\/\/[^']+)'/g)].map((m) => m[1]).filter((u) => TRUSTED_SITES.some((d) => new URL(u).hostname === d || new URL(u).hostname.endsWith('.' + d)))) : new Set<string>();
       const urls = [...text.matchAll(/https?:\/\/[^\s'"`)<>]+/g)].map((m) => m[0]).filter((u) => !u.startsWith('http://www.w3.org/') && !u.startsWith('http://home.local') && !u.startsWith('http://${') && !sourceUrls.has(u));
       expect(urls, f).toEqual([]);
-      expect(text, f).not.toMatch(/\bnew WebSocket\(|sendBeacon\(|XMLHttpRequest/);
+      // Playing together is the one WebSocket, and it goes back to this same server
+      const together = /src[\\/]core[\\/]together\.ts$/.test(f);
+      expect(text, f).not.toMatch(together ? /sendBeacon\(|XMLHttpRequest/ : /\bnew WebSocket\(|sendBeacon\(|XMLHttpRequest/);
+      if (together) {
+        expect(text).toMatch(/new URL\(location\.href\)/);
+        expect([...text.matchAll(/new WebSocket\((\w+)\(\)\)/g)].map((m) => m[1])).toEqual(['address']);
+        expect(text.match(/new WebSocket\(/g)).toHaveLength(1);
+      }
     }
   });
 });

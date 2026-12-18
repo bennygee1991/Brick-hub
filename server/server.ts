@@ -12,6 +12,10 @@
  * - Reads aloud in one natural voice (Kokoro "Emma"), made here by a small
  *   helper program (server/voice/kokoro_worker.py) and kept in data/voice/.
  *   The tablets use their own voice whenever this one isn't there.
+ * - Lets the family's tablets see each other while they play (api/together):
+ *   a small hand-written WebSocket that passes on where each child is and
+ *   game moments such as "ready to race". Only names, animals, colours,
+ *   positions and short ids travel; there is no chat of any kind.
  * - Never contacts anything outside the house. A strict Content Security
  *   Policy stops the tablets from contacting anything else either.
  *
@@ -23,6 +27,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
+import type { Duplex } from 'node:stream';
 import { createInterface } from 'node:readline';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -62,6 +67,65 @@ export const CSP = [
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join('; ');
+
+/** The same rules, plus WebSockets back to this very server (older iPads don't count ws: as 'self'). */
+export function cspFor(host: string | undefined): string {
+  if (!host || !/^[\w.:[\]-]{1,255}$/.test(host)) return CSP;
+  return CSP.replace("connect-src 'self'", `connect-src 'self' ws://${host} wss://${host}`);
+}
+
+// ---------------------------------------------------------------- playing together (WebSocket, by hand)
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+const MAX_FRAME = 4096;
+const MAX_PEERS = 16;
+/** One frame to a tablet (text, close, ping or pong). */
+export function wsFrame(opcode: number, payload: Buffer = Buffer.alloc(0)): Buffer {
+  const n = payload.length;
+  const head = n < 126 ? Buffer.from([0x80 | opcode, n]) : Buffer.from([0x80 | opcode, 126, n >> 8, n & 255]);
+  return Buffer.concat([head, payload]);
+}
+/** Reads whole frames from what has arrived; returns the frames and what is left over (or null if it's not allowed). */
+export function wsRead(buf: Buffer): { frames: { op: number; data: Buffer }[]; rest: Buffer } | null {
+  const frames: { op: number; data: Buffer }[] = [];
+  let i = 0;
+  while (buf.length - i >= 2) {
+    const b0 = buf[i], b1 = buf[i + 1];
+    const fin = (b0 & 0x80) !== 0, op = b0 & 0x0f, masked = (b1 & 0x80) !== 0;
+    let len = b1 & 0x7f, at = i + 2;
+    if (!fin || !masked || len === 127) return null; // no pieces, always masked, never huge
+    if (len === 126) { if (buf.length - at < 2) break; len = buf.readUInt16BE(at); at += 2; }
+    if (len > MAX_FRAME) return null;
+    if (buf.length - at < 4 + len) break;
+    const mask = buf.subarray(at, at + 4); at += 4;
+    const data = Buffer.alloc(len);
+    for (let k = 0; k < len; k++) data[k] = buf[at + k] ^ mask[k & 3];
+    frames.push({ op, data });
+    i = at + len;
+  }
+  return { frames, rest: buf.subarray(i) };
+}
+const PEER_ID = /^[\w-]{1,60}$/;
+const PLACE = /^[a-z0-9:_-]{1,40}$/;
+const SHORT = /^[\w:.-]{0,40}$/;
+const num = (v: unknown, lim = 1e5) => { const n = Number(v); return Number.isFinite(n) ? Math.max(-lim, Math.min(lim, Math.round(n * 100) / 100)) : 0; };
+/** Game moments carry numbers and short ids only (no spaces, so never words to each other). */
+export function cleanEventData(d: unknown): Record<string, number | string | boolean> | null {
+  if (d === undefined || d === null) return {};
+  if (typeof d !== 'object' || Array.isArray(d)) return null;
+  const out: Record<string, number | string | boolean> = {};
+  const keys = Object.keys(d);
+  if (keys.length > 12) return null;
+  for (const k of keys) {
+    const v = (d as Record<string, unknown>)[k];
+    if (!SHORT.test(k) || !k) return null;
+    if (typeof v === 'number') out[k] = num(v, 1e9);
+    else if (typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'string' && SHORT.test(v)) out[k] = v;
+    else return null;
+  }
+  return out;
+}
+interface TogetherPeer { sid: string; sock: Duplex; buf: Buffer; id: string | null; name: string; animal: string; colour: string; place: string | null; heard: number; lastPos: number }
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -511,7 +575,7 @@ export function startServer(o: ServerOptions = {}) {
   }
 
   const server = createServer(async (req, res) => {
-    res.setHeader('content-security-policy', CSP);
+    res.setHeader('content-security-policy', cspFor(req.headers.host));
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('referrer-policy', 'no-referrer');
     // The microphone is for the grown-ups' word recorder only (recordings stay on this server)
@@ -550,6 +614,77 @@ export function startServer(o: ServerOptions = {}) {
     }
   });
 
+  // ---------------------------------------------------------------- playing together
+  const peers = new Map<string, TogetherPeer>();
+  const roster = () => [...peers.values()].filter((p) => p.id).map((p) => ({ sid: p.sid, id: p.id, name: p.name, animal: p.animal, colour: p.colour, place: p.place }));
+  const sendTo = (p: TogetherPeer, msg: unknown) => { if (!p.sock.destroyed) p.sock.write(wsFrame(1, Buffer.from(JSON.stringify(msg)))); };
+  const tellRoster = () => { const list = roster(); for (const p of peers.values()) sendTo(p, { t: 'roster', you: p.sid, list }); };
+  const drop = (p: TogetherPeer) => { if (!peers.delete(p.sid)) return; try { p.sock.end(wsFrame(8)); } catch { /* gone */ } p.sock.destroy(); tellRoster(); };
+  function heard(p: TogetherPeer, raw: Buffer) {
+    let m: any; try { m = JSON.parse(raw.toString('utf8')); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'hello') {
+      if (typeof m.id !== 'string' || !PEER_ID.test(m.id)) return;
+      p.id = m.id;
+      p.name = typeof m.name === 'string' ? m.name.replace(/[^\p{L}\p{N} '-]/gu, '').slice(0, 20).trim() || 'Player' : 'Player';
+      p.animal = typeof m.animal === 'string' && /^[a-z]{1,12}$/.test(m.animal) ? m.animal : 'cat';
+      p.colour = typeof m.colour === 'string' && /^#[0-9a-fA-F]{6}$/.test(m.colour) ? m.colour : '#4FC3F7';
+      tellRoster();
+    } else if (m.t === 'place') {
+      const place = m.place === null ? null : typeof m.place === 'string' && PLACE.test(m.place) ? m.place : undefined;
+      if (place === undefined || place === p.place) return;
+      p.place = place;
+      tellRoster();
+    } else if (m.t === 'pos') {
+      const t = Date.now();
+      if (!p.id || !p.place || t - p.lastPos < 40) return;
+      p.lastPos = t;
+      const pos = { t: 'pos', sid: p.sid, x: num(m.x), y: num(m.y), z: num(m.z), h: num(m.h, 100), s: num(m.s, 1000) };
+      for (const q of peers.values()) if (q !== p && q.place === p.place) sendTo(q, pos);
+    } else if (m.t === 'ev') {
+      if (!p.id || !p.place || typeof m.k !== 'string' || !/^[a-z-]{1,20}$/.test(m.k)) return;
+      const d = cleanEventData(m.d);
+      if (!d) return;
+      const ev = { t: 'ev', from: p.sid, k: m.k, d };
+      for (const q of peers.values()) if (q !== p && q.place === p.place && (!m.to || q.sid === m.to)) sendTo(q, ev);
+    }
+  }
+  server.on('upgrade', (req: IncomingMessage, sock: Duplex) => {
+    const url = new URL(req.url ?? '/', 'http://home.local');
+    const key = req.headers['sec-websocket-key'];
+    const origin = req.headers.origin;
+    const sameHouse = !origin || (() => { try { return new URL(origin).host === req.headers.host; } catch { return false; } })();
+    if (!/\/api\/together$/.test(url.pathname) || typeof key !== 'string' || req.headers['sec-websocket-version'] !== '13' || !sameHouse || peers.size >= MAX_PEERS) {
+      sock.end('HTTP/1.1 400 Bad Request\r\nconnection: close\r\n\r\n');
+      return;
+    }
+    const accept = createHash('sha1').update(key + WS_GUID).digest('base64');
+    sock.write(`HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-accept: ${accept}\r\n\r\n`);
+    const p: TogetherPeer = { sid: randomUUID().slice(0, 8), sock, buf: Buffer.alloc(0), id: null, name: 'Player', animal: 'cat', colour: '#4FC3F7', place: null, heard: Date.now(), lastPos: 0 };
+    peers.set(p.sid, p);
+    sock.on('data', (chunk: Buffer) => {
+      p.heard = Date.now();
+      const got = wsRead(Buffer.concat([p.buf, chunk]));
+      if (!got || got.rest.length > MAX_FRAME + 16) return drop(p);
+      p.buf = Buffer.from(got.rest);
+      for (const f of got.frames) {
+        if (f.op === 1) heard(p, f.data);
+        else if (f.op === 8) return drop(p);
+        else if (f.op === 9) sock.write(wsFrame(10, f.data));
+        else if (f.op !== 10) return drop(p);
+      }
+    });
+    sock.on('close', () => drop(p));
+    sock.on('error', () => drop(p));
+    sendTo(p, { t: 'roster', you: p.sid, list: roster() });
+  });
+  // Keep the line open, and let go of tablets that have gone quiet
+  const beat = setInterval(() => {
+    const t = Date.now();
+    for (const p of [...peers.values()]) { if (t - p.heard > 60_000) drop(p); else if (!p.sock.destroyed) p.sock.write(wsFrame(9)); }
+  }, 20_000);
+  beat.unref();
+
   const port = o.port ?? Number(process.env.PORT ?? 8080);
   const host = o.host ?? process.env.HOST ?? '0.0.0.0';
   const ready = new Promise<number>((ok) => server.listen(port, host, () => {
@@ -561,7 +696,7 @@ export function startServer(o: ServerOptions = {}) {
   return {
     server,
     ready,
-    close: () => new Promise<void>((ok) => { voice?.close(); server.close(() => { hh.close(); bt.close(); ok(); }); }),
+    close: () => new Promise<void>((ok) => { voice?.close(); clearInterval(beat); for (const p of [...peers.values()]) drop(p); server.close(() => { hh.close(); bt.close(); ok(); }); }),
   };
 }
 

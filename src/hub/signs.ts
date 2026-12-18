@@ -137,3 +137,45 @@ export function sideBanner(face: string, name: string, colour: string, pointLeft
   sprite.renderOrder = 5;
   return sprite;
 }
+
+/**
+ * A name tag over another child's character when you play together: their
+ * face, their name, and a little "real player" mark (two figures), so it is
+ * never mixed up with a computer driver or pilot.
+ */
+export function playerTag(face: string, name: string, colour: string): THREE.Sprite {
+  const W = 384, H = 112;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const c = canvas.getContext('2d')!;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  let img: HTMLImageElement | undefined;
+  const draw = () => {
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = 'rgba(30,45,70,0.22)'; roundRect(c, 6, 10, W - 12, H - 14, 48); c.fill();
+    c.fillStyle = colour; roundRect(c, 4, 4, W - 8, H - 14, 48); c.fill();
+    c.fillStyle = '#FFFFFF'; roundRect(c, 12, 12, W - 24, H - 30, 40); c.fill();
+    // Face
+    c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(54, 53, 40, 0, Math.PI * 2); c.fill();
+    c.lineWidth = 6; c.strokeStyle = colour; c.stroke();
+    if (img) c.drawImage(img, 20, 19, 68, 68);
+    // Real player mark: two little figures
+    const mx = W - 52, my = 53;
+    c.fillStyle = '#2EB872';
+    c.beginPath(); c.arc(mx - 10, my - 12, 9, 0, Math.PI * 2); c.arc(mx + 12, my - 10, 8, 0, Math.PI * 2); c.fill();
+    roundRect(c, mx - 22, my, 24, 22, 10); c.fill();
+    roundRect(c, mx + 2, my + 2, 20, 20, 9); c.fill();
+    c.fillStyle = '#23324A'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    fitText(c, name, 190, 44);
+    c.fillText(name, 196, 52);
+    tex.needsUpdate = true;
+  };
+  draw();
+  svgImage(face, (i) => { img = i; draw(); });
+  document.fonts?.ready.then(draw);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+  sprite.scale.set(3.4, 1, 1);
+  sprite.renderOrder = 6;
+  return sprite;
+}

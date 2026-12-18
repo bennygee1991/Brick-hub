@@ -16,7 +16,8 @@ const MAP_ICON = svg(`<path d="M8 14l16-6 16 6 16-6v42l-16 6-16-6-16 6z" fill="#
 export interface TownHud {
   setCoins(n: number): void;
   setArea(name: string): void;
-  drawMap(x: number, z: number, h: number): void;
+  /** `family`: the other children playing together, as dots in their colours. */
+  drawMap(x: number, z: number, h: number, family?: { x: number; z: number; colour: string }[]): void;
   dispose(): void;
 }
 
@@ -49,7 +50,7 @@ export function createTownHud(parent: HTMLElement, o: { onPause: () => void }): 
   return {
     setCoins(n) { (coins.querySelector('b') as HTMLElement).textContent = n.toLocaleString('en-GB'); coins.setAttribute('aria-label', `${n} coins`); },
     setArea(name) { if (name !== lastArea) { lastArea = name; area.textContent = name; area.classList.remove('pop'); void area.offsetWidth; area.classList.add('pop'); } },
-    drawMap(px, pz, ph) {
+    drawMap(px, pz, ph, family = []) {
       if (mode === 'off') return;
       const now = performance.now();
       if (now - lastDraw < 90) return;
@@ -76,6 +77,8 @@ export function createTownHud(parent: HTMLElement, o: { onPause: () => void }): 
       c.fillStyle = '#1F2430'; c.beginPath(); c.arc(X(lp.x), Y(lp.z), Math.max(5, 14 * k), 0, Math.PI * 2); c.fill();
       // Gates: yellow dots, the way in
       for (const p of WORLD.pads) { c.fillStyle = p.kind === 'gate' ? '#FFD23F' : '#FFFFFF'; c.strokeStyle = '#23324A'; c.lineWidth = 2; c.beginPath(); c.arc(X(p.x), Y(p.z), mode === 'big' ? 6 : 7, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      // The family: dots in their colours, ringed in white
+      for (const f of family) { c.fillStyle = f.colour; c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.beginPath(); c.arc(X(f.x), Y(f.z), 10, 0, Math.PI * 2); c.fill(); c.stroke(); }
       // You: an arrow
       c.save(); c.translate(X(px), Y(pz)); c.rotate(-ph + Math.PI);
       c.fillStyle = '#F0473D'; c.strokeStyle = '#FFFFFF'; c.lineWidth = 4;

@@ -16,6 +16,10 @@ import { input } from '../../../core/input';
 import { sfx, startEngine, unlockAudio, type Engine } from '../../../core/audio';
 import { button, h, iconEl, toast } from '../../../ui/dom';
 import { choosePlayer } from '../../../core/profiles';
+import { activePlayer } from '../../../core/state';
+import type { AnimalId } from '../../../core/types';
+import { peersInScene } from '../../../core/peers3d';
+import { joinPlace, leavePlace, sendPos } from '../../../core/together';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import { VEHICLES, buildVehicle, type Stats } from '../art/vehicles';
 import { TT, drawSignPic, type SignPic } from '../art/kit';
@@ -101,6 +105,24 @@ spawn();
 
 const controls = createDriveControls(root);
 const hud = createTownHud(root, { onPause: () => pause() });
+
+// Playing together: the family's other cars driving round town with you
+const peers = peersInScene(scene, {
+  tagY: 2.8,
+  tagScale: 1.3,
+  build: (p) => {
+    const g = buildVehicle('zoomer', p.colour, '#FFFFFF', { animal: p.animal as AnimalId, suit: p.colour, helmet: p.colour, stripe: '#FFFFFF' });
+    return { group: g };
+  },
+  onArrive: (p) => { sfx('pop'); toast(root, `${p.name} is driving in Turbo Town!`, 'helper', 2600); },
+});
+let seenAs = '';
+function beSeen() {
+  const me = activePlayer();
+  if (!me) return;
+  const key = me.id + me.name + me.animal + me.colour;
+  if (key !== seenAs) { seenAs = key; joinPlace('turbo:town', me); }
+}
 hud.setCoins(bank.wallet.coins);
 
 // ---- cards
@@ -451,7 +473,10 @@ stage.onFrame((dt, t) => {
   controls.setMeter(kart.meter, kart.boosting);
   engine?.set(Math.min(1, Math.abs(kart.vf) / kart.hd.top), kart.boosting);
   hud.setArea(areaName(kart.x, kart.z));
-  hud.drawMap(kart.x, kart.z, kart.h);
+  beSeen();
+  sendPos({ x: kart.x, y: kart.y, z: kart.z, h: kart.h, s: Math.min(1, Math.abs(kart.vf) / kart.hd.top) });
+  peers.update(dt, t);
+  hud.drawMap(kart.x, kart.z, kart.h, peers.list().map((q) => ({ x: q.x, z: q.z, colour: q.peer.colour })));
   view.sync(kart, dt, t, fx);
   view.bake(dt, camera);
   fx.update(dt);
@@ -490,7 +515,7 @@ stage.start();
 const w = window as unknown as { __ready?: boolean; __town?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
 let gone = false;
-w.__town = { scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!) };
+w.__town = { peers: () => peers.list().map((q) => ({ name: q.peer.name, x: q.x, z: q.z })), scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!) };
 
 return () => {
   if (gone) return;
@@ -499,6 +524,9 @@ return () => {
   window.removeEventListener('pointerdown', onFirst);
   window.removeEventListener('keydown', onFirst);
   engine?.stop();
+  peers.dispose();
+  leavePlace('turbo:town');
+  seenAs = '';
   setGamePaused(false);
   controls.dispose();
   stage.dispose();

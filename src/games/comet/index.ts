@@ -14,9 +14,11 @@ import type { GameContext, GameModule, GameResult } from '../../core/game';
 import { input } from '../../core/input';
 import { commit } from '../../core/state';
 import { town } from '../../core/town';
-import type { Profile } from '../../core/types';
+import type { AnimalId, Profile } from '../../core/types';
+import { peersInScene, type PeersInScene } from '../../core/peers3d';
+import { joinPlace, leavePlace, sendPos } from '../../core/together';
 import { sparkleBurst } from '../../hub/props';
-import { button, h, htmlEl } from '../../ui/dom';
+import { button, h, htmlEl, toast } from '../../ui/dom';
 import { Flyer, makeTrail, SpaceCam, steerTo, Tow, type FlyControls } from './flight';
 import { openHangar, shipIcon } from './hangar';
 import { createCometHud, FACES, MAP_ICON, PARCEL_ICONS, STAR, type CometHud, type RadarDot } from './hud';
@@ -30,7 +32,7 @@ import { CometBank } from './economy/bank';
 import { baseLevels, bigContractsFor, contractById, regionalFor, REGIONAL_FROM, STARTERS, CARGO, contractsFor, dayKey, flyStats, REGION_REP, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, type Contract, type StopId } from './economy/rules';
 import { CARGO_ICONS, crateModel, CREDIT_ICON, HEAVY_TAG, REP_ICON } from './cargo';
 import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
-import { buildShip, HULLS } from './ship';
+import { buildShip, defaultShip, HULLS } from './ship';
 import { hullIcon, openShowroom } from './showroom';
 import { buildLook, type Look } from './look';
 import { buildBloom, buildCentral, FIND_COUNT, LANES, nextHop, REGION_NAMES, sparkleRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
@@ -43,6 +45,10 @@ interface Mode { name: string; update(dt: number, t: number): void; dispose(): v
 
 interface Session {
   root: HTMLElement;
+  /** The family's other tablets flying in the same world (playing together). */
+  peers?: PeersInScene;
+  /** Where the others can see me: a world while flying, the lobby otherwise. */
+  together?: string;
   profile: Profile;
   ctx: GameContext;
   save: CometSave;
@@ -206,8 +212,10 @@ function setCargo(s: Session, kinds: ParcelKind[]) {
 
 function planetDots(s: Session): RadarDot[] {
   const gates = s.region.gates.map((g) => ({ x: g.x, z: g.z, colour: '#B48CF2', size: 4, ring: true }));
-  if (s.region.id !== 'sparkle') return [...s.region.dots(), ...gates];
-  return [...gates,
+  // The family's other ships, in their own colour with a white ring
+  const family = (s.peers?.list() ?? []).map((p) => ({ x: p.x, z: p.z, colour: p.peer.colour, size: 5, ring: true }));
+  if (s.region.id !== 'sparkle') return [...s.region.dots(), ...gates, ...family];
+  return [...gates, ...family,
     ...s.world.planets.map((p) => ({ x: p.x, z: p.z, colour: p.colour, size: p.r * 0.45 })),
     ...s.world.locked.map((l) => ({ x: l.x, z: l.z, colour: '#5B6B99', size: 5 })),
   ];
@@ -1996,9 +2004,26 @@ const comet: GameModule = {
     cam.snap(player);
     void startUp(sess);
 
+    // Playing together: the family's other ships, in the same world as you
+    sess.peers = peersInScene(stage.scene, {
+      tagY: 3.6,
+      tagScale: 2,
+      build: (p) => {
+        const m = buildShip(defaultShip(p.colour), { animal: p.animal as AnimalId, colour: p.colour });
+        return { group: m.group, update: (dt, t, sp) => m.update(dt, t, 0, false, sp) };
+      },
+      onArrive: (p) => { sfx('pop'); toast(root, `${p.name} is flying here too!`, 'helper', 2600); },
+    });
+
     stage.onFrame((dt, t) => {
       sess.t = t;
       input.update();
+      // Seen by the others while flying in a world; inside the buildings, only in the lobby
+      const mn = sess.mode?.name ?? '';
+      const where = mn === 'roam' || mn === 'cargo' || mn === 'parked' ? `comet:${sess.region.id}` : 'comet';
+      if (where !== sess.together) { sess.together = where; joinPlace(where, profile); }
+      if (where !== 'comet') sendPos({ x: player.x, y: 0, z: player.z, h: player.h, s: Math.min(1, player.speed / Math.max(1, player.cruise)) });
+      sess.peers?.update(dt, t);
       if (input.pressed('pause')) ctx.menu();
       sess.region.update(dt, t, player);
       applyWeather(sess);
@@ -2108,6 +2133,8 @@ const comet: GameModule = {
         run: () => sess.run ? { id: sess.run.c.id, to: sess.run.c.to, t: sess.run.t, condition: sess.run.condition, hops: sess.run.hops } : null,
         test: TEST,
         scene: () => sess.stage.scene,
+        peers: () => sess.peers?.list().map((p) => ({ name: p.peer.name, x: p.x, z: p.z })) ?? [],
+        together: () => sess.together,
         baked: () => [...sess.bakers.entries()].map(([g, b]) => ({ region: Object.entries(sess.regions).find(([, r]) => r?.group === g)?.[0] ?? 'inside', ...b.stats() })),
       };
     }
@@ -2115,6 +2142,8 @@ const comet: GameModule = {
   stop() {
     if (!S) return;
     S.mode?.dispose();
+    S.peers?.dispose();
+    leavePlace();
     S.trail.dispose();
     S.look.dispose();
     S.inside?.dispose();

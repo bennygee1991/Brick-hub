@@ -9,11 +9,13 @@ import { pickRay } from '../core/bake';
 import { sfx, startAmbient, tune } from '../core/audio';
 import { setMusic } from '../core/music';
 import { buildAvatar } from '../core/avatar3d';
+import { peersInScene } from '../core/peers3d';
+import { joinPlace, leavePlace, onRoster, others, placeName, sendPos, type Peer } from '../core/together';
 import { createStage, graphicsFancy } from '../core/engine';
 import { input } from '../core/input';
 import { getSave, requirePlayer } from '../core/state';
 import { town } from '../core/town';
-import type { GameId, Profile, ShopItem } from '../core/types';
+import type { AnimalId, GameId, Profile, ShopItem } from '../core/types';
 import { child as familyChild } from '../family/family';
 import { BUILDINGS, houseOf, SPOTS, type BuildingDef } from '../town/buildings';
 import { DECO_SPOTS, moveItem, placeUnplaced } from '../town/shop';
@@ -435,6 +437,33 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     back.model.door.rotation.y = -1.6;
   }
   av.group.position.copy(pos);
+
+  // ---------------------------------------------------------------- playing together
+  // The family's other tablets: each child walks round town as their own animal
+  joinPlace('village', player);
+  const peers = peersInScene(scene, {
+    tagY: 2.35,
+    build: (p) => { const a = buildAvatar(p.animal as AnimalId, p.colour); return { group: a.group, update: (dt, t, s) => { a.speed = s; a.update(dt, t); } }; },
+    onArrive: (p) => { sfx('pop'); toast(screen, `${p.name} is in Brick Town!`, 'helper', 2600); },
+  });
+
+  // Where the others are playing, so they can go and join in
+  const where = h('div', { class: 'together-chips', 'aria-live': 'polite' });
+  screen.append(where);
+  const GAME_DOOR: Record<string, string> = { turbo: 'garage', comet: 'launchpad' };
+  const drawWhere = (list: Peer[]) => {
+    where.replaceChildren(...list.filter((q) => q.place && q.place !== 'village').map((q) => {
+      const game = q.place!.split(':')[0];
+      const door = placed.find((pl) => pl.def.id === GAME_DOOR[game]);
+      return h('button', { class: 'together-chip', type: 'button', 'aria-label': `${q.name} is playing ${placeName(q.place)}${door ? '. Go there' : ''}`,
+        onclick: () => { sfx('tap'); if (door) walkTo(0, 0, door); } },
+        h('span', { class: 'face', html: avatarIcon(q.animal as AnimalId, q.colour) }),
+        h('span', { class: 'who' }, h('b', {}, q.name), h('small', {}, placeName(q.place))),
+        h('span', { class: 'live', 'aria-hidden': 'true' }));
+    }));
+  };
+  const offWhere = onRoster(drawWhere);
+  drawWhere(others());
 
   // ---------------------------------------------------------------- camera
   let zoom = 1.75;
@@ -880,6 +909,8 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       else if (!closest) nearTune = null;
     }
     av.update(dt, t);
+    peers.update(dt, t);
+    sendPos({ x: pos.x, z: pos.z, h: av.group.rotation.y, s: av.speed });
     ambient.setFountain(Math.max(0, 1 - Math.hypot(pos.x, pos.z) / 14));
 
     // Camera
@@ -917,6 +948,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
       walkToBuilding: (id: string) => { const pl = placed.find((x) => x.def.id === id); if (pl) walkTo(0, 0, pl); },
       teleport: (x: number, z: number) => { pos.set(x, 0, z); path = []; },
       state: () => ({ x: pos.x, z: pos.z, path: path.length, unlocks: [...unlockObjs.keys()], decos: player.shop.length, night: isNight }),
+      peers: () => peers.list().map((p) => ({ name: p.peer.name, x: p.x, z: p.z })),
       setZoom: (z: number) => (zoom = z),
       scene,
     };
@@ -926,6 +958,9 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    peers.dispose();
+    offWhere();
+    leavePlace('village');
     clearInterval(dayTimer);
     clearInterval(lockTimer);
     ambient.stop();
