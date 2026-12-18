@@ -9,15 +9,21 @@
  *   that changes it: race winnings are worked out here from checked results.
  * - Keeps each player's Comet Couriers wallet (credits and reputation) the
  *   same way: cargo pay is worked out here from checked deliveries.
+ * - Reads aloud in one natural voice (Kokoro "Emma"), made here by a small
+ *   helper program (server/voice/kokoro_worker.py) and kept in data/voice/.
+ *   The tablets use their own voice whenever this one isn't there.
  * - Never contacts anything outside the house. A strict Content Security
  *   Policy stops the tablets from contacting anything else either.
  *
  * Run:  node server/server.ts   (Node 22.18 or newer)
- * Env:  PORT (8080), HOST (0.0.0.0), DATA_DIR (./data), STATIC_DIR (./dist)
+ * Env:  PORT (8080), HOST (0.0.0.0), DATA_DIR (./data), STATIC_DIR (./dist),
+ *       VOICE_DIR (where the Kokoro model is; no voice if it isn't there), VOICE_PYTHON (python3)
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { mkdirSync, readFileSync, statSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { createInterface } from 'node:readline';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
@@ -65,12 +71,111 @@ const TYPES: Record<string, string> = {
   '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.tmj': 'application/json',
 };
 
-export interface ServerOptions { port?: number; host?: string; dataDir?: string; staticDir?: string; quiet?: boolean; /** For tests: the time now, in ms. */ clock?: () => number }
+export interface ServerOptions {
+  port?: number; host?: string; dataDir?: string; staticDir?: string; quiet?: boolean;
+  /** For tests: the time now, in ms. */ clock?: () => number;
+  /** The reading voice's helper program (default: Kokoro, if VOICE_DIR holds its model). null: no voice. */
+  voiceCommand?: string[] | null;
+}
+
+/** Spoken lines: plain text, not too long. */
+const MAX_SPOKEN = 300;
+export const voiceKey = (text: string, speed: number) => createHash('sha256').update(`emma|${speed.toFixed(2)}|${text}`).digest('hex').slice(0, 32);
+export const cleanSpoken = (t: unknown) => typeof t === 'string' ? t.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim() : '';
+export const voiceSpeed = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.round(Math.min(1.3, Math.max(0.6, n)) * 20) / 20 : 0.9; };
+
+/**
+ * Keeps the voice helper running and hands it one line at a time. If it stops,
+ * it is started again (a few times); while it's away the tablets use their own voice.
+ */
+class VoiceWorker {
+  ready = false;
+  private proc: ChildProcess | null = null;
+  private next = 1;
+  private waiting = new Map<number, { ok: (r: { ok: boolean; error?: string }) => void; timer: NodeJS.Timeout }>();
+  private restarts: number[] = [];
+  private closed = false;
+  private cmd: string[];
+  private env: Record<string, string>;
+  private quiet: boolean;
+  constructor(cmd: string[], env: Record<string, string>, quiet: boolean) { this.cmd = cmd; this.env = env; this.quiet = quiet; this.start(); }
+  private start() {
+    if (this.closed) return;
+    const p = spawn(this.cmd[0], this.cmd.slice(1), { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ...this.env } });
+    this.proc = p;
+    p.on('error', (e) => { if (!this.quiet) console.error('Voice helper could not start:', e.message); });
+    p.stderr!.on('data', () => { /* model warnings: not needed */ });
+    createInterface({ input: p.stdout! }).on('line', (line) => {
+      let m: any; try { m = JSON.parse(line); } catch { return; }
+      if (m.ready) { this.ready = true; if (!this.quiet) console.log('Reading voice ready (Kokoro Emma)'); return; }
+      const w = this.waiting.get(m.id);
+      if (w) { clearTimeout(w.timer); this.waiting.delete(m.id); w.ok({ ok: !!m.ok, error: m.error }); }
+    });
+    p.on('exit', () => {
+      this.ready = false;
+      this.proc = null;
+      for (const w of this.waiting.values()) { clearTimeout(w.timer); w.ok({ ok: false, error: 'Voice stopped' }); }
+      this.waiting.clear();
+      const t = Date.now();
+      this.restarts = this.restarts.filter((x) => t - x < 10 * 60_000);
+      if (this.closed || this.restarts.length >= 5) return;
+      this.restarts.push(t);
+      setTimeout(() => this.start(), 2000).unref();
+    });
+  }
+  /** Makes one line into a sound file. */
+  make(text: string, speed: number, out: string): Promise<{ ok: boolean; error?: string }> {
+    if (!this.ready || !this.proc?.stdin) return Promise.resolve({ ok: false, error: 'Voice not ready' });
+    if (this.waiting.size >= 40) return Promise.resolve({ ok: false, error: 'Voice busy' });
+    const id = this.next++;
+    return new Promise((ok) => {
+      const timer = setTimeout(() => { this.waiting.delete(id); ok({ ok: false, error: 'Voice too slow' }); }, 30_000);
+      this.waiting.set(id, { ok, timer });
+      this.proc!.stdin!.write(JSON.stringify({ id, text, speed, out }) + '\n');
+    });
+  }
+  close() { this.closed = true; this.proc?.kill(); }
+}
 
 export function startServer(o: ServerOptions = {}) {
   const dataDir = resolve(o.dataDir ?? process.env.DATA_DIR ?? 'data');
   const staticDir = resolve(o.staticDir ?? process.env.STATIC_DIR ?? 'dist');
   mkdirSync(dataDir, { recursive: true });
+
+  // ---------------------------------------------------------------- reading voice
+  const voiceDir = join(dataDir, 'voice');
+  mkdirSync(voiceDir, { recursive: true });
+  const kokoroDir = resolve(process.env.VOICE_DIR ?? join(import.meta.dirname, 'voice'));
+  const voiceCmd = o.voiceCommand !== undefined ? o.voiceCommand
+    : existsSync(join(kokoroDir, 'model.onnx')) ? [process.env.VOICE_PYTHON ?? 'python3', join(import.meta.dirname, 'voice', 'kokoro_worker.py')] : null;
+  const voice = voiceCmd ? new VoiceWorker(voiceCmd, { VOICE_DIR: kokoroDir }, !!o.quiet) : null;
+  /** Lines being made now, so two tablets asking at once share one. */
+  const making = new Map<string, Promise<{ ok: boolean; error?: string }>>();
+  let made = 0;
+  /** Keeps the saved lines to a few thousand (oldest go first). */
+  function tidyVoice() {
+    const files = readdirSync(voiceDir).filter((f) => f.endsWith('.wav'));
+    if (files.length <= 5000) return;
+    const old = files.map((f) => ({ f, t: statSync(join(voiceDir, f)).mtimeMs })).sort((a, b) => a.t - b.t).slice(0, files.length - 4000);
+    for (const { f } of old) try { unlinkSync(join(voiceDir, f)); } catch { /* gone */ }
+  }
+  async function spoken(res: ServerResponse, url: URL) {
+    const text = cleanSpoken(url.searchParams.get('text'));
+    if (!text || text.length > MAX_SPOKEN) return send(res, 400, JSON.stringify({ error: 'Bad line' }), 'application/json');
+    const speed = voiceSpeed(url.searchParams.get('speed'));
+    const key = voiceKey(text, speed);
+    const file = join(voiceDir, `${key}.wav`);
+    if (!existsSync(file)) {
+      if (!voice?.ready) return send(res, 503, JSON.stringify({ error: 'No voice' }), 'application/json', { 'cache-control': 'no-store' });
+      let job = making.get(key);
+      if (!job) { job = voice.make(text, speed, file).finally(() => making.delete(key)); making.set(key, job); }
+      const r = await job;
+      if (!r.ok || !existsSync(file)) return send(res, 503, JSON.stringify({ error: r.error ?? 'No voice' }), 'application/json', { 'cache-control': 'no-store' });
+      if (++made % 200 === 0) tidyVoice();
+    }
+    res.writeHead(200, { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=31536000, immutable' });
+    res.end(readFileSync(file));
+  }
 
   // ---------------------------------------------------------------- storage
   const hh = new DatabaseSync(join(dataDir, 'hh.db'));
@@ -421,6 +526,9 @@ export function startServer(o: ServerOptions = {}) {
         res.writeHead(200, { 'content-type': row.mime, 'cache-control': 'no-cache' });
         return res.end(Buffer.from(row.data));
       }
+      // The reading voice: is it there, and a spoken line as sound
+      if (/\/api\/voice\/status$/.test(url.pathname) && req.method === 'GET') return send(res, 200, JSON.stringify({ ready: !!voice?.ready, voice: 'Emma' }), 'application/json', { 'cache-control': 'no-store' });
+      if (/\/api\/voice$/.test(url.pathname) && req.method === 'GET') return await spoken(res, url);
       // A saved colouring picture comes back as a PNG
       const art = url.pathname.match(/\/api\/hh\/art\/([\w-]{1,60})$/);
       if (art && req.method === 'GET') {
@@ -453,7 +561,7 @@ export function startServer(o: ServerOptions = {}) {
   return {
     server,
     ready,
-    close: () => new Promise<void>((ok) => server.close(() => { hh.close(); bt.close(); ok(); })),
+    close: () => new Promise<void>((ok) => { voice?.close(); server.close(() => { hh.close(); bt.close(); ok(); }); }),
   };
 }
 

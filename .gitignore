@@ -3,3 +3,8 @@ dist
 *.log
 .DS_Store
 /data/
+
+# Reading voice model (downloaded at image build)
+server/voice/*.onnx
+server/voice/*.npz
+server/voice/*.bin

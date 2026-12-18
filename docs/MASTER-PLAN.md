@@ -272,13 +272,14 @@ Each game is one step. For each game, in this order:
 
 ## Later: once the home server is set up
 
-- **Reading voice: Kokoro "Emma" (chosen 10 Dec).** Run the Kokoro voice (Apache-2.0 licence, British
-  voice `bf_emma`) on the home server, so both tablets sound the same. Plan: the server makes each spoken
-  line and keeps it (fixed lines such as stories, examples and praise made ahead; questions made the
-  first time and kept); the tablets play the server's sound when it is reachable and fall back to the
-  tablet's own voice when it isn't. Nothing leaves the house. On a 4-core machine a short question took
-  about 0.7 s and a longer one 1.5 s; measure on the real server first. Use the smaller (q8) model if the
-  server is slow. Until then, grown-ups can pick the best voice on each tablet in "Reading voice".
+- **Reading voice: Kokoro "Emma" (chosen 10 Dec, built 18 Dec).** The home server image now holds the Kokoro
+  model (Apache-2.0) and the British voice `bf_emma`, downloaded once at build time and checked against
+  fixed fingerprints. The server runs a small helper (`server/voice/kokoro_worker.py`) and serves lines at
+  `api/voice`. Each line is made once and kept in `data/voice/`, so a repeat is instant. Tablets use Emma
+  for English when the server has her, and their own voice for French, when she's away, or when a new line
+  takes longer than 4 s. Grown-ups can try her and turn her off per tablet in "Home voice". Measured in a
+  test container (not on the Fujitsu): a short question in 0.7 s the first time, about 500 MB of memory,
+  and the image grows to about 1.3 GB.
 
 ## The HUD and controls standard (applies at every step)
 

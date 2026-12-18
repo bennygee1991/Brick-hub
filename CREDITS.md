@@ -12,6 +12,8 @@ to its licence file.
 | [howler.js](https://howlerjs.com) | MIT |
 | [Fredoka font](https://fonts.google.com/specimen/Fredoka) via @fontsource/fredoka | SIL Open Font License 1.1 |
 | [Vite](https://vitejs.dev), [TypeScript](https://www.typescriptlang.org), [Vitest](https://vitest.dev) (build only) | MIT / Apache-2.0 |
+| Reading voice on the home server: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) model and voice `bf_emma`, run with [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) and [ONNX Runtime](https://onnxruntime.ai) | Apache-2.0 / MIT |
+| [espeak-ng](https://github.com/espeak-ng/espeak-ng) (turns words into sounds for Kokoro, bundled by espeakng-loader) | GPL-3.0 |
 
 ## Art and sound
 
