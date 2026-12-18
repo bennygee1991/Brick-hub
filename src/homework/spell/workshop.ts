@@ -33,8 +33,44 @@ import { CAPTIONS, CAPTION_TRICKY, captionSet, playSound, rime, soundIdIn, sound
 import { picFor } from './pics';
 import { APOSTROPHES, MISTAKES, MORPH, SOUND_ITEMS } from './year3';
 
-/** Ebony-Rose's built-in spelling list (the Year 3 and 4 words), added once like the tricky-word lists. */
+/**
+ * The words marked in red on Ebony-Rose's school word sheets (Year 1 and
+ * Foundation, Year 2 and Higher): the ones to focus on. Each has a short
+ * sentence, said in Hear and spell, so sound-alikes (two, too) are clear.
+ */
+export const FOCUS_WORDS: Record<string, string> = {
+  which: 'Which coat is yours?',
+  too: 'I want to come too.',
+  their: 'The children put on their coats.',
+  two: 'I have two hands.',
+  knew: 'I knew the answer.',
+  because: 'I wore a coat because it was cold.',
+  every: 'I brush my teeth every day.',
+  everybody: 'Everybody clapped at the end.',
+  hour: 'The film lasted one hour.',
+  improve: 'Practice helps you improve.',
+  sure: 'Are you sure?',
+  sugar: 'Cake has sugar in it.',
+  should: 'You should wear a helmet on your bike.',
+  whole: 'She ate the whole apple.',
+  clothes: 'Put your clothes in the drawer.',
+  does: 'What does a cow say?',
+  goes: 'The bus goes into town.',
+  these: 'These shoes are too small.',
+  whose: 'Whose bag is this?',
+  while: 'Read a book while you wait.',
+  enough: 'Have you had enough to eat?',
+  double: 'Double two is four.',
+  won: 'Our team won the race.',
+  little: 'A little mouse ran past.',
+  answer: 'Put your hand up to answer.',
+  listen: 'Listen to the birds singing.',
+  often: 'We often go to the park.',
+};
+
+/** Ebony-Rose's built-in spelling lists, added once like the tricky-word lists. */
 export const SCHOOL_SPELL: SchoolList[] = [
+  { id: 'school-ebony-focus-spell', child: 'ebony', kind: 'spelling', name: 'My focus words (red on the sheet)', words: () => Object.keys(FOCUS_WORDS), sentences: FOCUS_WORDS },
   { id: 'school-ebony-y34-spell', child: 'ebony', kind: 'spelling', name: 'Year 3 and 4 words (spelling)', words: () => [...YEAR_3_WORDS] },
 ];
 

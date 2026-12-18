@@ -15,7 +15,7 @@ import { getSave } from './state';
 import type { Profile } from './types';
 
 export interface Peer { sid: string; id: string; name: string; animal: string; colour: string; place: string | null }
-export interface PeerPos { x: number; y: number; z: number; h: number; s: number }
+export interface PeerPos { x: number; y: number; z: number; h: number; s: number; /** Metres round a race track (family races). */ p?: number }
 export interface PeerEvent { from: string; k: string; d: Record<string, number | string | boolean> }
 
 let ws: WebSocket | null = null;

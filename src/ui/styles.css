@@ -2810,3 +2810,9 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .together-chip .who small { font-size: 13px; color: #64748B; }
 .together-chip .live { width: 12px; height: 12px; border-radius: 50%; background: #2EB872; box-shadow: 0 0 0 3px rgba(46,184,114,.25); }
 @media (max-height: 520px) { .together-chips { top: calc(env(safe-area-inset-top, 0px) + 70px); } }
+
+/* Turbo Town: racing the family */
+.tt-face { display: inline-flex; width: 34px; height: 34px; flex: none; margin-right: 6px; vertical-align: middle; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #3BB54A; }
+.tt-face svg { width: 100%; height: 100%; }
+.tt-face.big { width: 96px; height: 96px; box-shadow: 0 0 0 5px #3BB54A; }
+.tt-waiting { position: absolute; left: 50%; top: 38%; transform: translateX(-50%); z-index: 6; padding: 14px 26px; border-radius: 999px; background: rgba(255, 255, 255, 0.94); color: #22304A; font: 700 24px/1.2 var(--font, system-ui), sans-serif; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); text-align: center; max-width: 86vw; }

@@ -115,6 +115,17 @@ describe('The Word Workshop', () => {
     expect(lists.length).toBe(1);
     expect(lists[0].words.length).toBeGreaterThanOrEqual(100);
   });
+  it('Ebony-Rose gets her focus words (the red ones), once, each with a sentence', () => {
+    addSchoolLists(SCHOOL_SPELL);
+    addSchoolLists(SCHOOL_SPELL);
+    const ebony = fam().family.children[1];
+    const focus = activeLists(ebony.key, 'spelling').filter((l) => l.id === 'school-ebony-focus-spell');
+    expect(focus.length).toBe(1);
+    expect(focus[0].words).toEqual(expect.arrayContaining(['because', 'two', 'their', 'whose', 'often']));
+    expect(focus[0].words.length).toBe(27);
+    for (const w of focus[0].words) expect(focus[0].sentences?.[w]?.toLowerCase()).toContain(w);
+    expect(activeLists(fam().family.children[0].key, 'spelling').some((l) => l.id === 'school-ebony-focus-spell')).toBe(false);
+  });
   for (const kid of [0, 1]) {
     it(`opens for ${kid ? 'Ebony-Rose' : 'Ezra'}: five stations, and each one starts with something to choose`, () => {
       const c = fam().family.children[kid];

@@ -19,7 +19,8 @@ import { choosePlayer } from '../../../core/profiles';
 import { activePlayer } from '../../../core/state';
 import type { AnimalId } from '../../../core/types';
 import { peersInScene } from '../../../core/peers3d';
-import { joinPlace, leavePlace, sendPos } from '../../../core/together';
+import { here, joinPlace, leavePlace, onEvent, sendEvent, sendPos, type Peer } from '../../../core/together';
+import { avatarIcon } from '../../../ui/avatarIcon';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import { VEHICLES, buildVehicle, type Stats } from '../art/vehicles';
 import { TT, drawSignPic, type SignPic } from '../art/kit';
@@ -41,7 +42,11 @@ import { Bank, allDrivers, currentDriver } from '../economy/bank';
 import { CAR_PRICES, CUPS, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
 
 /** Which race to go to from a gate or the Cups Hall. */
-export interface RaceParams { track: string; layout: Layout; car: string; mode: 'trial' | 'race' | 'cup'; cup?: string; ct?: string; weather?: Weather }
+export interface RaceParams {
+  track: string; layout: Layout; car: string; mode: 'trial' | 'race' | 'cup'; cup?: string; ct?: string; weather?: Weather;
+  /** A family race: the room both tablets meet in, and whether this tablet asked (it starts the lights). */
+  room?: string; host?: boolean;
+}
 export interface TownOptions {
   /** Start outside this circuit's gate (coming back from a race there). */
   at?: string | null;
@@ -362,8 +367,70 @@ function gateCard(t: TrackDef) {
   go.setAttribute('aria-label', 'Race five computer drivers');
   const trial = button({ icon: 'medal', label: 'Time trial', colour: 'pink', onClick: () => start('trial') });
   trial.setAttribute('aria-label', 'Time trial on your own');
-  const closeGate = card(t.name, t.blurb, picEl, [facts, opts, ...(t.weather.length > 1 ? [skies] : []), prize], [go, trial]);
+  // Someone from the family driving in town too: race them instead
+  const family = here().map((p) => {
+    const b = button({ label: `Race ${p.name}`, colour: 'green', onClick: () => { closeGate(); askToRace(p, t, layout, weather); } });
+    b.prepend(h('span', { class: 'tt-face', html: avatarIcon(p.animal as AnimalId, p.colour) }));
+    b.setAttribute('aria-label', `Race ${p.name} (a real player)`);
+    return b;
+  });
+  const closeGate = card(t.name, t.blurb, picEl, [facts, opts, ...(t.weather.length > 1 ? [skies] : []), prize], [...family, go, trial]);
 }
+
+// ---- racing the family: ask, wait for a yes, then both tablets go to the same race
+const RID = () => Math.random().toString(36).slice(2, 8);
+let asking: { room: string; to: string; t: TrackDef; layout: Layout; weather: Weather; close: () => void; timer: number } | null = null;
+function askToRace(p: Peer, t: TrackDef, layout: Layout, weather: Weather) {
+  if (bank.online && !bank.wallet.starter) { starterCard(); return; }
+  const room = RID();
+  sendEvent('race-ask', { r: room, track: t.id, layout, weather }, p.sid);
+  sfx('pop');
+  const cancel = button({ icon: 'cross', label: 'Stop asking', colour: 'white', onClick: () => stopAsking(true) });
+  const close = card(`Asking ${p.name}...`, `To race at ${t.name}. Waiting for ${p.name} to say yes.`, h('span', { class: 'tt-face big', html: avatarIcon(p.animal as AnimalId, p.colour) }), [], [cancel], false);
+  asking = { room, to: p.sid, t, layout, weather, close, timer: window.setTimeout(() => { stopAsking(true); toast(root, `${p.name} can't race right now.`, 'helper', 2600); }, 30_000) };
+}
+function stopAsking(tell: boolean) {
+  if (!asking) return;
+  clearTimeout(asking.timer);
+  if (tell) sendEvent('race-stop', { r: asking.room }, asking.to);
+  asking.close();
+  asking = null;
+}
+let invite: { room: string; from: string; close: () => void } | null = null;
+const offEvents = onEvent((e) => {
+  const who = here().find((p) => p.sid === e.from);
+  if (!who) return;
+  if (e.k === 'race-ask' && typeof e.d.r === 'string') {
+    const t = TRACKS.find((x) => x.id === e.d.track);
+    const layout = (['short', 'standard', 'long'] as Layout[]).find((l) => l === e.d.layout) ?? 'standard';
+    const weather = t?.weather.find((x) => x === e.d.weather) ?? t?.weather[0];
+    // Busy asking someone else, or no car yet: say not now
+    if (!t || !weather || asking || invite || (bank.online && !bank.wallet.starter)) { sendEvent('race-no', { r: e.d.r }, e.from); return; }
+    // Whatever card is open gives way to the invitation
+    if (cardOpen) { document.querySelector('.tt-place')?.remove(); setGamePaused(false); cardOpen = false; }
+    const room = e.d.r;
+    sfx('pop');
+    const yes = button({ icon: 'play', label: 'Race!', colour: 'orange', big: true, onClick: () => {
+      invite?.close(); invite = null;
+      sendEvent('race-yes', { r: room }, who.sid);
+      sfx('go');
+      o.onRace({ track: t.id, layout, car: carNow(), mode: 'race', weather, room });
+    } });
+    const no = button({ icon: 'cross', label: 'Not now', colour: 'white', onClick: () => { invite?.close(); invite = null; sendEvent('race-no', { r: room }, who.sid); } });
+    const pic = trackThumb(t, layout, 192); pic.style.cssText = 'width:96px;height:96px;border-radius:22px';
+    invite = { room, from: who.sid, close: card(`${who.name} wants to race you!`, `At ${t.name}. ${who.name} is a real player.`, pic, [h('div', { class: 'tt-wallet' }, h('span', { class: 'tt-face', html: avatarIcon(who.animal as AnimalId, who.colour) }), h('b', {}, who.name))], [yes, no], false) };
+    (yes as HTMLElement).focus({ preventScroll: true });
+    return;
+  }
+  if (e.k === 'race-stop' && invite && invite.room === e.d.r) { invite.close(); invite = null; toast(root, `${who.name} stopped asking.`, 'helper', 2200); return; }
+  if (!asking || asking.to !== e.from || asking.room !== e.d.r) return;
+  if (e.k === 'race-no') { stopAsking(false); sfx('bonk'); toast(root, `${who.name} can't race right now.`, 'helper', 2600); }
+  if (e.k === 'race-yes') {
+    const a = asking; stopAsking(false);
+    sfx('go');
+    o.onRace({ track: a.t.id, layout: a.layout, car: carNow(), mode: 'race', weather: a.weather, room: a.room, host: true });
+  }
+});
 
 function onEnterPad(p: Pad) {
   // Stop on the pad, then open its card
@@ -515,7 +582,7 @@ stage.start();
 const w = window as unknown as { __ready?: boolean; __town?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
 let gone = false;
-w.__town = { peers: () => peers.list().map((q) => ({ name: q.peer.name, x: q.x, z: q.z })), scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!) };
+w.__town = { peers: () => peers.list().map((q) => ({ name: q.peer.name, x: q.x, z: q.z })), scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!), askToRace: (sid: string, track: string) => { const p = here().find((x) => x.sid === sid); if (p) askToRace(p, TRACKS.find((t) => t.id === track)!, 'short', TRACKS.find((t) => t.id === track)!.weather[0]); } };
 
 return () => {
   if (gone) return;
@@ -525,6 +592,8 @@ return () => {
   window.removeEventListener('keydown', onFirst);
   engine?.stop();
   peers.dispose();
+  offEvents();
+  if (asking) clearTimeout(asking.timer);
   leavePlace('turbo:town');
   seenAs = '';
   setGamePaused(false);

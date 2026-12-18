@@ -22,6 +22,7 @@ const game: GameModule = {
       if (p.cup) q.set('cup', p.cup);
       if (p.ct) q.set('ct', p.ct);
       if (p.weather) q.set('weather', p.weather);
+      if (p.room) { q.set('room', p.room); if (p.host) q.set('host', '1'); }
       return openRace(container, q, { fromTown: true, onTown: (at) => town(at), onNext: race, onExit: () => ctx.exit(), pause });
     });
     // Turbo Town plays its own songs (audio/songs.ts) instead of the shared tune

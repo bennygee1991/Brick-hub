@@ -37,6 +37,10 @@ import { CUP_POINTS, cupById, topPrize, type RaceMode } from '../economy/rules';
 import { makeRivals, mulberry, standings, type Racer, type Rival, type RivalLevel } from './rivals';
 import { activePlayer } from '../../../core/state';
 import { difficultyOf } from '../../../core/difficulty';
+import { here, joinPlace, leavePlace, mySid, onEvent, onPos, onRoster, sendEvent, sendPos, togetherOn, type Peer } from '../../../core/together';
+import { peersInScene } from '../../../core/peers3d';
+import { avatarIcon } from '../../../ui/avatarIcon';
+import type { AnimalId } from '../../../core/types';
 
 export interface RaceOptions {
   /** Came from Turbo Town: drive your own car and get paid; offer the way back. */
@@ -71,7 +75,16 @@ let tune = bank ? bank.tuneOf(carId) : TUNES[q.get('tune') ?? 'starter'] ?? STAR
 const qm = q.get('mode');
 const cupToken = q.get('ct') ?? '';
 const cup = qm === 'cup' && cupToken ? cupById(q.get('cup') ?? '') ?? null : null;
-const mode: RaceMode = cup ? 'cup' : qm === 'race' || qm === 'cup' ? 'race' : 'trial';
+const mode: RaceMode = cup ? 'cup' : qm === 'race' || qm === 'cup' || q.get('room') ? 'race' : 'trial';
+/**
+ * A family race (playing together): the two tablets meet in a room on the
+ * home server. The one that asked starts the lights once the other is ready;
+ * no computer drivers; the server counts who crossed the line first.
+ */
+const room = !cup && q.get('room') && /^[a-z0-9]{1,12}$/.test(q.get('room')!) && togetherOn() ? q.get('room')! : null;
+const host = q.get('host') === '1';
+let family = !!room;
+const roomPlace = room ? `turbo:race:${room}` : '';
 const cupRound = cup ? cup.tracks.indexOf(def.id) : -1;
 const level: RivalLevel = (() => { const p = activePlayer(); return p ? difficultyOf(p) : 'normal'; })();
 /** A cup's line-up and points, kept on this tablet between its three races. */
@@ -147,7 +160,7 @@ function nameTag(name: string): THREE.Sprite {
 function makeField() {
   for (const v of rivalViews.values()) scene.remove(v.root);
   rivalViews.clear(); rivals = [];
-  if (mode === 'trial') return;
+  if (mode === 'trial' || family) return;
   const sheet = cup ? loadSheet() : null;
   rivals = makeRivals(carId, tune, level, mulberry(Date.now() & 0xffff), 5, sheet?.cars);
   if (cup && !sheet) saveSheet({ cars: rivals.map((r) => r.car), points: {}, me: 0 });
@@ -165,7 +178,7 @@ makeField();
 let raceToken: Promise<string | null> | null = null;
 if (bank) void bank.load().then(() => {
   const t2 = bank.tuneOf(carId);
-  if (phase === 'lights' && JSON.stringify(t2) !== JSON.stringify(tune)) { tune = t2; makeCar(carId); makeField(); reset(); }
+  if ((phase === 'lights' || phase === 'wait') && JSON.stringify(t2) !== JSON.stringify(tune)) { tune = t2; makeCar(carId); makeField(); reset(); }
 });
 
 const controls = createDriveControls(root);
@@ -182,13 +195,15 @@ const centre = built.samples.reduce((a, p) => a.add(new THREE.Vector3(p.x, 0, p.
 const wx = startWeather({ scene, group: built.group, samples: built.samples, width: def.width, weather, fx, centre, trackSeed: def.id.length * 977 + layout.length });
 
 // ---- race state
-type Phase = 'lights' | 'racing' | 'done';
-let phase: Phase = 'lights';
+type Phase = 'wait' | 'lights' | 'racing' | 'done';
+let phase: Phase = family ? 'wait' : 'lights';
 let lightsT = 0;
 let raceT = 0;
 let laps: LapCounter;
 let best = Number(localStorage.getItem(`turbo_testbest_${def.id}_${layout}_${carId}`) ?? 0) || 0;
-let stuckT = 0, offT = 0;
+let stuckT = 0, offT = 0, waitT = 0;
+/** My place in a family race, as the home server counted it (0 until it says). */
+let myPlace = 0;
 let engine: Engine | null = null;
 
 /** You, as a racer alongside the computer drivers. */
@@ -197,13 +212,13 @@ const racers = (): Racer[] => [...rivals, me];
 
 function reset() {
   // On your own you start on pole; in a race, from the third row
-  const slot = built.grid[mode === 'trial' ? 0 : 5];
+  const slot = built.grid[mode === 'trial' ? 0 : family ? (host ? 0 : 1) : 5];
   kart.place(slot.pos.x, slot.pos.z, slot.heading, sense);
   laps = new LapCounter(sense, kart.spot!.along, def.laps);
   me.finish = null; me.car = carId;
   rivals.forEach((r, i) => { const g = built.grid[i]; r.start(sense, g.pos.x, g.pos.z, g.heading, def.laps); r.finish = null; r.kart.meter = 1; rivalViews.get(r)?.sync(r.kart, 0, 0); });
   rivalOff.clear(); stuck.clear();
-  phase = 'lights'; lightsT = 0; raceT = 0; stuckT = 0; offT = 0;
+  phase = family ? 'wait' : 'lights'; waitT = 0; myPlace = 0; lightsT = 0; raceT = 0; stuckT = 0; offT = 0;
   setLastLap(false); playSong(raceSong);
   kart.meter = 1;
   cam.snap(kart);
@@ -211,7 +226,103 @@ function reset() {
   hud.wrongWay(false); hud.help(false);
   document.querySelector('.panel.tt-results')?.remove();
 }
+// ---- a family race: the other car, getting ready, and the places
+interface FamRacer { peer: Peer; car: string; best: number; finish: number | null; place: number }
+const famRacers = new Map<string, FamRacer>();
+const famModels = new Map<string, THREE.Group>();
+const waitNote = h('div', { class: 'tt-waiting', role: 'status' });
+function famRacer(p: Peer): FamRacer {
+  let r = famRacers.get(p.sid);
+  if (!r) { r = { peer: p, car: 'zoomer', best: -1e9, finish: null, place: 0 }; famRacers.set(p.sid, r); }
+  return r;
+}
+/** Their own car, once their tablet says which. */
+function dress(sid: string) {
+  const g = famModels.get(sid), r = famRacers.get(sid);
+  if (!g || !r) return;
+  g.clear();
+  const c = r.peer.colour;
+  g.add(buildVehicle(r.car, c, '#FFFFFF', { animal: r.peer.animal as AnimalId, suit: c, helmet: c, stripe: '#FFFFFF' }));
+}
+const famView = room ? peersInScene(scene, {
+  tagY: 2.8,
+  tagScale: 1.3,
+  build: (p) => { const g = new THREE.Group(); famModels.set(p.sid, g); famRacer(p); dress(p.sid); return { group: g }; },
+  onLeave: (p) => {
+    famModels.delete(p.sid);
+    const r = famRacers.get(p.sid);
+    if (r && r.finish === null) { famRacers.delete(p.sid); if (phase === 'racing') hud.big(`${p.name} had to go`, '#fff'); }
+  },
+}) : null;
+// Their progress round the track comes with their position
+const offPos = room ? onPos((sid, q) => { const r = famRacers.get(sid); if (r && typeof q.p === 'number') r.best = q.p; }) : null;
+const sayReady = () => { if (phase === 'wait') sendEvent('ready', { car: carId }); };
+const offRoster = room ? onRoster(() => {
+  for (const p of here()) famRacer(p);
+  waitNote.textContent = here().length ? `Getting ready with ${here().map((p) => p.name).join(' and ')}...` : 'Waiting for the others...';
+  sayReady();
+}) : null;
+const offEv = room ? onEvent((e) => {
+  const p = here().find((x) => x.sid === e.from);
+  if (e.k === 'fin') {
+    if (e.from === mySid()) myPlace = Number(e.d.place) || 0;
+    else if (p) { const r = famRacer(p); r.finish = Number(e.d.t) || 0; r.place = Number(e.d.place) || 0; }
+    return;
+  }
+  if (!p) return;
+  if (e.k === 'ready') {
+    const r = famRacer(p);
+    if (typeof e.d.car === 'string' && VEHICLES.some((v) => v.id === e.d.car) && r.car !== e.d.car) { r.car = e.d.car; dress(p.sid); }
+    // The tablet that asked starts the lights for everyone
+    if (host && phase === 'wait') { sendEvent('go'); startLights(); }
+    else sayReady();
+  }
+  if (e.k === 'go' && !host && phase === 'wait') startLights();
+}) : null;
+function startLights() {
+  if (phase !== 'wait') return;
+  phase = 'lights'; lightsT = 0;
+  waitNote.remove();
+}
+function raceAlone() {
+  family = false;
+  const names = [...famRacers.values()].map((r) => r.peer.name);
+  leavePlace(roomPlace);
+  famView?.dispose(); famRacers.clear();
+  waitNote.remove();
+  makeField(); reset();
+  hud.big(names.length ? `${names[0]} couldn't come` : 'Racing the computer', '#fff');
+}
+/** My place now: everyone who has finished ahead of me, or is further round. */
+function familyPlace(): number {
+  if (me.finish !== null && myPlace) return myPlace;
+  let ahead = 0;
+  for (const r of famRacers.values()) {
+    if (r.finish !== null) { if (me.finish === null || (myPlace && r.place < myPlace)) ahead++; }
+    else if (me.finish === null && r.best > laps.best) ahead++;
+  }
+  return ahead + 1;
+}
+function familyOrder(): HTMLElement {
+  const total = laps.lapTimes.reduce((a, b) => a + b, 0);
+  const rows = [
+    { name: me.name, car: carId, me: true, peer: null as Peer | null, t: total as number | null, place: familyPlace() },
+    ...[...famRacers.values()].map((r) => ({ name: r.peer.name, car: r.car, me: false, peer: r.peer, t: r.finish, place: r.finish !== null ? r.place : 99 })),
+  ].sort((a, b) => a.place - b.place);
+  return h('div', { class: 'tt-order' }, ...rows.map((r, i) => h('div', { class: `tt-orderline ${r.me ? 'me' : ''}` },
+    h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
+    h('span', { class: 'who' }, r.peer ? h('span', { class: 'tt-face', title: 'Real player', html: avatarIcon(r.peer.animal as AnimalId, r.peer.colour) }) : null, r.name),
+    h('span', { class: 't' }, r.t !== null ? fmtTime(r.t) : 'still racing'))));
+}
+if (room) {
+  const p = activePlayer();
+  if (p) joinPlace(roomPlace, p);
+  waitNote.textContent = 'Waiting for the others...';
+  root.append(waitNote);
+}
+
 reset();
+sayReady();
 
 function rescue() {
   kart.rescue(sense);
@@ -223,7 +334,7 @@ function rescue() {
 function pause() {
   if (document.querySelector('.pause-sheet, .tt-panel')) return;
   const extras: MenuExtra[] = [
-    { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => reset() },
+    ...(family ? [] : [{ label: 'Start again', icon: 'again' as const, colour: 'orange' as const, onClick: () => reset() }]),
     ...(bank ? [] : [{ label: 'Try another car', icon: 'star' as const, colour: 'pink' as const, onClick: () => carPicker() }]),
     { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
   ];
@@ -290,7 +401,7 @@ function results() {
   if (isBest) { best = fastest; localStorage.setItem(`turbo_testbest_${def.id}_${layout}_${carId}`, String(best)); }
   const wrap = h('div', { class: 'panel tt-results', role: 'dialog', 'aria-label': 'Finished' });
   const order = standings(racers());
-  const place = order.indexOf(me) + 1;
+  const place = family ? familyPlace() : order.indexOf(me) + 1;
   setLastLap(false);
   // A fanfare for the finish (first, podium, or well done), then the town song while you look at the results
   jingle(mode === 'trial' ? 'finish' : place === 1 ? 'win' : place <= 3 ? 'podium' : 'finish', 'cruise');
@@ -302,7 +413,8 @@ function results() {
   } else {
     title = place === 1 ? 'You won!' : `${ORD[place - 1]} place!`;
     // The finishing order (computer cars still driving are placed by how far round they are)
-    if (!cup) body.push(h('div', { class: 'tt-order' }, ...order.map((r, i) => h('div', { class: `tt-orderline ${r === me ? 'me' : ''}` },
+    if (family) body.push(familyOrder());
+    else if (!cup) body.push(h('div', { class: 'tt-order' }, ...order.map((r, i) => h('div', { class: `tt-orderline ${r === me ? 'me' : ''}` },
       h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
       h('span', { class: 'who' }, r.computer ? h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }) : null, r.name),
       h('span', { class: 't' }, r.finish !== null ? fmtTime(r === me ? total : r.finish) : 'still racing')))));
@@ -343,7 +455,7 @@ function results() {
     actions.push(button({ icon: 'play', label: `Next race: ${trackById(next).name}`, colour: 'orange', big: true, onClick: () => {
       o.onNext({ track: next, layout: 'standard', car: carId, mode: 'cup', cup: cup.id, ct: cupToken });
     } }));
-  } else if (!cup) actions.push(again);
+  } else if (!cup && !family) actions.push(again);
   if (!bank && mode === 'trial') actions.push(other);
   if (fromTown) actions.push(button({ icon: 'home', label: 'Back to town', colour: 'blue', onClick: () => o.onTown(def.id) }));
   wrap.append(h('div', { class: 'card pause-card tt-resultcard' }, h('h2', {}, title), h('p', { class: 'pause-sub' }, `Time ${fmtTime(total)}${isBest ? ' · new best lap' : ''}`), ...(bank ? [winnings, trophyLine] : []), ...body, h('div', { class: 'tt-resactions' }, ...actions)));
@@ -393,7 +505,12 @@ stage.onFrame((dt, t) => {
   if (input.pressed('c')) rescue();
   const ctl = controls.read();
 
-  if (phase === 'lights') {
+  if (phase === 'wait') {
+    kart.step(NO_INPUT, dt, sense);
+    waitT += dt;
+    // The other tablet never came: race the computer drivers instead
+    if (waitT > 25) raceAlone();
+  } else if (phase === 'lights') {
     lightsT += dt;
     const n = Math.min(3, Math.floor(lightsT / 0.8) + 1);
     if (lightsT < 2.4) { hud.lights(n); if (Math.floor((lightsT - dt) / 0.8) !== Math.floor(lightsT / 0.8)) sfx('beep'); }
@@ -410,7 +527,16 @@ stage.onFrame((dt, t) => {
     driveRivals(dt);
     const ev = laps.update(kart.spot!.along, raceT);
     if (ev === 'lap') {
-      if (laps.finished) { me.finish = raceT; phase = 'done'; hud.big(mode === 'trial' ? 'Finish!' : standings(racers()).indexOf(me) === 0 ? 'You won!' : 'Finish!', '#FFD23F'); results(); }
+      if (laps.finished && family) {
+        me.finish = raceT; phase = 'done';
+        const total = laps.lapTimes.reduce((a, b) => a + b, 0);
+        sendEvent('fin', { t: Math.round(total * 1000) / 1000 });
+        hud.big('Finish!', '#FFD23F');
+        // Wait (a moment at most) for the home server to say which place that was
+        const ask = performance.now();
+        const wait = () => { if (myPlace || performance.now() - ask > 2500) results(); else setTimeout(wait, 100); };
+        wait();
+      } else if (laps.finished) { me.finish = raceT; phase = 'done'; hud.big(mode === 'trial' ? 'Finish!' : standings(racers()).indexOf(me) === 0 ? 'You won!' : 'Finish!', '#FFD23F'); results(); }
       else {
         hud.big(laps.lap === def.laps ? 'Final lap!' : `Lap ${laps.lap}`, laps.lap === def.laps ? '#FFD23F' : '#fff'); sfx('checkpoint');
         // Last lap: a quick call, then the song comes back up a key
@@ -435,7 +561,11 @@ stage.onFrame((dt, t) => {
   if (ev.boostStart) sfx('nitro');
   if (ev.driftLevel) sfx('whoosh');
   hud.wrongWay(kart.wrongT > 1.2 && phase === 'racing');
-  hud.show({ lap: laps.lap, laps: def.laps, time: phase === 'lights' ? 0 : me.finish ?? raceT, best: best || undefined, ...(mode === 'trial' ? {} : { place: standings(racers()).indexOf(me) + 1, of: rivals.length + 1 }) });
+  hud.show({ lap: laps.lap, laps: def.laps, time: phase === 'lights' || phase === 'wait' ? 0 : me.finish ?? raceT, best: best || undefined, ...(mode === 'trial' ? {} : family ? { place: familyPlace(), of: famRacers.size + 1 } : { place: standings(racers()).indexOf(me) + 1, of: rivals.length + 1 }) });
+  if (family) {
+    sendPos({ x: kart.x, y: kart.y, z: kart.z, h: kart.h, s: Math.min(1, Math.abs(kart.vf) / kart.hd.top), p: Math.round(laps.best) });
+    famView?.update(dt, t);
+  }
   controls.setMeter(kart.meter, kart.boosting);
   engine?.set(Math.min(1, Math.abs(kart.vf) / kart.hd.top), kart.boosting);
 
@@ -454,7 +584,7 @@ stage.start();
 // For the browser tests
 const w = window as unknown as { __ready?: boolean; __drive?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
-w.__drive = { scene, bank, mode, track: def.id, weather, puddles: wx.puddles, get rivals() { return rivals; }, get place() { return standings(racers()).indexOf(me) + 1; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
+w.__drive = { scene, bank, mode, track: def.id, weather, puddles: wx.puddles, get rivals() { return rivals; }, get place() { return family ? familyPlace() : standings(racers()).indexOf(me) + 1; }, get family() { return family ? { phase, others: [...famRacers.values()].map((r) => ({ name: r.peer.name, car: r.car, best: r.best, finish: r.finish, place: r.place })), myPlace } : null; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
 
 return () => {
   window.removeEventListener('pointerdown', onFirst);
@@ -464,6 +594,8 @@ return () => {
   clearInterval(muffleTimer); setMuffle(false);
   setGamePaused(false);
   controls.dispose();
+  famView?.dispose(); offPos?.(); offRoster?.(); offEv?.();
+  if (room) leavePlace(roomPlace);
   stage.dispose();
   root.remove();
   w.__ready = false;

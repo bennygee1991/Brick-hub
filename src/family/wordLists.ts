@@ -149,14 +149,14 @@ export function testSoon(key: ChildKey, now = new Date(), days = 4): WordList | 
 // ---------------------------------------------------------------- the school's own lists
 
 /** The school word lists, built in. Each child gets theirs once, with a fixed id (so tablets never add it twice, and a grown-up can switch it off or delete it). */
-export interface SchoolList { id: string; child: ChildKey; kind: WordList['kind']; name: string; words: () => string[] }
+export interface SchoolList { id: string; child: ChildKey; kind: WordList['kind']; name: string; words: () => string[]; sentences?: Record<string, string> }
 
 export function addSchoolLists(lists: SchoolList[]): void {
   let changed = false;
   for (const s of lists) {
     if (!fam().family.children.some((c) => c.key === s.child)) continue;
     if (fam().lists.some((l) => l.id === s.id)) continue;
-    fam().lists.push({ id: s.id, child: s.child, kind: s.kind, name: s.name, words: s.words(), active: true, createdAt: nowIso(), updatedAt: nowIso() });
+    fam().lists.push({ id: s.id, child: s.child, kind: s.kind, name: s.name, words: s.words(), ...(s.sentences ? { sentences: { ...s.sentences } } : {}), active: true, createdAt: nowIso(), updatedAt: nowIso() });
     changed = true;
   }
   if (changed) saveFamily();

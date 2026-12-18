@@ -62,6 +62,45 @@ describe('Playing together on the home server', () => {
     ebony.ws.close();
   });
 
+  it('a family race: progress is passed on, and the server counts who finished first', async () => {
+    const ezra = await tablet({ id: 'p-ezra', name: 'Ezra', animal: 'fox', colour: '#FF8A5C' });
+    const ebony = await tablet({ id: 'p-ebony', name: 'Ebony-Rose', animal: 'owl', colour: '#7E57C2' });
+    ezra.send({ t: 'place', place: 'turbo:race:abc123' });
+    ebony.send({ t: 'place', place: 'turbo:race:abc123' });
+    await settle();
+    const ids = ezra.last('roster');
+    const ezraSid = ids.you, ebonySid = ids.list.find((p: any) => p.id === 'p-ebony').sid;
+    ezra.send({ t: 'pos', x: 1, z: 2, h: 0, s: 1, p: 412.6 });
+    await settle();
+    expect(ebony.last('pos').p).toBe(412.6);
+    ezra.send({ t: 'ev', k: 'go', d: {} });
+    await settle(60);
+    // Ebony-Rose crosses the line first; both tablets hear the places, the finisher too
+    ebony.send({ t: 'ev', k: 'fin', d: { t: 61.2, place: 9 } });
+    await settle(60);
+    ezra.send({ t: 'ev', k: 'fin', d: { t: 63.5 } });
+    ezra.send({ t: 'ev', k: 'fin', d: { t: 63.5 } });
+    await settle();
+    const fins = (who: typeof ezra) => who.heard.filter((m) => m.t === 'ev' && m.k === 'fin').map((m) => [m.from, m.d.place]);
+    expect(fins(ezra)).toEqual([[ebonySid, 1], [ezraSid, 2], [ezraSid, 2]]);
+    expect(fins(ebony)).toEqual([[ebonySid, 1], [ezraSid, 2], [ezraSid, 2]]);
+    // A new start counts afresh
+    ezra.send({ t: 'ev', k: 'go', d: {} });
+    await settle(60);
+    ezra.send({ t: 'ev', k: 'fin', d: { t: 50 } });
+    await settle();
+    expect(ezra.last('ev')).toMatchObject({ k: 'fin', from: ezraSid, d: { place: 1 } });
+    // "fin" outside a race place is just passed on, without a place
+    ebony.send({ t: 'place', place: 'turbo:town' });
+    ezra.send({ t: 'place', place: 'turbo:town' });
+    await settle(60);
+    ezra.send({ t: 'ev', k: 'fin', d: { t: 1 } });
+    await settle();
+    expect(ebony.last('ev')).toEqual({ t: 'ev', from: ezraSid, k: 'fin', d: { t: 1 } });
+    ezra.ws.close(); ebony.ws.close();
+    await settle(100);
+  });
+
   it('tidies names and refuses odd hellos', async () => {
     const a = await tablet({ id: 'p-a', name: '<b>Ez</b>ra!!', animal: 'BAD ONE', colour: 'red' });
     await settle();

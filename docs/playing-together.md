@@ -45,7 +45,19 @@ of any kind.
   - **Comet:** each sees the other's ship in Bloom Market. When one goes to another world, the other stops seeing her.
 - **Not tested on the real tablets.**
 
+## Stage 2: racing each other in Turbo Town (built 18 Dec)
+
+- At any circuit gate, each family member driving in town gets a green **Race [name]** button, with their face.
+- Their tablet shows "[name] wants to race you!" with **Race!** and **Not now**. No answer within 30 seconds counts as not now.
+- Both tablets go to the same race and wait for each other. The one that asked starts the lights for both.
+- No computer drivers. Each car is shown on the other tablet with its name tag. Cars pass through each other.
+- Each tablet sends how far round the track it is, so both show the right place while racing.
+- When a car crosses the line, **the home server** decides the place (first to arrive). No tablet's clock decides.
+- Coins work as in a normal race: the server checks the time and pays for the place.
+- If the other tablet doesn't arrive within 25 seconds, the race carries on against the computer drivers.
+- **Checked in two browsers** against the home server: invite, yes, both racing, places shown live; Ebony finished 1st and Ezra 2nd on both screens. The finishes were moved forward in the test, so the server rightly refused coins.
+- **Not tested on the real tablets.**
+
 ## Next
 
-- **Turbo Race Club:** "Ebony is here, race?", a shared start, and the server counting places.
 - **Comet:** fly a delivery together.

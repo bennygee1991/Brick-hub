@@ -618,7 +618,13 @@ export function startServer(o: ServerOptions = {}) {
   const peers = new Map<string, TogetherPeer>();
   const roster = () => [...peers.values()].filter((p) => p.id).map((p) => ({ sid: p.sid, id: p.id, name: p.name, animal: p.animal, colour: p.colour, place: p.place }));
   const sendTo = (p: TogetherPeer, msg: unknown) => { if (!p.sock.destroyed) p.sock.write(wsFrame(1, Buffer.from(JSON.stringify(msg)))); };
-  const tellRoster = () => { const list = roster(); for (const p of peers.values()) sendTo(p, { t: 'roster', you: p.sid, list }); };
+  /** Family races: who has crossed the line in each race place, in order (the server counts the places, so no tablet's clock decides). */
+  const finishes = new Map<string, string[]>();
+  const tellRoster = () => {
+    const list = roster();
+    for (const p of peers.values()) sendTo(p, { t: 'roster', you: p.sid, list });
+    for (const at of finishes.keys()) if (!list.some((p) => p.place === at)) finishes.delete(at);
+  };
   const drop = (p: TogetherPeer) => { if (!peers.delete(p.sid)) return; try { p.sock.end(wsFrame(8)); } catch { /* gone */ } p.sock.destroy(); tellRoster(); };
   function heard(p: TogetherPeer, raw: Buffer) {
     let m: any; try { m = JSON.parse(raw.toString('utf8')); } catch { return; }
@@ -639,13 +645,25 @@ export function startServer(o: ServerOptions = {}) {
       const t = Date.now();
       if (!p.id || !p.place || t - p.lastPos < 40) return;
       p.lastPos = t;
-      const pos = { t: 'pos', sid: p.sid, x: num(m.x), y: num(m.y), z: num(m.z), h: num(m.h, 100), s: num(m.s, 1000) };
+      const pos: Record<string, unknown> = { t: 'pos', sid: p.sid, x: num(m.x), y: num(m.y), z: num(m.z), h: num(m.h, 100), s: num(m.s, 1000) };
+      // How far round a race track (metres), for the places on the screen
+      if (typeof m.p === 'number') pos.p = num(m.p, 100_000);
       for (const q of peers.values()) if (q !== p && q.place === p.place) sendTo(q, pos);
     } else if (m.t === 'ev') {
       if (!p.id || !p.place || typeof m.k !== 'string' || !/^[a-z-]{1,20}$/.test(m.k)) return;
       const d = cleanEventData(m.d);
       if (!d) return;
       const ev = { t: 'ev', from: p.sid, k: m.k, d };
+      // A family race: "go" starts a fresh finishing order; "fin" gets its place from the server, and the finisher hears it too
+      if (m.k === 'go' && p.place.startsWith('turbo:race:')) finishes.set(p.place, []);
+      if (m.k === 'fin' && p.place.startsWith('turbo:race:')) {
+        const order = finishes.get(p.place) ?? [];
+        if (!order.includes(p.sid)) order.push(p.sid);
+        finishes.set(p.place, order);
+        d.place = order.indexOf(p.sid) + 1;
+        for (const q of peers.values()) if (q.place === p.place) sendTo(q, ev);
+        return;
+      }
       for (const q of peers.values()) if (q !== p && q.place === p.place && (!m.to || q.sid === m.to)) sendTo(q, ev);
     }
   }
