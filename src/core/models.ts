@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** How far away (in units) a model swaps to its simpler far-away version. */
@@ -37,6 +38,10 @@ const base = (): string => {
   try { return new URL('../', import.meta.url).href; } catch { return '/'; }
 };
 const cache = new Map<string, THREE.Object3D>();
+/** The named movements that came with a model (see core/animate). */
+const clips = new Map<string, THREE.AnimationClip[]>();
+/** The only materials that keep the metal shine from their file; everything else is plastic, wood or paper. */
+const METALLIC = new Set(['metal', 'tin']);
 const pending = new Map<string, Promise<THREE.Object3D | null>>();
 const areas = new Map<string, Promise<void>>();
 /** One material per name across every model. */
@@ -56,7 +61,7 @@ function tidy(root: THREE.Object3D): void {
       const key = `${mat.name}|${s.vertexColors ? 1 : 0}|${s.map ? 1 : 0}`;
       const have = shared.get(key);
       if (have) { if (have !== mat) mat.dispose(); return have; }
-      s.metalness = 0;
+      if (!METALLIC.has(mat.name)) s.metalness = 0;
       // Every Blender part is a closed shape: skip drawing the insides (Blender exports two-sided)
       mat.side = THREE.FrontSide;
       if (mat.name === 'glass') { s.emissive = new THREE.Color('#FFC861'); s.emissiveIntensity = 0; }
@@ -68,8 +73,20 @@ function tidy(root: THREE.Object3D): void {
     m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
   });
   // The far-away version's nodes are called door_l1 and so on: give them their plain names
-  root.traverse((o) => { if (o.name.endsWith('_l1')) o.name = o.name.slice(0, -3); });
+  root.traverse((o) => { o.name = o.name.replace(/_l1(_\d+)?$/, '$1'); });
 }
+
+/** Put a loaded file in the cache, ready to copy. */
+export function addModel(area: string, name: string, file: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): THREE.Object3D {
+  const root = file.scene;
+  tidy(root);
+  cache.set(`${area}/${name}`, root);
+  if (file.animations.length) clips.set(`${area}/${name}`, file.animations);
+  return root;
+}
+
+/** A model's named movements ('wave', 'walk'...), or an empty list. Give them to animate(). */
+export const clipsOf = (area: string, name: string): THREE.AnimationClip[] => clips.get(`${area}/${name}`) ?? [];
 
 /** Load one model (once). Resolves to null if it cannot be loaded. */
 export function loadModel(area: string, name: string): Promise<THREE.Object3D | null> {
@@ -79,7 +96,7 @@ export function loadModel(area: string, name: string): Promise<THREE.Object3D | 
   let p = pending.get(key);
   if (!p) {
     p = gltf().loadAsync(`${base()}models/${key}.glb`)
-      .then((g) => { const root = g.scene; tidy(root); cache.set(key, root); return root; })
+      .then((g) => addModel(area, name, g))
       .catch((e) => { console.warn(`Model ${key} did not load, using the built-in one`, e); return null; });
     pending.set(key, p);
   }
@@ -116,9 +133,22 @@ export function cloneModel(area: string, name: string, opts: { lod?: boolean } =
   if (!enabled) return null;
   const src = cache.get(`${area}/${name}`);
   if (!src) return null;
-  const copy = src.clone(true);
+  // Skinned models need their own bones: a plain clone would leave every copy sharing one set
+  let bendy = false, morphs = false;
+  src.traverse((o) => {
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) bendy = true;
+    if ((o as THREE.Mesh).geometry?.morphAttributes.position) morphs = true;
+  });
+  const copy = bendy ? cloneSkinned(src) : src.clone(true);
+  const out = pickLevels(copy, name, opts.lod);
+  // Something with movements of its own is never merged into the scenery (core/bake)
+  if (bendy || morphs || clips.has(`${area}/${name}`)) out.userData.live = true;
+  return out;
+}
+
+function pickLevels(copy: THREE.Object3D, name: string, wantFar?: boolean): THREE.Object3D {
   const near = copy.getObjectByName('lod0');
-  const far = opts.lod === false ? undefined : copy.getObjectByName('lod1');
+  const far = wantFar === false ? undefined : copy.getObjectByName('lod1');
   if (!near) return copy;
   // No far version (or not wanted): a plain group, so the scene merger can merge it
   // with its neighbours (lots of small trees and benches cost one draw, not one each)

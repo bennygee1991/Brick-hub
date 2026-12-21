@@ -174,3 +174,39 @@ Files that start with `_` (such as `_rig.py`) are helpers for other scripts to i
 Building the same script twice gives the same shape and colours, but Blender may list the
 triangles in a different order, so the file can differ. Do not commit a rebuilt `.glb` whose
 script (and library) has not changed.
+
+## Things that move
+
+Use the simplest of these that works.
+
+**A. Parts the game turns (the default).** Give the part its own node at its pivot, and the
+game finds it by name. The builder checks that no pivot moves and no marker is lost.
+
+```python
+with m.node('door', (-0.55, 0, 1.7)):   # the hinge
+    m.box(...)
+m.marker('smoke', (1.2, 5.1, -0.5))     # a place, with nothing drawn there
+```
+
+**B. Named movements,** made here and played by `animate()` in `src/core/animate.ts`.
+
+```python
+m.bones('body', {'hip': ((0, 0.2, 0), (0, 0.6, 0), None), 'chest': ((0, 0.6, 0), (0, 1, 0), 'hip')})
+m.shape('mouth', 'smile', lambda x, y, z: (x, y + x * x * 0.4, z))
+m.action('wave', 24, True, {                      # name, frames a second, does it repeat
+    'arm_r': {'rot': {0: (0, 0, 0), 12: (0, 0, 1.2), 24: (0, 0, 0)}},
+    'chest': {'rot': {0: (0, 0, 0), 12: (0.1, 0, 0), 24: (0, 0, 0)}},
+    'mouth': {'shape:smile': {0: 0, 12: 1, 24: 0}},
+})
+```
+
+Turns are in radians and `pos` is how far from where it was built, both in game axes. Bones
+are only for shapes that must bend, 24 at most. A model that repeats ends on its first key.
+
+```ts
+const moves = animate(cat, clipsOf('hub', 'cat'));
+moves.play('wave', { loop: false });
+moves.update(dt); // from the game's own frame, so it stops when the game is paused
+```
+
+`tests/fixtures/animated.py` is a tiny model with one of everything.

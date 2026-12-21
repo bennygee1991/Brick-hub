@@ -23,7 +23,7 @@ import zlib
 
 import bpy  # first: with the bpy module, bmesh only exists once bpy is loaded
 import bmesh  # noqa: E402
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 # ---------------------------------------------------------------- style constants
 
@@ -48,6 +48,9 @@ BEVEL_BIG = 0.06
 BEVEL_SMALL = 0.025
 AO_FLOOR = 0.5      # how dark a fully hidden corner gets (1 = no occlusion)
 AO_DISTANCE = 1.4    # how far occlusion reaches, in units
+
+MAX_BONES = 24
+FPS = 30   # the clock movements are stored at; a script's own fps is converted
 
 # name: (roughness, texture, texture size in units (u, v), metalness, emission strength)
 MATERIALS = {
@@ -244,6 +247,7 @@ class Model:
         self.parts = []
         self.cost = {}
         self.markers = []
+        self.actions, self.rigs, self.shapes = {}, {}, {}
         self._node = 'body'
         self.pivots = {'body': (0, 0, 0)}
         self.parent_of = {}
@@ -286,6 +290,29 @@ class Model:
     def marker(self, name, at):
         """An empty the game finds by name (smoke, flags, zzz...)."""
         self.markers.append((name, at, self._node))
+
+    # Movement -----------------------------------------------------------------
+    # Most things need none of this: give a part its own node and let the game turn it.
+    def action(self, name, fps, loop, keys):
+        """A named movement the game can play (src/core/animate.ts).
+
+        keys: {node or bone: {'rot': {frame: (x, y, z)}, 'pos': {frame: (x, y, z)},
+               'scale': {frame: (x, y, z) or one number}, 'shape:<name>': {frame: 0..1}}}
+        Turns are in radians and moves are measured from where the part was built, both in
+        game axes. For a loop, make the last key the same as the first.
+        """
+        self.actions[name] = {'fps': fps, 'loop': loop, 'keys': keys}
+
+    def bones(self, node, bones):
+        """Bend one node with a few bones: {'hip': (head, tail, parent or None), ...}. 24 at most.
+        Each corner follows the two nearest bones."""
+        if len(bones) > MAX_BONES:
+            raise ValueError(f'{self.name}: {len(bones)} bones, {MAX_BONES} at most')
+        self.rigs[node] = bones
+
+    def shape(self, node, name, fn):
+        """A second shape for a node to blend towards: fn(x, y, z) -> (x, y, z), in game axes."""
+        self.shapes.setdefault(node, {})[name] = fn
 
     # Part making --------------------------------------------------------------
     def _finish_part(self, bm, col, mat, at, rot, scale, bevel_faces=None, smooth_angle=35.0, all_smooth=False, jit=0.0, uvscale=None):
@@ -752,7 +779,132 @@ class Model:
             e.location = p - pv if parent is not root else p
         self.root = root
         self.objs = list(objs.values())
+        movers = dict(objs)
+        for node, shapes in self.shapes.items():
+            self._add_shapes(objs[node], self.pivots.get(node, (0, 0, 0)), shapes)
+        for node, bones in self.rigs.items():
+            arm = self._add_bones(objs[node], self.pivots.get(node, (0, 0, 0)), bones, node)
+            movers.update({b: (arm, b) for b in bones})
+        # Only the close-up version carries the movements; the game plays them on both
+        if self.hi:
+            for name, a in self.actions.items():
+                self._add_action(name, a, movers)
         return root
+
+    def _add_shapes(self, ob, pivot, shapes):
+        pv = to_blender(pivot)
+        ob.shape_key_add(name='Basis', from_mix=False)
+        for name, fn in shapes.items():
+            k = ob.shape_key_add(name=name, from_mix=False)
+            k.value = 0
+            for i, v in enumerate(ob.data.vertices):
+                g = TO_BLENDER.inverted() @ (v.co + pv)
+                k.data[i].co = to_blender(fn(g.x, g.y, g.z)) - pv
+
+    def _add_bones(self, ob, pivot, bones, node):
+        tail_ = '' if self.lod == 0 else '_l1'
+        pv = to_blender(pivot)
+        ad = bpy.data.armatures.new(f'{node}_rig{tail_}')
+        arm = bpy.data.objects.new(ad.name, ad)
+        self.coll.objects.link(arm)
+        arm.parent = ob.parent
+        arm.location = ob.location
+        bpy.context.view_layer.objects.active = arm
+        bpy.ops.object.mode_set(mode='EDIT')
+        for b, (head, tail, _) in bones.items():
+            eb = ad.edit_bones.new(b + tail_)
+            eb.head, eb.tail = to_blender(head) - pv, to_blender(tail) - pv
+        for b, (_, _, par) in bones.items():
+            if par:
+                ad.edit_bones[b + tail_].parent = ad.edit_bones[par + tail_]
+        bpy.ops.object.mode_set(mode='OBJECT')
+        ends = [(b + tail_, to_blender(h) - pv, to_blender(t) - pv) for b, (h, t, _) in bones.items()]
+        groups = {b: ob.vertex_groups.new(name=b) for b, _, _ in ends}
+        for v in ob.data.vertices:
+            near = []
+            for b, h, t in ends:
+                d = t - h
+                k = max(0.0, min(1.0, (v.co - h).dot(d) / max(d.length_squared, 1e-9)))
+                near.append(((v.co - (h + d * k)).length, b))
+            near = sorted(near)[:2]
+            w = [1 / max(dist, 1e-4) ** 4 for dist, _ in near]
+            for (_, b), x in zip(near, w):
+                if x / sum(w) > 0.02:
+                    groups[b].add([v.index], x / sum(w), 'REPLACE')
+        ob.parent = arm
+        ob.location = (0, 0, 0)
+        ob.modifiers.new('bones', 'ARMATURE').object = arm
+        return arm
+
+    def _add_action(self, name, a, movers):
+        sc = bpy.context.scene
+        sc.render.fps = FPS
+        act = bpy.data.actions.new(name)
+        made = {}   # each thing that moves has its own slot in the action
+
+        def start(owner):
+            if owner not in made:
+                owner.animation_data_create()
+                owner.animation_data.action = act
+                made[owner] = act.slots.new(owner.id_type, f'{len(made)}')
+                owner.animation_data.action_slot = made[owner]
+
+        T = TO_BLENDER.to_quaternion()
+        for target, tracks in a['keys'].items():
+            if target not in movers:
+                raise ValueError(f'{self.name}: action {name} moves {target}, which is not a node or a bone')
+            mv = movers[target]
+            bone = mv[0].pose.bones[mv[1]] if isinstance(mv, tuple) else None
+            owner = mv[0] if bone else mv
+            rest = bone.bone.matrix_local.to_quaternion() if bone else Quaternion()
+            base = Vector() if bone else owner.location.copy()
+            thing = bone or owner
+            for kind, frames in tracks.items():
+                for f, v in frames.items():
+                    at = f / a['fps'] * FPS
+                    if kind.startswith('shape:'):
+                        keys = owner.data.shape_keys
+                        start(keys)
+                        kb = keys.key_blocks[kind[6:]]
+                        kb.value = v
+                        kb.keyframe_insert('value', frame=at)
+                        kb.value = 0
+                        continue
+                    start(owner)
+                    if kind == 'rot':
+                        g = Quaternion((1, 0, 0), v[0]) @ Quaternion((0, 1, 0), v[1]) @ Quaternion((0, 0, 1), v[2])
+                        thing.rotation_mode = 'QUATERNION'
+                        thing.rotation_quaternion = rest.inverted() @ (T @ g @ T.inverted()) @ rest
+                        thing.keyframe_insert('rotation_quaternion', frame=at)
+                        thing.rotation_quaternion = (1, 0, 0, 0)
+                    elif kind == 'pos':
+                        thing.location = base + rest.inverted() @ to_blender(v)
+                        thing.keyframe_insert('location', frame=at)
+                        thing.location = base
+                    elif kind == 'scale':
+                        if isinstance(v, (int, float)):
+                            v = (v, v, v)
+                        elif bone:
+                            raise ValueError(f'{self.name}: scale bones by one number')
+                        thing.scale = (v[0], v[2], v[1])
+                        thing.keyframe_insert('scale', frame=at)
+                        thing.scale = (1, 1, 1)
+                    else:
+                        raise ValueError(f'{self.name}: action {name} has an unknown track {kind}')
+        # Park the action on a track, so a thing can have several and rests in its built pose
+        for owner, slot in made.items():
+            owner.animation_data.action = None
+            tr = owner.animation_data.nla_tracks.new()
+            tr.name = name
+            strip = tr.strips.new(name, 0, act)
+            strip.action_slot = slot
+            strip.action_frame_start, strip.action_frame_end = act.frame_range
+            strip.frame_start, strip.frame_end = act.frame_range
+            tr.mute = True   # previews and sprites show the still pose
+
+    @property
+    def moves(self):
+        return bool(self.actions or self.rigs or self.shapes)
 
     def triangles(self):
         n = 0
@@ -1017,6 +1169,11 @@ def _one(build, name, out, pic, lods, budget):
             export_active_vertex_color_when_no_material=True, export_image_format='WEBP',
             export_image_quality=88, export_texcoords=True, export_normals=True,
             export_materials='EXPORT', export_cameras=False, export_lights=False, export_extras=False,
+            export_animations=bool(models[0].actions), export_animation_mode='ACTIONS', export_merge_animation='ACTION', export_force_sampling=True,
+            export_optimize_animation_size=True, export_skins=bool(models[0].rigs), export_influence_nb=4,
+            export_morph=bool(models[0].shapes), export_morph_normal=True, export_def_bones=False,
         )
+    if models[0].actions:
+        stats['actions'] = {k: {'loop': a['loop']} for k, a in models[0].actions.items()}
     print('TOYBRICK_STATS ' + json.dumps(stats), flush=True)
     return stats['tris'].get('lod0', 0)

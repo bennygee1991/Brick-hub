@@ -16,7 +16,7 @@
   "script": "bin"
  },
  "boutique": {
-  "bytes": 354176,
+  "bytes": 354272,
   "tris": {
    "lod0": 19210,
    "lod1": 6500
@@ -24,7 +24,7 @@
   "script": "boutique"
  },
  "burrow": {
-  "bytes": 118476,
+  "bytes": 119040,
   "tris": {
    "lod0": 7448,
    "lod1": 2124
@@ -32,7 +32,7 @@
   "script": "burrow"
  },
  "bush": {
-  "bytes": 21256,
+  "bytes": 21196,
   "tris": {
    "lod0": 1076,
    "lod1": 252
@@ -40,7 +40,7 @@
   "script": "bush"
  },
  "cottage": {
-  "bytes": 275468,
+  "bytes": 275900,
   "tris": {
    "lod0": 11716,
    "lod1": 4900
@@ -48,7 +48,7 @@
   "script": "cottage"
  },
  "crooked_tower": {
-  "bytes": 202720,
+  "bytes": 202956,
   "tris": {
    "lod0": 10104,
    "lod1": 4028
@@ -56,7 +56,7 @@
   "script": "crooked_tower"
  },
  "dragongate": {
-  "bytes": 153612,
+  "bytes": 154216,
   "tris": {
    "lod0": 7956,
    "lod1": 3090
@@ -72,7 +72,7 @@
   "script": "drain"
  },
  "engineshed": {
-  "bytes": 227436,
+  "bytes": 227704,
   "tris": {
    "lod0": 10510,
    "lod1": 4340
@@ -80,7 +80,7 @@
   "script": "engineshed"
  },
  "flowerbed": {
-  "bytes": 35620,
+  "bytes": 35736,
   "tris": {
    "lod0": 1772,
    "lod1": 580
@@ -88,7 +88,7 @@
   "script": "flowerbed"
  },
  "fountain": {
-  "bytes": 45372,
+  "bytes": 45352,
   "tris": {
    "lod0": 2750,
    "lod1": 556
@@ -96,7 +96,7 @@
   "script": "fountain"
  },
  "garage": {
-  "bytes": 201560,
+  "bytes": 201716,
   "tris": {
    "lod0": 11254,
    "lod1": 4146
@@ -104,7 +104,7 @@
   "script": "garage"
  },
  "hedge": {
-  "bytes": 9968,
+  "bytes": 9976,
   "tris": {
    "lod0": 336,
    "lod1": 44
@@ -112,7 +112,7 @@
   "script": "hedge"
  },
  "lamp": {
-  "bytes": 21796,
+  "bytes": 21768,
   "tris": {
    "lod0": 792,
    "lod1": 432
@@ -120,7 +120,7 @@
   "script": "lamp"
  },
  "launchpad": {
-  "bytes": 149052,
+  "bytes": 149424,
   "tris": {
    "lod0": 7432,
    "lod1": 3232
@@ -128,7 +128,7 @@
   "script": "launchpad"
  },
  "mountain": {
-  "bytes": 120360,
+  "bytes": 120944,
   "tris": {
    "lod0": 5564,
    "lod1": 2590
@@ -136,7 +136,7 @@
   "script": "mountain"
  },
  "planter": {
-  "bytes": 23764,
+  "bytes": 23676,
   "tris": {
    "lod0": 576,
    "lod1": 268
@@ -144,7 +144,7 @@
   "script": "planter"
  },
  "quarry": {
-  "bytes": 209696,
+  "bytes": 210260,
   "tris": {
    "lod0": 8790,
    "lod1": 3268
@@ -152,7 +152,7 @@
   "script": "quarry"
  },
  "shop": {
-  "bytes": 265320,
+  "bytes": 265596,
   "tris": {
    "lod0": 12762,
    "lod1": 4396
@@ -168,7 +168,7 @@
   "script": "signpost"
  },
  "soon": {
-  "bytes": 170312,
+  "bytes": 170504,
   "tris": {
    "lod0": 8532,
    "lod1": 3348
@@ -176,7 +176,7 @@
   "script": "soon"
  },
  "station": {
-  "bytes": 341024,
+  "bytes": 341816,
   "tris": {
    "lod0": 16796,
    "lod1": 6612
@@ -184,7 +184,7 @@
   "script": "station"
  },
  "townhall": {
-  "bytes": 302816,
+  "bytes": 303736,
   "tris": {
    "lod0": 15534,
    "lod1": 6272
@@ -192,7 +192,7 @@
   "script": "townhall"
  },
  "tree": {
-  "bytes": 33052,
+  "bytes": 32976,
   "tris": {
    "lod0": 1508,
    "lod1": 236
@@ -200,7 +200,7 @@
   "script": "tree"
  },
  "tree_pine": {
-  "bytes": 27412,
+  "bytes": 27424,
   "tris": {
    "lod0": 666,
    "lod1": 310
@@ -208,7 +208,7 @@
   "script": "tree_pine"
  },
  "tree_tall": {
-  "bytes": 23140,
+  "bytes": 23208,
   "tris": {
    "lod0": 840,
    "lod1": 180
@@ -216,7 +216,7 @@
   "script": "tree_tall"
  },
  "workshop": {
-  "bytes": 268860,
+  "bytes": 269360,
   "tris": {
    "lod0": 14778,
    "lod1": 4568
