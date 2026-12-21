@@ -8,7 +8,8 @@ game's code. See art/blender/STYLE.md for the look, the palette and the budgets.
 
 run() builds the model twice (lod0 close up, lod1 far away), bakes soft ambient
 occlusion into the vertex colours of each, joins the parts into one mesh per node,
-and exports a .glb. With --render it also renders a preview picture.
+and exports a .glb. With --render it also renders preview pictures (three-quarter,
+front and side). run_many({'name': build, ...}) makes several models from one script.
 
 Works both as `blender -b -P script.py -- --out x.glb` and, without a Blender
 install, as `python script.py -- --out x.glb` with the `bpy` module.
@@ -18,6 +19,7 @@ import math
 import os
 import random
 import sys
+import zlib
 
 import bpy  # first: with the bpy module, bmesh only exists once bpy is loaded
 import bmesh  # noqa: E402
@@ -245,7 +247,7 @@ class Model:
         self._node = 'body'
         self.pivots = {'body': (0, 0, 0)}
         self.parent_of = {}
-        self.rng = random.Random(hash(name) & 0xffff)
+        self.rng = random.Random(zlib.crc32(name.encode()))   # the same model every time it is built
         self.coll = bpy.data.collections.new(f'{name}_lod{lod}')
         bpy.context.scene.collection.children.link(self.coll)
 
@@ -835,59 +837,94 @@ def _final_colour(ob):
 
 # ---------------------------------------------------------------- preview render
 
-def render(path, coll_root, view=(-0.55, 0.62, 1.0), size=(900, 700)):
-    sc = bpy.context.scene
-    _link_for_render(True)
-    g = _bake_ground()
-    g.hide_render = False
-    # Frame the model
-    pts = []
-    for ob in coll_root.children_recursive:
-        if ob.type == 'MESH':
-            pts += [ob.matrix_world @ Vector(c) for c in ob.bound_box]
-    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
-    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-    centre = (lo + hi) / 2
-    radius = (hi - lo).length / 2
-    cam_d = bpy.data.cameras.new('cam')
-    cam_d.lens = 50
-    cam = bpy.data.objects.new('cam', cam_d)
-    sc.collection.objects.link(cam)
-    dirv = to_blender(view).normalized()
-    cam.location = centre + dirv * radius * 3.1
-    cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    sc.camera = cam
-    sun_d = bpy.data.lights.new('sun', 'SUN')
-    sun_d.energy = 3.2
-    sun_d.angle = math.radians(8)
-    sun = bpy.data.objects.new('sun', sun_d)
-    sc.collection.objects.link(sun)
-    sun.rotation_euler = (math.radians(48), math.radians(-18), math.radians(-35))
+# The daytime light from the art direction: the game's own rig (src/core/engine.ts)
+VIEWS = {   # name: (direction from the model to the camera, orthographic?)
+    '': ((0.47, 0.574, 0.671), False),   # three-quarter: 35 degrees down, 35 to the side
+    'front': ((0, 0, 1), True),
+    'side': ((1, 0, 0), True),
+}
+
+
+def day_light(sc, sky='#D6EEFF', ground='#F2D7B0', ambient=1.15, sun='#FFF1D6', power=2.4, up=50, left=35):
+    """Sky light from above, ground light from below, and one sun. Returns the sun object."""
     if not sc.world:
         sc.world = bpy.data.worlds.new('world')
     w = sc.world
     w.use_nodes = True
-    bg = w.node_tree.nodes.get('Background')
-    bg.inputs['Color'].default_value = (*colour('#AEE0FF'), 1)
-    bg.inputs['Strength'].default_value = 0.9
+    nt = w.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputWorld')
+    bg = nt.nodes.new('ShaderNodeBackground')
+    ramp = nt.nodes.new('ShaderNodeMix')
+    ramp.data_type = 'RGBA'
+    ramp.inputs[6].default_value = (*colour(ground), 1)
+    ramp.inputs[7].default_value = (*colour(sky), 1)
+    geo = nt.nodes.new('ShaderNodeTexCoord')
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    up_ = nt.nodes.new('ShaderNodeMapRange')
+    up_.inputs['From Min'].default_value = -1
+    nt.links.new(geo.outputs['Generated'], sep.inputs[0])
+    nt.links.new(sep.outputs['Z'], up_.inputs['Value'])
+    nt.links.new(up_.outputs['Result'], ramp.inputs['Factor'])
+    nt.links.new(ramp.outputs[2], bg.inputs['Color'])
+    bg.inputs['Strength'].default_value = ambient * 0.6   # the game adds a soft all-round reflection as well
+    nt.links.new(bg.outputs[0], out.inputs['Surface'])
+    d = bpy.data.lights.new('sun', 'SUN')
+    d.energy = power
+    d.color = colour(sun)
+    d.angle = math.radians(6)
+    ob = bpy.data.objects.new('sun', d)
+    sc.collection.objects.link(ob)
+    a, e = math.radians(left), math.radians(up)
+    towards = to_blender((-math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)))
+    ob.rotation_euler = towards.to_track_quat('Z', 'Y').to_euler()
+    return ob
+
+
+def picture_settings(sc, size, samples):
+    """Clear background and the same colour handling as the game."""
     sc.render.engine = 'CYCLES'
-    sc.cycles.samples = 48
-    try:
-        sc.cycles.use_denoising = True
-    except Exception:
-        pass
-    sc.view_settings.view_transform = 'Standard'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 4
+    sc.view_settings.view_transform = 'Khronos PBR Neutral'
     sc.render.resolution_x, sc.render.resolution_y = size
-    sc.render.film_transparent = False
+    sc.render.resolution_percentage = 100
+    sc.render.film_transparent = True
     sc.render.image_settings.file_format = 'PNG'
-    sc.render.filepath = path
-    try:
+    sc.render.image_settings.color_mode = 'RGBA'
+
+
+def render(path, coll_root):
+    """Preview pictures: <name>.png (three-quarter), <name>_front.png and <name>_side.png."""
+    sc = bpy.context.scene
+    bpy.context.view_layer.update()
+    _link_for_render(True)
+    if _ground:
+        _ground.hide_render = True   # a clear background, and no green light bounced off the lawn
+    pts = [ob.matrix_world @ Vector(c) for ob in coll_root.children_recursive if ob.type == 'MESH' for c in ob.bound_box]
+    lo, hi = (Vector([f(p[i] for p in pts) for i in range(3)]) for f in (min, max))
+    centre, radius = (lo + hi) / 2, (hi - lo).length / 2
+    sun = day_light(sc)
+    for name, (view, ortho) in VIEWS.items():
+        cam_d = bpy.data.cameras.new('cam')
+        cam_d.lens = 50
+        cam_d.clip_end = 500
+        cam = bpy.data.objects.new('cam', cam_d)
+        sc.collection.objects.link(cam)
+        size = (1600, 900) if not ortho else (600, 600)
+        if ortho:
+            cam_d.type = 'ORTHO'
+            cam_d.ortho_scale = radius * 2.1
+        cam.location = centre + to_blender(view).normalized() * radius * (5.4 if not ortho else 6)
+        cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        sc.camera = cam
+        picture_settings(sc, size, 16)
+        sc.render.filepath = path if not name else path.replace('.png', f'_{name}.png')
         bpy.ops.render.render(write_still=True)
-    except RuntimeError:
-        sc.cycles.use_denoising = False
-        bpy.ops.render.render(write_still=True)
-    for ob in (cam, sun):
-        bpy.data.objects.remove(ob)
+        bpy.data.objects.remove(cam)
+    bpy.data.objects.remove(sun)
     _link_for_render(False)
 
 
@@ -895,7 +932,7 @@ def render(path, coll_root, view=(-0.55, 0.62, 1.0), size=(900, 700)):
 
 def _args():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    out = {'out': None, 'render': None, 'lods': '0,1'}
+    out = {'out': None, 'render': None, 'outdir': None, 'renderdir': None, 'only': None, 'lods': '0,1'}
     i = 0
     while i < len(argv):
         k = argv[i].lstrip('-')
@@ -913,14 +950,38 @@ def reset():
     _ground = None
 
 
-def run(build, name):
+def run(build, name, budget=None):
+    """Build one model. `budget` is the most triangles the close-up version should have."""
+    run_many({name: build}, budget=budget)
+
+
+def run_many(builds, budget=None):
+    """Build several models from one script: {'bld_shop': build_shop, ...}. `budget` is one number, or one per name."""
     a = _args()
+    only = a['only'].split(',') if a['only'] else None
+    over = []
+    for name, build in builds.items():
+        if only and name not in only:
+            continue
+        b = budget.get(name) if isinstance(budget, dict) else budget
+        out = a['out'] or (a['outdir'] and os.path.join(a['outdir'], name + '.glb'))
+        pic = a['render'] or (a['renderdir'] and os.path.join(a['renderdir'], name + '.png'))
+        tris = _one(build, name, out, pic, [int(x) for x in a['lods'].split(',')], b)
+        if b and tris > b * 1.25:
+            over.append(f'{name}: {tris} triangles, budget {b}')
+    if over:
+        print('OVER BUDGET by more than a quarter. ' + '; '.join(over), flush=True)
+        sys.stdout.flush()
+        os._exit(3)
+
+
+def _one(build, name, out, pic, lods, budget):
     reset()
     top = bpy.data.objects.new(name, None)
     bpy.context.scene.collection.objects.link(top)
-    stats = {'name': name, 'tris': {}}
+    stats = {'name': name, 'tris': {}, 'budget': budget}
     models = []
-    for lod in [int(x) for x in a['lods'].split(',')]:
+    for lod in lods:
         for mo in models:
             for ob in mo.root.children_recursive + [mo.root]:
                 ob.hide_render = True
@@ -932,26 +993,17 @@ def run(build, name):
         if lod == 0:
             stats['top'] = sorted(m.cost.items(), key=lambda kv: -kv[1])[:8]
         models.append(m)
+    if pic:
+        os.makedirs(os.path.dirname(os.path.abspath(pic)), exist_ok=True)
+        for i, mo in enumerate(models):
+            for ob in mo.root.children_recursive:
+                ob.hide_render = i > 0
+        render(pic, models[0].root)
     for mo in models:
         for ob in mo.root.children_recursive + [mo.root]:
             ob.hide_render = False
-    if a['render']:
-        os.makedirs(os.path.dirname(os.path.abspath(a['render'])), exist_ok=True)
-        for mo in models[1:]:
-            for ob in mo.root.children_recursive:
-                ob.hide_render = True
-        render(a['render'], models[0].root)
-        for mo in models[1:]:
-            for ob in mo.root.children_recursive:
-                ob.hide_render = False
-            if len(models) > 1:
-                for ob in models[0].root.children_recursive:
-                    ob.hide_render = True
-                render(a['render'].replace('.png', '_lod1.png'), mo.root)
-                for ob in models[0].root.children_recursive:
-                    ob.hide_render = False
-    if a['out']:
-        os.makedirs(os.path.dirname(os.path.abspath(a['out'])), exist_ok=True)
+    if out:
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
         if _ground:
             bpy.data.objects.remove(_ground)
         for ob in bpy.data.objects:
@@ -960,10 +1012,11 @@ def run(build, name):
         for ob in top.children_recursive:
             ob.select_set(True)
         bpy.ops.export_scene.gltf(
-            filepath=a['out'], export_format='GLB', use_selection=True, export_yup=True,
+            filepath=out, export_format='GLB', use_selection=True, export_yup=True,
             export_apply=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False,
             export_active_vertex_color_when_no_material=True, export_image_format='WEBP',
             export_image_quality=88, export_texcoords=True, export_normals=True,
             export_materials='EXPORT', export_cameras=False, export_lights=False, export_extras=False,
         )
     print('TOYBRICK_STATS ' + json.dumps(stats), flush=True)
+    return stats['tris'].get('lod0', 0)

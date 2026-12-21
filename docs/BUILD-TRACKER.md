@@ -23,7 +23,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **S-01** House rules, tracker and baseline
 - [x] **S-02** No birthday lines anywhere
 - [x] **S-03** One palette for the whole repo
-- [ ] **S-04** Model builder: helper files and several models per script
+- [x] **S-04** Model builder: helper files and several models per script
 - [ ] **S-05** Animated models from Blender to game
 - [ ] **S-06** One sprite pipeline: Blender to WebP
 - [ ] **S-08, first part** Coin, star, icon buttons and loading toy box

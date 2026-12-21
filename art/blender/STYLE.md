@@ -147,12 +147,30 @@ script with `detail` switched down, and both get their own occlusion bake.
 ## Rebuilding
 
 ```
-npm run models          # every area
-npm run models -- hub   # one area
-npm run models -- hub --render   # also render preview pictures to art/blender/.renders/
+npm run models                   # every area
+npm run models -- hub            # one area
+npm run models -- hub cottage    # one script, or one model of a script that makes several
+npm run models -- hub --render   # also three pictures of each in art/blender/.renders/<area>/:
+                                 #   cottage.png (three-quarter), cottage_front.png, cottage_side.png
+npm run models -- hub --sheet    # every preview of the area on one page: _sheet.png
+npm run palette                  # colours in src/ that are not in the palette
 ```
 
 The runner finds Blender (`BLENDER=/path/to/blender`, or `blender` on the PATH) or, failing
 that, a Python with the `bpy` module (`BPY_PYTHON=/path/to/python`). Blender is only
 needed on a developer machine. It is never installed on the home server: the finished
 `.glb` files in `public/models/` are committed.
+
+A script ends with one of these. The name is the model's file name and the budget is the
+most triangles its close-up version should have: over it warns, and more than a quarter
+over fails the build.
+
+```python
+tb.run(build, 'bench', budget=600)
+tb.run_many({'bld_bakery': bakery, 'bld_toy_shop': toy_shop}, budget={'bld_bakery': 5000, 'bld_toy_shop': 6000})
+```
+
+Files that start with `_` (such as `_rig.py`) are helpers for other scripts to import.
+Building the same script twice gives the same shape and colours, but Blender may list the
+triangles in a different order, so the file can differ. Do not commit a rebuilt `.glb` whose
+script (and library) has not changed.
