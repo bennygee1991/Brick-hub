@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { JOBS, jobStars, openJobs } from '../src/games/comet/jobs';
+import { JOBS, PLANET_NAMES, jobStars, openJobs } from '../src/games/comet/jobs';
+import { introLine } from '../src/games/comet/lines';
 import { cometSave, legacyPatrolBest, recordJob } from '../src/games/comet/progress';
 import { flyStats, shipById } from '../src/games/comet/economy/rules';
 import { addPlayer } from '../src/core/profiles';
@@ -19,6 +20,11 @@ describe('Comet Couriers jobs', () => {
     expect(new Set(JOBS.flatMap((j) => [j.from, j.to]))).toEqual(new Set(['jellybean', 'hootle', 'fizz']));
     for (const k of ['deliver', 'race', 'tow', 'magpie', 'post', 'nest']) expect(JOBS.some((j) => j.kind === k)).toBe(true);
     expect(new Set(JOBS.filter((j) => j.kind === 'race').map((j) => j.course))).toEqual(new Set(['jellybean', 'hootle', 'fizz']));
+  });
+
+  it('names the right planet in the very first line', () => {
+    expect(introLine()).toContain(PLANET_NAMES[JOBS[0].to]);
+    for (const [id, name] of Object.entries(PLANET_NAMES)) if (id !== JOBS[0].to) expect(introLine()).not.toContain(name);
   });
 
   it('gives stars by time, or by place in a race', () => {

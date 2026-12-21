@@ -27,7 +27,7 @@ export const FACES: Record<string, string> = {
 };
 
 export const PARCEL_ICONS: Record<ParcelKind | 'rings' | 'bus' | 'magpie' | 'nest', string> = {
-  cake: svg(`<rect x="12" y="34" width="40" height="18" rx="5" fill="#F2729B"/><rect x="18" y="22" width="28" height="14" rx="4" fill="#FFF1F5"/><rect x="24" y="12" width="3" height="10" fill="#FFC93C"/><rect x="37" y="12" width="3" height="10" fill="#FFC93C"/><circle cx="25.5" cy="10" r="3" fill="#FF8A3D"/><circle cx="38.5" cy="10" r="3" fill="#FF8A3D"/>`),
+  cake: svg(`<rect x="12" y="34" width="40" height="18" rx="5" fill="#F2729B"/><rect x="18" y="22" width="28" height="14" rx="4" fill="#FFF1F5"/><path d="M32 24c-6-3-8-7-8-10 0-4 16-4 16 0 0 3-2 7-8 10z" fill="#E5484D"/><path d="M26 12l6-6 6 6-6 2z" fill="#5DB143"/>`),
   telescope: svg(`<rect x="10" y="24" width="40" height="12" rx="5" fill="#FFB84D" transform="rotate(-25 30 30)"/><rect x="44" y="12" width="10" height="16" rx="3" fill="#2B2F45" transform="rotate(-25 49 20)"/><path d="M30 34l-10 22M30 34l10 22" stroke="#2B2F45" stroke-width="4" stroke-linecap="round"/>`),
   penguin: FACES.penguin,
   letter: svg(`<rect x="8" y="16" width="48" height="32" rx="4" fill="#FBFBF8" stroke="#94A3B8" stroke-width="2"/><path d="M8 18l24 18 24-18" fill="none" stroke="#94A3B8" stroke-width="3"/><circle cx="32" cy="34" r="5" fill="#E8443A"/>`),

@@ -28,7 +28,7 @@ const CARGO: Cargo[] = [
   { kind: 'bell', name: 'A shiny bell', size: 1 },
   { kind: 'spoon', name: 'Spoons for a picnic', size: 1 },
   { kind: 'acorns', name: 'Seeds for planting', size: 2 },
-  { kind: 'letter', name: 'Birthday cards', size: 1 },
+  { kind: 'letter', name: 'Picture cards', size: 1 },
 ];
 
 const THANKS: Record<PlanetId, string[]> = {

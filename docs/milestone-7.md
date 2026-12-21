@@ -70,7 +70,7 @@ in `house.ts` have no 3D and are unit tested. `index.ts` runs the game.
   rooms with the three picture tabs.
 - **23 pieces of furniture**, all built from rounded toy shapes:
   - bed, wardrobe, toy box, teddy, lamp, plant, rug and bookshelf;
-  - sofa, armchair, beanbag, table, chair and birthday cake;
+  - sofa, armchair, beanbag, table, chair and cake for tea;
   - fridge, cooker, sink, telly, fish tank and rocking horse;
   - on the back wall: a picture, a clock and a lantern string.
 

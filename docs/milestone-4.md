@@ -31,7 +31,7 @@ Built on 7 December 2026. Main code is in `src/games/comet/`:
 - Three "Soon!" planets for later.
 
 **12 jobs**, which open one at a time:
-1. A birthday cake
+1. A cake for tea
 2. Ring race: Jellybean (against Zip and Zap)
 3. A telescope
 4. Catch that Magpie! (bubble beam)

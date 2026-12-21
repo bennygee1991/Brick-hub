@@ -158,12 +158,14 @@ export const ITEMS: ItemDef[] = [
     for (const [x, z] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) put(g, cyl(0.04, 0.04, 0.52, 8), mat(c, 0.5), x, 0.26, z);
     return g;
   } },
-  { id: 'cake', name: 'Birthday cake', size: [0.8, 0.8], colour: 0, build: (c) => {
+  { id: 'cake', name: 'Cake for tea', size: [0.8, 0.8], colour: 0, build: (c) => {
     const g = new THREE.Group();
     put(g, cyl(0.42, 0.42, 0.06, 24), mat(white, 0.3), 0, 0.03, 0);
     put(g, cyl(0.34, 0.34, 0.3, 24), mat('#FFE4C4', 0.6), 0, 0.2, 0);
     put(g, cyl(0.36, 0.36, 0.08, 24), mat(c, 0.5), 0, 0.37, 0);
-    for (let i = 0; i < 3; i++) { put(g, cyl(0.025, 0.025, 0.2, 8), mat('#FFFFFF', 0.4), -0.12 + i * 0.12, 0.5, 0); put(g, sphere(0.04, 8, 6), mat('#FFB020', 0.3, '#FF8A00'), -0.12 + i * 0.12, 0.63, 0); }
+    // A strawberry on top
+    put(g, sphere(0.1, 14, 10), mat('#E5484D', 0.35), 0, 0.49, 0).scale.set(1, 1.15, 1);
+    put(g, cyl(0.02, 0.09, 0.05, 6), mat('#5DB143', 0.5), 0, 0.6, 0);
     return g;
   } },
   { id: 'fridge', name: 'Fridge', size: [1, 0.9], colour: 6, build: (c) => {

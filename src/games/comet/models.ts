@@ -142,7 +142,9 @@ export function parcel(kind: ParcelKind): THREE.Group {
     case 'cake': {
       put(g, cyl(0.55, 0.55, 0.4, 24), mat('#F2729B', 0.5), 0, 0.2, 0);
       put(g, cyl(0.4, 0.4, 0.32, 24), mat('#FFF1F5', 0.5), 0, 0.56, 0);
-      for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; put(g, cyl(0.03, 0.03, 0.25, 6), mat('#FFC93C'), Math.cos(a) * 0.2, 0.85, Math.sin(a) * 0.2, false); put(g, sphere(0.05, 8, 6), mat('#FF8A3D', 0.3, '#FF8A3D'), Math.cos(a) * 0.2, 1.0, Math.sin(a) * 0.2, false); }
+      // A strawberry on top
+      put(g, sphere(0.15, 14, 10), mat('#E5484D', 0.35), 0, 0.84, 0, false).scale.set(1, 1.15, 1);
+      put(g, cyl(0.03, 0.13, 0.07, 6), mat('#5DB143', 0.5), 0, 1.0, 0, false);
       break;
     }
     case 'telescope': {

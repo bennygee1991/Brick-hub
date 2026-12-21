@@ -24,6 +24,7 @@ import { Flyer, makeTrail, SpaceCam, steerTo, Tow, type FlyControls } from './fl
 import { openHangar, shipIcon } from './hangar';
 import { createCometHud, FACES, MAP_ICON, PARCEL_ICONS, STAR, type CometHud, type RadarDot } from './hud';
 import { JOBS, jobStars, openJobs, PLANET_NAMES, type JobDef, type ParcelKind, type PlanetId } from './jobs';
+import { introLine } from './lines';
 import { alienRacer, magpie, parcel, spaceBus } from './models';
 import { patrolMode } from './patrol';
 import { cometSave, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
@@ -2000,7 +2001,7 @@ function intro(s: Session) {
   s.player.stop();
   s.cam.snap(s.player);
   visit(s, 'jellybean');
-  s.hud.say('gran', `Here's your first job, Captain! Fly the ${shipById(s.bank.wallet.active)?.name ?? 'ship'} over to Planet Fizz. Hold the green Go button to fly.`, 5600);
+  s.hud.say('gran', introLine(), 5600);
   const idle: Mode = { name: 'intro', dots: () => planetDots(s), update(dt) { s.player.stop(); s.player.sync(dt, s.t); }, dispose() {} };
   s.mode = idle;
   setTimeout(() => { if (S === s && s.mode === idle) { s.mode = null; startJob(s, JOBS[0]); } }, 1800);

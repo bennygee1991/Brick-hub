@@ -76,7 +76,7 @@ export function wick(): WickModel {
     const d = put(body, cyl(0.07, 0.06, 0.25 + (i % 3) * 0.12, 8), mat('#F3E2C2', 0.5), Math.sin(a) * 0.41, 0.85 - (i % 3) * 0.06, Math.cos(a) * 0.41, false);
     put(body, sphere(0.075, 8, 6), mat('#F3E2C2', 0.5), d.position.x, d.position.y - 0.13 - (i % 3) * 0.06, d.position.z, false);
   }
-  // Birthday-candle stripes
+  // Sweetie-coloured wax stripes
   ['#F7A6C4', '#9FD3F7', '#FFD97A'].forEach((c, i) => {
     const band = put(body, new THREE.TorusGeometry(0.435, 0.035, 8, 32), mat(c, 0.45), 0, 0.2 + i * 0.12, 0, false);
     band.rotation.x = Math.PI / 2 + 0.18;

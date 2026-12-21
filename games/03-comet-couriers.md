@@ -6,7 +6,7 @@
 
 ## The story
 
-**Your first day as a captain.** The Sparkle System has six planets and one very busy delivery company. Comet Couriers needs a new captain, and it’s you. With your ship, the Little Dipper, and Nova, the chatty ship computer, you deliver birthday cakes, telescopes and one lost penguin. But the Space Magpies keep snatching anything shiny.
+**Your first day as a captain.** The Sparkle System has six planets and one very busy delivery company. Comet Couriers needs a new captain, and it’s you. With your ship, the Little Dipper, and Nova, the chatty ship computer, you deliver cakes, telescopes and one lost penguin. But the Space Magpies keep snatching anything shiny.
 
 - **Beginning: Your first ship.** Gran Galaxy hands you the keys to the Little Dipper and your first parcel.
 - **Middle: Six planets, lots of jobs.** Deliveries, ring races and rescues earn stars to upgrade your ship.

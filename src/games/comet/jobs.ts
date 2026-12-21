@@ -29,8 +29,8 @@ export interface JobDef {
 }
 
 export const JOBS: JobDef[] = [
-  { id: 'cake', n: 1, kind: 'deliver', title: 'A birthday cake', from: 'jellybean', to: 'hootle', parcel: 'cake', par: [40, 70],
-    brief: "Your very first parcel, Captain! A birthday cake for Hootle Moon. Follow the arrow!", thanks: "Hoo-ray! A cake for Grandma Owl's birthday. Thank you!" },
+  { id: 'cake', n: 1, kind: 'deliver', title: 'A cake for tea', from: 'jellybean', to: 'hootle', parcel: 'cake', par: [40, 70],
+    brief: "Your very first parcel, Captain! A cake for Hootle Moon's tea party. Follow the arrow!", thanks: 'Hoo-ray! Cake for tea at the post office. Thank you!' },
   { id: 'race_jelly', n: 2, kind: 'race', title: 'Ring race: Jellybean', from: 'jellybean', to: 'jellybean', course: 'jellybean', par: [38, 55],
     brief: 'Zip and Zap want a race round Jellybean! Fly through every ring.', thanks: 'Wow, you are speedy! Race us again any time.' },
   { id: 'telescope', n: 3, kind: 'deliver', title: 'A telescope', from: 'jellybean', to: 'fizz', parcel: 'telescope', par: [45, 80],

@@ -21,7 +21,7 @@ A few Should changes that put Blender art into a game are done in pass 1, so the
 Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **S-01** House rules, tracker and baseline
-- [ ] **S-02** No birthday lines anywhere
+- [x] **S-02** No birthday lines anywhere
 - [ ] **S-03** One palette for the whole repo
 - [ ] **S-04** Model builder: helper files and several models per script
 - [ ] **S-05** Animated models from Blender to game
@@ -752,7 +752,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Comet M1**
 
-- [ ] **1** Fix the first job's wrong planet and remove birthday content
+- [x] **1** Fix the first job's wrong planet and remove birthday content
 - [ ] **2** Stop late results after leaving the game
 - [ ] **3** Post rounds: drop every letter for a planet at once
 

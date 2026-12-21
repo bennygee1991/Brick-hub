@@ -18,7 +18,7 @@ A pass over every game and area to make Brick Town brighter, more colourful and 
   - tails for fox, rabbit, koala, panda, lion, tiger and penguin;
   - extras for some animals: a rainbow mane, tail and horn for the unicorn, back spikes and wings for the dragon, and lights and bolts for the robot.
 - **Bolt:** cheek lights, gold ear caps, chest lights and a wind-up key that turns.
-- **Wick:** birthday-candle stripes, little wax arms that swing as Wick walks and spread when Wick puffs, and a breathing wobble.
+- **Wick:** sweetie-coloured wax stripes, little wax arms that swing as Wick walks and spread when Wick puffs, and a breathing wobble.
 - **Pebblings:** shiny eyes, swinging pebble arms (they swing harder when working), a breathing wobble, and warmer, mossier colours.
 
 ## Settings
