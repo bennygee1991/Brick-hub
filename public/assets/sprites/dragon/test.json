@@ -1,0 +1,1 @@
+{"frames":{"test_cube_idle_00":{"x":109,"y":3,"w":98,"h":100,"ox":49,"oy":94.2},"test_cube_idle_01":{"x":3,"y":3,"w":102,"h":94,"ox":51,"oy":88.2},"test_cube_still":{"x":3,"y":101,"w":98,"h":100,"ox":49,"oy":94.2}},"anims":{"test_cube_idle":{"frames":["test_cube_idle_00","test_cube_idle_01"],"fps":2,"loop":true}}}

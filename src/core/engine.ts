@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { getSave } from './state';
+import { batterySaver, touchDevice } from './saver';
 import { bakeWhenSettled, type Baker } from './bake';
 
 export interface Stage {
@@ -48,14 +49,7 @@ export interface StageOptions {
 export const gamePause = { on: false };
 export function setGamePaused(on: boolean): void { gamePause.on = on; }
 
-/** Phones and tablets: a finger, not a mouse. */
-export const touchDevice = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-
-/** Battery saver: on by default on phones and tablets, unless a grown-up turns it off. */
-export function batterySaver(): boolean {
-  const s = getSave().settings.saver;
-  return s ?? touchDevice();
-}
+export { batterySaver, touchDevice };
 
 /**
  * How hard the graphics chip works, worked out once per scene. Heat comes from

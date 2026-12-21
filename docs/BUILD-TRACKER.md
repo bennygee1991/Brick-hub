@@ -25,7 +25,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **S-03** One palette for the whole repo
 - [x] **S-04** Model builder: helper files and several models per script
 - [x] **S-05** Animated models from Blender to game
-- [ ] **S-06** One sprite pipeline: Blender to WebP
+- [x] **S-06** One sprite pipeline: Blender to WebP
 - [ ] **S-08, first part** Coin, star, icon buttons and loading toy box
 - [ ] **STOP: Bennygee approves the look**
 - [ ] **S-07** Art downloads that suit phones

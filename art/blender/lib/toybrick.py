@@ -1019,7 +1019,7 @@ def day_light(sc, sky='#D6EEFF', ground='#F2D7B0', ambient=1.15, sun='#FFF1D6', 
     nt.links.new(sep.outputs['Z'], up_.inputs['Value'])
     nt.links.new(up_.outputs['Result'], ramp.inputs['Factor'])
     nt.links.new(ramp.outputs[2], bg.inputs['Color'])
-    bg.inputs['Strength'].default_value = ambient * 0.6   # the game adds a soft all-round reflection as well
+    bg.inputs['Strength'].default_value = ambient   # with the sun, a lit face comes out at its palette colour
     nt.links.new(bg.outputs[0], out.inputs['Surface'])
     d = bpy.data.lights.new('sun', 'SUN')
     d.energy = power

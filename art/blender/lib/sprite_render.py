@@ -1,0 +1,254 @@
+"""Pictures of toybrick models for the 2D games and the Homework Hub.
+
+A script in art/blender/<area>/sprites/ makes one group of sprites. npm run sprites packs a
+group into one picture (@2x and @1x WebP) and one list (.json). See SPRITES.md.
+
+    import sprite_render as sr
+
+    sr.group('coin', light='daytime')
+    m = sr.model('coin', build)                       # a toybrick build(m), close-up version
+    sr.setup_sprite_scene(128, 0.6, 0.6, angle='front', origin=(0.5, 0.5))
+    sr.render_still(m, 'still')
+    sr.render_actions(m, {'spin': sr.pose(8, lambda m, i, n: sr.turn(m, 'body', (0, math.tau * i / n, 0)))})
+    sr.finish()
+"""
+import importlib.util
+import json
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Quaternion, Vector
+
+import toybrick as tb
+
+TILE = 128           # one unit is one game tile: 128 px in the big (@2x) picture
+OUTLINE_PX = 3       # at @2x
+OUTLINE_ALPHA = 0.6
+
+# From the art direction, section 4. Games pick one; they never invent their own.
+LIGHTS = {
+    'daytime': {},
+    'golden': dict(sky='#FFC2A1', ground='#C9A7FF', ambient=1.05, sun='#FFD9A8', power=2.0, up=28, left=50),
+    'cosy': dict(sky='#FFF1A8', ground='#FFC2A1', ambient=1.0, sun='#FFE2B0', power=1.8, up=55, left=25),
+    'underground': dict(sky='#9EE6C9', ground='#C9A7FF', ambient=0.9, sun='#FFF1A8', power=1.5, up=60, left=30),
+    'night': dict(sky='#5B3FA8', ground='#2B2F6B', ambient=0.95, sun='#C9D8FF', power=1.5, up=50, left=35),
+    'torch': dict(sky='#5B3FA8', ground='#2B2F6B', ambient=0.8, sun='#FFE2B0', power=2.2, up=20, left=20),
+    'space': dict(sky='#C9A7FF', ground='#2EC4B6', ambient=0.6, sun='#F4F1FF', power=2.0, up=40, left=45),
+}
+# Which way the camera looks from. 'side' and 'front' are the same camera: a side-on game's
+# characters are modelled facing right (+x), everything else facing the camera (+z).
+ANGLES = {'side': (0, 0, 1), 'front': (0, 0, 1), 'three_quarter': (0.47, 0.574, 0.671), 'top': (0, 1, 0)}
+
+_g = {}
+
+
+def group(name, light='daytime'):
+    """Start a group: one packed picture. `light` is one of LIGHTS."""
+    if light not in LIGHTS:
+        raise ValueError(f'no light called {light}: {", ".join(LIGHTS)}')
+    a = tb._args()
+    out = os.path.join(a['outdir'] or '.', name)
+    os.makedirs(out, exist_ok=True)
+    for f in os.listdir(out):
+        if f.endswith('.png') or f == 'group.json':
+            os.remove(os.path.join(out, f))
+    _g.clear()
+    _g.update(name=name, light=light, dir=out, frames={}, anims={})
+
+
+def load(path):
+    """Import another art script by path from the calling script, e.g. load('../coin.py').build"""
+    here = os.path.dirname(os.path.abspath(sys._getframe(1).f_code.co_filename))
+    full = os.path.join(here, path)
+    spec = importlib.util.spec_from_file_location('art_' + os.path.basename(path)[:-3], full)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def model(name, build):
+    """Build a toybrick model to photograph. The one before it is cleared away."""
+    tb.reset()
+    m = tb.Model(name, 0)
+    build(m)
+    m.finish()
+    if tb._ground:
+        bpy.data.objects.remove(tb._ground)
+        tb._ground = None
+    tb._link_for_render(True)
+    # What each part looked like when built, so a pose can start from it
+    m.rest = {ob.name: (ob.location.copy(), ob.rotation_euler.copy(), ob.scale.copy()) for ob in [m.root, *m.root.children_recursive]}
+    m.part = {ob.name: ob for ob in m.root.children_recursive}
+    m.part['all'] = m.root
+    return m
+
+
+def setup_sprite_scene(frame_px=None, tiles_w=1, tiles_h=1, light=None, angle='side', outline=True, origin=(0.5, 0.0), samples=24):
+    """The camera and light for the next pictures.
+
+    frame_px: the width in pixels of a frame at @2x (128 for each tile if left out).
+    tiles_w, tiles_h: how much of the world is in the frame, in units.
+    origin: where the model's own (0, 0, 0) sits in the frame, from the bottom left (0..1).
+    It becomes the sprite's pivot: the feet for a character, the middle for a coin.
+    """
+    sc = bpy.context.scene
+    w = int(frame_px or tiles_w * TILE)
+    h = int(round(w * tiles_h / tiles_w))
+    tb.picture_settings(sc, (w, h), samples)
+    sc.render.use_persistent_data = True
+    for ob in [o for o in bpy.data.objects if o.type in ('LIGHT', 'CAMERA')]:
+        bpy.data.objects.remove(ob)
+    tb.day_light(sc, **LIGHTS[light or _g['light']])
+    cd = bpy.data.cameras.new('cam')
+    cd.type = 'ORTHO'
+    cd.ortho_scale = max(tiles_w, tiles_h)
+    cd.clip_end = 200
+    cam = bpy.data.objects.new('cam', cd)
+    sc.collection.objects.link(cam)
+    view = tb.to_blender(ANGLES[angle]).normalized()
+    cam.rotation_euler = view.to_track_quat('Z', 'Y').to_euler()
+    q = cam.rotation_euler.to_quaternion()
+    right, up = q @ Vector((1, 0, 0)), q @ Vector((0, 1, 0))
+    cam.location = view * 50 + right * (0.5 - origin[0]) * tiles_w + up * (0.5 - origin[1]) * tiles_h
+    sc.camera = cam
+    _g.update(px=(w, h), pivot=(origin[0] * w, (1 - origin[1]) * h), outline=outline)
+
+
+# ---------------------------------------------------------------- posing
+
+def rest(m):
+    for name, (loc, rot, scale) in m.rest.items():
+        ob = m.root if name == m.root.name else m.part[name]
+        ob.rotation_mode = 'XYZ'
+        ob.location, ob.rotation_euler, ob.scale = loc, rot, scale
+
+
+def turn(m, part, rot):
+    """Turn a node (or 'all') by radians round its pivot, in game axes."""
+    ob = m.part[part]
+    T = tb.TO_BLENDER.to_quaternion()
+    g = Quaternion((1, 0, 0), rot[0]) @ Quaternion((0, 1, 0), rot[1]) @ Quaternion((0, 0, 1), rot[2])
+    ob.rotation_mode = 'QUATERNION'
+    ob.rotation_quaternion = T @ g @ T.inverted()
+
+
+def move(m, part, by):
+    ob = m.part[part]
+    ob.location = m.rest[ob.name][0] + tb.to_blender(by)
+
+
+def scale(m, part, s):
+    if isinstance(s, (int, float)):
+        s = (s, s, s)
+    m.part[part].scale = (s[0], s[2], s[1])
+
+
+def show(m, part, on=True):
+    m.part[part].hide_render = not on
+
+
+def pose(frames, fn, fps=12, loop=True):
+    """An animation made by a function: fn(m, i, n) poses frame i of n, starting from the built pose."""
+    return {'n': frames, 'fn': fn, 'fps': fps, 'loop': loop}
+
+
+# ---------------------------------------------------------------- pictures
+
+def _picture(name):
+    path = os.path.join(_g['dir'], name + '.png')
+    sc = bpy.context.scene
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    if _g['outline']:
+        _outline(path)
+    _g['frames'][name] = {'ox': _g['pivot'][0], 'oy': _g['pivot'][1]}
+
+
+def _outline(path):
+    """A soft ink line round the shape. Drawn on the finished picture (not as a second shell
+    round the model), so it is the same width everywhere and never shows inside the shape."""
+    import numpy as np
+    im = bpy.data.images.load(path)
+    w, h = im.size
+    px = np.empty(w * h * 4, np.float32)
+    im.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    a = px[..., 3]
+    r = OUTLINE_PX
+    grown = a.copy()
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            k = min(1.0, max(0.0, r + 0.5 - math.hypot(dx, dy)))
+            if k <= 0:
+                continue
+            src = a[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)] * k
+            dst = grown[max(0, dy):h - max(0, -dy), max(0, dx):w - max(0, -dx)]
+            np.maximum(dst, src, out=dst)
+    ink = np.array([int(tb.P['ink'][i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
+    under = grown * OUTLINE_ALPHA * (1 - a)
+    out = a + under
+    px[..., :3] = np.where(out[..., None] > 0, (px[..., :3] * a[..., None] + ink * under[..., None]) / np.maximum(out, 1e-6)[..., None], 0)
+    px[..., 3] = out
+    im.pixels.foreach_set(px.reshape(-1))
+    im.filepath_raw = path
+    im.file_format = 'PNG'
+    im.save()
+    bpy.data.images.remove(im)
+
+
+def render_still(m, name):
+    """One picture: <model>_<name>."""
+    _picture(f'{m.name}_{name}')
+
+
+def render_actions(m, actions, fps=12, loop=True):
+    """Animations: <model>_<action>_<nn>.
+
+    Each is pose(frames, fn), or (start, end, step) frames of an action the model was
+    given with m.action(): end is included, so for a loop stop one step before the end.
+    """
+    sc = bpy.context.scene
+    for action, a in actions.items():
+        key = f'{m.name}_{action}'
+        names = []
+        if isinstance(a, dict):
+            for i in range(a['n']):
+                rest(m)
+                a['fn'](m, i, a['n'])
+                names.append(f'{key}_{i:02d}')
+                _picture(names[-1])
+            rest(m)
+        else:
+            tracks = _tracks(m, action)
+            for tr in tracks:
+                tr.mute = False
+            made = m.actions[action]
+            for i, f in enumerate(range(a[0], a[1] + 1, a[2])):
+                at = f / made['fps'] * tb.FPS
+                sc.frame_set(int(at), subframe=at % 1)
+                names.append(f'{key}_{i:02d}')
+                _picture(names[-1])
+            for tr in tracks:
+                tr.mute = True
+            sc.frame_set(0)
+        _g['anims'][key] = {'frames': names, 'fps': a['fps'] if isinstance(a, dict) else fps, 'loop': a['loop'] if isinstance(a, dict) else loop}
+
+
+def _tracks(m, action):
+    if action not in m.actions:
+        raise ValueError(f'{m.name} has no action called {action}')
+    out = []
+    for ob in m.root.children_recursive:
+        for owner in (ob, getattr(ob.data, 'shape_keys', None) if ob.type == 'MESH' else None):
+            if owner and owner.animation_data:
+                out += [tr for tr in owner.animation_data.nla_tracks if tr.name == action]
+    return out
+
+
+def finish():
+    """Write the group's list for scripts/sprites.mjs to pack."""
+    with open(os.path.join(_g['dir'], 'group.json'), 'w') as f:
+        json.dump({'group': _g['name'], 'frames': _g['frames'], 'anims': _g['anims']}, f)
+    print('SPRITE_GROUP ' + json.dumps({'group': _g['name'], 'frames': len(_g['frames'])}), flush=True)

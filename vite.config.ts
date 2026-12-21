@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 /**
@@ -12,6 +13,10 @@ function serviceWorker(): Plugin {
       // Pages are cached by their folder address (./, ./homework/, ./bricktown/, ./bible/).
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'))
         .map((f) => (f.endsWith('index.html') ? f.slice(0, -'index.html'.length) || './' : f));
+      // The shared sprites (coins, stars, the loading toy box) are wanted everywhere, so they are
+      // fetched at the start too. Each game's own are kept the first time they are used.
+      const art = 'assets/sprites/shared';
+      if (existsSync(`public/${art}`)) files.push(...readdirSync(`public/${art}`).map((f) => `${art}/${f}`));
       const version = Date.now().toString(36);
       const source = `// Generated at build time. Do not edit.
 const CACHE = 'bricktown-${version}';
