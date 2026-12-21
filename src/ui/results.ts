@@ -1,7 +1,13 @@
-/** The shared end-of-round card: stars, coins, personal best, what's new in town. */
+/**
+ * The shared end-of-round card: one happy line (read aloud), stars, what was earned, and at
+ * most two buttons. Finishing is always at least one star, and nothing here is ever about
+ * losing: no "Game Over", "failed" or "lost" (tests/celebrate.test.ts reads every headline).
+ */
 import { sfx } from '../core/audio';
 import type { Unlock } from '../town/unlocks';
-import { button, confetti, h, iconEl } from './dom';
+import { hush, speak } from '../core/speak';
+import { confettiBurst, fanfare, finishStars, LASTS, threeStars } from './celebrate';
+import { button, h, iconEl } from './dom';
 import { icons, type IconName } from './icons';
 
 export interface ResultsView {
@@ -26,19 +32,7 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
   const card = h('div', { class: 'card', role: 'dialog', 'aria-label': v.headline });
   card.append(h('h2', {}, v.headline));
 
-  if (v.stars !== undefined) {
-    const row = h('div', { class: 'stars', 'aria-label': `${v.stars} stars` });
-    for (let i = 0; i < 3; i++) {
-      const s = iconEl('star');
-      if (i < v.stars) {
-        s.classList.add('got');
-        s.style.animationDelay = `${0.25 + i * 0.3}s`;
-        setTimeout(() => sfx('sparkle'), 250 + i * 300);
-      } else s.classList.add('empty');
-      row.append(s);
-    }
-    card.append(row);
-  }
+  const stopStars = v.stars !== undefined ? threeStars(card, finishStars(v.stars)) : () => {};
 
   const amount = h('span', {}, '+0');
   card.append(h('div', { class: 'earn', 'aria-label': `${v.coins} coins` }, iconEl('coin'), amount));
@@ -62,20 +56,35 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
     card.append(box);
   }
 
-  const cont = v.onContinue ? button({ icon: 'play', label: v.continueLabel ?? 'Carry on', colour: 'green', big: true, onClick: () => { close(); v.onContinue!(); } }) : null;
-  const again = v.onAgain ? button({ icon: 'again', label: cont ? undefined : 'Again!', aria: 'Again', colour: cont ? 'orange' : 'green', big: true, round: !!cont, onClick: () => { close(); v.onAgain!(); } }) : null;
-  const home = v.homeLabel
-    ? button({ icon: 'play', label: v.homeLabel, colour: 'green', big: true, onClick: () => { close(); v.onHome(); } })
-    : button({ icon: 'home', aria: 'Back to town', colour: 'blue', big: true, round: true, onClick: () => { close(); v.onHome(); } });
+  // Two buttons at most: go again, and the way back. The way back is to the game's own map if it
+  // has one, else to town. Town is always on the pause card as well.
+  const go = (f: () => void) => () => { close(); f(); };
+  const again = v.onAgain ? button({ icon: 'again', label: 'Again', colour: v.onContinue ? 'orange' : 'green', big: true, onClick: go(v.onAgain) }) : null;
+  const back = v.homeLabel ? button({ icon: 'play', label: v.homeLabel, colour: 'green', big: true, onClick: go(() => v.onHome()) })
+    : v.onContinue ? button({ icon: 'play', label: v.continueLabel ?? 'Carry on', colour: 'green', big: true, onClick: go(v.onContinue) })
+    : button({ icon: 'home', aria: 'Back to town', colour: 'blue', big: true, round: true, onClick: go(() => v.onHome()) });
   if (v.homeLabel) card.append(h('div', { class: 'badge train-time' }, 'Train time!'));
-  card.append(h('div', { class: 'row' }, home, again, cont));
+  card.append(h('div', { class: 'row' }, ...(v.onContinue ? [again, back] : [back, again])));
 
   const wrap = h('div', { class: 'results' }, card);
   parent.append(wrap);
-  sfx('cheer');
-  if ((v.stars ?? 1) > 0) confetti(parent);
-  setTimeout(() => (cont ?? again ?? home).focus(), 50);
+  fanfare('part');
+  confettiBurst(parent, { amount: 60, ms: LASTS.part });
+  // After a character's own last words, if it is still talking
+  void speak(happyLine(v), { priority: 'next', key: 'results' });
+  setTimeout(() => (v.onContinue || !again ? back : again).focus(), 50);
 
-  function close() { wrap.remove(); }
+  function close() { stopStars(); hush(); wrap.remove(); }
   return close;
+}
+
+/** The one line read aloud: what happened, and the best thing that came of it. */
+export function happyLine(v: Pick<ResultsView, 'headline' | 'stars' | 'coins' | 'personalBest' | 'newInTown'>): string {
+  const first = /[.!?]$/.test(v.headline) ? v.headline : `${v.headline}!`;
+  const n = v.stars === undefined ? 0 : finishStars(v.stars);
+  const more = v.newInTown.length ? "There's something new in town!"
+    : v.personalBest ? "That's your best ever!"
+    : n ? `${['One star', 'Two stars', 'Three stars'][n - 1]}!`
+    : v.coins > 0 ? `${v.coins} coin${v.coins === 1 ? '' : 's'} for you!` : '';
+  return `${first} ${more}`.trim();
 }

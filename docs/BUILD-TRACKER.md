@@ -33,7 +33,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **S-10** One calm mode
 - [x] **S-11** Timers that stop with the game
 - [x] **S-12** Safe saves and one coin purse
-- [ ] **S-13** Shared stars, celebrations and results
+- [x] **S-13** Shared stars, celebrations and results
 - [ ] **S-15** Smoke test, screenshots and speed readout
 - [ ] **S-08, the rest** Every other shared asset
 - [ ] **S-14** Town unlocks that never take anything back

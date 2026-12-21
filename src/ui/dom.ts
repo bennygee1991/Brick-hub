@@ -1,6 +1,6 @@
 /** Tiny DOM helpers so screens stay readable without a framework. */
 import { sfx } from '../core/audio';
-import { bits } from '../core/calm';
+import { confettiBurst } from './celebrate';
 import { icons, type IconName } from './icons';
 
 type Attrs = Record<string, string | number | boolean | undefined | ((e: any) => void)>;
@@ -58,21 +58,9 @@ export function toast(parent: HTMLElement, text: string, icon?: IconName, ms = 1
   setTimeout(() => t.remove(), ms);
 }
 
+/** The older name for confettiBurst (ui/celebrate.ts), for screens that haven't had their turn yet. */
 export function confetti(parent: HTMLElement, count = 80): void {
-  const box = h('div', { class: 'confetti' });
-  const colours = ['#F2729B', '#FFD84D', '#3BA7E8', '#7BC74D', '#C9A7FF', '#F5A524'];
-  for (let i = 0; i < bits(count); i++) {
-    const piece = h('i');
-    piece.style.left = `${Math.random() * 100}%`;
-    piece.style.background = colours[i % colours.length];
-    piece.style.setProperty('--dx', `${(Math.random() - 0.5) * 200}px`);
-    piece.style.setProperty('--r', `${Math.random() * 900 - 450}deg`);
-    piece.style.animationDuration = `${1.6 + Math.random() * 1.6}s`;
-    piece.style.animationDelay = `${Math.random() * 0.4}s`;
-    box.append(piece);
-  }
-  parent.append(box);
-  setTimeout(() => box.remove(), 4000);
+  confettiBurst(parent, { amount: count, ms: 3000 });
 }
 
 /** A button that only fires after being held for `ms` (grown-ups lock). */

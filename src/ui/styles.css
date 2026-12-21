@@ -132,7 +132,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-v
 .stars { display: flex; justify-content: center; gap: 8px; margin: 8px 0 14px; }
 .stars .icon { width: 86px; height: 86px; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .12)); transform: scale(0); }
 .stars .icon.got { animation: star .5s cubic-bezier(.2, 1.8, .4, 1) forwards; }
-.stars .icon.empty { transform: scale(.8); opacity: .25; filter: grayscale(1); }
+.stars .icon.empty { transform: scale(.86); filter: none; }
 @keyframes star { to { transform: scale(1); } }
 .earn { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 44px; font-weight: 700; color: var(--orange-dark); }
 .earn .icon { width: 56px; height: 56px; }
@@ -161,6 +161,19 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-v
 
 .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 25; }
 .confetti i { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 4px; animation: fall linear forwards; }
+/* Calm mode: confetti that is just there, then gone */
+.confetti.still i { animation-name: glow; animation-timing-function: ease; }
+.star-pop { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; pointer-events: none; z-index: 26; animation: floatup .55s ease-out forwards; }
+.streak-sparkle { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 26; }
+.streak-sparkle i { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; animation: sparkout .5s ease-out forwards; }
+.big-cheer { position: absolute; inset: 0; z-index: 27; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; background: rgba(35, 50, 74, .35); animation: fade .25s; cursor: pointer; }
+.big-cheer .icon { width: min(40vh, 220px); height: min(40vh, 220px); animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.big-cheer b { padding: 10px 26px; border-radius: 24px; background: var(--c-cream); color: var(--c-ink); font-size: clamp(24px, 5vh, 40px); }
+html.calm .star-pop, html.calm .streak-sparkle i { animation-name: glow; }
+html.calm .streak-sparkle i { transform: translate(var(--dx), var(--dy)); }
+@keyframes glow { 0%, 100% { opacity: 0; } 40% { opacity: 1; } }
+@keyframes floatup { 0% { transform: scale(0); } 40% { transform: scale(1.1); opacity: 1; } 100% { transform: translateY(-60px); opacity: 0; } }
+@keyframes sparkout { to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
 @keyframes fall { to { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--r)); } }
 
 /* On-screen controls */
