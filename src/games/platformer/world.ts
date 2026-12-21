@@ -9,6 +9,7 @@ import { tuneFor, type Tune } from '../../core/difficulty';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { sfx } from '../../core/audio';
+import type { SpeakOpts } from '../../core/speak';
 import { createStage, mesh, type Stage } from '../../core/engine';
 import { input } from '../../core/input';
 import type { Rapier } from '../../core/physics';
@@ -60,7 +61,7 @@ export interface WorldOptions {
   onPadLeave?: () => void;
   /** In the hub: the next door to try. Pip's dots always point to it. */
   guideTo?: [number, number, number];
-  say?: (text: string, ms?: number) => void;
+  say?: (text: string, ms?: number, priority?: SpeakOpts['priority']) => void;
   /** A fastest run to race against (drawn see-through). */
   ghost?: Ghost;
   /** Run time so far, every frame until the finish. */
@@ -527,7 +528,7 @@ export function createWorld(o: WorldOptions): World {
   if (def.boss) {
     boss = createBoss({
       scene, assist: o.assist, pace, model: baronGloop(),
-      say: (t, ms) => o.say?.(t, ms),
+      say: (t, ms, p) => o.say?.(t, ms, p),
       puff, shake: (s) => (shake = Math.max(shake, s)),
       spawnGloopy: (at) => { const e = makeEnemy({ type: 'gloopy', at: [at.x - 1.5, 0, at.z], to: [at.x + 1.5, 0, at.z] }); enemies.push(e); },
       onBeaten: () => { finishLevel(); },
@@ -579,7 +580,7 @@ export function createWorld(o: WorldOptions): World {
       respawnPoint = start.clone();
       for (const c of cps) resetCheckpoint(c);
       o.say?.('Out of hearts! Back to the start!', 2200);
-    } else o.say?.('Beep! Let\'s try again!');
+    } else o.say?.('Beep! Let\'s try again!', undefined, 'chatter');
     setPlayer(respawnPoint);
     puff(respawnPoint.clone().setY(respawnPoint.y + 0.6), '#FFFFFF', 12, 2, 2);
   }
@@ -588,13 +589,13 @@ export function createWorld(o: WorldOptions): World {
     sfx('whoosh');
     if (o.assist) {
       setPlayer(lastSafe);
-      o.say?.('Whoops! Pip caught you!', 1800);
+      o.say?.('Whoops! Pip caught you!', 1800, 'chatter');
     } else {
       hearts -= 1; heartsLost += 1;
       if (hearts <= 0) { outOfHearts(); hurtT = 1.0; return; }
       setPlayer(respawnPoint);
       o.onHearts?.(hearts, maxHearts);
-      o.say?.('Whoops!', 1400);
+      o.say?.('Whoops!', 1400, 'chatter');
     }
     hurtT = 1.0;
     puff(feet.clone().setY(feet.y + 0.6), '#FFFFFF', 12, 2, 2);

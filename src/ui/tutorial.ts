@@ -7,7 +7,7 @@
 import { setGamePaused } from '../core/engine';
 import { input } from '../core/input';
 import type { GameId } from '../core/types';
-import { hush, speak } from '../homework/speech';
+import { hush, speak } from '../core/speak';
 import { button, h } from './dom';
 import { icons } from './icons';
 

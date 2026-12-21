@@ -29,7 +29,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **S-08, first part** Coin, star, icon buttons and loading toy box (made; Bennygee still to approve the look before any more shared models)
 - [ ] **STOP: Bennygee approves the look**
 - [x] **S-07** Art downloads that suit phones
-- [ ] **S-09** One speech queue with "say it again"
+- [x] **S-09** One speech queue with "say it again"
 - [ ] **S-10** One calm mode
 - [ ] **S-11** Timers that stop with the game
 - [ ] **S-12** Safe saves and one coin purse

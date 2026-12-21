@@ -11,10 +11,15 @@
  */
 import { audioContext, isMuted } from '../../../core/audio';
 import { musicOn } from '../../../core/music';
+import { onSpeaking } from '../../../core/speak';
 import { SONGS, score, type Ev, type Score, type SongId } from './songs';
 
 const LOOKAHEAD = 0.3;
 const LEVEL = 0.16;
+
+/** The song dips while someone is speaking. */
+let ducked = false;
+onSpeaking((on) => { ducked = on; });
 
 let out: { master: GainNode; muffle: BiquadFilterNode } | null = null;
 let bus: GainNode | null = null;
@@ -183,7 +188,7 @@ function tick() {
   if (!c || !out || !bus || !sc || !song) return;
   const def = SONGS[song];
   const on = wanted() && c.state === 'running';
-  out.master.gain.setTargetAtTime(on ? LEVEL * def.volume : 0, c.currentTime, 0.12);
+  out.master.gain.setTargetAtTime(on ? LEVEL * def.volume * (ducked ? 0.3 : 1) : 0, c.currentTime, 0.12);
   if (!on) { nextTime = c.currentTime + 0.1; return; }
   const speed = lastLap && sc.loopStep !== null ? 1.06 : 1;
   const shift = lastLap && sc.loopStep !== null ? 2 : 0;

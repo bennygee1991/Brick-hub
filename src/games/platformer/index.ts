@@ -212,7 +212,7 @@ function openHub() {
   hud.root.insertBefore(extra, hud.root.children[1]);
   world = createWorld({
     container: root, def: HUB, R, assist: ctx.assist, tune: ctx.tune,
-    say: (t, ms) => hud?.say(t, ms),
+    say: (t, ms, p) => hud?.say(t, ms, p),
     onPad: (id) => showLevelCard(id),
     onPadLeave: () => { card?.remove(); card = null; },
     onHearts: (n, m) => hud?.setHearts(n, m, ctx!.assist),
@@ -255,7 +255,7 @@ function openLevel(id: string) {
     ghost: ghost ?? undefined,
     onTime: (t) => timer?.set(t),
     alreadyRescued: lp.rescued, gearAlready: lp.gear,
-    say: (t, ms) => hud?.say(t, ms),
+    say: (t, ms, p) => hud?.say(t, ms, p),
     onBolt: (n) => hud?.setBolts(n),
     onHearts: (n, m) => hud?.setHearts(n, m, ctx!.assist),
     onPause: () => ctx?.menu(),

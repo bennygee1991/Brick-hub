@@ -7,6 +7,7 @@ import { isMuted, setMuted } from '../core/audio';
 import { input } from '../core/input';
 import { musicOn, setMusicOn } from '../core/music';
 import { setGamePaused } from '../core/engine';
+import { hush } from '../core/speak';
 import { button, h, iconEl } from './dom';
 import type { IconName } from './icons';
 
@@ -32,6 +33,7 @@ const HELP_ICON = `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><tex
 /** Shows the pause card. Returns a function that closes it (and lets the game go on). */
 export function openPauseMenu(parent: HTMLElement, o: PauseOptions): () => void {
   setGamePaused(true);
+  hush();
   input.reset();
   let closed = false;
   const wrap = h('div', { class: 'panel pause-sheet', role: 'dialog', 'aria-label': 'Paused' });

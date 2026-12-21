@@ -9,6 +9,7 @@ import { setMusic, type MoodId } from './music';
 import { addCoins, addScore, logPlay } from './rewards';
 import { commit, requirePlayer } from './state';
 import { secondsLeft } from './timelimit';
+import { hush } from './speak';
 import { town } from './town';
 import type { GameId, Profile } from './types';
 import { showResults } from '../ui/results';
@@ -93,6 +94,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     if (stopped) return;
     stopped = true;
     menuClose?.();
+    hush();
     setGamePaused(false);
     if (limitReached) clearInterval(watch);
     mod?.stop();

@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
+import type { SpeakOpts } from '../../core/speak';
 import { sparkleBurst } from '../../hub/props';
 import type { baronGloop } from './models';
 
@@ -15,7 +16,7 @@ export interface BossDeps {
   /** Speed from difficulty (1 = Normal). */
   pace?: number;
   model: ReturnType<typeof baronGloop>;
-  say(text: string, ms?: number): void;
+  say(text: string, ms?: number, priority?: SpeakOpts['priority']): void;
   puff(at: THREE.Vector3, colour: string, n: number, spread: number, up: number, life?: number, size?: number): void;
   shake(s: number): void;
   spawnGloopy(at: THREE.Vector3): void;

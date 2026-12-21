@@ -3,7 +3,7 @@
  * One listener for the whole page, so each game's bubbles work the same way.
  * Tapping a box also stops it being read aloud.
  */
-import { hush } from '../homework/speech';
+import { hush } from '../core/speak';
 
 /** Boxes that slide in and out with an `on` class. */
 const SLIDING = '.ds-bubble, .turbo-bubble';

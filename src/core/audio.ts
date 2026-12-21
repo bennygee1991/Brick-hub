@@ -37,6 +37,7 @@ export function isMuted(): boolean {
 export function setMuted(m: boolean): void {
   getSave().settings.muted = m;
   Howler.mute(m);
+  if (m) window.dispatchEvent(new Event('hub:muted'));
   commit();
 }
 

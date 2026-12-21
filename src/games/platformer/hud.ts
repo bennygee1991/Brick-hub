@@ -1,4 +1,6 @@
 /** On-screen HUD for Bolt's Big Rescue: bolts, Tinkerbot slots, gear, hearts, Pip's speech. */
+import { gamePause } from '../../core/engine';
+import { hush, sayAgainButton, speak, type SpeakOpts } from '../../core/speak';
 import { h } from '../../ui/dom';
 import { button } from '../../ui/dom';
 
@@ -19,7 +21,8 @@ export interface Hud {
   setRescued(ids: string[]): void;
   setGear(on: boolean): void;
   setHearts(n: number, max: number, infinite: boolean): void;
-  say(text: string, ms?: number): void;
+  /** Pip says it, in the bubble and aloud. Small words like "Whoops!" are chatter: dropped if Pip is already talking. */
+  say(text: string, ms?: number, priority?: SpeakOpts['priority']): void;
   dispose(): void;
 }
 
@@ -34,7 +37,7 @@ export function createHud(parent: HTMLElement, o: { bots: { id: string; colour: 
   const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   root.append(bolts);
   if (o.bots.length) root.append(bots);
-  root.append(h('div', { class: 'spacer' }), hearts, home);
+  root.append(h('div', { class: 'spacer' }), hearts, sayAgainButton(), home);
   parent.append(root);
 
   const bubble = h('div', { class: 'pip-bubble', role: 'status' });
@@ -81,13 +84,15 @@ export function createHud(parent: HTMLElement, o: { bots: { id: string; colour: 
       else for (let i = 0; i < max; i++) hearts.append(el(heartIcon(i < n)));
       hearts.querySelectorAll('svg').forEach((s) => ((s as unknown as HTMLElement).style.cssText = 'width:38px;height:38px'));
     },
-    say(text, ms = 2600) {
+    say(text, ms = 2600, priority = 'now') {
+      // Not over the how-to-play cards, which are being read out
+      if (!gamePause.on) void speak(text, { priority, voice: 'small', key: text });
       bubbleText.textContent = text;
       bubble.style.display = 'flex';
       bubble.style.animation = 'none'; void bubble.offsetWidth; bubble.style.animation = 'pop .3s cubic-bezier(.2,1.6,.4,1)';
       clearTimeout(bubbleTimer);
       bubbleTimer = window.setTimeout(() => (bubble.style.display = 'none'), ms);
     },
-    dispose() { clearTimeout(bubbleTimer); root.remove(); bubble.remove(); },
+    dispose() { clearTimeout(bubbleTimer); hush(); root.remove(); bubble.remove(); },
   };
 }

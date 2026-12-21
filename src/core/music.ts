@@ -7,6 +7,7 @@
  * turn music off on its own.
  */
 import { audioContext, isMuted } from './audio';
+import { onSpeaking } from './speak';
 import { commit, getSave } from './state';
 
 export type MoodId = 'village' | 'night' | 'bolt' | 'turbo' | 'tower' | 'comet' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'keeper' | 'bobbin' | 'clickety' | 'goose' | 'demo';
@@ -121,6 +122,11 @@ let stepAt = 0;
 let nextTime = 0;
 let cursor = 0;
 
+/** The tune dips while someone is speaking, so the words are easy to hear. */
+const DIP = 0.3;
+let ducked = false;
+onSpeaking((on) => { ducked = on; });
+
 export const musicOn = () => getSave().settings.music !== false;
 export function setMusicOn(on: boolean): void {
   getSave().settings.music = on;
@@ -162,7 +168,7 @@ function tick() {
   if (!c || !current || !master) return;
   const m = MOODS[current];
   const on = musicOn() && !isMuted() && c.state === 'running';
-  master.gain.setTargetAtTime(on ? 0.05 * m.volume : 0, c.currentTime, 0.15);
+  master.gain.setTargetAtTime(on ? 0.05 * m.volume * (ducked ? DIP : 1) : 0, c.currentTime, 0.15);
   if (!on) { nextTime = c.currentTime + 0.1; return; }
   const spb = 60 / m.bpm / 4;
   if (nextTime < c.currentTime - 0.2) nextTime = c.currentTime + 0.05;

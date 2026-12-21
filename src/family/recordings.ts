@@ -3,6 +3,7 @@
  * school). Recordings live on the home server only; until a word has one,
  * the tablet's own offline voice says it.
  */
+import type { Clip } from '../core/speak';
 import { appRoot } from './sync';
 
 const KEY = 'learnplay_recorded_v1';
@@ -33,6 +34,17 @@ export function playRecording(child: string, word: string): Promise<boolean> {
     a.play().then(() => done(true), () => done(false));
   });
 }
+
+/** The recording as a clip for speak(), which can wait its turn, be cut off, and falls back to reading the word. */
+export const recordingClip = (child: string, word: string): Clip => async () => {
+  if (!hasRecording(child, word) || typeof Audio === 'undefined') return null;
+  const a = new Audio(audioUrl(recordingKey(child, word)));
+  let end!: () => void;
+  const done = new Promise<void>((ok) => { end = ok; });
+  a.onended = a.onerror = () => end();
+  try { await a.play(); } catch { return null; }
+  return { done, stop: () => { a.onended = a.onerror = null; a.pause(); end(); } };
+};
 
 /** Can this tablet record? (Needs a microphone and the secure address.) */
 export const canRecord = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined' && (typeof isSecureContext === 'undefined' || isSecureContext);
