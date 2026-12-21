@@ -2871,3 +2871,34 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .dress-tile .pic, .dress-pic { width: 76px; height: 76px; }
 }
 .dress-right .panel-head .btn.round { width: 64px; min-height: 64px; height: 64px; }
+
+/* ------------------------------------------------ the shared toy button kit (src/ui/toyButton.ts) */
+.toybtn {
+  --c: var(--c-green); --d: #4E9A2A; --s: 72px;
+  font: inherit; font-weight: 700; font-size: calc(var(--s) * .34); line-height: 1; color: #FFFFFF;
+  min-width: var(--s); height: var(--s); padding: 0; margin: 0 0 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  background: var(--c); border: 0; border-radius: calc(var(--s) * .32);
+  box-shadow: 0 6px 0 var(--d), inset 0 3px 0 rgba(255, 255, 255, .45);
+  transition: transform .06s, box-shadow .06s; cursor: pointer; touch-action: manipulation;
+}
+.toybtn.words { padding: 0 24px 0 16px; }
+.toybtn.second { --c: var(--c-blue); --d: #1F7FC0; }
+.toybtn.quiet { --c: var(--c-cream); --d: #E6D9BF; color: var(--c-ink); box-shadow: 0 6px 0 var(--d), inset 0 0 0 2px var(--d); }
+.toybtn.s56 { --s: 56px; }
+.toybtn.s96 { --s: 96px; }
+.toybtn .icon { width: calc(var(--s) * .66); height: calc(var(--s) * .66); }
+.toybtn:active, .toybtn.down { transform: translateY(4px); box-shadow: 0 2px 0 var(--d), inset 0 3px 0 rgba(255, 255, 255, .45); }
+.toybtn.quiet:active, .toybtn.quiet.down { box-shadow: 0 2px 0 var(--d), inset 0 0 0 2px var(--d); }
+.toybtn:disabled { opacity: .5; cursor: default; }
+.calm .toybtn { transition: none; }
+.sprite { display: block; flex: none; }
+
+/* The toy box that opens while something loads */
+.toybox-loading { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: linear-gradient(var(--c-sky), var(--c-cream)); }
+.toybox-loading.here { position: relative; inset: auto; z-index: auto; width: 360px; height: 280px; border-radius: 20px; }
+
+/* ?test&art: all the shared art on one page */
+.artpage { position: absolute; inset: 0; overflow: auto; background: var(--c-paper); padding: 16px 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 10px 24px; align-content: start; }
+.artpage h2 { margin: 0 0 6px; font-size: 18px; }
+.artpage-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

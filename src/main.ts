@@ -25,6 +25,7 @@ import { ticketClock, type TicketClock } from './family/ticketClock';
 import { allAboardCard, conductorWave, needTicketCard, stationCard } from './family/btPanels';
 import { trainRide } from './family/train';
 import { toast } from './ui/dom';
+import { loadingScreen } from './ui/toyButton';
 import { installDismiss } from './ui/dismiss';
 
 installDismiss();
@@ -121,7 +122,12 @@ const hubLoad = preloadArea('hub').then(() => { hubModels = 'ready'; });
 
 function home(returnFrom?: string, suggest?: string) {
   if (!activePlayer()) return players();
-  if (hubModels !== 'ready') { void hubLoad.then(() => home(returnFrom, suggest)); return; }
+  if (hubModels !== 'ready') {
+    // Whatever was on the screen stays until the toy box covers it
+    const done = loadingScreen(document.body);
+    void hubLoad.then(() => { done(); home(returnFrom, suggest); });
+    return;
+  }
   inGame = false;
   if (!clock) startClock();
   if (useSquare) {
@@ -208,7 +214,8 @@ function rest() {
 }
 
 // ---------------------------------------------------------------- start
-if (fromChild) {
+if (params.has('test') && params.has('art')) void import('./app/artPage').then((m) => m.artPage(root));
+else if (fromChild) {
   const p = playerFor(fromChild);
   if (p) {
     choosePlayer(p.id);

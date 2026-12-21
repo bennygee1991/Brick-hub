@@ -95,6 +95,7 @@ materials across the whole town.
 | Material | Roughness | Notes |
 | --- | --- | --- |
 | `toy` | 0.38 | glossy plastic, the default |
+| `shiny` | 0.25 | toy with more gloss: coins and treasure |
 | `matte` | 0.80 | stone, rock, earth, fabric |
 | `brick` | 0.70 | toy-brick course texture (256 px, tiled) |
 | `tile` | 0.55 | roof tile texture (256 px, tiled) |

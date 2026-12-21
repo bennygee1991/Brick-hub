@@ -55,6 +55,7 @@ FPS = 30   # the clock movements are stored at; a script's own fps is converted
 # name: (roughness, texture, texture size in units (u, v), metalness, emission strength)
 MATERIALS = {
     'toy': (0.38, None, None, 0.0, 0.0),
+    'shiny': (0.25, None, None, 0.0, 0.0),               # toy, with more gloss: coins and treasure
     'matte': (0.80, None, None, 0.0, 0.0),
     'brick': (0.70, 'brick', (1.6, 1.28), 0.0, 0.0),
     'tile': (0.55, 'tile', (1.2, 0.6), 0.0, 0.0),
@@ -238,6 +239,22 @@ def _link_for_render(on):
 
 
 # ---------------------------------------------------------------- the model builder
+
+def star_points(R, inner=0.56, round_=4, tip=0.2):
+    """The outline of a star with round tips, tip up. `tip` is the size of the rounding."""
+    pts = []
+    for k in range(5):
+        a = math.pi / 2 + math.tau * k / 5
+        r = R * tip
+        c = R - r
+        half = math.radians(74)
+        for i in range(round_ + 1):
+            b = a - half + 2 * half * i / round_
+            pts.append((c * math.cos(a) + r * math.cos(b), c * math.sin(a) + r * math.sin(b)))
+        v = a + math.pi / 5
+        pts.append((R * inner * math.cos(v), R * inner * math.sin(v)))
+    return pts
+
 
 class Model:
     def __init__(self, name, lod):
@@ -538,6 +555,32 @@ class Model:
                         pass
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         return self._finish_part(bm, col, mat, at, rot, scale, None, smooth_angle=sharp, jit=jit)
+
+    def solid(self, verts, faces, at=(0, 0, 0), col='cream', mat='toy', rot=None, smooth_angle=60.0):
+        """Any shape from its corners and faces (lists of corner numbers)."""
+        bm = bmesh.new()
+        vs = [bm.verts.new(v) for v in verts]
+        for f in faces:
+            bm.faces.new([vs[i] for i in f])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self._finish_part(bm, col, mat, at, rot, None, None, smooth_angle=smooth_angle)
+
+    def star(self, R=0.3, thick=0.15, at=(0, 0, 0), face='yellow', edge='orange', mat='toy', rot=None, inner=0.56, detail=None):
+        """A chunky five-point star facing +z: rounded tips, puffed in the middle."""
+        out = star_points(R, inner, detail or self.d(4, 2))
+        n, h = len(out), thick / 2
+
+        def ring(k, z):
+            return [(x * k, y * k, z) for x, y in out]
+        for s in (1, -1):
+            v = [(0, 0, s * h)] + ring(0.5, s * h * 0.94) + ring(0.86, s * h * 0.72)
+            f = [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)]
+            f += [[1 + i, 1 + n + i, 1 + n + (i + 1) % n, 1 + (i + 1) % n] for i in range(n)]
+            if s < 0:
+                f = [q[::-1] for q in f]
+            self.solid(v, f, at, face, mat, rot, 80.0)
+        rings = [ring(0.86, h * 0.72), ring(1.0, h * 0.3), ring(1.0, -h * 0.3), ring(0.86, -h * 0.72)]
+        self.solid([p for q in rings for p in q], [[a * n + i, a * n + n + i, a * n + n + (i + 1) % n, a * n + (i + 1) % n] for a in range(3) for i in range(n)], at, edge, mat, rot, 80.0)
 
     # Toy-brick details --------------------------------------------------------
     def studs(self, x0, z0, nx, nz, y, col='cream', mat='toy', pitch=STUD_PITCH):
@@ -1019,7 +1062,7 @@ def day_light(sc, sky='#D6EEFF', ground='#F2D7B0', ambient=1.15, sun='#FFF1D6', 
     nt.links.new(sep.outputs['Z'], up_.inputs['Value'])
     nt.links.new(up_.outputs['Result'], ramp.inputs['Factor'])
     nt.links.new(ramp.outputs[2], bg.inputs['Color'])
-    bg.inputs['Strength'].default_value = ambient   # with the sun, a lit face comes out at its palette colour
+    bg.inputs['Strength'].default_value = ambient * 0.85   # with the sun, a lit face comes out close to its palette colour
     nt.links.new(bg.outputs[0], out.inputs['Surface'])
     d = bpy.data.lights.new('sun', 'SUN')
     d.energy = power

@@ -39,7 +39,8 @@ LIGHTS = {
 }
 # Which way the camera looks from. 'side' and 'front' are the same camera: a side-on game's
 # characters are modelled facing right (+x), everything else facing the camera (+z).
-ANGLES = {'side': (0, 0, 1), 'front': (0, 0, 1), 'three_quarter': (0.47, 0.574, 0.671), 'top': (0, 1, 0)}
+ANGLES = {'side': (0, 0, 1), 'front': (0, 0, 1), 'three_quarter': (0.47, 0.574, 0.671), 'top': (0, 1, 0),
+          'front_high': (0, 0.3, 0.95)}   # from the front, looking down a little: into a box or a basket
 
 _g = {}
 

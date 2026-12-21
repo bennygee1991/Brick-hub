@@ -26,7 +26,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **S-04** Model builder: helper files and several models per script
 - [x] **S-05** Animated models from Blender to game
 - [x] **S-06** One sprite pipeline: Blender to WebP
-- [ ] **S-08, first part** Coin, star, icon buttons and loading toy box
+- [x] **S-08, first part** Coin, star, icon buttons and loading toy box (made; Bennygee still to approve the look before any more shared models)
 - [ ] **STOP: Bennygee approves the look**
 - [ ] **S-07** Art downloads that suit phones
 - [ ] **S-09** One speech queue with "say it again"

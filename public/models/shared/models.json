@@ -1,0 +1,18 @@
+{
+ "coin": {
+  "bytes": 11724,
+  "tris": {
+   "lod0": 400,
+   "lod1": 240
+  },
+  "script": "coin"
+ },
+ "star": {
+  "bytes": 10736,
+  "tris": {
+   "lod0": 360,
+   "lod1": 240
+  },
+  "script": "star"
+ }
+}
