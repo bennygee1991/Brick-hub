@@ -9,6 +9,7 @@ import { tuneFor, type Tune } from '../../core/difficulty';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { sfx } from '../../core/audio';
+import { bits, cam, jolt } from '../../core/calm';
 import type { SpeakOpts } from '../../core/speak';
 import { createStage, mesh, type Stage } from '../../core/engine';
 import { input } from '../../core/input';
@@ -358,7 +359,7 @@ export function createWorld(o: WorldOptions): World {
   const puffs: { m: THREE.Mesh; v: THREE.Vector3; life: number; max: number; grow: number }[] = [];
   const puffMats = new Map<string, THREE.MeshBasicMaterial>();
   function puff(at: THREE.Vector3, colour: string, n: number, spread: number, up: number, life = 0.5, size = 1) {
-    for (let i = 0; i < n; i++) {
+    for (let i = bits(n); i > 0; i--) {
       let pm = puffMats.get(colour);
       if (!pm) { pm = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.9, depthWrite: false }); puffMats.set(colour, pm); }
       const m = new THREE.Mesh(puffGeo, pm.clone());
@@ -529,7 +530,7 @@ export function createWorld(o: WorldOptions): World {
     boss = createBoss({
       scene, assist: o.assist, pace, model: baronGloop(),
       say: (t, ms, p) => o.say?.(t, ms, p),
-      puff, shake: (s) => (shake = Math.max(shake, s)),
+      puff, shake: (s) => (shake = Math.max(shake, jolt(s))),
       spawnGloopy: (at) => { const e = makeEnemy({ type: 'gloopy', at: [at.x - 1.5, 0, at.z], to: [at.x + 1.5, 0, at.z] }); enemies.push(e); },
       onBeaten: () => { finishLevel(); },
       dropBolt,
@@ -561,7 +562,7 @@ export function createWorld(o: WorldOptions): World {
     if (away.lengthSq() < 1e-3) away.set(0, 0, 1);
     away.normalize().multiplyScalar(6);
     vel.set(away.x, 7, away.z);
-    shake = Math.max(shake, 0.12);
+    shake = Math.max(shake, jolt(0.12));
     if (!o.assist) {
       hearts -= 1; heartsLost += 1;
       o.onHearts?.(hearts, maxHearts);
@@ -729,7 +730,7 @@ export function createWorld(o: WorldOptions): World {
         // Landing
         squash = Math.min(0.35, 0.12 + Math.abs(vel.y) * 0.01);
         if (pounding > 0) {
-          sfx('pound'); shake = Math.max(shake, 0.2);
+          sfx('pound'); shake = Math.max(shake, jolt(0.2));
           puff(feet.clone().setY(feet.y + 0.1), '#FFFFFF', 14, 4, 0.8, 0.5, 1.3);
           for (const e of enemies) if (e.alive && e.pos.distanceTo(feet) < POUND.radius) bonk(e, 'pound');
           boss?.onPound(feet);
@@ -996,11 +997,11 @@ export function createWorld(o: WorldOptions): World {
 
     // Camera: gentle lagging follow, looking a little ahead
     // Height only follows where Bolt lands (or a big climb or fall), so jumps don't bob the view
-    if (grounded || feet.y < camFloor - 0.5 || feet.y > camFloor + 3) camFloor += (feet.y - camFloor) * Math.min(1, dt * (grounded ? 4 : 3));
+    if (grounded || feet.y < camFloor - 0.5 || feet.y > camFloor + 3) camFloor += (feet.y - camFloor) * Math.min(1, dt * cam(grounded ? 4 : 3));
     const lookTarget = new THREE.Vector3(feet.x * 0.9, camFloor + 1.1, feet.z - (def.pads ? 3.5 : 1.8));
-    camLook.lerp(lookTarget, Math.min(1, dt * 5));
+    camLook.lerp(lookTarget, Math.min(1, dt * cam(5)));
     const want = camLook.clone().add(camOff);
-    camera.position.lerp(want, Math.min(1, dt * 4));
+    camera.position.lerp(want, Math.min(1, dt * cam(4)));
     shake = Math.max(0, shake - dt * 0.8);
     const sx = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
     const sy = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;

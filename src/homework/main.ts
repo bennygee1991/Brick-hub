@@ -5,6 +5,8 @@
 import '../ui/styles.css';
 import { initAudio } from '../core/audio';
 import { input } from '../core/input';
+import { applyCalm, calmFrom } from '../core/calm';
+import { homeworkCalm } from '../family/calmLink';
 import { initState } from '../core/state';
 import { rotatePrompt } from '../ui/rotate';
 import { child } from '../family/family';
@@ -33,6 +35,8 @@ addSchoolLists([...SCHOOL, ...SCHOOL_SPELL]);
 const c = child(params.get('child'));
 if (!c) go('launcher');
 else {
+  calmFrom(() => !!homeworkCalm(c.key));
+  applyCalm();
   // Tidy the address so a reload doesn't replay the arrival
   if (params.has('arrive')) history.replaceState(null, '', location.pathname + `?child=${encodeURIComponent(c.key)}${params.has('test') ? '&test' : ''}`);
   const open = (arrived: boolean) => classroom(root, {

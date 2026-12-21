@@ -1,6 +1,7 @@
 /** Small rounded village props, shared by the M0 town square and later the full village. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { bits } from '../core/calm';
 import { mesh, toyMaterial } from '../core/engine';
 import { cloneModel, recolour, swapMaterial } from '../core/models';
 
@@ -157,28 +158,28 @@ export function bunting(width = 5): THREE.Group {
 
 /** A puff of sparkles that fades out; returns an update function. */
 export function sparkleBurst(scene: THREE.Scene, at: THREE.Vector3, colour = '#FFE680'): (dt: number) => boolean {
-  const n = 28;
+  const n = bits(28);
   const geo = new THREE.OctahedronGeometry(0.09);
   const mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true });
-  const bits: { m: THREE.Mesh; v: THREE.Vector3 }[] = [];
+  const pieces: { m: THREE.Mesh; v: THREE.Vector3 }[] = [];
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(geo, mat);
     m.position.copy(at);
     const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 + 0.4, Math.random() - 0.5).normalize().multiplyScalar(2 + Math.random() * 2.5);
-    bits.push({ m, v });
+    pieces.push({ m, v });
     scene.add(m);
   }
   let life = 1;
   return (dt) => {
     life -= dt * 0.9;
-    for (const b of bits) {
+    for (const b of pieces) {
       b.v.y -= 6 * dt;
       b.m.position.addScaledVector(b.v, dt);
       b.m.rotation.x += dt * 6; b.m.rotation.y += dt * 5;
     }
     mat.opacity = Math.max(0, life);
     if (life <= 0) {
-      bits.forEach((b) => scene.remove(b.m));
+      pieces.forEach((b) => scene.remove(b.m));
       geo.dispose(); mat.dispose();
       return false;
     }

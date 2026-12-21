@@ -3,6 +3,8 @@ import { batterySaver } from '../core/engine';
  * Grown-ups area, behind a hold-for-3-seconds button: play report (copy as
  * text), daily time limit, sound, graphics, and player management.
  */
+import { applyCalm, calmOf } from '../core/calm';
+import { setPlayerCalm } from '../family/calmLink';
 import { DIFFICULTY_NAMES, DIFFICULTY_ORDER, difficultyOf } from '../core/difficulty';
 import { musicOn, setMusicOn } from '../core/music';
 import { isMuted, setMuted } from '../core/audio';
@@ -144,8 +146,13 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
         save.settings.dailyLimitMinutes ? button({ label: `+15 min today (${Math.max(0, Math.ceil(secondsLeft(p) / 60))} left)`, colour: 'orange', onClick: () => { addExtra(p, 15); renderPlayers(); report.value = playReport(); } }) : null,
         h('span', { class: 'seg diff-seg', role: 'group', 'aria-label': `${p.name}'s difficulty` }, ...DIFFICULTY_ORDER.map((d) => {
           const on = difficultyOf(p) === d;
-          const b = button({ label: DIFFICULTY_NAMES[d], colour: on ? 'green' : 'white', onClick: () => { p.difficulty = d; commit(); renderPlayers(); } });
+          const b = button({ label: DIFFICULTY_NAMES[d], colour: on ? 'green' : 'white', onClick: () => { p.difficulty = d; commit(); applyCalm(); renderPlayers(); } });
           b.setAttribute('aria-pressed', String(on));
+          return b;
+        })),
+        h('span', { class: 'seg', role: 'group', 'aria-label': `${p.name}'s calm mode` }, ...([['Calm', true], ['Lively', false]] as const).map(([t, on]) => {
+          const b = button({ label: t, colour: calmOf(p) === on ? 'green' : 'white', onClick: () => { setPlayerCalm(p, on); renderPlayers(); } });
+          b.setAttribute('aria-pressed', String(calmOf(p) === on));
           return b;
         })),
         h('span', { class: 'seg link-seg', role: 'group', 'aria-label': `Whose train tickets ${p.name} uses` }, ...[{ key: '', displayName: 'Guest' }, ...fam().family.children].map((k) => {
@@ -165,7 +172,7 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
   };
   renderPlayers();
   card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Players'), list,
-    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Each player can belong to a child from Homework Hub (they then use that child\'s train tickets) or be a guest (no tickets needed). Difficulty, for each player. Easy: the helper is on (Pip shows the way, hearts never run out, baddies are slow). Normal: a fair challenge. Hard: quicker baddies and rivals, 2 hearts, and running out of hearts starts the level again. Expert: 1 heart, no checkpoints, less time.'));
+    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Each player can belong to a child from Homework Hub (they then use that child\'s train tickets) or be a guest (no tickets needed). Difficulty, for each player. Easy: the helper is on (Pip shows the way, hearts never run out, baddies are slow). Normal: a fair challenge. Hard: quicker baddies and rivals, 2 hearts, and running out of hearts starts the level again. Expert: 1 heart, no checkpoints, less time. Calm: no camera shakes, a slower camera, fewer sparkles, and things fade in instead of bouncing. It starts on for Easy, and it is the same switch as Calm mode in Homework Hub.'));
 
   if (save.migratedFromV1) {
     card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, `Players and coins were brought over from the old Brick Town on ${new Date(save.migratedFromV1).toLocaleDateString('en-GB')}. The old save is kept unchanged.`));

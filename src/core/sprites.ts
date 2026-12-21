@@ -10,6 +10,7 @@
  * On a page:
  *   panel.append(spriteEl('shared', 'coin', 'coin_spin', { size: 64, fallback: icon('coin') }));
  */
+import { isCalm } from './calm';
 import { batterySaver } from './saver';
 
 /** Where a frame is in the picture, and its pivot (feet, or middle) from its own corner. All in @2x pixels. */
@@ -130,7 +131,7 @@ interface Live { el: HTMLCanvasElement; seen: boolean; wasIn: boolean; t: number
 const live = new Set<Live>();
 let raf = 0, last = 0;
 
-const still = (el: Element): boolean => !!el.closest('.calm') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const still = (el: Element): boolean => !!el.closest('.calm') || isCalm();
 
 /** One clock for every sprite on the page. It stops when there is nothing to move. */
 function tick(now: number): void {

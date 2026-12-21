@@ -1,5 +1,6 @@
 /** Tiny DOM helpers so screens stay readable without a framework. */
 import { sfx } from '../core/audio';
+import { bits } from '../core/calm';
 import { icons, type IconName } from './icons';
 
 type Attrs = Record<string, string | number | boolean | undefined | ((e: any) => void)>;
@@ -60,7 +61,7 @@ export function toast(parent: HTMLElement, text: string, icon?: IconName, ms = 1
 export function confetti(parent: HTMLElement, count = 80): void {
   const box = h('div', { class: 'confetti' });
   const colours = ['#F2729B', '#FFD84D', '#3BA7E8', '#7BC74D', '#C9A7FF', '#F5A524'];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < bits(count); i++) {
     const piece = h('i');
     piece.style.left = `${Math.random() * 100}%`;
     piece.style.background = colours[i % colours.length];

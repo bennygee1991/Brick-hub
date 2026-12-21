@@ -63,6 +63,8 @@ export interface Profile {
   assist?: boolean;
   /** Easy, Normal, Hard or Expert, set by a grown-up. */
   difficulty?: 'easy' | 'normal' | 'hard' | 'expert';
+  /** Calm mode, chosen by a grown-up. Not set: on for Easy, off for the rest (see core/calm.ts). */
+  calm?: boolean;
   /** Extra minutes a grown-up added for one day. */
   extraMinutes?: { day: string; minutes: number };
   /** Weekly Challenges won (week = the Monday it started). */

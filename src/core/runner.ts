@@ -4,6 +4,7 @@
  */
 import { gameEntry, type FinishOptions, type GameModule, type GameResult } from './game';
 import { difficultyOf, tuneFor } from './difficulty';
+import { applyCalm } from './calm';
 import { input } from './input';
 import { setMusic, type MoodId } from './music';
 import { addCoins, addScore, logPlay } from './rewards';
@@ -107,6 +108,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     startedAt = Date.now();
     coinsThisSession = 0;
     container.replaceChildren();
+    applyCalm();
     menuExtras = null;
     setMusic(id as MoodId);
     const loaded = loadingScreen(container);

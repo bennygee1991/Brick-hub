@@ -15,6 +15,8 @@ import { village } from './hub/village';
 import { dressingRoom } from './app/dressingRoom';
 import { openGardenRoom } from './homework/museum/garden3d';
 import { emptyGarden } from './homework/museum/growGarden';
+import { applyCalm, linkCalm } from './core/calm';
+import { homeworkCalm } from './family/calmLink';
 import { speak } from './homework/speech';
 import { preloadArea } from './core/models';
 import type { GameId, Profile } from './core/types';
@@ -64,6 +66,8 @@ function playerFor(c: Child): Profile | null {
   if (p.child !== c.key) { p.child = c.key; commit(); }
   return p;
 }
+
+linkCalm(homeworkCalm);
 
 const linkedChild = (): Child | null => child(activePlayer()?.child) ?? null;
 let inGame = false;
@@ -129,6 +133,7 @@ function home(returnFrom?: string, suggest?: string) {
     return;
   }
   inGame = false;
+  applyCalm();
   if (!clock) startClock();
   if (useSquare) {
     return swap(() => townSquare(root, {

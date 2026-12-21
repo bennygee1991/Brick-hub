@@ -14,6 +14,7 @@ import { REGIONS } from '../homework/quest/regions';
 import { QUEST_3, QUEST_R } from '../homework/quest/skills';
 import { WORKSHOP_3, WORKSHOP_R } from '../homework/workshop/skills';
 import { button, h } from '../ui/dom';
+import { setChildCalm } from './calmLink';
 import { progressFor, settingsFor, touchFamily, touchProgress, type Child } from './family';
 import { phonicsPanel } from './phonicsPanel';
 
@@ -109,7 +110,7 @@ export function learningPanel(c: Child, rerender: () => void): HTMLElement {
   const acc = s.access ?? {};
   const flag = (key: 'bigText' | 'readAloud' | 'calm', label: string) => h('div', { class: 'setting' }, label, h('div', { class: 'seg', role: 'group', 'aria-label': label },
     ...([['On', true], ['Off', false]] as const).map(([t, on]) => {
-      const b = button({ label: t, colour: !!acc[key] === on ? 'green' : 'white', onClick: () => { settingsFor(c.key).access = { ...(settingsFor(c.key).access ?? {}), [key]: on }; touchFamily(); rerender(); } });
+      const b = button({ label: t, colour: !!acc[key] === on ? 'green' : 'white', onClick: () => { if (key === 'calm') setChildCalm(c.key, on); else settingsFor(c.key).access = { ...(settingsFor(c.key).access ?? {}), [key]: on }; touchFamily(); rerender(); } });
       b.setAttribute('aria-pressed', String(!!acc[key] === on));
       return b;
     })));
@@ -144,6 +145,6 @@ export function learningPanel(c: Child, rerender: () => void): HTMLElement {
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, 'These change how the Hub looks and sounds, never how hard the work is.'),
     flag('bigText', 'Bigger text and buttons'),
     flag('readAloud', 'Read every question aloud'),
-    flag('calm', 'Calm mode (less movement)'),
+    flag('calm', 'Calm mode (less movement, here and in Brick Town)'),
   );
 }
