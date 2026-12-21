@@ -4,6 +4,7 @@
  */
 import { PAL } from './palette';
 import type { Difficulty, Tune } from './difficulty';
+import type { SceneTimers } from './timers';
 import type { GameId, Profile } from './types';
 import type { MenuExtra } from '../ui/pauseMenu';
 
@@ -39,6 +40,8 @@ export interface GameContext {
   menu(): void;
   /** Extra buttons on the pause card while they make sense (e.g. Start again and Map in a level); null for none. */
   setMenuExtras(extras: MenuExtra[] | null): void;
+  /** Timers that wait while the game is paused and stop when it closes. Use these, not setTimeout. */
+  timers: SceneTimers;
   /** Looking round someone else's things: show them, but change and save nothing. */
   viewOnly?: boolean;
 }

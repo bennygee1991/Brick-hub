@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { getSave } from './state';
+import { gamePause, setGamePaused } from './pause';
 import { batterySaver, touchDevice } from './saver';
 import { bakeWhenSettled, type Baker } from './bake';
 
@@ -38,18 +39,11 @@ export interface StageOptions {
    * see core/bake.ts). Off for areas that do their own merging.
    */
   bake?: boolean;
-  /** When the scene is completely covered (a full-screen activity on top): nothing is drawn at all. */
+  /** When the scene is completely covered: nothing is drawn at all (default: a homework round or the loading toy box is on top). */
   hidden?: () => boolean;
 }
 
-/**
- * The shared pause (the pause card in every game): while it is on, stages
- * keep drawing slowly but no game moves, and the clock time behind it is lost.
- */
-export const gamePause = { on: false };
-export function setGamePaused(on: boolean): void { gamePause.on = on; }
-
-export { batterySaver, touchDevice };
+export { batterySaver, gamePause, setGamePaused, touchDevice };
 
 /**
  * How hard the graphics chip works, worked out once per scene. Heat comes from
@@ -122,6 +116,14 @@ function skyDome(): { mesh: THREE.Mesh; update(sky: THREE.Color, camera: THREE.P
       mesh.scale.setScalar(camera.far * 0.5);
     },
   };
+}
+
+/** Full-screen, solid things that go over a scene. */
+const COVERS = '.hw-round, .toybox-loading:not(.here)';
+/** Is something solid over the whole scene? (A scene inside a homework round isn't covered by its own round.) */
+export function fullyCovered(container: Element): boolean {
+  for (const el of document.querySelectorAll(COVERS)) if (!el.contains(container)) return true;
+  return false;
 }
 
 export function graphicsFancy(): boolean {
@@ -226,7 +228,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       // A full-screen card or menu is up: the game behind is waiting, so draw it slowly
       resting = gamePause.on || (opts.rest ? opts.rest() : !!document.querySelector('.panel, .hw-round, .hw-busy, .results'));
       const was = covered;
-      covered = !!opts.hidden?.();
+      covered = opts.hidden ? opts.hidden() : fullyCovered(container);
       if (was && !covered) timer.reset();
     }
     if (covered) return;

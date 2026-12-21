@@ -10,6 +10,7 @@ import { setMusic, type MoodId } from './music';
 import { addCoins, addScore, logPlay } from './rewards';
 import { commit, requirePlayer } from './state';
 import { secondsLeft } from './timelimit';
+import { sceneTimers } from './timers';
 import { hush } from './speak';
 import { town } from './town';
 import type { GameId, Profile } from './types';
@@ -95,6 +96,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     if (stopped) return;
     stopped = true;
     menuClose?.();
+    ctx.timers.close();
     hush();
     setGamePaused(false);
     if (limitReached) clearInterval(watch);
@@ -109,6 +111,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     coinsThisSession = 0;
     container.replaceChildren();
     applyCalm();
+    ctx.timers = sceneTimers();
     menuExtras = null;
     setMusic(id as MoodId);
     const loaded = loadingScreen(container);
@@ -122,6 +125,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
   const difficulty = difficultyOf(player);
   const tune = tuneFor(difficulty);
   const ctx = {
+    timers: sceneTimers(),
     assist: opts.assist ?? tune.assist,
     difficulty,
     tune,
