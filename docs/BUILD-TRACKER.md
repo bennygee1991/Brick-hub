@@ -1,0 +1,1811 @@
+# Build tracker
+
+The links below point into the design pack (PACK in `CLAUDE.md`), which is kept beside the repo, so they do not open from here.
+
+Tick a line in the same commit as the change it records. Copy this file into the repo as `docs/BUILD-TRACKER.md` (shared change S-01 does that).
+
+Each heading is **one Claude Code session**. Open the pack's `changes.md`, find the change by its number, and follow its prompt. If something on [shared/changes.md](shared/changes.md) replaces part of it, use the shared one.
+
+| Pass | What | Changes |
+| --- | --- | --- |
+| 0 | Shared systems and art | 16 |
+| 1 | Every Must change, game by game | 290 |
+| 2 | Every Should change | 275 |
+| 3 | The Nice changes | 48 |
+| | **Total** | **629** |
+
+A few Should changes that put Blender art into a game are done in pass 1, so the art is seen early.
+
+## Pass 0. Shared systems and art
+
+Prompts: [shared/changes.md](shared/changes.md)
+
+- [x] **S-01** House rules, tracker and baseline
+- [ ] **S-02** No birthday lines anywhere
+- [ ] **S-03** One palette for the whole repo
+- [ ] **S-04** Model builder: helper files and several models per script
+- [ ] **S-05** Animated models from Blender to game
+- [ ] **S-06** One sprite pipeline: Blender to WebP
+- [ ] **S-08, first part** Coin, star, icon buttons and loading toy box
+- [ ] **STOP: Bennygee approves the look**
+- [ ] **S-07** Art downloads that suit phones
+- [ ] **S-09** One speech queue with "say it again"
+- [ ] **S-10** One calm mode
+- [ ] **S-11** Timers that stop with the game
+- [ ] **S-12** Safe saves and one coin purse
+- [ ] **S-13** Shared stars, celebrations and results
+- [ ] **S-15** Smoke test, screenshots and speed readout
+- [ ] **S-08, the rest** Every other shared asset
+- [ ] **S-14** Town unlocks that never take anything back
+- [ ] **S-16** The 12 player animals from Blender (after pass 1)
+
+## Pass 1. Every Must change
+
+### 1.1 Bolt's Big Rescue
+
+[changes](games/bolts-big-rescue/changes.md) · [design](games/bolts-big-rescue/design.md) · [art](games/bolts-big-rescue/art/asset-list.md)
+
+**Session Bolt M1**
+
+- [ ] **1** Cancel stray timers when scenes change or pause
+- [ ] **2** No hearts and no falling penalty in the hub
+- [ ] **3** One clean "out of hearts" path
+
+**Session Bolt M2**
+
+- [ ] **4** Bolt Bonk works anywhere in the air
+- [ ] **5** Particle pool and no per-frame allocations
+- [ ] **7** Progress save v2 with a migration
+
+**Session Bolt M3**
+
+- [ ] **8** Worlds registry and one file per world
+- [ ] **11** Bigger, friendlier touch controls with a contextual Bonk button
+- [ ] **12** Landing ring and ledge nudge
+
+**Session Bolt M4**
+
+- [ ] **13** Teach the Bolt Bonk (help card, Bonk Practice spot)
+- [ ] **14** Workshop Island hub v2: walkable island with world paths
+- [ ] **18** New level mechanics kit
+
+**Session Bolt M5**
+
+- [ ] **19** Reach test extended for the new mechanics
+- [ ] **20** World 2 Cloudberry Hills: new look and re-laid levels
+- [ ] **21** World 2 boss: Gloop's Bubble Blower
+
+**Session Bolt M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **32** Blender models in, code shapes as fallback (Should, moved up so the new art shows)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.2 Homework Hub classroom
+
+[changes](games/homework-hub/hub/changes.md) · [design](games/homework-hub/hub/design.md) · [art](games/homework-hub/hub/art/asset-list.md)
+
+**Session Hub M1**
+
+- [ ] **H-01** Cancel the first question when a round closes early
+- [ ] **H-02** "Again" reopens through the caller
+- [ ] **H-26** Save migration for new progress fields
+
+**Session Hub M2**
+
+- [ ] **H-07** Palette pass and friendly locked states
+- [ ] **H-04** Three-star mission results
+- [ ] **H-22** Shared celebration kit
+
+**Session Hub M3**
+
+- [ ] **H-05** Tables only open when you stop next to them
+- [ ] **H-06** Wider classroom with four corners
+- [ ] **H-09** Ezra keeps every table; grown-up checklist to hide one
+
+**Session Hub M4**
+
+- [ ] **H-25** Performance guard for skins and games
+- [ ] **H-10** Round skins
+- [ ] **H-12** Sticker Book
+
+**Session Hub M5**
+
+- [ ] **H-13** Trophy shelf
+- [ ] **H-15** Today's Plan
+- [ ] **H-11** Play games frame
+
+**Session Hub M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **H-27** Tests for the shared systems (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.3 Number Rocket
+
+[changes](games/homework-hub/number-rocket/changes.md) · [design](games/homework-hub/number-rocket/design.md) · [art](games/homework-hub/number-rocket/art/asset-list.md)
+
+**Session Rocket M1**
+
+- [ ] **NR-01** Extra lists that really stretch
+- [ ] **NR-02** Rocket with any number of parts
+- [ ] **NR-04** New palette, friendly locks, visible missing parts
+
+**Session Rocket M2**
+
+- [ ] **NR-03** One home for each topic: Rocket vs Quest
+- [ ] **NR-06** Planet 6 becomes Moon Base
+
+**Session Rocket M3**
+
+- [ ] **NR-05** Two new planets: Bond Belt and Story Comet
+- [ ] **NR-10** Launch skin
+- [ ] **NR-08** The rocket in the classroom
+
+**Session Rocket M4**
+
+- [ ] **NR-15** Number Rocket stickers
+- [ ] **NR-11** Play game: Star Catcher
+- [ ] **NR-14** The Big Launch finale
+
+**Session Rocket M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **NR-18** Animated Nova and Beep (Should, moved up so the new art shows)
+- [ ] **NR-22** Tests (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.4 Turbo Town
+
+[changes](games/turbo-town/changes.md) · [design](games/turbo-town/design.md) · [art](games/turbo-town/art/asset-list.md)
+
+**Session Turbo M1**
+
+- [ ] **T07** Palette pass: Turbo colours onto the master palette
+- [ ] **T01** Report Turbo Town to Brick Town
+
+**Session Turbo M2**
+
+- [ ] **T02** Your own animal drives your car
+- [ ] **T03** Driving settings per child, Little Driver defaults
+- [ ] **T05** Every place does what its sign says
+
+**Session Turbo M3**
+
+- [ ] **T04** Fair medals from your own car's speed
+- [ ] **T10** Little Driver: speak everything, picture-first cards
+- [ ] **T11** Little Driver: helper steering, bumper lanes, kind rivals
+
+**Session Turbo M4**
+
+- [ ] **T27** Touch controls polish
+- [ ] **T12** Three stars on every race and the Turbo Licence book
+
+**Session Turbo M5**
+
+- [ ] **T15** Cup Week story
+- [ ] **T16** Sticky Paws Chase
+- [ ] **T29** Phone performance budget and checks
+
+**Session Turbo M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **T28** Load Blender models with code fallbacks (Should, moved up so the new art shows)
+- [ ] **T33** Tests for everything (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.5 Times Tables Workshop
+
+[changes](games/homework-hub/times-tables/changes.md) · [design](games/homework-hub/times-tables/design.md) · [art](games/homework-hub/times-tables/art/asset-list.md)
+
+**Session Tables M1**
+
+- [ ] **TT-01** No Speed run for Ezra
+- [ ] **TT-04** Kind progress board
+- [ ] **TT-02** Learn pictures for every fact
+
+**Session Tables M2**
+
+- [ ] **TT-05** Robot with any number of parts; palette and friendly locks
+- [ ] **TT-06** Table stars instead of medals
+- [ ] **TT-07** Two new machines
+
+**Session Tables M3**
+
+- [ ] **TT-09** Conveyor skin
+- [ ] **TT-08** Name your robot; it comes alive
+- [ ] **TT-17** The robot in the classroom
+
+**Session Tables M4**
+
+- [ ] **TT-13** The Light-up Wall
+- [ ] **TT-18** Stickers
+- [ ] **TT-10** Play game: Crate Sort
+
+**Session Tables M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **TT-19** Animated Tilly and Cog; Cog's silly moments (Should, moved up so the new art shows)
+- [ ] **TT-22** Tests (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.6 Dragon's Secret
+
+[changes](games/dragons-secret/changes.md) · [design](games/dragons-secret/design.md) · [art](games/dragons-secret/art/asset-list.md)
+
+**Session Dragon M1**
+
+- [ ] **8** Save data v2 with migration
+- [ ] **1** No lost progress: soft "Puffs" instead of per-world lives
+- [ ] **2** Keeper fights keep their hearts after a poof
+
+**Session Dragon M2**
+
+- [ ] **3** Popped bugs stay popped after a respawn
+- [ ] **4** Map: next world after a castle; bonus levels on side paths
+- [ ] **5** Copy fixes
+
+**Session Dragon M3**
+
+- [ ] **16** Ember time boards; Ember's gems count
+- [ ] **15** Calm camera
+- [ ] **6** Palette and brand colour normalisation
+
+**Session Dragon M4**
+
+- [ ] **7** HUD declutter; Race mode for stopwatch and ghosts
+- [ ] **14** Touch controls for small hands
+- [ ] **13** A Clue Stone in every level
+
+**Session Dragon M5**
+
+- [ ] **12** Flicker the firefly: hint helper
+- [ ] **9** Sprite pipeline: Blender → WebP atlases, with a loader
+
+**Session Dragon M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **10** Wren, Ember, Flicker and collectables as sprites (Must, moved up so the new art shows)
+- [ ] **11** Painted-wood tilesets and parallax backgrounds (Must, moved up so the new art shows)
+- [ ] **36** Tests and docs (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.7 Word Workshop
+
+[changes](games/homework-hub/word-workshop/changes.md) · [design](games/homework-hub/word-workshop/design.md) · [art](games/homework-hub/word-workshop/art/asset-list.md)
+
+**Session Workshop M1**
+
+- [ ] **1** Bug fixes: jar count, round re-entry, slip rule, speech hush
+- [ ] **2** Better wrong labels and family choices
+- [ ] **3** Brand colour and save version 2
+
+**Session Workshop M2**
+
+- [ ] **4** Station engine refactor: games per station
+- [ ] **5** The Workshop cabinet front page
+- [ ] **6** Machines that work: power bar, chute, output tray
+
+**Session Workshop M3**
+
+- [ ] **7** Word Toys and ghost toys
+- [ ] **8** Pipkin's marble jar and Jar Parties
+- [ ] **9** Ezra: Sound Cupboard and Shelf Parties
+
+**Session Workshop M4**
+
+- [ ] **10** Ezra: Trace it (letter formation)
+- [ ] **15** Ebony-Rose: The Friday Spelling Show
+- [ ] **16** Ebony-Rose: Quill's Rulebook and Rule Cards
+
+**Session Workshop M5**
+
+- [ ] **22** Celebrations and juice pass
+
+**Session Workshop M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **25** Sprites and sound in the game (Must, moved up so the new art shows)
+- [ ] **27** Tests and autoplay for both children (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.8 Pebble Hollow
+
+[changes](games/pebble-hollow/changes.md) · [design](games/pebble-hollow/design.md) · [art](games/pebble-hollow/art/asset-list.md)
+
+**Session Hollow M1**
+
+- [ ] **1** Old Granite speaks every line
+- [ ] **3** Pinch never paints
+- [ ] **2** Preview and confirm for Build and Rooms on touch
+
+**Session Hollow M2**
+
+- [ ] **4** Broom only marks real mess
+- [ ] **5** Wood never runs out
+- [ ] **8** Phone-friendly HUD
+
+**Session Hollow M3**
+
+- [ ] **9** Little Keeper and Hollow Keeper
+- [ ] **10** Old Granite's pointer and chalk marks
+- [ ] **14** Results card only at chapter ends
+
+**Session Hollow M4**
+
+- [ ] **15** Chapters and the Hollow Storybook
+- [ ] **33** Feedback and juice pass
+- [ ] **20** Real celebrations in the Hollow
+
+**Session Hollow M5**
+
+- [ ] **16** A deeper hill and save version 2
+- [ ] **17** Chapter 4: the Mushroom Forest
+- [ ] **18** Chapter 5: the Warm Rocks
+
+**Session Hollow M6**
+
+- [ ] **19** Chapter 6: the Deep Glow finale
+- [ ] **24** Pebbling Wishes
+
+**Session Hollow M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **39** Blender models in the game, with fallbacks (Must, moved up so the new art shows)
+- [ ] **41** Tests and the autoplay robot for every chapter (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.9 Maths Quest
+
+[changes](games/homework-hub/maths-quest/changes.md) · [design](games/homework-hub/maths-quest/design.md) · [art](games/homework-hub/maths-quest/art/asset-list.md)
+
+**Session Quest M1**
+
+- [ ] **MQ-01** Quest lists that don't repeat the mission
+- [ ] **MQ-02** Clear region names
+- [ ] **MQ-03** One home for each topic: Maths Quest's own line-up
+
+**Session Quest M2**
+
+- [ ] **MQ-04** Year R regions
+- [ ] **MQ-05** Year 3 regions
+
+**Session Quest M3**
+
+- [ ] **MQ-08** Palette, friendly locks, box-lid map
+- [ ] **MQ-09** Board skin: Fidget's pawn
+- [ ] **MQ-06** Real Quests with step cards
+
+**Session Quest M4**
+
+- [ ] **MQ-16** Maths Quest stickers
+- [ ] **MQ-15** Treasure chest trophy
+- [ ] **MQ-11** Play game: Market Stall
+
+**Session Quest M5**
+
+- [ ] **MQ-14** The Great Treasure Hunt
+
+**Session Quest M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **MQ-18** Animated Rowan and Fidget; silly moments (Should, moved up so the new art shows)
+- [ ] **MQ-21** Tests (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.10 Dream House
+
+[changes](games/dream-house/changes.md) · [design](games/dream-house/design.md) · [art](games/dream-house/art/asset-list.md)
+
+**Session Dream M1**
+
+- [ ] **1** Fix tray scrolling and stray drops on touch
+- [ ] **2** Safe bin (the toy box) and Undo
+- [ ] **3** Speak every message; a kind visiting line
+
+**Session Dream M2**
+
+- [ ] **4** Small render fixes: hover, texture disposal, cached thumbnails
+- [ ] **5** Save version 2 with migration
+- [ ] **6** Align colours with the master palette
+
+**Session Dream M3**
+
+- [ ] **7** Fair rewards: no coin tap, stars from requests
+- [ ] **8** Load Blender furniture (glb) with a recolourable accent and a fallback
+
+**Session Dream M4**
+
+- [ ] **9** Walk and play: your animal lives at home, and furniture does things
+
+**Session Dream M5**
+
+- [ ] **10** Pom-Pom and visitor requests
+- [ ] **11** Cosy Hearts and house levels
+
+**Session Dream M6**
+
+- [ ] **12** Phone performance budget for a full room and the whole house
+
+**Session Dream M7**
+
+- [ ] **15** The walk-through house: one connected house, stop in any room to decorate
+
+**Session Dream M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **28** Tests for the new rules (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.11 French Town
+
+[changes](games/homework-hub/french-town/changes.md) · [design](games/homework-hub/french-town/design.md) · [art](games/homework-hub/french-town/art/asset-list.md)
+
+**Session French M1**
+
+- [ ] **1** Bug sweep
+- [ ] **2** Satnav station map
+
+**Session French M2**
+
+- [ ] **5** Recorded French audio pack
+- [ ] **3** French joins the learning levels
+- [ ] **4** Word memory and gentle review
+
+**Session French M3**
+
+- [ ] **7** Passport v2 and save version 2
+- [ ] **8** Mon carnet sticker album
+- [ ] **6** Little Explorer mode for Ezra
+
+**Session French M4**
+
+- [ ] **9** La liste de Lucie: three daily errands
+- [ ] **10** Diorama interiors and shopkeepers
+- [ ] **32** Phone performance pass
+
+**Session French M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **33** Tests, autoplay and docs (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.12 Tumbledown Tower
+
+[changes](games/tumbledown-tower/changes.md) · [design](games/tumbledown-tower/design.md) · [art](games/tumbledown-tower/art/asset-list.md)
+
+**Session Tower M1**
+
+- [ ] **C1** Fix floor numbers for 4+ floors
+- [ ] **C2** Stop GPU memory growing every room
+- [ ] **C3** Split `index.ts` into modules before adding content
+
+**Session Tower M2**
+
+- [ ] **C14** Save version 2
+- [ ] **C4** Speak every line, with a "say it again" button
+- [ ] **C12** Palette pass to Toy Box Town colours
+
+**Session Tower M3**
+
+- [ ] **C15** Little Flame rules
+- [ ] **C16** Little Climb mode
+- [ ] **C17** Charm cards: tap to hear, tick to choose; bigger buttons
+
+**Session Tower M4**
+
+- [ ] **C19** Feel pass
+- [ ] **C25** Boss rework
+- [ ] **C28** Floor stars and the Lantern Book
+
+**Session Tower M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **C35** Load Blender models with fallbacks (Must, moved up so the new art shows)
+- [ ] **C37** Autopilot and tests cover the whole new climb (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.13 Word Detectives
+
+[changes](games/homework-hub/word-detectives/changes.md) · [design](games/homework-hub/word-detectives/design.md) · [art](games/homework-hub/word-detectives/art/asset-list.md)
+
+**Session Detectives M1**
+
+- [ ] **1** Bug fixes: duplicate words, Next case, trail records, speech
+- [ ] **2** Palette, own culprit art and save version 2
+- [ ] **3** Word bank: parts or syllables for every word, affix decoys, capitals
+
+**Session Detectives M2**
+
+- [ ] **4** Case engine refactor (stories, scenes, clue types)
+- [ ] **5** 42 stories and 36 mystery friends (content)
+- [ ] **6** Puzzle Lane map and neighbourhoods
+
+**Session Detectives M3**
+
+- [ ] **7** The agency front page
+- [ ] **8** Investigation scenes and the Magnifier Hunt
+- [ ] **9** The case board and silhouette reveal
+
+**Session Detectives M4**
+
+- [ ] **10** Ezra: Read it alone
+- [ ] **12** Ebony-Rose: Secret Notes (spell the word)
+- [ ] **17** Detective ranks and gadgets
+
+**Session Detectives M5**
+
+- [ ] **18** Casebook sticker album and Who's Who album
+- [ ] **22** Celebrations and juice pass
+
+**Session Detectives M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **23** Sprites, sound and the classroom prop (Must, moved up so the new art shows)
+- [ ] **25** Tests and autoplay for both children (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.14 Clickety Junction
+
+[changes](games/clickety-junction/changes.md) · [design](games/clickety-junction/design.md) · [art](games/clickety-junction/art/asset-list.md)
+
+**Session Clickety M1**
+
+- [ ] **1** Pay town coins however the child leaves
+- [ ] **2** The green stopping zone shows the real zone size
+- [ ] **3** Points button shows left, straight or right
+
+**Session Clickety M2**
+
+- [ ] **4** Clear timers when leaving, and pause counting with the pause card
+- [ ] **5** Never stuck: Back always offered, plus "Call the signaller"
+- [ ] **9** Speech queue with priorities
+
+**Session Clickety M3**
+
+- [ ] **6** Keep the train in view: camera framing and fading scenery
+- [ ] **7** Camera button for children
+- [ ] **8** Toy Box Town restyle of the HUD and off-palette colours
+
+**Session Clickety M4**
+
+- [ ] **13** Build the remaining train and car models
+- [ ] **11** Train Yard v1: build your train, couple wagons, buy with Coppers (C5a)
+
+**Session Clickety M5**
+
+- [ ] **12** Engine Shed v1 ("Paint and Fix"): wash, paint, parts, turntable (C5b)
+- [ ] **14** Hub redesign: the Engine Shed hub screen
+- [ ] **15** How-to-play cards, and results with stars and a board
+
+**Session Clickety M6**
+
+- [ ] **10** Grown-ups' "move up a stage" button and the Driver's Cap ceremony
+
+**Session Clickety M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **35** Swap code-built scenery for the Blender kit, with phone budgets (Should, moved up so the new art shows)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.15 Learning Arcade
+
+[changes](games/homework-hub/learning-arcade/changes.md) · [design](games/homework-hub/learning-arcade/design.md) · [art](games/homework-hub/learning-arcade/art/asset-list.md)
+
+**Session Arcade M1**
+
+- [ ] **LA-01** Arcade answers count like every other round
+- [ ] **LA-02** Fair round credit for tiny Try Again rounds
+- [ ] **LA-03** Bests per way of playing on the floor
+
+**Session Arcade M2**
+
+- [ ] **LA-04** Pause the clock when the app is hidden
+- [ ] **LA-07** Palette pass and Penny's voice for borrowed questions
+- [ ] **LA-08** Ezra: shorter rounds and a one-tap start
+
+**Session Arcade M3**
+
+- [ ] **LA-36** Big-buttons fallback, calm mode, phone performance
+- [ ] **LA-09** Cabinet game frame: "the answer is the joystick"
+
+**Session Arcade M4**
+
+- [ ] **LA-24** Penny Tokens
+- [ ] **LA-26** Three stars per cabinet and effort plaques
+- [ ] **LA-31** The new arcade floor
+
+**Session Arcade M5**
+
+- [ ] **LA-10** Duck Dip (Count & Match)
+- [ ] **LA-11** Bubble Pop (Sound Pop)
+- [ ] **LA-12** Word Fishing (Word Pop)
+
+**Session Arcade M6**
+
+- [ ] **LA-13** Shape Parade floats
+- [ ] **LA-15** Table Pinball (was Table Blaster)
+- [ ] **LA-14** Roll-a-Ball (Mental Maths)
+
+**Session Arcade M7**
+
+- [ ] **LA-16** Spelling Racers (Spelling Sprint)
+- [ ] **LA-17** Riddle Box (Word Meanings)
+- [ ] **LA-18** Token Pusher (Mixed Bag)
+
+**Session Arcade M8**
+
+- [ ] **LA-19** The Second-Go Claw (Try Again)
+- [ ] **LA-25** The Prize Counter
+
+**Session Arcade M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **LA-34** Blender art into the game (Should, moved up so the new art shows)
+- [ ] **LA-37** Tests (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.16 Block Builder
+
+[changes](games/block-builder/changes.md) · [design](games/block-builder/design.md) · [art](games/block-builder/art/asset-list.md)
+
+**Session Blocks M1**
+
+- [ ] **1** Stop the Snap coin farm, make stars mean something, and set up fair town coins
+- [ ] **2** Fix New World leaking sky objects
+
+**Session Blocks M2**
+
+- [ ] **3** Scoop water and stop endless floods
+- [ ] **5** Match block colours to the master palette
+- [ ] **6** Kinder night and an "Always day" switch
+
+**Session Blocks M3**
+
+- [ ] **7** Save v2 with migration and three world slots
+- [ ] **8** Undo button
+- [ ] **10** Tests for every rule
+
+**Session Blocks M4**
+
+- [ ] **11** New screen layout: tool belt at the bottom
+- [ ] **12** Tap far away to walk there and build (reach ring)
+- [ ] **14** Ladders, stairs and a "help me climb"
+
+**Session Blocks M5**
+
+- [ ] **16** New help cards with Digby's spoken tips
+- [ ] **17** Safer New World: the My Worlds shelf
+- [ ] **19** Blueprint jobs with ghost blocks and 3 stars
+
+**Session Blocks M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **36** Blender block kit in the game (Should, moved up so the new art shows)
+- [ ] **37** Blender characters, props and backdrops in the game (Should, moved up so the new art shows)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.17 Discovery Museum
+
+[changes](games/homework-hub/discovery-museum/changes.md) · [design](games/homework-hub/discovery-museum/design.md) · [art](games/homework-hub/discovery-museum/art/asset-list.md)
+
+**Session Museum M1**
+
+- [ ] **1** Cancel stray timers when the child leaves
+- [ ] **2** Small fixes: sort hints, predictions aren't wrong, Again button, ticket toast
+- [ ] **3** Palette pass, brighter labs, one name
+
+**Session Museum M2**
+
+- [ ] **4** Split `discovery.ts` into screens and a router
+- [ ] **14** Learning levels drive every stage
+- [ ] **15** Mini game framework tied to packs
+
+**Session Museum M3**
+
+- [ ] **16** Experiment Notebook: tables and bar charts
+- [ ] **9** Explorer Passport, Discovery Stars and ranks
+- [ ] **10** Mystery Crates (spaced review as unboxing)
+
+**Session Museum M4**
+
+- [ ] **30** Sound, juice and celebrations pass
+- [ ] **5** The walkable 3D Toy Museum
+- [ ] **6** Exhibit cases that wake up
+
+**Session Museum M5**
+
+- [ ] **7** Curio comes alive
+- [ ] **8** 2D museum map fallback
+- [ ] **18** Mini game: Fossil Dig
+
+**Session Museum M6**
+
+- [ ] **26** Content batch 3: six new exhibits
+
+**Session Museum M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **31** Tests, autoplay and screenshots for everything (add tests with every change; tick once pass 1 is covered)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.18 Comet Couriers
+
+[changes](games/comet-couriers/changes.md) · [design](games/comet-couriers/design.md) · [art](games/comet-couriers/art/asset-list.md)
+
+**Session Comet M1**
+
+- [ ] **1** Fix the first job's wrong planet and remove birthday content
+- [ ] **2** Stop late results after leaving the game
+- [ ] **3** Post rounds: drop every letter for a planet at once
+
+**Session Comet M2**
+
+- [ ] **4** Story jobs earn Thank-you Stamps (reputation)
+- [ ] **5** Never lose an offline delivery
+- [ ] **6** Nova speaks every line
+
+**Session Comet M3**
+
+- [ ] **7** Little Courier setting for the 4-year-old
+- [ ] **8** Three-thing HUD
+- [ ] **9** One results screen for cargo
+
+**Session Comet M4**
+
+- [ ] **10** Palette pass and kinder condition colours
+- [ ] **11** Money made simple: Comet Tokens and Thank-you Stamps
+- [ ] **12** Gran's Chapter Map
+
+**Session Comet M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **26** Load Blender models with code fallbacks (Should, moved up so the new art shows)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 1.19 Bobbin and the Moonscale Door
+
+[changes](games/bobbin-moonscale-door/changes.md) · [design](games/bobbin-moonscale-door/design.md) · [art](games/bobbin-moonscale-door/art/asset-list.md)
+
+**Session Bobbin M1**
+
+- [ ] **1** Always at least one star for a finished level; new star rules
+- [ ] **2** Dragon Coin index fix and map check
+- [ ] **3** HUD chip opacity fix
+
+**Session Bobbin M2**
+
+- [ ] **4** Story pictures use real coin counts
+- [ ] **5** Save v2 and a data-driven world table
+- [ ] **6** Palette and Fredoka clean-up
+
+**Session Bobbin M3**
+
+- [ ] **9** Fewer draw calls and allocations when a level loads
+- [ ] **11** Down is never Action
+- [ ] **13** Buttons can't be farmed
+
+**Session Bobbin M4**
+
+- [ ] **14** One level list shared with the Town Hall
+- [ ] **16** Two-spread storybook map with page turns
+- [ ] **17** Scamper in the validator from World 3
+
+**Session Bobbin M5**
+
+- [ ] **18** Rooftop tiles and the `rooftops` theme
+- [ ] **19** Washing lines and sock bounces
+- [ ] **20** Chimney puffs, weathervanes and clock hands
+
+**Session Bobbin M6**
+
+- [ ] **21** World 3 baddies and Dozy the Dormouse
+- [ ] **23** World 3 maps: 3-1 to 3-4, 3-g and 3-f
+- [ ] **25** World 4 mechanics: bouncy clouds, cloud stairs, rainbow slides
+
+**Session Bobbin M7**
+
+- [ ] **26** World 4 maps: 4-1 to 4-3
+- [ ] **27** The Moonscale Door ending
+- [ ] **34** Ezra buttons mode, glide reminder and calm camera
+
+**Session Bobbin M-art** (may take several sittings)
+
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] **37** Blender models plugged in with code fallbacks (Should, moved up so the new art shows)
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+## Pass 2. Every Should change
+
+### 2.1 Bolt's Big Rescue
+
+[changes](games/bolts-big-rescue/changes.md) · [design](games/bolts-big-rescue/design.md) · [art](games/bolts-big-rescue/art/asset-list.md)
+
+**Session Bolt S1**
+
+- [ ] **6** Clear bolt counter (this run vs your coins)
+- [ ] **9** Palette clean-up to the master palette
+- [ ] **10** Leaderboards, trophies and town events per world
+
+**Session Bolt S2**
+
+- [ ] **15** Level card v2 (picture-first)
+- [ ] **16** Tinkerbots live and work on the island
+- [ ] **17** Rescued-before Tinkerbots show as "visiting friends"
+
+**Session Bolt S3**
+
+- [ ] **22** Golden Gears build gadgets at Granny Sprocket's Gadget Bench
+- [ ] **23** Paint and Hat Shop (bolts buy looks)
+- [ ] **24** Bot Book sticker album
+
+**Session Bolt S4**
+
+- [ ] **25** Level badges and Pip's times
+- [ ] **26** Bonus Gear Door level per world
+- [ ] **27** Bigger celebrations (rescue dances, finish party)
+
+**Session Bolt S5**
+
+- [ ] **28** Pip's Bubble Lift after repeated falls
+- [ ] **30** Silly moments: idle antics, toy sheep, Silly Switches, Pip jokes
+- [ ] **31** Bolt's own music, sounds and voice lines
+
+**Session Bolt S6**
+
+- [ ] **29** World 3 Buzzy Woods + Big Buzz
+- [ ] **33** Calm camera and camera zones
+
+**Session Bolt S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.2 Homework Hub classroom
+
+[changes](games/homework-hub/hub/changes.md) · [design](games/homework-hub/hub/design.md) · [art](games/homework-hub/hub/art/asset-list.md)
+
+**Session Hub S1**
+
+- [ ] **H-03** Seeded, fair shuffles in worlds
+- [ ] **H-08** Listener clean-up in the classroom
+- [ ] **H-17** The ticket printer
+
+**Session Hub S2**
+
+- [ ] **H-16** Biscuit the classroom guinea pig
+- [ ] **H-18** Streak flowers
+- [ ] **H-14** Learning rewards reach Brick Town
+
+**Session Hub S3**
+
+- [ ] **H-24** Learning goals panel for grown-ups
+- [ ] **H-23** Homework Hub sound pack
+- [ ] **H-20** Classroom rebuilt in Blender
+
+**Session Hub S4**
+
+- [ ] **H-21** 3D guides in the worlds
+
+**Session Hub S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.3 Number Rocket
+
+[changes](games/homework-hub/number-rocket/changes.md) · [design](games/homework-hub/number-rocket/design.md) · [art](games/homework-hub/number-rocket/art/asset-list.md)
+
+**Session Rocket S1**
+
+- [ ] **NR-09** Planet surface scenes
+- [ ] **NR-12** Play game: Asteroid Sort
+- [ ] **NR-13** Play game: Flash Comets
+
+**Session Rocket S2**
+
+- [ ] **NR-07** The Deep Space Voyage (Year R long journey)
+- [ ] **NR-17** Beep's silly moments
+- [ ] **NR-16** Rocket paint shop
+
+**Session Rocket S3**
+
+- [ ] **NR-19** Number Rocket sound set
+- [ ] **NR-21** Learning goals data
+
+**Session Rocket S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.4 Turbo Town
+
+[changes](games/turbo-town/changes.md) · [design](games/turbo-town/design.md) · [art](games/turbo-town/art/asset-list.md)
+
+**Session Turbo S1**
+
+- [ ] **T06** Honest best laps kept in the wallet
+- [ ] **T09** Tidy away the old Turbo files, carry old cars over
+- [ ] **T30** Results card in the Brick Town style
+
+**Session Turbo S2**
+
+- [ ] **T08** Computer drivers become a cast
+- [ ] **T17** Golden Spanners to collect
+- [ ] **T18** Secret shortcuts in 3D
+
+**Session Turbo S3**
+
+- [ ] **T19** Jumps and ramps
+- [ ] **T14** Driving School at the Practice Lot
+- [ ] **T20** Dot's Doughnut Deliveries
+
+**Session Turbo S4**
+
+- [ ] **T21** Paint & Style 2
+- [ ] **T22** Economy pacing and the Boost upgrade
+- [ ] **T25** Podium ceremony and the trophy shelf
+
+**Session Turbo S5**
+
+- [ ] **T26** Town life and silly moments
+- [ ] **T13** Star rewards that add, never lock
+- [ ] **T23** Family ghosts in time trials
+
+**Session Turbo S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.5 Times Tables Workshop
+
+[changes](games/homework-hub/times-tables/changes.md) · [design](games/homework-hub/times-tables/design.md) · [art](games/homework-hub/times-tables/art/asset-list.md)
+
+**Session Tables S1**
+
+- [ ] **TT-03** Pictures for 11 and 12
+- [ ] **TT-15** Robot upgrades
+- [ ] **TT-12** Play game: Array Builder
+
+**Session Tables S2**
+
+- [ ] **TT-11** Play game: Robot Disco
+- [ ] **TT-14** Beat the Bell
+- [ ] **TT-16** Learn becomes "Watch the machine"
+
+**Session Tables S3**
+
+- [ ] **TT-20** Workshop sound set
+- [ ] **TT-21** Learning goals data
+
+**Session Tables S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.6 Dragon's Secret
+
+[changes](games/dragons-secret/changes.md) · [design](games/dragons-secret/design.md) · [art](games/dragons-secret/art/asset-list.md)
+
+**Session Dragon S1**
+
+- [ ] **18** One signature gadget per world
+- [ ] **19** A third main level per world
+- [ ] **17** Per-world creatures
+
+**Session Dragon S2**
+
+- [ ] **20** Castles themed to their Keeper
+- [ ] **22** Meet Ember early
+- [ ] **23** Ember's Lair
+
+**Session Dragon S3**
+
+- [ ] **24** Ember's Sky Lanterns: flying challenges
+- [ ] **21** Keepers become friends
+- [ ] **25** Celebrations and juice
+
+**Session Dragon S4**
+
+- [ ] **26** Painted board-game map
+- [ ] **27** World music and sounds
+- [ ] **28** Silly surprises
+
+**Session Dragon S5**
+
+- [ ] **29** Explorer stamps and stamp book
+- [ ] **35** Performance pass
+
+**Session Dragon S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.7 Word Workshop
+
+[changes](games/homework-hub/word-workshop/changes.md) · [design](games/homework-hub/word-workshop/design.md) · [art](games/homework-hub/word-workshop/art/asset-list.md)
+
+**Session Workshop S1**
+
+- [ ] **11** Ezra: Sound Hunt
+- [ ] **12** Ezra: Magnet Board free play
+- [ ] **13** Ezra: Silly Soup and silly words
+
+**Session Workshop S2**
+
+- [ ] **14** Ezra: Caption Camera and Pipkin's Shopping List
+- [ ] **17** Ebony-Rose: Sound Sorter and Rule Detective
+- [ ] **18** Ebony-Rose: Suffix Conveyor and Prefix Paint
+
+**Session Workshop S3**
+
+- [ ] **19** Ebony-Rose: Homophone Hat Stand and Quill's Radio
+- [ ] **20** Ebony-Rose: The Toy Box Times
+- [ ] **21** Station medals
+
+**Session Workshop S4**
+
+- [ ] **23** Daily and weekly reasons to return
+
+**Session Workshop S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.8 Pebble Hollow
+
+[changes](games/pebble-hollow/changes.md) · [design](games/pebble-hollow/design.md) · [art](games/pebble-hollow/art/asset-list.md)
+
+**Session Hollow S1**
+
+- [ ] **7** Cheap change detection
+- [ ] **6** Shared ladder and crystal meshes
+- [ ] **13** Small save, goal and colour fixes
+
+**Session Hollow S2**
+
+- [ ] **12** Plan things before you can afford them
+- [ ] **11** Move hand and Undo
+- [ ] **21** Cosy rooms
+
+**Session Hollow S3**
+
+- [ ] **22** Twelve new furniture and decorations
+- [ ] **31** While you were away
+- [ ] **27** Pebbling personalities
+
+**Session Hollow S4**
+
+- [ ] **34** Tap for something silly
+- [ ] **26** Pebbling Album, picture names and hats
+- [ ] **25** Buried Treasures and the Finds Shelf
+
+**Session Hollow S5**
+
+- [ ] **28** Gobblegrubs become friends
+- [ ] **23** Hazel's Cart
+- [ ] **30** Bedtime stories
+
+**Session Hollow S6**
+
+- [ ] **32** Seasonal surprises
+- [ ] **35** Town links for the new content
+- [ ] **38** Hollow sound pack
+
+**Session Hollow S7**
+
+- [ ] **40** Palette pass
+- [ ] **36** Visit the other Hollow and send a gift crate
+
+**Session Hollow S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.9 Maths Quest
+
+[changes](games/homework-hub/maths-quest/changes.md) · [design](games/homework-hub/maths-quest/design.md) · [art](games/homework-hub/maths-quest/art/asset-list.md)
+
+**Session Quest S1**
+
+- [ ] **MQ-07** Safer retelling
+- [ ] **MQ-10** Region boards with special spaces
+- [ ] **MQ-13** Play game: Clock Match
+
+**Session Quest S2**
+
+- [ ] **MQ-12** Play game: Shape Spotter
+- [ ] **MQ-17** Explorer's backpack
+- [ ] **MQ-19** Maths Quest sound set
+
+**Session Quest S3**
+
+- [ ] **MQ-20** Learning goals data
+
+**Session Quest S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.10 Dream House
+
+[changes](games/dream-house/changes.md) · [design](games/dream-house/design.md) · [art](games/dream-house/art/asset-list.md)
+
+**Session Dream S1**
+
+- [ ] **32** Decorate together (home server)
+- [ ] **13** Surfaces: things on tables, shelves and beds
+- [ ] **14** Both walls, no overlaps, snapping guides
+
+**Session Dream S2**
+
+- [ ] **16** Furniture Van shop
+- [ ] **17** Furniture sets and the sticker sheet
+- [ ] **18** House pet
+
+**Session Dream S3**
+
+- [ ] **19** Day and night, lamps that switch
+- [ ] **20** Camera and private album
+- [ ] **21** Daily glitter-star hunt
+
+**Session Dream S4**
+
+- [ ] **22** Your house in town shows more
+- [ ] **23** Wallpaper patterns and more floors
+- [ ] **24** Pinch zoom, pan and double-tap zoom
+
+**Session Dream S5**
+
+- [ ] **25** Juice pass: bounces, splats, music-box sounds
+- [ ] **26** Little Helper and Designer modes
+- [ ] **27** Fairer boards, trophies and weekly challenge
+
+**Session Dream S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.11 French Town
+
+[changes](games/homework-hub/french-town/changes.md) · [design](games/homework-hub/french-town/design.md) · [art](games/homework-hub/french-town/art/asset-list.md)
+
+**Session French S1**
+
+- [ ] **13** Celebrations and feedback
+- [ ] **14** Coco the parrot
+- [ ] **11** Lucie walks with you
+
+**Session French S2**
+
+- [ ] **12** A living square
+- [ ] **15** Streets that open
+- [ ] **21** La tour de l'horloge: morning routine
+
+**Session French S3**
+
+- [ ] **16** Le café
+- [ ] **18** Le magasin de jouets
+- [ ] **17** La ferme
+
+**Session French S4**
+
+- [ ] **20** Le théâtre: Jacques a dit
+- [ ] **19** La plage
+- [ ] **24** Les chansons
+
+**Session French S5**
+
+- [ ] **26** Make a sentence v2
+- [ ] **27** Écris !
+- [ ] **22** Le facteur: post round
+
+**Session French S6**
+
+- [ ] **23** Peins la ville
+- [ ] **25** Les paires
+- [ ] **31** Grown-ups' French view
+
+**Session French S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.12 Tumbledown Tower
+
+[changes](games/tumbledown-tower/changes.md) · [design](games/tumbledown-tower/design.md) · [art](games/tumbledown-tower/art/asset-list.md)
+
+**Session Tower S1**
+
+- [ ] **C5** Mrs Teacup's tea only when it helps
+- [ ] **C6** Soft glow instead of a strobe flicker when bumped
+- [ ] **C7** Camp panels stop Wick moving and close on leaving
+
+**Session Tower S2**
+
+- [ ] **C8** Pause card: Float home to camp, and Map
+- [ ] **C9** Show Tick-Tock's fastest time board
+- [ ] **C11** Make the Daily Tower truly the same for everyone
+
+**Session Tower S3**
+
+- [ ] **C13** Major-key music box tune for the tower
+- [ ] **C18** HUD tidy
+- [ ] **C20** Puzzle rooms
+
+**Session Tower S4**
+
+- [ ] **C21** Lost Friend rooms and the 12 Candle Kin
+- [ ] **C22** Secret rooms
+- [ ] **C24** Greenhouse baddies and the Snoozy Sunflower
+
+**Session Tower S5**
+
+- [ ] **C26** The Toy Attic floor and Sir Rockalot
+- [ ] **C27** The Windy Roof, Shuffle's Game and a big Lantern finale
+- [ ] **C29** Lift shortcuts after each boss
+
+**Session Tower S6**
+
+- [ ] **C30** Wick grows: flame sizes, flame colours, 10 more hats, wax stripes
+- [ ] **C32** 12 new charms and charm "best friends" combos
+- [ ] **C33** Daily Tower side by side, and the Daily Puzzle Tower
+
+**Session Tower S7**
+
+- [ ] **C34** Town unlocks, trophies and boards for the new content
+
+**Session Tower S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.13 Word Detectives
+
+[changes](games/homework-hub/word-detectives/changes.md) · [design](games/homework-hub/word-detectives/design.md) · [art](games/homework-hub/word-detectives/art/asset-list.md)
+
+**Session Detectives S1**
+
+- [ ] **11** Ezra: Snap! and the improved footprint trail
+- [ ] **13** Ebony-Rose: Fingerprint Lab
+- [ ] **14** Ebony-Rose: Witness Statements
+
+**Session Detectives S2**
+
+- [ ] **15** Ebony-Rose: Dictionary Dash
+- [ ] **16** Ebony-Rose: Crack the Code by need, with the code wheel
+- [ ] **19** Cold Case Cabinet with Mrs Mop
+
+**Session Detectives S3**
+
+- [ ] **20** Daily Mini Mystery
+- [ ] **21** Big cases and street parties
+
+**Session Detectives S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.14 Clickety Junction
+
+[changes](games/clickety-junction/changes.md) · [design](games/clickety-junction/design.md) · [art](games/clickety-junction/art/asset-list.md)
+
+**Session Clickety S1**
+
+- [ ] **17** More kinds of job, from data
+- [ ] **16** Passengers you can see
+- [ ] **18** The Valley grows: 12 goals in three tiers, and the Valley Book
+
+**Session Clickety S2**
+
+- [ ] **22** Driver Passport: stamps and badges
+- [ ] **23** Daily Golden Ticket job
+- [ ] **19** Spotting Book: things to spot from the train
+
+**Session Clickety S3**
+
+- [ ] **20** Little surprises on the line
+- [ ] **21** Free Ride mode
+- [ ] **31** Train sounds and music
+
+**Session Clickety S4**
+
+- [ ] **25** Ebony-Rose starts at stage 2, with her own ladder to the full cab
+- [ ] **24** Signal chip and a fair red-signal rule for older drivers
+- [ ] **26** Timetable mode: station clocks and Beat the Clock (C7)
+
+**Session Clickety S5**
+
+- [ ] **27** Tidy the Yard: shunting puzzles (C7)
+- [ ] **28** Brick Town links (C6)
+- [ ] **29** New Lines map and Sandcombe Coast (C9)
+
+**Session Clickety S6**
+
+- [ ] **30** Frostfell Mountains, snowplough and rack railway (C10)
+
+**Session Clickety S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.15 Learning Arcade
+
+[changes](games/homework-hub/learning-arcade/changes.md) · [design](games/homework-hub/learning-arcade/design.md) · [art](games/homework-hub/learning-arcade/art/asset-list.md)
+
+**Session Arcade S1**
+
+- [ ] **LA-05** Save the original question for Try Again; validate saved misses
+- [ ] **LA-06** Small fixes: Again after Try Again, duplicate hear button
+- [ ] **LA-30** Streak lights, the golden question and Penny's silly moments
+
+**Session Arcade S2**
+
+- [ ] **LA-27** The arcade lights up
+- [ ] **LA-28** Penny's Pick of the day
+- [ ] **LA-29** Ghost run: race your own best
+
+**Session Arcade S3**
+
+- [ ] **LA-20** Blend-a-Bot (new cabinet, Ezra)
+- [ ] **LA-21** Ring Toss (new cabinet, Ezra)
+- [ ] **LA-22** Tick-Tock Shop (new cabinet, Ebony-Rose)
+
+**Session Arcade S4**
+
+- [ ] **LA-23** Toy Shop Till (new cabinet, Ebony-Rose)
+- [ ] **LA-33** Arcade sound pack
+- [ ] **LA-35** Grown-ups: arcade in the learning goals panel
+
+**Session Arcade S5**
+
+- [ ] **LA-32** Team Tokens: play together
+- [ ] **LA-38** Update `docs/learning-arcade.md`
+
+**Session Arcade S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.16 Block Builder
+
+[changes](games/block-builder/changes.md) · [design](games/block-builder/design.md) · [art](games/block-builder/art/asset-list.md)
+
+**Session Blocks S1**
+
+- [ ] **4** Pop floating flowers and lamps
+- [ ] **9** Faster redraws
+- [ ] **13** Pinch zoom, two-finger pan, Find-me button
+
+**Session Blocks S2**
+
+- [ ] **15** Calm camera option
+- [ ] **18** Digby the Mole, quarry foreman
+- [ ] **20** Stamps: one-tap ready-made builds
+
+**Session Blocks S3**
+
+- [ ] **21** Brick Packs unlocked with gems and stars
+- [ ] **22** Five biomes
+- [ ] **23** Brickbugs and the Bug Book
+
+**Session Blocks S4**
+
+- [ ] **24** Buried treasure and the treasure map
+- [ ] **25** Build Orders from townsfolk
+- [ ] **26** Builder ranks and hard hats
+
+**Session Blocks S5**
+
+- [ ] **30** More challenges (27 in three rows)
+- [ ] **31** Juicier feedback
+- [ ] **33** Big Snap celebration with a photo of the build
+
+**Session Blocks S6**
+
+- [ ] **34** Quarry Gallery in town (3 snaps, real block looks)
+- [ ] **35** Sound pack: woodblocks and toy piano
+
+**Session Blocks S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.17 Discovery Museum
+
+[changes](games/homework-hub/discovery-museum/changes.md) · [design](games/homework-hub/discovery-museum/design.md) · [art](games/homework-hub/discovery-museum/art/asset-list.md)
+
+**Session Museum S1**
+
+- [ ] **17** "I think… because…" predictions and fair-test switches
+- [ ] **11** Gallery completion rewards that reach Brick Town
+- [ ] **12** Curio's Lost Things (daily hunt)
+
+**Session Museum S2**
+
+- [ ] **19** Mini game: Magnet Fishing
+- [ ] **20** Mini game: Shadow Theatre
+- [ ] **21** Mini game: Habitat Homes
+
+**Session Museum S3**
+
+- [ ] **22** Mini game: Life Cycle Spinner
+- [ ] **23** Mini game: Rocket to the Planets
+- [ ] **24** Mini game: Bones Jigsaw with Mr Bones
+
+**Session Museum S4**
+
+- [ ] **25** Mini game: Weather Dress-Up Teddy
+- [ ] **27** Photos for every pack, and the New Arrivals truck
+- [ ] **28** Curate My Museum (3D room)
+
+**Session Museum S5**
+
+- [ ] **13** Museum Sleepover (night mode)
+
+**Session Museum S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.18 Comet Couriers
+
+[changes](games/comet-couriers/changes.md) · [design](games/comet-couriers/design.md) · [art](games/comet-couriers/art/asset-list.md)
+
+**Session Comet S1**
+
+- [ ] **13** Chapter 2: Comet Central "First Day at the Spaceport"
+- [ ] **14** Chapter 3: Planet Bloom "The Great Harvest"
+- [ ] **15** Chapter 4: Crystal Cove "The Snow Science Fair"
+
+**Session Comet S2**
+
+- [ ] **16** Chapter 5: Redrock and the Mining Zone "Old Lumpy's Lost Song"
+- [ ] **17** Chapter 6: Neon Nova "Lights Out in Neon Nova"
+- [ ] **18** Chapter 7 finale: Galaxy Edge "The Star Post Parade"
+
+**Session Comet S3**
+
+- [ ] **19** Doorstep moments
+- [ ] **20** Postcards and the Sticker Book
+- [ ] **21** Race Desk: the Zip and Zap Cup
+
+**Session Comet S4**
+
+- [ ] **22** Pilot Shop
+- [ ] **23** Mystery parcels and the daily Special Delivery
+- [ ] **24** Silly moments pack
+
+**Session Comet S5**
+
+- [ ] **25** Comet soundtrack and sounds
+- [ ] **27** Brick Town links
+- [ ] **28** Kinder storms and reduced motion
+
+**Session Comet S6**
+
+- [ ] **29** Split index.ts into job modules
+- [ ] **30** Phone performance pass
+
+**Session Comet S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+### 2.19 Bobbin and the Moonscale Door
+
+[changes](games/bobbin-moonscale-door/changes.md) · [design](games/bobbin-moonscale-door/design.md) · [art](games/bobbin-moonscale-door/art/asset-list.md)
+
+**Session Bobbin S1**
+
+- [ ] **7** Shop Back without rebuilding the map
+- [ ] **8** Spoken, picture-first map messages
+- [ ] **10** Stuck hint that understands climbing
+
+**Session Bobbin S2**
+
+- [ ] **12** Pop the Bubble Berry early
+- [ ] **15** Explicit "page appears at the end of the ride"
+- [ ] **22** Lanterns to light
+
+**Session Bobbin S3**
+
+- [ ] **24** World 2 glade and finale
+- [ ] **28** Crumpet's First Flight epilogue
+- [ ] **29** First-meeting hints
+
+**Session Bobbin S4**
+
+- [ ] **30** Clock Door learning moment
+- [ ] **31** Story Pages 10–20 and the pop-up storybook
+- [ ] **32** New outfits
+
+**Session Bobbin S5**
+
+- [ ] **33** Bell finale show and paper bird
+- [ ] **35** Music moods for the new worlds
+- [ ] **36** Brick Town unlocks, badges and boards
+
+**Session Bobbin S6**
+
+- [ ] **38** Map card checklist of what's left
+
+**Session Bobbin S-art** (may take several sittings)
+
+- [ ] Make the Should art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [ ] Show the new art in the game
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] **STOP: the children try it**
+
+## Pass 3. The Nice changes (the children choose)
+
+### 3.1 Bolt's Big Rescue
+
+[changes](games/bolts-big-rescue/changes.md) · [design](games/bolts-big-rescue/design.md) · [art](games/bolts-big-rescue/art/asset-list.md)
+
+**Session Bolt N1**
+
+- [ ] **34** World 4 Clockwork Factory + Goo-Gobbler
+- [ ] **35** World 5 Cloud Castle + Gloop finale + ending
+- [ ] **36** Daily Goo Splat challenge
+
+**Session Bolt N2**
+
+- [ ] **37** Rescue Relay (pass-the-tablet for two children)
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.3 Number Rocket
+
+[changes](games/homework-hub/number-rocket/changes.md) · [design](games/homework-hub/number-rocket/design.md) · [art](games/homework-hub/number-rocket/art/asset-list.md)
+
+**Session Rocket N1**
+
+- [ ] **NR-20** Mission Control daily message
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.4 Turbo Town
+
+[changes](games/turbo-town/changes.md) · [design](games/turbo-town/design.md) · [art](games/turbo-town/art/asset-list.md)
+
+**Session Turbo N1**
+
+- [ ] **T24** Turbo Task of the day
+- [ ] **T31** Mirror and night versions
+- [ ] **T32** Photo spot and postcards
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.6 Dragon's Secret
+
+[changes](games/dragons-secret/changes.md) · [design](games/dragons-secret/design.md) · [art](games/dragons-secret/art/asset-list.md)
+
+**Session Dragon N1**
+
+- [ ] **30** Brick Town tie-ins
+- [ ] **31** Buddy mode: two children, one tablet
+- [ ] **32** Daily Scale Hunt
+
+**Session Dragon N2**
+
+- [ ] **33** Wren's wardrobe
+- [ ] **34** Creature sticker book
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.7 Word Workshop
+
+[changes](games/homework-hub/word-workshop/changes.md) · [design](games/homework-hub/word-workshop/design.md) · [art](games/homework-hub/word-workshop/art/asset-list.md)
+
+**Session Workshop N1**
+
+- [ ] **24** Brick Town rewards link
+- [ ] **26** Classroom table prop from Blender
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.8 Pebble Hollow
+
+[changes](games/pebble-hollow/changes.md) · [design](games/pebble-hollow/design.md) · [art](games/pebble-hollow/art/asset-list.md)
+
+**Session Hollow N1**
+
+- [ ] **29** Glowworm Lake boat and twinkle toy
+- [ ] **37** Snap a picture for the Town Book
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.10 Dream House
+
+[changes](games/dream-house/changes.md) · [design](games/dream-house/design.md) · [art](games/dream-house/art/asset-list.md)
+
+**Session Dream N1**
+
+- [ ] **29** Attic and Treehouse rooms
+- [ ] **30** Outdoor garden
+- [ ] **31** Heart sticker and gift when visiting
+
+**Session Dream N2**
+
+- [ ] **33** Tidy-up surprise
+- [ ] **34** Room music box
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.11 French Town
+
+[changes](games/homework-hub/french-town/changes.md) · [design](games/homework-hub/french-town/design.md) · [art](games/homework-hub/french-town/art/asset-list.md)
+
+**Session French N1**
+
+- [ ] **28** Souvenir shelf
+- [ ] **29** Cache-cache
+- [ ] **30** Bakery rush
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.12 Tumbledown Tower
+
+[changes](games/tumbledown-tower/changes.md) · [design](games/tumbledown-tower/design.md) · [art](games/tumbledown-tower/art/asset-list.md)
+
+**Session Tower N1**
+
+- [ ] **C10** Save embers safely as they're collected
+- [ ] **C23** Shuffle's Party and Bramble's Cart rooms
+- [ ] **C31** Cellar Camp grows
+
+**Session Tower N2**
+
+- [ ] **C36** Weekly Shuffle Rule
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.13 Word Detectives
+
+[changes](games/homework-hub/word-detectives/changes.md) · [design](games/homework-hub/word-detectives/design.md) · [art](games/homework-hub/word-detectives/art/asset-list.md)
+
+**Session Detectives N1**
+
+- [ ] **24** Brick Town rewards link
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.14 Clickety Junction
+
+[changes](games/clickety-junction/changes.md) · [design](games/clickety-junction/design.md) · [art](games/clickety-junction/art/asset-list.md)
+
+**Session Clickety N1**
+
+- [ ] **32** Together: signal box and driver (C8)
+- [ ] **34** Night Mail and weather moods
+- [ ] **33** My Railway: lay your own track on the table
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.16 Block Builder
+
+[changes](games/block-builder/changes.md) · [design](games/block-builder/design.md) · [art](games/block-builder/art/asset-list.md)
+
+**Session Blocks N1**
+
+- [ ] **27** Paint brush tool
+- [ ] **28** Machines pack: door, bouncy pad, slide, lift, switch
+- [ ] **29** Daily Dig
+
+**Session Blocks N2**
+
+- [ ] **32** The silly TNT family
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.17 Discovery Museum
+
+[changes](games/homework-hub/discovery-museum/changes.md) · [design](games/homework-hub/discovery-museum/design.md) · [art](games/homework-hub/discovery-museum/art/asset-list.md)
+
+**Session Museum N1**
+
+- [ ] **29** Museum Guide mode
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.18 Comet Couriers
+
+[changes](games/comet-couriers/changes.md) · [design](games/comet-couriers/design.md) · [art](games/comet-couriers/art/asset-list.md)
+
+**Session Comet N1**
+
+- [ ] **31** Big Team Parcel: two ships carry one
+- [ ] **32** Helper Crew postcards
+- [ ] **33** Stardust Sweep: Asteroid Patrol made kinder
+
+**Session Comet N2**
+
+- [ ] **35** Small code tidy-ups
+- [ ] **36** Captain's Log for grown-ups
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
+### 3.19 Bobbin and the Moonscale Door
+
+[changes](games/bobbin-moonscale-door/changes.md) · [design](games/bobbin-moonscale-door/design.md) · [art](games/bobbin-moonscale-door/art/asset-list.md)
+
+**Session Bobbin N1**
+
+- [ ] **39** Button Hunt daily
+- [ ] **40** Ghost Bobbin of your best run
+- [ ] **41** Story card tap-to-turn and replay ending
+
+**Session Bobbin N2**
+
+- [ ] **42** Brick Town: Crumpet follows the avatar
+- [ ] **43** Grown-up level skip
+
+- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [ ] The children try it
+
