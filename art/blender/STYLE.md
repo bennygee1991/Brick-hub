@@ -211,3 +211,11 @@ moves.update(dt); // from the game's own frame, so it stops when the game is pau
 ```
 
 `tests/fixtures/animated.py` is a tiny model with one of everything.
+
+## Download sizes
+
+`npm run build` prints what each area makes a phone download, and stops if it is too much:
+3 MB of models for a game's first screen, 12 MB for a whole game, 2 MB for the shared toys.
+The town has 4 MB, because its one screen has every building in it. Each file has a
+fingerprint in its list, so an update only sends the files that changed. A game says what to
+load when it opens in `src/core/gameArt.ts`.

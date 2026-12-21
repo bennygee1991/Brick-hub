@@ -25,6 +25,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, resample } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
+import { hashOf } from './lib/hash.mjs';
 import { contactSheet, errorLines, findBlender, inPairs, listScripts, pick, runBlender, updateList } from './lib/art.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -84,7 +85,7 @@ async function compress(area, name, raw, { to: folder, actions = {} } = {}) {
   const out = path.join(folder ?? path.join(root, 'public', 'models', area), `${name}.glb`);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   await io.write(out, doc);
-  return { raw: fs.statSync(raw).size, bytes: fs.statSync(out).size };
+  return { raw: fs.statSync(raw).size, bytes: fs.statSync(out).size, hash: hashOf(out) };
 }
 
 const done = [];

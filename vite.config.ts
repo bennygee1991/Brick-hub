@@ -1,5 +1,8 @@
-import { existsSync, readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
+// @ts-expect-error plain JavaScript
+import { artFiles } from './scripts/lib/artList.mjs';
+// @ts-expect-error plain JavaScript
+import { swSource } from './scripts/lib/sw.mjs';
 
 /**
  * Writes dist/sw.js after the build, with every built file in its precache
@@ -13,52 +16,14 @@ function serviceWorker(): Plugin {
       // Pages are cached by their folder address (./, ./homework/, ./bricktown/, ./bible/).
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'))
         .map((f) => (f.endsWith('index.html') ? f.slice(0, -'index.html'.length) || './' : f));
-      // The shared sprites (coins, stars, the loading toy box) are wanted everywhere, so they are
-      // fetched at the start too. Each game's own are kept the first time they are used.
-      const art = 'assets/sprites/shared';
-      if (existsSync(`public/${art}`)) files.push(...readdirSync(`public/${art}`).map((f) => `${art}/${f}`));
-      const version = Date.now().toString(36);
-      const source = `// Generated at build time. Do not edit.
-const CACHE = 'bricktown-${version}';
-const PRECACHE = ${JSON.stringify([...new Set(['./', 'homework/', 'bricktown/', 'bible/', ...files])])};
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  // The family server's API is never cached: the app keeps its own copy of what it needs.
-  if (url.pathname.includes('/api/')) return;
-  if (req.mode === 'navigate') {
-    // Network first for each page, so a new build shows up; cached copy when offline.
-    const page = url.origin + url.pathname.replace(/index\.html$/, '');
-    event.respondWith(
-      fetch(req)
-        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(page, copy)); } return res; })
-        .catch(() => caches.match(page).then((hit) => hit || caches.match('./')))
-    );
-    return;
-  }
-  // Cache first for hashed assets.
-  event.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-      return res;
-    }))
-  );
-});
-`;
+      // The lists of art are small and change with every build. The art itself is kept apart
+      // (see scripts/lib/sw.mjs): only what every screen shares is fetched straight away.
+      const art = artFiles('public') as { area: string; list: string; file: string; hash: string }[];
+      const source = swSource({
+        version: Date.now().toString(36),
+        precache: [...new Set(['./', 'homework/', 'bricktown/', 'bible/', ...files, ...art.map((x) => x.list)])],
+        sharedArt: art.filter((x) => x.area === 'shared').map((x) => `${x.file}?v=${x.hash}`),
+      });
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });
     },
   };

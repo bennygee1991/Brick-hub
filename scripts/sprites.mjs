@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { contactSheet, errorLines, findBlender, inPairs, pick, runBlender } from './lib/art.mjs';
+import { hashOf } from './lib/hash.mjs';
 import { pack } from './lib/pack.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -56,7 +57,7 @@ async function packGroup(area, dir) {
   const file = (s) => path.join(out, `${list.group}${s}`);
   await sharp(big).webp({ quality: 82, alphaQuality: 95, effort: 6 }).toFile(file('@2x.webp'));
   await sharp(big).resize(sheet.w / 2, sheet.h / 2, { kernel: 'lanczos3' }).webp({ quality: 82, alphaQuality: 95, effort: 6 }).toFile(file('@1x.webp'));
-  fs.writeFileSync(file('.json'), JSON.stringify({ frames, anims: list.anims }) + '\n');
+  fs.writeFileSync(file('.json'), JSON.stringify({ frames, anims: list.anims, hash: { '1x': hashOf(file('@1x.webp')), '2x': hashOf(file('@2x.webp')) } }) + '\n');
   const kb = (s) => (fs.statSync(file(s)).size / 1024).toFixed(0);
   console.log(`  ${area}/${list.group.padEnd(14)} ${String(names.length).padStart(3)} frames  ${sheet.w} x ${sheet.h}  ${kb('@2x.webp')} KB (@1x ${kb('@1x.webp')} KB)`);
 }

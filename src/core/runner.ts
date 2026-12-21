@@ -16,6 +16,8 @@ import { h, iconEl } from '../ui/dom';
 import { helpFor, hasHelp } from '../ui/tutorial';
 import { openPauseMenu, type MenuExtra } from '../ui/pauseMenu';
 import { setGamePaused } from './engine';
+import { loadGameArt } from './gameArt';
+import { loadingScreen } from '../ui/toyButton';
 
 export interface RunOptions {
   root: HTMLElement;
@@ -105,7 +107,8 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     container.replaceChildren();
     menuExtras = null;
     setMusic(id as MoodId);
-    mod = await entry.load();
+    const loaded = loadingScreen(container);
+    try { [mod] = await Promise.all([entry.load(), loadGameArt(id)]); } finally { loaded(); }
     if (opts.visit) { await mod.start(container, structuredClone(opts.visit), { ...ctx, viewOnly: true }); return; }
     await mod.start(container, player, ctx);
     // How to play: the first time, then from the pause card

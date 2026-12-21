@@ -61,7 +61,7 @@ export function updateList(list, done, scripts) {
     const from = e.script ?? n;
     if (!scripts.includes(from) || whole.has(from)) delete out[n];
   }
-  for (const d of done) out[d.name] = { bytes: d.bytes, tris: d.tris, script: d.script };
+  for (const d of done) out[d.name] = { bytes: d.bytes, tris: d.tris, script: d.script, hash: d.hash };
   return Object.fromEntries(Object.keys(out).sort().map((k) => [k, out[k]]));
 }
 

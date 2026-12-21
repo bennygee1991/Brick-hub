@@ -44,6 +44,8 @@ const clips = new Map<string, THREE.AnimationClip[]>();
 const METALLIC = new Set(['metal', 'tin']);
 const pending = new Map<string, Promise<THREE.Object3D | null>>();
 const areas = new Map<string, Promise<void>>();
+/** Each file's fingerprint, from its models.json: asking for file.glb?v=<hash> keeps the saved copy until the file really changes. */
+const hashes = new Map<string, string>();
 /** One material per name across every model. */
 const shared = new Map<string, THREE.Material>();
 /** Turned off by tests (and `?nomodels`) to see the code-made versions. */
@@ -95,7 +97,7 @@ export function loadModel(area: string, name: string): Promise<THREE.Object3D | 
   if (have) return Promise.resolve(have);
   let p = pending.get(key);
   if (!p) {
-    p = gltf().loadAsync(`${base()}models/${key}.glb`)
+    p = gltf().loadAsync(`${base()}models/${key}.glb${hashes.has(key) ? `?v=${hashes.get(key)}` : ''}`)
       .then((g) => addModel(area, name, g))
       .catch((e) => { console.warn(`Model ${key} did not load, using the built-in one`, e); return null; });
     pending.set(key, p);
@@ -113,7 +115,10 @@ export function preloadArea(area: string, timeoutMs = 8000): Promise<void> {
   if (!p) {
     const all = fetch(`${base()}models/${area}/models.json`)
       .then((r) => (r.ok ? r.json() : {}))
-      .then((list: Record<string, unknown>) => Promise.all(Object.keys(list).map((n) => loadModel(area, n))))
+      .then((list: Record<string, { hash?: string }>) => Promise.all(Object.entries(list).map(([n, e]) => {
+        if (e.hash) hashes.set(`${area}/${n}`, e.hash);
+        return loadModel(area, n);
+      })))
       .then(() => undefined)
       .catch(() => undefined);
     p = Promise.race([all, new Promise<void>((res) => setTimeout(res, timeoutMs))]);

@@ -15,7 +15,7 @@ import { batterySaver } from './saver';
 /** Where a frame is in the picture, and its pivot (feet, or middle) from its own corner. All in @2x pixels. */
 export interface SpriteFrame { x: number; y: number; w: number; h: number; ox: number; oy: number }
 export interface SpriteAnim { frames: string[]; fps: number; loop: boolean }
-export interface SpriteList { frames: Record<string, SpriteFrame>; anims: Record<string, SpriteAnim> }
+export interface SpriteList { frames: Record<string, SpriteFrame>; anims: Record<string, SpriteAnim>; hash?: { '1x': string; '2x': string } }
 export interface Atlas extends SpriteList {
   image: CanvasImageSource;
   /** 1 for the @2x picture, 0.5 for the @1x one. */
@@ -37,12 +37,14 @@ export function parseList(json: unknown): SpriteList {
   if (!j || typeof j !== 'object' || !j.frames || !j.anims) throw new Error('not a sprite list');
   for (const [n, f] of Object.entries(j.frames)) if (![f.x, f.y, f.w, f.h, f.ox, f.oy].every(Number.isFinite) || f.w <= 0 || f.h <= 0) throw new Error(`bad sprite frame ${n}`);
   for (const [n, a] of Object.entries(j.anims)) if (!a.frames?.length || !(a.fps > 0) || a.frames.some((f) => !j.frames![f])) throw new Error(`bad sprite animation ${n}`);
-  return { frames: j.frames, anims: j.anims };
+  return { frames: j.frames, anims: j.anims, hash: j.hash };
 }
 
 /** The small picture is plenty in battery saver and on small screens. */
 export const wantSmall = (heightPx = typeof innerHeight === 'number' ? innerHeight * (devicePixelRatio || 1) : 1000): boolean => batterySaver() || heightPx < 700;
 
+/** After this long a game goes on with its built-in pictures. The next ask finds the sprites if they came late. */
+const MAX_WAIT = 8000;
 const atlases = new Map<string, Promise<Atlas | null>>();
 
 async function fetchImage(url: string): Promise<CanvasImageSource> {
@@ -62,10 +64,10 @@ export function loadAtlas(area: string, group: string): Promise<Atlas | null> {
   let p = atlases.get(key);
   if (!p) {
     const small = wantSmall(), url = `${base()}assets/sprites/${key}`;
-    p = Promise.all([
-      fetch(`${url}.json`).then((r) => { if (!r.ok) throw new Error(`${r.status} ${url}.json`); return r.json(); }).then(parseList),
-      fetchImage(`${url}${small ? '@1x' : '@2x'}.webp`),
-    ]).then(([list, image]) => ({ ...list, image, scale: small ? 0.5 : 1 }))
+    const size = small ? '1x' : '2x';
+    const load = fetch(`${url}.json`).then((r) => { if (!r.ok) throw new Error(`${r.status} ${url}.json`); return r.json(); }).then(parseList)
+      .then(async (list) => ({ ...list, image: await fetchImage(`${url}@${size}.webp${list.hash ? `?v=${list.hash[size]}` : ''}`), scale: small ? 0.5 : 1 }));
+    p = Promise.race([load, new Promise<never>((_, no) => setTimeout(() => no(new Error('too slow')), MAX_WAIT))])
       .catch((e) => {
         console.warn(`Sprites ${key} did not load, using the built-in pictures`, e);
         atlases.delete(key); // the next ask tries again

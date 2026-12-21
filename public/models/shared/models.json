@@ -5,7 +5,8 @@
    "lod0": 400,
    "lod1": 240
   },
-  "script": "coin"
+  "script": "coin",
+  "hash": "98a97aa2"
  },
  "star": {
   "bytes": 10736,
@@ -13,6 +14,7 @@
    "lod0": 360,
    "lod1": 240
   },
-  "script": "star"
+  "script": "star",
+  "hash": "3404db1d"
  }
 }

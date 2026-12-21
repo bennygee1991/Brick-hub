@@ -5,7 +5,8 @@
    "lod0": 476,
    "lod1": 396
   },
-  "script": "bench"
+  "script": "bench",
+  "hash": "0e4befc6"
  },
  "bin": {
   "bytes": 6840,
@@ -13,7 +14,8 @@
    "lod0": 204,
    "lod1": 80
   },
-  "script": "bin"
+  "script": "bin",
+  "hash": "8d3ab2b4"
  },
  "boutique": {
   "bytes": 354272,
@@ -21,7 +23,8 @@
    "lod0": 19210,
    "lod1": 6500
   },
-  "script": "boutique"
+  "script": "boutique",
+  "hash": "7476756b"
  },
  "burrow": {
   "bytes": 119040,
@@ -29,7 +32,8 @@
    "lod0": 7448,
    "lod1": 2124
   },
-  "script": "burrow"
+  "script": "burrow",
+  "hash": "a44c2df8"
  },
  "bush": {
   "bytes": 21196,
@@ -37,7 +41,8 @@
    "lod0": 1076,
    "lod1": 252
   },
-  "script": "bush"
+  "script": "bush",
+  "hash": "b0b85911"
  },
  "cottage": {
   "bytes": 275900,
@@ -45,7 +50,8 @@
    "lod0": 11716,
    "lod1": 4900
   },
-  "script": "cottage"
+  "script": "cottage",
+  "hash": "f0a147e8"
  },
  "crooked_tower": {
   "bytes": 202956,
@@ -53,7 +59,8 @@
    "lod0": 10104,
    "lod1": 4028
   },
-  "script": "crooked_tower"
+  "script": "crooked_tower",
+  "hash": "473e32c9"
  },
  "dragongate": {
   "bytes": 154216,
@@ -61,7 +68,8 @@
    "lod0": 7956,
    "lod1": 3090
   },
-  "script": "dragongate"
+  "script": "dragongate",
+  "hash": "409ca2b6"
  },
  "drain": {
   "bytes": 11632,
@@ -69,7 +77,8 @@
    "lod0": 456,
    "lod1": 208
   },
-  "script": "drain"
+  "script": "drain",
+  "hash": "55596544"
  },
  "engineshed": {
   "bytes": 227704,
@@ -77,7 +86,8 @@
    "lod0": 10510,
    "lod1": 4340
   },
-  "script": "engineshed"
+  "script": "engineshed",
+  "hash": "affb7ea2"
  },
  "flowerbed": {
   "bytes": 35736,
@@ -85,7 +95,8 @@
    "lod0": 1772,
    "lod1": 580
   },
-  "script": "flowerbed"
+  "script": "flowerbed",
+  "hash": "82f37399"
  },
  "fountain": {
   "bytes": 45352,
@@ -93,7 +104,8 @@
    "lod0": 2750,
    "lod1": 556
   },
-  "script": "fountain"
+  "script": "fountain",
+  "hash": "6bbbb283"
  },
  "garage": {
   "bytes": 201716,
@@ -101,7 +113,8 @@
    "lod0": 11254,
    "lod1": 4146
   },
-  "script": "garage"
+  "script": "garage",
+  "hash": "c9eff685"
  },
  "hedge": {
   "bytes": 9976,
@@ -109,7 +122,8 @@
    "lod0": 336,
    "lod1": 44
   },
-  "script": "hedge"
+  "script": "hedge",
+  "hash": "29336bc5"
  },
  "lamp": {
   "bytes": 21768,
@@ -117,7 +131,8 @@
    "lod0": 792,
    "lod1": 432
   },
-  "script": "lamp"
+  "script": "lamp",
+  "hash": "7181a214"
  },
  "launchpad": {
   "bytes": 149424,
@@ -125,7 +140,8 @@
    "lod0": 7432,
    "lod1": 3232
   },
-  "script": "launchpad"
+  "script": "launchpad",
+  "hash": "5ccb3f32"
  },
  "mountain": {
   "bytes": 120944,
@@ -133,7 +149,8 @@
    "lod0": 5564,
    "lod1": 2590
   },
-  "script": "mountain"
+  "script": "mountain",
+  "hash": "7c56809f"
  },
  "planter": {
   "bytes": 23676,
@@ -141,7 +158,8 @@
    "lod0": 576,
    "lod1": 268
   },
-  "script": "planter"
+  "script": "planter",
+  "hash": "a041a11d"
  },
  "quarry": {
   "bytes": 210260,
@@ -149,7 +167,8 @@
    "lod0": 8790,
    "lod1": 3268
   },
-  "script": "quarry"
+  "script": "quarry",
+  "hash": "d51151a2"
  },
  "shop": {
   "bytes": 265596,
@@ -157,7 +176,8 @@
    "lod0": 12762,
    "lod1": 4396
   },
-  "script": "shop"
+  "script": "shop",
+  "hash": "a25118cc"
  },
  "signpost": {
   "bytes": 24448,
@@ -165,7 +185,8 @@
    "lod0": 628,
    "lod1": 308
   },
-  "script": "signpost"
+  "script": "signpost",
+  "hash": "f5995fae"
  },
  "soon": {
   "bytes": 170504,
@@ -173,7 +194,8 @@
    "lod0": 8532,
    "lod1": 3348
   },
-  "script": "soon"
+  "script": "soon",
+  "hash": "b7eb5c3f"
  },
  "station": {
   "bytes": 341816,
@@ -181,7 +203,8 @@
    "lod0": 16796,
    "lod1": 6612
   },
-  "script": "station"
+  "script": "station",
+  "hash": "e37f689e"
  },
  "townhall": {
   "bytes": 303736,
@@ -189,7 +212,8 @@
    "lod0": 15534,
    "lod1": 6272
   },
-  "script": "townhall"
+  "script": "townhall",
+  "hash": "6150a499"
  },
  "tree": {
   "bytes": 32976,
@@ -197,7 +221,8 @@
    "lod0": 1508,
    "lod1": 236
   },
-  "script": "tree"
+  "script": "tree",
+  "hash": "4a9cc1ee"
  },
  "tree_pine": {
   "bytes": 27424,
@@ -205,7 +230,8 @@
    "lod0": 666,
    "lod1": 310
   },
-  "script": "tree_pine"
+  "script": "tree_pine",
+  "hash": "4eead4f2"
  },
  "tree_tall": {
   "bytes": 23208,
@@ -213,7 +239,8 @@
    "lod0": 840,
    "lod1": 180
   },
-  "script": "tree_tall"
+  "script": "tree_tall",
+  "hash": "89d91629"
  },
  "workshop": {
   "bytes": 269360,
@@ -221,6 +248,7 @@
    "lod0": 14778,
    "lod1": 4568
   },
-  "script": "workshop"
+  "script": "workshop",
+  "hash": "1b57cd28"
  }
 }
