@@ -25,6 +25,7 @@ from mathutils import Matrix, Vector
 
 # ---------------------------------------------------------------- style constants
 
+# The same names and values as src/core/palette.ts (tests/palette.test.ts checks)
 P = {
     'cream': '#FFF8EC', 'ivory': '#FFF4DC', 'white': '#FFFFFF',
     'brick': '#D9774B', 'brick_dark': '#B5523B', 'terracotta': '#C2410C',
@@ -34,6 +35,8 @@ P = {
     'plum': '#5B3FA8', 'navy': '#2F3B52', 'ink': '#23324A', 'slate': '#66768D',
     'steel': '#94A3B8', 'silver': '#CBD5E1', 'stone': '#B9AE9A', 'sand': '#D9C9A8',
     'wood': '#A86B3C', 'oak': '#D9A066', 'glass': '#BFE6FF',
+    'mint': '#9EE6C9', 'peach': '#FFC2A1', 'butter': '#FFF1A8', 'french_blue': '#3B5BDB',
+    'paper': '#FFF9EE', 'night': '#2B2F6B', 'space': '#1C1A4A',
 }
 
 STUD_PITCH = 0.40
@@ -44,18 +47,23 @@ BEVEL_SMALL = 0.025
 AO_FLOOR = 0.5      # how dark a fully hidden corner gets (1 = no occlusion)
 AO_DISTANCE = 1.4    # how far occlusion reaches, in units
 
-# name: (roughness, texture, texture size in units (u, v))
+# name: (roughness, texture, texture size in units (u, v), metalness, emission strength)
 MATERIALS = {
-    'toy': (0.38, None, None),
-    'matte': (0.80, None, None),
-    'brick': (0.70, 'brick', (1.6, 1.28)),
-    'tile': (0.55, 'tile', (1.2, 0.6)),
-    'plank': (0.70, 'plank', (1.2, 1.2)),
-    'glass': (0.10, None, None),
-    'accent': (0.40, None, None),
-    'accent_tile': (0.55, 'tile', (1.2, 0.6)),
-    'accent2': (0.35, None, None),
-    'glow': (0.30, None, None),
+    'toy': (0.38, None, None, 0.0, 0.0),
+    'matte': (0.80, None, None, 0.0, 0.0),
+    'brick': (0.70, 'brick', (1.6, 1.28), 0.0, 0.0),
+    'tile': (0.55, 'tile', (1.2, 0.6), 0.0, 0.0),
+    'plank': (0.70, 'plank', (1.2, 1.2), 0.0, 0.0),
+    'glass': (0.10, None, None, 0.0, 0.0),
+    'accent': (0.40, None, None, 0.0, 0.0),
+    'accent_tile': (0.55, 'tile', (1.2, 0.6), 0.0, 0.0),
+    'accent2': (0.35, None, None, 0.0, 0.0),
+    'glow': (0.30, None, None, 0.0, 1.0),
+    'card': (0.85, 'card', (1.0, 1.0), 0.0, 0.0),       # pop-up book paper, signs
+    'fabric': (0.90, 'fabric', (0.5, 0.5), 0.0, 0.0),    # felt and knit
+    'metal': (0.30, 'metal', (1.0, 1.0), 0.6, 0.0),      # brushed tin parts, wheels, rails
+    'tin': (0.35, None, None, 0.25, 0.0),                # softer than metal: wind-up tin toys
+    'jelly': (0.15, None, None, 0.0, 0.05),              # goo, sweets, bubbles (never see-through)
 }
 
 
@@ -89,7 +97,7 @@ def _texture(kind, size=256):
     np = _np()
     y, x = np.mgrid[0:size, 0:size].astype(np.float32)
     img = np.ones((size, size), np.float32)
-    rng = np.random.default_rng({'brick': 1, 'tile': 2, 'plank': 3}[kind])
+    rng = np.random.default_rng({'brick': 1, 'tile': 2, 'plank': 3, 'card': 4, 'fabric': 5, 'metal': 6}[kind])
     if kind == 'brick':
         rows, cols = 4, 2
         rh, cw = size / rows, size / cols
@@ -127,6 +135,26 @@ def _texture(kind, size=256):
         img = np.where(fy < 0.06, 0.62, img)
         ends = ((x + r * 97) % size) < 3
         img = np.where(ends & (r % 2 == 0), 0.66, img)
+    elif kind == 'card':
+        # Paper fibre (soft noise, wrapped so it tiles) and a faint grid of printed dots
+        n = rng.normal(0, 1, (size, size)).astype(np.float32)
+        for ax, k in ((1, 6), (0, 2)):
+            n = sum(np.roll(n, i, ax) for i in range(k)) / math.sqrt(k)
+        dx, dy = (x % 16) - 8, (y % 16) - 8
+        img = 0.965 + 0.015 * n
+        img = np.where(dx * dx + dy * dy < 7, img * 0.965, img)
+    elif kind == 'fabric':
+        # Knit: rows of little V stitches with fuzz
+        cw, rh = 16, 16
+        fx = np.abs(((x % cw) / cw) - 0.5) * 2
+        fy = ((y + fx * rh * 0.55) % rh) / rh
+        fuzz = rng.normal(0, 0.02, (size, size)).astype(np.float32)
+        img = 0.86 + 0.14 * np.sin(fy * math.pi) ** 0.6 - 0.05 * (fx < 0.12) - 0.04 * (fx > 0.92) + fuzz
+    elif kind == 'metal':
+        # Faint brushed streaks along u
+        n = rng.normal(0, 1, (size, size)).astype(np.float32)
+        n = sum(np.roll(n, i, 1) for i in range(48)) / math.sqrt(48)
+        img = 0.95 + 0.025 * n
     img = np.clip(img, 0, 1)
     name = 'tex_' + kind
     im = bpy.data.images.get(name) or bpy.data.images.new(name, size, size, alpha=False)
@@ -144,13 +172,13 @@ def material(name):
     m = bpy.data.materials.get(name)
     if m:
         return m
-    rough, tex, _ = MATERIALS[name]
+    rough, tex, _, metalness, emission = MATERIALS[name]
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     bsdf = nt.nodes.get('Principled BSDF')
     bsdf.inputs['Roughness'].default_value = rough
-    bsdf.inputs['Metallic'].default_value = 0.0
+    bsdf.inputs['Metallic'].default_value = metalness
     base = (1, 1, 1, 1)
     if name == 'glass':
         base = (*colour('glass'), 1)
@@ -158,7 +186,10 @@ def material(name):
     if name == 'glow':
         bsdf.inputs['Base Color'].default_value = (*colour('#FFE5A8'), 1)
         bsdf.inputs['Emission Color'].default_value = (*colour('#FFB347'), 1)
-        bsdf.inputs['Emission Strength'].default_value = 1.0
+        bsdf.inputs['Emission Strength'].default_value = emission
+    elif emission:
+        bsdf.inputs['Emission Color'].default_value = (1, 1, 1, 1)
+        bsdf.inputs['Emission Strength'].default_value = emission
     if tex:
         node = nt.nodes.new('ShaderNodeTexImage')
         node.name = 'detail'

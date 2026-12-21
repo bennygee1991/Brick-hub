@@ -60,7 +60,7 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'burrow', name: 'Burrow Door', kind: 'game', game: 'hollow', built: true, model: 'burrow', x: 27, z: -10, facing: 'south', colour: '#7BC74D', teaser: 'Look after the Pebblings in their cosy burrow!', tune: [0, 2, 4, 2, 0, -5], side: 'ebony' },
   { id: 'soon_ice', name: 'Ice Rink', kind: 'soon', model: 'soon', x: 18, z: 9, facing: 'north', colour: '#7DD3FC', teaser: 'Whee! Slippy sliding fun.', tune: [12, 16, 19, 24], side: 'ebony' },
   { id: 'soon_dino', name: 'Dino Park', kind: 'soon', model: 'soon', x: 27, z: 9, facing: 'north', colour: '#7BC74D', teaser: 'Friendly dinosaurs need looking after!', tune: [-5, 0, -5, 0, 4], side: 'ebony' },
-  { id: 'mountain', name: 'Dragon Mountain', kind: 'game', game: 'dragon', built: true, model: 'mountain', x: 12, z: 28, facing: 'north', colour: '#F28C28', teaser: 'A sleeping dragon and six Dragon Coins to find!', tune: [0, 4, 7, 12, 7, 12], side: 'ebony' },
+  { id: 'mountain', name: 'Dragon Mountain', kind: 'game', game: 'dragon', built: true, model: 'mountain', x: 12, z: 28, facing: 'north', colour: '#F5A524', teaser: 'A sleeping dragon and six Dragon Coins to find!', tune: [0, 4, 7, 12, 7, 12], side: 'ebony' },
   { id: 'dragongate', name: 'Dragon Gate', kind: 'game', game: 'bobbin', built: true, model: 'dragongate', x: 24, z: 28, facing: 'north', colour: '#2EC4B6', teaser: 'Help Bobbin the mouse find the Moonscale Door!', tune: [7, 4, 7, 9, 12, 9], side: 'ebony' },
 ];
 

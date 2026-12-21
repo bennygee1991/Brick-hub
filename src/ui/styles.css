@@ -3,6 +3,12 @@
 @import '@fontsource/fredoka/latin-700.css';
 
 :root {
+  /* The shared palette: the same names and values as src/core/palette.ts */
+  --c-red: #E5484D; --c-yellow: #FFD84D; --c-blue: #3BA7E8; --c-green: #7BC74D;
+  --c-orange: #F5A524; --c-pink: #F2729B; --c-teal: #2EC4B6; --c-purple: #8B5CF6; --c-lilac: #C9A7FF; --c-sky: #7DD3FC; --c-mint: #9EE6C9; --c-peach: #FFC2A1; --c-butter: #FFF1A8; --c-french-blue: #3B5BDB;
+  --c-grass: #86CC63; --c-leaf: #5DB143; --c-wood: #A86B3C; --c-oak: #D9A066; --c-brick: #D9774B; --c-brick-dark: #B5523B; --c-terracotta: #C2410C; --c-stone: #B9AE9A; --c-sand: #D9C9A8; --c-glass: #BFE6FF;
+  --c-white: #FFFFFF; --c-cream: #FFF8EC; --c-ivory: #FFF4DC; --c-paper: #FFF9EE; --c-silver: #CBD5E1; --c-steel: #94A3B8; --c-slate: #66768D;
+  --c-plum: #5B3FA8; --c-navy: #2F3B52; --c-ink: #23324A; --c-night: #2B2F6B; --c-space: #1C1A4A;
   --ink: #23324A;
   --paper: #FFF9EE;
   --sky: #BFE6FF;

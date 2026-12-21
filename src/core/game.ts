@@ -2,6 +2,7 @@
  * The contract every game follows, and the list of games. Each game is its
  * own code-split chunk: it is only downloaded when a child opens it.
  */
+import { PAL } from './palette';
 import type { Difficulty, Tune } from './difficulty';
 import type { GameId, Profile } from './types';
 import type { MenuExtra } from '../ui/pauseMenu';
@@ -58,14 +59,14 @@ export interface GameEntry {
 
 export const GAMES: GameEntry[] = [
   { id: 'bolt', name: "Bolt's Big Rescue", colour: '#3BA7E8', load: () => import('../games/platformer/index').then((m) => m.default) },
-  { id: 'turbo', name: 'Turbo Town', colour: '#E8443A', load: () => import('../games/turbo/townGame').then((m) => m.default) },
-  { id: 'tower', name: 'Tumbledown Tower', colour: '#F28C28', load: () => import('../games/tower/index').then((m) => m.default) },
-  { id: 'hollow', name: 'Pebble Hollow', colour: '#7BAE4E', load: () => import('../games/hollow/index').then((m) => m.default) },
+  { id: 'turbo', name: 'Turbo Town', colour: PAL.red, load: () => import('../games/turbo/townGame').then((m) => m.default) },
+  { id: 'tower', name: 'Tumbledown Tower', colour: PAL.purple, load: () => import('../games/tower/index').then((m) => m.default) },
+  { id: 'hollow', name: 'Pebble Hollow', colour: PAL.green, load: () => import('../games/hollow/index').then((m) => m.default) },
   { id: 'comet', name: 'Comet Couriers', colour: '#8B5CF6', load: () => import('../games/comet/index').then((m) => m.default) },
   { id: 'clickety', name: 'Clickety Junction', colour: '#E5484D', load: () => import('../games/clickety-junction/index').then((m) => m.default) },
   { id: 'blocks', name: 'Block Builder', colour: '#94A3B8', load: () => import('../games/blocks/index').then((m) => m.default) },
   { id: 'dream', name: 'Dream House', colour: '#FFB4C8', load: () => import('../games/dream/index').then((m) => m.default) },
-  { id: 'dragon', name: "Dragon's Secret", colour: '#F28C28', load: () => import('../games/dragon/index').then((m) => m.default) },
+  { id: 'dragon', name: "Dragon's Secret", colour: PAL.orange, load: () => import('../games/dragon/index').then((m) => m.default) },
   { id: 'bobbin', name: 'Bobbin and the Moonscale Door', colour: '#2EC4B6', load: () => import('../games/bobbin/index').then((m) => m.default) },
   { id: 'demo', name: 'Coin Garden', colour: '#7BC74D', test: true, load: () => import('../games/demo/index').then((m) => m.default) },
 ];

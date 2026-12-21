@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit && tsc -p server",
     "serve": "vite preview --host --port 8080",
     "server": "node server/server.ts",
-    "models": "node scripts/models.mjs"
+    "models": "node scripts/models.mjs",
+    "palette": "node scripts/palette-check.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

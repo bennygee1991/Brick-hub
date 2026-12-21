@@ -43,8 +43,9 @@ model script.
 
 ## Palette (sRGB hex)
 
-The names are the ones scripts use (`P['red']`). Keep to these; add a new one to the
-library if a model truly needs it.
+The names are the ones scripts use (`P['red']`). They are the app's one palette: the same
+36 names and values as `src/core/palette.ts` and `src/ui/styles.css`, and a test keeps them
+the same. Never type a hex in a model script.
 
 | Name | Hex | Used for |
 | --- | --- | --- |
@@ -77,6 +78,13 @@ library if a model truly needs it.
 | wood | #A86B3C | planks, frames |
 | oak | #D9A066 | light wood |
 | glass | #BFE6FF | window glass |
+| mint | #9EE6C9 | soft greens, Dream House |
+| peach | #FFC2A1 | skin and muzzles, sunset |
+| butter | #FFF1A8 | soft light, glow |
+| french_blue | #3B5BDB | French Town |
+| paper | #FFF9EE | pages and cards |
+| night | #2B2F6B | night sky, never black |
+| space | #1C1A4A | deep space, always with stars |
 
 ## Materials
 
@@ -94,6 +102,11 @@ materials across the whole town.
 | `glass` | 0.10 | window glass; the game lights it at night |
 | `accent` | 0.40 | painted in the owner's colour at run time (houses, plots) |
 | `glow` | 0.30 | lamps and candles; the game makes it glow |
+| `card` | 0.85 | paper fibre and faint printed dots: pop-up books, signs |
+| `fabric` | 0.90 | knit texture: hats, rugs, scarves |
+| `metal` | 0.30, metalness 0.6 | faint brushed streaks: tin parts, wheels, rails |
+| `tin` | 0.35, metalness 0.25 | softer than metal: wind-up tin toys |
+| `jelly` | 0.15, glows very slightly | goo, sweets, bubbles; never see-through |
 
 Textures are small greyscale-ish detail maps (256 px, WebP), multiplied by the vertex
 colour, so one brick texture serves every brick colour.

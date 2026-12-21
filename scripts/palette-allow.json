@@ -1,0 +1,127 @@
+{
+ "everywhere": {
+  "#D6EEFF": "daytime light: sky",
+  "#F2D7B0": "daytime light: ground",
+  "#FFF1D6": "daytime light: sun",
+  "#FFD9A8": "golden hour light: key",
+  "#FFE2B0": "lamp-warm light",
+  "#C9D8FF": "night light: moon",
+  "#F4F1FF": "space light: star-white",
+  "#1F7FC0": "button base: darker blue",
+  "#4E9A2A": "button base: darker green",
+  "#C9800E": "button base: darker orange",
+  "#C94F78": "button base: darker pink",
+  "#56657C": "button base: darker grey",
+  "#B42F35": "button base: darker red",
+  "#D6DEE8": "button base: darker white",
+  "#E6D9BF": "button base: darker card"
+ },
+ "folders": {
+  "src/core/animals.ts": {
+   "*": "the player animals' own colours, picked by the children and kept in their saves"
+  },
+  "src/core/avatar3d.ts": {
+   "*": "the player animals' own colours"
+  },
+  "src/games/blocks": {
+   "#8A5A33": "back wall shades named in the pack",
+   "#8F8676": "back wall shades named in the pack"
+  },
+  "src/games/bobbin": {
+   "#B08968": "character fur and hay named in the pack",
+   "#FFF1DC": "character fur and hay named in the pack",
+   "#F7A8B8": "character fur and hay named in the pack",
+   "#E86A8A": "character fur and hay named in the pack",
+   "#C8B6A6": "character fur and hay named in the pack",
+   "#F2C75C": "character fur and hay named in the pack"
+  },
+  "src/games/platformer": {
+   "#DCCBFF": "Cloudberry Hills blocks named in the pack"
+  },
+  "src/games/clickety-junction": {
+   "#4E9A2E": "cab button bases named in the pack",
+   "#A8323A": "cab button bases named in the pack",
+   "#B8740F": "cab button bases named in the pack",
+   "#2478B0": "cab button bases named in the pack",
+   "#5F35C2": "cab button bases named in the pack",
+   "#45526A": "cab button bases named in the pack"
+  },
+  "src/games/dream": {
+   "#D3688F": "button bases named in the pack",
+   "#8CCBB6": "button bases named in the pack",
+   "#B095E4": "button bases named in the pack",
+   "#F8B5C4": "wall paint tints named in the pack",
+   "#FFDDC6": "wall paint tints named in the pack",
+   "#FFF4CA": "wall paint tints named in the pack",
+   "#CEEFDA": "wall paint tints named in the pack",
+   "#BEE6F4": "wall paint tints named in the pack",
+   "#E4D0F6": "wall paint tints named in the pack",
+   "#BDE09C": "wall paint tints named in the pack",
+   "#96DED1": "wall paint tints named in the pack",
+   "#FACE88": "wall paint tints named in the pack"
+  },
+  "src/games/hollow": {
+   "#A4A4CD": "rock, soil and grass mixes named in the pack",
+   "#A9A5D4": "rock, soil and grass mixes named in the pack",
+   "#78889E": "rock, soil and grass mixes named in the pack",
+   "#BE6D58": "rock, soil and grass mixes named in the pack",
+   "#B4C6E4": "rock, soil and grass mixes named in the pack",
+   "#7C71A8": "rock, soil and grass mixes named in the pack",
+   "#7C5EC2": "rock, soil and grass mixes named in the pack",
+   "#8F5B33": "rock, soil and grass mixes named in the pack",
+   "#4FB4EE": "rock, soil and grass mixes named in the pack",
+   "#ADBE4D": "rock, soil and grass mixes named in the pack",
+   "#9D9483": "rock, soil and grass mixes named in the pack",
+   "#A69D8B": "rock, soil and grass mixes named in the pack",
+   "#948B7B": "rock, soil and grass mixes named in the pack",
+   "#B73A3E": "rock, soil and grass mixes named in the pack",
+   "#417C2F": "rock, soil and grass mixes named in the pack",
+   "#865630": "rock, soil and grass mixes named in the pack"
+  },
+  "src/games/turbo": {
+   "#CFF1FF": "horizon sky named in the pack"
+  },
+  "src/homework/museum": {
+   "#1E9E92": "teal shade named in the pack"
+  },
+  "src/homework/french": {
+   "#E4D3FF": "house wall mixes named in the pack",
+   "#CDEBFD": "house wall mixes named in the pack",
+   "#FFE99A": "house wall mixes named in the pack",
+   "#F9C1D2": "house wall mixes named in the pack"
+  }
+ },
+ "counts": {
+  "src/app": 33,
+  "src/bible": 111,
+  "src/core": 32,
+  "src/discovery": 543,
+  "src/family": 21,
+  "src/games/blocks": 98,
+  "src/games/bobbin": 443,
+  "src/games/clickety-junction": 358,
+  "src/games/comet": 1127,
+  "src/games/demo": 2,
+  "src/games/dragon": 237,
+  "src/games/dream": 64,
+  "src/games/hollow": 276,
+  "src/games/platformer": 97,
+  "src/games/tower": 338,
+  "src/games/turbo": 1015,
+  "src/homework": 60,
+  "src/homework/arcade": 25,
+  "src/homework/detective": 57,
+  "src/homework/french": 154,
+  "src/homework/museum": 311,
+  "src/homework/quest": 91,
+  "src/homework/rocket": 94,
+  "src/homework/spell": 212,
+  "src/homework/workshop": 50,
+  "src/homework/worlds": 2,
+  "src/hub": 261,
+  "src/launcher": 1,
+  "src": 0,
+  "src/town": 0,
+  "src/ui": 611
+ }
+}
