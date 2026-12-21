@@ -1,16 +1,21 @@
 /**
  * How two copies of the family's data are joined together: the tablet's copy
  * and the home server's copy. Used by both the apps and the server, so this
- * file imports nothing and holds only plain functions.
+ * file holds only plain functions, and imports only others like it.
  *
  * Rules:
  * - Tickets: matched by id; used time only ever goes up, an ended ticket stays ended.
  * - Homework progress: the newer copy wins, but each day's counts keep the higher number.
  * - Family settings: the newer copy wins.
  * - Word lists: matched by id, the newer copy wins (a deleted list stays as a marker).
- * - Brick Town players: the newer copy wins, but scores, play log and Weekly
- *   Challenge wins from both copies are kept, so a race time is never lost.
+ * - Brick Town players: the newer copy wins for name, looks and settings. Scores, play
+ *   log, Weekly Challenge wins, clothes, decorations and town unlocks from both copies are
+ *   kept. Each game takes the best of both (gameMerge.ts), and coins add up (purse.ts).
+ *
+ * Joining is safe to repeat, and gives the same whichever tablet asks first.
  */
+import { mergeGames } from './gameMerge.ts';
+import { balance, mergePurse, purseOf, type Purse } from './purse.ts';
 
 export interface Stamped { updatedAt: string }
 
@@ -94,13 +99,23 @@ export function newer<T extends Stamped>(a: T | undefined, b: T | undefined): T 
 interface ScoreLike { board: string; value: number; date: string }
 interface LogLike { start: string; game: string }
 interface WinLike { week: string; challenge: string }
+interface ItemLike { id: string; spot: string | null }
+interface TownLike { unlocked?: string[]; pending?: string[]; stats?: Record<string, Record<string, number>>; last?: Record<string, unknown> }
 export interface PlayerLike {
   id: string;
   updatedAt?: string;
+  createdAt?: string;
+  coins?: number;
+  purse?: Purse;
   scores?: ScoreLike[];
   log?: LogLike[];
   weeklyWins?: WinLike[];
   wardrobe?: string[];
+  helpSeen?: string[];
+  shop?: ItemLike[];
+  town?: TownLike;
+  games?: Record<string, unknown>;
+  saveV?: Record<string, number>;
 }
 
 function union<T>(a: T[] | undefined, b: T[] | undefined, key: (x: T) => string): T[] {
@@ -108,15 +123,53 @@ function union<T>(a: T[] | undefined, b: T[] | undefined, key: (x: T) => string)
   for (const x of [...(a ?? []), ...(b ?? [])]) if (!seen.has(key(x))) seen.set(key(x), x);
   return [...seen.values()];
 }
+const same = (x: string) => x;
+
+/** Decorations: the newer copy's, where it put them, and any more of a kind that the older one bought. */
+function mergeShop(a: ItemLike[], b: ItemLike[]): ItemLike[] {
+  const out = a.map((x) => ({ ...x }));
+  const spots = new Set(out.map((x) => x.spot));
+  const left = new Map<string, number>();
+  for (const x of a) left.set(x.id, (left.get(x.id) ?? 0) + 1);
+  for (const x of b) {
+    const n = left.get(x.id) ?? 0;
+    if (n > 0) { left.set(x.id, n - 1); continue; }
+    // Its place may be taken now: then it waits to be placed again
+    out.push({ ...x, spot: x.spot !== null && spots.has(x.spot) ? null : x.spot });
+    spots.add(x.spot);
+  }
+  return out;
+}
+
+function mergeTown(a: TownLike, b: TownLike): TownLike {
+  const unlocked = union(a.unlocked, b.unlocked, same);
+  const shown = new Set(unlocked);
+  const stats: Record<string, Record<string, number>> = {};
+  for (const t of [a, b]) for (const [g, events] of Object.entries(t.stats ?? {})) for (const [e, n] of Object.entries(events)) (stats[g] ??= {})[e] = Math.max(stats[g][e] ?? 0, n);
+  return { ...b, ...a, unlocked, pending: union(a.pending, b.pending, same).filter((x) => !shown.has(x)), stats, last: { ...(b.last ?? {}), ...(a.last ?? {}) } };
+}
 
 export function mergePlayer<T extends PlayerLike>(a: T, b: T): T {
-  const base = (b.updatedAt ?? '') > (a.updatedAt ?? '') ? b : a;
+  const [base, older] = (b.updatedAt ?? '') > (a.updatedAt ?? '') ? [b, a] : [a, b];
   const out = { ...base };
   out.scores = union(a.scores, b.scores, (s) => `${s.board}|${s.date}|${s.value}`).sort((x, y) => (x.date < y.date ? -1 : 1));
   out.log = union(a.log, b.log, (l) => `${l.game}|${l.start}`).sort((x, y) => (x.start < y.start ? -1 : 1));
   if (a.weeklyWins || b.weeklyWins) out.weeklyWins = union(a.weeklyWins, b.weeklyWins, (w) => `${w.week}|${w.challenge}`);
   // Clothes bought on either tablet stay bought
-  if (a.wardrobe || b.wardrobe) out.wardrobe = union(a.wardrobe, b.wardrobe, (w) => w);
+  if (a.wardrobe || b.wardrobe) out.wardrobe = union(base.wardrobe, older.wardrobe, same);
+  if (a.helpSeen || b.helpSeen) out.helpSeen = union(base.helpSeen, older.helpSeen, same);
+  if (a.shop || b.shop) out.shop = mergeShop(base.shop ?? [], older.shop ?? []);
+  if (a.town || b.town) out.town = mergeTown(base.town ?? {}, older.town ?? {});
+  if (a.games || b.games) {
+    const g = mergeGames(base, older);
+    out.games = g.games;
+    if (g.saveV) out.saveV = g.saveV; else delete out.saveV;
+  }
+  // Coins from both add up, once either copy has a purse. Before that there is nothing to tell them apart by.
+  if (a.purse || b.purse) {
+    out.purse = mergePurse(purseOf(base), purseOf(older));
+    out.coins = balance(out.purse);
+  }
   return out;
 }
 

@@ -1,0 +1,1226 @@
+{
+ "version": 2,
+ "players": [
+  {
+   "id": "fixture-robin",
+   "name": "Robin",
+   "animal": "frog",
+   "colour": "#7BC74D",
+   "coins": 87,
+   "shop": [
+    {
+     "id": "bench",
+     "spot": "d2"
+    }
+   ],
+   "scores": [
+    {
+     "game": "bolt",
+     "board": "w1-1-time",
+     "value": 40,
+     "lowerIsBetter": true,
+     "assist": true,
+     "difficulty": "easy",
+     "date": "2026-12-18T15:00:00.000Z"
+    },
+    {
+     "game": "turbo",
+     "board": "sunny-lap",
+     "value": 39.1,
+     "lowerIsBetter": true,
+     "assist": true,
+     "difficulty": "easy",
+     "date": "2026-12-19T15:00:00.000Z"
+    }
+   ],
+   "town": {
+    "unlocked": [
+     "demo_balloon",
+     "demo_bunting"
+    ],
+    "pending": [],
+    "stats": {
+     "bolt": {
+      "level_finished": 4,
+      "tinkerbot_rescued": 4
+     },
+     "turbo": {
+      "race_won": 1
+     }
+    },
+    "last": {
+     "bolt:level_finished": {
+      "level": "w1-boss"
+     }
+    }
+   },
+   "log": [
+    {
+     "game": "bolt",
+     "start": "2026-12-18T14:50:00.000Z",
+     "seconds": 640,
+     "coins": 21
+    },
+    {
+     "game": "turbo",
+     "start": "2026-12-19T14:52:00.000Z",
+     "seconds": 500,
+     "coins": 14
+    }
+   ],
+   "games": {
+    "bolt": {
+     "levels": {
+      "w1-1": {
+       "done": true,
+       "rescued": [
+        "painter"
+       ],
+       "gear": false,
+       "bestTime": 40,
+       "bestStars": 1,
+       "ghost": {
+        "t": 40,
+        "d": [0, 1, 0, 1, 2, 1, 0]
+       }
+      },
+      "w1-2": {
+       "done": true,
+       "rescued": [
+        "builder"
+       ],
+       "gear": false,
+       "bestTime": 43.5,
+       "bestStars": 1
+      },
+      "w1-3": {
+       "done": true,
+       "rescued": [
+        "mechanic"
+       ],
+       "gear": false,
+       "bestTime": 47,
+       "bestStars": 1
+      },
+      "w1-boss": {
+       "done": true,
+       "rescued": [],
+       "gear": false,
+       "bestTime": 50.5,
+       "bestStars": 2
+      }
+     }
+    },
+    "dragon": {
+     "levels": {
+      "1-1": {
+       "done": true,
+       "scales": [
+        true,
+        false,
+        true
+       ],
+       "shard": false,
+       "bestTime": 55
+      },
+      "1-2": {
+       "done": true,
+       "scales": [
+        true,
+        false,
+        false
+       ],
+       "shard": false,
+       "bestTime": 56
+      },
+      "1-3": {
+       "done": true,
+       "scales": [
+        true,
+        false,
+        true
+       ],
+       "shard": false,
+       "bestTime": 57
+      },
+      "1-4": {
+       "done": true,
+       "scales": [
+        true,
+        false,
+        false
+       ],
+       "shard": false,
+       "bestTime": 58
+      }
+     },
+     "lives": {
+      "1": 8
+     },
+     "coins": [1],
+     "endings": [],
+     "gems": 120,
+     "seenIntro": true,
+     "at": "2-1",
+     "asDragon": false
+    },
+    "bobbin": {
+     "levels": {
+      "1-1": {
+       "done": true,
+       "coins": [
+        true,
+        false,
+        false
+       ],
+       "page": false,
+       "secrets": [],
+       "bestTime": 60
+      },
+      "1-2": {
+       "done": true,
+       "coins": [
+        true,
+        false,
+        false
+       ],
+       "page": false,
+       "secrets": [],
+       "bestTime": 61
+      }
+     },
+     "buttons": 30,
+     "buttonsAll": 30,
+     "outfit": "classic",
+     "owned": [
+      "classic"
+     ],
+     "seenIntro": true,
+     "seenFinale": false,
+     "at": "1-1",
+     "glade": false,
+     "seenWood": false
+    },
+    "comet": {
+     "ship": {
+      "colour": "#7BC74D",
+      "trim": "#FFB84D",
+      "sticker": "star"
+     },
+     "upgrades": {
+      "engine": 1,
+      "cargo": 1,
+      "beam": 1
+     },
+     "stars": 6,
+     "done": {
+      "cake": 2
+     },
+     "visited": [
+      "jellybean"
+     ],
+     "deliveries": 5,
+     "painted": true,
+     "flight": {
+      "pilot": false,
+      "sens": "normal"
+     },
+     "regions": [],
+     "finds": [],
+     "board": {
+      "day": "2026-12-20",
+      "done": [
+       "cake"
+      ]
+     }
+    },
+    "turbo": {
+     "car": {
+      "colour": "#7BC74D",
+      "body": "racer",
+      "spoiler": "small",
+      "engine": "turbo",
+      "wheels": "road",
+      "sticker": "star",
+      "number": 7,
+      "horn": "beep",
+      "colour2": "#FBFBF8",
+      "pattern": "stripes"
+     },
+     "tracks": {
+      "sunny": {
+       "races": 6,
+       "wins": 1,
+       "bestLap": 39.1,
+       "bestPlace": 1
+      }
+     },
+     "cupWins": 0,
+     "chaseWins": 1,
+     "chaseBest": 118,
+     "built": true
+    },
+    "tower": {
+     "embers": 12,
+     "upgrades": {
+      "hearts": 1,
+      "puff": 0,
+      "dash": 0,
+      "anvil": 0
+     },
+     "hats": [
+      "party"
+     ],
+     "hat": "party",
+     "found": [
+      "socks",
+      "jam",
+      "firefly",
+      "bigpuff"
+     ],
+     "bestFloor": 1,
+     "lanternLit": false,
+     "bosses": [],
+     "runs": 5,
+     "starter": null,
+     "daily": {
+      "date": "2026-12-20",
+      "best": 310
+     },
+     "introSeen": true
+    },
+    "blocks": {
+     "v": 1,
+     "seed": 77,
+     "cells": "E64D41JD13JD8JD2JD3JD3JD50JD17JD54JD33A2JDJD6JD36JD14JA5DJD24A6D28A3D2JD24A6D28A5DA3DJD16JD2A5D30A9D7JD13ADAD31A8D41C5D6JD3A7D22JD17C9D24JD10JD2JD15CHCHC8D9JD3JD36H3IHIB4C5D27JD20HI7A3B2C5D32C14I8A5B2C17D16C14H2I8A5PFBC18D7C2DC16H2A16FAB2C19D2C11B10A16G2FG2AB14C16B2A2FA3P2A18G2FG2AFA8PA4B2C7B2CB4FA3FA23G5AFA15B3C2B2A2BAPG2FG3FG2A22G5FG2A14PAB2A7G2FG3FG2A25G2FG2A17PA7G9A25G5A26G3AG3A27G3A470",
+     "placed": "A999A999A50",
+     "gems": 4,
+     "paid": 22,
+     "px": 32.5,
+     "py": 14,
+     "time": 20,
+     "snap": null,
+     "snaps": 1,
+     "booms": 0,
+     "challenges": []
+    },
+    "hollow": {
+     "v": 1,
+     "seed": 55,
+     "grid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaavvvaaaaaaaaaaaaaaaaaaaaaaaaavvvggggggoggggggggggggggggggssssrssooooosrsssrsrssrssssrrrsssrssssssssssssssrsssssssssrrssssrsrssrsssrssssrssssssrssrsrsssssrrssssssrrsssssrrrrrssrrsssrssssrsrssssssssrrrrrrrrcsrrrrrrrrrrrrsrrsrrrrrrrrrrcrrrrrrsrrrrrsrsrrrsrrrssrrrcsrrrrrrooooorrrrrrrrrrrrrscrsrrrrrrooooorrrrcrrrrrrrrcrrssrcrrrrrrrrrrrrccrrssrrrrrrrcrccrrrrrrrsrrrrscsrrsrrrrrrsrssrrrrrrrrrrrrrrrrsrrroooooooooooooooooooosrrrsrrroooooooooooooooooooorrrrrrrsoooooowwwwwwwoooooolrrsrrrsroooooowwwwwwwooooollrrrrrrrrrrrrsrrrrsrrrrrrrrrrrrrrrrrcrrrrssrrrcrrrsrrrcrrrrs",
+     "marks": [],
+     "stores": [94, 95],
+     "tidy": [],
+     "farms": [],
+     "buildings": [],
+     "items": [],
+     "pebblings": [
+      {
+       "id": 1,
+       "name": "Flint",
+       "hat": "#7BAE4E",
+       "fav": "dig",
+       "snack": "berries",
+       "x": 8,
+       "y": 3,
+       "hunger": 0.1,
+       "sleep": 0.1,
+       "fun": 0.1,
+       "cold": 0
+      },
+      {
+       "id": 2,
+       "name": "Mossy",
+       "hat": "#E6A0C4",
+       "fav": "farm",
+       "snack": "berries",
+       "x": 9,
+       "y": 3,
+       "hunger": 0.1,
+       "sleep": 0.1,
+       "fun": 0.1,
+       "cold": 0
+      },
+      {
+       "id": 3,
+       "name": "Nugget",
+       "hat": "#C9A86A",
+       "fav": "build",
+       "snack": "mushrooms",
+       "x": 10,
+       "y": 3,
+       "hunger": 0.1,
+       "sleep": 0.1,
+       "fun": 0.1,
+       "cold": 0
+      }
+     ],
+     "inv": {
+      "food": 8,
+      "wood": 14,
+      "stone": 2,
+      "gem": 0
+     },
+     "time": 800,
+     "nextId": 4,
+     "goal": 2,
+     "stats": {
+      "dug": 0,
+      "harvested": 0,
+      "gems": 0,
+      "stamped": 0,
+      "shooed": 0,
+      "arrived": 0,
+      "stoneStored": 0
+     },
+     "flags": {
+      "caves": false,
+      "lake": false,
+      "crossed": false,
+      "festival": false,
+      "party": false
+     },
+     "ideas": [],
+     "raftT": 20,
+     "grubT": 60,
+     "hazelUntil": 0,
+     "season": 0,
+     "day": 0
+    },
+    "dream": {
+     "v": 1,
+     "rooms": [
+      {
+       "wall": "#CDBBFF",
+       "floor": "pink",
+       "items": [
+        {
+         "k": "bed",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 4
+        }
+       ]
+      },
+      {
+       "wall": "#FFEE94",
+       "floor": "check",
+       "items": [
+        {
+         "k": "wardrobe",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 7
+        }
+       ]
+      },
+      {
+       "wall": "#B3EAA0",
+       "floor": "wood",
+       "items": [
+        {
+         "k": "toybox",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 0
+        }
+       ]
+      },
+      {
+       "wall": "#A6DAFF",
+       "floor": "check",
+       "items": []
+      },
+      {
+       "wall": "#FFCF8F",
+       "floor": "carpet",
+       "items": []
+      },
+      {
+       "wall": "#FFFFFF",
+       "floor": "grass",
+       "items": []
+      }
+     ],
+     "paid": 3,
+     "shown": 1
+    },
+    "clickety": {
+     "version": 1,
+     "stage": 1,
+     "toot": "points",
+     "carefulStreak": 2,
+     "missStreak": 0,
+     "goodAtStage": 3,
+     "stageReady": false,
+     "coppers": 18,
+     "jobsDone": 6,
+     "stars": 11,
+     "goals": {
+      "bakery": 4
+     },
+     "built": []
+    }
+   },
+   "createdAt": "2026-09-01T09:00:00.000Z",
+   "updatedAt": "2026-12-20T16:30:00.000Z",
+   "difficulty": "easy",
+   "wardrobe": [
+    "hoodie"
+   ],
+   "helpSeen": [
+    "bolt",
+    "turbo",
+    "dragon"
+   ],
+   "weeklyWins": []
+  },
+  {
+   "id": "fixture-sam",
+   "name": "Sam",
+   "animal": "penguin",
+   "colour": "#2F3B52",
+   "coins": 342,
+   "shop": [
+    {
+     "id": "bench",
+     "spot": "d1"
+    },
+    {
+     "id": "bench",
+     "spot": "d4"
+    },
+    {
+     "id": "tree",
+     "spot": null
+    }
+   ],
+   "scores": [
+    {
+     "game": "bolt",
+     "board": "w1-1-time",
+     "value": 40,
+     "lowerIsBetter": true,
+     "assist": false,
+     "difficulty": "hard",
+     "date": "2026-12-18T15:00:00.000Z"
+    },
+    {
+     "game": "turbo",
+     "board": "sunny-lap",
+     "value": 24.8,
+     "lowerIsBetter": true,
+     "assist": false,
+     "difficulty": "hard",
+     "date": "2026-12-19T15:00:00.000Z"
+    }
+   ],
+   "town": {
+    "unlocked": [
+     "demo_balloon",
+     "demo_bunting",
+     "turbo_my_car",
+     "turbo_track_loop",
+     "turbo_rival_1",
+     "turbo_rival_2",
+     "turbo_rival_3",
+     "turbo_cup_statue",
+     "turbo_doughnut_stall",
+     "bolt_painter",
+     "bolt_gardener",
+     "bolt_baker",
+     "bolt_windmill_1",
+     "bolt_clock",
+     "bolt_bouncy_castle",
+     "tower_lanterns_1",
+     "tower_lanterns_2",
+     "tower_teacup_stall",
+     "tower_bramble_stall",
+     "tower_lighthouse",
+     "comet_moon_jellybean",
+     "comet_moon_hootle",
+     "comet_moon_fizz",
+     "comet_post_rockets",
+     "comet_ship",
+     "comet_magpie_nest",
+     "hollow_garden",
+     "hollow_crystals",
+     "hollow_glow",
+     "hollow_festival",
+     "blocks_build",
+     "blocks_gems",
+     "dream_windows",
+     "dream_garden",
+     "bobbin_paper_tree"
+    ],
+    "pending": [
+     "bobbin_goslings"
+    ],
+    "stats": {
+     "bolt": {
+      "level_finished": 7,
+      "tinkerbot_rescued": 27
+     },
+     "turbo": {
+      "race_won": 9
+     }
+    },
+    "last": {
+     "bolt:level_finished": {
+      "level": "w2-3"
+     }
+    }
+   },
+   "log": [
+    {
+     "game": "bolt",
+     "start": "2026-12-18T14:50:00.000Z",
+     "seconds": 640,
+     "coins": 21
+    },
+    {
+     "game": "turbo",
+     "start": "2026-12-19T14:52:00.000Z",
+     "seconds": 500,
+     "coins": 14
+    }
+   ],
+   "games": {
+    "bolt": {
+     "levels": {
+      "w1-1": {
+       "done": true,
+       "rescued": [
+        "painter",
+        "gardener",
+        "baker"
+       ],
+       "gear": true,
+       "bestTime": 40,
+       "bestStars": 3,
+       "ghost": {
+        "t": 40,
+        "d": [0, 1, 0, 1, 2, 1, 0]
+       }
+      },
+      "w1-2": {
+       "done": true,
+       "rescued": [
+        "builder",
+        "tidy",
+        "chef"
+       ],
+       "gear": true,
+       "bestTime": 43.5,
+       "bestStars": 3
+      },
+      "w1-3": {
+       "done": true,
+       "rescued": [
+        "mechanic",
+        "florist",
+        "pastry"
+       ],
+       "gear": true,
+       "bestTime": 47,
+       "bestStars": 3
+      },
+      "w1-boss": {
+       "done": true,
+       "rescued": [],
+       "gear": false,
+       "bestTime": 50.5,
+       "bestStars": 2
+      },
+      "w2-1": {
+       "done": true,
+       "rescued": [
+        "kite",
+        "potter",
+        "jam"
+       ],
+       "gear": true,
+       "bestTime": 54,
+       "bestStars": 3
+      },
+      "w2-2": {
+       "done": true,
+       "rescued": [
+        "beekeeper",
+        "tailor",
+        "toymaker"
+       ],
+       "gear": true,
+       "bestTime": 57.5,
+       "bestStars": 3
+      },
+      "w2-3": {
+       "done": true,
+       "rescued": [
+        "clockmaker",
+        "painter2",
+        "gardener2"
+       ],
+       "gear": true,
+       "bestTime": 61,
+       "bestStars": 3
+      }
+     }
+    },
+    "dragon": {
+     "levels": {
+      "1-1": {
+       "done": true,
+       "scales": [
+        true,
+        true,
+        true
+       ],
+       "shard": true,
+       "bestTime": 55
+      },
+      "1-2": {
+       "done": true,
+       "scales": [
+        true,
+        true,
+        false
+       ],
+       "shard": true,
+       "bestTime": 56
+      },
+      "1-3": {
+       "done": true,
+       "scales": [
+        true,
+        true,
+        true
+       ],
+       "shard": true,
+       "bestTime": 57
+      },
+      "1-4": {
+       "done": true,
+       "scales": [
+        true,
+        true,
+        false
+       ],
+       "shard": false,
+       "bestTime": 58
+      },
+      "2-1": {
+       "done": true,
+       "scales": [
+        true,
+        true,
+        true
+       ],
+       "shard": false,
+       "bestTime": 59
+      },
+      "2-2": {
+       "done": true,
+       "scales": [
+        true,
+        true,
+        false
+       ],
+       "shard": false,
+       "bestTime": 60
+      },
+      "2-3": {
+       "done": true,
+       "scales": [
+        true,
+        true,
+        true
+       ],
+       "shard": false,
+       "bestTime": 61
+      }
+     },
+     "lives": {
+      "1": 4
+     },
+     "coins": [1, 2],
+     "endings": [],
+     "gems": 640,
+     "seenIntro": true,
+     "at": "2-4",
+     "asDragon": false
+    },
+    "bobbin": {
+     "levels": {
+      "1-1": {
+       "done": true,
+       "coins": [
+        true,
+        true,
+        true
+       ],
+       "page": true,
+       "secrets": [
+        "s0"
+       ],
+       "bestTime": 60
+      },
+      "1-2": {
+       "done": true,
+       "coins": [
+        true,
+        true,
+        true
+       ],
+       "page": true,
+       "secrets": [
+        "s1"
+       ],
+       "bestTime": 61
+      },
+      "1-3": {
+       "done": true,
+       "coins": [
+        true,
+        true,
+        true
+       ],
+       "page": true,
+       "secrets": [
+        "s2"
+       ],
+       "bestTime": 62
+      },
+      "1-4": {
+       "done": true,
+       "coins": [
+        true,
+        true,
+        true
+       ],
+       "page": true,
+       "secrets": [
+        "s3"
+       ],
+       "bestTime": 63
+      },
+      "1-g": {
+       "done": true,
+       "coins": [
+        true
+       ],
+       "page": true,
+       "secrets": [
+        "s4"
+       ],
+       "bestTime": 64
+      },
+      "1-f": {
+       "done": true,
+       "coins": [
+        true,
+        true
+       ],
+       "page": true,
+       "secrets": [
+        "s5"
+       ],
+       "bestTime": 65
+      },
+      "2-1": {
+       "done": true,
+       "coins": [
+        true,
+        true,
+        true
+       ],
+       "page": true,
+       "secrets": [
+        "s6"
+       ],
+       "bestTime": 66
+      }
+     },
+     "buttons": 85,
+     "buttonsAll": 205,
+     "outfit": "classic",
+     "owned": [
+      "classic",
+      "berry",
+      "bee"
+     ],
+     "seenIntro": true,
+     "seenFinale": false,
+     "at": "1-1",
+     "glade": true,
+     "seenWood": false
+    },
+    "comet": {
+     "ship": {
+      "colour": "#2F3B52",
+      "trim": "#FFB84D",
+      "sticker": "star"
+     },
+     "upgrades": {
+      "engine": 1,
+      "cargo": 1,
+      "beam": 1
+     },
+     "stars": 28,
+     "done": {
+      "cake": 3,
+      "race_jelly": 2,
+      "telescope": 3
+     },
+     "visited": [
+      "jellybean",
+      "hootle",
+      "fizz"
+     ],
+     "deliveries": 31,
+     "painted": true,
+     "flight": {
+      "pilot": false,
+      "sens": "normal"
+     },
+     "regions": [
+      "ring",
+      "reef"
+     ],
+     "finds": [
+      "old-buoy"
+     ],
+     "board": {
+      "day": "2026-12-20",
+      "done": [
+       "cake"
+      ]
+     }
+    },
+    "turbo": {
+     "car": {
+      "colour": "#2F3B52",
+      "body": "racer",
+      "spoiler": "small",
+      "engine": "turbo",
+      "wheels": "road",
+      "sticker": "star",
+      "number": 7,
+      "horn": "beep",
+      "colour2": "#FBFBF8",
+      "pattern": "stripes"
+     },
+     "tracks": {
+      "sunny": {
+       "races": 22,
+       "wins": 9,
+       "bestLap": 24.8,
+       "bestPlace": 1
+      }
+     },
+     "cupWins": 2,
+     "chaseWins": 3,
+     "chaseBest": 61,
+     "built": true
+    },
+    "tower": {
+     "embers": 47,
+     "upgrades": {
+      "hearts": 2,
+      "puff": 1,
+      "dash": 1,
+      "anvil": 0
+     },
+     "hats": [
+      "party",
+      "bow",
+      "wizard"
+     ],
+     "hat": "party",
+     "found": [
+      "socks",
+      "jam",
+      "firefly",
+      "bigpuff",
+      "quickpuff",
+      "triple",
+      "blue",
+      "tea",
+      "toasty",
+      "magnet",
+      "penny",
+      "scarf",
+      "boots",
+      "bouncy"
+     ],
+     "bestFloor": 3,
+     "lanternLit": true,
+     "bosses": [
+      "big_mop"
+     ],
+     "runs": 26,
+     "starter": null,
+     "daily": {
+      "date": "2026-12-20",
+      "best": 2540
+     },
+     "introSeen": true
+    },
+    "blocks": {
+     "v": 1,
+     "seed": 4321,
+     "cells": "E64JD17JD8JD7JD9JD11JD25JD27JD4JD59JD5JD3JD16JD22JD5A3D15J2D22JD19A6D30J2D23A8D30JD2JD22A8D54JD2A6JD29JD31A5D6JD19JD3H2C3D21A7D11C2D6JD9CHI2H2C3D19A7D8C8D12CHI5HC3D16JD2A5D8C11D8C2HI7HC4D29C5B2C7D3C5A9BC4D27C3B3A2B3C10H2A10BC5D6C7D10C4BA6PAB2C8A12PB2C19D5C5BA9FAB2C3B3A13FABC27BFA9FA3B3A16FA2B2C6B7C10B2GFG2A5G2FG2A18G2FG2A2B6A7B3C5B2AG2FG2A5G2FG2A18G2FG2A3PAFA12B5A3G5A5G5A18G5A5FA15PFA4G3A7G3A20G3A4G2FG2A14FA44G2FG2A12G2FG2A42G5A12G2FG2A43G3A13G5A60G3A338",
+     "placed": "A999A999A50",
+     "gems": 19,
+     "paid": 140,
+     "px": 32.5,
+     "py": 19,
+     "time": 20,
+     "snap": null,
+     "snaps": 6,
+     "booms": 3,
+     "challenges": [
+      "tower",
+      "bridge"
+     ]
+    },
+    "hollow": {
+     "v": 1,
+     "seed": 999,
+     "grid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaavvvaaaaaaaaaaaaaaaaaaaaaaaaavvvggggggoggggggggggggggggggssssssrooooosrsrsssrssrssssrssssrsssssssssssrsrsssssssssrsssrsssssrsssssrsssrsrrrsssrrsrrssrrssrsssrsssrssssrrsrsssrrrrrssssssssrrrsrssrrsrsrrsrrrsrrrrrrrrrrrrrrrsrrrrrrrrrccrsrrcrsrrrrrrcccrrrrrrrrrcccrsrccsrrrooooocrrrrrrrrrrcrcrrccrrrrrooooocrrrsrrrrrrrrrrcrrrrrrrrrrrcrsrrrrrrrrrrrsccrrrrrrrrsrrrrrrrrrrsrsrrrrrrrrrrsrrrrrrrrrrrrrrrrrrrroooooooooooooooooooorrrrrssroooooooooooooooooooorrrrrrrroooooowwwwwwwoooooolrrrrrsrroooooowwwwwwwooooollrrrrrrrrrrrrcrrrrcrrrrrrsrrrrrsrsrrsrsrrrcrrrrcrrrrrrrrrrrr",
+     "marks": [],
+     "stores": [94, 95],
+     "tidy": [],
+     "farms": [],
+     "buildings": [],
+     "items": [],
+     "pebblings": [
+      {
+       "id": 1,
+       "name": "Flint",
+       "hat": "#7BAE4E",
+       "fav": "dig",
+       "snack": "berries",
+       "x": 8,
+       "y": 3,
+       "hunger": 0.1,
+       "sleep": 0.1,
+       "fun": 0.1,
+       "cold": 0
+      },
+      {
+       "id": 2,
+       "name": "Mossy",
+       "hat": "#E6A0C4",
+       "fav": "farm",
+       "snack": "berries",
+       "x": 9,
+       "y": 3,
+       "hunger": 0.1,
+       "sleep": 0.1,
+       "fun": 0.1,
+       "cold": 0
+      },
+      {
+       "id": 3,
+       "name": "Nugget",
+       "hat": "#C9A86A",
+       "fav": "build",
+       "snack": "mushrooms",
+       "x": 10,
+       "y": 3,
+       "hunger": 0.1,
+       "sleep": 0.1,
+       "fun": 0.1,
+       "cold": 0
+      }
+     ],
+     "inv": {
+      "food": 8,
+      "wood": 14,
+      "stone": 2,
+      "gem": 0
+     },
+     "time": 5200,
+     "nextId": 4,
+     "goal": 7,
+     "stats": {
+      "dug": 0,
+      "harvested": 0,
+      "gems": 0,
+      "stamped": 0,
+      "shooed": 0,
+      "arrived": 0,
+      "stoneStored": 0
+     },
+     "flags": {
+      "caves": true,
+      "lake": false,
+      "crossed": false,
+      "festival": false,
+      "party": false
+     },
+     "ideas": [],
+     "raftT": 20,
+     "grubT": 60,
+     "hazelUntil": 0,
+     "season": 0,
+     "day": 0
+    },
+    "dream": {
+     "v": 1,
+     "rooms": [
+      {
+       "wall": "#CDBBFF",
+       "floor": "pink",
+       "items": [
+        {
+         "k": "bed",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 4
+        },
+        {
+         "k": "rug",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 0
+        }
+       ]
+      },
+      {
+       "wall": "#FFEE94",
+       "floor": "check",
+       "items": [
+        {
+         "k": "wardrobe",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 7
+        },
+        {
+         "k": "bookshelf",
+         "x": 0,
+         "z": -0.5,
+         "r": 0,
+         "c": 7
+        }
+       ]
+      },
+      {
+       "wall": "#B3EAA0",
+       "floor": "wood",
+       "items": [
+        {
+         "k": "toybox",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 0
+        },
+        {
+         "k": "sofa",
+         "x": 0,
+         "z": -0.5,
+         "r": 0,
+         "c": 4
+        }
+       ]
+      },
+      {
+       "wall": "#A6DAFF",
+       "floor": "check",
+       "items": [
+        {
+         "k": "teddy",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 7
+        }
+       ]
+      },
+      {
+       "wall": "#FFCF8F",
+       "floor": "carpet",
+       "items": [
+        {
+         "k": "lamp",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 2
+        }
+       ]
+      },
+      {
+       "wall": "#FFFFFF",
+       "floor": "grass",
+       "items": [
+        {
+         "k": "plant",
+         "x": 0,
+         "z": 0.5,
+         "r": 0,
+         "c": 3
+        }
+       ]
+      }
+     ],
+     "paid": 9,
+     "shown": 4
+    },
+    "clickety": {
+     "version": 1,
+     "stage": 2,
+     "toot": "on-request",
+     "carefulStreak": 2,
+     "missStreak": 0,
+     "goodAtStage": 3,
+     "stageReady": false,
+     "coppers": 64,
+     "jobsDone": 21,
+     "stars": 49,
+     "goals": {
+      "bakery": 30
+     },
+     "built": [
+      "bakery"
+     ]
+    }
+   },
+   "createdAt": "2026-09-01T09:00:00.000Z",
+   "updatedAt": "2026-12-20T16:30:00.000Z",
+   "difficulty": "hard",
+   "wardrobe": [
+    "hoodie",
+    "cape"
+   ],
+   "helpSeen": [
+    "bolt",
+    "turbo",
+    "dragon"
+   ],
+   "weeklyWins": [
+    {
+     "week": "2026-12-07",
+     "challenge": "stars",
+     "value": 12
+    }
+   ]
+  }
+ ],
+ "activePlayerId": null,
+ "settings": {
+  "muted": false,
+  "graphics": "fancy",
+  "music": true,
+  "dailyLimitMinutes": 0
+ }
+}

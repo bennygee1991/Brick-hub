@@ -32,7 +32,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **S-09** One speech queue with "say it again"
 - [x] **S-10** One calm mode
 - [x] **S-11** Timers that stop with the game
-- [ ] **S-12** Safe saves and one coin purse
+- [x] **S-12** Safe saves and one coin purse
 - [ ] **S-13** Shared stars, celebrations and results
 - [ ] **S-15** Smoke test, screenshots and speed readout
 - [ ] **S-08, the rest** Every other shared asset

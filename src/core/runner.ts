@@ -8,7 +8,7 @@ import { applyCalm } from './calm';
 import { input } from './input';
 import { setMusic, type MoodId } from './music';
 import { addCoins, addScore, logPlay } from './rewards';
-import { commit, requirePlayer } from './state';
+import { commit, requirePlayer, session } from './state';
 import { secondsLeft } from './timelimit';
 import { sceneTimers } from './timers';
 import { hush } from './speak';
@@ -95,6 +95,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
   const stopGame = () => {
     if (stopped) return;
     stopped = true;
+    session.playing = false;
     menuClose?.();
     ctx.timers.close();
     hush();
@@ -107,6 +108,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
 
   const begin = async () => {
     stopped = false;
+    session.playing = true;
     startedAt = Date.now();
     coinsThisSession = 0;
     container.replaceChildren();

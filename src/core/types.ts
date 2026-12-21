@@ -52,13 +52,18 @@ export interface Profile {
   animal: AnimalId;
   /** Main fur/paint colour, hex. */
   colour: string;
+  /** Town coins. Change them with core/rewards.ts, never directly. */
   coins: number;
+  /** Where the coins came from and went, so two tablets can be joined (see family/purse.ts). */
+  purse?: import('../family/purse').Purse;
   shop: ShopItem[];
   scores: ScoreEntry[];
   town: TownState;
   log: PlayLogEntry[];
   /** Per-game saved progress, owned by each game. */
   games: Partial<Record<GameId, unknown>>;
+  /** The version of each game's save, where it isn't the first (see core/migrate.ts). */
+  saveV?: Partial<Record<GameId, number>>;
   /** Old helper switch (before difficulty). Kept so old saves map across: see core/difficulty.ts. */
   assist?: boolean;
   /** Easy, Normal, Hard or Expert, set by a grown-up. */

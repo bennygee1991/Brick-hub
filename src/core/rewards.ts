@@ -1,19 +1,43 @@
 /** Coins, scores and the play log, shared by every game. */
 import { difficultyOf, type Difficulty } from './difficulty';
+import { fam } from '../family/family';
+import { balance, pay, purseOf, take, ukDay, type Payment, type Purse } from '../family/purse';
 import { commit, requirePlayer } from './state';
 import type { GameId, PlayLogEntry, Profile, ScoreEntry } from './types';
 
-export function addCoins(amount: number, player: Profile = requirePlayer()): number {
-  player.coins = Math.max(0, Math.round(player.coins + amount));
+/** Opens the player's purse, changes it, and puts the total back on the player. */
+function withPurse<T>(player: Profile, change: (u: Purse, device: string) => T): T {
+  const device = fam().device;
+  const u = purseOf(player, device);
+  const r = change(u, device);
+  player.purse = u;
+  player.coins = balance(u);
   commit();
+  return r;
+}
+
+/**
+ * Pays town coins for something done, and returns what was really paid. With an `id`, a reward
+ * is given once only, on any tablet. With a `dayCap`, one source gives no more than that in a
+ * day (UK midnight to midnight). A reward that finds the day's limit reached can still be paid
+ * another day.
+ */
+export function earn(player: Profile, o: Payment, now = new Date()): number {
+  return withPurse(player, (u, device) => pay(u, device, ukDay(now), o));
+}
+/** Has this once-only reward been paid? */
+export const hasEarned = (player: Profile, id: string): boolean => player.purse?.paid?.[id] !== undefined;
+
+/** Coins from the runner's results card (or taken away, if negative, but never below nothing). */
+export function addCoins(amount: number, player: Profile = requirePlayer()): number {
+  const n = Math.round(amount);
+  withPurse(player, (u, device) => { if (n >= 0) pay(u, device, '', { source: 'play', amount: n }); else take(u, device, Math.min(-n, balance(u))); });
   return player.coins;
 }
 
 export function spendCoins(amount: number, player: Profile = requirePlayer()): boolean {
   if (amount < 0 || player.coins < amount) return false;
-  player.coins -= amount;
-  commit();
-  return true;
+  return withPurse(player, (u, device) => take(u, device, amount));
 }
 
 export interface ScoreInput {

@@ -34,6 +34,12 @@ export function onChange(l: Listener): () => void {
   return () => listeners.delete(l);
 }
 
+/**
+ * True while a game is open. It holds on to parts of the save as it plays, so news from other
+ * tablets waits until it closes (see family/btSync.ts).
+ */
+export const session = { playing: false };
+
 export function activePlayer(): Profile | null {
   const s = getSave();
   return s.players.find((p) => p.id === s.activePlayerId) ?? null;

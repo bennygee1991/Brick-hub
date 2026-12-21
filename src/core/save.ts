@@ -4,6 +4,7 @@
  * and kept untouched under `legacyV1`. The old key itself is never deleted.
  */
 import { animalFromLegacy, animal } from './animals';
+import { migratePlayers } from './migrate';
 import type { GameId, Profile, SaveData, ScoreEntry, ShopItem } from './types';
 
 export const SAVE_KEY = 'bricktown_v2';
@@ -244,7 +245,9 @@ export function loadSave(store: Store | null = storage()): SaveData {
   const current = store.getItem(SAVE_KEY);
   if (current) {
     try {
-      return normalise(JSON.parse(current));
+      const save = normalise(JSON.parse(current));
+      if (migratePlayers(save.players, store)) writeSave(save, store);
+      return save;
     } catch {
       // A broken save must not lock children out; keep the bad copy aside.
       store.setItem(`${SAVE_KEY}_broken_${Date.now()}`, current);
