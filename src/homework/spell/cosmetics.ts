@@ -4,6 +4,7 @@
  */
 import type { WordWorkshopSave } from '../../family/family';
 import { PIPKIN, QUILL } from './art';
+import { layeredSvg } from './sprites';
 
 const st = (w = 2.5) => `stroke="#23324A" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 export interface Cosmetic { id: string; kind: 'hat' | 'glasses' | 'paint'; name: string; draw: string }
@@ -38,10 +39,13 @@ export const cosmetic = (id?: string): Cosmetic | undefined => COSMETICS.find((x
 
 const over = (svg: string, extra?: string) => (extra ? svg.replace('</svg>', `${extra}</svg>`) : svg);
 type Worn = WordWorkshopSave['cosmetics'];
-export const pipkin = (w: Worn): string => over(PIPKIN, cosmetic(w.pipkinHat)?.draw);
-export const quill = (w: Worn): string => over(QUILL, cosmetic(w.quillGlasses)?.draw);
+/** Both faces are there at once: the style sheet shows the talking mouth, the blink and the raised arms. */
+const FACE = (who: string) => `${who}_body:body ${who}_cheer:cheer ${who}_eyes:eyes ${who}_shut:shut ${who}_smile:smile ${who}_talk:talk`;
+const dressed = (drawing: string, who: 'quill' | 'pipkin', extra: string) => layeredSvg(drawing, 'ww_people', `${FACE(who)}${who === 'quill' ? ' quill_oh:oh' : ''} ${who}_${extra}`, 60, 116, who === 'quill' ? 0.385 : 0.365);
+export const pipkin = (w: Worn): string => dressed(over(PIPKIN, cosmetic(w.pipkinHat)?.draw), 'pipkin', cosmetic(w.pipkinHat)?.id ?? 'tuft');
+export const quill = (w: Worn): string => dressed(over(QUILL, cosmetic(w.quillGlasses)?.draw), 'quill', cosmetic(w.quillGlasses)?.id ?? 'glasses');
 /** A picture of one on its own, for a button. */
-export const preview = (k: Cosmetic): string => (k.kind === 'hat' ? over(PIPKIN, k.draw) : k.kind === 'glasses' ? over(QUILL, k.draw)
+export const preview = (k: Cosmetic): string => (k.kind === 'hat' ? pipkin({ owned: [], pipkinHat: k.id }) : k.kind === 'glasses' ? quill({ owned: [], quillGlasses: k.id })
   : `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M26 44h68l-6 60H32z" fill="${k.draw}" ${st(3)}/><ellipse cx="60" cy="44" rx="34" ry="9" fill="${k.draw}" ${st(3)}/><path d="M26 44C26 8 94 8 94 44" fill="none" ${st(3)}/></svg>`);
 export const slotOf = (k: Cosmetic): 'pipkinHat' | 'quillGlasses' | 'paint' => (k.kind === 'hat' ? 'pipkinHat' : k.kind === 'glasses' ? 'quillGlasses' : 'paint');
 

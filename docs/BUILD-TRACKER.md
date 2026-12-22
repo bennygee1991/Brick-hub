@@ -368,7 +368,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Workshop M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - Quill, Pipkin, the four machines, the toy cabinet and 104 toys, drawn in Blender. Left plain on purpose: letter tiles (easier to read) and the Sound Cupboard and Rulebook frames. No background hum, as it would talk over the sounds.
+  - **25**
+  - Pictures fall back to the code-made drawings if a sheet is missing. Questions keep the plain drawings.
+  - Play it as Ezra
+  - Played to the end in the browser as both children, on tablet and phone sizes, and once with every picture blocked. Not tried on a real tablet; the voice was not heard.
 - [ ] **25** Sprites and sound in the game (Must, moved up so the new art shows)
 - [x] **27** Tests and autoplay for both children (add tests with every change; tick once pass 1 is covered)
   - `tests/wordWorkshopAutoplay.test.ts` plays every machine to the end: Ezra at 4 sets and 3 levels, Ebony-Rose at 3 levels. The Show is played through in `tests/wordWorkshop.test.ts`. The layout is checked by a browser script at phone, tablet and laptop size.

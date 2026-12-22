@@ -8,6 +8,7 @@ import * as C from './cosmetics';
 import { picFor } from './pics';
 import { soundKind, startOf } from './phonics';
 import type { Shop } from './shop';
+import { layered } from './sprites';
 import { toyLook } from './toys';
 
 const LINE = 'stroke="#23324A" stroke-linejoin="round" stroke-linecap="round"';
@@ -16,11 +17,12 @@ export function jarPic(words: string[]): string {
   const show = words.slice(-60);
   const m = show.map((w, i) => {
     const row = Math.floor(i / 8), x = 28.5 + (i % 8) * 9 + (row % 2 ? 4.4 : 0), y = 113 - row * 8.4;
-    return `<circle class="ww-m ${soundKind(startOf(w))}" cx="${(row % 2 && i % 8 === 7 ? x - 4 : x).toFixed(1)}" cy="${y.toFixed(1)}" r="4.8"/>`;
+    const kind = soundKind(startOf(w)), cx = +(row % 2 && i % 8 === 7 ? x - 4 : x).toFixed(1);
+    return layered('ww_machines', `marble_${kind}_still`, cx, +(y + 4.8).toFixed(1), 0.22, `<circle class="ww-m ${kind}" cx="${cx}" cy="${y.toFixed(1)}" r="4.8"/>`);
   }).join('');
   return `<svg viewBox="12 4 96 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M34 26h52c8 8 13 15 13 27v52a14 14 0 0 1-14 14H35a14 14 0 0 1-14-14V53c0-12 5-19 13-27z" fill="#BFE6FF" fill-opacity=".8"/>${m}`
     + `<path d="M34 26h52c8 8 13 15 13 27v52a14 14 0 0 1-14 14H35a14 14 0 0 1-14-14V53c0-12 5-19 13-27z" fill="none" ${LINE} stroke-width="3"/><path d="M30 54v44" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".8"/>`
-    + `<rect x="33" y="10" width="54" height="16" rx="4" fill="#A86B3C" ${LINE} stroke-width="3"/><path d="M42 18h36" stroke="#D9A066" stroke-width="3" stroke-linecap="round"/></svg>`;
+    + layered('ww_machines', 'cork_still', 60, 25, 0.44, `<rect x="33" y="10" width="54" height="16" rx="4" fill="#A86B3C" ${LINE} stroke-width="3"/><path d="M42 18h36" stroke="#D9A066" stroke-width="3" stroke-linecap="round"/>`) + '</svg>';
 }
 
 /** Inside the jar: the newest words to hear, and the way to dressing up. */

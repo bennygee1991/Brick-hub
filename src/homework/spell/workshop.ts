@@ -19,6 +19,7 @@
  * A round is a few items. Each station keeps its best stars; words got right
  * first time go into Pipkin's word jar.
  */
+import { watch } from './sprites';
 import { sfx } from '../../core/audio';
 import { progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
 import type { SchoolList } from '../../family/wordLists';
@@ -102,13 +103,13 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
   let offKeys: (() => void) | null = null;
   let view: View = 'home';
   let nested: (() => void) | null = null;
-  const s = shell(parent, { title: 'Word Workshop', icon: A.BOOK, colour: '#F2729B', cls: 'ww', young, onClose: () => goBack() });
+  const s = shell(parent, { title: 'Word Workshop', icon: A.BOOK, colour: '#F2729B', cls: 'ww', young, onClose: () => goBack() }), undress = watch(s.box);
   /** Where Back goes when it isn't the front page, and what to stop first. */
   let up: (() => void) | null = null, stop: (() => void) | null = null;
   const goBack = () => (view === 'home' ? leave() : up ? up() : home());
   const closeBtn = s.head.firstElementChild as HTMLElement;
   const setView = (v: typeof view) => { view = v; closeBtn.setAttribute('aria-label', v === 'home' ? 'Back to the classroom' : 'Back to the workshop'); };
-  const leave = () => { if (closed) return; closed = true; offKeys?.(); nested?.(); stop?.(); window.removeEventListener('keydown', onEsc); s.close(); o.onClose({ ticket }); };
+  const leave = () => { if (closed) return; closed = true; offKeys?.(); nested?.(); stop?.(); window.removeEventListener('keydown', onEsc); undress(); s.close(); o.onClose({ ticket }); };
   const onEsc = (e: KeyboardEvent) => { if (e.key !== 'Escape' || nested) return; e.preventDefault(); goBack(); };
   window.addEventListener('keydown', onEsc);
   const keys = (fn: ((e: KeyboardEvent) => void) | null) => { offKeys?.(); offKeys = null; if (fn) { window.addEventListener('keydown', fn); offKeys = () => window.removeEventListener('keydown', fn); } };
@@ -178,7 +179,7 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
       return out;
     },
     others: (p, k, ok = () => true) => shuffled(kit.pool().filter((q) => q.w !== p.w && ok(q)), r).slice(0, k),
-    good(el, first = true) { streak = first ? streak + 1 : 0; good(el, streak); mood('cheer'); },
+    good(el, first = true) { streak = first ? streak + 1 : 0; good(el, streak); mood('cheer'); if (young) setTimeout(() => sfx('chirp'), 180); },
     later(fn, ms) { const on = live(); setTimeout(() => { if (on()) fn(); }, ms); },
     note(ok, secs) {
       noteAnswer(progressFor(c.key), settingsFor(c.key), 'spelling', ok);

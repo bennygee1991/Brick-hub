@@ -3,29 +3,34 @@
 Spellings is now the **Word Workshop**, for both children. This is step 6b of the plan, after
 the Word Detective Agency (6a).
 
-The setting is a cosy library workshop: shelves of books, floating letters, ink and lamplight.
+The setting is a wooden workshop with a shelf of books, a round window and a striped cloth.
 It is run by **Professor Quill**, a hedgehog scholar with round glasses, a mortarboard and a quill
 pen. Quill's helper is **Pipkin**, a little round blue bird. Pipkin gives Ezra his instructions,
 and Professor Quill gives Ebony-Rose hers.
 
-## The workshop's front page
+## The cabinet (the front page)
 
-- Quill says hello, or "Pick a station!".
-- **Five stations**, each showing its best stars (one to three):
+![Ezra's cabinet](screenshots/ww-art-ezra.jpg)
 
-| Station | Ezra (Year R) | Ebony-Rose (Year 3) |
+- **Five machines** stand on the worktop, each showing its best stars (one to three):
+
+| Machine | Ezra (Year R) | Ebony-Rose (Year 3) |
 |---|---|---|
 | Sound Studio | Listen to the sounds | Ways to spell a sound |
-| Letter Builder | Build a word | My spelling lists |
+| Letter Builder | Build a word, and Trace it | The Friday Spelling Show |
 | Word Machine | Read a word | Prefixes and suffixes |
 | Sentence Factory | Make a sentence | Words in sentences |
 | Proofreading Desk | Fix Pipkin's label | Find the mistakes |
 
-- **Pipkin's word jar** shows how many words have been got right first time.
-- **Ezra's sound shelf** shows every sound he has been taught. Tap one to hear it and its word
-  ("sss… sun"). A sound turns green once he usually gets it right.
-- If Ezra has a spelling list from school, a **School spellings** button opens it (the old
-  Spellings games).
+- **Pipkin's jar** has a marble for each word got right first time. Every 25 words there is a **Jar
+  Party**, and one thing to wear: 8 hats for Pipkin, 4 pairs of glasses for Quill, 6 paints for the
+  machines. They always come in the same order. Nothing is by chance and nothing is taken away.
+- **The Sound Cupboard** (Ezra): a shelf for each set of sounds. Each sound says itself and its word.
+  Under them stand the **Word Toys**: see-through the first day a word is right, solid once it has
+  been right on two different days.
+- **The Rulebook** (Ebony-Rose): 48 spelling rules on cards, which go from outline to bronze, silver
+  and gold as she gets that rule right.
+- If Ezra has a spelling list from school, a **School spellings** button opens it.
 
 ## Ezra (Year R): phonics
 
@@ -52,6 +57,8 @@ single consonants together (frog, nest) count as Phase 4.
   per sound (sh and ee are one tile each).
   - A wrong tile plays its own sound and shakes.
   - When the word is built, each box lights up as its sound plays, then the word is said.
+- **Trace it** comes up in the Letter Builder too: he follows a letter with a finger, from the green
+  dot. It is never timed, and a wobbly line is fine.
 - **Word Machine**: a written word with sound buttons, a dot under each sound and a line under a
   digraph.
   - He can tap each sound, or pull the lever to hear them all.
@@ -79,8 +86,9 @@ This follows the National Curriculum's Year 3 and 4 spelling appendix.
   ture, ph and wh.
   - She hears the word and picks the right spelling from three.
   - Then Quill gives the rule, for example: "At the end of a word, ay is usually spelt ay."
-- **Letter Builder: her spelling lists.** This opens the existing spelling games: Hear and
-  spell, Look Say Cover Write Check, Missing letters, Unjumble, and Practice test.
+- **Letter Builder: the Friday Spelling Show.** Each of her spelling lists is an episode. Backstage
+  she can practise it (Hear and spell, Look Say Cover Write Check, Missing letters, Unjumble), and
+  the Show asks for each word once, with an audience of toys. A missed word goes to her tricky pile.
   - The Year 3 and 4 words are added once as a list, "Year 3 and 4 words (spelling)". A
     grown-up can switch it off or delete it, and a deleted list is not added back.
   - A practice test now reads at most 20 words, so a long list doesn't take too long.
@@ -113,10 +121,29 @@ This follows the National Curriculum's Year 3 and 4 spelling appendix.
 
   Each station keeps its best.
 - **Pipkin's word jar**: words got right first time are added to the jar.
+- **Well done** is a note that climbs with each one right in a row, and a round ends in one of three
+  ways: confetti, Pipkin's cartwheel, or Quill's hat in the air. With calm on there is no movement.
 - **Word records**: the stations don't change the tricky-word records. Only the spelling list
   games (the Letter Builder for Ebony-Rose) do, as before.
 
+## The pictures
+
+Quill, Pipkin, the machines, the cabinet, the jar and all the Word Toys are made in Blender
+(`art/blender/homework/sprites/ww_*.py`). Each one takes the place of a drawing as it loads
+(`src/homework/spell/sprites.ts`), so with no pictures the Workshop still looks like it did.
+
+- Quill and Pipkin are layers in one place: a body, eyes that blink, a mouth that talks, arms that
+  go up, and what they are wearing.
+- **Questions keep the plain drawings.** They are clearer at a glance than a small toy, and a
+  question should never turn on whether a picture is clear.
+- The first screen loads 205 KB of pictures, and the toys (about 400 KB) only when toys are shown.
+
+![Ebony-Rose dressing them up](screenshots/ww-art-dress.jpg)
+![Ezra's toys](screenshots/ww-art-toys.jpg)
+
 ## Tested
+
+The first version:
 
 - Ezra (844 x 390, touch only): opened the workshop, tapped a sound on the shelf, a wrong choice
   shook and faded, and the close button went back to the workshop from inside a station. Then a
@@ -134,18 +161,26 @@ This follows the National Curriculum's Year 3 and 4 spelling appendix.
 - Opening the workshop from the classroom took 0.08 s (Ezra) and 0.22 s (Ebony-Rose).
 - This was in a desktop browser with software graphics and no speech voices; it has not been tried
   on a real tablet. Spoken sounds and words were not heard, only timed.
-- Unit tests: `tests/wordWorkshop.test.ts` (15).
-- Screenshots: `docs/screenshots/ww-01` to `ww-07` (Ezra) and `ww-08` to `ww-12` (Ebony-Rose).
+- Screenshots of that version: `docs/screenshots/ww-01` to `ww-07` (Ezra) and `ww-08` to `ww-12` (Ebony-Rose).
+
+The new version, in a browser here (Chromium, touch, 844 x 390 and 1180 x 820), not on a real tablet:
+
+- Rounds were played through as both children, with no errors and no button under 56 px.
+- With the pictures blocked, everything still showed and worked.
+- `tests/wordWorkshop.test.ts` (the content, saves and rules), `tests/wordWorkshopAutoplay.test.ts`
+  (rounds at every machine) and `tests/wordWorkshopArt.test.ts` (every picture asked for exists).
+- Voices were not heard: there are none in this browser.
 
 ## Files
 
 - `src/homework/spell/workshop.ts`: the workshop, the stations for both children, and the end of
   a round.
+- `cabinet.ts` (front page), `jar.ts` (jar, dressing up, party), `cosmetics.ts`, `cupboard.ts`,
+  `toys.ts`, `rulebook.ts` and `rules.ts`, `show.ts` (the Spelling Show), `roundEnd.ts`, `cheer.ts`.
+- `games/`: one file for each kind of question. `letterPaths.ts` has the letters to trace.
 - `src/homework/spell/phonics.ts`: the sound sets, splitting words into sounds, the picture
   words, sentences, and playing sounds.
 - `src/homework/spell/year3.ts`: the Year 3 content.
 - `src/homework/spell/pics.ts` and `pics2.ts`: the picture words.
-- `src/homework/spell/art.ts`: Quill, Pipkin, the library and the station pictures.
+- `src/homework/spell/art.ts`, `cabinetArt.ts`: the drawings. `sprites.ts` puts the Blender ones over them.
 - `src/family/phonicsPanel.ts`: the grown-ups' phonics setting and sound recorder.
-- `tests/wordWorkshop.test.ts`: checks on the phonics, the Year 3 content and both children's
-  stations.

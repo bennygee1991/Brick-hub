@@ -8,6 +8,7 @@ import { activeWords } from '../../family/wordLists';
 import { shuffled } from '../practice';
 import { picFor } from './pics';
 import { PWORDS, type PWord } from './phonics';
+import { layeredSvg } from './sprites';
 
 export type Toy = WordWorkshopSave['toys'][string];
 export const isSolid = (t?: Toy): boolean => (t?.days.length ?? 0) >= 2;
@@ -34,8 +35,10 @@ export function pickWords(pool: PWord[], n: number, o: { set: number; toys: Word
   return [...new Set(shuffled(tickets, r))].slice(0, n);
 }
 
+/** A picture word's own little toy. The drawing is still what the questions show: it is the plainer one. */
+const toyPic = (word: string, drawing: string): string => layeredSvg(drawing, 'ww_toys', `toy_${word}`, 32, 58, 0.36);
 /** How a toy looks: its picture on an oak base, or a word block. */
 export function toyLook(word: string, toy?: Toy): { cls: string; html: string } {
   const pic = PWORDS.some((p) => p.w === word) ? picFor(word) : null;
-  return { cls: `ww-toy ${pic ? 'pic' : 'block'} ${isSolid(toy) ? 'solid' : toy ? 'ghost' : 'none'}`, html: pic ?? `<b>${word.replace(/[<>&]/g, '')}</b>` };
+  return { cls: `ww-toy ${pic ? 'pic' : 'block'} ${isSolid(toy) ? 'solid' : toy ? 'ghost' : 'none'}`, html: pic ? toyPic(word, pic) : `<b>${word.replace(/[<>&]/g, '')}</b>` };
 }
