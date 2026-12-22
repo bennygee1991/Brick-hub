@@ -35,14 +35,14 @@ export const SCHOOL: SchoolList[] = [
 
 type Kind = 'chien' | 'chat' | 'canard' | 'oiseau' | 'lapin' | 'poisson';
 export const STORIES: { title: string; intro: string; who: [Kind, string]; reveal: string }[] = [
-  { title: 'The missing bun', intro: 'Someone took a bun from the bakery!', who: ['chien', '#B07A48'], reveal: 'It was the dog! He has crumbs on his nose.' },
-  { title: 'The blue paw prints', intro: 'Who walked through the blue paint?', who: ['chat', '#F28C28'], reveal: 'It was the cat! Look at her blue paws.' },
+  { title: 'The missing bun', intro: 'Someone took a bun from the bakery!', who: ['chien', '#A86B3C'], reveal: 'It was the dog! He has crumbs on his nose.' },
+  { title: 'The blue paw prints', intro: 'Who walked through the blue paint?', who: ['chat', '#F5A524'], reveal: 'It was the cat! Look at her blue paws.' },
   { title: 'The nibbled carrots', intro: 'Who nibbled the carrots in the garden?', who: ['lapin', '#FFFFFF'], reveal: 'It was the rabbit! Munch, munch.' },
   { title: 'Footprints by the pond', intro: 'Who left little webbed footprints by the pond?', who: ['canard', '#FFD84D'], reveal: 'It was the duck! Quack!' },
-  { title: 'The splash in the night', intro: 'What made a big splash in the night?', who: ['poisson', '#F28C28'], reveal: 'It was the fish, jumping for a fly!' },
-  { title: 'The missing sock', intro: 'A sock has gone from the washing line!', who: ['chien', '#22232B'], reveal: 'It was the puppy! He is playing with it.' },
+  { title: 'The splash in the night', intro: 'What made a big splash in the night?', who: ['poisson', '#F5A524'], reveal: 'It was the fish, jumping for a fly!' },
+  { title: 'The missing sock', intro: 'A sock has gone from the washing line!', who: ['chien', '#23324A'], reveal: 'It was the puppy! He is playing with it.' },
   { title: 'The song at sunrise', intro: 'Who woke everyone up so early?', who: ['oiseau', '#3B5BDB'], reveal: 'It was the bird, singing good morning!' },
-  { title: 'The knocked-over flowers', intro: 'Who knocked over the flowers?', who: ['chat', '#22232B'], reveal: 'It was the cat, chasing a fly!' },
+  { title: 'The knocked-over flowers', intro: 'Who knocked over the flowers?', who: ['chat', '#23324A'], reveal: 'It was the cat, chasing a fly!' },
 ];
 export const storyFor = (n: number) => STORIES[n % STORIES.length];
 
@@ -82,7 +82,7 @@ export function openAgency(parent: HTMLElement, o: { child: Child; rng?: () => n
   let closed = false;
   let offKeys: (() => void) | null = null;
   let view: 'home' | 'case' | 'book' = 'home';
-  const s = shell(parent, { title: 'Word Detectives', icon: A.LENS, colour: '#C9792E', cls: 'dt', young, onClose: () => (view === 'home' ? leave() : home()) });
+  const s = shell(parent, { title: 'Word Detectives', icon: A.LENS, colour: '#F5A524', cls: 'dt', young, onClose: () => (view === 'home' ? leave() : home()) });
   const closeBtn = s.head.firstElementChild as HTMLElement;
   const setView = (v: typeof view) => { view = v; closeBtn.setAttribute('aria-label', v === 'home' ? 'Back to the classroom' : 'Back to the agency'); };
   const leave = () => { if (closed) return; closed = true; offKeys?.(); window.removeEventListener('keydown', onEsc); s.close(); o.onClose({ ticket }); };
@@ -334,7 +334,7 @@ export function openAgency(parent: HTMLElement, o: { child: Child; rng?: () => n
       const trailEl = h('div', { class: 'dt-trail', 'data-next': order[0] });
       s.main.replaceChildren(h('div', { class: 'dt-case trail' }, h('div', { class: 'dt-case-head' }, h('b', {}, st.title), pips),
         dot('Follow the footprints! Tap each word I say.'), trailEl));
-      trailEl.append(...prints, h('span', { class: 'dt-hide', html: A.svg('<path d="M6 58c4-20 14-34 26-34s22 14 26 34z" fill="#5DB040" stroke="#2F3B52" stroke-width="3"/><circle cx="20" cy="40" r="6" fill="#7BC74D"/><circle cx="42" cy="36" r="7" fill="#7BC74D"/>') }));
+      trailEl.append(...prints, h('span', { class: 'dt-hide', html: A.svg('<path d="M6 58c4-20 14-34 26-34s22 14 26 34z" fill="#5DB143" stroke="#23324A" stroke-width="3"/><circle cx="20" cy="40" r="6" fill="#7BC74D"/><circle cx="42" cy="36" r="7" fill="#7BC74D"/>') }));
       const ask = () => void speak('Follow the footprints! Tap each word I say.').then(() => sayWord(c, order[k]));
       s.setAgain(() => void sayWord(c, order[Math.min(k, order.length - 1)]));
       ask();
