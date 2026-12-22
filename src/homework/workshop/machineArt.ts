@@ -6,6 +6,7 @@ import { isCalm } from '../../core/calm';
 import { drawSprite, loadAtlas, TILE_PX, type Atlas } from '../../core/sprites';
 import { h, htmlEl } from '../../ui/dom';
 import { machineSvg } from './art';
+import { shelfEl } from './mapArt';
 import type { Machine } from './machines';
 
 const REST = 'workshop_machines', WORK = 'workshop_machines_work';
@@ -29,6 +30,7 @@ export function machineEl(m: Machine, locked: boolean, run = false): HTMLElement
     const name = `${m.id}_${locked ? 'locked' : 'open'}`;
     if (!rest?.frames[name]) { box.replaceChildren(htmlEl(machineSvg(m, locked))); return; }
     draw(rest, name);
+    if (!run) box.prepend(shelfEl());
     if (!run || locked) return;
     void loadAtlas('homework', WORK).then((work) => {
       if (!work?.anims[`${m.id}_work`]) return;

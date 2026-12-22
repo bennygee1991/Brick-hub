@@ -20,6 +20,7 @@ import { MACHINES, type Machine } from './machines';
 import { crateSort } from './play/crateSort';
 import { called, nameCard, robotButton, robotFace, robotName, robotParade, robotPart, robotParts } from './robot';
 import { actor } from './actors';
+import { wallEl } from './mapArt';
 import { machineEl } from './machineArt';
 import { robotFigure } from './robotArt';
 import { sillyWhenIdle, tickle } from './silly';
@@ -60,16 +61,7 @@ export const WORKSHOP: WorldConfig<Machine> = {
   partName: robotPart,
   before: nameCard,
   parade: robotParade,
-  backdrop(box) {
-    // Big slow gears on the wall (decoration only)
-    const wall = h('div', { class: 'tw-gears', 'aria-hidden': 'true' });
-    for (const [x, y, s] of [[6, 12, 120], [88, 70, 160], [70, 4, 90], [30, 86, 110]]) {
-      const g = htmlEl(`<svg viewBox="0 0 100 100"><g fill="currentColor">${Array.from({ length: 10 }, (_, k) => `<rect x="44" y="2" width="12" height="16" rx="2" transform="rotate(${k * 36} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="38"/></g><circle cx="50" cy="50" r="14" fill="#23324A"/></svg>`);
-      g.style.cssText = `left:${x}%;top:${y}%;width:${s}px;height:${s}px`;
-      wall.append(g);
-    }
-    box.prepend(wall);
-  },
+  backdrop(box) { box.prepend(wallEl()); },
   allOpen: (c) => !!settingsFor(c.key).workshopOpen,
   words: {
     welcome: (young, first) => (young ? `Hello! I'm Tilly, and this is Cog. Let's build a robot! Tap ${first.short} to start.` : `Welcome to my workshop! I'm Tilly, and this is Cog. We're building a robot, one part from each machine. Start at ${first.name}!`),

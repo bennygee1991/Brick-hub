@@ -1642,19 +1642,30 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 
 /* ---------------------------------------------------------------- Times Tables: the Invention Workshop (shares the world layout above) */
 .nr-world.tw-shop { background: linear-gradient(180deg, #FFF8EC 0%, #D9C9A8 62%, #D9A066 62%, #A86B3C 100%); color: var(--ink); }
-.nr-world.tw-shop .hw-title { color: var(--ink); }
-.tw-shop .nr-path { color: rgba(90, 70, 54, .55); }
-.tw-gears { position: absolute; inset: 0; pointer-events: none; overflow: hidden; color: rgba(150, 110, 70, .22); }
-.tw-gears svg { position: absolute; transform: translate(-50%, -50%); animation: tw-turn 40s linear infinite; }
-.tw-gears svg:nth-child(2n) { animation-direction: reverse; animation-duration: 55s; }
+.nr-world.tw-shop .hw-title { color: var(--ink); background: #FFF8EC; border-radius: 999px; padding: 6px 18px 6px 8px; }
+/* The belt from machine to machine */
+.tw-shop .nr-path { color: #66768D; filter: drop-shadow(0 3px 0 rgba(47, 59, 82, .55)); } .tw-shop .nr-path polyline { stroke-width: 12px !important; stroke-dasharray: 9 3; }
+.tw-shop { isolation: isolate; }
+.tw-wall { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+/* Away from the map the workshop is paler, so the words and pictures in front of it are easy to see */
+.tw-shop:not(:has(.nr-map)) .tw-wall::after { content: ''; position: absolute; inset: 0; background: rgba(255, 248, 236, .62); }
+/* The back edge of the bench stays 66% of the way down whatever is cut off */
+.tw-wall-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 66%; }
+.tw-gears { position: absolute; inset: 0; color: rgba(150, 110, 70, .22); }
+.tw-gears i { position: absolute; transform: translate(-50%, -50%); animation: tw-turn 40s linear infinite; }
+.tw-gears i > * { display: block; width: 100%; height: 100%; }
+.tw-gears i:nth-child(2n) { animation-direction: reverse; animation-duration: 55s; }
 @keyframes tw-turn { to { transform: translate(-50%, -50%) rotate(360deg); } }
-.calm .tw-gears svg { animation: none; }
+.calm .tw-gears i { animation: none; }
+@media (max-height: 500px) { .tw-gears i { scale: .6; } }
+.tw-shelf { position: absolute; left: -9%; right: -9%; top: 88%; z-index: -1; } .tw-shelf canvas { display: block; width: 100%; height: auto; }
 .tw-shop .nr-planet { color: var(--ink); }
 .tw-shop .nr-planet .nr-planet-art { filter: drop-shadow(0 6px 0 rgba(90, 60, 30, .25)); }
-.nr-planet-art.tw-pic { display: block; margin-bottom: 7px; } .tw-pic > * { display: block; width: 100%; height: auto; }
+.nr-planet-art.tw-pic { display: block; position: relative; z-index: 0; margin-bottom: 7px; } .tw-pic > * { display: block; width: 100%; height: auto; }
 .tw-shop .nr-planet .nr-planet-art.tw-pic, .tw-shop .nr-planet-big .nr-planet-art.tw-pic { filter: none; opacity: 1; }
-.tw-shop .nr-pname { background: #FFF8EC; color: var(--ink); border: 3px solid #A86B3C; }
+.tw-shop .nr-pname { position: relative; background: #FFF8EC; color: var(--ink); border: 3px solid #A86B3C; }
 .tw-shop .nr-rocket-box { color: var(--ink); font-weight: 700; }
+.tw-shop .nr-rocket-box > b { background: #FFF8EC; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .tw-shop .nr-about { color: #23324A; }
 .tw-shop .nr-end, .tw-shop .nr-end .hw-big { color: var(--ink); }
 .tw-shop .nr-end-line { color: #23324A; }
