@@ -58,7 +58,11 @@ export interface Station {
 }
 
 /** What a child has done at one station (kept in their homework progress). */
-export interface StationRecord { watched?: boolean; together?: number; own?: number; extra?: number; part?: string }
+export interface StationRecord {
+  watched?: boolean; together?: number; own?: number; extra?: number; part?: string;
+  /** The most stars (1 to 3) each mission has been given. Only ever goes up. */
+  stars?: Partial<Record<Mission, number>>;
+}
 
 export interface WorldCtx {
   child: Child;

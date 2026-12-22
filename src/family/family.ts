@@ -143,7 +143,9 @@ export interface DayStats {
   rounds: number;
   ticket: boolean;
   bonus: boolean;
-  [k: string]: number | boolean;
+  /** Answers given today at each table, for Today's Plan. */
+  byActivity?: Partial<Record<string, number>>;
+  [k: string]: number | boolean | Partial<Record<string, number>> | undefined;
 }
 
 export interface FactLog { r: number; w: number; ok: boolean; last: string }
@@ -151,7 +153,7 @@ export interface FactLog { r: number; w: number; ok: boolean; last: string }
 export interface Progress {
   skills: Record<string, SkillState>;
   days: Record<string, DayStats>;
-  /** Best scores, e.g. speed run answers in a minute. */
+  /** Best scores, e.g. speed run answers in a minute, or "play:<id>" for a Play game. A bigger number is always better. */
   bests: Record<string, number>;
   /** Spelling and tricky words: how each one is going, by lower-case word. */
   words: Record<string, WordState>;
@@ -183,6 +185,10 @@ export interface Progress {
   wordWorkshop?: { stars: Partial<Record<'studio' | 'builder' | 'machine' | 'factory' | 'desk', number>>; rounds: number; jar: string[]; sounds: Record<string, { right: number; wrong: number }> };
   /** Learning Arcade: per cabinet and mode, the best score, last score and plays; and questions to try again. */
   arcade?: { scores: Record<string, { best: number; last: number; plays: number; acc: number }>; misses: unknown[] };
+  /** Sticker Book: the day each sticker was won, by sticker id. */
+  stickers?: Record<string, string>;
+  /** Trophy shelf: a finished world's once-only celebration has been seen, by world. */
+  trophies?: Record<string, 'celebrated'>;
   updatedAt: string;
 }
 

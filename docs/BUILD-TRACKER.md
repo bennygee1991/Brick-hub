@@ -90,7 +90,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **H-01** Cancel the first question when a round closes early
 - [x] **H-02** "Again" reopens through the caller
-- [ ] **H-26** Save migration for new progress fields
+- [x] **H-26** Save migration for new progress fields
 
 **Session Hub M2**
 

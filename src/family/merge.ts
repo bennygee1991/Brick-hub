@@ -5,7 +5,8 @@
  *
  * Rules:
  * - Tickets: matched by id; used time only ever goes up, an ended ticket stays ended.
- * - Homework progress: the newer copy wins, but each day's counts keep the higher number.
+ * - Homework progress: the newer copy wins, but each day's counts keep the higher number, and
+ *   nothing won is lost: best scores, stations, stars, stickers and trophies come from both.
  * - Family settings: the newer copy wins.
  * - Word lists: matched by id, the newer copy wins (a deleted list stays as a marker).
  * - Brick Town players: the newer copy wins for name, looks and settings. Scores, play
@@ -53,8 +54,38 @@ export function mergeTickets<T extends TicketLike>(mine: T[], theirs: T[]): T[] 
   return [...out.values()].sort((x, y) => (x.earnedAt < y.earnedAt ? -1 : x.earnedAt > y.earnedAt ? 1 : 0));
 }
 
-export interface DayLike { [k: string]: number | boolean | undefined }
-export interface ProgressLike extends Stamped { days: Record<string, DayLike> }
+export interface DayLike { [k: string]: number | boolean | Partial<Record<string, number>> | undefined }
+type Scores = Partial<Record<string, number>>;
+interface StationLike { watched?: boolean; part?: string; stars?: Scores; [k: string]: unknown }
+export interface ProgressLike extends Stamped {
+  days: Record<string, DayLike>;
+  bests?: Record<string, number>;
+  stickers?: Record<string, string>;
+  trophies?: Record<string, string>;
+}
+
+/** The higher of each score. */
+function mostOf(a: Scores = {}, b: Scores = {}): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = Math.max(a[k] ?? 0, b[k] ?? 0);
+  return out;
+}
+
+/** One world's stations: watched if either has, the best of each score and star, and a part once won stays won. */
+function mergeStations(a: Record<string, StationLike>, b: Record<string, StationLike>): Record<string, StationLike> {
+  const out: Record<string, StationLike> = { ...b, ...a };
+  for (const id of Object.keys(a)) {
+    const x = a[id], y = b[id];
+    if (!y) continue;
+    const st: StationLike = { ...y, ...x };
+    for (const k of Object.keys(st)) if (typeof x[k] === 'number' && typeof y[k] === 'number') st[k] = Math.max(x[k] as number, y[k] as number);
+    if (x.watched || y.watched) st.watched = true;
+    if (x.stars || y.stars) st.stars = mostOf(x.stars, y.stars);
+    out[id] = st;
+  }
+  return out;
+}
+const WORLDS = ['rocket', 'workshop', 'quest'];
 
 export function mergeDays(a: Record<string, DayLike>, b: Record<string, DayLike>): Record<string, DayLike> {
   const out: Record<string, DayLike> = {};
@@ -63,7 +94,8 @@ export function mergeDays(a: Record<string, DayLike>, b: Record<string, DayLike>
     const day: DayLike = {};
     for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) {
       const u = x[f], v = y[f];
-      if (typeof u === 'boolean' || typeof v === 'boolean') day[f] = Boolean(u) || Boolean(v);
+      if (typeof u === 'object' || typeof v === 'object') day[f] = mostOf(typeof u === 'object' ? u : {}, typeof v === 'object' ? v : {});
+      else if (typeof u === 'boolean' || typeof v === 'boolean') day[f] = Boolean(u) || Boolean(v);
       else day[f] = Math.max(Number(u ?? 0), Number(v ?? 0));
     }
     out[key] = day;
@@ -75,7 +107,21 @@ export function mergeProgress<T extends ProgressLike>(a: T | undefined, b: T | u
   if (!a) return b;
   if (!b) return a;
   const base = later(a, b);
-  return { ...base, days: mergeDays(a.days ?? {}, b.days ?? {}) };
+  const older = base === a ? b : a;
+  const out = { ...base, days: mergeDays(a.days ?? {}, b.days ?? {}) } as T & Record<string, unknown>;
+  if (a.bests || b.bests) out.bests = mostOf(a.bests, b.bests) as T['bests'];
+  if (a.trophies || b.trophies) out.trophies = { ...older.trophies, ...base.trophies } as T['trophies'];
+  if (a.stickers || b.stickers) {
+    // The day it was first won
+    const all: Record<string, string> = { ...older.stickers, ...base.stickers };
+    for (const id of Object.keys(all)) all[id] = earliest(a.stickers?.[id] ?? null, b.stickers?.[id] ?? null)!;
+    out.stickers = all as T['stickers'];
+  }
+  for (const w of WORLDS) {
+    const x = (base as Record<string, unknown>)[w], y = (older as Record<string, unknown>)[w];
+    if (x || y) (out as Record<string, unknown>)[w] = mergeStations((x ?? {}) as Record<string, StationLike>, (y ?? {}) as Record<string, StationLike>);
+  }
+  return out;
 }
 
 /** Joins two lists of records matched by id; the newer copy of each wins. */

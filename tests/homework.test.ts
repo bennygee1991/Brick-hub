@@ -192,6 +192,40 @@ describe('Joining copies from two tablets and the home server', () => {
     expect(m.days['2026-12-07']).toEqual({ correct: 3 });
   });
 
+  it('homework progress: nothing won on either tablet is lost, whichever is newer', () => {
+    const a: any = {
+      updatedAt: '2026-12-08T10:00:00Z', skills: {}, words: {}, tricky: [],
+      days: { '2026-12-08': { correct: 4, ticket: false, byActivity: { rocket: 4, tricky: 1 } } },
+      bests: { speed: 14, 'play:asteroids': 9 }, stickers: { 'rocket:one:watch': '2026-12-08', 'hub:ticket': '2026-12-02' }, trophies: { rocket: 'celebrated' },
+      rocket: { 'R:one': { watched: true, together: 5, own: 6, part: 'nose', stars: { together: 2, own: 3 } }, 'R:two': { together: 2 } },
+    };
+    const b: any = {
+      updatedAt: '2026-12-08T11:00:00Z', skills: {}, words: {}, tricky: [],
+      days: { '2026-12-08': { correct: 6, ticket: true, byActivity: { rocket: 2, spell: 4 } }, '2026-12-07': { correct: 1 } },
+      bests: { speed: 11, 'play:asteroids': 12 }, stickers: { 'hub:ticket': '2026-12-05' },
+      rocket: { 'R:one': { together: 6, extra: 1, stars: { together: 3 } } }, quest: { 'R:hill': { watched: true } },
+    };
+    const m: any = mergeProgress(a, b)!;
+    expect(mergeProgress(b, a)).toEqual(m);
+    expect(mergeProgress(m, a)).toEqual(m);
+    expect(m.days['2026-12-08']).toEqual({ correct: 6, ticket: true, byActivity: { rocket: 4, tricky: 1, spell: 4 } });
+    expect(m.bests).toEqual({ speed: 14, 'play:asteroids': 12 });
+    expect(m.stickers).toEqual({ 'rocket:one:watch': '2026-12-08', 'hub:ticket': '2026-12-02' });
+    expect(m.trophies).toEqual({ rocket: 'celebrated' });
+    expect(m.rocket).toEqual({ 'R:one': { watched: true, together: 6, own: 6, extra: 1, part: 'nose', stars: { together: 3, own: 3 } }, 'R:two': { together: 2 } });
+    expect(m.quest).toEqual({ 'R:hill': { watched: true } });
+  });
+
+  it('homework progress from before stickers and stars opens and joins just as it was', () => {
+    const old: any = { updatedAt: '2026-12-01T10:00:00Z', skills: {}, days: { '2026-12-01': { correct: 3, wrong: 1, seconds: 60, rounds: 1, ticket: false, bonus: false } }, bests: { speed: 7 }, words: {}, tricky: [], discovery: {}, rocket: { 'R:one': { watched: true, own: 5, part: 'nose' } } };
+    const was = structuredClone(old);
+    expect(mergeProgress(old, structuredClone(old))).toEqual(was);
+    const box: Record<string, string> = { learnplay_family_v1: JSON.stringify({ ...structuredClone(fam()), progress: { ezra: old } }) };
+    useFamilyStorage({ getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } });
+    expect(progressFor('ezra')).toEqual(was);
+    expect(progressFor('ezra').stickers).toBeUndefined();
+  });
+
   it('Brick Town players: scores from both copies are kept; deleted stay deleted', () => {
     const mine = [{ id: 'p1', name: 'A', updatedAt: '2026-12-08T10:00:00Z', coins: 5, scores: [{ board: 'x', value: 10, date: '1' }], log: [] }];
     const theirs = [
