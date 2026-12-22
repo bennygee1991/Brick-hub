@@ -420,9 +420,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hollow M5**
 
-- [ ] **16** A deeper hill and save version 2
-- [ ] **17** Chapter 4: the Mushroom Forest
-- [ ] **18** Chapter 5: the Warm Rocks
+- [x] **16** A deeper hill and save version 2
+  - Old rows are checked against sums made by the old code; an old save keeps every cell. Also mended: Pebblings planned walks through thin air in tall rooms.
+- [x] **17** Chapter 4: the Mushroom Forest
+  - Autoplay finishes it on three hills in both styles. Played by touch as Ezra to goal 19 on a phone size.
+- [x] **18** Chapter 5: the Warm Rocks
+  - Tested: pipes joined to the pool stop the winter chill, loose ones do not. Cosy rooms are a simple count until change 21.
 
 **Session Hollow M6**
 

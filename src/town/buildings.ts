@@ -99,6 +99,8 @@ export const SPOTS: Record<string, [number, number, number]> = {
   crooked_tower: [18, 0, -9],
   burrow_garden: [24.4, 0, -4.8],
   burrow_side: [30.2, 0, -4.4],
+  burrow_mushroom: [22.2, 0, -8.4],
+  burrow_pool: [31.8, 0, -8.6],
   burrow: [27, 0, -10],
   quarry: [-27, 0, 9],
   /** The player's own house (Dream House unlocks). */

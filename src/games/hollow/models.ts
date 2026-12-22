@@ -181,6 +181,97 @@ function bunting(): THREE.Group {
   }
   return g;
 }
+/** The Mushroom Forest's bouncy cap: a fat pink mushroom with cream spots. `userData.cap` is the part that squashes. */
+export function bouncyCap(colour = '#F2729B'): THREE.Group {
+  const g = new THREE.Group();
+  put(g, cyl(0.15, 0.22, 0.42, 16), mat('#FFF8EC', 0.8), 0, 0.21, 0);
+  const cap = new THREE.Group();
+  cap.position.y = 0.36;
+  const dome = put(cap, new THREE.SphereGeometry(0.46, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat(colour, 0.55), 0, 0, 0);
+  dome.scale.y = 0.82;
+  put(cap, cyl(0.46, 0.36, 0.07, 24), mat('#FFC2A1', 0.8), 0, -0.03, 0);
+  for (const [a, up, r] of [[1.57, 0.62, 0.1], [0.75, 0.42, 0.075], [2.4, 0.44, 0.08], [1.25, 1.2, 0.08], [2.2, 1.0, 0.06], [0.3, 0.9, 0.06]]) {
+    const d = put(cap, sphere(r, 10, 8), mat('#FFF8EC', 0.7), Math.cos(a) * Math.cos(up) * 0.46, Math.sin(up) * 0.46 * 0.82, Math.sin(a) * Math.cos(up) * 0.46, false);
+    d.scale.setScalar(0.7);
+  }
+  g.add(cap);
+  g.userData.cap = cap;
+  return g;
+}
+/** A little mushroom lamp, pink on the outside and glowing orange inside. */
+function shroomLamp(): THREE.Group {
+  const g = new THREE.Group();
+  put(g, cyl(0.16, 0.2, 0.07, 14), mat('#86CC63', 0.9), 0, 0.035, 0);
+  put(g, cyl(0.06, 0.09, 0.42, 12), mat('#FFF8EC', 0.6, '#F5A524'), 0, 0.26, 0);
+  put(g, new THREE.SphereGeometry(0.27, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#F2729B', 0.4, '#F2729B'), 0, 0.46, 0).scale.y = 0.9;
+  put(g, cyl(0.24, 0.15, 0.05, 20), mat('#FFD84D', 0.4, '#F5A524'), 0, 0.445, 0);
+  put(g, cyl(0.03, 0.04, 0.2, 8), mat('#FFF8EC', 0.6), 0.24, 0.14, 0.1);
+  put(g, new THREE.SphereGeometry(0.1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#F5A524', 0.4, '#F5A524'), 0.24, 0.22, 0.1);
+  g.userData.glow = true;
+  return g;
+}
+/** The warm pool: two cells wide, a ring of smooth stones, sky-blue water and puffs of steam. */
+export function warmPool(): THREE.Group {
+  const g = new THREE.Group();
+  const base = put(g, cyl(0.5, 0.52, 0.2, 28), mat('#B9AE9A', 0.9), 0.5, 0.1, 0.05); base.scale.set(1.9, 1, 1.1);
+  const water = put(g, cyl(0.44, 0.44, 0.04, 28), mat('#7DD3FC', 0.12, '#3BA7E8'), 0.5, 0.21, 0.05, false); water.scale.set(1.9, 1, 1.05);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const s = put(g, sphere(0.13, 10, 8), mat(i % 3 ? '#B9AE9A' : '#FFC2A1', 0.85), 0.5 + Math.cos(a) * 0.92, 0.2, 0.05 + Math.sin(a) * 0.52);
+    s.scale.set(1.15, 0.75, 1);
+  }
+  const steam = [0, 1, 2, 3].map((i) => put(g, sphere(0.11 + (i % 2) * 0.04, 10, 8), new THREE.MeshBasicMaterial({ color: '#FFC2A1', transparent: true, opacity: 0.4, depthWrite: false }), 0.05 + i * 0.3, 0.5, 0, false));
+  g.userData.steam = steam;
+  return g;
+}
+/** One piece of warm pipe on the back wall. `arms` says which ways it joins on: 1 left, 2 right, 4 up, 8 down. */
+export function warmPipe(arms: number, warm: boolean): THREE.Group {
+  const g = new THREE.Group();
+  const body = mat(warm ? '#D9774B' : '#94A3B8', 0.45), ring = mat(warm ? '#F5A524' : '#CBD5E1', 0.4, warm ? '#F5A524' : undefined);
+  put(g, sphere(0.15, 14, 10), body, 0, 0.5, -0.72, false);
+  const all = arms || 3;
+  for (const [bit, x, y] of [[1, -1, 0], [2, 1, 0], [4, 0, 1], [8, 0, -1]]) {
+    if (!(all & bit)) continue;
+    const p = put(g, cyl(0.1, 0.1, 0.5, 12), body, x * 0.25, 0.5 + y * 0.25, -0.72, false);
+    if (x) p.rotation.z = Math.PI / 2;
+    const r = put(g, cyl(0.14, 0.14, 0.07, 14), ring, x * 0.3, 0.5 + y * 0.3, -0.72, false);
+    if (x) r.rotation.z = Math.PI / 2;
+  }
+  return g;
+}
+
+/** Toasty: a big warm stone, always fast asleep. */
+export function toasty(): THREE.Group {
+  const g = new THREE.Group(), body = new THREE.Group();
+  g.add(body);
+  const brick = mat('#D9774B', 0.85), hot = mat('#F5A524', 0.5, '#F5A524'), ink = mat(PAL.ink, 0.5);
+  const b = put(body, new THREE.SphereGeometry(0.62, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), brick, 0, 0, 0); b.scale.set(1.15, 1.25, 0.85);
+  put(body, sphere(0.2, 14, 10), brick, -0.62, 0.12, 0.12).scale.y = 0.8;
+  put(body, sphere(0.2, 14, 10), brick, 0.62, 0.12, 0.12).scale.y = 0.8;
+  // Warm cracks over the top and down the sides
+  const crack = (pts: [number, number][]) => pts.slice(1).forEach(([x, y], i) => {
+    const [px, py] = pts[i], z = (qx: number, qy: number) => 0.85 * 0.62 * Math.sqrt(Math.max(0, 1 - (qx / 0.713) ** 2 - (qy / 0.775) ** 2)) + 0.012;
+    const a = new THREE.Vector3(px, py, z(px, py)), c = new THREE.Vector3(x, y, z(x, y));
+    const m = put(body, new THREE.BoxGeometry(a.distanceTo(c) + 0.02, 0.045, 0.03), hot, 0, 0, 0, false);
+    m.position.copy(a).lerp(c, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), c.clone().sub(a).normalize());
+  });
+  crack([[-0.42, 0.55], [-0.3, 0.6], [-0.24, 0.5], [-0.12, 0.62]]);
+  crack([[0.5, 0.38], [0.4, 0.46], [0.42, 0.56], [0.28, 0.63]]);
+  crack([[0.55, 0.12], [0.45, 0.16], [0.46, 0.25]]);
+  crack([[-0.6, 0.18], [-0.5, 0.2], [-0.47, 0.3]]);
+  // Shut eyes, rosy cheeks and a sleepy smile
+  for (const x of [-0.18, 0.18]) {
+    const e = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 6, 14, Math.PI), ink);
+    e.position.set(x, 0.4, 0.505); e.rotation.z = Math.PI; body.add(e);
+    put(body, sphere(0.07, 10, 8), mat('#F2729B', 0.9), x * 1.75, 0.29, 0.475, false).scale.set(1, 0.6, 0.4);
+  }
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 6, 14, Math.PI), ink);
+  mouth.position.set(0, 0.28, 0.53); mouth.rotation.z = Math.PI; body.add(mouth);
+  const yawn = put(body, sphere(0.09, 14, 10), mat('#B5523B', 0.8), 0, 0.26, 0.5, false); yawn.scale.set(1, 1.2, 0.4); yawn.visible = false;
+  g.userData.body = body; g.userData.mouth = mouth; g.userData.yawn = yawn;
+  return g;
+}
 /** A string of round paper lanterns. */
 function lanterns(): THREE.Group {
   const g = new THREE.Group();
@@ -226,6 +317,10 @@ export function buildingModel(kind: BuildingKind): THREE.Group {
   if (kind === 'bunting') return bunting();
   if (kind === 'lanterns') return lanterns();
   if (kind === 'feast') return feast();
+  if (kind === 'cap') return bouncyCap();
+  if (kind === 'shroomlamp') return shroomLamp();
+  if (kind === 'pool') return warmPool();
+  if (kind === 'pipe') return warmPipe(3, false);
   const g = new THREE.Group();
   const wood = mat(PAL.wood, 0.85), dark = mat(PAL.woodDark, 0.85);
   switch (kind) {
@@ -352,6 +447,17 @@ export function itemModel(kind: Res | 'mess'): THREE.Object3D {
 export function plantModel(kind: FarmKind, stage: 0 | 1 | 2, grow: number): THREE.Group {
   if (kind === 'tree') return treeModel(stage, grow);
   const g = new THREE.Group();
+  if (kind === 'giant') {
+    // A crumbly mound, a button mushroom, then a whopper
+    put(g, cyl(0.34, 0.4, 0.09, 16), mat('#A86B3C', 0.95), 0, 0.045, 0);
+    if (stage === 0) { for (const x of [-0.1, 0.1]) put(g, sphere(0.05, 10, 8), mat('#F2729B', 0.6), x, 0.12, 0.08); return g; }
+    const m = bouncyCap();
+    m.scale.setScalar(stage === 2 ? 1 : 0.3 + grow * 0.6);
+    m.position.y = 0.05;
+    g.add(m);
+    if (stage === 2) for (const x of [-0.36, 0.36]) put(g, sphere(0.07, 10, 8), mat('#F5A524', 0.6), x, 0.12, 0.2);
+    return g;
+  }
   // A tilled patch
   put(g, rbox(0.9, 0.08, 0.7, 0.04), mat(kind === 'berries' ? '#6B4A33' : '#4A3A44', 0.95), 0, 0.04, 0);
   if (stage === 0) return g;

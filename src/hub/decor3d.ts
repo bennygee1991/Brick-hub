@@ -13,7 +13,8 @@ import { cometSave } from '../games/comet/progress';
 import { cachedCometWallet } from '../games/comet/economy/bank';
 import { magpie } from '../games/comet/models';
 import { bramble, mrsTeacup, prop } from '../games/tower/models';
-import { pebblingModel } from '../games/hollow/models';
+import { PAL } from '../core/palette';
+import { bouncyCap, pebblingModel, warmPool } from '../games/hollow/models';
 import { latestBuild } from '../games/blocks/save';
 import { BLOCKS } from '../games/blocks/world';
 import { windowColours } from '../games/dream/house';
@@ -192,6 +193,8 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
     case 'fountain_crystals': return fountainCrystals();
     case 'hillside_glow': return hillsideGlow();
     case 'harvest_festival': return harvestFestival();
+    case 'bouncy_mushroom': return bouncyMushroom();
+    case 'steamy_pool': return steamyPool();
     case 'quarry_build': return quarryBuild(player);
     case 'gem_heap': return gemHeap();
     case 'cottage_windows': return cottageWindows(player);
@@ -583,6 +586,27 @@ function harvestFestival(): Decor {
     put(g, sphere(0.17, 12, 10), m, -0.8 + i * 0.8, 1.75, -0.6).scale.y = 1.2;
   }
   return { obj: g, anim: (_dt, t) => lamps.forEach((m, i) => (m.emissiveIntensity = 0.5 + Math.sin(t * 2 + i) * 0.3)) };
+}
+
+/** A giant bouncy cap by the burrow, with a small friend. It wobbles now and then. */
+function bouncyMushroom(): Decor {
+  const g = new THREE.Group();
+  const big = bouncyCap(), small = bouncyCap(PAL.orange);
+  big.scale.setScalar(2.6);
+  small.scale.setScalar(1.2); small.position.set(1.25, 0, 0.7);
+  g.add(big, small);
+  return { obj: g, anim: (_dt, t) => { for (const [m, off] of [[big, 0], [small, 1.6]] as const) { const j = (t + off) % 5, k = j < 1 ? 1 - Math.sin(j * Math.PI * 3) * 0.14 * (1 - j) : 1; (m.userData.cap as THREE.Object3D).scale.set(1 + (1 - k) * 0.5, k, 1 + (1 - k) * 0.5); } } };
+}
+
+/** A steamy pool with two Pebblings having a soak. */
+function steamyPool(): Decor {
+  const g = new THREE.Group();
+  const pool = warmPool();
+  pool.scale.setScalar(1.7); pool.position.x = -0.85;
+  g.add(pool);
+  for (const [x, hat] of [[-0.7, PAL.sky], [0.6, PAL.pink]] as const) { const p = pebblingModel(hat, 1.5); p.group.position.set(x, 0.22, 0.15); g.add(p.group); }
+  const steam = pool.userData.steam as THREE.Mesh[];
+  return { obj: g, anim: (_dt, t) => steam.forEach((m, i) => { const j = (t * 0.25 + i * 0.27) % 1; m.position.y = 0.3 + j * 0.7; (m.material as THREE.MeshBasicMaterial).opacity = Math.sin(j * Math.PI) * 0.45; }) };
 }
 
 // ---------------------------------------------------------------- Block Builder and Dream House

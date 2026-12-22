@@ -4,17 +4,19 @@
  * `useSuggestion`). Null means there is nothing to do but wait and watch.
  */
 import {
-  building, canAfford, canPlace, canStamp, goalNow, holdsUp, paintDig, paintFarm, paintStore, placeBuilding, readyStores, soilInReach, stamp, storeRoom, TEMPLATES,
-  type BuildingKind, type HollowState, type TemplateId,
+  boing, building, buildingAt, builtOf, canAfford, canPlace, canStamp, cosyRooms, goalNow, holdsUp, paintDig, paintFarm, paintStore, placeBuilding, readyStores, soilInReach, stamp, storeRoom, TEMPLATES,
+  type BuildingKind, type Crop, type HollowState, type TemplateId,
 } from './sim';
-import { DIGGABLE, digSpots, distances, H, idx, inside, PLACES, SOLID, standing, W } from './world';
+import { DIGGABLE, digSpots, distances, FLOORS, floorOf, H, idx, inside, pathFrom, PLACES, SOLID, standing, W } from './world';
 
 export type Spot = [number, number];
 export type Suggestion =
   | { tool: 'dig'; cells: Spot[] }
   | { tool: 'store'; cells: Spot[] }
-  | { tool: 'farm'; cells: Spot[]; crop: 'snacks' | 'tree' }
+  | { tool: 'farm'; cells: Spot[]; crop: Crop }
   | { tool: 'build'; cells: Spot[]; build: BuildingKind }
+  /** Something to tap with the magnifying glass. */
+  | { tool: 'look'; cells: Spot[] }
   /** The first cell is the room's bottom left. */
   | { tool: 'room'; cells: Spot[]; room: TemplateId };
 
@@ -76,10 +78,10 @@ function digMore(s: HollowState, kinds: string[], n: number, top = 3, bottom = 7
 }
 
 /** Dug-out floor with nothing on it, nearest the door first. The spot under the front door is kept for a door. */
-export function freeFloor(s: HollowState, kind: BuildingKind, n: number): Spot[] {
+export function freeFloor(s: HollowState, kind: BuildingKind, n: number, floor?: number): Spot[] {
   const d = reach(s);
   const out: { c: Spot; k: number }[] = [];
-  for (let y = 3; y < H; y++) for (let x = 0; x < W; x++) if (d[idx(x, y)] >= 0 && canPlace(s, kind, x, y) && !(x === PLACES.door[0] && y === 3)) out.push({ c: [x, y], k: d[idx(x, y)] });
+  for (let y = 3; y < H; y++) for (let x = 0; x < W; x++) if ((floor === undefined || floorOf(y) === floor) && d[idx(x, y)] >= 0 && canPlace(s, kind, x, y) && !(floor === undefined && y > 12) && !(x === PLACES.door[0] && y === 3)) out.push({ c: [x, y], k: d[idx(x, y)] });
   return out.sort((a, b) => a.k - b.k).slice(0, n).map((q) => q.c);
 }
 
@@ -91,8 +93,8 @@ const freeGrass = (s: HollowState, n: number, from = 12): Spot[] => [...range(fr
 export function roomSpot(s: HollowState, id: TemplateId): Spot[] | null {
   const t = TEMPLATES.find((q) => q.id === id)!, d = reach(s);
   let best: { x: number; y: number; k: number } | null = null;
-  for (let y = 2 + t.h; y <= 13; y++) for (let x = 1; x < W - t.w; x++) {
-    if (!canStamp(s, id, x, y)) continue;
+  for (let y = 2 + t.h; y <= (s.flags.mushrooms ? FLOORS[3].bottom : 13); y++) for (let x = 1; x < W - t.w; x++) {
+    if (floorOf(y) === 2 || !canStamp(s, id, x, y)) continue;
     const cells = range(x, x + t.w - 1);
     if (cells.some((cx) => !SOLID.has(s.grid[idx(cx, y + 1)]) || s.marks.has(idx(cx, y + 1)))) continue;
     if (cells.some((cx) => range(y - t.h + 1, y).some((cy) => s.stores.has(idx(cx, cy)) || s.farms.has(idx(cx, cy)) || s.buildings.some((b) => b.x === cx && b.y === cy)))) continue;
@@ -109,20 +111,22 @@ export function roomSpot(s: HollowState, id: TemplateId): Spot[] | null {
 }
 
 /** Plans that can't be built until there is more wood or stone. */
-function needs(s: HollowState): 'wood' | 'stone' | null {
-  for (const b of s.buildings) if (!b.built && !b.paid && !canAfford(s, building(b.kind).cost)) return building(b.kind).cost.wood ? 'wood' : 'stone';
+function needs(s: HollowState): 'wood' | 'stone' | 'food' | null {
+  for (const b of s.buildings) if (!b.built && !b.paid && !canAfford(s, building(b.kind).cost)) return (['wood', 'stone', 'food'] as const).find((k) => s.inv[k] < (building(b.kind).cost[k] ?? 0)) ?? null;
   return null;
 }
-function gather(s: HollowState, what: 'wood' | 'stone'): Suggestion | null {
+function gather(s: HollowState, what: 'wood' | 'stone' | 'food'): Suggestion | null {
   // It may be on its way already
   if (waiting(s) || s.items.some((i) => i.kind === what)) return null;
   if (storeRoom(s) <= 0) return moreStores(s);
+  if (what === 'food') return s.farms.size < 4 ? { tool: 'farm', crop: 'snacks', cells: freeGrass(s, 4) } : null;
+  const low = s.flags.mushrooms ? FLOORS[s.flags.warm ? 4 : 3].bottom : 13;
   if (what === 'wood' && !soilInReach(s)) {
     if ([...s.farms.values()].filter((f) => f.kind === 'tree').length >= 4) return null;
     return { tool: 'farm', crop: 'tree', cells: freeGrass(s, 2, 17) };
   }
-  const near = what === 'stone' ? digMore(s, ['rock'], 3, 3, 13) : [];
-  const cells = near.length ? near : digMore(s, ['soil'], 4, 3, 13);
+  const near = what === 'stone' ? digMore(s, ['rock', 'warmrock'], 3, 3, low) : [];
+  const cells = near.length ? near : digMore(s, ['soil'], 4, 3, low);
   return cells.length ? { tool: 'dig', cells } : null;
 }
 const moreStores = (s: HollowState): Suggestion => {
@@ -148,6 +152,44 @@ function room(s: HollowState, id: TemplateId, kind: BuildingKind): Suggestion | 
 function dig(cells: Spot[] | null): Suggestion | null { return cells?.length ? { tool: 'dig', cells } : null; }
 
 const CRYSTAL = (s: HollowState) => (x: number, y: number) => s.grid[idx(x, y)] === 'crystal';
+
+/** A tunnel down into one of the deep hollow places: any cell just above its roof. */
+function downTo(s: HollowState, place: readonly [number, number, number, number]): Suggestion | null {
+  const [a, b, top, floor] = place, d = reach(s);
+  // Already on the way in, or there
+  if (range(a, b).some((x) => d[idx(x, floor)] >= 0)) return null;
+  return dig(tunnel(s, (x, y) => y === top - 1 && x >= a && x <= b, top - 1));
+}
+/** Things to build on one deep floor; dig along beside its rooms when there's no space left. */
+function buildOn(s: HollowState, floor: number, place: readonly [number, number, number, number], kind: BuildingKind, n: number): Suggestion | null {
+  if (n <= 0) return null;
+  const way = downTo(s, place);
+  if (way) return way;
+  const cells = freeFloor(s, kind, n, floor);
+  if (cells.length) return { tool: 'build', build: kind, cells };
+  return waiting(s) ? null : dig(digMore(s, ['soil', 'cap', 'warmrock', 'rock'], 4, FLOORS[floor].top + 1, FLOORS[floor].bottom));
+}
+/** Three pipes from the pool, along the way a Pebbling would walk home. */
+function pipesUp(s: HollowState): Spot[] {
+  const pool = builtOf(s, 'pool')[0], d = reach(s);
+  if (!pool) return [];
+  const path = pathFrom(s.grid, s.walk, d, pool.x, pool.y) ?? [];
+  const out = path.reverse().filter(([x, y]) => buildingAt(s, x, y) !== pool && s.grid[idx(x, y)] === 'open');
+  return out.slice(0, 3).filter(([x, y]) => canPlace(s, 'pipe', x, y));
+}
+/** Something that would make a nearly cosy room cosy, or a whole new Warm room. */
+function cosier(s: HollowState): Suggestion | null {
+  if (s.buildings.some((b) => !b.built) || waiting(s)) return null;
+  const d = reach(s);
+  for (const r of cosyRooms(s).filter((q) => q.kinds.size < 3).sort((a, b) => b.kinds.size - a.kinds.size)) {
+    const kind = (['rug', 'lamp', 'table'] as const).find((k) => !r.kinds.has(k))!;
+    const x = [r.to + 1, r.to + 2, r.from - 1, r.from - 2].find((q) => inside(q, r.y) && d[idx(q, r.y)] >= 0 && canPlace(s, kind, q, r.y) && !(q === PLACES.door[0] && r.y === 3)
+      && !SOLID.has(s.grid[idx(q > r.to ? q - 1 : q + 1, r.y)]));
+    if (x !== undefined && r.kinds.size === 2) return { tool: 'build', build: kind, cells: [[x, r.y]] };
+  }
+  const cells = roomSpot(s, 'playroom');
+  return cells ? { tool: 'room', room: 'playroom', cells } : dig(digMore(s, ['soil', 'rock'], 4));
+}
 
 export function suggest(s: HollowState): Suggestion | null {
   const goal = goalNow(s);
@@ -179,7 +221,7 @@ export function suggest(s: HollowState): Suggestion | null {
     }
     case 'beds': return build(s, 'bed', goal.need - planned('bed'));
     case 'room': return room(s, 'bedroom', 'bed');
-    case 'friend': case 'six': {
+    case 'friend': case 'six': case 'eight': {
       // One spare bed for each friend still to come
       const n = goal.need - planned('bed') + (s.pebblings.length >= goal.need ? 0 : planned('bed') > s.pebblings.length ? 0 : 1);
       return build(s, 'bed', Math.min(4, Math.max(n, planned('bed') > s.pebblings.length ? 0 : 1)));
@@ -201,6 +243,34 @@ export function suggest(s: HollowState): Suggestion | null {
     case 'kitchen': return room(s, 'kitchen', 'kitchen');
     case 'stove': return planned('stove') ? null : build(s, 'stove', 1);
     case 'play': return room(s, 'playroom', 'toybox');
+    // The Mushroom Forest
+    case 'forest': return s.flags.mushrooms ? null : downTo(s, PLACES.glade);
+    case 'giants': {
+      const n = goal.need - builtOf(s, 'cap').length - [...s.farms.values()].filter((f) => f.kind === 'giant').length;
+      if (n <= 0) return null;
+      const way = downTo(s, PLACES.glade);
+      if (way) return way;
+      const cells = freeFloor(s, 'rug', n, 3);
+      return cells.length ? { tool: 'farm', crop: 'giant', cells } : waiting(s) ? null : dig(digMore(s, ['soil', 'cap'], 4, 22, 26));
+    }
+    case 'boing': {
+      const cap = builtOf(s, 'cap')[0];
+      if (cap) return { tool: 'look', cells: [[cap.x, cap.y]] };
+      return [...s.farms.values()].some((f) => f.kind === 'giant') ? null : { tool: 'farm', crop: 'giant', cells: freeFloor(s, 'rug', 2, 3) };
+    }
+    case 'lamps': return buildOn(s, 3, PLACES.glade, 'shroomlamp', goal.need - planned('shroomlamp'));
+    // The Warm Rocks
+    case 'warm': return downTo(s, PLACES.pocket);
+    case 'pool': {
+      const g = buildOn(s, 4, PLACES.pocket, 'pool', 1 - planned('pool'));
+      // It covers two squares
+      return g?.tool === 'build' ? { ...g, cells: [g.cells[0], [g.cells[0][0] + 1, g.cells[0][1]]] } : g;
+    }
+    case 'pipes': {
+      const cells = pipesUp(s);
+      return cells.length ? { tool: 'build', build: 'pipe', cells } : null;
+    }
+    case 'cosy3': return cosier(s);
     default: return null;
   }
 }
@@ -211,8 +281,9 @@ export const onChalk = (g: Suggestion, x: number, y: number) => g.cells.some(([a
 /** Magic chalk: does the whole suggestion in one go. */
 export function useSuggestion(s: HollowState, g: Suggestion): boolean {
   if (g.tool === 'room') return stamp(s, g.room, ...g.cells[0]);
+  if (g.tool === 'look') return boing(s, ...g.cells[0]);
   let any = false;
-  for (const [x, y] of g.cells) {
+  for (const [x, y] of g.tool === 'build' && g.build === 'pool' ? g.cells.slice(0, 1) : g.cells) {
     const ok = g.tool === 'dig' ? paintDig(s, x, y, true) : g.tool === 'store' ? paintStore(s, x, y, true) : g.tool === 'farm' ? paintFarm(s, x, y, true, g.crop) : !!placeBuilding(s, g.build, x, y);
     any = ok || any;
   }
@@ -226,7 +297,9 @@ export const sensible = (s: HollowState, g: Suggestion): boolean => g.cells.leng
     case 'dig': return DIGGABLE.has(s.grid[idx(x, y)]) && !s.marks.has(idx(x, y));
     case 'farm': return standing(s.grid, x, y) && !s.farms.has(idx(x, y));
     case 'store': return standing(s.grid, x, y) && s.grid[idx(x, y)] === 'open';
-    case 'build': return canPlace(s, g.build, x, y);
+    // (the right-hand half of a wide thing only has to be free)
+    case 'build': return canPlace(s, g.build === 'pool' && g.cells[0][0] !== x ? 'rug' : g.build, x, y);
+    case 'look': return buildingAt(s, x, y)?.kind === 'cap';
     case 'room': return canStamp(s, g.room, ...g.cells[0]);
   }
 });

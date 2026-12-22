@@ -8,6 +8,7 @@ import { sfx } from '../../core/audio';
 import { hush, sayAgainButton, speak, type SpeakOpts } from '../../core/speak';
 import { button, h, iconEl } from '../../ui/dom';
 import { BOOK } from './storybook';
+import { FLOORS } from './world';
 import { BUILDINGS, chapterOf, CHAPTERS, IDEAS, TEMPLATES, TRADES, type BuildingKind, type Feeling, type IdeaId, type Res, type TemplateId } from './sim';
 
 export const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
@@ -68,12 +69,17 @@ export const BUILD_ICON: Record<BuildingKind, string> = {
   bunting: svg(`<path d="M2 16q30 16 60 0" stroke="#FFF8EC" stroke-width="4" fill="none"/>${['#E5484D', '#FFD84D', '#7BC74D', '#3BA7E8'].map((c, i) => `<path d="M${5 + i * 14} ${i % 3 ? 24 : 20}h12l-6 18z" fill="${c}"/>`).join('')}`),
   lanterns: svg(`<path d="M2 10h60" stroke="#FFF8EC" stroke-width="4"/>${[[16, '#F5A524'], [46, '#F2729B']].map(([x, c]) => `<path d="M${x} 10v14" stroke="#A86B3C" stroke-width="3"/><circle cx="${x}" cy="37" r="13" fill="${c}"/><rect x="${Number(x) - 6}" y="22" width="12" height="5" rx="2" fill="#A86B3C"/>`).join('')}`),
   feast: svg(`<rect x="4" y="34" width="56" height="8" rx="3" fill="#A86B3C"/><rect x="10" y="40" width="7" height="20" fill="#A86B3C"/><rect x="47" y="40" width="7" height="20" fill="#A86B3C"/>${[[14, 29], [22, 29], [18, 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#E5484D"/>`).join('')}<rect x="38" y="22" width="6" height="12" fill="#FFF8EC"/><path d="M30 24a11 11 0 0 1 22 0z" fill="#F5A524"/>`),
+  cap: svg(`<path d="M24 36h16l4 22H20z" fill="#FFF8EC"/><path d="M4 38a28 28 0 0 1 56 0q-28 8-56 0z" fill="#F2729B"/><circle cx="22" cy="24" r="5" fill="#FFF8EC"/><circle cx="40" cy="20" r="6" fill="#FFF8EC"/><circle cx="50" cy="32" r="4" fill="#FFF8EC"/><circle cx="12" cy="34" r="3.5" fill="#FFF8EC"/>`),
+  shroomlamp: svg(`<circle cx="32" cy="26" r="25" fill="#FFF1A8" opacity=".55"/><path d="M28 34h8l3 22H25z" fill="#FFF8EC"/><path d="M12 34a20 22 0 0 1 40 0z" fill="#F2729B"/><path d="M14 34h36l-8 6H22z" fill="#F5A524"/><rect x="18" y="54" width="28" height="6" rx="3" fill="#86CC63"/>`),
+  pool: svg(`<ellipse cx="32" cy="44" rx="30" ry="15" fill="#B9AE9A"/><ellipse cx="32" cy="42" rx="24" ry="10" fill="#7DD3FC"/><path d="M14 42q5-4 10 0t10 0 10 0 6 0" stroke="#FFF8EC" stroke-width="3" fill="none" stroke-linecap="round"/>${[18, 32, 46].map((x) => `<path d="M${x} 28q-6-6 0-11t0-11" stroke="#FFC2A1" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}`),
+  pipe: svg(`<path d="M4 46h26a10 10 0 0 0 10-10V4" stroke="#D9774B" stroke-width="16" fill="none"/><path d="M4 41h24a8 8 0 0 0 8-8V4" stroke="#FFC2A1" stroke-width="4" fill="none"/><path d="M16 34v24M28 16h24" stroke="#F5A524" stroke-width="8" stroke-linecap="round"/>`),
   bridge: svg(`<rect x="4" y="44" width="56" height="12" rx="3" fill="#4CC9F0" opacity=".7"/>${[6, 20, 34, 48].map((x) => `<rect x="${x}" y="30" width="11" height="14" rx="2" fill="#B98552"/>`).join('')}<path d="M4 26h56" stroke="#E8D7B8" stroke-width="3"/>`),
 };
 
 /** What the Farm tool plants. */
 export const CROP_ICON = {
   snacks: TOOL_ICON.farm,
+  giant: svg(`<path d="M26 34h14l4 20H22z" fill="#FFF8EC"/><path d="M8 36a25 26 0 0 1 50 0q-25 7-50 0z" fill="#F2729B"/><circle cx="25" cy="22" r="5" fill="#FFF8EC"/><circle cx="42" cy="20" r="6" fill="#FFF8EC"/><path d="M8 60q24-14 50 0z" fill="#A86B3C"/><path d="M50 58V42M50 50q-8 0-8-8 8 0 8 8zM50 46q8 0 8-8-8 0-8 8z" stroke="#5DB143" stroke-width="3" fill="#86CC63"/>`),
   tree: svg(`<rect x="27" y="36" width="10" height="24" rx="3" fill="#A86B3C"/><circle cx="32" cy="24" r="19" fill="#5DB143"/><circle cx="20" cy="30" r="10" fill="#86CC63"/><circle cx="43" cy="18" r="9" fill="#86CC63"/><ellipse cx="50" cy="51" rx="6" ry="8" fill="#B5523B"/><path d="M42 47q8-9 16 0z" fill="#A86B3C"/><path d="M50 40v3" stroke="#A86B3C" stroke-width="3" stroke-linecap="round"/>`),
 };
 
@@ -92,6 +98,10 @@ export const IDEA_ICON: Record<IdeaId, string> = {
   barrows: svg(`<path d="M8 22h36l-6 20H14z" fill="#E8A33D"/><circle cx="42" cy="48" r="8" fill="#5B6B7A"/><path d="M8 22l-4-8M38 42l14-16h8" stroke="#7A5233" stroke-width="4" stroke-linecap="round"/>`),
   glowshrooms: ROOM_ICON.farm,
   socks: svg(`<path d="M20 6h18v28l12 10a8 8 0 0 1-10 12L22 42z" fill="#E5484D"/><path d="M20 12h18M20 20h18" stroke="#fff" stroke-width="4"/>`),
+  springs: svg(`<path d="M8 26a24 20 0 0 1 48 0q-24 7-48 0z" fill="#F2729B"/><circle cx="26" cy="16" r="4" fill="#FFF8EC"/><circle cx="41" cy="17" r="4.5" fill="#FFF8EC"/><path d="M20 32h24L20 39h24L20 46h24L20 53h24" stroke="#94A3B8" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><rect x="14" y="54" width="36" height="6" rx="3" fill="#F5A524"/>`),
+  spores: svg(`<path d="M27 40h10l3 18H24z" fill="#FFF8EC"/><path d="M14 42a18 18 0 0 1 36 0z" fill="#F2729B"/>${[[12, 22, 5], [24, 11, 4], [38, 8, 6], [52, 20, 5], [32, 20, 3.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#F5A524"/>`).join('')}`),
+  towels: svg(`<rect x="8" y="38" width="48" height="16" rx="8" fill="#7DD3FC"/><rect x="12" y="24" width="40" height="15" rx="7.5" fill="#FFC2A1"/><rect x="16" y="11" width="32" height="14" rx="7" fill="#FFF8EC"/><circle cx="20" cy="46" r="4" fill="#3BA7E8"/><circle cx="23" cy="31.5" r="4" fill="#F2729B"/><circle cx="26" cy="18" r="3.5" fill="#D9A066"/>`),
+  pipes2: svg(`<path d="M0 44h64" stroke="#D9774B" stroke-width="18"/><path d="M0 38h64" stroke="#FFC2A1" stroke-width="4"/><path d="M12 32v24M52 32v24" stroke="#F5A524" stroke-width="8" stroke-linecap="round"/>${[20, 32, 44].map((x) => `<path d="M${x} 26q-5-5 0-10t0-10" stroke="#E5484D" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}`),
   rafts: svg(`<rect x="4" y="44" width="56" height="12" rx="3" fill="#4CC9F0" opacity=".7"/>${[10, 20, 30, 40, 50].map((x) => `<rect x="${x - 4}" y="38" width="8" height="10" rx="4" fill="#B98552"/>`).join('')}<path d="M32 38V8" stroke="#7A5233" stroke-width="3"/><path d="M33 10l18 14H33z" fill="#FAF6EC"/>`),
 };
 
@@ -110,8 +120,11 @@ const FLOOR_ICON = [
   svg(`<path d="M4 34q28-20 56 0v26H4z" fill="#8C5A3C"/><path d="M4 34q28-20 56 0" stroke="#7BAE4E" stroke-width="8" fill="none"/><circle cx="32" cy="12" r="7" fill="#F2C14E"/>`),
   svg(`<path d="M8 58l8-28 8 16 8-34 8 30 8-14 8 30z" fill="#B48CF2"/><path d="M32 12l4 18-4 6-4-6z" fill="#E0CCFF"/>`),
   svg(`<rect x="4" y="38" width="56" height="20" rx="6" fill="#4CC9F0"/><path d="M8 46q6-4 12 0t12 0 12 0 12 0" stroke="#E0F7FF" stroke-width="3" fill="none"/>${[[14, 14], [30, 8], [46, 16], [22, 26], [40, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#B5F5A8"/>`).join('')}`),
+  svg(`<rect x="4" y="50" width="56" height="10" rx="4" fill="#9EE6C9"/>${[[20, 30, 17, '#F2729B'], [46, 40, 11, '#F5A524']].map(([x, y, r, c]) => `<rect x="${Number(x) - 4}" y="${y}" width="8" height="${54 - Number(y)}" fill="#FFF8EC" stroke="#D9A066" stroke-width="1"/><path d="M${Number(x) - Number(r)} ${y}a${r} ${r} 0 0 1 ${Number(r) * 2} 0z" fill="${c}"/><circle cx="${Number(x) - 5}" cy="${Number(y) - 6}" r="3" fill="#FFF8EC"/><circle cx="${Number(x) + 4}" cy="${Number(y) - 9 + Number(r) / 6}" r="2.5" fill="#FFF8EC"/>`).join('')}`),
+  svg(`<path d="M6 56a26 34 0 0 1 52 0z" fill="#D9774B"/><path d="M20 30l6 5 4-6 7 5M44 38l5 5 1 6" stroke="#F5A524" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 45q4 4 8 0M35 45q4 4 8 0" stroke="#23324A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M46 6h11L46 18h11" stroke="#8B5CF6" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
+  svg(`<circle cx="32" cy="34" r="26" fill="#5B3FA8"/><circle cx="32" cy="34" r="17" fill="#FFF1A8"/><circle cx="32" cy="34" r="9" fill="#F5A524"/><path d="M32 2v7M6 14l6 5M58 14l-6 5" stroke="#FFD84D" stroke-width="5" stroke-linecap="round"/>`),
 ];
-export const FLOOR_NAMES = ['Topsoil', 'Crystal Caves', 'Glowworm Lake'];
+export const FLOOR_NAMES = FLOORS.map((f) => f.name);
 const COST = (cost: Partial<Record<Res, number>>) => h('span', { class: 'hollow-cost' }, ...Object.entries(cost).map(([k, n]) => h('span', {}, el(RES_ICON[k as Res]), h('b', {}, String(n)))));
 
 export interface InspectInfo { title: string; icon: string; lines: string[]; colour?: string }
@@ -403,14 +416,15 @@ export function createHollowHud(parent: HTMLElement, o: {
   };
 }
 
-/** All ten, or just the ones asked for, in that order. */
-export const buildItems = (can: (k: BuildingKind) => boolean, only?: BuildingKind[]): PickerItem[] => (only ?? BUILDINGS.map((b) => b.id)).map((k) => BUILDINGS.find((b) => b.id === k)!).map((b) => ({ id: b.id, icon: BUILD_ICON[b.id], name: b.name, says: b.says, cost: b.cost, can: can(b.id) }));
-export const cropItems = (): PickerItem[] => [
+/** The ones asked for, in that order. */
+export const buildItems = (can: (k: BuildingKind) => boolean, only: BuildingKind[]): PickerItem[] => only.map((k) => BUILDINGS.find((b) => b.id === k)!).map((b) => ({ id: b.id, icon: BUILD_ICON[b.id], name: b.name, says: b.says, cost: b.cost, can: can(b.id) }));
+export const cropItems = (giant = false): PickerItem[] => [
   { id: 'snacks', icon: CROP_ICON.snacks, name: 'Snacks', says: 'Berries outside, mushrooms underground', can: true },
   { id: 'tree', icon: CROP_ICON.tree, name: 'Trees', says: 'Acorns on the grass. They give wood', can: true },
+  ...(giant ? [{ id: 'giant', icon: CROP_ICON.giant, name: 'Giant mushrooms', says: 'In the Mushroom Forest. Then you can bounce!', can: true }] : []),
 ];
 export const roomItems = (only?: TemplateId[]): PickerItem[] => TEMPLATES.filter((t) => !only || only.includes(t.id)).map((t) => ({ id: t.id, icon: ROOM_ICON[t.id], name: t.name, says: `${t.w} by ${t.h}`, can: true }));
-export const ideaItems = (gems: number, got: IdeaId[]): PickerItem[] => IDEAS.map((i) => ({ id: i.id, icon: IDEA_ICON[i.id], name: i.name, says: i.says, costGem: i.cost, can: !got.includes(i.id) && gems >= i.cost, done: got.includes(i.id) }));
+export const ideaItems = (ideas: typeof IDEAS, gems: number, got: IdeaId[]): PickerItem[] => ideas.map((i) => ({ id: i.id, icon: IDEA_ICON[i.id], name: i.name, says: i.says, costGem: i.cost, can: !got.includes(i.id) && gems >= i.cost, done: got.includes(i.id) }));
 export const tradeItems = (can: (i: number) => boolean): PickerItem[] => TRADES.map((t, i) => {
   const [gk, gn] = Object.entries(t.get)[0] as [Res, number];
   return { id: String(i), icon: RES_ICON[gk], name: `${gn} ${gk}`, says: 'Swap for', cost: t.give, can: can(i) };

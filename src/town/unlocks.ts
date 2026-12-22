@@ -66,6 +66,8 @@ export const UNLOCKS: Unlock[] = [
   { id: 'hollow_crystals', game: 'hollow', label: 'Crystals in the fountain!', when: (s) => s.count('hollow', 'crystal_caves_reached') >= 1, spawn: 'fountain_crystals', spot: 'fountain' },
   { id: 'hollow_glow', game: 'hollow', label: 'The hillside sparkles at night!', when: (s) => s.count('hollow', 'glowworm_lake_reached') >= 1, spawn: 'hillside_glow', spot: 'burrow' },
   { id: 'hollow_festival', game: 'hollow', label: 'A Harvest Festival by the burrow!', when: (s) => s.count('hollow', 'festival') >= 1, spawn: 'harvest_festival', spot: 'burrow_side' },
+  { id: 'hollow_mushrooms', game: 'hollow', label: 'A giant bouncy mushroom by the burrow!', when: (s) => s.count('hollow', 'mushroom_forest_reached') >= 1, spawn: 'bouncy_mushroom', spot: 'burrow_mushroom' },
+  { id: 'hollow_pool', game: 'hollow', label: 'A warm, steamy pool by the burrow!', when: (s) => s.count('hollow', 'warm_rocks_reached') >= 1, spawn: 'steamy_pool', spot: 'burrow_pool' },
 
   // Block Builder
   { id: 'blocks_build', game: 'blocks', label: 'Your build sits in the quarry!', when: (s) => s.count('blocks', 'build_saved') >= 1, spawn: 'quarry_build', spot: 'quarry' },

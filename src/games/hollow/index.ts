@@ -2,8 +2,8 @@
  * Pebble Hollow v1. A cosy cut-away hillside where little Pebblings live.
  * The child paints jobs (Dig, Build, Farm, Store, Tidy, room templates) and
  * the Pebblings choose what to do, fetch things, eat snacks, nap and play on
- * their own. Old Granite's 15 goals teach the game, floor by floor: Topsoil,
- * the Crystal Caves and Glowworm Lake. Nobody is ever hurt, leaves or dies.
+ * their own. Old Granite's goals teach the game, floor by floor: Topsoil, the
+ * Crystal Caves, Glowworm Lake, the Mushroom Forest and the Warm Rocks. Nobody is ever hurt, leaves or dies.
  */
 import * as THREE from 'three';
 import { pickRay } from '../../core/bake';
@@ -12,6 +12,7 @@ import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
 import { isCalm } from '../../core/calm';
 import { input } from '../../core/input';
+import { PAL } from '../../core/palette';
 import { addCoins, addScore } from '../../core/rewards';
 import { commit } from '../../core/state';
 import { town } from '../../core/town';
@@ -24,25 +25,31 @@ import {
   type HollowHud, type Tool, type Who,
 } from './hud';
 import {
-  building, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, chapterOf, CHAPTERS, chapterStarsNow, feeling, FESTIVAL_GOAL, goalNow, GOALS, hazelHere, IDEAS, isNight, loadHollow, placeBuilding,
+  boing, buildable, building, buildingAt, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, chapterOf, CHAPTERS, chapterStarsNow, deepest, feeling, FESTIVAL_GOAL, goalNow, GOALS, hazelHere, IDEAS, ideasOpen, floorOpen, meetToasty, wideOf, isNight, loadHollow, placeBuilding,
   readyStores, saveHollow, seasonOf, shooAt, soilInReach, stamp, step, storeRoom, TEMPLATES, trade, TRADES,
-  type BuildingKind, type HollowState, type Res, type SimEvent, type TemplateId,
+  type BuildingKind, type Crop, type HollowState, type Res, type SimEvent, type TemplateId,
 } from './sim';
 import { playParty, type Party } from './party';
 import { openStorybook } from './storybook';
 import { onChalk, suggest, useSuggestion, type Suggestion } from './suggest';
 import { fits, keepIn, newStroke, onPreview, PAINT_MOVE, PAINT_WAIT, sizeOf, strokeCell, undoStroke, type PaintTool, type Pending, type Placing, type Stroke } from './touch';
 import { cellAt, createView, floorY, wx, wy, type View } from './view';
-import { DIGGABLE, FLOORS, floorOf, H, idx, inside, W, type Cell } from './world';
+import { DIGGABLE, FLOORS, floorOf, H, idx, inside, PLACES, W, type Cell } from './world';
 
 const PAINT_TOOLS: Tool[] = ['dig', 'farm', 'store', 'tidy'];
 const CYCLE: Tool[] = ['look', 'dig', 'build', 'farm', 'store', 'tidy', 'room'];
 const JOB_NAME = { dig: 'digging', build: 'building', farm: 'farming' } as const;
-const FLOOR_CY = [-3.2, -10.5, -17.6];
+const FLOOR_CY = [-3.2, -10.5, -17.6, -23.6, -29.6, -35.6];
+/** What each floor sounds like when it's first found. */
+const FLOOR_TUNE = [[], [0, 4, 7, 11, 14], [0, 7, 12, 16, 19], [0, 12, 4, 16, 7, 19], [12, 9, 7, 4, 0], [0, 7, 14, 21, 24]];
+const FLOOR_COL = ['', PAL.lilac, PAL.sky, PAL.pink, PAL.peach, PAL.butter];
+const FLOOR_EVENT = ['', 'crystal_caves_reached', 'glowworm_lake_reached', 'mushroom_forest_reached', 'warm_rocks_reached', 'deep_glow_reached'];
+const SNORES = ['Mmm. So warm. So cosy.', 'Five more minutes, please.', 'Is it morning? No? Night night, then.', 'Snuggle up. There is room for everyone.'];
+const TOASTY = `<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 56a26 38 0 0 1 52 0z" fill="${PAL.brick}"/><path d="M18 28l7 6 5-7 8 6M46 34l5 7" stroke="${PAL.orange}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 42q4 4 8 0M37 42q4 4 8 0M28 49q4 3 8 0" stroke="${PAL.ink}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 
 interface Session {
   root: HTMLElement; profile: Profile; ctx: GameContext; stage: Stage; view: View; hud: HollowHud; s: HollowState;
-  tool: Tool; build: BuildingKind; template: TemplateId; crop: 'snacks' | 'tree';
+  tool: Tool; build: BuildingKind; template: TemplateId; crop: Crop; snore: number;
   cam: { cx: number; cy: number; w: number };
   cur: { x: number; y: number; t: number; shown: boolean };
   paused: boolean; effects: ((dt: number) => boolean)[]; saveT: number; t: number;
@@ -76,7 +83,7 @@ function clampCam(s: Session) {
   c.cx = c.w >= W + 2 ? 0 : THREE.MathUtils.clamp(c.cx, -hw + c.w / 2, hw - c.w / 2);
   const hh = c.w / aspect(s) / 2;
   // Room for the goal card above and the tool bar below
-  const top = 4.5, bottom = -H - 2.6;
+  const top = 4.5, bottom = -Math.min(H, deepest(s.s) + 2) - 2.6;
   c.cy = top - bottom <= hh * 2 ? (top + bottom) / 2 : THREE.MathUtils.clamp(c.cy, bottom + hh, top - hh);
 }
 function placeCamera(s: Session) {
@@ -97,7 +104,7 @@ function goFloor(s: Session, i: number) {
   placeCamera(s);
 }
 const currentFloor = (s: Session) => floorOf(Math.max(0, Math.round(-s.cam.cy)));
-const floorsOpen = (s: Session) => [true, s.s.flags.caves, s.s.flags.lake];
+const floorsOpen = (s: Session) => FLOORS.map((_, i) => floorOpen(s.s, i));
 
 /** Screen point to cell, through the front of the hill. */
 const ray = pickRay();
@@ -132,7 +139,7 @@ const roomsOpen = (s: Session) => s.s.goal >= 5;
 /** At most six things, whatever the goal needs first. */
 function littleBuilds(s: Session): BuildingKind[] {
   const first: BuildingKind[] = s.sug?.tool === 'build' ? [s.sug.build] : [];
-  const rest: BuildingKind[] = ['bed', 'lamp', 'rug', 'table', 'toybox', 'stove', ...(s.s.goal >= 8 ? ['door'] as const : []), ...(s.s.flags.lake ? ['bridge'] as const : [])];
+  const rest: BuildingKind[] = ['bed', ...(s.s.flags.mushrooms ? ['shroomlamp'] as const : ['lamp'] as const), 'rug', 'table', 'toybox', 'stove', ...(s.s.goal >= 8 ? ['door'] as const : []), ...(s.s.flags.lake ? ['bridge'] as const : [])];
   return [...new Set([...first, ...rest])].slice(0, 6);
 }
 
@@ -141,12 +148,14 @@ function setTool(s: Session, t: Tool) {
   dropPreview(s);
   if (t === 'build') {
     // A Little Keeper can plan anything: the Pebblings build it once they have what they need
-    const items = little(s) ? buildItems(() => true, littleBuilds(s)) : buildItems((k) => canAfford(s.s, building(k).cost));
+    const items = little(s) ? buildItems(() => true, littleBuilds(s)) : buildItems((k) => canAfford(s.s, building(k).cost), buildable(s.s).map((b) => b.id));
     s.hud.picker('Build', TOOL_ICON.build, items, (id) => {
       s.build = id as BuildingKind;
       s.tool = 'build';
       s.hud.tool('build', BUILD_ICON[s.build]);
       if (s.build === 'bridge') hint(s, 'bridge', GRANITE, little(s) ? 'Tap the chalk on the water!' : 'Bridges go on the top of the water in Glowworm Lake.');
+      if (s.build === 'pool') hint(s, 'pool', GRANITE, little(s) ? 'Tap the chalk by the Warm Rocks!' : 'The warm pool goes on a dug-out floor by the Warm Rocks. It needs two squares.');
+      if (s.build === 'pipe') hint(s, 'pipe', GRANITE, little(s) ? 'Tap the chalk, and the pipes get lovely and warm!' : 'Start next to the pool, and join each pipe to the last. They keep everyone nearby warm.');
     }, s.sug?.tool === 'build' ? s.sug.build : undefined);
     return;
   }
@@ -161,11 +170,12 @@ function setTool(s: Session, t: Tool) {
   }
   if (t === 'ideas') { ideaTree(s); return; }
   if (t === 'farm') {
-    s.hud.picker('Farm', TOOL_ICON.farm, cropItems(), (id) => {
+    s.hud.picker('Farm', TOOL_ICON.farm, cropItems(s.s.flags.mushrooms), (id) => {
       s.crop = id as Session['crop'];
       s.tool = 'farm';
       s.hud.tool('farm', CROP_ICON[s.crop]);
       if (s.crop === 'tree') hint(s, 'tool-tree', GRANITE, 'Plant acorns on the grass. Trees give lots of wood!');
+      else if (s.crop === 'giant') hint(s, 'tool-giant', GRANITE, little(s) ? 'Tap the chalk in the Mushroom Forest!' : 'Plant them on a dug-out floor in the Mushroom Forest.');
       else hint(s, 'tool-farm', GRANITE, little(s) ? 'Tap the chalk on the grass!' : 'Paint farm patches on the grass, or on a dug floor.');
     }, s.sug?.tool === 'farm' ? s.sug.crop : undefined);
     return;
@@ -182,7 +192,7 @@ function setTool(s: Session, t: Tool) {
 }
 
 function ideaTree(s: Session) {
-  s.hud.picker('The Idea Tree', TOOL_ICON.ideas, ideaItems(s.s.inv.gem, s.s.ideas), (id) => {
+  s.hud.picker('The Idea Tree', TOOL_ICON.ideas, ideaItems(ideasOpen(s.s), s.s.inv.gem, s.s.ideas), (id) => {
     const idea = IDEAS.find((i) => i.id === id)!;
     if (buyIdea(s.s, idea.id)) { sfx('sparkle'); s.hud.say(GRANITE, `A new idea: ${idea.name}! ${idea.says}.`, 4200, 'granite'); saveNow(s); }
   });
@@ -292,6 +302,8 @@ function act(s: Session, x: number, y: number, first: boolean): boolean {
       }
       else if (first && tool === 'dig' && DIGGABLE.has(st.grid[i])) hint(s, 'hold', GRANITE, 'Something sits on top of that. Dig somewhere else!');
       else if (first && tool === 'farm' && s.crop === 'tree') hint(s, 'treewhere', GRANITE, 'Trees like to be outside, on the grass.');
+      else if (first && tool === 'farm' && s.crop === 'giant') hint(s, 'giantwhere', GRANITE, 'Giant mushrooms only grow on a dug-out floor in the Mushroom Forest.');
+      else if (first && tool === 'dig' && st.grid[i] === 'bedrock') notYet(s);
       else if (first && tool === 'farm') hint(s, 'farmwhere', GRANITE, 'Farms go on the grass outside, or on a dug-out floor.');
       else if (first && tool === 'store') hint(s, 'storewhere', GRANITE, 'Stores go on a dug-out floor.');
       else if (first && tool === 'tidy') hint(s, 'nomess', GRANITE, 'Nothing to sweep there. Look for muddy puddles!');
@@ -302,14 +314,14 @@ function act(s: Session, x: number, y: number, first: boolean): boolean {
       const b = building(s.build);
       if (!canPlace(st, s.build, x, y)) {
         sfx('oops');
-        hint(s, `where-${s.build}`, GRANITE, s.build === 'bridge' ? 'Bridges go on the top of the water in Glowworm Lake.' : 'Things go on a dug-out floor.');
+        hint(s, `where-${s.build}`, GRANITE, s.build === 'bridge' ? 'Bridges go on the top of the water in Glowworm Lake.' : s.build === 'pool' ? 'The warm pool goes on a dug-out floor by the Warm Rocks. It needs two squares.' : 'Things go on a dug-out floor.');
         return false;
       }
       placeBuilding(st, s.build, x, y);
       sfx('pop');
       if (!canAfford(st, b.cost)) {
-        const short = Object.keys(b.cost)[0], soil = short !== 'wood' || soilInReach(st);
-        hint(s, `need-${short}${soil ? '' : '-trees'}`, GRANITE, short !== 'wood' ? 'We need more stone! Dig rock to find some.' : soil ? 'We need more wood! Dig soil to find roots.' : 'Plant acorns on the grass. Trees give lots of wood!');
+        const short = Object.keys(b.cost).find((k) => st.inv[k as Res] < b.cost[k as Res]!) ?? 'wood', soil = short !== 'wood' || soilInReach(st);
+        hint(s, `need-${short}${soil ? '' : '-trees'}`, GRANITE, short === 'food' ? 'We need more snacks! Plant some farm patches.' : short !== 'wood' ? 'We need more stone! Dig rock to find some.' : soil ? 'We need more wood! Dig soil to find roots.' : 'Plant acorns on the grass. Trees give lots of wood!');
       }
       return true;
     }
@@ -327,9 +339,30 @@ function act(s: Session, x: number, y: number, first: boolean): boolean {
   }
 }
 
+const LOCKED = `<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30V20a12 12 0 0 1 24 0v10" fill="none" stroke="${PAL.steel}" stroke-width="7"/><rect x="12" y="28" width="40" height="30" rx="8" fill="${PAL.orange}"/><circle cx="32" cy="41" r="5" fill="${PAL.ink}"/><rect x="29.5" y="41" width="5" height="10" fill="${PAL.ink}"/></svg>`;
+function notYet(s: Session) {
+  s.hud.say(GRANITE, 'Not yet! Finish this chapter first, and I will open it up.', 4200, 'granite');
+  s.hud.inspect({ title: 'Smooth stone', icon: LOCKED, lines: ['Old Granite says: not yet!'], colour: PAL.navy });
+}
+/** Taps on the Hollow's own characters and toys. */
+function tapToy(s: Session, x: number, y: number): boolean {
+  const st = s.s, [tx, ty] = PLACES.toasty;
+  if (boing(st, x, y)) return true;
+  if (st.grid[idx(x, y)] === 'bedrock') { notYet(s); return true; }
+  if (floorOf(y) === 4 && Math.abs(x - tx) <= 1 && (y === ty || y === ty - 1) && !buildingAt(st, x, y) && st.grid[idx(x, y)] === 'open' && deepest(st) >= ty) {
+    s.view.yawn();
+    if (!st.flags.warm) return true;
+    if (!st.flags.toasty) meetToasty(st);
+    else s.hud.say(TOASTY, SNORES[s.snore++ % SNORES.length], 4200, 'toasty');
+    return true;
+  }
+  return false;
+}
+
 function inspectAt(s: Session, px: number, py: number, cell: [number, number] | null) {
   const p = worldFromScreen(s, px, py);
   const st = s.s;
+  if (cell && tapToy(s, ...cell)) { s.hud.inspect(null); return; }
   if (p) {
     let best: { d: number; id: number } | null = null;
     for (const peb of st.pebblings) {
@@ -339,7 +372,7 @@ function inspectAt(s: Session, px: number, py: number, cell: [number, number] | 
     if (best) {
       const peb = st.pebblings.find((q) => q.id === best!.id)!;
       const f = feeling(peb);
-      const doing = peb.asleep ? 'Having a nap' : peb.task ? ({ dig: 'Digging', build: 'Building', fetch: 'Fetching things', plant: 'Planting', harvest: 'Picking snacks', haul: 'Carrying a find', deliver: 'Carrying a find', tidy: 'Tidying up', eat: 'Having a snack', sleep: 'Off to bed', play: 'Playing', warm: 'Getting cosy', wander: 'Going for a stroll', shoo: 'Shooing a Gobblegrub' } as const)[peb.task.kind] : 'Looking for a job';
+      const doing = peb.asleep ? 'Having a nap' : peb.task ? ({ dig: 'Digging', build: 'Building', fetch: 'Fetching things', plant: 'Planting', harvest: 'Picking snacks', haul: 'Carrying a find', deliver: 'Carrying a find', tidy: 'Tidying up', eat: 'Having a snack', sleep: 'Off to bed', play: 'Playing', warm: 'Getting cosy', wander: 'Going for a stroll', shoo: 'Shooing a Gobblegrub', bounce: 'Bouncing! Boing!', bathe: 'Having a splash' } as const)[peb.task.kind] : 'Looking for a job';
       const feelText = { happy: 'Happy! Works faster and sings', hungry: 'Hungry. Needs a snack', sleepy: 'Sleepy. Needs a bed', bored: 'Bored. Needs a toy box', cold: 'Chilly. Needs a warm stove' }[f];
       s.hud.inspect({ title: peb.name, icon: PEBBLING(peb.hat, f), lines: [feelText, doing, `Loves ${JOB_NAME[peb.fav]}`], colour: peb.hat });
       sfx('pop');
@@ -348,7 +381,7 @@ function inspectAt(s: Session, px: number, py: number, cell: [number, number] | 
   }
   if (!cell) { s.hud.inspect(null); return; }
   const [x, y] = cell;
-  const b = st.buildings.find((q) => q.x === x && q.y === y);
+  const b = buildingAt(st, x, y) ?? st.buildings.find((q) => q.x === x && q.y === y);
   if (b) {
     const def = building(b.kind);
     s.hud.inspect({ title: def.name, icon: BUILD_ICON[b.kind], lines: [def.says, b.built ? 'Ready!' : canAfford(st, def.cost) || b.paid ? 'Waiting for a builder' : 'Waiting for things to build with'] });
@@ -356,7 +389,7 @@ function inspectAt(s: Session, px: number, py: number, cell: [number, number] | 
   }
   const f = st.farms.get(idx(x, y));
   if (f) {
-    s.hud.inspect({ title: f.kind === 'berries' ? 'Berry patch' : f.kind === 'tree' ? 'Acorn tree' : 'Mushroom patch', icon: f.kind === 'tree' ? CROP_ICON.tree : TOOL_ICON.farm, lines: [f.stage === 0 ? 'Waiting to be planted' : f.stage === 1 ? `Growing: ${Math.round(f.grow * 100)}%` : f.kind === 'tree' ? 'Ready! It gives 3 wood' : 'Ready to pick!', f.kind === 'berries' ? 'Berries sleep in winter' : f.kind === 'tree' ? 'It always grows back' : 'Lamps help them grow'] });
+    s.hud.inspect({ title: f.kind === 'berries' ? 'Berry patch' : f.kind === 'tree' ? 'Acorn tree' : f.kind === 'giant' ? 'Giant mushroom' : 'Mushroom patch', icon: f.kind === 'tree' ? CROP_ICON.tree : f.kind === 'giant' ? CROP_ICON.giant : TOOL_ICON.farm, lines: [f.stage === 0 ? 'Waiting to be planted' : f.stage === 1 ? `Growing: ${Math.round(f.grow * 100)}%` : f.kind === 'tree' ? 'Ready! It gives 3 wood' : 'Ready to pick!', f.kind === 'berries' ? 'Berries sleep in winter' : f.kind === 'tree' ? 'It always grows back' : f.kind === 'giant' ? 'It turns into a bouncy cap' : 'Lamps help them grow'] });
     return;
   }
   if (st.stores.has(idx(x, y))) {
@@ -366,10 +399,11 @@ function inspectAt(s: Session, px: number, py: number, cell: [number, number] | 
   const c = st.grid[idx(x, y)];
   const names: Record<string, [string, string]> = {
     soil: ['Soil', 'Dig it for stones and roots'], rock: ['Rock', 'Slow to dig, full of stone'], crystal: ['Crystal', 'Dig it for a gem!'], grass: ['Grass', 'Farm berries on top'],
+    cap: ['Mushroom cap', 'Dig it for tasty spores'], warmrock: ['Warm rock', 'Slow to dig, full of stone'], vein: ['Glowing gems', 'Dig it for a gem!'], lumen: ['A sleepy crystal', 'Shh. It is fast asleep'],
     glow: ['The Glow Stone', 'The heart of the Hollow'], water: ['Water', 'Build a bridge across'], river: ['The river', 'Rafts bring new friends'], open: ['A dug-out space', FLOOR_NAMES[floorOf(y)]], bridge: ['Bridge', 'Planks over the water'], air: ['Outside', 'The sky over the hill'],
   };
   const [title, line] = names[c] ?? ['?', ''];
-  s.hud.inspect({ title, icon: c === 'crystal' ? RES_ICON.gem : c === 'water' || c === 'river' ? BUILD_ICON.bridge : TOOL_ICON.dig, lines: [line] });
+  s.hud.inspect({ title, icon: c === 'crystal' || c === 'vein' || c === 'lumen' ? RES_ICON.gem : c === 'water' || c === 'river' ? BUILD_ICON.bridge : TOOL_ICON.dig, lines: [line] });
 }
 
 // ---------------------------------------------------------------- events from the world
@@ -429,12 +463,12 @@ function onEvents(s: Session, events: SimEvent[]) {
         break;
       }
       case 'floor': {
-        const i = e.text === 'caves' ? 1 : 2;
+        const i = FLOORS.findIndex((f) => f.id === e.text);
         sfx('cheer');
-        s.hud.big(FLOOR_NAMES[i], i === 1 ? '#C9A7FF' : '#9FE8FF');
-        tune(i === 1 ? [0, 4, 7, 11, 14] : [0, 7, 12, 16, 19], { step: 0.14, type: 'triangle' });
+        s.hud.big(FLOOR_NAMES[i], FLOOR_COL[i]);
+        tune(FLOOR_TUNE[i], { step: 0.14, type: 'triangle' });
         town.report({ game: 'hollow', event: 'floor_reached', data: { floor: i } }, s.profile);
-        town.report({ game: 'hollow', event: i === 1 ? 'crystal_caves_reached' : 'glowworm_lake_reached' }, s.profile);
+        town.report({ game: 'hollow', event: FLOOR_EVENT[i] }, s.profile);
         s.hud.floors(floorsOpen(s), currentFloor(s));
         break;
       }
@@ -459,6 +493,23 @@ function onEvents(s: Session, events: SimEvent[]) {
       case 'munch': hint(s, 'munch', GRUB, 'Munch munch! Shoo it, or build a door at the front.'); break;
       case 'crossed':
         s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(wx(23.5), floorY(18) + 1, 0.6), '#9FE8FF'));
+        break;
+      case 'boing':
+        sfx('boing');
+        s.view.boing(e.x!, e.y!);
+        break;
+      case 'toasty':
+        s.view.yawn();
+        s.glide = { x: wx(e.x! - 1), y: wy(e.y! - 1) };
+        s.hud.say(TOASTY, 'Oh! Hello, little ones. I am Toasty. Come and get warm.', 5000, 'toasty');
+        break;
+      case 'splash':
+        if (seen(s, e.x!, e.y!)) { sfx('pop', 5); s.view.puff(e.x!, e.y!, 'water'); }
+        break;
+      case 'grown':
+        sfx('boing');
+        s.view.boing(e.x!, e.y!);
+        hint(s, 'grown', GRANITE, 'A bouncy cap! Tap it with Look, and see what happens.');
         break;
       case 'goal': goalDone(s, e.n!); break;
       case 'festival':
@@ -496,6 +547,9 @@ function goalDone(s: Session, n: number) {
   town.report({ game: 'hollow', event: 'goal_done', data: { goal: n + 1 } }, s.profile);
   const last = n === GOALS.length - 1, ch = chapterOf(n), chapter = CHAPTERS[ch], party = chapter.last === n;
   const coins = 12 + 3 * n;
+  if (party) town.report({ game: 'hollow', event: 'chapter_done', data: { chapter: ch + 1 } }, s.profile);
+  const day = ({ forest: 'bounce_day', warm: 'splash_day' } as Record<string, string>)[chapter.id];
+  if (day) town.report({ game: 'hollow', event: day }, s.profile);
   sfx('cheer');
   s.hud.big(party ? `${chapter.party}!` : 'Goal done!', '#F2C14E');
   s.paused = true;
@@ -715,7 +769,7 @@ function keys(s: Session, dt: number) {
   if (input.pressed('c')) {
     const open = floorsOpen(s);
     let f = currentFloor(s);
-    for (let k = 0; k < 3; k++) { f = (f + 1) % 3; if (open[f]) break; }
+    for (let k = 0; k < FLOORS.length; k++) { f = (f + 1) % FLOORS.length; if (open[f]) break; }
     goFloor(s, f);
   }
 }
@@ -738,7 +792,7 @@ const hollow: GameModule = {
     const view = createView(stage.scene);
     const sess: Session = {
       root, profile, ctx, stage, view, hud: null as unknown as HollowHud, s: st,
-      tool: 'look', build: 'bed', template: 'bedroom', crop: 'snacks',
+      tool: 'look', build: 'bed', template: 'bedroom', crop: 'snacks', snore: 0,
       cam: { cx: 0, cy: FLOOR_CY[0], w: 24 }, cur: { x: 9, y: 3, t: 0, shown: false },
       paused: false, effects: [], saveT: 15, t: 0, paint: null, wait: null, pending: null, dragging: null, pointers: new Map(), pinch: null,
       sug: null, sugKey: '', sugT: 0, stuckT: 0, lastHave: 0, asked: false, glide: null,
@@ -813,7 +867,7 @@ const hollow: GameModule = {
         const ok = sess.tool === 'room' ? canStamp(st, sess.template, sess.cur.x, sess.cur.y)
           : sess.tool === 'build' ? canPlace(st, sess.build, sess.cur.x, sess.cur.y)
             : sess.tool === 'dig' ? DIGGABLE.has(st.grid[idx(sess.cur.x, sess.cur.y)]) || st.marks.has(idx(sess.cur.x, sess.cur.y)) : true;
-        view.cursor(sess.cur.x, sess.cur.y, sess.pending ? 'pending' : sess.tool, sess.tool === 'room' ? sess.template : null, ok);
+        view.cursor(sess.cur.x, sess.cur.y, sess.pending ? 'pending' : sess.tool, sess.tool === 'room' ? sess.template : null, ok, sess.tool === 'build' ? wideOf(sess.build) : 1);
       } else view.hideCursor();
       const p = placing(sess);
       if (sess.pending && p) {
@@ -826,7 +880,7 @@ const hollow: GameModule = {
       sess.hud.time(seasonOf(st), isNight(st), st.day);
       sess.hud.hazel(hazelHere(st));
       const g = goalNow(st);
-      sess.hud.goal(st.goal, GOALS.length, g?.text ?? '', g ? g.have(st) : 1, g?.need ?? 1, g?.tool === 'look' ? null : g?.tool as Tool ?? null);
+      sess.hud.goal(st.goal, GOALS.length, g?.text ?? '', g ? g.have(st) : 1, g?.need ?? 1, g?.tool as Tool ?? null);
       if (st.goal !== lastGoal) {
         lastGoal = st.goal;
         sess.lastHave = 0; sess.stuckT = 0; sess.sugT = 0;

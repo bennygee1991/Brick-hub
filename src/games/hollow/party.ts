@@ -13,11 +13,13 @@ import { gather, PARTY_AT, partyThings, type HollowState } from './sim';
 import { floorY, wx, wy, type View } from './view';
 
 const LONG = 8, SKIP_AFTER = 2, GLIDE = 1.2;
-/** Four little tunes' worth of notes, one party each. */
+/** A little tune for each party. */
 const TUNES = [
   [0, 4, 7, 12, 7, 4, 5, 9, 12, 17, 12, 9, 7, 11, 14, 19, 14, 11, 12, 7, 4, 0, 4, 7, 12, 12],
   [7, 7, 9, 7, 12, 11, 7, 7, 9, 7, 14, 12, 7, 7, 19, 16, 12, 11, 9, 17, 17, 16, 12, 14, 12, 12],
   [0, 7, 12, 16, 19, 16, 12, 7, 5, 9, 12, 17, 21, 17, 12, 9, 7, 11, 14, 19, 23, 19, 14, 11, 12, 24],
+  [0, 12, 4, 12, 7, 12, 4, 12, 5, 17, 9, 17, 7, 19, 11, 19, 0, 12, 7, 16, 4, 12, 11, 19, 12, 24],
+  [12, 11, 9, 7, 9, 7, 5, 4, 5, 4, 2, 0, 2, 4, 5, 7, 9, 11, 12, 16, 14, 12, 11, 14, 12, 12],
 ];
 
 export interface Party { update(dt: number): boolean; tap(): void }
@@ -72,7 +74,7 @@ export function playParty(root: HTMLElement, view: View, s: HollowState, chapter
       if (extra.children.length) { const k = Math.min(1, (t - GLIDE) / 0.35); extra.children[0].scale.setScalar(calm ? 1 : Math.max(0.01, k * (1 + Math.sin(k * Math.PI) * 0.35))); }
       if (there && danced < 0) {
         danced = t;
-        view.dance({ glow: chapter === 2 });
+        view.dance({ glow: chapter === 2, caps: chapter === 3 });
         tune(TUNES[chapter % TUNES.length], { step: 0.17, type: 'triangle', volume: 0.12 });
         confettiBurst(root, { amount: bits(50), ms: 2400 });
       } else if (danced > 0 && t - danced > 2.2 && t - dt - danced <= 2.2) confettiBurst(root, { amount: bits(40), ms: 2400 });

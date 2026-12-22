@@ -37,7 +37,7 @@ describe('the chalk marks', () => {
       const { s, seen } = follow(seed, mode);
       expect(s.goal, `seed ${seed} stuck on ${goalNow(s)?.id}`).toBe(GOALS.length);
       // Every goal is shown the way, except the ones that are only for watching
-      for (const g of GOALS) if (!(g.id === 'store' && mode === 'little') && g.id !== 'friend' && g.id !== 'six') expect(seen.has(g.id), `${mode} ${seed} ${g.id}`).toBe(true);
+      for (const g of GOALS) if (!(g.id === 'store' && mode === 'little') && !['friend', 'six', 'eight', 'baths'].includes(g.id)) expect(seen.has(g.id), `${mode} ${seed} ${g.id}`).toBe(true);
       expect(s.pebblings.every((p) => s.walk[idx(Math.round(p.x), Math.round(p.y))])).toBe(true);
     }
   }, 60000);
@@ -105,7 +105,7 @@ describe('looking after everyone', () => {
 describe('chapters', () => {
   it('cover every goal in order', () => {
     expect(CHAPTERS.flatMap((c) => Array.from({ length: c.last - c.first + 1 }, (_, i) => c.first + i))).toEqual(GOALS.map((_, i) => i));
-    expect([0, 6, 7, 9, 10, 14, 15].map(chapterOf)).toEqual([0, 0, 1, 1, 2, 2, 2]);
+    expect([0, 6, 7, 9, 10, 14, 15, 19, 20, 24].map(chapterOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
   });
   it('finishing is always a star, with more for happy friends', () => {
     const s = newHollow(4);
@@ -119,19 +119,19 @@ describe('chapters', () => {
     save.goal = 11; save.flags = { caves: true, lake: true, festival: true, party: false };
     const s = loadHollow(save);
     expect(s.goal).toBe(11);
-    expect(s.chapterStars).toEqual([1, 1, 0]);
+    expect(s.chapterStars).toEqual([1, 1, 0, 0, 0]);
     expect([0, 1, 2].map((i) => chapterDone(s, i))).toEqual([true, true, false]);
     expect(s.buildings.filter((b) => ['bunting', 'feast', 'lanterns'].includes(b.kind)).map((b) => b.kind)).toEqual(['bunting', 'feast', 'lanterns']);
     // Opening it again never adds a second set, and best stars are kept
-    s.chapterStars = [3, 2, 0];
+    s.chapterStars = [3, 2, 0, 0, 0];
     const again = loadHollow(JSON.parse(JSON.stringify(saveHollow(s))));
-    expect(again.chapterStars).toEqual([3, 2, 0]);
+    expect(again.chapterStars).toEqual([3, 2, 0, 0, 0]);
     expect(again.buildings).toHaveLength(s.buildings.length);
   });
   it('everyone gets to each party, however far away', () => {
     const { s } = follow(99, 'keeper');
     expect(s.chapterStars.every((n) => n >= 1)).toBe(true);
-    [0, 1, 2].forEach((ch) => {
+    CHAPTERS.forEach((_, ch) => {
       for (let t = 0; t < 2; t += 0.1) gather(s, ch, 0.1);
       expect(gather(s, ch, 0.1, true)).toBe(true);
       for (const p of s.pebblings) expect(Math.abs(p.x - PARTY_AT[ch][0]) <= 6 && p.y === PARTY_AT[ch][1]).toBe(true);

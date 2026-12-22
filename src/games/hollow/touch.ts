@@ -3,7 +3,7 @@
  * preview that waits for a tick before a room or a building goes in.
  * No screen in here, so it can be tested.
  */
-import { building, canPlace, canStamp, paintDig, paintFarm, paintStore, paintTidy, TEMPLATES, type BuildingKind, type HollowState, type TemplateId } from './sim';
+import { building, canPlace, canStamp, paintDig, paintFarm, paintStore, paintTidy, TEMPLATES, wideOf, type BuildingKind, type Crop, type HollowState, type TemplateId } from './sim';
 import { H, idx, inside, W } from './world';
 
 export type PaintTool = 'dig' | 'farm' | 'store' | 'tidy';
@@ -13,9 +13,9 @@ export const PAINT_WAIT = 90;
 export const PAINT_MOVE = 6;
 
 /** One drag of a brush. The first cell decides whether it paints or rubs out. */
-export interface Stroke { tool: PaintTool; crop?: 'snacks' | 'tree'; on: boolean; last: number; undo: (() => void)[] }
+export interface Stroke { tool: PaintTool; crop?: Crop; on: boolean; last: number; undo: (() => void)[] }
 
-export function newStroke(s: HollowState, tool: PaintTool, x: number, y: number, crop?: 'snacks' | 'tree'): Stroke {
+export function newStroke(s: HollowState, tool: PaintTool, x: number, y: number, crop?: Crop): Stroke {
   const i = idx(x, y);
   const on = tool === 'dig' ? !s.marks.has(i) : tool === 'farm' ? !s.farms.has(i) : tool === 'store' ? !s.stores.has(i) : true;
   return { tool, crop, on, last: -1, undo: [] };
@@ -43,12 +43,12 @@ export function undoStroke(k: Stroke): void {
 function keep(s: HollowState, x: number, y: number): () => void {
   const i = idx(x, y);
   const mark = s.marks.has(i), store = s.stores.has(i), tidy = s.tidy.has(i), farm = s.farms.get(i);
-  const site = s.buildings.find((b) => b.x === x && b.y === y && !b.built);
+  const sites = s.buildings.filter((b) => b.y === y && x >= b.x && x < b.x + wideOf(b.kind) && !b.built);
   const set = (all: Set<number>, on: boolean) => { if (on) all.add(i); else all.delete(i); };
   return () => {
     set(s.marks, mark); set(s.stores, store); set(s.tidy, tidy);
     if (farm) s.farms.set(i, farm); else s.farms.delete(i);
-    if (site && !s.buildings.includes(site)) {
+    for (const site of sites) if (!s.buildings.includes(site)) {
       s.buildings.push(site);
       // Its wood was handed back when it was swept away
       if (site.paid) for (const [r, n] of Object.entries(building(site.kind).cost)) s.inv[r as keyof typeof s.inv] -= n;
@@ -61,7 +61,7 @@ export interface Pending { x: number; y: number }
 export type Placing = { tool: 'build'; id: BuildingKind } | { tool: 'room'; id: TemplateId };
 
 export function sizeOf(p: Placing): { w: number; h: number } {
-  if (p.tool === 'build') return { w: 1, h: 1 };
+  if (p.tool === 'build') return { w: wideOf(p.id), h: 1 };
   const t = TEMPLATES.find((q) => q.id === p.id)!;
   return { w: t.w, h: t.h };
 }

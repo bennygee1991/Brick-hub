@@ -39,3 +39,16 @@ Faults found by those tests, and mended:
 - **Livelier play**: painting climbs a scale, dug blocks crumble, finds hop out and fly to their counter, plans jolt with each hammer knock and pop when finished, and Pebblings squash off ladders, hop when they cheer up and go "tada" after a favourite job. Five digs in ten seconds play a little marimba run.
 
 Not measured: speed on a real phone or tablet. The effects use one small shared pool of crumbs and none lasts over 0.6 seconds.
+
+## M5: a deeper hill, the Mushroom Forest and the Warm Rocks
+
+- **Save version 2.** The hill is 39 rows deep. A save from before keeps all 21 of its rows and gets the new floors underneath from the same seed. The app reads versions 1 and 2 and writes 2.
+- **Bedrock** (smooth navy stone) shuts each deep floor until the chapter before it is finished. The view stops just below it, and rows further down aren't drawn, so the deeper hill costs no more until it's opened.
+- **Chapter 4, "Boing!"**: giant mushrooms (90 seconds) turn into bouncy caps, tapping a cap goes boing, mushroom lamps count as lamps, and it ends with Bounce Day.
+- **Chapter 5, "Toasty Toes"**: Toasty the sleepy stone warms anyone beside him; the warm pool is two squares wide; warm pipes joined to it keep winter out within two squares; cosy rooms have three different things close together; it ends with Splash Day.
+- Four more ideas, two trophies, and a giant mushroom and a steamy pool beside the burrow in town.
+- A finished Hollow (goal 15) simply carries on with goal 16.
+
+A fault found by the tests, and mended: in a room two or more squares tall, a Pebbling could plan a walk through thin air, stop, and drop what it was carrying, over and over (`pathFrom` in `world.ts`). It was there before this session.
+
+The models are code-made for now. The Blender ones come with change 39.

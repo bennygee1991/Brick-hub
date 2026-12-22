@@ -9,11 +9,12 @@ import { bits, isCalm } from '../../core/calm';
 import { batterySaver } from '../../core/saver';
 import { mat, put, rbox, sphere } from '../../hub/toy';
 import {
-  bubbleSprite, buildingModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, pointer, raft, storeRack,
+  bubbleSprite, buildingModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, pointer, raft, storeRack, toasty, warmPipe,
   type GrubModel, type PebblingModel,
 } from './models';
 import { FEEL_ICON } from './hud';
-import { feeling, hazelHere, isNight, readyStores, seasonOf, TEMPLATES, type HollowState, type TemplateId } from './sim';
+import { deepest, feeling, hazelHere, isNight, readyStores, seasonOf, TEMPLATES, warmPipes, wideOf, type HollowState, type TemplateId } from './sim';
+import { PAL as PAL2 } from '../../core/palette';
 import { floorOf, H, idx, inside, PLACES, SOLID, standing, W, type Cell } from './world';
 
 export const wx = (x: number) => x - W / 2 + 0.5;
@@ -23,16 +24,20 @@ export const floorY = (y: number) => -y - 0.5;
 const FRONT = 0.45;
 const DEPTH = 1.7;
 
-const BLOCK_COL: Partial<Record<Cell, string>> = { grass: '#7BAE4E', soil: '#8C5A3C', rock: '#8E8577', crystal: '#7E7488', glow: '#5FA8C8' };
-const WALL = ['#C9A27A', '#5E5A86', '#3B3F5E'];
+const blend = (a: string, b: string, k: number) => `#${new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()}`;
+const BLOCK_COL: Partial<Record<Cell, string>> = { grass: '#7BAE4E', soil: '#8C5A3C', rock: '#8E8577', crystal: '#7E7488', glow: '#5FA8C8', cap: PAL2.pink, warmrock: PAL2.terracotta, vein: PAL2.butter, bedrock: PAL2.navy };
+const WALL = ['#C9A27A', '#5E5A86', '#3B3F5E', blend(PAL2.mint, PAL2.lilac, 0.5), PAL2.peach, blend(PAL2.plum, PAL2.lilac, 0.3)];
 /** Rock is warm near the top, cool blue in the caves, deep blue by the lake. */
-const ROCK = ['#9A9184', '#8C8BA6', '#6F7893'];
+const ROCK = ['#9A9184', '#8C8BA6', '#6F7893', blend(PAL2.lilac, PAL2.slate, 0.6), PAL2.brick, blend(PAL2.lilac, PAL2.navy, 0.5)];
+/** Earth: brown at the top, pinky in the Mushroom Forest, brick by the Warm Rocks. */
+const EARTH = BLOCK_COL.soil!;
+const SOIL = [EARTH, EARTH, EARTH, blend(PAL2.wood, PAL2.pink, 0.3), PAL2.brick, blend(PAL2.lilac, PAL2.navy, 0.5)];
 
 export interface View {
   group: THREE.Group;
   sync(s: HollowState, dt: number, t: number): void;
   rebuild(s: HollowState): void;
-  cursor(x: number, y: number, tool: string, template: TemplateId | null, ok: boolean): void;
+  cursor(x: number, y: number, tool: string, template: TemplateId | null, ok: boolean, wide?: number): void;
   hideCursor(): void;
   /** Chalk marks where Old Granite suggests, and an arrow over the first. An empty list wipes them off. */
   chalk(cells: [number, number][]): void;
@@ -41,7 +46,11 @@ export interface View {
   /** A Pebbling finished a job they love. */
   proud(id: number): void;
   /** Everybody dances in a wave (and the Glow Stone beats along), until it's null again. */
-  dance(on: { glow: boolean } | null): void;
+  dance(on: { glow: boolean; caps?: boolean } | null): void;
+  /** The bouncy cap here squashes and springs back. */
+  boing(x: number, y: number): void;
+  /** Toasty has a big yawn. */
+  yawn(): void;
   /** Something came down the river. */
   float(what: 'raft' | 'driftwood'): void;
   pebAt(id: number): THREE.Vector3 | null;
@@ -67,6 +76,10 @@ export function createView(scene: THREE.Scene): View {
   const walls = new THREE.InstancedMesh(wallGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), W * H);
   walls.receiveShadow = true;
   group.add(walls);
+  const DOTS = 700;
+  const spots = new THREE.InstancedMesh(sphere(1, 10, 6), new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.8 }), DOTS);
+  const glints = new THREE.InstancedMesh(sphere(1, 8, 5), new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), DOTS);
+  for (const m of [spots, glints]) { m.count = 0; m.frustumCulled = false; group.add(m); }
   const waterMat = new THREE.MeshStandardMaterial({ color: '#3AA6D8', transparent: true, opacity: 0.82, roughness: 0.08, emissive: '#16709A', emissiveIntensity: 0.4 });
   const water = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.86, DEPTH), waterMat, W * H);
   group.add(water);
@@ -121,6 +134,11 @@ export function createView(scene: THREE.Scene): View {
   const lakeLight = new THREE.PointLight('#7FDBFF', 4, 16, 1.2);
   lakeLight.position.set(wx(10), wy(16.5), 4);
   group.add(lakeLight);
+  // Toasty, asleep in his pocket, with a warm glow round him
+  const toastyM = toasty();
+  toastyM.position.set(wx(PLACES.toasty[0]), floorY(PLACES.toasty[1]), -0.35);
+  group.add(toastyM);
+  let yawnT = 0;
   // The dock
   const dock = new THREE.Group();
   for (let i = 0; i < 3; i++) put(dock, rbox(0.26, 0.08, 1.2, 0.03), mat(i % 2 ? PAL.wood : '#C8925C', 0.85), -0.3 + i * 0.3, 0, 0);
@@ -200,7 +218,7 @@ export function createView(scene: THREE.Scene): View {
   /** Squash in, a touch too big, then settle. `k` runs 0 to 1. */
   const popIn = (k: number, from: number, over: number) => (k >= 1 ? 1 : k < 0.6 ? from + (over - from) * (k / 0.6) : over + (1 - over) * ((k - 0.6) / 0.4));
   const markAt = new Map<number, THREE.Object3D>(), markAge = new Map<number, number>();
-  let warm = false, dancing: { glow: boolean; t: number } | null = null;
+  let warm = false, dancing: { glow: boolean; caps?: boolean; t: number } | null = null;
 
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
@@ -209,8 +227,15 @@ export function createView(scene: THREE.Scene): View {
   function rebuildGrid(s: HollowState) {
     const counts = new Map<Cell, number>();
     for (const m of blocks.values()) m.count = 0;
-    let wc = 0, wa = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let wc = 0, wa = 0, dn = 0, gn = 0;
+    // Nothing is drawn far below the lowest floor that's open: it can't be seen
+    const low = Math.min(H, deepest(s) + 7);
+    /** Small things on the front of a block: spots on caps, warm cracks, glints of glow. */
+    const dot = (m: THREE.InstancedMesh, n: number, x: number, y: number, w: number, h: number, turn: number, c: string) => {
+      dummy.position.set(x, y, FRONT + 0.01); dummy.rotation.set(0, 0, turn); dummy.scale.set(w, h, 0.25); dummy.updateMatrix(); dummy.rotation.set(0, 0, 0);
+      m.setMatrixAt(n, dummy.matrix); m.setColorAt(n, col.set(c));
+    };
+    for (let y = 0; y < low; y++) for (let x = 0; x < W; x++) {
       const c = s.grid[idx(x, y)];
       const fl = floorOf(y);
       if (c === 'water' || c === 'river') {
@@ -228,10 +253,17 @@ export function createView(scene: THREE.Scene): View {
         m.setMatrixAt(n, dummy.matrix);
         // Clay shades: a gentle wobble, deeper is darker
         const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
-        const k = 0.9 + ((h % 100) / 100) * 0.16 - (c === 'soil' ? y * 0.012 : 0);
-        col.set(c === 'rock' ? ROCK[fl] : BLOCK_COL[c]!).multiplyScalar(k);
+        const k = 0.9 + ((h % 100) / 100) * 0.16 - (c === 'soil' ? (y > 20 ? y - 20 : y) * 0.012 : 0);
+        col.set(c === 'rock' ? ROCK[fl] : c === 'soil' ? SOIL[fl] : BLOCK_COL[c]!).multiplyScalar(k);
         if (c === 'grass' && seasonOf(s) === 2) col.lerp(new THREE.Color('#C99A3D'), 0.45);
         m.setColorAt(n, col);
+        if (dn < DOTS - 3 && c === 'cap') for (const [dx, dy, r] of [[-0.2, 0.18, 0.13], [0.22, 0.02, 0.1], [-0.12, -0.24, 0.09]]) dot(spots, dn++, wx(x) + dx, wy(y) + dy, r, r, 0, PAL2.cream);
+        if (gn < DOTS - 3 && c === 'warmrock') {
+          // One zigzag crack, turned over on every other block
+          const flip = h % 2 ? 1 : -1, zig = [[-0.3, 0.24], [-0.1, 0.02], [0.08, 0.12], [0.26, -0.22]];
+          for (let k = 0; k < 3; k++) { const [ax, ay] = zig[k], [bx, by] = zig[k + 1]; dot(glints, gn++, wx(x) + ((ax + bx) / 2) * flip, wy(y) + (ay + by) / 2, Math.hypot(bx - ax, by - ay) / 2 + 0.03, 0.03, Math.atan2(by - ay, (bx - ax) * flip), PAL2.orange); }
+        }
+        if (gn < DOTS - 3 && c === 'vein') for (const [dx, dy, r] of [[-0.2, 0.16, 0.12], [0.18, 0.04, 0.15], [-0.05, -0.22, 0.1]]) dot(glints, gn++, wx(x) + dx, wy(y) + dy, r, r * 0.7, 0.5, PAL2.yellow);
         continue;
       }
       // Dug and outside cells: dug ones get a back wall
@@ -242,12 +274,14 @@ export function createView(scene: THREE.Scene): View {
         walls.setColorAt(wc, col); walls.setMatrixAt(wc++, dummy.matrix);
       }
     }
+    for (const [m, n] of [[spots, dn], [glints, gn]] as const) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     for (const [c, m] of blocks) { m.count = counts.get(c) ?? 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     walls.count = wc; walls.instanceMatrix.needsUpdate = true; if (walls.instanceColor) walls.instanceColor.needsUpdate = true;
     water.count = wa; water.instanceMatrix.needsUpdate = true;
 
     // Ladders up and down shafts; crystals poking out of their rock
     ladders.clear();
+    toastyM.visible = low > PLACES.toasty[1];
     const rail = mat(PAL.wood, 0.85), rung = mat('#C8925C', 0.85);
     for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {
       const c = s.grid[idx(x, y)], below = s.grid[idx(x, y + 1)];
@@ -278,6 +312,11 @@ export function createView(scene: THREE.Scene): View {
   const grubObjs = new Map<number, GrubModel>();
   const feelSprites = new Map<string, THREE.Sprite>();
   const spriteFor = (k: string) => { let s = feelSprites.get(k); if (!s) { s = bubbleSprite(FEEL_ICON[k as keyof typeof FEEL_ICON], 0.8); feelSprites.set(k, s); } return s.clone(); };
+  /** Seconds since each cap last went boing. */
+  const boings = new Map<number, number>();
+  let pipesKey = '';
+  /** Which ways each pipe joins on (1 left, 2 right, 4 up, 8 down), and 16 when it's warm. */
+  const pipeLook = new Map<number, number>();
   let marksKey = '', farmsKey = '', storesKey = '';
   let raftT = -1, driftT = -1;
   const driftM = driftwood();
@@ -355,17 +394,30 @@ export function createView(scene: THREE.Scene): View {
 
       // Buildings and their plans
       const seen = new Set<number>();
+      // Pipes are made again whenever they join up differently
+      const pk = s.buildings.filter((b) => b.kind === 'pipe' || b.kind === 'pool').map((b) => `${b.id}${b.built}`).join();
+      if (pk !== pipesKey) {
+        pipesKey = pk;
+        const hot = new Set(warmPipes(s));
+        const at = new Set(s.buildings.filter((b) => b.kind === 'pipe' || b.kind === 'pool').flatMap((b) => Array.from({ length: wideOf(b.kind) }, (_, k) => idx(b.x + k, b.y))));
+        for (const b of s.buildings) if (b.kind === 'pipe') {
+          const o = siteObjs.get(b.id);
+          if (o) { sites.remove(o.obj); siteObjs.delete(b.id); }
+          pipeLook.set(b.id, [[1, -1, 0], [2, 1, 0], [4, 0, -1], [8, 0, 1]].reduce((n, [bit, dx, dy]) => n | (inside(b.x + dx, b.y + dy) && at.has(idx(b.x + dx, b.y + dy)) ? bit : 0), hot.has(b) ? 16 : 0));
+        }
+      }
       for (const b of s.buildings) {
         seen.add(b.id);
         let o = siteObjs.get(b.id);
         if (o && o.built !== b.built) { sites.remove(o.obj); o = undefined; }
         if (!o) {
-          const real = buildingModel(b.kind);
+          const look = pipeLook.get(b.id) ?? 0;
+          const real = b.kind === 'pipe' ? warmPipe(look & 15, look > 15) : buildingModel(b.kind);
           const obj = b.built ? real : ghostOf(real);
           obj.position.set(wx(b.x), b.kind === 'bridge' ? wy(b.y) + 0.45 : floorY(b.y), b.kind === 'bridge' ? -0.4 : -0.1);
           if (b.kind === 'door') obj.position.z = 0.1;
           sites.add(obj);
-          o = { obj, built: b.built, age: warm ? 0 : 1 };
+          o = { obj, built: b.built, age: warm && b.kind !== 'pipe' ? 0 : 1 };
           siteObjs.set(b.id, o);
         }
         if (o.age < 0.4) { o.age += dt; o.obj.scale.setScalar(popIn(o.age / 0.35, b.built ? 0.6 : 0.8, b.built ? 1.12 : 1.05)); }
@@ -404,6 +456,7 @@ export function createView(scene: THREE.Scene): View {
 
       // Pebblings
       const seenP = new Set<number>();
+      const press = new Map<number, number>();
       for (const p of s.pebblings) {
         seenP.add(p.id);
         let o = pebObjs.get(p.id);
@@ -434,9 +487,19 @@ export function createView(scene: THREE.Scene): View {
         const k = o.act ? o.actT / long : 1;
         const beat = dancing ? Math.max(0, Math.sin((dancing.t - p.id * 0.12) * 7.4)) : 0;
         o.m.update(dt, t, { walking: walking && !dancing, working, asleep: p.asleep, feeling: dancing ? 'happy' : f, face: dx < -0.001 ? -1 : 1, cheer: !!dancing || o.act === 'tada' });
+        const doing = !walking ? p.task?.kind : undefined;
         const squash = o.act === 'squash' ? Math.sin(k * Math.PI) * 0.22 : 0;
         g.scale.set(1.1 * (1 + squash * 0.6), 1.1 * (1 - squash), 1.1);
         g.position.y += o.act === 'hop' ? Math.sin(k * Math.PI) * 0.35 : o.act === 'tada' ? Math.sin(Math.min(1, k * 2) * Math.PI) * 0.12 : beat * (isCalm() ? 0.08 : 0.3);
+        // Up off the cap with a spin, or sat in the warm water
+        g.rotation.z = 0;
+        if (doing === 'bounce' && !dancing) {
+          const j = (t * 1.1 + p.id * 0.37) % 1, up = Math.sin(j * Math.PI);
+          g.position.y += 0.68 + up * (isCalm() ? 0.3 : 1.2);
+          if (!isCalm()) g.rotation.z = -Math.min(1, Math.max(0, (j - 0.15) / 0.7)) * Math.PI * 2;
+          if (j < 0.12 || j > 0.9) press.set(p.task!.target, 0.8);
+        }
+        if (doing === 'bathe') { g.position.y += 0.08 + Math.sin(t * 3 + p.id) * 0.03; g.position.z = 0.1; }
         // The carried thing
         const want = p.carry ?? '';
         if (o.m.carry.userData.k !== want) {
@@ -455,6 +518,29 @@ export function createView(scene: THREE.Scene): View {
         if (o.bubble) o.bubble.position.y = 1.15 + Math.sin(t * 3 + p.id) * 0.05;
       }
       for (const [id, o] of pebObjs) if (!seenP.has(id)) { group.remove(o.m.group); pebObjs.delete(id); }
+
+      // Bouncy caps squash and spring back; in a wave at a party. Steam curls up from the pool
+      for (const b of s.buildings) {
+        const o = siteObjs.get(b.id);
+        if (!o || !b.built) continue;
+        const cap = o.obj.userData.cap as THREE.Object3D | undefined, steam = o.obj.userData.steam as THREE.Mesh[] | undefined;
+        if (cap) {
+          let b0 = boings.get(b.id);
+          if (b0 !== undefined) { b0 += dt; if (b0 > 0.9) { boings.delete(b.id); b0 = undefined; } else boings.set(b.id, b0); }
+          let k = b0 !== undefined ? 1 - Math.sin(Math.min(1, b0 / 0.9) * Math.PI * 3) * 0.2 * (1 - b0 / 0.9) : 1;
+          k = Math.min(k, press.get(b.id) ?? 1);
+          if (dancing?.caps) k = 1 - Math.max(0, Math.sin(dancing.t * 6 - b.x * 0.6)) * (isCalm() ? 0.08 : 0.2);
+          cap.scale.set(1 + (1 - k) * 0.5, k, 1 + (1 - k) * 0.5);
+        }
+        steam?.forEach((m, i) => { const j = (t * 0.25 + i * 0.27) % 1; m.position.y = 0.3 + j * 0.7; (m.material as THREE.MeshBasicMaterial).opacity = Math.sin(j * Math.PI) * 0.45; });
+      }
+      // Toasty breathes slowly, and yawns when he's tapped
+      if (toastyM.visible) {
+        yawnT = Math.max(0, yawnT - dt);
+        const wide = yawnT > 0.2 && yawnT < 1.8;
+        toastyM.userData.yawn.visible = wide; toastyM.userData.mouth.visible = !wide;
+        toastyM.userData.body.scale.y = 1 + Math.sin(t * 1.4) * 0.03 + (wide ? 0.06 : 0);
+      }
 
       // Gobblegrubs
       const seenG = new Set<number>();
@@ -535,10 +621,10 @@ export function createView(scene: THREE.Scene): View {
       }
       warm = true;
     },
-    cursor(x, y, tool, template, ok) {
+    cursor(x, y, tool, template, ok, wide = 1) {
       cursorG.visible = true;
       const t = template ? TEMPLATES.find((q) => q.id === template)! : null;
-      const w = t?.w ?? 1, hh = t?.h ?? 1;
+      const w = t?.w ?? wide, hh = t?.h ?? 1;
       cursorG.position.set(wx(x) + (w - 1) / 2, wy(y) + (hh - 1) / 2, FRONT + 0.05);
       cursorG.scale.set(w, hh, 1);
       const c = !ok ? '#E5484D' : tool === 'pending' ? '#86CC63' : tool === 'dig' ? '#F2C14E' : tool === 'tidy' ? '#E6A0C4' : tool === 'farm' ? '#7BAE4E' : '#FFFFFF';
@@ -564,7 +650,7 @@ export function createView(scene: THREE.Scene): View {
     puff(x, y, was) {
       if (batterySaver() && crumbsOn) return; // one puff at a time when saving power
       const n = bits(6);
-      col.set(was === 'rock' ? ROCK[floorOf(y)] : BLOCK_COL[was] ?? BLOCK_COL.soil!).multiplyScalar(1.15);
+      col.set(was === 'rock' ? ROCK[floorOf(y)] : was === 'soil' ? SOIL[floorOf(y)] : was === 'water' ? PAL2.sky : BLOCK_COL[was] ?? BLOCK_COL.soil!).multiplyScalar(1.15);
       for (let i = 0; i < n; i++, crumbAt = (crumbAt + 1) % CRUMBS) {
         const a = (i / n) * Math.PI * 2;
         Object.assign(crumb[crumbAt], { t: 0, x: wx(x) + Math.cos(a) * 0.25, y: wy(y) + Math.sin(a) * 0.2, z: FRONT + 0.1, vx: Math.cos(a) * 1.7, vy: 1.6 + Math.sin(a) * 1.4, vz: 0.6 });
@@ -573,6 +659,8 @@ export function createView(scene: THREE.Scene): View {
       if (crumbs.instanceColor) crumbs.instanceColor.needsUpdate = true;
       crumbsOn = true;
     },
+    boing(x, y) { for (const [id, o] of siteObjs) if (o.obj.userData.cap && Math.abs(o.obj.position.x - wx(x)) < 0.1 && Math.abs(o.obj.position.y - floorY(y)) < 0.1) boings.set(id, 0); },
+    yawn() { yawnT = 2; },
     proud(id) { const o = pebObjs.get(id); if (o) { o.act = 'tada'; o.actT = 0; } },
     dance(on) { dancing = on ? { ...on, t: 0 } : null; },
     float(what) { if (what === 'raft') raftT = 0; else driftT = 0; },

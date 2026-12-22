@@ -1,31 +1,40 @@
 /**
- * Pebble Hollow's world: a cut-away hillside grid, three floors deep, and the
+ * Pebble Hollow's world: a cut-away hillside grid, six floors deep, and the
  * rules for where Pebblings can walk and dig. No 3D in here; it is tested.
  *
  * Rows go downwards: rows 0 to 1 are outside (sky, the river and the dock),
- * row 2 is the grass, then Topsoil, the Crystal Caves and Glowworm Lake.
+ * row 2 is the grass, then Topsoil, the Crystal Caves, Glowworm Lake, the
+ * Mushroom Forest, the Warm Rocks and the Deep Glow. A row of bedrock shuts off
+ * each of the last three until the chapter before it is finished.
  */
 
 export const W = 28;
-export const H = 21;
+export const H = 39;
+/** How deep the hill was before the last three floors (saves from then are this tall). */
+export const OLD_H = 21;
 
 export type Cell =
   | 'air' // outside, above the grass
   | 'grass' | 'soil' | 'rock' | 'crystal' | 'glow' // solid
+  | 'cap' | 'warmrock' | 'vein' | 'lumen' // solid: the Mushroom Forest, the Warm Rocks and the Deep Glow
+  | 'bedrock' // solid, and not to be dug until its chapter
   | 'open' // dug out
   | 'water' | 'river' // can't walk or dig
   | 'bridge'; // planks over the lake
 
-export const SOLID: ReadonlySet<Cell> = new Set(['grass', 'soil', 'rock', 'crystal', 'glow']);
-export const DIGGABLE: ReadonlySet<Cell> = new Set(['grass', 'soil', 'rock', 'crystal']);
+export const SOLID: ReadonlySet<Cell> = new Set(['grass', 'soil', 'rock', 'crystal', 'glow', 'cap', 'warmrock', 'vein', 'lumen', 'bedrock']);
+export const DIGGABLE: ReadonlySet<Cell> = new Set(['grass', 'soil', 'rock', 'crystal', 'cap', 'warmrock', 'vein']);
 
-export type FloorId = 'topsoil' | 'caves' | 'lake';
+export type FloorId = 'topsoil' | 'caves' | 'lake' | 'mushrooms' | 'warm' | 'deep';
 export const FLOORS: { id: FloorId; name: string; top: number; bottom: number; colour: string }[] = [
   { id: 'topsoil', name: 'Topsoil', top: 0, bottom: 7, colour: '#7BAE4E' },
   { id: 'caves', name: 'Crystal Caves', top: 8, bottom: 13, colour: '#B48CF2' },
   { id: 'lake', name: 'Glowworm Lake', top: 14, bottom: 20, colour: '#4CC9F0' },
+  { id: 'mushrooms', name: 'Mushroom Forest', top: 21, bottom: 26, colour: '#F2729B' },
+  { id: 'warm', name: 'Warm Rocks', top: 27, bottom: 32, colour: '#F5A524' },
+  { id: 'deep', name: 'Deep Glow', top: 33, bottom: 38, colour: '#FFF1A8' },
 ];
-export const floorOf = (y: number): number => (y >= FLOORS[2].top ? 2 : y >= FLOORS[1].top ? 1 : 0);
+export const floorOf = (y: number): number => { let f = 0; while (f < FLOORS.length - 1 && y >= FLOORS[f + 1].top) f++; return f; };
 
 /** Where things are in the hand-made parts of the hill. */
 export const PLACES = {
@@ -37,6 +46,14 @@ export const PLACES = {
   glowVisit: [22, 18] as [number, number],
   lakeRow: 17,
   lake: [11, 17] as [number, number],
+  /** Hollow places already there, waiting to be found: left, right, top and floor. */
+  glade: [4, 11, 23, 24] as [number, number, number, number],
+  pocket: [17, 23, 29, 30] as [number, number, number, number],
+  chamber: [9, 18, 35, 38] as [number, number, number, number],
+  /** Where Toasty naps. */
+  toasty: [22, 30] as [number, number],
+  /** Lumen, asleep in the middle of the chamber. */
+  lumen: [13, 14, 37, 38] as [number, number, number, number],
 };
 
 export function rng(seed: number): () => number {
@@ -57,7 +74,8 @@ export const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y <
 export function makeGrid(seed: number): Cell[] {
   const r = rng(seed);
   const g: Cell[] = new Array(W * H).fill('soil');
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  // The first 21 rows must stay just as they were, so children's hills never change
+  for (let y = 0; y < OLD_H; y++) for (let x = 0; x < W; x++) {
     const i = idx(x, y);
     if (y <= 1) g[i] = 'air';
     else if (y === 2) g[i] = 'grass';
@@ -86,8 +104,37 @@ export function makeGrid(seed: number): Cell[] {
   for (let x = 7; x <= 11; x++) g[idx(x, 3)] = 'open';
   g[idx(7, 4)] = 'soil'; g[idx(11, 4)] = 'soil';
   for (let x = 6; x <= 12; x++) if (g[idx(x, 4)] === 'rock') g[idx(x, 4)] = 'soil';
+  deepRows(g, rng(seed ^ 0xdee9));
   return g;
 }
+
+/** The last three floors, from their own dice. */
+function deepRows(g: Cell[], r: () => number) {
+  for (let y = OLD_H; y < H; y++) for (let x = 0; x < W; x++) {
+    const f = floorOf(y);
+    g[idx(x, y)] = y === FLOORS[f].top ? 'bedrock' : f === 3 ? 'soil' : f === 4 ? (r() < 0.45 ? 'warmrock' : 'soil') : 'rock';
+  }
+  // Clusters of mushroom caps, and wandering veins of glow
+  const vein = (kind: Cell, f: number, n: number, long: number) => {
+    for (let v = 0; v < n; v++) {
+      let x = 1 + Math.floor(r() * (W - 2)), y = FLOORS[f].top + 1 + Math.floor(r() * 5);
+      for (let k = 0; k < long; k++) {
+        if (inside(x, y) && y > FLOORS[f].top && y <= FLOORS[f].bottom) g[idx(x, y)] = kind;
+        if (r() < 0.5) x += r() < 0.5 ? 1 : -1; else y += r() < 0.5 ? 1 : -1;
+      }
+    }
+  };
+  vein('cap', 3, 7, 4);
+  vein('vein', 5, 7, 5);
+  for (const [a, b, top, floor] of [PLACES.glade, PLACES.pocket, PLACES.chamber]) {
+    for (let y = top; y <= floor; y++) for (let x = a; x <= b; x++) g[idx(x, y)] = 'open';
+  }
+  const [a, b, top, floor] = PLACES.lumen;
+  for (let y = top; y <= floor; y++) for (let x = a; x <= b; x++) g[idx(x, y)] = 'lumen';
+}
+
+/** What a floor's bedrock turns into when its chapter begins. */
+export const UNDER_BEDROCK: Partial<Record<FloorId, Cell>> = { mushrooms: 'soil', warm: 'soil', deep: 'rock' };
 
 const openLike = (c: Cell) => c === 'open' || c === 'air' || c === 'bridge';
 
@@ -159,8 +206,9 @@ export function distances(g: Cell[], walk: Uint8Array, sx: number, sy: number, b
   return d;
 }
 
-/** Walk back from a target along a distance map to make a path (target first is popped last). */
-export function pathFrom(d: Int16Array, tx: number, ty: number): [number, number][] | null {
+/** Walk back from a target along a distance map to make a path. Every step has to be one that could really be taken:
+ *  in a tall room two cells can be next to each other with nothing to stand on between them. */
+export function pathFrom(g: Cell[], walk: Uint8Array, d: Int16Array, tx: number, ty: number): [number, number][] | null {
   if (d[idx(tx, ty)] < 0) return null;
   const path: [number, number][] = [[tx, ty]];
   let x = tx, y = ty;
@@ -168,7 +216,7 @@ export function pathFrom(d: Int16Array, tx: number, ty: number): [number, number
     let moved = false;
     for (const [dx, dy] of N4) {
       const nx = x + dx, ny = y + dy;
-      if (inside(nx, ny) && d[idx(nx, ny)] === d[idx(x, y)] - 1) { x = nx; y = ny; path.push([x, y]); moved = true; break; }
+      if (inside(nx, ny) && d[idx(nx, ny)] === d[idx(x, y)] - 1 && canStep(g, walk, nx, ny, x, y)) { x = nx; y = ny; path.push([x, y]); moved = true; break; }
     }
     if (!moved) return null;
   }
@@ -184,13 +232,13 @@ export function digSpots(_g: Cell[], walk: Uint8Array, x: number, y: number): [n
 }
 
 export function encodeGrid(g: Cell[]): string {
-  const map: Record<Cell, string> = { air: 'a', grass: 'g', soil: 's', rock: 'r', crystal: 'c', glow: 'l', open: 'o', water: 'w', river: 'v', bridge: 'b' };
+  const map: Record<Cell, string> = { air: 'a', grass: 'g', soil: 's', rock: 'r', crystal: 'c', glow: 'l', open: 'o', water: 'w', river: 'v', bridge: 'b', cap: 'p', warmrock: 'h', vein: 'e', lumen: 'u', bedrock: 'k' };
   return g.map((c) => map[c]).join('');
 }
 
-export function decodeGrid(s: string): Cell[] | null {
-  const map: Record<string, Cell> = { a: 'air', g: 'grass', s: 'soil', r: 'rock', c: 'crystal', l: 'glow', o: 'open', w: 'water', v: 'river', b: 'bridge' };
-  if (typeof s !== 'string' || s.length !== W * H) return null;
+export function decodeGrid(s: string, rows = H): Cell[] | null {
+  const map: Record<string, Cell> = { a: 'air', g: 'grass', s: 'soil', r: 'rock', c: 'crystal', l: 'glow', o: 'open', w: 'water', v: 'river', b: 'bridge', p: 'cap', h: 'warmrock', e: 'vein', u: 'lumen', k: 'bedrock' };
+  if (typeof s !== 'string' || s.length !== W * rows) return null;
   const out: Cell[] = [];
   for (const ch of s) { const c = map[ch]; if (!c) return null; out.push(c); }
   return out;
