@@ -22,9 +22,14 @@ export interface TouchButtonDef {
   label: string;
   colour: string;
   small?: boolean;
+  /** Width in px at the medium size. A grown-up's Small or Large still applies. */
+  size?: number;
   /** Picture (SVG markup). If missing, a picture is chosen from the label. */
   icon?: string;
 }
+
+/** Takes the controls away. `setButton` changes a button while playing, as its job changes. */
+export type TouchPad = (() => void) & { setButton(b: Button, to: { icon?: string; label?: string; glow?: boolean }): void };
 
 export type ControlStyle = 'stick' | 'arrows';
 export const controlStyle = (): ControlStyle => (getSave().settings.controls === 'arrows' ? 'arrows' : 'stick');
@@ -52,9 +57,10 @@ const W = '#fff';
 export const ACTION_ICONS: Record<string, string> = {
   jump: svg(`<path d="M32 8L14 30h11v14h14V30h11z" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/><path d="M16 54q16-8 32 0" fill="none" stroke="${W}" stroke-width="5" stroke-linecap="round" opacity=".75"/>`),
   spin: svg(`<path d="M32 12a20 20 0 1 1-17.3 10" fill="none" stroke="${W}" stroke-width="7" stroke-linecap="round"/><path d="M8 14l7 12 11-7z" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="32" r="7" fill="${W}"/>`),
+  bonk: svg(`<path d="M32 58L14 36h11V20h14v16h11z" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/><path d="M12 6l2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.7L7.2 21l1-5.5-4-3.8 5.4-.7zM52 6l2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.7-4.8 2.7 1-5.5-4-3.8 5.4-.7z" fill="${W}"/>`),
   go: svg(`<path d="M22 14c0-3 3.2-4.8 5.8-3.3l24 15.6c2.4 1.5 2.4 5 0 6.5l-24 15.6C25.2 49.9 22 48 22 45z" fill="${W}"/>`),
 };
-const ICON_FOR: Record<string, string> = { jump: 'jump', hop: 'jump', spin: 'spin' };
+const ICON_FOR: Record<string, string> = { jump: 'jump', hop: 'jump', spin: 'spin', bonk: 'bonk' };
 const iconFor = (d: TouchButtonDef) => d.icon ?? ACTION_ICONS[ICON_FOR[d.label.toLowerCase()] ?? 'go'];
 
 const HAND = svg(`<path d="M26 30V12a5 5 0 0 1 10 0v16l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H30c-3 0-5-1-7-4l-9-12c-2-3 0-7 4-7 2 0 4 1 5 3l3 4z" fill="#fff" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>`);
@@ -65,7 +71,7 @@ export const HINT_TIMES = 3;
 export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   { button: 'b', label: 'Spin', colour: 'orange', small: true },
   { button: 'a', label: 'Jump', colour: 'green' },
-], opts: { onTap?: (e: PointerEvent) => void; /** No stick (button-only games). */ noStick?: boolean } = {}): () => void {
+], opts: { onTap?: (e: PointerEvent) => void; /** No stick (button-only games). */ noStick?: boolean; /** Anywhere on the buttons' half of the screen presses this one too. */ tapHalf?: Button } = {}): TouchPad {
   const style = controlStyle();
   const prefs = touchPrefs();
   const root = h('div', { class: `touch ${style === 'arrows' ? 'arrows' : ''} ${touchClasses()}` });
@@ -181,6 +187,18 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   window.addEventListener('pointerup', winUp, true);
   window.addEventListener('pointercancel', winUp, true);
 
+  // Tap anywhere on the other half: for little fingers that miss the button
+  const half = opts.tapHalf ? h('div', { class: 'tap-half', 'aria-hidden': 'true' }) : null;
+  if (half) {
+    const b = opts.tapHalf!;
+    let finger: number | null = null;
+    half.addEventListener('pointerdown', (e) => { e.preventDefault(); finger = e.pointerId; input.setTouchButton(b, true); hideHint(1); });
+    const up = (e: PointerEvent) => { if (e.pointerId !== finger) return; finger = null; input.setTouchButton(b, false); };
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) half.addEventListener(ev, up);
+    root.append(half);
+  }
+
+  const cells = new Map<Button, { b: HTMLElement; cap: HTMLElement }>();
   const buttons = h('div', { class: 'buttons' });
   for (const d of defs) {
     const b = h('button', { class: `btn round tbtn ${d.colour} ${d.small ? 'small' : ''}`, 'aria-label': d.label, type: 'button', html: iconFor(d) });
@@ -191,8 +209,11 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     b.addEventListener('pointerleave', up);
     b.addEventListener('pointercancel', up);
     b.addEventListener('lostpointercapture', up);
+    if (d.size) { b.classList.add('sized'); b.style.setProperty('--px', `${d.size}px`); }
     // The word sits outside the button, so games that swap the picture keep it
-    buttons.append(h('div', { class: `tcell ${d.small ? 'small' : ''}` }, b, h('span', { class: 'cap', 'aria-hidden': 'true' }, d.label)));
+    const cap = h('span', { class: 'cap', 'aria-hidden': 'true' }, d.label);
+    cells.set(d.button, { b, cap });
+    buttons.append(h('div', { class: `tcell ${d.small ? 'small' : ''}` }, b, cap));
   }
   if (opts.noStick) zone.style.display = 'none';
   root.append(zone, buttons);
@@ -219,11 +240,21 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   const show = () => { root.style.display = touchVisible() ? '' : 'none'; };
   show();
   const off = input.onDeviceChange(show);
-  return () => {
+  const close = () => {
+    if (half) input.setTouchButton(opts.tapHalf!, false);
     off(); release(); root.remove(); clearTimeout(hintTimer);
     window.removeEventListener('blur', letGo);
     document.removeEventListener('visibilitychange', onVis);
     window.removeEventListener('pointerup', winUp, true);
     window.removeEventListener('pointercancel', winUp, true);
   };
+  return Object.assign(close, {
+    setButton(id: Button, to: { icon?: string; label?: string; glow?: boolean }) {
+      const c = cells.get(id);
+      if (!c) return;
+      if (to.icon !== undefined) c.b.innerHTML = to.icon;
+      if (to.label !== undefined) { c.cap.textContent = to.label; c.b.setAttribute('aria-label', to.label); }
+      if (to.glow !== undefined) c.b.classList.toggle('glow', to.glow);
+    },
+  });
 }

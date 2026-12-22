@@ -39,6 +39,9 @@ export const TUNES: Record<Difficulty, Tune> = {
   expert: { id: 'expert', assist: false, pace: 1.32, hearts: 1, checkpoints: false, restartLevel: true, time: 0.75, rival: 1.1, catchUp: 1 },
 };
 
+/** Whether a tap anywhere on the right jumps: a grown-up's choice, else on for Easy. */
+export const tapJumpOf = (p: Pick<Profile, 'tapJump' | 'difficulty' | 'assist'>): boolean => p.tapJump ?? difficultyOf(p) === 'easy';
+
 export const DIFFICULTY_NAMES: Record<Difficulty, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard', expert: 'Expert' };
 export const DIFFICULTY_COLOURS: Record<Difficulty, string> = { easy: '#7BC74D', normal: '#3BA7E8', hard: '#F5A524', expert: '#E5484D' };
 

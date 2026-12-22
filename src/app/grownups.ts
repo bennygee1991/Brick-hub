@@ -5,7 +5,7 @@ import { batterySaver } from '../core/engine';
  */
 import { applyCalm, calmOf } from '../core/calm';
 import { setPlayerCalm } from '../family/calmLink';
-import { DIFFICULTY_NAMES, DIFFICULTY_ORDER, difficultyOf } from '../core/difficulty';
+import { DIFFICULTY_NAMES, DIFFICULTY_ORDER, difficultyOf, tapJumpOf } from '../core/difficulty';
 import { musicOn, setMusicOn } from '../core/music';
 import { isMuted, setMuted } from '../core/audio';
 import { gameEntry } from '../core/game';
@@ -155,6 +155,11 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
           b.setAttribute('aria-pressed', String(calmOf(p) === on));
           return b;
         })),
+        h('span', { class: 'seg', role: 'group', 'aria-label': `How ${p.name} jumps in Bolt's Big Rescue` }, ...([['Tap to jump', true], ['Jump button', false]] as const).map(([t, on]) => {
+          const b = button({ label: t, colour: tapJumpOf(p) === on ? 'green' : 'white', onClick: () => { p.tapJump = on; commit(); renderPlayers(); } });
+          b.setAttribute('aria-pressed', String(tapJumpOf(p) === on));
+          return b;
+        })),
         h('span', { class: 'seg link-seg', role: 'group', 'aria-label': `Whose train tickets ${p.name} uses` }, ...[{ key: '', displayName: 'Guest' }, ...fam().family.children].map((k) => {
           const on = (p.child ?? '') === k.key;
           const b = button({ label: k.displayName, colour: on ? 'blue' : 'white', onClick: () => {
@@ -172,7 +177,7 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
   };
   renderPlayers();
   card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Players'), list,
-    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Each player can belong to a child from Homework Hub (they then use that child\'s train tickets) or be a guest (no tickets needed). Difficulty, for each player. Easy: the helper is on (Pip shows the way, hearts never run out, baddies are slow). Normal: a fair challenge. Hard: quicker baddies and rivals, 2 hearts, and running out of hearts starts the level again. Expert: 1 heart, no checkpoints, less time. Calm: no camera shakes, a slower camera, fewer sparkles, and things fade in instead of bouncing. It starts on for Easy, and it is the same switch as Calm mode in Homework Hub.'));
+    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Each player can belong to a child from Homework Hub (they then use that child\'s train tickets) or be a guest (no tickets needed). Difficulty, for each player. Easy: the helper is on (Pip shows the way, hearts never run out, baddies are slow). Normal: a fair challenge. Hard: quicker baddies and rivals, 2 hearts, and running out of hearts starts the level again. Expert: 1 heart, no checkpoints, less time. Calm: no camera shakes, a slower camera, fewer sparkles, and things fade in instead of bouncing. It starts on for Easy, and it is the same switch as Calm mode in Homework Hub. Tap to jump: in Bolt\'s Big Rescue, a tap anywhere on the right jumps, for little fingers that miss the button.'));
 
   if (save.migratedFromV1) {
     card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, `Players and coins were brought over from the old Brick Town on ${new Date(save.migratedFromV1).toLocaleDateString('en-GB')}. The old save is kept unchanged.`));

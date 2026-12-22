@@ -16,7 +16,7 @@ import { input } from '../../core/input';
 import { sceneTimers } from '../../core/timers';
 import type { Rapier } from '../../core/physics';
 import { bush, sparkleBurst, tree } from '../../hub/props';
-import { canBonk } from './bonk';
+import { canBonk } from './feel';
 import { boltDrops, PuffPool } from './fx';
 import { createHearts } from './hearts';
 import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Theme, type V3 } from './levels';
@@ -78,6 +78,8 @@ export interface WorldOptions {
   ghost?: Ghost;
   /** Run time so far, every frame until the finish. */
   onTime?: (t: number) => void;
+  /** What B does right now changed: a spin, a Bonk, and whether it's time to Bonk the boss. */
+  onAction?: (bonk: boolean, now: boolean) => void;
   /** Called once a frame, after the update. */
   onTick?: (dt: number) => void;
   /** Decorates the scene (hub extras). */
@@ -355,6 +357,7 @@ export function createWorld(o: WorldOptions): World {
   const feet = new THREE.Vector3().copy(start);
   /** Seconds since Bolt left the ground, and how far below him it is. */
   let airTime = 0, above = 0;
+  let action = '';
   let grounded = false, wasGrounded = false, coyote = 0, buffer = 0, jumps = 0, jumpHeld = false;
   let spinT = 0, spinCd = 0, pounding = 0, poundHang = 0, hurtT = 0, squash = 0, facing = Math.PI;
   let standing: Platform | null = null;
@@ -808,6 +811,11 @@ export function createWorld(o: WorldOptions): World {
       shadowBlob.scale.setScalar(k);
       (shadowBlob.material as THREE.MeshBasicMaterial).opacity = 0.22 * k;
     } else shadowBlob.visible = false;
+
+    // B is a spin on the ground and a Bonk in the air: the button shows which
+    const inAir = pounding > 0 || canBonk({ grounded, bonking: false, airTime, above, rising: vel.y });
+    const nowBonk = !!boss?.dizzy();
+    if (action !== `${inAir}${nowBonk}`) { action = `${inAir}${nowBonk}`; o.onAction?.(inAir, nowBonk); }
 
     // Bolts
     const centre = tmp.copy(feet).setY(feet.y + 0.7);

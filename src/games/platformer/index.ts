@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import type { GameContext, GameModule } from '../../core/game';
+import { tapJumpOf } from '../../core/difficulty';
 import { loadRapier, type Rapier } from '../../core/physics';
 import { addScore } from '../../core/rewards';
 import { commit, getSave } from '../../core/state';
@@ -12,7 +13,7 @@ import { fmtClock, runTimer, type RunTimer } from '../../core/timing';
 import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
 import { button, h, iconEl } from '../../ui/dom';
-import { touchControls } from '../../ui/touchControls';
+import { ACTION_ICONS, touchControls, type TouchPad } from '../../ui/touchControls';
 import { createHud, gearIcon, lockIcon, robotHead, type Hud } from './hud';
 import { HUB, LEVELS, doorNumber, levelBefore, levelById, type LevelDef } from './levels';
 import { PAL, baronGloop, mat, robot, workshop } from './models';
@@ -23,7 +24,7 @@ import { mesh } from '../../core/engine';
 let R: Rapier | null = null;
 let world: World | null = null;
 let hud: Hud | null = null;
-let offTouch: (() => void) | null = null;
+let offTouch: TouchPad | null = null;
 let timer: RunTimer | null = null;
 let card: HTMLElement | null = null;
 let root: HTMLElement | null = null;
@@ -41,6 +42,13 @@ function clear() {
 }
 
 const fmtTime = fmtClock;
+
+function controls() {
+  offTouch = touchControls(root!, [{ button: 'b', label: 'Spin', colour: 'orange', small: true, size: 76 }, { button: 'a', label: 'Jump', colour: 'green', size: 96 }],
+    { tapHalf: tapJumpOf(player!) ? 'a' : undefined });
+}
+/** The orange button is a spin on the ground and a Bonk in the air, and shows which. */
+const onAction = (bonk: boolean, now: boolean) => offTouch?.setButton('b', { icon: bonk ? ACTION_ICONS.bonk : ACTION_ICONS.spin, label: bonk ? 'Bonk' : 'Spin', glow: now });
 
 // ---------------------------------------------------------------- hub
 
@@ -219,11 +227,12 @@ function openHub() {
     onPad: (id) => showLevelCard(id),
     onPadLeave: () => { card?.remove(); card = null; },
     onPause: () => ctx?.menu(),
+    onAction,
     extras: padExtras(p),
     guideTo: nextPad(p)?.at,
     greet: { text: first ? 'Beep-bop! Walk onto door 1 to start!' : allDone ? 'Every door done! Can you find all the Tinkerbots?' : w2new ? 'World 2 is open! Try the purple doors!' : 'Pick a door, Bolt!', ms: 3200, delay: 0.7 },
   });
-  offTouch = touchControls(root, [{ button: 'b', label: 'Spin', colour: 'orange', small: true }, { button: 'a', label: 'Jump', colour: 'green' }]);
+  controls();
   if (location.search.includes('test')) {
     (window as any).__boltHub = { open: (id: string) => openLevel(id), done: (ids: string[]) => { for (const id of ids) levelProgress(p, id).done = true; commit(); openHub(); } };
   }
@@ -258,6 +267,7 @@ function openLevel(id: string) {
     onBolt: (n) => hud?.setBolts(n),
     onHearts: (n, m) => hud?.setHearts(n, m, ctx!.assist),
     onPause: () => ctx?.menu(),
+    onAction,
     onRescue: (bid, first, run) => {
       hud?.setRescued(run);
       if (first) {
@@ -296,7 +306,7 @@ function openLevel(id: string) {
       }, { continueLabel: 'Workshop', onContinue: () => openHub(), onAgain: () => openLevel(id) });
     },
   });
-  offTouch = touchControls(root, [{ button: 'b', label: 'Spin', colour: 'orange', small: true }, { button: 'a', label: 'Jump', colour: 'green' }]);
+  controls();
 }
 
 // ---------------------------------------------------------------- module

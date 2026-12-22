@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { getSave, initState } from '../src/core/state';
 import { newProfile } from '../src/core/save';
-import { canBonk } from '../src/games/platformer/bonk';
+import { canBonk } from '../src/games/platformer/feel';
 import { boltDrops, gooWaves, PuffPool } from '../src/games/platformer/fx';
 
 const at = new THREE.Vector3(1, 2, 3);

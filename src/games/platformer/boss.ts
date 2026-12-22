@@ -37,6 +37,8 @@ export interface Boss {
   update(dt: number, t: number, feet: THREE.Vector3, vel: THREE.Vector3, p: PlayerLink): void;
   onPound(feet: THREE.Vector3): void;
   position(): THREE.Vector3;
+  /** Now is the time to Bonk. */
+  dizzy(): boolean;
 }
 
 type Phase = 'intro' | 'hop' | 'wait' | 'dizzy' | 'hit' | 'beaten';
@@ -129,6 +131,7 @@ export function createBoss(d: BossDeps): Boss {
 
   return {
     position: () => pos,
+    dizzy: () => phase === 'dizzy',
     onPound(feet) {
       // A Bolt Bonk that lands right beside or through him still counts.
       if (phase === 'dizzy' && lastLink && Math.hypot(feet.x - pos.x, feet.z - pos.z) < 1.9 * scale) getHit(lastLink.vel, lastLink.p);
