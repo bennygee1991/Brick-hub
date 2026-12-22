@@ -187,8 +187,8 @@ export interface Progress {
   frenchTown?: { stamps: string[] };
   /** Word Detective Agency: cases solved, and who did it in each (for the clue board). */
   detective?: { cases: number; culprits: string[] };
-  /** Word Workshop (Spellings): best stars per station, rounds played, Pipkin's word jar, and how each phonics sound is going. */
-  wordWorkshop?: { stars: Partial<Record<'studio' | 'builder' | 'machine' | 'factory' | 'desk', number>>; rounds: number; jar: string[]; sounds: Record<string, { right: number; wrong: number }> };
+  /** Word Workshop (Spellings). Read it through workshopOf() (homework/spell/save.ts), which brings an older one up to date. */
+  wordWorkshop?: WordWorkshopSave;
   /** Learning Arcade: per cabinet and mode, the best score, last score and plays; and questions to try again. */
   arcade?: { scores: Record<string, { best: number; last: number; plays: number; acc: number }>; misses: unknown[] };
   /** Sticker Book: the day each sticker was won, by sticker id. */
@@ -198,6 +198,36 @@ export interface Progress {
   /** Trophy shelf: a finished world's once-only celebration has been seen, by world. */
   trophies?: Record<string, 'celebrated'>;
   updatedAt: string;
+}
+
+/** Word Workshop, version 2. Version 1 had only stars, rounds, jar and sounds. */
+export interface WordWorkshopSave {
+  v: 2;
+  /** Best stars per station. */
+  stars: Partial<Record<'studio' | 'builder' | 'machine' | 'factory' | 'desk', number>>;
+  rounds: number;
+  /** The newest 120 words in Pipkin's jar, to look at; `jarTotal` is how many there have ever been, and `seen` which. */
+  jar: string[];
+  jarTotal: number;
+  seen: string[];
+  /** How each phonics sound is going. */
+  sounds: Record<string, { right: number; wrong: number }>;
+  /** Word Toys: the days each word was built right first time. */
+  toys: Record<string, { made: number; days: string[] }>;
+  buddies: string[];
+  medals: Partial<Record<string, number>>;
+  /** Quill's Rule Cards. */
+  rules: Record<string, { right: number; days: string[] }>;
+  /** The Friday Spelling Show, by list. */
+  shows: Record<string, { best: number; trophy: boolean }>;
+  papers: string[];
+  cosmetics: { pipkinHat?: string; quillGlasses?: string; paint?: string; owned: string[] };
+  /** Jar Parties thrown so far (one every 25 words). */
+  parties: number;
+  lastVisit?: string;
+  lastParade?: string;
+  /** Sound Cupboard shelves whose party has been seen. */
+  shelves: number[];
 }
 
 export interface FamilyState {

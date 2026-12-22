@@ -324,13 +324,16 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Workshop M1**
 
-- [ ] **1** Bug fixes: jar count, round re-entry, slip rule, speech hush
-- [ ] **2** Better wrong labels and family choices
-- [ ] **3** Brand colour and save version 2
+- [x] **1** Bug fixes: jar count, round re-entry, slip rule, speech hush
+  - Every screen has a number, and anything still waiting from an old one stops. The save's shape and the jar's count are in `spell/save.ts`.
+- [x] **2** Better wrong labels and family choices
+- [x] **3** Brand colour and save version 2
+  - `merge.ts` joins the new fields from two tablets. The phonics blocks have their colours (vowels, consonants, two and three letters).
 
 **Session Workshop M2**
 
-- [ ] **4** Station engine refactor: games per station
+- [x] **4** Station engine refactor: games per station
+  - One file per game in `spell/games/`, given a `Kit`; which are at each station is in `stations.ts`. A round is dealt by weight, so the games no longer come in a fixed order.
 - [ ] **5** The Workshop cabinet front page
 - [ ] **6** Machines that work: power bar, chute, output tray
 

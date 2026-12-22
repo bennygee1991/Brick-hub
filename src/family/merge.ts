@@ -7,7 +7,7 @@
  * - Tickets: matched by id; used time only ever goes up, an ended ticket stays ended.
  * - Homework progress: the newer copy wins, but each day's counts keep the higher number, and
  *   nothing won is lost: best scores, stations, stars, stickers and trophies come from both,
- *   and a robot named on one tablet keeps its name.
+ *   and a robot named on one tablet keeps its name. The Word Workshop's words, toys and cards likewise.
  * - Family settings: the newer copy wins.
  * - Word lists: matched by id, the newer copy wins (a deleted list stays as a marker).
  * - Brick Town players: the newer copy wins for name, looks and settings. Scores, play
@@ -87,6 +87,41 @@ function mergeStations(a: Record<string, StationLike>, b: Record<string, Station
   }
   return out;
 }
+
+/** Word Workshop: a type of its own, as an older copy has only the first few fields. */
+interface WorkshopLike {
+  v?: number; stars?: Scores; rounds?: number; jar?: string[]; jarTotal?: number; seen?: string[]; sounds?: Record<string, { right: number; wrong: number }>;
+  toys?: Record<string, { made: number; days: string[] }>; buddies?: string[]; medals?: Scores; rules?: Record<string, { right: number; days: string[] }>;
+  shows?: Record<string, { best: number; trophy: boolean }>; papers?: string[]; cosmetics?: { owned: string[]; [k: string]: unknown }; parties?: number;
+  lastVisit?: string; lastParade?: string; shelves?: number[];
+}
+const both = <T>(a: T[] = [], b: T[] = []) => [...new Set([...a, ...b])];
+const latest = (a?: string, b?: string) => ((a ?? '') > (b ?? '') ? a : b);
+function eachOf<T>(a: Record<string, T> = {}, b: Record<string, T> = {}, join: (x: T, y: T) => T): Record<string, T> {
+  const out: Record<string, T> = { ...b, ...a };
+  for (const k of Object.keys(a)) if (b[k]) out[k] = join(a[k], b[k]);
+  return out;
+}
+/** The words from both jars; `base` is the newer copy, for what the characters wear. */
+function mergeWords(base: WorkshopLike, older: WorkshopLike): WorkshopLike {
+  const out: WorkshopLike = { ...older, ...base, stars: mostOf(older.stars, base.stars), rounds: Math.max(base.rounds ?? 0, older.rounds ?? 0), jar: both(older.jar, base.jar).slice(-120) };
+  out.sounds = eachOf(base.sounds, older.sounds, (x, y) => ({ right: Math.max(x.right, y.right), wrong: Math.max(x.wrong, y.wrong) }));
+  if (base.v !== 2 && older.v !== 2) return out;
+  const seenOf = (w: WorkshopLike) => w.seen ?? w.jar ?? [], uncounted = (w: WorkshopLike) => Math.max(0, (w.jarTotal ?? 0) - seenOf(w).length);
+  out.v = 2;
+  out.seen = both(seenOf(older), seenOf(base));
+  out.jarTotal = out.seen.length + Math.max(uncounted(base), uncounted(older));
+  out.toys = eachOf(base.toys, older.toys, (x, y) => ({ made: Math.max(x.made, y.made), days: both(x.days, y.days).sort() }));
+  out.rules = eachOf(base.rules, older.rules, (x, y) => ({ right: Math.max(x.right, y.right), days: both(x.days, y.days).sort() }));
+  out.shows = eachOf(base.shows, older.shows, (x, y) => ({ best: Math.max(x.best, y.best), trophy: x.trophy || y.trophy }));
+  out.medals = mostOf(older.medals, base.medals);
+  out.buddies = both(older.buddies, base.buddies); out.papers = both(older.papers, base.papers);
+  out.shelves = both(older.shelves, base.shelves).sort((x, y) => x - y); out.parties = Math.max(base.parties ?? 0, older.parties ?? 0);
+  out.cosmetics = { ...older.cosmetics, ...base.cosmetics, owned: both(older.cosmetics?.owned, base.cosmetics?.owned) };
+  if (base.lastVisit || older.lastVisit) out.lastVisit = latest(base.lastVisit, older.lastVisit);
+  if (base.lastParade || older.lastParade) out.lastParade = latest(base.lastParade, older.lastParade);
+  return out;
+}
 const WORLDS = ['rocket', 'workshop', 'quest'];
 
 export function mergeDays(a: Record<string, DayLike>, b: Record<string, DayLike>): Record<string, DayLike> {
@@ -121,6 +156,8 @@ export function mergeProgress<T extends ProgressLike>(a: T | undefined, b: T | u
     for (const id of Object.keys(all)) all[id] = earliest(a.stickers?.[id] ?? null, b.stickers?.[id] ?? null)!;
     out.stickers = all as T['stickers'];
   }
+  const wx = (base as { wordWorkshop?: WorkshopLike }).wordWorkshop, wy = (older as { wordWorkshop?: WorkshopLike }).wordWorkshop;
+  if (wx || wy) (out as Record<string, unknown>).wordWorkshop = wx && wy ? mergeWords(wx, wy) : wx ?? wy;
   for (const w of WORLDS) {
     const x = (base as Record<string, unknown>)[w], y = (older as Record<string, unknown>)[w];
     if (x || y) (out as Record<string, unknown>)[w] = mergeStations((x ?? {}) as Record<string, StationLike>, (y ?? {}) as Record<string, StationLike>);

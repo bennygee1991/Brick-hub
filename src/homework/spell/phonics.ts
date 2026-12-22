@@ -53,7 +53,8 @@ export const soundById = (id: string) => ALL_SOUNDS.find((s) => s.id === id);
 const GRAPHEMES = [...new Set(ALL_SOUNDS.map((s) => s.g))].sort((a, b) => b.length - a.length);
 const SET_OF = new Map<string, number>();
 SETS.forEach((st, i) => st.sounds.forEach((s) => { if (!SET_OF.has(s.g)) SET_OF.set(s.g, i); }));
-const VOWELS = new Set(['a', 'e', 'i', 'o', 'u', 'ai', 'ee', 'igh', 'oa', 'oo', 'ar', 'or', 'ur', 'ow', 'oi', 'ear', 'air', 'er']);
+/** Every way of writing a vowel sound. */
+export const VOWELS = new Set(['a', 'e', 'i', 'o', 'u', 'ai', 'ee', 'igh', 'oa', 'oo', 'ar', 'or', 'ur', 'ow', 'oi', 'ear', 'air', 'er']);
 
 /** Splits a word into graphemes, longest match first ("chair" → ch air). */
 export function split(word: string): string[] {
@@ -185,9 +186,20 @@ export function soundIdIn(word: string, g: string): string {
   return ALL_SOUNDS.find((s) => s.g === g)!.id;
 }
 
-/** Says a word sound by sound, then the whole word ("sss, u, nnn ... sun"). */
-export async function soundOut(c: Child, p: PWord, whole = true, onSound?: (i: number) => void): Promise<void> {
-  for (let i = 0; i < p.parts.length; i++) { onSound?.(i); await playSound(c, soundIdIn(p.w, p.parts[i])); await new Promise((r) => setTimeout(r, 180)); }
+/** Says a word sound by sound, then the whole word ("sss, u, nnn ... sun"). Stops when `on` says the child has moved on. */
+export async function soundOut(c: Child, p: PWord, whole = true, onSound?: (i: number) => void, on: () => boolean = () => true): Promise<void> {
+  for (let i = 0; i < p.parts.length; i++) { if (!on()) return; onSound?.(i); await playSound(c, soundIdIn(p.w, p.parts[i])); await new Promise((r) => setTimeout(r, 180)); }
   onSound?.(-1);
-  if (whole) await speak(p.w, { rate: 0.8 });
+  if (whole && on()) await speak(p.w, { rate: 0.8 });
+}
+
+export type SoundKind = 'consonant' | 'vowel' | 'digraph' | 'trigraph';
+/** What colour a sound's block is (colour-scheme.md): vowels first, then how many letters it has. */
+export const soundKind = (g: string): SoundKind => (g.length > 2 ? 'trigraph' : g.length === 2 ? 'digraph' : VOWELS.has(g) ? 'vowel' : 'consonant');
+
+/** Sounds Pipkin could have muddled this one with: a vowel for a vowel, the same number of letters if there are any. */
+export function mixUps(good: string, taught: Sound[]): string[] {
+  const kin = [...new Set(taught.map((x) => x.g))].filter((g) => g !== good && VOWELS.has(g) === VOWELS.has(good));
+  const alike = kin.filter((g) => g.length === good.length);
+  return alike.length ? alike : kin.length ? kin : ['a', 'e', 'i', 'o', 'u'].filter((x) => x !== good);
 }
