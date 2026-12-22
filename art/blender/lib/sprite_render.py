@@ -154,6 +154,29 @@ def scale(m, part, s):
     m.part[part].scale = (s[0], s[2], s[1])
 
 
+def points(m, places):
+    """Note where some places on the model are in every picture from now on, so the game can lay another
+    picture there (a face on a screen, a hat): {'face': (node, (x, y, z))}, as built, in game axes.
+    Each frame gets {'face': [x, y, rx, ry, ux, uy, f]}: where it is, one unit right and one unit up
+    there, all in @2x pixels from the pivot with y down, and how much it faces us (1 fully, below 0 away)."""
+    _g['points'] = (m, places)
+
+
+def _where():
+    m, places = _g['points']
+    bpy.context.view_layer.update()
+    q = bpy.context.scene.camera.rotation_euler.to_quaternion()
+    right, up, view = q @ Vector((1, 0, 0)), q @ Vector((0, 1, 0)), q @ Vector((0, 0, 1))
+    k = max(_g['px']) / bpy.context.scene.camera.data.ortho_scale
+    out = {}
+    for name, (node, at) in places.items():
+        w = m.part[node].matrix_world
+        p = w @ (tb.to_blender(at) - tb.to_blender(m.pivots.get(node, (0, 0, 0))))
+        r, u, f = (w.to_3x3() @ tb.to_blender(v) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+        out[name] = [round(n, 2) for v in (p, r, u) for n in (v.dot(right) * k, -v.dot(up) * k)] + [round(f.normalized().dot(view), 2)]
+    return out
+
+
 def show(m, part, on=True):
     m.part[part].hide_render = not on
 
@@ -175,6 +198,8 @@ def _picture(name):
     elif _g['outline']:
         _outline(path, _g['outline'], 2, 1.0)
     _g['frames'][name] = {'ox': _g['pivot'][0], 'oy': _g['pivot'][1]}
+    if _g.get('points'):
+        _g['frames'][name]['at'] = _where()
 
 
 def _outline(path, col='ink', r=OUTLINE_PX, strength=OUTLINE_ALPHA):

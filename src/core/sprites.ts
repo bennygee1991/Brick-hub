@@ -14,7 +14,7 @@ import { isCalm } from './calm';
 import { batterySaver } from './saver';
 
 /** Where a frame is in the picture, and its pivot (feet, or middle) from its own corner. All in @2x pixels. */
-export interface SpriteFrame { x: number; y: number; w: number; h: number; ox: number; oy: number }
+export interface SpriteFrame { x: number; y: number; w: number; h: number; ox: number; oy: number; /** Places on the model where something else can be laid (a face, a hat): x, y, one unit right (x, y), one unit up (x, y), and how much it faces us. */ at?: Record<string, number[]> }
 export interface SpriteAnim { frames: string[]; fps: number; loop: boolean }
 export interface SpriteList { frames: Record<string, SpriteFrame>; anims: Record<string, SpriteAnim>; hash?: { '1x': string; '2x': string } }
 export interface Atlas extends SpriteList {

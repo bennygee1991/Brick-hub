@@ -58,6 +58,9 @@ card.append(spriteEl('shared', 'coin', 'coin_spin', { size: 64, fallback: icon('
 `spriteEl` rests when it is off the screen, holds still in calm mode and shows its fallback
 SVG if the picture is missing.
 
+**Something laid on top.** `sr.points(m, {'face': ('head', (x, y, z))})` writes down where that place is in every
+picture after it, as `at` in the frame's list, so the game can lay a face or a hat there while the model moves.
+
 **Portraits.** `sr.group(name, light='portrait', cropped=True)` with `angle='portrait'` makes head-and-shoulders
 pictures that may run off their frame, and `sr.render_moment(m, 'talk', 10, 'talk')` takes one frame of a model's own
 movement. See `turbo/sprites/portraits.py`.

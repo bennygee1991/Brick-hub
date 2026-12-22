@@ -44,11 +44,11 @@ async function packGroup(area, dir) {
     const png = await sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
       .composite([{ input: await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).extract({ left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 }).png().toBuffer(), left: 0, top: 0 }]).png().toBuffer();
     const at = list.frames[n];
-    return { n, w, h, ox: Math.round((at.ox - x0) * 100) / 100, oy: Math.round((at.oy - y0) * 100) / 100, png: await sharp(png).extend({ top: EXTRUDE, bottom: EXTRUDE, left: EXTRUDE, right: EXTRUDE, extendWith: 'copy' }).png().toBuffer() };
+    return { n, w, h, places: at.at, ox: Math.round((at.ox - x0) * 100) / 100, oy: Math.round((at.oy - y0) * 100) / 100, png: await sharp(png).extend({ top: EXTRUDE, bottom: EXTRUDE, left: EXTRUDE, right: EXTRUDE, extendWith: 'copy' }).png().toBuffer() };
   }));
   const sheet = pack(cut.map((c) => ({ w: c.w + EXTRUDE * 2, h: c.h + EXTRUDE * 2 })), { max: 2048, pad: PAD });
   const frames = {}, layers = cut.map((c, i) => {
-    frames[c.n] = { x: sheet.at[i].x + EXTRUDE, y: sheet.at[i].y + EXTRUDE, w: c.w, h: c.h, ox: c.ox, oy: c.oy };
+    frames[c.n] = { x: sheet.at[i].x + EXTRUDE, y: sheet.at[i].y + EXTRUDE, w: c.w, h: c.h, ox: c.ox, oy: c.oy, ...(c.places ? { at: c.places } : {}) };
     return { input: c.png, left: sheet.at[i].x, top: sheet.at[i].y };
   });
   const out = path.join(root, 'public', 'assets', 'sprites', area);

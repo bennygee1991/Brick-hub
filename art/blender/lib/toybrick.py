@@ -880,7 +880,7 @@ class Model:
             par = objs.get(self.parent_of.get(name, ''))
             if par is not None:
                 ob.parent = par
-                ob.location = ob.location - par.location
+                ob.location = ob.location - to_blender(self.pivots.get(self.parent_of[name], (0, 0, 0)))
             else:
                 ob.parent = root
         for name, at, node in self.markers:
