@@ -18,6 +18,8 @@ describe('the workshop behind the map', () => {
     expect(wall.querySelector('canvas')).toBeNull();
     expect(shelf.childElementCount).toBe(0);
     expect(wall.getAttribute('aria-hidden')).toBe('true');
+    // The Light-up Wall is .tw-wall: sharing its name would let nobody tap it
+    expect(wall.classList.contains('tw-wall')).toBe(false);
   });
   it('has a wall big enough for a tablet, a shelf and four gears', () => {
     const w = list('workshop_map').frames.map_wall;

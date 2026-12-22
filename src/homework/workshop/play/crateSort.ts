@@ -5,6 +5,7 @@
  */
 import { sfx, tune } from '../../../core/audio';
 import { PAL } from '../../../core/palette';
+import { backing, picture } from '../../../core/spriteImage';
 import { sceneTimers } from '../../../core/timers';
 import { progressFor, settingsFor } from '../../../family/family';
 import { h, htmlEl } from '../../../ui/dom';
@@ -19,7 +20,7 @@ import { robotParts } from '../robot';
 import { sillyCounter } from '../silly';
 import { makeLoads, type Crate, type Load } from './crates';
 
-export const CRATE_ICON = `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="8" width="54" height="42" rx="6" fill="${PAL.oak}" stroke="${PAL.ink}" stroke-width="4"/>${itemSvg('cog', 41, 29, 13, 0)}<path d="M78 22v26M69 40l9 11 9-11" fill="none" stroke="${PAL.green}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 58h60l-7 34H27z" fill="${PAL.sky}" stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"/></svg>`;
+export const CRATE_ICON = `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${picture('homework/workshop_wall/sticker_crates', 50, 50, 98, `<rect x="14" y="8" width="54" height="42" rx="6" fill="${PAL.oak}" stroke="${PAL.ink}" stroke-width="4"/>${itemSvg('cog', 41, 29, 13, 0)}<path d="M78 22v26M69 40l9 11 9-11" fill="none" stroke="${PAL.green}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 58h60l-7 34H27z" fill="${PAL.sky}" stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"/>`)}</svg>`;
 /** Cogs in trays, one tray for each group: side by side if there are a lot of them. */
 function traysSvg({ n, each }: { n: number; each: number }): string {
   const tall = n > 3, long = each * 44 + 8, W = tall ? n * 56 : long + 4, H = tall ? long + 4 : n * 56;
@@ -85,12 +86,14 @@ export const crateSort: PlayGame = {
         e.addEventListener('pointerdown', (ev) => grab(b, ev));
         e.addEventListener('click', (ev) => { if (dragged) { dragged = false; return; } sfx('tap'); choose(chosen === b ? null : b); if (ev.detail === 0) (binsEl.firstChild as HTMLElement).focus(); });
         floor.append(e);
+        void backing(e, 'homework', 'workshop_crates', 'sort_crate');
         return b;
       });
       binsEl.classList.remove('ready');
       binsEl.replaceChildren(...l.bins.map((n) => {
         const b = h('button', { class: 'cs-bin', type: 'button', 'data-n': String(n), 'aria-label': `The bin for ${n}` }, h('b', {}, String(n)), young ? htmlEl(dots(n)) : null);
         b.addEventListener('click', () => { if (chosen) put(chosen, n); else api.say(`${n}`); });
+        void backing(b, 'homework', 'workshop_crates', 'sort_bin');
         return b;
       }));
       if (young) tell(lead()); else if (load === 0) api.say('Put each crate in the bin with its answer. Drag it, or tap the crate and then the bin.');
@@ -107,7 +110,7 @@ export const crateSort: PlayGame = {
         bounced++; told = null;
         cog.act('hammer_tap');
         sfx('boing');
-        b.el.firstElementChild!.animate?.(calm ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }] : [{ transform: 'translateY(40px) scale(1.06, .9)' }, { transform: 'translateY(-34px) rotate(-5deg)' }, { transform: 'translateY(0) scale(1.05, .94)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
+        b.el.querySelector('.cs-face')!.animate?.(calm ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }] : [{ transform: 'translateY(40px) scale(1.06, .9)' }, { transform: 'translateY(-34px) rotate(-5deg)' }, { transform: 'translateY(0) scale(1.05, .94)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
         // For readers it goes to the back, and comes round again
         if (!young) b.x = Math.min(-cw, ...left().filter((x) => x !== b).map((x) => x.x - cw * 1.25));
         else timers.after(0.6, () => { if (!stopped && !b.gone) tell(b, true); });

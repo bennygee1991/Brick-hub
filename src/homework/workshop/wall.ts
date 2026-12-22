@@ -7,6 +7,7 @@
 import { sfx, tune } from '../../core/audio';
 import { isCalm } from '../../core/calm';
 import { PAL } from '../../core/palette';
+import { dress, picture } from '../../core/spriteImage';
 import { progressFor, settingsFor, touchProgress, type Child } from '../../family/family';
 import { h, htmlEl } from '../../ui/dom';
 import { fanfare } from '../celebrate';
@@ -24,10 +25,11 @@ import { trackOf } from '../worlds/world';
 
 export const BULB_ICON = `<svg viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g stroke="${PAL.orange}" stroke-width="4" stroke-linecap="round"><path d="M32 3v5M8 27H3M61 27h-5M13 9l4 4M51 9l-4 4"/></g><path d="M32 13a17 17 0 0 0-9 31v5h18v-5a17 17 0 0 0-9-31z" fill="${PAL.butter}" stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"/><path d="M25 55h14" stroke="${PAL.ink}" stroke-width="5" stroke-linecap="round"/></svg>`;
 
+const made = (state: FactState, x: number, drawing: string) => picture(`homework/workshop_wall/bulb_${state}`, x, 20, 32, drawing);
 const BULB: Record<FactState, (x: number) => string> = {
-  known: (x) => `<circle cx="${x}" cy="20" r="19" fill="${PAL.yellow}" opacity=".35"/><circle cx="${x}" cy="20" r="14" fill="${PAL.butter}" stroke="${PAL.orange}" stroke-width="3"/>`,
-  practising: (x) => `<circle cx="${x}" cy="20" r="14" fill="${PAL.orange}" fill-opacity=".4" stroke="${PAL.ink}" stroke-width="2.5"/>`,
-  new: (x) => `<circle cx="${x}" cy="20" r="14" fill="${PAL.cream}" stroke="${PAL.ink}" stroke-width="2.5"/>`,
+  known: (x) => `<circle cx="${x}" cy="20" r="19" fill="${PAL.yellow}" opacity=".35"/>${made('known', x, `<circle cx="${x}" cy="20" r="14" fill="${PAL.butter}" stroke="${PAL.orange}" stroke-width="3"/>`)}`,
+  practising: (x) => made('practising', x, `<circle cx="${x}" cy="20" r="14" fill="${PAL.orange}" fill-opacity=".4" stroke="${PAL.ink}" stroke-width="2.5"/>`),
+  new: (x) => made('new', x, `<circle cx="${x}" cy="20" r="14" fill="${PAL.cream}" stroke="${PAL.ink}" stroke-width="2.5"/>`),
 };
 const bulbs = (states: FactState[]) => `<svg class="tw-bulbs" viewBox="0 0 ${states.length * 40} 40" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${states.map((s, i) => `<g class="bulb ${s}" style="--i:${i}">${BULB[s](20 + i * 40)}</g>`).join('')}</svg>`;
 
@@ -46,6 +48,7 @@ export function drawWall(o: WallOpts): HTMLElement {
     row.addEventListener('click', () => { sfx('tap'); o.tap(t); });
     wall.append(row);
   }
+  void dress(wall);
   return wall;
 }
 

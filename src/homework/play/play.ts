@@ -7,6 +7,7 @@
  * a soft boop; one finger only; and for the youngest no clock (the game ends
  * after so many answers) and nothing to tap smaller than 72 px.
  */
+import { dress } from '../../core/spriteImage';
 import { sfx } from '../../core/audio';
 import { isCalm } from '../../core/calm';
 import { progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
@@ -118,11 +119,13 @@ export function openPlay(parent: HTMLElement, o: PlayOpts): () => void {
 
 /** The games on a world's shelf. Locked ones wear a padlock and say what opens them. */
 export function playMenu(o: { games: PlayGame[]; open(g: PlayGame): boolean; opens(g: PlayGame): string; say(t: string): void; play(g: PlayGame): void; child: Child; padlock: string }): HTMLElement {
-  return h('div', { class: 'play-menu' }, ...o.games.map((g) => {
+  const menu = h('div', { class: 'play-menu' }, ...o.games.map((g) => {
     const on = o.open(g), best = playBest(o.child, g.id);
     const b = h('button', { class: `play-card${on ? '' : ' locked'}`, type: 'button', 'data-play': g.id, style: `--act:${g.colour}`, 'aria-label': on ? g.name : `${g.name}, locked. ${o.opens(g)}` },
       htmlEl(g.icon), h('b', {}, g.name), on ? h('small', {}, best === undefined ? 'New!' : `Best: ${g.show?.(best) ?? best}`) : htmlEl(o.padlock));
     b.addEventListener('click', () => { sfx('tap'); if (on) o.play(g); else o.say(o.opens(g)); });
     return b;
   }));
+  void dress(menu);
+  return menu;
 }

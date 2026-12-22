@@ -4,6 +4,7 @@
  */
 import { isCalm } from '../core/calm';
 import { PAL } from '../core/palette';
+import { dress } from '../core/spriteImage';
 import { progressFor, touchProgress, type Child } from '../family/family';
 import { h, iconEl } from '../ui/dom';
 import { starPop } from './celebrate';
@@ -13,7 +14,9 @@ export type StickerKind = 'watch' | 'mission' | 'extra' | 'special';
 
 /** A picture as a shiny sticker with a white edge. The corner says how it was won. */
 export function stickerEl(art: string, kind: StickerKind, badge = ''): HTMLElement {
-  return h('span', { class: `hw-sticker ${kind}` }, h('span', { class: 'sticker-art', html: art }), badge ? h('i', { class: 'sticker-badge', html: badge }) : null);
+  const el = h('span', { class: `hw-sticker ${kind}` }, h('span', { class: 'sticker-art', html: art }), badge ? h('i', { class: 'sticker-badge', html: badge }) : null);
+  void dress(el);
+  return el;
 }
 
 /** The gold one, for a whole plan in one day. */

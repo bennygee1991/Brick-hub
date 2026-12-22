@@ -26,7 +26,7 @@ const drawnGear = () => htmlEl(`<svg viewBox="0 0 100 100"><g fill="currentColor
 
 /** Behind everything on the map, for looks only. */
 export function wallEl(): HTMLElement {
-  const wall = h('div', { class: 'tw-wall', 'aria-hidden': 'true' }), gears = h('div', { class: 'tw-gears' });
+  const wall = h('div', { class: 'tw-room', 'aria-hidden': 'true' }), gears = h('div', { class: 'tw-gears' });
   wall.append(gears);
   GEARS.forEach(([x, y, size], i) => {
     const g = h('i', { style: `left:${x}%;top:${y}%;width:${size}px;height:${size}px` }, drawnGear());
@@ -34,7 +34,7 @@ export function wallEl(): HTMLElement {
     void still(BITS, `map_gear_${i}`, '').then((c) => { if (c) { g.replaceChildren(c); g.className = 'made'; } });
   });
   // The very edge of a packed picture can pick up a hairline
-  void still(WALL, 'map_wall', 'tw-wall-pic', 4).then((c) => { if (c) wall.prepend(c); });
+  void still(WALL, 'map_wall', 'tw-room-pic', 4).then((c) => { if (c) wall.prepend(c); });
   return wall;
 }
 

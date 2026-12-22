@@ -107,7 +107,7 @@ export function openStickerBook(parent: HTMLElement, c: Child, onClose: () => vo
     });
     const track = trackOf(c.yearGroup);
     const left = h('div', { class: 'sb-page left' },
-      h('div', { class: 'sb-world', html: world ? world.reward(partsGot(world, c, track), undefined, stationsFor(world, track), c) : pg.art }),
+      world?.rewardPicture ? h('div', { class: 'sb-world' }, world.rewardPicture(partsGot(world, c, track), '', c)) : h('div', { class: 'sb-world', html: world ? world.reward(partsGot(world, c, track), undefined, stationsFor(world, track), c) : pg.art }),
       h('b', { class: 'sb-name' }, pg.name), h('span', { class: 'sb-count' }, `${won} / ${pg.stickers.length}`));
     const right = h('div', { class: `sb-page right${pg.stickers.length === pg.columns ? ' one' : ''}`, style: `--cols:${pg.columns};--rows:${Math.ceil(pg.stickers.length / pg.columns)}` }, ...slots);
     const arrow = (dir: -1 | 1) => { const b = button({ icon: dir < 0 ? 'back' : 'play', aria: dir < 0 ? 'Page before' : 'Next page', colour: 'white', round: true, onClick: () => turn(dir) }); b.classList.add('sb-arrow'); b.disabled = !pages[at + dir]; return b; };
