@@ -188,7 +188,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **T15** Cup Week story
 - [x] **T16** Sticky Paws Chase
-- [ ] **T29** Phone performance budget and checks
+- [x] **T29** Phone performance budget and checks
 
 **Session Turbo M-art** (may take several sittings)
 

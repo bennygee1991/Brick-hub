@@ -5,7 +5,7 @@
  * off the road. Plus the chase camera.
  */
 import * as THREE from 'three';
-import { bakeWhenSettled, type Baker } from '../../../core/bake';
+import { dropCar } from '../art/joinCar';
 import type { Kart } from './kart';
 
 const SPARK = ['#FFFFFF', '#7DD3FC', '#F5A524', '#8B5CF6'];
@@ -78,14 +78,9 @@ export class KartView {
   private roll = 0;
   private pitch = 0;
   private sparkT = 0;
-  /** Merges the car's still parts once it has settled, so each car is a few draws, not dozens (see core/bake.ts). */
-  private baker: Baker;
 
   constructor(public model: THREE.Group, public dustColour = '#D9C9A8') {
     this.root.add(model);
-    // The wheels spin and steer: each wheel's parts are merged onto the wheel, so they turn together
-    for (const g of (model.userData.wheels ?? []) as THREE.Group[]) g.userData.anchor = true;
-    this.baker = bakeWhenSettled(model, { lighten: false });
     model.traverse((o) => { if (o.userData.waves) this.driver = o.userData.waves; });
     const box = new THREE.Box3().setFromObject(model);
     this.size = box.getSize(new THREE.Vector3());
@@ -110,8 +105,8 @@ export class KartView {
     }
   }
 
-  /** Call each frame while the car is on screen. */
-  bake(dt: number, camera: THREE.Camera) { this.baker.update(dt, camera); }
+  /** The car is leaving for good. */
+  dispose() { dropCar(this.model); }
 
   /** The driver looks round and waves, for a little over half a second. */
   wave() { if (this.driver) this.waveT = WAVE_S; }

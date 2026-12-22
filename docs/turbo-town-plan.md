@@ -264,7 +264,7 @@ Phones were running hot, so Turbo Town now draws much less each frame:
 - Battery saver caps the town and races at 30 frames a second (was 60). Shadows stay on: the cars need them.
 - Scenery that looks the same is joined into fewer pieces (`mergeStatic`). Busy colours are split into 80-unit patches, so pieces off screen are skipped, and small far patches (beyond 220 units) are hidden (`cullFar`). The road keeps its name so the wet-road look still finds it.
 - Thin rounded boxes (leaves, trims) become plain boxes; round shapes use fewer facets.
-- Each car is joined into a few pieces once it has been still for a moment; wheels stay separate so they still turn (`userData.anchor` in `src/core/bake.ts`, which is now shared by Comet and Turbo).
+- Each car is joined into a few pieces as it is built; wheels stay separate so they still turn (`userData.anchor`, see `art/joinCar.ts`).
 
 Measured in a phone-size browser window (not on a real phone), time trial with only the player car:
 
@@ -283,3 +283,29 @@ Measured in a phone-size browser window (not on a real phone), time trial with o
 | Starlight | 348 | 187 | 346,108 | 273,120 |
 
 Rainy harbour race with 5 rivals: 1,893 to 941 draw calls. Race car 137 to 64 pieces, rival car 231 to 69. Rain and clouds are still the heaviest part.
+
+### The budget, and the check that holds it
+
+`npm run turbo-perf` opens the town and a race on every circuit (five computer drivers, the heaviest weather, 667 x 375, Battery saver on), counts what is drawn, and fails if anywhere is over. This repo has no CI, so run it after adding anything to Turbo Town. If `npm run dev` is already running, add `-- --url http://localhost:5173/`. `-- harbour --why` measures one place and lists its heaviest parts.
+
+- Town: at most 330 draw calls and 550,000 triangles (the worst of seven spots).
+- Each race: at most 260 draw calls and 400,000 triangles.
+- Pictures: at most 48 MB in all, as an estimate.
+
+Before this change a rainy harbour race with all five rivals close by took 669 draw calls and 1,529,546 triangles, and the jungle 674 and 1,427,876. Nearly all of it was the cars, at about 150 pieces each. Now each car is joined into five to eight pieces as it is built (`art/joinCar.ts`): the shine, metal and glow of each part are painted onto its corners, so one material wears them all. Cars you look at from further away are built with fewer facets (`FINE` in `art/vehicles.ts`).
+
+| Place | Weather | Draw calls | Triangles | Pictures |
+|---|---|---|---|---|
+| town |  | 239 | 348,042 | 12.3 MB |
+| sunny | cloudy | 210 | 309,380 | 6.3 MB |
+| harbour | rain | 203 | 312,994 | 7.1 MB |
+| pinewood | rain | 196 | 280,664 | 7.1 MB |
+| dunes | wind | 196 | 290,132 | 6.6 MB |
+| frosty | snow | 166 | 223,236 | 6.5 MB |
+| volcano | fog | 185 | 246,538 | 6.2 MB |
+| brickcity | rain | 211 | 306,560 | 6.5 MB |
+| jungle | heavyrain | 205 | 284,880 | 7.2 MB |
+| meadows | wind | 208 | 301,344 | 6.9 MB |
+| starlight | space | 155 | 274,994 | 6.6 MB |
+
+The rivals are picked at random, so a race can vary by about 20 draw calls. These are counts from a browser on a computer, not speeds from a real phone.

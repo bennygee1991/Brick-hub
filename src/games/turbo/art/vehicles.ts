@@ -12,6 +12,8 @@ import type { Look } from '../../../core/look';
 import type { AnimalId } from '../../../core/types';
 import { cyl, mat, put, rbox, sphere } from '../../../hub/toy';
 import { paint, tyreGeo } from '../carModel';
+import { batterySaver } from '../../../core/saver';
+import { joinCar } from './joinCar';
 import { TT, canvasTex, numberTex, racer } from './kit';
 
 // ---------------------------------------------------------------- materials
@@ -25,10 +27,14 @@ const tailMat = new THREE.MeshStandardMaterial({ color: '#E5484D', emissive: '#E
 
 // ---------------------------------------------------------------- shape helpers
 
+/** How finely the car being built is shaped: 1 up close, less for cars seen from further away. */
+let detail = 1;
+const steps = (n: number, least: number) => Math.max(least, Math.round(n * detail));
+
 type P2 = [number, number];
 
 /** A smooth closed outline through the points (Catmull-Rom). */
-function outline(pts: P2[], n = 120): THREE.Shape {
+function outline(pts: P2[], n = steps(120, pts.length * 3)): THREE.Shape {
   const c = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(a, b, 0)), true, 'centripetal');
   return new THREE.Shape(c.getPoints(n).map((p) => new THREE.Vector2(p.x, p.y)));
 }
@@ -47,7 +53,7 @@ function smooth(geo: THREE.BufferGeometry): THREE.BufferGeometry {
 function shell(parent: THREE.Object3D, pts: P2[], width: number, m: THREE.Material, round = 0.12, x = 0): THREE.Mesh {
   const r = Math.min(round, width * 0.45);
   const depth = Math.max(0.005, width - 2 * r);
-  const geo = new THREE.ExtrudeGeometry(outline(pts), { depth, bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.8, bevelSegments: 7, curveSegments: 4 });
+  const geo = new THREE.ExtrudeGeometry(outline(pts), { depth, bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.8, bevelSegments: steps(7, 2), curveSegments: 4 });
   geo.translate(0, 0, -depth / 2);
   geo.rotateY(-Math.PI / 2);
   return put(parent, smooth(geo), m, x, 0, 0);
@@ -57,7 +63,7 @@ function shell(parent: THREE.Object3D, pts: P2[], width: number, m: THREE.Materi
 function slab(parent: THREE.Object3D, pts: P2[], h: number, y: number, m: THREE.Material, round = 0.08): THREE.Mesh {
   const r = Math.min(round, h * 0.45);
   const depth = Math.max(0.005, h - 2 * r);
-  const geo = new THREE.ExtrudeGeometry(outline(pts.map(([a, b]) => [a, -b] as P2)), { depth, bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.8, bevelSegments: 6, curveSegments: 4 });
+  const geo = new THREE.ExtrudeGeometry(outline(pts.map(([a, b]) => [a, -b] as P2)), { depth, bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.8, bevelSegments: steps(6, 1), curveSegments: 4 });
   geo.rotateX(-Math.PI / 2);
   geo.translate(0, y + r, 0);
   return put(parent, smooth(geo), m);
@@ -66,7 +72,7 @@ function slab(parent: THREE.Object3D, pts: P2[], h: number, y: number, m: THREE.
 /** A round shape turned on a lathe along z: points are [z, radius]. */
 function turned(parent: THREE.Object3D, pts: P2[], m: THREE.Material, seg = 32): THREE.Mesh {
   const sorted = [...pts].sort((a, b) => a[0] - b[0]);
-  const geo = new THREE.LatheGeometry(sorted.map(([z, r]) => new THREE.Vector2(Math.max(0.0001, r), z)), seg);
+  const geo = new THREE.LatheGeometry(sorted.map(([z, r]) => new THREE.Vector2(Math.max(0.0001, r), z)), steps(seg, 14));
   geo.rotateX(Math.PI / 2);
   return put(parent, geo, m);
 }
@@ -74,7 +80,7 @@ function turned(parent: THREE.Object3D, pts: P2[], m: THREE.Material, seg = 32):
 /** A rounded bar from a to b. */
 function bar(parent: THREE.Object3D, a: P3, b: P3, r: number, m: THREE.Material): THREE.Mesh {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
-  const mesh = put(parent, new THREE.CapsuleGeometry(r, Math.max(0.001, A.distanceTo(B)), 4, 10), m);
+  const mesh = put(parent, new THREE.CapsuleGeometry(r, Math.max(0.001, A.distanceTo(B)), steps(4, 1), steps(10, 6)), m);
   mesh.position.copy(A).add(B).multiplyScalar(0.5);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
   return mesh;
@@ -158,7 +164,7 @@ export function wheel(o: WheelLook): THREE.Group {
   if (o.tyre === 'tread' || o.tyre === 'mud') {
     const big = o.tyre === 'mud';
     const n = Math.round((Math.PI * 2 * r) / (big ? 0.2 : 0.14));
-    const block = rbox(w * (big ? 0.5 : 0.44), big ? 0.11 : 0.07, big ? 0.13 : 0.08, 0.025, 2);
+    const block = rbox(w * (big ? 0.5 : 0.44), big ? 0.11 : 0.07, big ? 0.13 : 0.08, 0.025, detail < 1 ? 1 : 2);
     const inst = new THREE.InstancedMesh(block, rubber, n * 2);
     const d = new THREE.Object3D();
     for (let i = 0; i < n * 2; i++) {
@@ -254,7 +260,8 @@ function addWheel(b: Built, o: WheelLook, x: number, z: number, y = o.r): THREE.
   const wh = wheel(o); wh.position.set(x, y, z); b.g.add(wh); b.wheels.push(wh); return wh;
 }
 function start(): Built { return { g: new THREE.Group(), wheels: [] }; }
-function finish(b: Built): THREE.Group { b.g.userData.wheels = b.wheels; return b.g; }
+/** (Wheels spin and steer, so each stays its own piece when the car is joined.) */
+function finish(b: Built): THREE.Group { for (const w of b.wheels) w.userData.anchor = true; b.g.userData.wheels = b.wheels; return b.g; }
 
 /** 1. Zoomer: the classic sprint kart. Light, quick off the line, turns on a coin. */
 function zoomer(c1: string, c2: string, d: DriverLook): THREE.Group {
@@ -589,10 +596,17 @@ export const VEHICLES: VehicleDef[] = [
 ];
 
 /** Build a vehicle by id in its own colours (or the given ones). */
-export function buildVehicle(id: string, c1?: string, c2?: string, driver?: DriverLook): THREE.Group {
+export function buildVehicle(id: string, c1?: string, c2?: string, driver?: DriverLook, fine = 1): THREE.Group {
   const v = VEHICLES.find((x) => x.id === id) ?? VEHICLES[0];
-  return v.build(c1 ?? v.colours[0], c2 ?? v.colours[1], driver ?? v.driver);
+  detail = fine;
+  try { return v.build(c1 ?? v.colours[0], c2 ?? v.colours[1], driver ?? v.driver); } finally { detail = 1; }
 }
+
+/** How finely to shape your own car, and everyone else's: phones on Battery saver get lighter ones. */
+export const FINE = { mine: () => (batterySaver() ? 0.6 : 1), others: () => (batterySaver() ? 0.35 : 0.6) };
+
+/** A car for driving round in: joined into a few pieces (art/joinCar.ts). */
+export const roadCar = (id: string, c1?: string, c2?: string, driver?: DriverLook, fine = 1): THREE.Group => joinCar(buildVehicle(id, c1, c2, driver, fine), fine);
 
 /** The child's own animal, dressed for their car: suit and helmet in the car's colour, with its stripe and number. */
 export function driverFor(who: { animal: AnimalId; colour?: string; look?: Partial<Look> }, car: string, paint: CarPaint = {}, waves = false): DriverLook {

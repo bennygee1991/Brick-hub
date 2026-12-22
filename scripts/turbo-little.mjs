@@ -62,6 +62,16 @@ async function play(name, width, height) {
     const asked = await said(); must(asked.length, `${what}: speaker button said nothing`);
     console.log(`  ${name} ${what}: "${asked[0]}"`);
   };
+  /** Story cards, if any come: each must speak by itself and have a speaker, then OK goes on. */
+  let stories = 0;
+  const hear = async (wait) => {
+    for (;;) {
+      const card = await p.waitForSelector('.tt-story', { timeout: wait }).catch(() => null);
+      if (!card) return;
+      await p.waitForTimeout(300); await speaks('story'); await pic('story'); stories++; wait = 1500;
+      await p.locator('.tt-story').getByRole('button', { name: 'OK' }).tap(); await p.waitForTimeout(150);
+    }
+  };
   try {
     await p.goto(`${base}bricktown/?test&hour=12`);
     await p.waitForFunction(() => document.querySelector('.player-tile') && window.__runGame);
@@ -71,10 +81,12 @@ async function play(name, width, height) {
     await p.locator('.tt-place .tt-car[data-car="pebble"]').tap(); await p.waitForTimeout(300);
     must((await said()).some((x) => x.startsWith('Pebble')), 'tapping a car did not say its name');
     await p.getByRole('button', { name: 'Choose Pebble' }).tap();
+    await hear(20000); must(stories > 0, 'nobody said welcome to Cup Week');
     await p.waitForSelector('.tt-guide'); await speaks('guide'); await pic('guide');
     must(await p.locator('.tt-dots i').count() === 4, 'the guide should have 4 pages');
     for (let i = 0; i < 4; i++) { await p.locator('.tt-place .btn.orange').tap(); await p.waitForTimeout(350); if (i < 3) must((await said()).length, `guide page ${i + 2} did not speak`); }
     must(!await p.locator('.tt-place').count(), 'the guide did not close');
+    await hear(2500);
 
     for (const place of ['showroom', 'garage', 'paint', 'cups', 'practice']) {
       await said(); await p.evaluate((id) => { window.__town.bank.wallet.coins = 400; window.__town.openPlace(id); }, place); // (enough for a cheap car, to see both kinds of price)
@@ -110,6 +122,7 @@ async function play(name, width, height) {
     must(!/\d:\d\d/.test(await p.locator('.tt-resultcard').innerText()), 'the finish card shows times');
     await p.getByRole('button', { name: 'Back to town' }).tap();
     await p.waitForFunction(() => window.__town && !document.querySelector('.tt-resultcard'), null, { timeout: 40000 });
+    await hear(5000);
   } catch (e) { bad.push(String(e.message ?? e).split('\n')[0]); await pic('problem').catch(() => {}); }
   await browser.close();
   console.log(`${bad.length ? 'FAIL' : 'ok  '} ${name} ${Math.round((Date.now() - began) / 1000)} s`);

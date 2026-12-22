@@ -16,7 +16,7 @@ import { sfx, startEngine, unlockAudio, type Engine } from '../../../core/audio'
 import { button, h, iconEl } from '../../../ui/dom';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import type { RaceParams } from '../town/freeRoam';
-import { VEHICLES, buildVehicle, driverFor, type CarPaint } from '../art/vehicles';
+import { FINE, VEHICLES, driverFor, roadCar, type CarPaint } from '../art/vehicles';
 import { THEME3D, buildTrack, cullFar, trackById } from '../art/trackModel';
 import { rain, snowfall } from '../art/kit';
 import { TRACKS, type Layout, type Weather } from '../world/tracks';
@@ -148,13 +148,13 @@ const DUST: Partial<Record<string, string>> = { desert: '#D9A066', snow: '#FFFFF
 let kart: Kart, view: KartView, cam: ChaseCam;
 function makeCar(id: string) {
   const v = VEHICLES.find((x) => x.id === id) ?? VEHICLES[0];
-  if (view) scene.remove(view.root);
+  if (view) { scene.remove(view.root); view.dispose(); }
   kart = new Kart(v.stats, tune);
   kart.weatherGrip = weatherGrip(weather);
   kart.weatherBrake = weatherBrake(weather);
   const r = bank ? { car: v.id, ...bank.paintOf(v.id) } : loadRide();
   const own: CarPaint = r.car === v.id ? r : {}, me = activePlayer();
-  view = new KartView(buildVehicle(v.id, own.c1, own.c2, me ? driverFor(me, v.id, own, true) : undefined), DUST[def.theme] ?? '#CBD5E1');
+  view = new KartView(roadCar(v.id, own.c1, own.c2, me ? driverFor(me, v.id, own, true) : undefined, FINE.mine()), DUST[def.theme] ?? '#CBD5E1');
   scene.add(view.root);
   if (cam) cam.setSize(view.size); else cam = new ChaseCam(camera, view.size);
 }
@@ -186,12 +186,12 @@ function nameTag(name: string): THREE.Sprite {
 const championOf = (name: string) => Object.values(CHAMPIONS).find((c) => c.name === name);
 function computerCar(car: string, name: string): THREE.Group {
   const c = championOf(name);
-  return c ? buildVehicle(car, c.c1, c.c2, { ...VEHICLES.find((x) => x.id === car)!.driver, cast: c.id, waves: true }) : buildVehicle(car);
+  return c ? roadCar(car, c.c1, c.c2, { ...VEHICLES.find((x) => x.id === car)!.driver, cast: c.id, waves: true }, FINE.others()) : roadCar(car, undefined, undefined, undefined, FINE.others());
 }
 /** In a family race the computer drivers are made when the lights start (by the tablet that asked), once it knows who came. */
 let fieldNow = false;
 function makeField() {
-  for (const v of rivalViews.values()) scene.remove(v.root);
+  for (const v of rivalViews.values()) { scene.remove(v.root); v.dispose(); }
   rivalViews.clear(); rivals = [];
   if (mode === 'trial' || (family && !(host && fieldNow))) return;
   const sheet = cup ? loadSheet() : null;
@@ -285,7 +285,7 @@ function dress(sid: string) {
   if (!g || !r) return;
   g.clear();
   const c = r.peer.colour;
-  g.add(buildVehicle(r.car, c, '#FFFFFF', driverFor({ animal: r.peer.animal as AnimalId, colour: c }, r.car, { c1: c, c2: '#FFFFFF' })));
+  g.add(roadCar(r.car, c, '#FFFFFF', driverFor({ animal: r.peer.animal as AnimalId, colour: c }, r.car, { c1: c, c2: '#FFFFFF' }), FINE.others()));
 }
 const famView = room ? peersInScene(scene, {
   tagY: 2.8,
@@ -732,7 +732,6 @@ stage.onFrame((dt, t) => {
   engine?.set(Math.min(1, Math.abs(kart.vf) / kart.hd.top), kart.boosting);
 
   view.sync(kart, dt, t, fx);
-  view.bake(dt, camera); for (const v of rivalViews.values()) v.bake(dt, camera);
   fx.update(dt);
   cam.update(kart, dt);
   sun.position.set(kart.x + 40, kart.y + 80, kart.z + 30); sun.target.position.set(kart.x, kart.y, kart.z);

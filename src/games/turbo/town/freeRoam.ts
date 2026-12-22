@@ -22,7 +22,7 @@ import { peersInScene } from '../../../core/peers3d';
 import { here, joinPlace, leavePlace, onEvent, sendEvent, sendPos, type Peer } from '../../../core/together';
 import { avatarIcon } from '../../../ui/avatarIcon';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
-import { VEHICLES, buildVehicle, driverFor, type Stats } from '../art/vehicles';
+import { FINE, VEHICLES, driverFor, roadCar, type Stats } from '../art/vehicles';
 import { TT, drawSignPic, type SignPic } from '../art/kit';
 import { jingle, playSong, setLastLap, setMuffle } from '../audio/player';
 import { gamePause } from '../../../core/engine';
@@ -106,9 +106,9 @@ function makeCar() {
   if (key === shown) return;
   shown = key;
   const keep = view ? { x: kart.x, z: kart.z, h: kart.h } : null;
-  if (view) scene.remove(view.root);
+  if (view) { scene.remove(view.root); view.dispose(); }
   kart = new Kart(v.stats, tune);
-  view = new KartView(buildVehicle(v.id, paint.c1, paint.c2, me ? driverFor(me, v.id, paint, true) : undefined), '#B9AE9A');
+  view = new KartView(roadCar(v.id, paint.c1, paint.c2, me ? driverFor(me, v.id, paint, true) : undefined, FINE.mine()), '#B9AE9A');
   scene.add(view.root);
   if (cam) cam.setSize(view.size); else cam = new ChaseCam(camera, view.size);
   if (keep) kart.place(keep.x, keep.z, keep.h, sense);
@@ -135,7 +135,7 @@ const peers = peersInScene(scene, {
   tagY: 2.8,
   tagScale: 1.3,
   build: (p) => {
-    const g = buildVehicle('zoomer', p.colour, '#FFFFFF', driverFor({ animal: p.animal as AnimalId, colour: p.colour }, 'zoomer', { c1: p.colour, c2: '#FFFFFF' }));
+    const g = roadCar('zoomer', p.colour, '#FFFFFF', driverFor({ animal: p.animal as AnimalId, colour: p.colour }, 'zoomer', { c1: p.colour, c2: '#FFFFFF' }), FINE.others());
     return { group: g };
   },
   onArrive: (p) => { sfx('pop'); toast(root, `${p.name} is driving in Turbo Town!`, 'helper', 2600); },
@@ -867,7 +867,7 @@ stage.onFrame((dt, t) => {
   peers.update(dt, t);
   hud.drawMap(kart.x, kart.z, kart.h, [...peers.list().map((q) => ({ x: q.x, z: q.z, colour: q.peer.colour })), ...(running?.dots() ?? [])]);
   view.sync(kart, dt, t, fx);
-  view.bake(dt, camera);
+
   fx.update(dt);
   if (!camHold) cam.update(kart, dt);
   sun.position.set(kart.x + 40, 80, kart.z + 30); sun.target.position.set(kart.x, 0, kart.z);

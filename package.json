@@ -14,7 +14,8 @@
     "models": "node scripts/models.mjs",
     "sprites": "node scripts/sprites.mjs",
     "palette": "node scripts/palette-check.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "turbo-perf": "node scripts/turbo-perf.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

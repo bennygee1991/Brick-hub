@@ -12,7 +12,7 @@ import { WORLD, WORLD_RADIUS, TOWN_PAVED, type Box, type Pad, type Seg } from '.
 import { PLACES, type PlaceId } from '../world/town';
 import { TT, canvasTex, chequer, cloud, grandstand, hill, lampPost, signTex, trafficCone, type SignPic } from './kit';
 import { THEME3D, mergeStatic } from './trackModel';
-import { buildVehicle } from './vehicles';
+import { FINE, roadCar } from './vehicles';
 import { doughnut } from './stickyVan';
 
 const ROAD = '#66768D';
@@ -246,7 +246,7 @@ function countryside(g: THREE.Group) {
   const cols = [TT.lime, TT.blue];
   WORLD.displays.forEach((d, i) => {
     put(g, cyl(d.r, d.r + 0.15, 0.3, 32), paint(cols[i % 2]), d.x, 0.15, d.z);
-    const car = buildVehicle(d.id); car.position.set(d.x, 0.3, d.z); car.rotation.y = d.h; car.scale.setScalar(1.3); g.add(car);
+    const car = roadCar(d.id, undefined, undefined, undefined, FINE.others()); car.position.set(d.x, 0.3, d.z); car.rotation.y = d.h; car.scale.setScalar(1.3); g.add(car);
   });
   for (const [x, y, z, s] of [[-200, 60, -300, 3], [250, 70, -250, 3.5], [320, 55, 200, 3], [-280, 65, 260, 3.2], [60, 75, 400, 3.6], [-420, 60, -60, 3]] as const) { const c = cloud(); c.position.set(x, y, z); c.scale.setScalar(s); g.add(c); }
 }
