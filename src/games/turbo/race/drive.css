@@ -161,3 +161,15 @@
   .tt-settings .btn .pic { width: 26px; height: 26px; }
   .tt-card:has(.tt-settings) { gap: 4px; }
 }
+
+/* Race stars (ui/pictures.ts starRow) */
+.tt-stars { display: inline-flex; gap: 2px; align-items: center; }
+.tt-stars .icon { width: 26px; height: 26px; }
+.tt-stars .empty { opacity: .3; filter: grayscale(1); }
+.tt-stars .fresh { animation: tt-starpop .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.tt-stars .fresh:nth-child(2) { animation-delay: .25s; } .tt-stars .fresh:nth-child(3) { animation-delay: .5s; }
+@keyframes tt-starpop { from { transform: scale(0) rotate(-90deg); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tt-stars .fresh { animation: none; } }
+.tt-winrow { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: center; }
+.tt-wonstars .tt-stars .icon { width: 46px; height: 46px; }
+@media (max-height: 520px) { .tt-wonstars .tt-stars .icon { width: 34px; height: 34px; } .tt-winrow { flex-wrap: nowrap; } }

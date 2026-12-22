@@ -132,7 +132,7 @@
 
 .tt-gate { display: grid; gap: 14px; justify-items: center; width: 100%; }
 /* A phone on its side: length and weather side by side, so everything shows above the buttons */
-@media (max-height: 460px) and (min-width: 700px) {
+@media (max-height: 460px) and (min-width: 600px) {
   .tt-gate { grid-template-columns: auto auto; gap: 8px 14px; justify-content: center; align-items: center; }
   .tt-gate .tt-facts { grid-column: 1 / -1; }
   .tt-gate .tt-layouts { gap: 6px; flex-wrap: nowrap; }
@@ -204,3 +204,71 @@
 /* Left-handed drivers have the map on the right, above the wheel */
 .tt-lefty .tt-mapwrap, .tt-lefty .tt-map-show { left: auto; right: max(16px, env(safe-area-inset-right)); }
 .tt-lefty .tt-map-hide { right: auto; left: -10px; }
+
+.tt-layouts .btn .tt-stars .icon { width: 20px; height: 20px; }
+.tt-trackcol { display: grid; justify-items: center; gap: 6px; }
+.tt-trackcol .tt-stars .icon { width: 44px; height: 44px; }
+
+/* The next good thing to do, top centre */
+.topbar .btn.tt-goal { min-height: 60px; padding: 4px 16px 4px 6px; gap: 8px; font-size: 18px; border-radius: 22px; }
+.topbar .btn.tt-goal[hidden] { display: none; }
+.tt-goal .pic { position: relative; width: 52px; height: 52px; display: grid; place-items: center; }
+.tt-goal .pic canvas, .tt-goal .pic img { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; }
+.tt-goal .pic > .icon { position: absolute; right: -8px; bottom: -6px; width: 28px; height: 28px; }
+
+/* The Turbo Licence book */
+.tt-book { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; touch-action: pan-y; }
+.tt-book .btn.tt-turn:not(.x) { width: 76px; height: 76px; min-height: 76px; padding: 0; }
+.tt-book .btn.tt-turn:disabled { visibility: hidden; }
+.tt-page { background: #FFFFFF; border-radius: 22px; padding: 14px 16px; min-height: 270px; display: grid; gap: 10px; justify-items: center; align-content: center; box-shadow: inset 0 0 0 3px #E6D9BF; }
+.tt-page h3 { margin: 0; font-size: 24px; }
+.tt-page .facts { font-size: 17px; font-weight: 600; margin: 0; }
+.tt-circuit { display: grid; grid-template-columns: auto auto; gap: 18px; align-items: center; justify-content: center; }
+.tt-circuit > canvas { width: 160px; height: 160px; border-radius: 22px; }
+.tt-circuit .rows { display: grid; gap: 6px; }
+.tt-circuit .row { display: grid; grid-template-columns: 84px auto minmax(76px, auto); gap: 12px; align-items: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.tt-circuit .road { width: 84px; height: 36px; }
+.tt-circuit .tt-stars .icon { width: 36px; height: 36px; }
+.tt-cover { display: grid; justify-items: center; gap: 6px; }
+.tt-cover img { width: 210px; aspect-ratio: 240 / 150; border-radius: 18px; }
+.tt-cover .total { display: inline-flex; align-items: center; gap: 8px; font-size: 30px; font-weight: 800; }
+.tt-cover .total .icon { width: 46px; height: 46px; }
+.tt-cover .bar { width: min(320px, 50vw); height: 18px; border-radius: 9px; background: #CBD5E1; overflow: hidden; }
+.tt-cover .bar i { display: block; height: 100%; background: #FFD84D; }
+.tt-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; width: 100%; }
+.tt-shelf > span { display: grid; justify-items: center; gap: 4px; font-weight: 700; font-size: 16px; }
+.tt-shelf .icon { width: 76px; height: 76px; }
+.tt-shelf .none .icon { filter: grayscale(1); opacity: .35; }
+.tt-shelf .silver .icon { filter: grayscale(1) brightness(1.15); }
+.tt-shelf .bronze .icon { filter: sepia(.5) saturate(1.4) hue-rotate(-18deg) brightness(.85); }
+@media (max-height: 520px) {
+  .tt-page { min-height: 172px; padding: 6px 12px; gap: 4px; }
+  .tt-page h3 { font-size: 19px; }
+  .tt-page .facts { font-size: 14px; }
+  .tt-circuit > canvas { width: 116px; height: 116px; }
+  .tt-circuit .rows { gap: 2px; }
+  .tt-circuit .tt-stars .icon { width: 30px; height: 30px; }
+  .tt-cover img { width: 130px; }
+  .tt-cover .total { font-size: 22px; } .tt-cover .total .icon { width: 32px; height: 32px; }
+  .tt-cover .bar { height: 12px; }
+  .tt-shelf .icon { width: 58px; height: 58px; }
+  .tt-trackcol .tt-stars .icon { width: 34px; height: 34px; }
+  .topbar .btn.tt-goal { padding: 4px 8px; } .tt-goal > span:not(.pic) { display: none; }
+}
+.tt-book .btn.tt-turn:not(.x) .icon { width: 44px; height: 44px; }
+.tt-trackcol { position: relative; }
+@media (max-height: 520px) {
+  /* The page says what it is, so the book has the whole card; the speaker sits in the corner */
+  .tt-card:has(.tt-book) .head { position: absolute; top: 12px; right: 16px; width: auto; z-index: 2; }
+  .tt-card:has(.tt-book) .head .words { display: none; }
+  .tt-card:has(.tt-book) { position: relative; }
+  .tt-page { min-height: 218px; }
+  .tt-book { gap: 8px; }
+  .tt-card.little .tt-turn { align-self: end; margin-bottom: 8px; }
+  .tt-circuit { gap: 10px; }
+  .tt-circuit .row { grid-template-columns: 64px auto minmax(66px, auto); gap: 8px; font-size: 16px; }
+  .tt-circuit .road { width: 64px; }
+  .tt-gate .tt-layouts .btn { min-height: 60px; }
+  .tt-gate .tt-weathers .btn .wx .icon { width: 26px; height: 26px; }
+  .tt-trackcol .tt-stars { position: absolute; bottom: 4px; padding: 0 8px; border-radius: 999px; background: #FFFFFF; }
+}

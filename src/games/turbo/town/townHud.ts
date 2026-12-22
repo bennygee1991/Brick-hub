@@ -16,17 +16,23 @@ const MAP_ICON = svg(`<path d="M8 14l16-6 16 6 16-6v42l-16 6-16-6-16 6z" fill="#
 export interface TownHud {
   setCoins(n: number): void;
   setArea(name: string): void;
+  /** The next good thing to do, as a picture (null: none yet). */
+  setGoal(pic: HTMLElement | null, words?: string): void;
   /** `family`: the other children playing together, as dots in their colours. */
   drawMap(x: number, z: number, h: number, family?: { x: number; z: number; colour: string }[]): void;
   dispose(): void;
 }
 
-export function createTownHud(parent: HTMLElement, o: { onPause: () => void }): TownHud {
+export function createTownHud(parent: HTMLElement, o: { onPause: () => void; onBook: () => void; onGoal: () => void }): TownHud {
   const top = h('div', { class: 'topbar' });
   const coins = h('div', { class: 'pill tt-coins', role: 'status', 'aria-label': 'Coins' }, iconEl('coin'), h('b', {}, '0'));
   const area = h('div', { class: 'pill tt-area', role: 'status' });
   const pause = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onPause });
-  top.append(coins, h('div', { class: 'spacer' }), area, h('div', { class: 'spacer' }), pause);
+  const book = button({ icon: 'book', aria: 'Turbo Licence book', colour: 'white', round: true, onClick: o.onBook });
+  const goal = h('button', { class: 'btn white tt-goal', type: 'button' });
+  goal.hidden = true;
+  goal.addEventListener('click', () => o.onGoal());
+  top.append(coins, book, h('div', { class: 'spacer' }), goal, area, h('div', { class: 'spacer' }), pause);
   parent.append(top);
 
   // Minimap: small (round you), big (the whole world), or put away
@@ -50,6 +56,7 @@ export function createTownHud(parent: HTMLElement, o: { onPause: () => void }): 
   return {
     setCoins(n) { (coins.querySelector('b') as HTMLElement).textContent = n.toLocaleString('en-GB'); coins.setAttribute('aria-label', `${n} coins`); },
     setArea(name) { if (name !== lastArea) { lastArea = name; area.textContent = name; area.classList.remove('pop'); void area.offsetWidth; area.classList.add('pop'); } },
+    setGoal(pic, words = '') { goal.hidden = !pic; if (pic) { goal.replaceChildren(pic, h('span', {}, words)); goal.setAttribute('aria-label', `Next: ${words}`); } },
     drawMap(px, pz, ph, family = []) {
       if (mode === 'off') return;
       const now = performance.now();

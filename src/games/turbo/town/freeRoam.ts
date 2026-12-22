@@ -31,7 +31,9 @@ import { cullFar } from '../art/trackModel';
 import { TRACKS, lengths, type Layout, type TrackDef, type Weather } from '../world/tracks';
 import { DRIVE_IN, PLACES, type DriveIn, type PlaceId } from '../world/town';
 import { startPractice, type Practice } from './practice';
-import { TownWay, nextPlace } from './nextPlace';
+import { TownWay } from './nextPlace';
+import { nextGoal, type Goal } from './nextGoal';
+import { openLicence } from './licence';
 import { wayArrow } from '../art/wayArrow';
 import { WORLD, WorldSense, areaName, padAt, type Pad } from '../world/worldMap';
 import { handlingFor } from '../race/handling';
@@ -44,9 +46,9 @@ import { fmtTime } from '../race/raceHud';
 import type { HubLink } from '../hubLink';
 import { createTownHud } from './townHud';
 import { cardLine, hush, say, speaker, type Spoken } from '../ui/say';
-import { ONE_CAR, PART_PICTURE, coinPile, coinRow, roadPicture } from '../ui/pictures';
+import { ONE_CAR, PART_PICTURE, coinPile, coinRow, roadPicture, starRow } from '../ui/pictures';
 import { Bank, allDrivers, currentDriver } from '../economy/bank';
-import { CAR_PRICES, CAR_STATS, CUPS, medalTargets, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
+import { CAR_PRICES, CAR_STATS, CUPS, starsOn, medalTargets, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
 
 /** Which race to go to from a gate or the Cups Hall. */
 export interface RaceParams {
@@ -119,7 +121,7 @@ function spawn() {
 spawn();
 
 const controls = createDriveControls(root);
-const hud = createTownHud(root, { onPause: () => pause() });
+const hud = createTownHud(root, { onPause: () => pause(), onBook: () => licence(), onGoal: () => { if (!cardOpen && goal) { sfx('pop'); say(goal.say); toast(root, goal.words, 'star', 2200); } } });
 
 // Playing together: the family's other cars driving round town with you
 const peers = peersInScene(scene, {
@@ -227,6 +229,21 @@ function starterCard() {
   const close = card('Choose your first car', 'Any car you like, free! It starts with a small engine. Win races for coins and upgrade it in the Garage.', null, [top, grid], [], false,
     little() ? 'Choose your first car! Tap a car to hear about it. Then press the orange button.' : undefined);
   show();
+}
+
+// ---- the next good thing to do, and the Licence book
+let goal: Goal | null = null;
+/** What to do next, as a picture: the circuit with a star, or the place with its own badge. */
+function showGoal() {
+  goal = bank.wallet.starter ? nextGoal(bank.wallet) : null;
+  if (!goal) { hud.setGoal(null); return; }
+  const g = goal, t = TRACKS.find((x) => x.id === g.track);
+  const pic = t ? trackThumb(t, g.layout ?? 'standard', 96) : g.car ? img(carThumb(stage.renderer, g.car)) : placePic(g.pad as PlaceId);
+  hud.setGoal(h('span', { class: 'pic' }, pic, iconEl(g.kind === 'race' ? 'play' : g.kind === 'star' ? 'star' : g.kind === 'cup' ? 'trophy' : 'coin')), g.words);
+}
+function licence() {
+  if (cardOpen || document.querySelector('.pause-sheet, .panel')) return;
+  openLicence({ card, wallet: bank.wallet, driver: bank.driver.name, little: little(), carPic: img(carThumb(stage.renderer, carNow())) });
 }
 
 /** Open a place's card again after something in it changed, without the welcome. */
@@ -337,7 +354,7 @@ function openPlace(id: DriveIn) {
     });
     card(p.name, `Cups are three races in a row against five computer drivers: 10 points for a win. ${bank.wallet.wins ?? 0} win${bank.wallet.wins === 1 ? '' : 's'} so far.`, placePic(id), [
       h('div', { class: 'tt-cups' }, ...cups), ...(little() ? [] : [h('b', {}, 'Your best laps'), h('div', { class: 'tt-bests' }, ...rows)])],
-    [], true, little() ? 'This is the Cups Hall! Pick a cup, and race three times to win a trophy.' : undefined);
+    [button({ icon: 'book', label: 'Licence book', colour: 'white', onClick: () => { closeCards(); licence(); } })], true, little() ? 'This is the Cups Hall! Pick a cup, and race three times to win a trophy.' : undefined);
   } else if (id === 'club') {
     // The family's place: race a cup together with whoever is driving in town
     const fam = here();
@@ -408,6 +425,7 @@ const WEATHER_ICON: Record<Weather, string> = {
 function littleGate(t: TrackDef) {
   let layout: Layout = 'standard', weather: Weather = t.weather[0];
   const pic = trackThumb(t, layout, 256); pic.className = 'tt-bigtrack';
+  const won = h('div', { class: 'tt-trackcol' }, pic, starRow(starsOn(bank.wallet, t.id, layout)));
   const pick = <T extends string>(label: string, all: readonly T[], first: T, picture: (x: T) => string, name: (x: T) => string, on: (x: T) => void) => {
     const row = h('div', { class: 'tt-picks', role: 'group', 'aria-label': label });
     for (const x of all) {
@@ -422,6 +440,7 @@ function littleGate(t: TrackDef) {
   };
   const roads = pick('Track length', ['short', 'standard', 'long'] as const, layout, roadPicture, (l) => ({ short: 'A short road', standard: 'A middle road', long: 'A long road' })[l], (l) => {
     layout = l; const x = pic.getContext('2d')!; x.clearRect(0, 0, 256, 256); x.drawImage(trackThumb(t, l, 256), 0, 0);
+    won.lastChild!.replaceWith(starRow(starsOn(bank.wallet, t.id, l)));
   });
   const skies = pick('Weather', t.weather, weather, (w) => `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true">${WEATHER_ICON[w]}</svg>`, (w) => WEATHER_WORD[w], (w) => { weather = w; });
   const start = (mode: 'race' | 'trial') => {
@@ -439,7 +458,7 @@ function littleGate(t: TrackDef) {
     b.setAttribute('aria-label', `Race ${p.name} (a real player)`);
     return b;
   });
-  const close = card(t.name, t.blurb, null, [h('div', { class: 'tt-littlegate' }, pic, h('div', { class: 'side' }, race, roads, ...(t.weather.length > 1 ? [skies] : [])))], [...family, alone], true,
+  const close = card(t.name, t.blurb, null, [h('div', { class: 'tt-littlegate' }, won, h('div', { class: 'side' }, race, roads, ...(t.weather.length > 1 ? [skies] : [])))], [...family, alone], true,
     `${t.name}! Press the big orange button to race.`);
 }
 
@@ -454,7 +473,7 @@ function gateCard(t: TrackDef) {
   const names: [Layout, string][] = [['short', 'Short'], ['standard', 'Normal'], ['long', 'Long']];
   for (const [l, word] of names) {
     const b = button({ label: word, colour: 'white' });
-    b.append(h('small', {}, `${Math.round(len[l])} m`));
+    b.append(h('small', {}, `${Math.round(len[l])} m`), starRow(starsOn(bank.wallet, t.id, l)));
     b.classList.toggle('on', l === layout); b.setAttribute('aria-pressed', String(l === layout));
     b.addEventListener('click', () => {
       layout = l;
@@ -489,7 +508,8 @@ function gateCard(t: TrackDef) {
   showTimes();
   const facts = h('div', { class: 'tt-facts' },
     h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><rect x="12" y="8" width="4" height="50" rx="2" fill="#2F3B52"/><rect x="16" y="10" width="34" height="22" fill="#23324A"/><rect x="16" y="10" width="8.5" height="11" fill="#fff"/><rect x="33" y="10" width="8.5" height="11" fill="#fff"/><rect x="24.5" y="21" width="8.5" height="11" fill="#fff"/><rect x="41.5" y="21" width="8.5" height="11" fill="#fff"/></svg>${t.laps} laps` }),
-    h('span', {}, ...[1, 2, 3].map((n) => h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><path d="M32 6l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 25l18-2z" fill="${n <= t.difficulty ? '#FFD84D' : '#CBD5E1'}" stroke="#F5A524" stroke-width="2"/></svg>` }))),
+// How tricky the road is, in cones (stars are for winning)
+    h('span', { role: 'img', 'aria-label': ['', 'Easy', 'Medium', 'Tricky'][t.difficulty] }, ...[1, 2, 3].map((n) => h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><path d="M27 8h10l13 42H14z" fill="${n <= t.difficulty ? '#F5A524' : '#CBD5E1'}"/><path d="M23 22h18l4 12H19z" fill="#fff"/><rect x="8" y="48" width="48" height="8" rx="4" fill="${n <= t.difficulty ? '#C9800E' : '#94A3B8'}"/></svg>` }))),
   );
   const start = (mode: 'race' | 'trial') => {
     if (bank.online && !bank.wallet.starter) { closeGate(); starterCard(); return; }
@@ -507,7 +527,7 @@ function gateCard(t: TrackDef) {
     b.setAttribute('aria-label', `Race ${p.name} (a real player)`);
     return b;
   });
-  const closeGate = card(t.name, t.blurb, picEl, [h('div', { class: 'tt-gate' }, facts, opts, ...(t.weather.length > 1 ? [skies] : []), times, prize)], [...family, go, trial]);
+  const closeGate = card(t.name, `Star challenge: ${t.challenge.toLowerCase()}.`, picEl, [h('div', { class: 'tt-gate' }, facts, opts, ...(t.weather.length > 1 ? [skies] : []), times, prize)], [...family, go, trial]);
 }
 
 // ---- racing the family: ask, wait for a yes, then both tablets go to the same race
@@ -675,6 +695,7 @@ function pause() {
   if (document.querySelector('.pause-sheet, .panel')) return;
   const extras: MenuExtra[] = [
     { label: 'Back to the square', icon: 'home', colour: 'orange', onClick: () => { kart.place(0, 34, Math.PI, sense); cam.snap(kart); onPad = null; } },
+    { label: 'Licence book', icon: 'star', colour: 'white', onClick: () => licence() },
     { label: 'How Turbo Town works', icon: 'book', colour: 'white', onClick: () => guide() },
     { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
   ];
@@ -712,7 +733,7 @@ function pointTheWay(dt: number, t: number) {
   if (wayT <= 0) {
     wayT = 0.4;
     way ??= new TownWay(sense);
-    if (wayFor !== bank.wallet) { wayFor = bank.wallet; way.aim(nextPlace(bank.wallet, carNow())); }
+    if (wayFor !== bank.wallet) { wayFor = bank.wallet; way.aim((goal ?? nextGoal(bank.wallet)).pad); }
     wayTo = way.from(kart.x, kart.z);
   }
   arrow.root.visible = !!wayTo;
@@ -777,8 +798,8 @@ async function startWallet() {
   const d = currentDriver();
   if (!d) { whoCard(); return; }
   bank = new Bank(d);
-  bank.onChange((wl) => { hud.setCoins(wl.coins); makeCar(); });
-  hud.setCoins(bank.wallet.coins); makeCar();
+  bank.onChange((wl) => { hud.setCoins(wl.coins); makeCar(); showGoal(); });
+  hud.setCoins(bank.wallet.coins); makeCar(); showGoal();
   // The home server if it answers, otherwise a wallet on this device: either way you can play
   await bank.load();
   if (bank.wallet.starter) o.hub?.alreadyHasCar();

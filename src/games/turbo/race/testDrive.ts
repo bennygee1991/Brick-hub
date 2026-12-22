@@ -28,15 +28,17 @@ import { isWet, startWeather, weatherLook } from './weatherFx';
 import { Kart, NO_INPUT } from './kart';
 import { ChaseCam, KartView, Particles } from './kartView';
 import { LapCounter, TrackSense } from './trackSense';
+import { ChallengeWatch } from './challenge';
 import { createDriveControls, loadPrefs } from './driveControls';
 import { Assist } from './assist';
 import { steeringRows } from './driveSettings';
 import { createRaceHud, fmtTime } from './raceHud';
 import { carThumb } from './thumbs';
-import { COUNT, GO, LAST_LAP, finishLine, hush, readyCalls, say, speaker } from '../ui/say';
+import { COUNT, GO, LAST_LAP, finishLine, hush, readyCalls, say, sayNext, speaker, starLine } from '../ui/say';
+import { starRow } from '../ui/pictures';
 import { loadRide } from '../town/ride';
 import { Bank, currentDriver, type RaceReply } from '../economy/bank';
-import { CUP_POINTS, cupById, topPrize, type RaceMode } from '../economy/rules';
+import { CUP_POINTS, countStars, cupById, topPrize, type RaceMode } from '../economy/rules';
 import { makeRivals, mulberry, standings, type Racer, type Rival, type RivalLevel } from './rivals';
 import { activePlayer } from '../../../core/state';
 import { difficultyOf } from '../../../core/difficulty';
@@ -220,6 +222,8 @@ let raceT = 0;
 let laps: LapCounter;
 let best = Number(localStorage.getItem(`turbo_testbest_${def.id}_${layout}_${carId}`) ?? 0) || 0;
 let stuckT = 0, offT = 0, waitT = 0;
+/** This circuit's third-star challenge: what has been seen so far, how far ahead you finished, and whether it has been called out. */
+let watch: ChallengeWatch, lead = 0, called = false;
 /** My place in a family race, as the home server counted it (0 until it says). */
 let myPlace = 0;
 let engine: Engine | null = null;
@@ -233,6 +237,7 @@ function reset() {
   const slot = built.grid[mode === 'trial' ? 0 : family ? (host ? 0 : 1) : 5];
   kart.place(slot.pos.x, slot.pos.z, slot.heading, sense);
   laps = new LapCounter(sense, kart.spot!.along, def.laps);
+  watch = new ChallengeWatch(sense, weather, layout === 'long'); lead = 0; called = false;
   me.finish = null; me.car = carId;
   placeRivals();
   rivalOff.clear(); stuck.clear();
@@ -518,6 +523,7 @@ function results() {
   const winnings = h('div', { class: 'tt-wallet tt-win' }, iconEl('coin'), h('b', {}, 'Counting your coins...'));
   const trophyLine = h('div', { class: 'tt-wallet tt-win tt-trophy' }, iconEl('trophy'), h('b', {}, ''));
   trophyLine.hidden = true;
+  const starLineEl = h('div', { class: 'tt-wonstars' });
   // Brick Town hears once: a race by its place, a time trial by its medal (or just as finished, with no bank to ask)
   const tell = (r: { medal?: Medal } = {}) => o.hub?.raceFinished({ track: def.id, layout, lap: fastest, ...(mode === 'trial' ? { medal: r.medal } : { place }) });
   if (mode !== 'trial' || !bank) tell();
@@ -529,6 +535,8 @@ function results() {
     const why = mode === 'trial' ? MEDAL[r.medal] : place === 1 ? 'first place' : `${ORD[place - 1].toLowerCase()} place`;
     b.textContent = r.coins ? `+${r.coins} coins · ${why}${r.limited ? ' · that is all for today!' : ''}` : 'The bank is closed until tomorrow!';
     if (r.coins) sfx('coin');
+    starLineEl.append(starRow(r.stars, r.newStars));
+    if (r.newStars) { sfx('sparkle'); if (little) sayNext(starLine(countStars(r.newStars))); }
     if (r.cup?.done && r.cup.trophy) {
       trophyLine.hidden = false;
       trophyLine.classList.add(r.cup.trophy);
@@ -547,7 +555,7 @@ function results() {
   } else if (!cup && !family) actions.push(again);
   if (!bank && mode === 'trial') actions.push(other);
   if (fromTown) actions.push(button({ icon: 'home', label: 'Back to town', colour: 'blue', onClick: () => o.onTown(def.id) }));
-  wrap.append(h('div', { class: 'card pause-card tt-resultcard' }, h('div', { class: 'tt-sheethead' }, h('h2', {}, title), speaker(call)), ...(little ? [] : [h('p', { class: 'pause-sub' }, `Time ${fmtTime(total)}${isBest ? ' · new best lap' : ''}`)]), ...(bank ? [winnings, trophyLine] : []), ...body, h('div', { class: 'tt-resactions' }, ...actions)));
+  wrap.append(h('div', { class: 'card pause-card tt-resultcard' }, h('div', { class: 'tt-sheethead' }, h('h2', {}, title), speaker(call)), ...(little ? [] : [h('p', { class: 'pause-sub' }, `Time ${fmtTime(total)}${isBest ? ' · new best lap' : ''}`)]), ...(bank ? [h('div', { class: 'tt-winrow' }, starLineEl, winnings), trophyLine] : []), ...body, h('div', { class: 'tt-resactions' }, ...actions)));
   root.append(wrap);
   sfx('cheer');
 }
@@ -559,7 +567,7 @@ async function payMe(times: number[], total: number, place?: number): Promise<Ra
   const token = raceToken ? await raceToken : null;
   raceToken = null;
   if (!token) return { error: bank!.online ? 'no race' : 'offline' };
-  return bank!.raceEnd(token, total, times, place);
+  return bank!.raceEnd(token, total, times, place, { challenge: watch.done({ place, lead }), little: controls.prefs.littleDriver });
 }
 
 /** The computer cars drive (and are put back on the track if they get lost). */
@@ -619,9 +627,13 @@ stage.onFrame((dt, t) => {
     const little = controls.prefs.littleDriver;
     kart.bumpers = little;
     kart.step(little ? { ...ctl, steer: assist.steer(ctl.steer, kart, sense, dt) } : ctl, dt, sense);
+    watch.step(kart, dt);
     driveRivals(dt);
     const ev = laps.update(kart.spot!.along, raceT);
+    if (bank && !little && !called && watch.sure) { called = true; hud.big('Star challenge done!', '#FFD84D'); sfx('sparkle'); }
     if (ev === 'lap') {
+      watch.lap();
+      if (laps.finished) lead = ChallengeWatch.lead(laps.best, [...rivals.map((r) => r.laps.best), ...[...famRacers.values()].map((r) => r.best)], raceT);
       if (laps.finished && family) {
         me.finish = raceT; phase = 'done';
         const total = laps.lapTimes.reduce((a, b) => a + b, 0);
@@ -693,14 +705,14 @@ stage.onFrame((dt, t) => {
   weatherBox.position.set(kart.x, kart.y, kart.z);
   rainFx?.update(dt);
   kart.wind = phase === 'racing' ? wx.gust(t) : 0;
-  if (wx.update(dt, t, kart, rivals.map((r) => r.kart)) ) sfx('splash');
+  if (wx.update(dt, t, kart, rivals.map((r) => r.kart)) ) { sfx('splash'); watch.puddle(); }
 });
 
 stage.start();
 // For the browser tests
 const w = window as unknown as { __ready?: boolean; __drive?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
-w.__drive = { scene, bank, mode, track: def.id, weather, puddles: wx.puddles, get rivals() { return rivals; }, get place() { return family ? familyPlace() : standings(racers()).indexOf(me) + 1; }, get family() { return family ? { phase, others: [...famRacers.values()].map((r) => ({ name: r.peer.name, car: r.car, best: r.best, finish: r.finish, place: r.place })), bots: host ? rivals.map((r) => r.name) : bots.map((b) => ({ name: b.name, seen: b.seen, place: b.place })), myPlace } : null; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
+w.__drive = { scene, bank, get watch() { return watch; }, mode, track: def.id, weather, puddles: wx.puddles, get rivals() { return rivals; }, get place() { return family ? familyPlace() : standings(racers()).indexOf(me) + 1; }, get family() { return family ? { phase, others: [...famRacers.values()].map((r) => ({ name: r.peer.name, car: r.car, best: r.best, finish: r.finish, place: r.place })), bots: host ? rivals.map((r) => r.name) : bots.map((b) => ({ name: b.name, seen: b.seen, place: b.place })), myPlace } : null; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
 
 return () => {
   window.removeEventListener('pointerdown', onFirst);

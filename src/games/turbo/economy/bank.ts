@@ -10,7 +10,7 @@
 import { activePlayer, getSave } from '../../../core/state';
 import { appRoot } from '../../../family/sync';
 import { deviceTurbo, hasDeviceWallet } from './deviceBank';
-import { STARTER_TUNE, isWallet, newWallet, type LayoutId, type Medal, type Op, type RaceMode, type Trophy, type Tune, type Wallet } from './rules';
+import { STARTER_TUNE, isWallet, newWallet, upToDate, type LayoutId, type Medal, type Op, type RaceMode, type Trophy, type Tune, type Wallet } from './rules';
 
 export interface Driver { id: string; name: string }
 
@@ -23,7 +23,7 @@ export function currentDriver(): Driver | null {
 export const allDrivers = (): Driver[] => getSave().players.map((p) => ({ id: p.id, name: p.name }));
 
 export interface CupReply { id: string; round: number; points: number; done: boolean; trophy?: Trophy; bonus?: number }
-export interface RaceReply { coins: number; medal: Medal; newBest: boolean; limited: boolean; cup?: CupReply }
+export interface RaceReply { coins: number; medal: Medal; newBest: boolean; limited: boolean; /** Stars held on this circuit and layout now, and the ones just won (bits, see STAR). */ stars: number; newStars: number; cup?: CupReply }
 type Reply = { wallet?: Wallet; error?: string; token?: string; cupToken?: string } & Partial<RaceReply>;
 
 export class Bank {
@@ -37,13 +37,14 @@ export class Bank {
 
   constructor(public driver: Driver) {
     this.key = `turbo_wallet_${driver.id}`;
-    this.wallet = cachedTurboWallet(driver.id) ?? newWallet();
+    this.wallet = upToDate(cachedTurboWallet(driver.id) ?? newWallet());
   }
 
   onChange(fn: (w: Wallet) => void): () => void { this.listeners.add(fn); return () => this.listeners.delete(fn); }
 
   private keep(w: Wallet | undefined) {
     if (!w || !isWallet(w)) return;
+    w = upToDate(w);
     this.wallet = w;
     try { localStorage.setItem(this.key, JSON.stringify(w)); } catch { /* private mode */ }
     this.listeners.forEach((l) => l(w));
@@ -94,10 +95,10 @@ export class Bank {
   }
 
   /** Finish a race: lap times, and the place when racing others. */
-  async raceEnd(token: string, time: number, lapTimes: number[], place?: number): Promise<RaceReply | { error: string }> {
-    const r = await this.call({ op: 'raceEnd', token, time, lapTimes, place });
+  async raceEnd(token: string, time: number, lapTimes: number[], place?: number, seen: { challenge?: boolean; little?: boolean } = {}): Promise<RaceReply | { error: string }> {
+    const r = await this.call({ op: 'raceEnd', token, time, lapTimes, place, ...seen });
     if (r.error) return { error: r.error };
-    return { coins: r.coins ?? 0, medal: r.medal ?? 'bronze', newBest: !!r.newBest, limited: !!r.limited, cup: r.cup };
+    return { coins: r.coins ?? 0, medal: r.medal ?? 'bronze', newBest: !!r.newBest, limited: !!r.limited, stars: r.stars ?? 0, newStars: r.newStars ?? 0, cup: r.cup };
   }
 
   /** The car being driven (or null before a starter is chosen). */

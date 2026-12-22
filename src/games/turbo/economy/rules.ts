@@ -99,6 +99,8 @@ export interface RaceResult {
   newBest?: boolean;
   /** The car driven and its upgrades, from the wallet: medals are fair for the car you have. */
   car?: string; tune?: Tune;
+  /** The race saw this circuit's challenge done, and whether a Little Driver was driving. */
+  challenge?: boolean; little?: boolean;
 }
 
 const PLACE_SHARE = [1, 0.8, 0.65, 0.55, 0.5, 0.45, 0.4, 0.4];
@@ -190,9 +192,13 @@ export interface Wallet {
   cups?: Record<string, Trophy>;
   /** Races won against the computer drivers. */
   wins?: number;
+  /** Stars won per "track:layout", as bits (see STAR). Missing in wallets from before the stars: upToDate() fills it in. */
+  stars?: Record<string, number>;
+  /** Times each circuit has been finished, any layout. */
+  finishes?: Record<string, number>;
 }
 
-export const newWallet = (): Wallet => ({ coins: 0, starter: null, current: null, cars: {}, best: {}, today: 0, day: '', races: 0, cups: {}, wins: 0 });
+export const newWallet = (): Wallet => ({ coins: 0, starter: null, current: null, cars: {}, best: {}, today: 0, day: '', races: 0, cups: {}, wins: 0, stars: {}, finishes: {} });
 export const STARTER_TUNE: Tune = { engine: 0, tyres: 0, steering: 0 };
 
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
@@ -265,9 +271,34 @@ export function applyOp(w0: Wallet, o: Op): { wallet: Wallet } | { error: string
   }
 }
 
+// ---------------------------------------------------------------- stars
+
+/** The three stars on each circuit and layout, as bits. They are never worth money. */
+export const STAR = { finish: 1, podium: 2, challenge: 4 } as const;
+export const ALL_STARS = 7;
+/** Circuits whose challenge is a kind of win: checked against the place. The rest go by what the race saw. */
+export const WIN_CHALLENGES = ['dunes', 'brickcity', 'meadows', 'starlight'];
+/** Winning this circuit's long layout is its challenge, so doing it lights the third star on every layout there. */
+export const LONG_CHALLENGE = 'starlight';
+/** A Little Driver gets the third star for finishing on a circuit this many times. */
+export const LITTLE_FINISHES = 3;
+export const starsOn = (w: Pick<Wallet, 'stars'>, track: string, layout: string) => w.stars?.[`${track}:${layout}`] ?? 0;
+export const countStars = (bits: number) => [1, 2, 4].filter((b) => bits & b).length;
+export const starTotal = (w: Pick<Wallet, 'stars'>) => Object.values(w.stars ?? {}).reduce((n, b) => n + countStars(b), 0);
+
+/** Which stars a finished race deserves (`finishes`: times finished on this circuit, this one included). */
+export function starsFrom(r: RaceResult, medal: Medal, finishes: number): number {
+  let got: number = STAR.finish;
+  const raced = !!r.place && (r.of ?? 1) > 1;
+  if (raced ? r.place! <= 3 : medal !== 'bronze') got |= STAR.podium;
+  const won = raced && r.place === 1;
+  if (r.little ? finishes >= LITTLE_FINISHES : r.challenge === true && (won || !WIN_CHALLENGES.includes(r.track)) && (r.track !== LONG_CHALLENGE || r.layout === 'long')) got |= STAR.challenge;
+  return got;
+}
+
 /** Pay out a checked race into the wallet (today's limit applies). */
-export function payRace(w0: Wallet, r: RaceResult, day: string): { wallet: Wallet; coins: number; medal: Medal; newBest: boolean; limited: boolean } {
-  const w: Wallet = structuredClone(w0);
+export function payRace(w0: Wallet, r: RaceResult, day: string): { wallet: Wallet; coins: number; medal: Medal; newBest: boolean; limited: boolean; stars: number; newStars: number } {
+  const w: Wallet = structuredClone(upToDate(w0));
   if (w.day !== day) { w.day = day; w.today = 0; }
   const key = `${r.track}:${r.layout}`;
   const lap = Math.min(...r.lapTimes);
@@ -277,7 +308,11 @@ export function payRace(w0: Wallet, r: RaceResult, day: string): { wallet: Walle
   const coins = Math.max(0, Math.min(p.coins, DAILY_LIMIT - w.today));
   w.coins += coins; w.today += coins; w.races += 1;
   if (r.place === 1 && (r.of ?? 1) > 1) w.wins = (w.wins ?? 0) + 1;
-  return { wallet: w, coins, medal: p.medal, newBest, limited: coins < p.coins };
+  w.finishes![r.track] = (w.finishes![r.track] ?? 0) + 1;
+  const had = w.stars![key] ?? 0, stars = had | starsFrom(r, p.medal, w.finishes![r.track]);
+  w.stars![key] = stars;
+  if (r.track === LONG_CHALLENGE && !r.little && stars & ~had & STAR.challenge) for (const l of ['short', 'standard', 'long']) w.stars![`${r.track}:${l}`] = (w.stars![`${r.track}:${l}`] ?? 0) | STAR.challenge;
+  return { wallet: w, coins, medal: p.medal, newBest, limited: coins < p.coins, stars, newStars: stars & ~had };
 }
 
 /** Pay a finished cup: the trophy (best kept) and its bonus (today's limit applies). */
@@ -295,6 +330,19 @@ export function payCup(w0: Wallet, cup: CupDef, points: number, day: string): { 
 }
 
 /** Is this a wallet the server wrote? (Used when reading it back.) */
+/** Bring a wallet from before the stars up to date. A lap time on a circuit proves it was finished, so that star is already theirs. */
+export function upToDate(w: Wallet): Wallet {
+  if (w.stars && w.finishes) return w;
+  const stars: Record<string, number> = { ...w.stars }, finishes: Record<string, number> = { ...w.finishes };
+  for (const [key, lap] of Object.entries(w.best)) {
+    const track = key.split(':')[0];
+    if (!(lap > 0) || !TRACK_FACTS[track] || !key.includes(':')) continue;
+    stars[key] = (stars[key] ?? 0) | STAR.finish;
+    finishes[track] ??= 1;
+  }
+  return { ...w, stars, finishes };
+}
+
 export function isWallet(w: unknown): w is Wallet {
   const x = w as Wallet;
   return !!x && typeof x.coins === 'number' && typeof x.cars === 'object' && typeof x.best === 'object';

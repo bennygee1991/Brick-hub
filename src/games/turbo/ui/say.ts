@@ -36,3 +36,8 @@ export function finishLine(place?: number): string {
   if (place === 1) return 'You did it! You came first!';
   return `You came ${PLACE[place - 1] ?? 'home'}! ${place <= 3 ? 'Brilliant!' : 'Great driving!'}`;
 }
+
+/** Said when stars were just won (how many). */
+export const starLine = (n: number) => (n === 1 ? 'And you won a star!' : `And you won ${['', '', 'two', 'three'][n]} stars!`);
+/** Say this after whatever is being said now. */
+export function sayNext(text: string): void { void speak(text, { priority: 'next' }); }

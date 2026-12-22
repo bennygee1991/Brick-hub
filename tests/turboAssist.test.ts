@@ -6,7 +6,8 @@ import { STARTER_TUNE } from '../src/games/turbo/race/handling';
 import { Kart, NO_INPUT } from '../src/games/turbo/race/kart';
 import { bends, makeRivals, mulberry, standings, type Racer } from '../src/games/turbo/race/rivals';
 import { LapCounter, TrackSense } from '../src/games/turbo/race/trackSense';
-import { TownWay, nextPlace } from '../src/games/turbo/town/nextPlace';
+import { TownWay } from '../src/games/turbo/town/nextPlace';
+import { nextGoal } from '../src/games/turbo/town/nextGoal';
 import { TRACKS } from '../src/games/turbo/world/tracks';
 import { WORLD, WorldSense } from '../src/games/turbo/world/worldMap';
 
@@ -118,11 +119,11 @@ describe('Little Driver arrow in town', () => {
   });
   it('suggests a first race, then an upgrade, then somewhere new', () => {
     const w = newWallet(); w.starter = w.current = 'zoomer'; w.cars.zoomer = { tune: { engine: 0, tyres: 0, steering: 0 } };
-    const first = nextPlace(w, 'zoomer');
+    const first = nextGoal(w).pad;
     expect(TRACKS.find((t) => t.id === first)?.difficulty).toBe(1);
     w.best[`${first}:short`] = 40; w.coins = 10;
-    expect(nextPlace(w, 'zoomer')).not.toBe(first);
+    expect(nextGoal(w).pad).not.toBe(first);
     w.coins = 100;
-    expect(nextPlace(w, 'zoomer')).toBe('garage');
+    expect(nextGoal(w).pad).toBe('garage');
   });
 });

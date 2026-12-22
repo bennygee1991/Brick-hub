@@ -9,7 +9,7 @@
  * knows how, so only the home server's wallet is protected. Coins won here
  * stay on this device.
  */
-import { CAR_PRICES, OPS, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from './rules';
+import { CAR_PRICES, OPS, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, upToDate, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from './rules';
 
 interface RaceRow { token: string; track: string; layout: LayoutId; car: string; started: number; used: boolean; mode: RaceMode; cup: string | null }
 interface CupRow { token: string; cup: string; round: number; points: number; started: number }
@@ -28,9 +28,9 @@ export const hasDeviceWallet = (player: string) => { try { return !!localStorage
 function load(player: string, seed?: Wallet): Store {
   try {
     const s = JSON.parse(localStorage.getItem(deviceKey(player)) ?? 'null') as Store | null;
-    if (s && isWallet(s.wallet) && Array.isArray(s.races) && Array.isArray(s.cups)) return s;
+    if (s && isWallet(s.wallet) && Array.isArray(s.races) && Array.isArray(s.cups)) return { ...s, wallet: upToDate(s.wallet) };
   } catch { /* broken copy: start again */ }
-  return { wallet: seed && isWallet(seed) ? seed : newWallet(), races: [], cups: [] };
+  return { wallet: upToDate(seed && isWallet(seed) ? seed : newWallet()), races: [], cups: [] };
 }
 function save(player: string, s: Store) { try { localStorage.setItem(deviceKey(player), JSON.stringify(s)); } catch { /* private mode: lasts this visit */ } }
 
@@ -70,7 +70,7 @@ export function deviceTurbo(player: string, body: Record<string, any>, seed?: Wa
     const race = s.races.find((x) => x.token === body.token);
     if (!race) return done(400, { error: 'No such race' });
     if (race.used) return done(400, { error: 'Already paid' });
-    const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes, car: race.car, tune: w.cars[race.car]?.tune };
+    const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes, car: race.car, tune: w.cars[race.car]?.tune, challenge: body.challenge === true, little: body.little === true };
     if (race.mode !== 'trial') { r.place = body.place; r.of = FIELD; }
     const bad = checkRace(r, clock - race.started) ?? checkPlace(race.mode, body.place);
     race.used = true;
@@ -93,7 +93,7 @@ export function deviceTurbo(player: string, body: Record<string, any>, seed?: Wa
       }
     }
     s.wallet = wl;
-    return done(200, { wallet: wl, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited, cup });
+    return done(200, { wallet: wl, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited, stars: paid.stars, newStars: paid.newStars, cup });
   }
   if (!OPS.includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) return done(400, { error: 'Unknown action' });
   const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2, helmet: body.helmet, time: body.time } as Op);

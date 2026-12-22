@@ -24,6 +24,13 @@ export function coinPile(price: number): HTMLElement {
   return h('span', { class: 'tt-pile', html: svg('0 0 64 72', Array.from({ length: n }, (_, i) => coin(i)).join('')) });
 }
 
+/** The three stars of a circuit and layout (bits, see STAR in economy/rules.ts); `fresh` ones were just won. */
+export function starRow(bits: number, fresh = 0): HTMLElement {
+  const won = [1, 2, 4].filter((b) => bits & b).length;
+  return h('span', { class: 'tt-stars', role: 'img', 'aria-label': `${won} of 3 stars` },
+    ...[1, 2, 4].map((b) => { const s = iconEl('star'); s.classList.toggle('empty', !(bits & b)); s.classList.toggle('fresh', !!(fresh & b)); return s; }));
+}
+
 const ROADS: Record<Layout, string> = {
   short: 'M44 24q12-14 24 0',
   standard: 'M26 24q10-16 20 0t20 0t20 0',

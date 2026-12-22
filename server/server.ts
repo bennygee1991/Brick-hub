@@ -34,7 +34,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { gzipSync } from 'node:zlib';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
 import { COMPANY_OPS as COMET_COMPANY_OPS, applyCompanyOp as cometCompanyOp, type CompanyOp as CometCompanyOp, SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, payEscort as cometEscort, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
-import { CAR_PRICES, OPS, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
+import { CAR_PRICES, OPS, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, upToDate, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
 interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
 /** A word list as the dashboard sends it: plain words, nothing else. */
@@ -343,7 +343,7 @@ export function startServer(o: ServerOptions = {}) {
   const wallet = (player: string): Wallet => {
     const row = bt.prepare('SELECT json FROM turbo WHERE player = ?').get(player) as { json: string } | undefined;
     const w = row ? JSON.parse(row.json) : null;
-    return isWallet(w) ? w : newWallet();
+    return upToDate(isWallet(w) ? w : newWallet());
   };
   const putWallet = (player: string, w: Wallet) => bt.prepare('INSERT INTO turbo (player, json, updated) VALUES (?, ?, ?) ON CONFLICT(player) DO UPDATE SET json = excluded.json, updated = excluded.updated').run(player, JSON.stringify(w), now());
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -391,7 +391,7 @@ export function startServer(o: ServerOptions = {}) {
         const race = bt.prepare('SELECT * FROM turbo_races WHERE token = ?').get(String(body.token ?? '')) as { token: string; player: string; track: string; layout: LayoutId; car: string; started: number; used: number; mode: RaceMode; cup: string | null } | undefined;
         if (!race || race.player !== player) { out = [400, { error: 'No such race' }]; return; }
         if (race.used) { out = [400, { error: 'Already paid' }]; return; }
-        const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes, car: race.car, tune: w.cars[race.car]?.tune };
+        const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes, car: race.car, tune: w.cars[race.car]?.tune, challenge: body.challenge === true, little: body.little === true };
         if (race.mode !== 'trial') { r.place = body.place; r.of = FIELD; }
         const bad = checkRace(r, clock - race.started) ?? checkPlace(race.mode, body.place);
         bt.prepare('UPDATE turbo_races SET used = 1 WHERE token = ?').run(race.token);
@@ -416,7 +416,7 @@ export function startServer(o: ServerOptions = {}) {
           }
         }
         putWallet(player, wl);
-        out = [200, { wallet: wl, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited, cup: cupReply }];
+        out = [200, { wallet: wl, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited, stars: paid.stars, newStars: paid.newStars, cup: cupReply }];
         return;
       }
       if (!OPS.includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) { out = [400, { error: 'Unknown action' }]; return; }

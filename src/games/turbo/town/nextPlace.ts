@@ -1,24 +1,8 @@
 /**
- * The way to the next good thing to do in town, for a Little Driver's arrow:
- * which place to suggest, and which way to turn at each corner to get there by
- * road. No Three.js.
+ * The way to a place in town, for a Little Driver's arrow: which way to turn at
+ * each corner to get there by road. (Where to go is nextGoal.ts.) No Three.js.
  */
-import { UPGRADE_COST, type Wallet } from '../economy/rules';
-import { PARTS } from '../economy/rules';
-import { TRACKS } from '../world/tracks';
 import { WORLD, WorldSense, type Pad } from '../world/worldMap';
-
-/** The pad to head for: a first race, then an upgrade once there are coins for one, then a circuit not raced yet, then a cup. */
-export function nextPlace(w: Wallet, car: string): string {
-  const raced = (id: string) => ['short', 'standard', 'long'].some((l) => (w.best[`${id}:${l}`] ?? 0) > 0);
-  const byEase = [...TRACKS].sort((a, b) => a.difficulty - b.difficulty);
-  const pad = (id: string) => (WORLD.pads.some((p) => p.id === id) ? id : 'launchpad');
-  if (!byEase.some((t) => raced(t.id))) return pad(byEase[0].id);
-  const tune = w.cars[car]?.tune;
-  if (tune && PARTS.some((p) => (UPGRADE_COST[tune[p]] ?? Infinity) <= w.coins)) return 'garage';
-  const fresh = byEase.find((t) => !raced(t.id));
-  return fresh ? pad(fresh.id) : 'cups';
-}
 
 type P = readonly [number, number];
 const far = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);

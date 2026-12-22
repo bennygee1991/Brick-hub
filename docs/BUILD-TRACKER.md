@@ -182,7 +182,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Turbo M4**
 
 - [x] **T27** Touch controls polish
-- [ ] **T12** Three stars on every race and the Turbo Licence book
+- [x] **T12** Three stars on every race and the Turbo Licence book
 
 **Session Turbo M5**
 

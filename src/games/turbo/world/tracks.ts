@@ -24,6 +24,8 @@ export interface Branch { from: number; via: Pt[]; to: number; name: string }
 export interface TrackDef {
   id: string; name: string; theme: Theme; blurb: string;
   difficulty: 1 | 2 | 3; laps: number; width: number;
+  /** What earns the third star here (race/challenge.ts watches for it). */
+  challenge: string;
   weather: Weather[];
   /** The standard loop; point 0 is the start/finish line, driven in list order. */
   loop: Pt[];
@@ -46,6 +48,7 @@ export interface TrackDef {
 export const TRACKS: TrackDef[] = [
   {
     id: 'sunny', name: 'Sunny Speedway', theme: 'meadow', difficulty: 1, laps: 3, width: 16,
+    challenge: 'Drive over every boost pad, every lap',
     blurb: 'The home circuit next to town. Wide, friendly and fast.',
     weather: ['sun', 'cloudy', 'evening'],
     loop: [[0, -60], [60, -60], [100, -40], [112, 0], [92, 45], [40, 60], [0, 42], [-40, 60], [-92, 45], [-112, 0], [-100, -40], [-60, -60]],
@@ -58,6 +61,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'harbour', name: 'Harbour Loop', theme: 'harbour', difficulty: 1, laps: 3, width: 14,
+    challenge: 'Finish without touching the fence',
     blurb: 'Along the docks and out on the pier. Watch the sea spray.',
     weather: ['wind', 'cloudy', 'rain', 'evening'],
     loop: [[0, -65], [70, -65], [115, -55], [125, -15], [95, 10], [112, 45], [70, 70], [20, 55], [-20, 75], [-75, 70], [-110, 35], [-95, 0], [-115, -40], [-70, -65]],
@@ -70,6 +74,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'pinewood', name: 'Pinewood Rally', theme: 'forest', difficulty: 2, laps: 3, width: 13,
+    challenge: 'Drift for 3 seconds in one go',
     blurb: 'Twisty forest roads, muddy corners and tall pine trees.',
     weather: ['rain', 'fog', 'cloudy'],
     loop: [[0, -70], [60, -70], [100, -55], [95, -20], [55, -5], [70, 30], [110, 45], [95, 80], [40, 75], [10, 40], [-30, 60], [-75, 80], [-110, 50], [-90, 15], [-115, -25], [-80, -65], [-40, -72]],
@@ -82,6 +87,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'dunes', name: 'Sandy Dunes', theme: 'desert', difficulty: 2, laps: 3, width: 15,
+    challenge: 'Win by 2 seconds',
     blurb: 'Big sweeping bends and dune jumps under a hot sun.',
     weather: ['sun', 'wind', 'evening'],
     loop: [[0, -70], [80, -70], [125, -30], [115, 30], [70, 60], [20, 40], [-20, 75], [-80, 80], [-120, 40], [-100, 0], [-125, -40], [-70, -70]],
@@ -94,6 +100,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'frosty', name: 'Frosty Peaks', theme: 'snow', difficulty: 3, laps: 3, width: 13,
+    challenge: 'Finish in the snow',
     blurb: 'A figure of eight over a snowy bridge. Icy patches!',
     weather: ['snow', 'fog', 'sun'],
     loop: [[80, -72], [118, -62], [138, -22], [128, 24], [92, 56], [46, 46], [16, 16], [-16, -16], [-46, -46], [-92, -56], [-128, -24], [-138, 22], [-118, 58], [-72, 68], [-36, 42], [-14, 16], [16, -16], [40, -58]],
@@ -106,6 +113,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'volcano', name: 'Volcano Valley', theme: 'volcano', difficulty: 3, laps: 3, width: 14,
+    challenge: 'Fill up 3 boost bars',
     blurb: 'Round a rumbling volcano. Glowing lava, dark rocks.',
     weather: ['night', 'fog', 'sun'],
     loop: [[0, -80], [70, -75], [115, -40], [105, 0], [125, 40], [85, 80], [30, 70], [0, 95], [-40, 70], [-95, 80], [-120, 35], [-100, -5], [-120, -45], [-70, -78]],
@@ -118,6 +126,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'brickcity', name: 'Brick City Circuit', theme: 'city', difficulty: 2, laps: 3, width: 14,
+    challenge: 'Win at night',
     blurb: 'A street race between giant toy-brick towers. Lights at night.',
     weather: ['night', 'rain', 'sun'],
     loop: [[0, -70], [85, -70], [100, -55], [100, -15], [85, 0], [45, 0], [30, 15], [30, 60], [15, 75], [-60, 75], [-75, 60], [-75, 22], [-100, 8], [-112, -22], [-100, -55], [-80, -70]],
@@ -130,6 +139,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'jungle', name: 'Jungle Falls', theme: 'jungle', difficulty: 2, laps: 3, width: 13,
+    challenge: 'Splash through 10 puddles in the storm',
     blurb: 'Through the jungle, past a roaring waterfall.',
     weather: ['heavyrain', 'cloudy', 'sun'],
     loop: [[0, -75], [65, -75], [110, -50], [100, -10], [130, 25], [110, 65], [60, 55], [35, 85], [-15, 70], [-35, 30], [-70, 55], [-115, 40], [-110, 0], [-125, -40], [-75, -75]],
@@ -142,6 +152,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'meadows', name: 'Windmill Meadows', theme: 'farm', difficulty: 1, laps: 2, width: 17,
+    challenge: 'Win the race',
     blurb: 'Gentle farm roads, windmills and fields. Great for beginners.',
     weather: ['sun', 'wind', 'cloudy', 'evening'],
     loop: [[0, -60], [70, -60], [110, -30], [110, 20], [80, 55], [30, 55], [0, 32], [-30, 55], [-80, 55], [-110, 20], [-110, -30], [-70, -60]],
@@ -154,6 +165,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'starlight', name: 'Starlight Ribbon', theme: 'space', difficulty: 3, laps: 3, width: 14,
+    challenge: 'Win on the long track',
     blurb: 'A rainbow ribbon through space, looping round the planets.',
     weather: ['space'],
     loop: [[0, -80, 0], [80, -80, 4], [130, -40, 14], [110, 20, 26], [140, 70, 16], [90, 110, 6], [30, 85, 20], [-20, 120, 32], [-80, 100, 22], [-130, 60, 10], [-100, 10, 2], [-140, -40, 10], [-80, -85, 4]],

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createRequire } from 'node:module';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -274,5 +275,32 @@ describe('Turbo wallet on the home server', () => {
     expect(r3.body.wallet.coins).toBe(before + r1.body.coins + r2.body.coins + r3.body.coins + cupBonus(cup, 'gold'));
     // The cup is over: its token can't be used again
     expect((await raceOnce('p-ezra', { mode: 'cup', cupToken: tok }, { place: 1 }, cup.tracks[0])).body.error).toBe('No such cup');
+  });
+});
+
+describe('a home server wallet from before the stars', () => {
+  it('keeps everything, gets a star for each circuit already driven, then saves new ones', async () => {
+    const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
+    const dir = mkdtempSync(join(tmpdir(), 'turbo-old-'));
+    mkdirSync(join(dir, 'dist')); mkdirSync(join(dir, 'data'));
+    writeFileSync(join(dir, 'dist', 'index.html'), '<!doctype html>');
+    const { stars: _s, finishes: _f, ...plain } = newWallet();
+    const old = { ...plain, coins: 77, starter: 'zoomer', current: 'zoomer', cars: { zoomer: { tune: { engine: 1, tyres: 0, steering: 0 } } }, best: { 'sunny:standard': 41 }, cups: { sunshine: 'gold' } };
+    const db = new DatabaseSync(join(dir, 'data', 'bt.db'));
+    db.exec('CREATE TABLE turbo (player TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL)');
+    db.prepare('INSERT INTO turbo (player, json, updated) VALUES (?, ?, ?)').run('p1', JSON.stringify(old), 'x');
+    db.close();
+    let clock = Date.parse('2026-12-11T10:00:00Z');
+    const s = startServer({ port: 0, host: '127.0.0.1', dataDir: join(dir, 'data'), staticDir: join(dir, 'dist'), quiet: true, clock: () => clock });
+    try {
+      const url = `http://127.0.0.1:${await s.ready}/api/turbo`;
+      const call = (b: object) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player: 'p1', ...b }) }).then((r) => r.json() as any);
+      expect((await call({ op: 'get' })).wallet).toMatchObject({ ...old, stars: { 'sunny:standard': 1 } });
+      const token = (await call({ op: 'raceStart', track: 'pinewood', layout: 'short', car: 'zoomer', mode: 'race' })).token;
+      clock += 181_000;
+      const end = await call({ op: 'raceEnd', token, time: 180, lapTimes: lapsOf('pinewood', 60), place: 3, challenge: true });
+      expect([end.error, end.stars, end.newStars]).toEqual([undefined, 7, 7]);
+      expect((await call({ op: 'get' })).wallet.stars).toEqual({ 'sunny:standard': 1, 'pinewood:short': 7 });
+    } finally { await s.close(); }
   });
 });
