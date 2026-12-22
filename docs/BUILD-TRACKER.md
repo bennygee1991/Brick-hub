@@ -450,8 +450,10 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Quest M1**
 
-- [ ] **MQ-01** Quest lists that don't repeat the mission
-- [ ] **MQ-02** Clear region names
+- [x] **MQ-01** Quest lists that don't repeat the mission
+  - Each Quest mixes story problems with one thing from the region before. Tested across all three maths worlds.
+- [x] **MQ-02** Clear region names
+  - Little Mountain (Year R) and Measure Mountain (Year 3). The grown-ups' report says whose map it is.
 - [ ] **MQ-03** One home for each topic: Maths Quest's own line-up
 
 **Session Quest M2**

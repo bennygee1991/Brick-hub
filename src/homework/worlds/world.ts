@@ -170,6 +170,8 @@ const peekStore = (p: Progress, id: string) => (p as unknown as Record<string, R
 export const stationRecord = (c: Child, world: string, track: Track, id: string): StationRecord => (worldStore(progressFor(c.key), world)[`${track}:${id}`] ??= {});
 const peek = (c: Child, world: string, track: Track, id: string): StationRecord => peekStore(progressFor(c.key), world)?.[`${track}:${id}`] ?? {};
 
+/** Skills an extra mission shares with the station's own missions. There should be none, or the extra is just a re-run. */
+export const repeats = (d: Pick<Side, 'skills' | 'extra'>): string[] => d.extra.filter((x) => d.skills.includes(x));
 /** The stations a year group sees, in map order. */
 export const stationsFor = <S extends Station>(cfg: WorldConfig<S>, track: Track): S[] => cfg.stations.filter((st) => st[track]);
 export const spotsFor = (cfg: WorldConfig<Station>, track: Track): [number, number][] => (Array.isArray(cfg.spots) ? cfg.spots : cfg.spots[track]);
@@ -207,6 +209,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
   const c = o.child;
   const track = trackOf(c.yearGroup);
   const ST = stationsFor(cfg, track);
+  if (import.meta.env?.DEV) for (const st of ST) if (repeats(sideOf(st, track)).length) console.warn(`${cfg.id}: ${st.id} (${track}) repeats its own skills in its extra mission: ${repeats(sideOf(st, track)).join(', ')}`);
   const SPOTS = spotsFor(cfg, track);
   const EXTRA = cfg.extra ?? { name: 'Extra', note: 'A tricky bonus mission', intro: 'An extra tricky mission. Good luck!' };
   const young = track === 'R';

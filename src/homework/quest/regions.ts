@@ -5,6 +5,9 @@
  * practice, and a real-world Quest problem. Finishing a region adds its
  * discovery to the treasure map.
  *
+ * A Quest (`extra`) never repeats the region's own skills: it mixes story
+ * problems with one thing from the region before.
+ *
  * One home for each topic, so nothing is taught twice:
  * - Number Rocket: number, place value, adding, taking away, patterns, fractions,
  *   number bonds, mental maths and number stories.
@@ -46,7 +49,7 @@ export const REGIONS: Region[] = [
     ...R({
       about: 'Naming and sorting flat and solid shapes',
       story: 'Shape Village is built from shapes! Every house has squares, triangles and circles. Can you spot them?',
-      skills: ['nr-shape', 'mqr-odd', 'mqr-solid'], extra: ['nr-pattern'],
+      skills: ['nr-shape', 'mqr-odd', 'mqr-solid'], extra: ['mqr-story', 'mqr-more'],
       example: { visual: { kind: 'shape', code: 'red-triangle' }, steps: [
         { say: 'This is a triangle. It has 3 straight sides and 3 corners.' },
         { visual: { kind: 'shape', code: 'blue-square' }, say: 'This is a square. It has 4 sides, all the same length.' },
@@ -59,7 +62,7 @@ export const REGIONS: Region[] = [
     ...R({
       about: 'Repeating patterns and counting patterns',
       story: 'In Pattern Woods the birds sing in patterns, and the flowers grow in patterns too. What comes next?',
-      skills: ['nr-pattern', 'nr-line', 'twr-count'], extra: ['nr-dice'],
+      skills: ['nr-pattern', 'nr-line', 'twr-count'], extra: ['mqr-story', 'mqr-odd'],
       example: { visual: { kind: 'pattern', items: ['red-circle', 'blue-square', 'red-circle', 'blue-square', 'red-circle'] }, steps: [
         { say: 'Look: red circle, blue square, red circle, blue square, red circle.' },
         { say: 'The pattern repeats: circle, square, circle, square.' },
@@ -72,7 +75,7 @@ export const REGIONS: Region[] = [
     ...R({
       about: 'Sharing fairly and equal groups',
       story: 'At Sharing Falls the otters share their fish fairly, so everyone gets the same. Can you share like the otters?',
-      skills: ['nr-share', 'nr-fair', 'twr-share'], extra: ['nr-double', 'mqr-story'],
+      skills: ['nr-share', 'nr-fair', 'twr-share'], extra: ['mqr-story', 'nr-pattern'],
       example: { visual: { kind: 'share', total: 6, groups: 2 }, steps: [
         { say: 'We have 6 fish and 2 otters. Let\'s share them fairly.' },
         { visual: { kind: 'groups', a: 1, b: 1, item: 'fish' }, say: 'One for you, one for you.' },
@@ -82,11 +85,11 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'mmountain', name: 'Measuring Mountain', short: 'Mountain', look: ['#B9AE9A', '#A86B3C'], part: { id: 'crystal', name: 'the mountain crystal' },
+    id: 'mmountain', name: 'Measuring Mountain', short: 'Little Mountain', look: ['#B9AE9A', '#A86B3C'], part: { id: 'crystal', name: 'the mountain crystal' },
     ...R({
       about: 'Taller and shorter, heavier and lighter, full and empty, position words',
       story: 'Measuring Mountain is the biggest place on the map! Let\'s compare sizes and weights on the way up.',
-      skills: ['nr-size', 'nr-heavy', 'mqr-full', 'mqr-position'], extra: ['mqr-story'],
+      skills: ['nr-size', 'nr-heavy', 'mqr-full', 'mqr-position'], extra: ['mqr-story', 'nr-fair'],
       example: { visual: { kind: 'balance', left: 'red', right: 'blue', heavy: 'left' }, steps: [
         { say: 'Two crates on a balance. Which one is heavier?' },
         { say: 'The red side has gone down. The heavier crate pulls its side down.' },
@@ -114,7 +117,7 @@ export const REGIONS: Region[] = [
     ...Y3({
       about: 'Adding and subtracting, column methods, estimating, checking, money',
       story: 'Boats come and go at Addition Harbour, and the harbour master needs help counting cargo. Estimate first, then work it out!',
-      skills: ['n3-coladd', 'n3-colsub', 'n3-estimate', 'n3-check', 'mq3-money'], extra: ['mq3-money', 'n3-missing', 'y3-word'],
+      skills: ['n3-coladd', 'n3-colsub', 'n3-estimate', 'n3-check', 'mq3-money'], extra: ['y3-word', 'r-steps2', 'y3-moreless'],
       example: { visual: { kind: 'column', a: 248, b: 135, op: '+' }, steps: [
         { text: '248 + 135', say: 'A boat has 248 crates and another has 135. How many altogether?' },
         { text: '≈ 250 + 130 = 380', say: 'Estimate first: about 250 add 130, so about 380.' },
@@ -128,7 +131,7 @@ export const REGIONS: Region[] = [
     ...Y3({
       about: '3, 4 and 8 tables, division, two-digit times one-digit',
       story: 'In Multiplication Woods the trees grow in rows. Count them quickly by multiplying, and split big numbers to make them easy.',
-      skills: ['y3-t348', 'y3-div', 'mq3-mult2', 'tw3-orders'], extra: ['n3-scale', 'mq3-mult2'],
+      skills: ['y3-t348', 'y3-div', 'mq3-mult2', 'tw3-orders'], extra: ['y3-word', 'r-steps2', 'mq3-money'],
       example: { visual: { kind: 'array', rows: 4, cols: 8 }, steps: [
         { text: '23 × 4', say: '23 rows of trees with 4 in each row. How many trees?' },
         { text: '20 × 4 = 80', say: 'Split 23 into 20 and 3. 20 times 4 is 80.' },
@@ -142,7 +145,7 @@ export const REGIONS: Region[] = [
     ...Y3({
       about: 'Fractions of amounts, equivalent fractions, tenths, adding fractions',
       story: 'The water at Fraction Falls splits into equal streams. Every stream is a fraction of the river!',
-      skills: ['y3-fracof', 'y3-fraceq', 'n3-tenths', 'n3-compfrac', 'mq3-fracadd'], extra: ['mq3-fracadd', 'y3-fracof'],
+      skills: ['y3-fracof', 'y3-fraceq', 'n3-tenths', 'n3-compfrac', 'mq3-fracadd'], extra: ['y3-word', 'r-steps2', 'mq3-mult2'],
       example: { visual: { kind: 'fraction', num: 2, den: 7 }, steps: [
         { text: '2/7 + 3/7', say: 'The river splits into 7 equal streams. 2 sevenths go left, then 3 more sevenths join them.' },
         { visual: { kind: 'fraction', num: 5, den: 7 }, text: '2 + 3 = 5', say: 'The bottom number stays 7: they are still sevenths. Add the tops: 2 add 3 is 5.' },
@@ -151,11 +154,11 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'mountain', name: 'Measure Mountain', short: 'Mountain', look: ['#B9AE9A', '#66768D'], part: { id: 'telescope', name: 'the brass telescope' },
+    id: 'mountain', name: 'Measure Mountain', short: 'Measure Mountain', look: ['#B9AE9A', '#66768D'], part: { id: 'telescope', name: 'the brass telescope' },
     ...Y3({
       about: 'Length, mass and capacity, reading scales, time and durations',
       story: 'Climbing Measure Mountain needs supplies! Read the jugs and scales, and plan the time each part of the climb takes.',
-      skills: ['mq3-scale', 'y3-measure', 'n3-ruler', 'y3-time', 'mq3-duration'], extra: ['mq3-duration', 'y3-perimeter'],
+      skills: ['mq3-scale', 'y3-measure', 'n3-ruler', 'y3-time', 'mq3-duration'], extra: ['y3-word', 'r-steps2', 'y3-fracof'],
       example: { visual: { kind: 'jug', ml: 700, max: 1000, step: 100 }, steps: [
         { say: 'How much water is in the jug? First, look at the scale.' },
         { text: '0, 200, 400...', say: 'The numbers go up in 200s, with one small mark between each. So each mark is 100.' },
@@ -168,7 +171,7 @@ export const REGIONS: Region[] = [
     ...Y3({
       about: 'Perimeter, 3-D shapes, right angles, turns, parallel and perpendicular lines',
       story: 'Shape City needs a new bridge! Its builders need to know about right angles, straight lines and the distance all the way round.',
-      skills: ['y3-perimeter', 'mq3-solid', 'mq3-angle', 'mq3-turn', 'mq3-lines'], extra: ['y3-perimeter', 'mq3-turn'],
+      skills: ['y3-perimeter', 'mq3-solid', 'mq3-angle', 'mq3-turn', 'mq3-lines'], extra: ['y3-word', 'r-steps2', 'mq3-scale'],
       example: { visual: { kind: 'rect', w: 9, h: 3, unit: 'm' }, steps: [
         { say: 'Here is the plan for the bridge deck. It is 9 metres long and 3 metres wide.' },
         { text: '9 + 3 + 9 + 3', say: 'The perimeter is the distance all the way round: 9 add 3 add 9 add 3.' },
@@ -182,7 +185,7 @@ export const REGIONS: Region[] = [
     ...Y3({
       about: 'Pictograms, bar charts and tables',
       story: 'On Data Island the explorers write down everything they see. Read their charts and tables to find the treasure!',
-      skills: ['mq3-picto', 'mq3-bar', 'mq3-table'], extra: ['mq3-bar', 'mq3-table'],
+      skills: ['mq3-picto', 'mq3-bar', 'mq3-table'], extra: ['y3-word', 'r-mystery', 'y3-perimeter'],
       example: { visual: { kind: 'pictogram', rows: [{ label: 'crabs', count: 6 }, { label: 'gulls', count: 9 }], each: 2, icon: 'shell' }, steps: [
         { say: 'This pictogram shows what the explorers saw. Look at the key first.' },
         { text: '1 picture = 2', say: 'Each picture stands for 2, so half a picture stands for 1.' },

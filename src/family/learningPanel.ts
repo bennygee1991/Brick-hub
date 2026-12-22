@@ -43,7 +43,7 @@ export function questLine(c: Child): string {
   const mine = REGIONS.filter((rg) => rg[track]);
   const done = mine.filter((rg) => r[`${track}:${rg.id}`]?.part);
   const next = mine.find((rg) => !r[`${track}:${rg.id}`]?.part);
-  return `Maths Quest (${track === 'R' ? 'Reception map' : 'Year 3 map'}): ${done.length} of ${mine.length} regions explored${done.length ? ` (${done.map((rg) => rg.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track]!.about.toLowerCase()}.` : ' The treasure map is complete.'}`;
+  return `Maths Quest for ${c.displayName} (${track === 'R' ? 'Reception map' : 'Year 3 map'}): ${done.length} of ${mine.length} regions explored${done.length ? ` (${done.map((rg) => rg.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track]!.about.toLowerCase()}.` : ' The treasure map is complete.'}`;
 }
 const YEARS: Year[] = ['EYFS', 'Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6'];
 

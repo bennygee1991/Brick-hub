@@ -8,6 +8,9 @@ import { discoveries, regionOpen, regionRecord } from '../src/homework/quest/wor
 import { partsBuilt } from '../src/homework/workshop/world';
 import { visualSvg } from '../src/homework/visuals';
 import { regionSvg, treasureMapSvg } from '../src/homework/quest/art';
+import { PLANETS } from '../src/homework/rocket/planets';
+import { MACHINES } from '../src/homework/workshop/machines';
+import { repeats, type Station } from '../src/homework/worlds/world';
 import { questLine } from '../src/family/learningPanel';
 
 const mem = () => { const d: Record<string, string> = {}; return { getItem: (k: string) => d[k] ?? null, setItem: (k: string, v: string) => { d[k] = v; } }; };
@@ -30,6 +33,23 @@ describe('Maths Quest regions', () => {
       expect(s.example.steps.length).toBeGreaterThanOrEqual(3);
       expect(s.story.length).toBeGreaterThan(20);
     }
+  });
+
+  it('never repeats a place\'s own skills in its Quest or Extra mission, in any of the three maths worlds', () => {
+    const all: [string, Station[]][] = [['rocket', PLANETS], ['workshop', MACHINES], ['quest', REGIONS]];
+    for (const [w, list] of all) for (const st of list) for (const t of ['R', '3'] as const) {
+      const d = st[t];
+      if (!d) continue;
+      expect(d.extra.length, `${w} ${st.id} ${t}`).toBeGreaterThan(0);
+      expect(repeats(d), `${w} ${st.id} ${t}`).toEqual([]);
+    }
+  });
+
+  it('gives each region on a map its own clear name, short enough for the label', () => {
+    for (const t of ['R', '3'] as const) expect(new Set(side(t).map((r) => r.short)).size).toBe(side(t).length);
+    expect(new Set(REGIONS.map((r) => r.short)).size).toBe(REGIONS.length);
+    for (const r of REGIONS) { expect(r.name.length, r.name).toBeLessThanOrEqual(20); expect(r.short.length, r.short).toBeLessThanOrEqual(20); }
+    expect(questLine(kid('ezra'))).toMatch(/Ezra.*Reception map/);
   });
 
   it('keeps Year R on Reception foundations, and Year 3 on Year 2 and 3 work', () => {
