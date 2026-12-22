@@ -17,7 +17,8 @@
 import { sfx } from '../../core/audio';
 import { progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
 import { activeWords } from '../../family/wordLists';
-import { button, confetti, h, iconEl } from '../../ui/dom';
+import { button, h, iconEl } from '../../ui/dom';
+import { confettiBurst, fanfare } from '../celebrate';
 import { fitChoices, levelFor, noteAnswer, teaching } from '../learning';
 import { countAnswer, countRound, shell, shuffled } from '../practice';
 import { speak } from '../speech';
@@ -351,8 +352,8 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
         h('div', {}, h('p', { class: 'la-headline' }, headline), dots, h('p', { class: 'dt-reveal-line' }, line), stats)),
       review,
       h('div', { class: 'row' }, backB, retryB, againB)));
-    sfx('cheer');
-    if (res.isBest || (total && right === total)) confetti(s.box, 40);
+    fanfare('part');
+    if (res.isBest || (total && right === total)) confettiBurst(s.box, { amount: 40 });
     s.setAgain(() => void speak(line));
     void speak(`${headline}. ${line}`);
     (retryB ?? againB).focus();

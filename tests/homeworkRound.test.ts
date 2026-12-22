@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const said: string[] = [];
 vi.mock('../src/homework/speech', async (real) => ({ ...(await real<object>()), speak: (t: string) => { if (t) said.push(t); }, hush: () => {} }));
-import { fam, settingsFor, useFamilyStorage } from '../src/family/family';
+import { calmFrom } from '../src/core/calm';
+import { fam, progressFor, settingsFor, useFamilyStorage } from '../src/family/family';
+import { speedStars, starsFor } from '../src/homework/stars';
 import { openRound, type RoundSummary } from '../src/homework/round';
 import { openTimesTables } from '../src/homework/workshop/world';
 
@@ -59,6 +61,61 @@ describe('closing a round early', () => {
     const hello = said.length;
     vi.advanceTimersByTime(1700);
     expect(said.length).toBeGreaterThan(hello);
+  });
+});
+
+describe('three stars', () => {
+  it('one for finishing, two for the pass mark, three for nearly all of them', () => {
+    const row = (total: number, young: boolean) => Array.from({ length: total + 1 }, (_, r) => starsFor(r, total, young)).join('');
+    expect(row(6, false)).toBe('1111233');
+    expect(row(6, true)).toBe('1111333');
+    expect(row(8, false)).toBe('111111233');
+    expect(row(8, true)).toBe('111111333');
+    expect(row(5, false)).toBe('111133');
+    expect(row(4, true)).toBe('11133');
+    expect(starsFor(0, 0, true)).toBe(1);
+  });
+  it('a speed run is only against their own best', () => {
+    expect([speedStars(9, 8), speedStars(8, 8), speedStars(3, 8), speedStars(0, 0), speedStars(1, 0)]).toEqual([3, 2, 1, 1, 3]);
+  });
+  it('a finished round shows exactly three, and a mission keeps its best', () => {
+    const c = child('ebony');
+    const close = openTimesTables(document.body, { child: c, onClose: () => {} });
+    vi.advanceTimersByTime(500);
+    const w = (window as any).__workshop;
+    const rec = () => progressFor('ebony').workshop!['3:packer'];
+    // Played before stars were kept: worked out from the score, and never lost
+    progressFor('ebony').workshop = { '3:packer': { watched: true, together: 5 } };
+    w.planet(0);
+    const on = (kind: string) => all(`.nr-mission.${kind} .hw-stars3-small .on`).length;
+    expect([on('together'), on('own')]).toEqual([3, 0]);
+    w.done(0, 'together', { right: 1, wrong: 4, ticket: null, total: 5 });
+    expect(all('.hw-end .stars .icon')).toHaveLength(3);
+    expect(all('.hw-end .stars .got')).toHaveLength(1);
+    expect(rec().stars).toEqual({ together: 3 });
+    w.done(0, 'own', { right: 4, wrong: 2, ticket: null, total: 6 });
+    w.done(0, 'own', { right: 2, wrong: 4, ticket: null, total: 6 });
+    expect(rec().stars).toEqual({ together: 3, own: 2 });
+    w.planet(0);
+    expect([on('together'), on('own')]).toEqual([3, 2]);
+    close();
+  });
+});
+
+describe('celebrations', () => {
+  it('calm mode has far less confetti at the end of a round', () => {
+    const bits = (calm: boolean) => {
+      settingsFor('ebony').access = { calm }; calmFrom(() => !!settingsFor('ebony').access?.calm);
+      document.body.replaceChildren();
+      openRound(document.body, { child: child('ebony'), activity: 'tables', tables: [2], onClose: () => {} });
+      play();
+      return all('.confetti i').length;
+    };
+    const full = bits(false), few = bits(true);
+    calmFrom(() => false);
+    expect(full).toBe(50);
+    expect(few).toBeLessThanOrEqual(25);
+    expect(few).toBeGreaterThan(0);
   });
 });
 

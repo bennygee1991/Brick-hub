@@ -994,6 +994,12 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .hw-big { font-size: clamp(40px, 7vw, 70px); font-weight: 700; }
 .hw-stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 640px; }
 .hw-stars .icon { width: 48px; height: 48px; animation: pop .4s backwards; }
+.hw-stars3 .stars { margin: 0; }
+.hw-stars3-small { display: flex; gap: 3px; margin-top: 3px; }
+.nr-mission .hw-stars3-small { flex-direction: row; }
+.nr-mission .hw-stars3-small svg { width: 24px; height: 24px; }
+.hw-choice, .hw-typed, .hw-slots { position: relative; }
+@media (prefers-reduced-motion: reduce) { .hw-stars3 .stars .icon.got { animation: none; transform: none; } }
 .hw-best { font-size: 28px; font-weight: 700; color: var(--orange-dark); }
 @media (max-width: 760px), (max-height: 520px) {
   .hw-main { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -1539,7 +1545,8 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
   .nr-crew .nr-nova { width: 44px; } .nr-crew .nr-beep { width: 32px; }
   .nr-bubble { margin-bottom: 4px; font-size: 14px; padding: 6px 10px; }
   .nr-rocket-box .nr-rocket { width: 40px; } .nr-rocket-box { font-size: 13px; }
-  .nr-end { gap: 6px; } .nr-end .hw-big { font-size: 32px; } .nr-end .hw-stars .icon { width: 30px; height: 30px; } .nr-end-line { font-size: 16px; margin: 0; }
+  .nr-end { gap: 6px; } .nr-end .hw-big { font-size: 32px; } .nr-end .row { margin-top: 2px; } .nr-end .stars .icon { width: 42px; height: 42px; } .nr-end-rocket .nr-rocket { max-height: 62px; }
+  .nr-mission .hw-stars3-small { margin-top: 0; } .nr-mission .hw-stars3-small svg { width: 18px; height: 18px; } .nr-end-line { font-size: 16px; margin: 0; }
   .nr-ex .hw-pips i { width: 16px; height: 16px; border-width: 3px; }
 }
 

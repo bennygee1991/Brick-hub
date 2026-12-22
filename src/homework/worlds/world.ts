@@ -10,19 +10,21 @@
  */
 import { sfx } from '../../core/audio';
 import { progressFor, settingsFor, touchProgress, type Child, type Progress, type Ticket } from '../../family/family';
-import { button, confetti, h, htmlEl, iconEl } from '../../ui/dom';
+import { button, h, htmlEl } from '../../ui/dom';
 import type { ActivityId } from '../activities';
 import { pickSkill } from '../adaptive';
+import { celebrate, confettiBurst, fanfare } from '../celebrate';
 import { shell, type Shell } from '../practice';
 import { skillById, type Question, type Rng, type Skill, type Visual } from '../questions';
 import { openRound, type RoundOpts, type RoundSource, type RoundSummary } from '../round';
 import { hush, speak } from '../speech';
+import { passMark, smallStars, starRow, starsFor } from '../stars';
 import { visualSvg } from '../visuals';
 
 export type Track = 'R' | '3';
 export type Mission = 'together' | 'own' | 'extra';
 export const MISSION_SIZE: Record<Mission, number> = { together: 5, own: 6, extra: 4 };
-export const PASS = (total: number) => Math.ceil((total * 2) / 3);
+export const PASS = passMark;
 export const trackOf = (yearGroup: string): Track => (yearGroup === 'R' || yearGroup === '1' || yearGroup === '2' ? 'R' : '3');
 
 export interface ExampleStep {
@@ -142,6 +144,12 @@ export function stationOpen(cfg: WorldConfig<Station>, c: Child, track: Track, i
   return !!peek(c, cfg.id, track, stationsFor(cfg, track)[i - 1].id).part;
 }
 
+/** The best stars for a mission. Ones played before stars were kept are worked out from the best score. */
+export function missionStars(rec: StationRecord, kind: Mission, young: boolean): number {
+  const best = rec[kind];
+  return rec.stars?.[kind] ?? (best === undefined ? 0 : starsFor(best, MISSION_SIZE[kind], young));
+}
+
 export function partsGot(cfg: WorldConfig<Station>, c: Child, track: Track): Set<string> {
   return new Set(stationsFor(cfg, track).filter((st) => peek(c, cfg.id, track, st.id).part).map((st) => st.part.id));
 }
@@ -242,7 +250,8 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     s.main.className = 'hw-main nr-planet-main';
     title(st.name);
     const mission = (id: 'watch' | Mission, label: string, note: string, fn: () => void, extraCls = '') => {
-      const b = h('button', { class: `nr-mission ${id} ${extraCls}`, type: 'button', 'aria-label': `${label}. ${note}` }, htmlEl(MISSION_ICONS[id]), h('span', {}, h('b', {}, label), h('small', {}, note)));
+      const stars = id === 'watch' ? 0 : missionStars(rec, id, young);
+      const b = h('button', { class: `nr-mission ${id} ${extraCls}`, type: 'button', 'aria-label': `${label}. ${note}${stars ? `. ${stars} star${stars === 1 ? '' : 's'}` : ''}` }, htmlEl(MISSION_ICONS[id]), h('span', {}, h('b', {}, label), h('small', {}, note), id === 'watch' ? null : smallStars(stars)));
       b.addEventListener('click', () => { sfx('tap'); fn(); });
       return b;
     };
@@ -345,17 +354,17 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     const st = ST[i];
     const rec = stationRecord(c, cfg.id, track, st.id);
     const total = sum.total ?? MISSION_SIZE[kind];
+    const stars = starsFor(sum.right, total, young), had = missionStars(rec, kind, young);
     rec[kind] = Math.max(rec[kind] ?? 0, sum.right);
+    (rec.stars ??= {})[kind] = Math.max(had, stars);
     const passed = sum.right >= PASS(total);
     const got = kind === 'own' && passed && !rec.part;
     if (got) rec.part = new Date().toISOString().slice(0, 10);
     touchProgress(c.key);
 
     s.main.className = 'hw-main nr-end-main';
-    const starRow = h('div', { class: 'hw-stars' });
-    for (let k = 0; k < sum.right; k++) { const sr = iconEl('star'); sr.style.animationDelay = `${k * 0.08}s`; starRow.append(sr); }
     const parts = partsGot(cfg, c, track);
-    const headline = got ? `You ${cfg.words.got} ${st.part.name}!` : kind === 'own' && !passed ? 'Good try!' : sum.right === total ? 'Every one right!' : 'Brilliant work!';
+    const headline = got ? `You ${cfg.words.got} ${st.part.name}!` : sum.right === 0 || (kind === 'own' && !passed) ? 'Good try!' : sum.right === total ? 'Every one right!' : 'Brilliant work!';
     const line = got
       ? parts.size === ST.length ? cfg.words.ready : `${ST[i + 1] && !cfg.allOpen(c) ? `${ST[i + 1].name} is open now!` : 'Back to the map for the next one!'}`
       : kind === 'own' && !passed ? `${sum.right} right. Get ${PASS(total)} right to win ${st.part.name}. Try Together first, then have another go!`
@@ -365,10 +374,11 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     const toMap = button({ icon: 'play', label: 'Map', colour: 'green', big: true, onClick: () => map() });
     s.main.replaceChildren(h('div', { class: 'hw-end nr-end' },
       got ? h('div', { class: 'nr-end-rocket' }, htmlEl(cfg.reward(parts, st.part.id, ST))) : null,
-      h('div', { class: 'hw-big' }, headline), starRow, h('p', { class: 'nr-end-line' }, line),
+      h('div', { class: 'hw-big' }, headline), starRow(stars), h('p', { class: 'nr-end-line' }, line),
       h('div', { class: 'row' }, got ? toMap : back, again, got ? null : toMap)));
-    if (sum.right > 0) confetti(s.box, got ? 120 : 50);
-    sfx('cheer');
+    // The whole world finished is the big one: it covers the screen until it's done, or one tap
+    if (got && parts.size === ST.length) void celebrate(s.box, 'world', { words: `${cfg.words.ready.split('!')[0]}!` });
+    else { fanfare('part'); if (sum.right > 0) confettiBurst(s.box, { amount: got ? 80 : 50 }); }
     say(`${headline} ${line}`);
     (got ? toMap : kind === 'together' ? back : again).focus();
   }

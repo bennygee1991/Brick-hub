@@ -95,8 +95,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Hub M2**
 
 - [x] **H-07** Palette pass and friendly locked states
-- [ ] **H-04** Three-star mission results
-- [ ] **H-22** Shared celebration kit
+- [x] **H-04** Three-star mission results
+- [x] **H-22** Shared celebration kit
 
 **Session Hub M3**
 

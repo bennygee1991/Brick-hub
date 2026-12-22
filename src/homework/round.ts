@@ -6,12 +6,14 @@
 import { sfx } from '../core/audio';
 import { sceneTimers } from '../core/timers';
 import { checkTicket, progressFor, settingsFor, today, touchProgress, type Child, type Ticket } from '../family/family';
-import { button, confetti, h, htmlEl, iconEl } from '../ui/dom';
+import { button, h, htmlEl, iconEl } from '../ui/dom';
 import { ACTIVITIES, type ActivityId } from './activities';
 import { currentStage, mastered, pickSkill, record } from './adaptive';
 import { ROCKET, YEAR3, spellingQ, tablesQ, type Question, type Rng } from './questions';
 import { DEFAULT_LEVEL, SUBJECT_OF, fitChoices, levelFor, noteAnswer, teaching } from './learning';
+import { confettiBurst, fanfare, streakSparkle } from './celebrate';
 import { hush, speak } from './speech';
+import { speedStars, starRow, starsFor } from './stars';
 import { visualSvg } from './visuals';
 
 export interface RoundSummary { right: number; wrong: number; ticket: Ticket | null; best?: number; newBest?: boolean; total?: number; early?: boolean; /** They tapped Again: whoever opened the round opens it once more. */ again?: boolean }
@@ -84,6 +86,8 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const speedBoard = `speed:${[...picked].sort((a, b) => a - b).join('-')}`;
   const stageAtStart = currentStage(P(), ROCKET, set.maxStage);
 
+  /** Right first time in a row. */
+  let streak = 0;
   let right = 0, wrong = 0, index = 0, tries = 0, shownAt = 0, ticket: Ticket | null = null;
   let q: Question | null = null;
   let typed = '';
@@ -283,6 +287,8 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       if (q.input === 'letters') { drawSlots(q.answer.split('').map(() => true)); bumpWord(q.answer, tries === 0); }
       else if (choiceBtn) choiceBtn.classList.add('good');
       else display.classList.add('good');
+      streak = tries === 0 ? streak + 1 : 0;
+      streakSparkle(choiceBtn ?? (q.input === 'letters' ? slots : display), streak);
       learnt(tries === 0, secs);
       const pip = pips.children[index];
       pip?.classList.add(tries === 0 ? 'star' : 'done');
@@ -292,6 +298,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       return;
     }
     tries++;
+    streak = 0;
     sfx('oops');
     box.classList.remove('wrong'); void box.offsetWidth; box.classList.add('wrong');
     if (choiceBtn) { choiceBtn.setAttribute('disabled', ''); choiceBtn.classList.add('bad'); }
@@ -381,6 +388,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     hush();
     if (!early || isSpeed) { today(c.key).rounds += early ? 0 : 1; touchProgress(c.key); const t = checkTicket(c.key); if (t) ticket = t; }
     let best: number | undefined, newBest = false;
+    const stars = isSpeed ? speedStars(right, P().bests[speedBoard] ?? 0) : starsFor(right, total, young);
     if (isSpeed && !early) {
       best = P().bests[speedBoard] ?? 0;
       if (right > best) { newBest = best > 0 || right > 0; P().bests[speedBoard] = right; P().bests.speed = Math.max(P().bests.speed ?? 0, right); touchProgress(c.key); }
@@ -391,20 +399,17 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     // Results card
     main.remove();
     head.replaceChildren(h('div', { class: 'hw-title' }, htmlEl(act.icon), h('b', {}, act.name)));
-    const stars = h('div', { class: 'hw-stars' });
-    const shown = isSpeed ? Math.min(right, 30) : right;
-    for (let i = 0; i < shown; i++) { const s = iconEl('star'); s.style.animationDelay = `${i * 0.08}s`; stars.append(s); }
     const card = h('div', { class: 'hw-end' },
       h('div', { class: 'hw-big' }, isSpeed ? `${right} in a minute!` : right === total ? 'Every one right!' : right >= total / 2 ? 'Brilliant work!' : 'Good practice!'),
-      stars,
+      starRow(stars),
       isSpeed && best !== undefined ? h('div', { class: 'hw-best' }, newBest ? 'New best!' : `Best: ${Math.max(best, right)}`) : null,
     );
     const done = button({ icon: 'home', label: 'Back to class', colour: 'blue', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket, best, newBest }); } });
     const more = button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket: null, best, newBest, again: true }); } });
     card.append(h('div', { class: 'row' }, done, more));
     box.append(card);
-    if (right > 0) confetti(box, 50);
-    sfx('cheer');
+    if (right > 0) confettiBurst(box, { amount: 50 });
+    fanfare('part');
     speak(isSpeed ? `${right} in a minute!${newBest ? ' A new best!' : ''}` : right === total ? 'Every one right! Amazing!' : 'Brilliant work!');
     if (ticket) more.remove();
     done.focus();

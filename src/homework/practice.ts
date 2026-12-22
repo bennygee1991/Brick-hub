@@ -3,9 +3,9 @@
  * Spellings, French): every answer counts towards today's goal and the train
  * ticket, the same as the classroom rounds; and one panel shape for them all.
  */
-import { sfx } from '../core/audio';
 import { checkTicket, today, touchProgress, type Child, type Ticket } from '../family/family';
-import { button, confetti, h, htmlEl, iconEl } from '../ui/dom';
+import { button, h, htmlEl, iconEl } from '../ui/dom';
+import { confettiBurst, fanfare } from './celebrate';
 import { hush, speak } from './speech';
 
 export interface PracticeSummary { right: number; wrong: number; ticket: Ticket | null }
@@ -62,8 +62,8 @@ export function endCard(s: Shell, o: { right: number; total: number; headline?: 
   const back = button({ icon: 'home', label: 'Back', colour: 'blue', big: true, onClick: o.onBack });
   const again = o.onAgain && !o.ticket ? button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: o.onAgain }) : null;
   s.main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, headline), stars, o.extra ?? null, h('div', { class: 'row' }, back, again)));
-  if (o.right > 0) confetti(s.box, 50);
-  sfx('cheer');
+  if (o.right > 0) confettiBurst(s.box, { amount: 50 });
+  fanfare('part');
   void speak(o.right === o.total ? 'Every one right! Amazing!' : headline);
   back.focus();
 }

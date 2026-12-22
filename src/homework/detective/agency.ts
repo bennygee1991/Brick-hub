@@ -18,7 +18,8 @@
 import { sfx } from '../../core/audio';
 import { progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
 import { activeWords, listsFor, practiseOrder, recordWord, type SchoolList } from '../../family/wordLists';
-import { button, confetti, h, htmlEl } from '../../ui/dom';
+import { button, h, htmlEl } from '../../ui/dom';
+import { confettiBurst, fanfare } from '../celebrate';
 import { animalPic } from '../french/art';
 import { levelFor, noteAnswer, teaching } from '../learning';
 import { countAnswer, countRound, shell, shuffled } from '../practice';
@@ -372,7 +373,7 @@ export function openAgency(parent: HTMLElement, o: { child: Child; rng?: () => n
         h('p', { class: 'dt-reveal-line' }, st.reveal),
         h('p', { class: 'dt-small' }, `${right} of ${total} right first time.`),
         h('div', { class: 'row' }, back, ticket ? null : again)));
-      sfx('cheer'); confetti(s.box, 50);
+      fanfare('part'); confettiBurst(s.box, { amount: 50 });
       s.setAgain(() => void speak(st.reveal));
       void speak(`Case solved! ${st.reveal}`);
       back.focus();

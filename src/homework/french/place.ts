@@ -13,7 +13,8 @@
  */
 import { sfx } from '../../core/audio';
 import { progressFor, touchProgress, type Child, type Ticket } from '../../family/family';
-import { button, confetti, h, htmlEl, iconEl } from '../../ui/dom';
+import { button, h, htmlEl, iconEl } from '../../ui/dom';
+import { confettiBurst, fanfare } from '../celebrate';
 import { countAnswer, countRound, shuffled } from '../practice';
 import { hasFrench, hush, speak } from '../speech';
 import * as A from './art';
@@ -196,8 +197,8 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
     const line = right === total ? (young ? 'Super ! Every one!' : 'Parfait ! Every one right!') : right >= total / 2 ? 'Très bien !' : 'Good practice!';
     main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, line), stars,
       h('div', { class: 'row' }, button({ icon: 'back', label: place.name, colour: 'blue', big: true, onClick: home }), button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: again }))));
-    sfx('cheer');
-    if (right === total) confetti(box, 40);
+    fanfare('part');
+    if (right === total) confettiBurst(box, { amount: 40 });
     void fr(right === total ? 'Parfait !' : 'Très bien !');
     setAgain(null);
     (main.querySelector('.btn.blue') as HTMLElement)?.focus();
@@ -298,7 +299,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
       main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, young ? 'Bravo !' : 'Bravo ! Job done!'), stamp,
         h('p', { class: 'ft-en' }, first ? (young ? 'A stamp for your passport!' : `A new stamp in your passport: ${place.name}.`) : 'You have this stamp already. Well done!'),
         h('div', { class: 'row' }, button({ icon: 'back', label: place.name, colour: 'blue', big: true, onClick: home }), button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: job }))));
-      sfx('cheer'); confetti(box, 50);
+      fanfare('part'); confettiBurst(box, { amount: 50 });
       void fr('Bravo !');
       setAgain(null);
       (main.querySelector('.btn.blue') as HTMLElement)?.focus();

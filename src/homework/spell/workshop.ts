@@ -22,7 +22,8 @@
 import { sfx } from '../../core/audio';
 import { progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
 import { activeLists, type SchoolList } from '../../family/wordLists';
-import { button, confetti, h, htmlEl, iconEl } from '../../ui/dom';
+import { button, h, htmlEl, iconEl } from '../../ui/dom';
+import { confettiBurst, fanfare } from '../celebrate';
 import { HOMOPHONES, YEAR_3, YEAR_3_WORDS, word3 } from '../detective/bank';
 import { levelFor, noteAnswer, teaching } from '../learning';
 import { countAnswer, countRound, shell, shuffled } from '../practice';
@@ -549,7 +550,7 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
       h('p', { class: 'dt-reveal-line' }, line),
       h('p', { class: 'dt-small' }, `${right} of ${total} right first time.${fresh.length ? ` ${fresh.length} new word${fresh.length === 1 ? '' : 's'} in Pipkin's jar.` : ''}${isBest && (w.stars[id] ?? 0) > 1 ? ' A new best!' : ''}`),
       h('div', { class: 'row' }, back, again)));
-    sfx('cheer'); if (stars >= 2) confetti(s.box, 40);
+    fanfare('part'); if (stars >= 2) confettiBurst(s.box, { amount: 40 });
     s.setAgain(() => void speak(line));
     void speak(line);
     back.focus();
