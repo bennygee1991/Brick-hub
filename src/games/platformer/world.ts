@@ -16,6 +16,7 @@ import { input } from '../../core/input';
 import { sceneTimers } from '../../core/timers';
 import type { Rapier } from '../../core/physics';
 import { bush, sparkleBurst, tree } from '../../hub/props';
+import { canBonk } from './bonk';
 import { createHearts } from './hearts';
 import type { EnemyDef, LevelDef, PlatformDef, V3 } from './levels';
 import {
@@ -348,6 +349,8 @@ export function createWorld(o: WorldOptions): World {
 
   const vel = new THREE.Vector3();
   const feet = new THREE.Vector3().copy(start);
+  /** Seconds since Bolt left the ground, and how far below him it is. */
+  let airTime = 0, above = 0;
   let grounded = false, wasGrounded = false, coyote = 0, buffer = 0, jumps = 0, jumpHeld = false;
   let spinT = 0, spinCd = 0, pounding = 0, poundHang = 0, hurtT = 0, squash = 0, facing = Math.PI;
   let standing: Platform | null = null;
@@ -685,7 +688,7 @@ export function createWorld(o: WorldOptions): World {
     // B: spin on the ground, ground-pound in the air
     spinCd = Math.max(0, spinCd - dt);
     if (!frozen && celebrate <= 0 && input.pressed('b')) {
-      if (!grounded && pounding <= 0 && feet.y > 0 && vel.y < 8) {
+      if (canBonk({ grounded, bonking: pounding > 0, airTime, above, rising: vel.y })) {
         pounding = 1; poundHang = POUND.hang; vel.set(0, 0, 0); sfx('spin');
       } else if (grounded && spinT <= 0 && spinCd <= 0) {
         spinT = SPIN.time; sfx('spin');
@@ -713,6 +716,7 @@ export function createWorld(o: WorldOptions): World {
 
     wasGrounded = grounded;
     grounded = cc.computedGrounded() && vel.y <= 0.01;
+    airTime = grounded ? 0 : airTime + dt;
     // Bumped head
     if (vel.y > 0 && moved.y < desired.y * 0.5) vel.y = 0;
     // Blocked sideways: stop pushing into walls
@@ -805,6 +809,7 @@ export function createWorld(o: WorldOptions): World {
 
     // Blob shadow under Bolt
     const g = groundAt(feet.x, feet.y + 0.3, feet.z, 30);
+    above = g ? g.timeOfImpact - 0.3 : 30;
     if (g) {
       const gy = feet.y + 0.3 - g.timeOfImpact;
       shadowBlob.visible = true;
