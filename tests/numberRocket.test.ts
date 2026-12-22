@@ -3,6 +3,7 @@ import { fam, progressFor, settingsFor, useFamilyStorage } from '../src/family/f
 import { CURRICULUM } from '../src/homework/curriculum';
 import { skillById } from '../src/homework/questions';
 import { PASS, PLANETS, trackOf } from '../src/homework/rocket/planets';
+import { PART_ORDER, rocketSvg } from '../src/homework/rocket/art';
 import { NOVA_3, NOVA_R } from '../src/homework/rocket/skills';
 import { partsMended, planetOpen, recordFor } from '../src/homework/rocket/world';
 import { visualSvg } from '../src/homework/visuals';
@@ -27,6 +28,28 @@ describe('Number Rocket planets', () => {
       expect(side.example.steps.length).toBeGreaterThanOrEqual(3);
       expect(side.story.length).toBeGreaterThan(20);
     }
+  });
+
+  it('never repeats a mission in its own Extra', () => {
+    for (const p of PLANETS) for (const t of ['R', '3'] as const) {
+      expect(p[t].extra.filter((id) => p[t].skills.includes(id)), `${p.id} ${t}`).toEqual([]);
+      expect(p[t].extra.length).toBeGreaterThan(0);
+      expect(new Set(p[t].extra).size).toBe(p[t].extra.length);
+    }
+  });
+
+  it('draws a rocket with any number of parts, mended or not', () => {
+    const eight = [...PART_ORDER, 'radio', 'seats'].filter((id, i, a) => a.indexOf(id) === i);
+    const parts = (svg: string) => [...svg.matchAll(/data-part="(\w+)"/g)].map((m) => m[1]);
+    const full = rocketSvg(new Set(eight), undefined, eight);
+    expect(full).toContain(`aria-label="The rocket: 8 of 8 parts mended"`);
+    expect(parts(full).sort()).toEqual([...eight].sort());
+    // A part still to win is a paper template with a question mark
+    const some = rocketSvg(new Set(['nose']), 'nose');
+    expect(some).toContain(`1 of ${PLANETS.length} parts mended`);
+    expect(parts(some)).toHaveLength(PLANETS.length);
+    expect(some.match(/class="nr-ask"/g)).toHaveLength(PLANETS.length - 1);
+    expect(some.match(/nr-glow/g)).toHaveLength(1);
   });
 
   it('keeps Year R on Reception skills and Year 3 on Year 3 skills for the main missions', () => {

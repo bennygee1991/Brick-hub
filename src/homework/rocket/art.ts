@@ -4,29 +4,30 @@
  * rocket that gets one part back for every planet mended.
  */
 import { COVER, padlock, sleepy } from '../worlds/locked';
-import type { Planet } from './planets';
+import { PLANETS, type Planet } from './planets';
 
 const INK = '#23324A';
 
 export const NOVA = `<svg class="nr-nova" viewBox="0 0 120 150" role="img" aria-label="Captain Nova" xmlns="http://www.w3.org/2000/svg">
   <path d="M30 150v-34c0-18 14-30 30-30s30 12 30 30v34z" fill="#F5A524" stroke="${INK}" stroke-width="4"/>
   <path d="M44 96h32v22H44z" fill="#FFF8EC" stroke="${INK}" stroke-width="3" rx="4"/>
-  <path d="M60 100l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFD84D"/>
+  <path d="M60 100l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFD84D" stroke="#F5A524" stroke-width="2" stroke-linejoin="round"/>
   <path d="M30 118l-14 18M90 118l14 18" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>
   <path d="M30 118l-14 18M90 118l14 18" stroke="#F5A524" stroke-width="6" stroke-linecap="round"/>
   <circle cx="60" cy="50" r="44" fill="#3BA7E8" stroke="${INK}" stroke-width="4"/>
   <circle cx="60" cy="54" r="36" fill="#BFE6FF"/>
+  <circle cx="33" cy="38" r="11" fill="${INK}"/><circle cx="87" cy="38" r="11" fill="${INK}"/>
   <circle cx="60" cy="54" r="30" fill="#A86B3C"/>
   <path d="M30 50c2-20 18-30 32-28 14 2 26 12 28 26-10-8-22-10-34-6-10 4-18 6-26 8z" fill="#23324A"/>
   <circle cx="49" cy="56" r="4.5" fill="${INK}"/><circle cx="71" cy="56" r="4.5" fill="${INK}"/>
   <circle cx="50.5" cy="54.5" r="1.5" fill="#fff"/><circle cx="72.5" cy="54.5" r="1.5" fill="#fff"/>
   <path d="M50 68c6 6 14 6 20 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
-  <circle cx="42" cy="64" r="4" fill="#F2729B" opacity=".55"/><circle cx="78" cy="64" r="4" fill="#F2729B" opacity=".55"/>
+  <circle cx="42" cy="64" r="4" fill="#F2729B" opacity=".4"/><circle cx="78" cy="64" r="4" fill="#F2729B" opacity=".4"/>
   <path d="M30 26c8-10 18-14 30-14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>
 </svg>`;
 
 export const BEEP = `<svg class="nr-beep" viewBox="0 0 100 110" role="img" aria-label="Beep the robot" xmlns="http://www.w3.org/2000/svg">
-  <path d="M50 4v14" stroke="${INK}" stroke-width="4"/><circle class="nr-beep-light" cx="50" cy="6" r="6" fill="#FFD84D" stroke="${INK}" stroke-width="3"/>
+  <path d="M50 20c-5-3 5-5 0-8" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><g class="nr-beep-light"><circle cx="50" cy="7" r="7" fill="#FFD84D" stroke="${INK}" stroke-width="3" stroke-dasharray="3 1.5"/></g>
   <rect x="14" y="18" width="72" height="56" rx="22" fill="#FFF8EC" stroke="${INK}" stroke-width="4"/>
   <rect x="24" y="28" width="52" height="34" rx="14" fill="#23324A"/>
   <circle cx="40" cy="44" r="6" fill="#7DD3FC"/><circle cx="60" cy="44" r="6" fill="#7DD3FC"/>
@@ -54,27 +55,53 @@ export function planetSvg(p: Planet, locked = false): string {
     default: body += `<path d="M30 48h60M30 60h60M30 72h60" stroke="${m}" stroke-width="5" stroke-dasharray="4 8" opacity=".6"/>`;
   }
   if (p.rings) body += `<path d="M6 76c30 4 80-8 108-30" fill="none" stroke="${glow}" stroke-width="7" stroke-linecap="round" transform="rotate(0 60 62)"/>`;
-  if (locked) body = sleepy(body) + COVER.cloud + padlock(60, 66);
+  // Fast asleep, with its eyes shut
+  if (locked) body = `${sleepy(body)}<g fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 46c3 5 10 5 13 0M69 46c3 5 10 5 13 0"/><path d="M96 22h9l-9 10h9M108 6h7l-7 8h7" stroke="#FFF1A8" stroke-width="3.5"/></g>${COVER.cloud}${padlock(60, 76)}`;
   return `<svg class="nr-planet-art" viewBox="0 0 120 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 }
 
-export const PART_ORDER = ['nose', 'window', 'fins', 'boosters', 'engine', 'flag'];
+/** The rocket's parts, in the order the planets give them. */
+export const PART_ORDER: string[] = PLANETS.map((p) => p.part.id);
 
-/** The crew's rocket. Parts not mended yet are dashed outlines. `glow` makes a part shine (just mended). */
-export function rocketSvg(parts: Set<string>, glow?: string): string {
-  const has = (p: string) => parts.has(p);
-  const st = (p: string, fill: string) => has(p) ? `fill="${fill}" stroke="${INK}" stroke-width="4"${glow === p ? ' class="nr-glow"' : ''}` : `fill="rgba(255,255,255,.08)" stroke="#94A3B8" stroke-width="3" stroke-dasharray="7 6"`;
-  return `<svg class="nr-rocket" viewBox="0 0 160 230" role="img" aria-label="The rocket: ${parts.size} of 6 parts mended" xmlns="http://www.w3.org/2000/svg">
-    <path d="M40 120l-26 40v26l30-18z" ${st('boosters', '#CBD5E1')}/><path d="M120 120l26 40v26l-30-18z" ${st('boosters', '#CBD5E1')}/>
-    <path d="M52 150l-22 40h24zM108 150l22 40h-24z" ${st('fins', '#F5A524')}/>
-    <path d="M50 70c0-20 10-34 30-44 20 10 30 24 30 44v110H50z" fill="#FFFFFF" stroke="${INK}" stroke-width="4"/>
-    <path d="M58 180h44l-6 18H64z" ${st('engine', '#66768D')}/>
-    ${has('engine') ? '<path class="nr-flame" d="M66 198c2 16 8 24 14 30 6-6 12-14 14-30z" fill="#F5A524"/><path class="nr-flame" d="M72 198c1 10 4 15 8 20 4-5 7-10 8-20z" fill="#FFD84D"/>' : ''}
-    <circle cx="80" cy="96" r="16" ${st('window', '#7DD3FC')}/>
-    <path d="M80 6c-14 8-24 20-30 40h60C104 26 94 14 80 6z" ${st('nose', '#E5484D')}/>
-    <path d="M80 6V-20" stroke="${has('flag') ? INK : '#94A3B8'}" stroke-width="3" ${has('flag') ? '' : 'stroke-dasharray="5 4"'} transform="translate(0 0)"/>
-    <path d="M81 -20h30l-8 9 8 9H81z" ${st('flag', '#7BC74D')} transform="translate(0 0)"/>
-    <path d="M50 140h60" stroke="${INK}" stroke-width="3" opacity=".3"/>
-  </svg>`.replace('viewBox="0 0 160 230"', 'viewBox="0 -24 160 256"');
+/** How one part is painted: its colour once mended, or plain paper. */
+type Paint = (fill: string) => string;
+interface PartArt {
+  /** Behind the body, or stuck on the front. */
+  layer: 'back' | 'front';
+  /** Where the question mark sits until it is mended. */
+  ask: [number, number];
+  draw(paint: Paint, on: boolean): string;
 }
+const shine = (d: string) => `<path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".7"/>`;
+/** A cardboard-box rocket: a paper cup nose, a bottle-top window, foil tubes and a lolly-stick flag. */
+const PART_ART: Record<string, PartArt> = {
+  nose: { layer: 'front', ask: [80, 30], draw: (p, on) => `<path d="M80 6c-14 8-24 20-30 40h60C104 26 94 14 80 6z" ${p('#E5484D')}/>${on ? shine('M66 38c3-8 7-14 12-19') : ''}` },
+  window: { layer: 'front', ask: [80, 84], draw: (p, on) => `<circle cx="80" cy="84" r="19" ${p('#FFFFFF')}/>${on ? `<circle cx="80" cy="84" r="12" fill="#BFE6FF" stroke="${INK}" stroke-width="3"/>${shine('M74 84c0-4 2-6 5-7')}` : ''}` },
+  fins: { layer: 'back', ask: [32, 180], draw: (p, on) => `<path d="M52 146l-28 46h30zM108 146l28 46h-30z" ${p('#F5A524')}/>${on ? shine('M46 166l-10 18') : ''}` },
+  boosters: { layer: 'back', ask: [26, 132], draw: (p, on) => `<path d="M16 116a10 10 0 0 1 20 0v40H16zM124 116a10 10 0 0 1 20 0v40h-20z" ${p('#CBD5E1')}/>${on ? `<path d="M16 126h20M16 144h20M124 126h20M124 144h20" stroke="#66768D" stroke-width="5"/>` : ''}<path d="M36 134h14M124 134h-14" stroke="${INK}" stroke-width="4" opacity="${on ? 1 : 0.6}"/>` },
+  engine: { layer: 'back', ask: [80, 194], draw: (p, on) => `${on ? '<path class="nr-flame" d="M64 204c2 13 9 20 16 26 7-6 14-13 16-26z" fill="#F5A524"/><path class="nr-flame" d="M72 204c1 8 4 12 8 16 4-4 7-8 8-16z" fill="#FFF1A8"/>' : ''}<path d="M56 180h48l-8 25H64z" ${p('#66768D')}/>${on ? shine('M66 188l3 10') : ''}` },
+  flag: { layer: 'back', ask: [97, -9], draw: (p, on) => `<path d="M80 10V-20" stroke="${on ? '#A86B3C' : INK}" stroke-width="5" stroke-linecap="round" opacity="${on ? 1 : 0.6}"/><path d="M82 -21h32l-8 11 8 11H82z" ${p('#7BC74D')}/>${on ? shine('M88 -15h14') : ''}` },
+  radio: { layer: 'back', ask: [132, 72], draw: (p, on) => `<path d="M108 92l16-12" stroke="${INK}" stroke-width="5" opacity="${on ? 1 : 0.6}"/><circle cx="132" cy="72" r="15" ${p('#FFFFFF')}/>${on ? '<circle cx="132" cy="72" r="7" fill="#7DD3FC"/>' : ''}` },
+  seats: { layer: 'front', ask: [80, 138], draw: (p, on) => `<path d="M58 154v-20a10 10 0 0 1 20 0v20zM82 154v-20a10 10 0 0 1 20 0v20z" ${p('#F2729B')}/>${on ? shine('M64 134v8M88 134v8') : ''}` },
+};
 
+/** The crew's rocket. A part not mended yet is a paper template with a question mark; `glow` makes a part shine (just mended). */
+export function rocketSvg(parts: Set<string>, glow?: string, order: string[] = PART_ORDER): string {
+  const draw = (id: string) => {
+    const art = PART_ART[id];
+    if (!art) return '';
+    const on = parts.has(id), [x, y] = art.ask;
+    const paint: Paint = (fill) => (on ? `fill="${fill}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"` : `fill="#FFF8EC" stroke="${INK}" stroke-opacity=".6" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"`);
+    const ask = on ? '' : `<g class="nr-ask" transform="translate(${x} ${y})"><circle r="9" fill="#FFF1A8" stroke="${INK}" stroke-width="2"/><path d="M-3 -2.5a3 3 0 1 1 4.5 2.5c-1.200.8-1.500 1.200-1.500 2.200M0 5v.1" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></g>`;
+    return `<g data-part="${id}"${on && glow === id ? ' class="nr-glow"' : ''}>${art.draw(paint, on)}${ask}</g>`;
+  };
+  const layer = (l: PartArt['layer']) => order.filter((id) => PART_ART[id]?.layer === l).map(draw).join('');
+  const got = order.filter((id) => parts.has(id)).length;
+  return `<svg class="nr-rocket" viewBox="0 -28 160 262" role="img" aria-label="The rocket: ${got} of ${order.length} parts mended" xmlns="http://www.w3.org/2000/svg">
+    ${layer('back')}
+    <path d="M50 70c0-10 2-18 6-26h48c4 8 6 16 6 26v112H50z" fill="#3BA7E8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M52 108h56v11H52z" fill="#FFF8EC"/><path d="M50 162h60" stroke="${INK}" stroke-width="3" opacity=".3"/>
+    <path d="M57 60v112" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+    ${layer('front')}
+  </svg>`;
+}

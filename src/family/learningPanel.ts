@@ -26,7 +26,7 @@ export function rocketLine(c: Child): string {
   const r = progressFor(c.key).rocket ?? {};
   const done = PLANETS.filter((p) => r[`${track}:${p.id}`]?.part);
   const next = PLANETS.find((p) => !r[`${track}:${p.id}`]?.part);
-  return `Number Rocket (${track === 'R' ? 'Reception' : 'Year 3'} planets): ${done.length} of 6 rocket parts mended${done.length ? ` (${done.map((p) => p.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track].about.toLowerCase()}.` : ' Every planet done.'}`;
+  return `Number Rocket (${track === 'R' ? 'Reception' : 'Year 3'} planets): ${done.length} of ${PLANETS.length} rocket parts mended${done.length ? ` (${done.map((p) => p.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track].about.toLowerCase()}.` : ' Every planet done.'}`;
 }
 export function workshopLine(c: Child): string {
   const track = trackOf(c.yearGroup);

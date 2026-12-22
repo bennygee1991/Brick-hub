@@ -1510,8 +1510,9 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .nr-world { background: linear-gradient(#2B2F6B, #5B3FA8); color: #fff; overflow: hidden; }
 .nr-world .hw-title { color: #fff; }
 .nr-stars { position: absolute; inset: 0; pointer-events: none; }
-.nr-stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; }
-.nr-stars i.big { width: 5px; height: 5px; box-shadow: 0 0 8px #fff; animation: nr-twinkle 3s ease-in-out infinite alternate; }
+.nr-stars i { position: absolute; width: 9px; height: 9px; } .nr-stars i svg { display: block; width: 100%; height: 100%; }
+.nr-moon { position: absolute; right: 12px; top: 8px; width: clamp(46px, 11vmin, 96px); opacity: .9; }
+.nr-stars i.big { width: 18px; height: 18px; animation: nr-twinkle 3s ease-in-out infinite alternate; }
 @keyframes nr-twinkle { to { opacity: .25; } }
 .nr-world .hw-main { position: relative; z-index: 1; }
 .nr-map-main { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto; gap: 10px; align-items: stretch; }

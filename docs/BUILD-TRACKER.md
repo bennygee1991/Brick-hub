@@ -119,7 +119,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Hub M-art** (may take several sittings)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **H-27** Tests for the shared systems (add tests with every change; tick once pass 1 is covered)
+- [x] **H-27** Tests for the shared systems (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 
@@ -129,9 +129,9 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Rocket M1**
 
-- [ ] **NR-01** Extra lists that really stretch
-- [ ] **NR-02** Rocket with any number of parts
-- [ ] **NR-04** New palette, friendly locks, visible missing parts
+- [x] **NR-01** Extra lists that really stretch
+- [x] **NR-02** Rocket with any number of parts
+- [x] **NR-04** New palette, friendly locks, visible missing parts
 
 **Session Rocket M2**
 

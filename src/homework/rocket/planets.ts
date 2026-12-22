@@ -1,7 +1,8 @@
 /**
  * Number Rocket's six planets, each with a Year R side and a Year 3 side: the
  * story Captain Nova tells, a worked example Beep shows step by step, the
- * skills practised together and alone, and an optional Extra mission. Each
+ * skills practised together and alone, and an optional Extra mission, one small
+ * step harder than its own skills and never the same ones again. Each
  * planet mended gives a rocket part.
  */
 import type { Side, StationRecord } from '../worlds/world';
@@ -28,7 +29,7 @@ export const PLANETS: Planet[] = [
     R: {
       about: 'Counting to 10, dice patterns, ten frames, fingers',
       story: 'Oh no! Beep dropped the moon rocks all over Number Planet. Can you help count them?',
-      skills: ['nr-count', 'nr-dice', 'nr-frame', 'nr-fingers', 'nr-match'], extra: ['r-onemore', 'r-subitise'],
+      skills: ['nr-count', 'nr-dice', 'nr-frame', 'nr-fingers', 'nr-match'], extra: ['r-onemore', 'r-more'],
       example: { visual: { kind: 'rocks', n: 6 }, steps: [
         { say: "Beep found some moon rocks. Let's count them together. We touch each rock once." },
         { say: '', count: true },
@@ -38,7 +39,7 @@ export const PLANETS: Planet[] = [
     '3': {
       about: 'Place value to 1,000: hundreds, tens and ones, comparing, number lines',
       story: "The Number Planet's crystal counter has scrambled! Help Beep read the big numbers and put them in order.",
-      skills: ['y3-place', 'n3-partition', 'n3-compare', 'n3-line', 'y3-moreless'], extra: ['r-pyramid', 'y3-roman'],
+      skills: ['y3-place', 'n3-partition', 'n3-compare', 'n3-line', 'y3-moreless'], extra: ['n3-estimate', 'r-pyramid'],
       example: { visual: { kind: 'blocks', hundreds: 3, tens: 4, ones: 7 }, steps: [
         { text: '3 hundreds, 4 tens, 7 ones', say: 'Here are 3 hundreds, 4 tens and 7 ones.' },
         { text: '300 + 40 + 7 = 347', say: '300 add 40 add 7 makes 347.' },
@@ -102,7 +103,7 @@ export const PLANETS: Planet[] = [
     R: {
       about: 'Repeating patterns, the order of numbers to 10',
       story: "Pattern Planet's lights blink in patterns. Can you work out what comes next?",
-      skills: ['nr-pattern', 'nr-line'], extra: ['r-steps', 'nr-onemore'],
+      skills: ['nr-pattern', 'nr-line'], extra: ['r-steps', 'r-after'],
       example: { visual: { kind: 'pattern', items: ['red-circle', 'blue-square', 'red-circle', 'blue-square'] }, steps: [
         { say: 'Look: red circle, blue square, red circle, blue square.' },
         { say: 'It keeps going round and round, like a song. Red circle, blue square.' },
@@ -135,7 +136,7 @@ export const PLANETS: Planet[] = [
     '3': {
       about: 'Tenths, fractions of amounts, equivalent fractions, comparing',
       story: 'The space pizza oven is cutting slices! Work out the fractions so every crew member gets the right share.',
-      skills: ['n3-tenths', 'y3-fracof', 'y3-fraceq', 'n3-compfrac'], extra: ['y3-div', 'r-fracof'],
+      skills: ['n3-tenths', 'y3-fracof', 'y3-fraceq', 'n3-compfrac'], extra: ['y3-div', 'r-divall'],
       example: { visual: { kind: 'fraction', num: 3, den: 10 }, steps: [
         { text: '10 equal parts', say: 'This bar is cut into 10 equal parts. Each part is one tenth.' },
         { text: '3 shaded = 3/10', say: '3 parts are shaded. That is 3 tenths.' },
@@ -148,7 +149,7 @@ export const PLANETS: Planet[] = [
     R: {
       about: 'Longer, taller, shorter, heavier, lighter, shapes',
       story: 'Everything on Measure Planet comes in different sizes. Help Beep compare them!',
-      skills: ['nr-size', 'nr-heavy', 'nr-shape'], extra: ['nr-size', 'r-more'],
+      skills: ['nr-size', 'nr-heavy', 'nr-shape'], extra: ['r-more', 'r-half'],
       example: { visual: { kind: 'balance', left: 'red', right: 'blue', heavy: 'left' }, steps: [
         { say: 'Two crates sit on a balance, like a see-saw.' },
         { say: 'The heavier crate pulls its side down. The lighter one goes up.' },
