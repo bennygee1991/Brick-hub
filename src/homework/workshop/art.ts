@@ -108,3 +108,7 @@ export function robotSvg(parts: Set<string>, glow?: string, face = 0): string {
   const got = ROBOT_ORDER.filter((id) => parts.has(id)).length;
   return `<svg class="nr-rocket tw-robot" viewBox="0 -4 160 230" role="img" aria-label="The robot: ${got} of ${ROBOT_ORDER.length} parts built" xmlns="http://www.w3.org/2000/svg">${draw}</svg>`;
 }
+
+/** Where each part is on the robot, for a picture of it by itself. */
+const PART_BOX: Record<string, string> = { jetpack: '4 54 152 130', antenna: '52 -6 56 44', head: '36 18 88 70', body: '28 74 104 94', heart: '78 86 50 48', arms: '6 90 148 50', legs: '40 152 80 50', wheels: '38 186 84 44' };
+export const partPicture = (id: string): string => `<svg viewBox="${PART_BOX[id]}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${PART_ART[id].draw((fill) => `fill="${fill}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"`, true, 0)}</svg>`;

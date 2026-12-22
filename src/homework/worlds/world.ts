@@ -108,7 +108,7 @@ export interface WorldConfig<S extends Station> {
   /** A picture of its own for each station's three stickers (otherwise the station itself). */
   stickerArt?(st: S, kind: 'watch' | 'mission' | 'extra'): string;
   /** Its other stickers, and which of them have been earned so far. */
-  specials?(track: Track): StickerSpec[];
+  specials?(track: Track, c?: Child, have?: Record<string, string>): StickerSpec[];
   earned?(p: Progress, track: Track): StickerSpec[];
   /** The little scene above every round's question. */
   skin?: SkinId;

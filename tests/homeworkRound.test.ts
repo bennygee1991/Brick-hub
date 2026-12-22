@@ -132,8 +132,7 @@ describe('Again', () => {
   it('in the workshop: the world stays hidden behind the second round, and closing the world closes it', () => {
     const close = openTimesTables(document.body, { child: child('ebony'), onClose: () => {} });
     vi.advanceTimersByTime(500);
-    tap('My workshop: the facts I know and what to practise next');
-    all('button').find((b) => /^Practise the \d+s$/.test(b.textContent!.trim()))!.click();
+    (window as any).__workshop.ctx.round({ activity: 'tables', tables: [3] });
     const world = document.querySelector<HTMLElement>('.nr-world')!;
     play();
     expect(world.hidden).toBe(true);
@@ -148,8 +147,8 @@ describe('Again', () => {
   it('in fact practice inside the workshop: the same, two screens deep', () => {
     const close = openTimesTables(document.body, { child: child('ebony'), onClose: () => {} });
     vi.advanceTimersByTime(500);
-    all('.nr-dock .tw-dock:not(.board)')[0].click();
-    all('.tt-pick')[0].click();
+    all('.nr-dock .tw-dock')[0].click();
+    all('.tw-lights')[0].click();
     tap('Practise');
     play(); tap('Again');
     vi.advanceTimersByTime(1000);
@@ -161,9 +160,10 @@ describe('Again', () => {
 });
 
 describe('Fact practice', () => {
-  it('never times Ezra: no Speed run button, and no clock whoever asks', () => {
+  it('never times Ezra: no Beat the Bell button, and no clock whoever asks', () => {
     const close = openFactPractice(document.body, { child: child('ezra'), onClose: () => {} });
-    expect(all('.tt-mode')).toHaveLength(3); expect(all('.tt-mode.speed')).toHaveLength(0);
+    all('.tw-lights')[0].click();
+    expect(all('.tt-mode').map((b) => b.className)).toEqual(['tt-mode learn', 'tt-mode practise']);
     tap('Say it again');
     expect(said.join(' ')).not.toMatch(/clock|race|speed/i);
     (window as any).__tables.run('speed', [2]);
@@ -177,9 +177,12 @@ describe('Fact practice', () => {
     stop();
   });
 
-  it('keeps the Speed run for Ebony-Rose', () => {
+  it('keeps Beat the Bell for Ebony-Rose', () => {
     const close = openFactPractice(document.body, { child: child('ebony'), onClose: () => {} });
-    expect(all('.tt-mode.speed')).toHaveLength(1);
+    all('.tw-lights')[2].click();
+    expect(all('.tt-mode').map((b) => b.textContent)).toEqual(['Learn', 'Practise', 'Beat the Bell']);
+    all('.tw-lights')[3].click();
+    expect(all('.tt-mode').map((b) => b.textContent)).toEqual(['Mix', 'Beat the Bell']);
     close();
     const stop = openRound(document.body, { child: child('ebony'), activity: 'speed', tables: [2], onClose: () => {} });
     expect(all('.hw-speed-clock')).toHaveLength(1);
@@ -194,14 +197,13 @@ describe('Fact practice', () => {
     close();
   });
 
-  it('never shows a minus number or a percentage on the board, even after a dip', () => {
+  it('never shows a minus number or a percentage on the wall, even after a dip', () => {
     progressFor('ebony').skills['tt-8'] = { seen: 20, right: 14, recent: [...Array(10).fill(true), ...Array.from({ length: 10 }, (_, i) => i < 4)] } as never;
     const close = openTimesTables(document.body, { child: child('ebony'), onClose: () => {} });
     vi.advanceTimersByTime(500);
-    (window as any).__workshop.board();
-    const words = all('.tw-board')[0].textContent!;
-    expect(words).toContain("Let's practise"); expect(words).not.toMatch(/[-−–]\s*\d|%/);
-    expect(all('.tw-board .down')).toHaveLength(0);
+    all('.nr-dock .tw-dock')[0].click();
+    const words = all('.tw-wall-main')[0].textContent + all('.tw-lights').map((r) => r.getAttribute('aria-label')).join(' ');
+    expect(words).toContain('8 times table'); expect(words).not.toMatch(/[-−–]\s*\d|%/);
     close();
   });
 });

@@ -36,12 +36,14 @@ export interface HomeworkSettings {
   goal: { kind: GoalKind; target: number };
   /** Old setting (Phase 1): the tables being practised. Now copied into `schoolTables`. */
   tables: number[];
-  /** Times Tables picker: which of the 1 to 10 tables to show (null = all ten). */
+  /** The Light-up Wall: which of the 1 to 10 tables to show (null = all ten). */
   showTables: number[] | null;
-  /** Tables they're doing at school: these glow on the picker. */
+  /** Tables they're doing at school: these have a gold edge on the wall. */
   schoolTables: number[];
   /** Each table goes up to × 12 instead of × 10. */
   upTo12: boolean;
+  /** Saved since 11 and 12 became Year 3's usual, so what `upTo12` says now is what a grown-up wants. */
+  to12Known?: boolean;
   /** Highest Number Rocket stage allowed (1 to 8). */
   maxStage: number;
   /** Old single list of spellings (Phase 1). Moved into a word list on first load. */
@@ -219,8 +221,8 @@ const rid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}${Date
 
 export function defaultSettings(track: Child['track']): HomeworkSettings {
   return track === 'rocket'
-    ? { goal: { kind: 'correct', target: 15 }, tables: [2, 5, 10], showTables: null, schoolTables: [2, 5, 10], upTo12: false, maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true }
-    : { goal: { kind: 'correct', target: 25 }, tables: [3, 4, 8], showTables: null, schoolTables: [3, 4, 8], upTo12: false, maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true };
+    ? { goal: { kind: 'correct', target: 15 }, tables: [2, 5, 10], showTables: null, schoolTables: [2, 5, 10], upTo12: false, to12Known: true, maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true }
+    : { goal: { kind: 'correct', target: 25 }, tables: [3, 4, 8], showTables: null, schoolTables: [3, 4, 8], upTo12: true, to12Known: true, maxStage: 8, spellings: [], ticketMinutes: 30, rule: 'on', weekendFree: false, bonus: true };
 }
 
 /** Fills in settings added since a copy was saved (keeps the grown-ups' old choices). */
@@ -228,6 +230,8 @@ function upgradeSettings(track: Child['track'], old: Partial<HomeworkSettings> |
   const s = { ...defaultSettings(track), ...(old ?? {}) };
   // Phase 1's picked tables become the "doing this at school" tables
   if (old && old.schoolTables === undefined && Array.isArray(old.tables)) s.schoolTables = old.tables.filter((t) => t >= 1 && t <= 10);
+  // It used to be off for everyone. A Year 3 child's tables now go to 12, once; a grown-up can still switch it off
+  if (old && track === 'quest' && !old.to12Known) s.upTo12 = true;
   if (s.showTables !== null && !Array.isArray(s.showTables)) s.showTables = null;
   return s;
 }

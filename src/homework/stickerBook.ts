@@ -45,7 +45,7 @@ export function pagesFor(c: Child): Page[] {
       ST.map((s) => ({ id: `${cfg.id}:${s.id}:${kind}`, world: cfg.id, name: name(s), art: cfg.stickerArt?.(s, kind) ?? cfg.art(s, false), kind, plain: !!cfg.stickerArt, how: how(s) }));
     const more: Sticker[] = [
       ...(cfg.games ?? []).map((g): Sticker => ({ id: playSticker(cfg.id, g.id), world: cfg.id, name: `Playing ${g.name}`, art: g.icon, kind: 'special', how: `Play ${g.name} to the end.` })),
-      ...(cfg.specials?.(track) ?? []).map((x): Sticker => ({ ...x, world: cfg.id, kind: 'special' })),
+      ...(cfg.specials?.(track, c, have) ?? []).map((x): Sticker => ({ ...x, world: cfg.id, kind: 'special' })),
     ];
     const first = {
       id: cfg.id, name: cfg.title, colour: cfg.colour, art: cfg.icon, columns: ST.length, table,

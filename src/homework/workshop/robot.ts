@@ -10,9 +10,11 @@ import { progressFor, touchProgress, type Child } from '../../family/family';
 import { button, h, htmlEl } from '../../ui/dom';
 import { NAME_MAX, nameAllowed, ROBOT_NAMES, tidyName } from '../names';
 import { speak } from '../speech';
+import { award, showStickers } from '../stickers';
 import { partsGot, type Station, type Track, type WorldConfig, type WorldCtx } from '../worlds/world';
 import { robotSvg } from './art';
 import { MACHINES } from './machines';
+import { NAMED_STICKER } from './stickers';
 
 const PARTS = { id: 'workshop', stations: MACHINES } as unknown as WorldConfig<Station>;
 export const robotParts = (c: Child, track: Track): Set<string> => partsGot(PARTS, c, track);
@@ -54,7 +56,7 @@ export function nameCard(ctx: WorldCtx, parts: Set<string>): boolean {
   const main = ctx.shell.main;
   main.className = 'hw-main tw-name-main';
   let picked = '';
-  const ok = button({ icon: 'tick', label: 'Yes!', colour: 'green', big: true, onClick: () => { if (!picked) return; nameRobot(c, picked); beeps(); introduced.add(c.key); ctx.map(); ctx.say(`Hello, I'm ${picked}!`); } });
+  const ok = button({ icon: 'tick', label: 'Yes!', colour: 'green', big: true, onClick: () => { if (!picked) return; nameRobot(c, picked); beeps(); introduced.add(c.key); award(c, NAMED_STICKER.id, { art: NAMED_STICKER.art, kind: 'special' }); ctx.map(); ctx.say(`Hello, I'm ${picked}!`); showStickers(ctx.shell.box, c); } });
   ok.disabled = true;
   const cards = ROBOT_NAMES.map((name, i) => {
     const b = h('button', { class: 'tw-name', type: 'button', 'aria-pressed': 'false', 'data-name': name }, htmlEl(robotSvg(new Set(MACHINES.map((m) => m.part.id)), undefined, i).replace('viewBox="0 -4 160 230"', 'viewBox="34 -4 92 88"').replace(/aria-label="[^"]*"/, 'aria-hidden="true"')), h('b', {}, name));

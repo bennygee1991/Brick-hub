@@ -297,7 +297,7 @@ export function tablesQ(r: Rng, tables: number[], o: TablesOpts = {}): Question 
   return { ...base, text: `${x} × ${y}`, say: times(x, y), answer: String(ans), visual: pic };
 }
 
-/** The tables on the picker: 1 to 10. */
+/** The tables a grown-up can show or hide: 1 to 10. */
 export const PICKER_TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export const TABLE_SKILLS: Skill[] = Array.from({ length: 12 }, (_, i) => i + 1).map((t) => ({ id: `tt-${t}`, stage: 0, label: `${t} times table`, gen: (r: Rng) => tablesQ(r, [t], { missing: true, upTo: 12 }) }));

@@ -1,42 +1,28 @@
 /**
- * The Times Tables area (both children): ten big buttons, 1 to 10, each with
- * its own picture and up to three stars. Pick one or
- * more tables (or Mix), then Learn, Practise (10 questions, no timer) or
- * Speed run (one minute, beat your own best; Year 2 up, as little ones are
- * never timed).
+ * Fact practice: the Light-up Wall, where every row is a times table. Tap a row
+ * to Learn it (count along with pictures), Practise it (ten questions, no
+ * timer) or, for readers, Beat the Bell (one minute, against their own best).
+ * Readers can tap several rows for a Mix. Little ones are never timed, and
+ * practise by counting equal groups.
  *
- * Multiplication only; division is in the workshop machines. This is the
- * workshop's Fact practice.
+ * Multiplication only; division is in the workshop machines.
  */
 import { sfx } from '../core/audio';
-import { progressFor, settingsFor, type Child, type Progress, type Ticket } from '../family/family';
+import { progressFor, type Child, type Ticket } from '../family/family';
 import { button, h, htmlEl } from '../ui/dom';
 import { ACTIVITY_ICONS } from './activities';
-import { PICKER_TABLES, type Visual } from './questions';
-import { openRound } from './round';
+import { factKey, pick as choose, shuffle, type Question, type Rng, type Visual } from './questions';
+import { openRound, type RoundSource } from './round';
 import { shell } from './practice';
 import { speak } from './speech';
-import { smallStars } from './stars';
+import { TABLE_PICS } from './tablePics';
 import { visualSvg } from './visuals';
+import { dueFacts, factState, isYoung, shownTables, starsOfTable, suggestTable, upToOf } from './workshop/facts';
+import { BULB_ICON, celebrateWall, drawWall, wallGuide } from './workshop/wall';
+
+export { shownTables, starsOfTable, TABLE_PICS };
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
-const dot = (x: number, y: number, r: number, c: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
-
-/** A picture for each table: something that comes in that many. */
-export const TABLE_PICS: Record<number, string> = {
-  1: svg(`<path d="M32 8l6.5 13.5 15 2-11 10.4 2.8 14.8L32 41.6l-13.3 7.1 2.8-14.8-11-10.4 15-2z" fill="#FFD84D" stroke="#F5A524" stroke-width="3" stroke-linejoin="round"/>`),
-  2: svg(`<path d="M12 8h12v22l8 10c3 4 0 10-5 10h-6c-5 0-9-4-9-9z" fill="#3BA7E8"/><path d="M36 8h12v22l8 10c3 4 0 10-5 10h-6c-5 0-9-4-9-9z" fill="#F2729B"/><path d="M12 14h12M36 14h12" stroke="#fff" stroke-width="3"/>`),
-  3: svg(`<path d="M32 56V34" stroke="#4E9A2A" stroke-width="4" stroke-linecap="round"/>${dot(32, 18, 10, '#7BC74D')}${dot(21, 33, 10, '#7BC74D')}${dot(43, 33, 10, '#7BC74D')}`),
-  4: svg(`<rect x="6" y="20" width="52" height="20" rx="8" fill="#E5484D"/><path d="M16 20l6-10h20l6 10z" fill="#BFE6FF" stroke="#E5484D" stroke-width="3"/>${dot(14, 44, 6, '#23324A')}${dot(26, 44, 6, '#23324A')}${dot(38, 44, 6, '#23324A')}${dot(50, 44, 6, '#23324A')}`),
-  5: svg(`<path d="M32 6l6 17h18l-14 10 5 18-15-11-15 11 5-18L8 23h18z" fill="#F5A524" stroke="#D9774B" stroke-width="3" stroke-linejoin="round"/>`),
-  6: svg(`<rect x="6" y="22" width="52" height="30" rx="6" fill="#D9A066"/>${[0, 1, 2].map((i) => dot(18 + i * 14, 31, 6, '#FFF8EC') + dot(18 + i * 14, 44, 6, '#FFF8EC')).join('')}`),
-  7: svg(`${['#E5484D', '#F5A524', '#FFD84D', '#7BC74D', '#3BA7E8', '#3B5BDB', '#8B5CF6'].map((c, i) => `<path d="M${6 + i * 3} 52a${26 - i * 3} ${26 - i * 3} 0 0 1 ${52 - i * 6} 0" fill="none" stroke="${c}" stroke-width="3.2"/>`).join('')}`),
-  8: svg(`<g stroke="#23324A" stroke-width="3" stroke-linecap="round" fill="none">${[-1, 1].map((s) => [0, 1, 2, 3].map((i) => `<path d="M${32 + s * 8} ${30 + i * 3}q${s * 10} ${-8 + i * 5} ${s * 20} ${-2 + i * 7}"/>`).join('')).join('')}</g><ellipse cx="32" cy="34" rx="10" ry="12" fill="#23324A"/>${dot(28, 30, 2.5, '#fff')}${dot(36, 30, 2.5, '#fff')}`),
-  9: svg(`${[0, 1, 2].map((r) => [0, 1, 2].map((c) => `<rect x="${8 + c * 17}" y="${8 + r * 17}" width="14" height="14" rx="4" fill="${(r + c) % 2 ? '#8B5CF6' : '#C9A7FF'}"/>`).join('')).join('')}`),
-  10: svg(`<rect x="4" y="16" width="56" height="30" rx="6" fill="#fff" stroke="#23324A" stroke-width="3"/>${[0, 1, 2, 3, 4].map((i) => dot(12 + i * 10, 25, 4, '#E5484D') + dot(12 + i * 10, 37, 4, '#3BA7E8')).join('')}`),
-  11: svg(`<text x="32" y="44" font-size="30" text-anchor="middle" fill="#23324A">11</text>`),
-  12: svg(`<text x="32" y="44" font-size="30" text-anchor="middle" fill="#23324A">12</text>`),
-};
 
 const MODE_ICONS = {
   learn: svg(`<path d="M8 14c8-4 16-4 24 2v38c-8-6-16-6-24-2z" fill="#3BA7E8"/><path d="M56 14c-8-4-16-4-24 2v38c8-6 16-6 24-2z" fill="#7DD3FC"/><circle cx="46" cy="44" r="10" fill="#fff" stroke="#23324A" stroke-width="4"/><path d="M53 51l7 7" stroke="#23324A" stroke-width="5" stroke-linecap="round"/>`),
@@ -45,94 +31,108 @@ const MODE_ICONS = {
   mix: svg(`<path d="M6 20h12c8 0 12 24 22 24h12M6 44h12c8 0 12-24 22-24h12" fill="none" stroke="#7BC74D" stroke-width="6" stroke-linecap="round"/><path d="M48 12l8 8-8 8M48 36l8 8-8 8" fill="none" stroke="#7BC74D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`),
 };
 
-/** How well a table is known, as stars: three is mastered (90% over the last 20, answered quickly). */
-export function starsOfTable(p: Progress, t: number): 0 | 1 | 2 | 3 {
-  const s = p.skills[`tt-${t}`];
-  if (!s) return 0;
-  if (s.mastered) return 3;
-  const last = s.recent.slice(-20);
-  const acc = last.length ? last.filter(Boolean).length / last.length : 0;
-  if (last.length >= 10 && acc >= 0.8) return 2;
-  return s.seen >= 5 && acc >= 0.5 ? 1 : 0;
-}
 export const tableStars = (c: Child, t: number) => starsOfTable(progressFor(c.key), t);
 
 export type Tier = 'none' | 'bronze' | 'silver' | 'gold';
 /** The same, by its old name. */
 export const tableTier = (c: Child, t: number): Tier => (['none', 'bronze', 'silver', 'gold'] as const)[tableStars(c, t)];
 
-/** The tables shown on a child's picker (a grown-up can hide some). */
-export const shownTables = (c: Child) => { const s = settingsFor(c.key); return s.showTables?.length ? PICKER_TABLES.filter((t) => s.showTables!.includes(t)) : PICKER_TABLES; };
-
 /** The picture for k lots of t: dots in rows, or crates in two rows once there would be too many dots to see. */
 export const factPicture = (k: number, t: number): Visual => (k * t <= 100 && k <= 10
   ? { kind: 'array', rows: k, cols: t }
   : { kind: 'boxes', counts: Array(k).fill(t), item: 'cog', perRow: Math.ceil(k / 2) });
 
+/** A table as equal groups to count, with a picture and three answers. */
+export function groupsQ(rng: Rng, k: number, t: number): Question {
+  const answer = k * t, near = new Set([answer]);
+  while (near.size < 3) { const v = answer + choose(rng, [-2, -1, 1, 2]) * t; if (v > 0) near.add(v); }
+  return {
+    skill: `tt-${t}`, factKey: factKey(t, k), fact: true, text: '', say: `${k} ${k === 1 ? 'lot' : 'lots'} of ${t}. How many altogether?`, answer: String(answer), input: 'choice', choices: shuffle(rng, [...near].map(String)),
+    visual: factPicture(k, t), clue: t === 1 ? 'Count every dot' : `Count in ${t}s, one row at a time`, hint: Array.from({ length: k }, (_, i) => (i + 1) * t).join(', '),
+  };
+}
+/** The next group to count: one missed before, else one of the first three bulbs not lit yet, with a lit one now and then. */
+export function nextGroup(rng: Rng, c: Child, t: number, last = 0): number {
+  const p = progressFor(c.key), all = Array.from({ length: upToOf(c) }, (_, i) => i + 1), due = dueFacts(p);
+  const missed = all.filter((k) => k !== last && (due.includes(factKey(t, k)) || due.includes(`${k}x${t}`)));
+  if (missed.length && rng() < 0.5) return choose(rng, missed);
+  const dark = all.filter((k) => factState(p, t, k) !== 'known').slice(0, 3).filter((k) => k !== last), lit = all.filter((k) => factState(p, t, k) === 'known' && k !== last);
+  return choose(rng, dark.length && (!lit.length || rng() < 0.75) ? dark : lit.length ? lit : all.filter((k) => k !== last));
+}
+
 export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   const c = o.child;
-  const young = c.yearGroup === 'R' || c.yearGroup === '1';
+  const young = isYoung(c);
   let ticket: Ticket | null = null;
   let sub: (() => void) | null = null;
-  const s = shell(parent, { title: 'Times Tables', icon: ACTIVITY_ICONS.tables, colour: '#7BC74D', cls: 'tt-area', young, onClose: () => leave() });
+  const s = shell(parent, { title: 'Light-up Wall', icon: BULB_ICON, colour: '#7BC74D', cls: 'tt-area', young, onClose: () => leave() });
   const picked = new Set<number>();
   const leave = () => { sub?.(); s.close(); window.removeEventListener('keydown', onKey); o.onClose({ ticket }); };
 
-  function picker() {
-    const set = settingsFor(c.key);
-    const grid = h('div', { class: 'tt-grid', role: 'group', 'aria-label': 'Pick your times tables' });
-    for (const t of shownTables(c)) {
-      const stars = tableStars(c, t);
-      const school = set.schoolTables.includes(t);
-      const b = h('button', { class: `tt-pick ${school ? 'school' : ''} ${picked.has(t) ? 'on' : ''}`, type: 'button', 'aria-pressed': String(picked.has(t)), 'aria-label': `${t} times table${school ? ', doing this at school' : ''}, ${stars ? `${stars} star${stars === 1 ? '' : 's'}` : 'no stars yet'}`, 'data-t': String(t) },
-        htmlEl(TABLE_PICS[t]), h('b', {}, String(t)), smallStars(stars));
-      b.addEventListener('click', () => {
-        if (picked.has(t)) picked.delete(t); else picked.add(t);
-        b.classList.toggle('on', picked.has(t)); b.setAttribute('aria-pressed', String(picked.has(t)));
-        sfx('tap');
-        void speak(picked.has(t) ? `The ${t} times table` : `No ${t}s`);
-        updateModes();
-      });
-      grid.append(b);
-    }
-    const mode = (id: keyof typeof MODE_ICONS, label: string, fn: () => void) => {
-      const b = h('button', { class: `tt-mode ${id}`, type: 'button', 'aria-label': label }, htmlEl(MODE_ICONS[id]), young ? null : h('span', {}, label));
-      b.addEventListener('click', () => { sfx('tap'); fn(); });
-      return b;
-    };
-    const learn = mode('learn', 'Learn', () => learnTable(chosen()[0]));
-    const practise = mode('practise', 'Practise', () => run('tables', chosen()));
-    const speed = young ? null : mode('speed', 'Speed run', () => run('speed', chosen()));
-    const mix = mode('mix', 'Mix', () => { const all = picked.size ? [...picked] : shownTables(c); run('tables', all); });
-    const modes = h('div', { class: 'tt-modes' }, learn, practise, speed, mix);
-    function updateModes() {
-      const none = picked.size === 0;
-      for (const b of [learn, practise, speed]) if (b) { b.toggleAttribute('disabled', none); b.classList.toggle('off', none); }
-    }
-    updateModes();
-    s.main.replaceChildren(h('div', { class: 'tt-picker' }, grid, modes));
-    s.setAgain(() => void speak(young ? 'Tap the times tables you want, then tap the book to learn, the pencil to practise, or the crossing arrows to mix them up.' : 'Pick one or more times tables, then choose Learn, Practise, Speed run or Mix.'));
-    (grid.querySelector('.tt-pick') as HTMLElement | null)?.focus();
-  }
+  const say = (text: string) => { s.setAgain(() => void speak(text)); void speak(text); };
   const chosen = () => [...picked].sort((a, b) => a - b);
+  let top = 0;
 
-  // ---------------------------------------------------------------- Practise and Speed run use the classroom round
+  function picker() {
+    const wall = drawWall({ child: c, young, picked, box: s.box, say, tap });
+    const news = celebrateWall({ child: c, box: s.box }, wall);
+    const next = suggestTable(c);
+    const words = news ?? `Light it up! Try the ${next} times table.`;
+    const side = h('div', { class: 'tw-wall-side' });
+    s.main.className = 'hw-main tw-wall-main';
+    s.main.replaceChildren(wall, side);
+    draw(words);
+    if (news || !picked.size) say(young && !news ? `Light it up! Tap the ${next} times table.` : words);
+    const at = wall.querySelector<HTMLElement>(`[data-t="${chosen()[0] ?? next}"]`) ?? wall.querySelector<HTMLElement>('.tw-lights');
+    at?.focus({ preventScroll: true });
+    if (top) wall.scrollTop = top; else at?.scrollIntoView?.({ block: 'nearest' });
+    wall.addEventListener('scroll', () => { top = wall.scrollTop; });
+
+    function tap(t: number) {
+      const was = picked.has(t);
+      if (young) picked.clear();
+      if (was) picked.delete(t); else picked.add(t);
+      for (const b of wall.querySelectorAll<HTMLElement>('.tw-lights')) { const on = picked.has(+b.dataset.t!); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+      draw(picked.size > 1 ? `A mix of the ${chosen().join(', ').replace(/, (\d+)$/, ' and $1')}!` : picked.size ? `The ${chosen()[0]} times table!` : words);
+      if (!picked.has(t)) return;
+      say(young ? `The ${t} times table! Tap the book to learn it, or the pencil to practise.` : picked.size > 1 ? `And the ${t} times table` : `The ${t} times table`);
+    }
+    function draw(text: string) {
+      const ts = chosen(), one = ts.length === 1;
+      const mode = (id: keyof typeof MODE_ICONS, label: string, fn: () => void) => {
+        const b = h('button', { class: `tt-mode ${id}`, type: 'button', 'aria-label': label }, htmlEl(MODE_ICONS[id]), young ? null : h('span', {}, label));
+        b.addEventListener('click', () => { sfx('tap'); fn(); });
+        return b;
+      };
+      side.replaceChildren(wallGuide(text), h('div', { class: 'tt-modes' },
+        one ? mode('learn', 'Learn', () => learnTable(ts[0])) : null,
+        one ? mode('practise', 'Practise', () => run('tables', ts)) : null,
+        one || young ? null : mode('mix', ts.length ? 'Mix' : 'Mix them all', () => run('tables', ts.length ? ts : shownTables(c))),
+        ts.length && !young ? mode('speed', 'Beat the Bell', () => run('speed', ts)) : null));
+    }
+  }
+
+  // ---------------------------------------------------------------- Practise and Beat the Bell use the classroom round
   function run(activity: 'tables' | 'speed', tables: number[]) {
     if (!tables.length || (young && activity === 'speed')) return;
     s.box.hidden = true;
-    sub = openRound(parent, { child: c, activity, tables, onClose: (sum) => { sub = null; if (sum.ticket) ticket = sum.ticket; if (sum.again) { run(activity, tables); return; } s.box.hidden = false; picker(); } });
+    let last = 0;
+    // Little ones count equal groups along the row
+    const source: RoundSource | undefined = young ? { name: `The ${tables[0]} times table`, colour: '#7BC74D', icon: ACTIVITY_ICONS.tables, total: 10, cls: 'tw-round', skin: 'conveyor', next: (_, rng) => groupsQ(rng, (last = nextGroup(rng, c, tables[0], last)), tables[0]) } : undefined;
+    sub = openRound(parent, { child: c, activity, tables, source, onClose: (sum) => { sub = null; if (sum.ticket) ticket = sum.ticket; if (sum.again) { run(activity, tables); return; } s.box.hidden = false; picker(); } });
   }
 
   // ---------------------------------------------------------------- Learn: count along with pictures and a number line
   function learnTable(t: number) {
     if (!t) return;
-    const upTo = settingsFor(c.key).upTo12 ? 12 : 10;
+    const upTo = upToOf(c);
     let k = 1;
     const pic = h('div', { class: 'tt-learn-pic' });
     const sum = h('div', { class: 'hw-text tt-learn-sum', 'aria-live': 'polite' });
     const line = h('div', { class: 'tt-line' });
     const prev = button({ icon: 'back', aria: 'Back one', colour: 'white', round: true, onClick: () => go(k - 1) });
     const next = button({ icon: 'play', label: young ? undefined : 'Next', aria: 'Next', colour: 'green', big: true, onClick: () => (k < upTo ? go(k + 1) : finished()) });
+    s.main.className = 'hw-main';
     s.main.replaceChildren(h('div', { class: 'tt-learn' }, h('div', { class: 'tt-learn-head', html: TABLE_PICS[t] }), pic, sum, line, h('div', { class: 'row' }, prev, next)));
     function drawLine() {
       const W = 600, H = 90, max = t * upTo, x = (v: number) => 20 + (v / max) * (W - 40);
@@ -154,7 +154,7 @@ export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose
     function finished() {
       void speak(`That's the ${t} times table! Now practise it.`);
       const p = button({ icon: 'play', label: young ? undefined : 'Practise it', aria: 'Practise it', colour: 'green', big: true, onClick: () => run('tables', [t]) });
-      const back = button({ icon: 'back', label: young ? undefined : 'Pick again', aria: 'Pick again', colour: 'white', big: true, onClick: picker });
+      const back = button({ icon: 'back', label: young ? undefined : 'The wall', aria: 'Back to the wall', colour: 'white', big: true, onClick: picker });
       s.main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'tt-learn-head', html: TABLE_PICS[t] }), h('div', { class: 'hw-big' }, young ? '' : `The ${t} times table!`), h('div', { class: 'row' }, back, p)));
       p.focus();
     }
@@ -168,7 +168,6 @@ export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose
   };
   window.addEventListener('keydown', onKey);
   if (location.search.includes('test')) (window as any).__tables = { pick: (ts: number[]) => { picked.clear(); ts.forEach((t) => picked.add(t)); picker(); }, learn: (t: number) => learnTable(t), run: (a: 'tables' | 'speed', ts: number[]) => run(a, ts) };
-  void speak(young ? 'Times tables! Tap the ones you want.' : 'Times tables! Pick the ones you want to practise.');
   picker();
   return () => { sub?.(); s.close(); window.removeEventListener('keydown', onKey); };
 }

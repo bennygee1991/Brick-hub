@@ -99,7 +99,7 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
     name.addEventListener('change', () => { c.displayName = name.value.trim().slice(0, 20) || c.displayName; touchFamily(); render(); });
     const year = seg(['R', '1', '2', '3', '4', '5', '6'].map((y) => [y === 'R' ? 'Reception' : `Year ${y}`, c.yearGroup === y, () => { c.yearGroup = y; touchFamily(); }] as Opt), 'School year');
 
-    // Times Tables picker: which tables show, which glow (doing them at school), and how far each goes
+    // The Light-up Wall: which tables show, which have a gold edge (doing them at school), and how far each goes
     const tableSeg = (label: string, isOn: (t: number) => boolean, flip: (t: number) => void) => h('div', { class: 'seg tables-pick', role: 'group', 'aria-label': label }, ...PICKER_TABLES.map((t) => {
       const on = isOn(t);
       const b = button({ label: `${t}×`, colour: on ? 'green' : 'white', onClick: () => { flip(t); touchFamily(); render(); } });
@@ -107,7 +107,7 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
       return b;
     }));
     const shown = s.showTables;
-    const showSeg = tableSeg('Tables on the picker', (t) => !shown || shown.includes(t), (t) => {
+    const showSeg = tableSeg('Tables on the Light-up Wall', (t) => !shown || shown.includes(t), (t) => {
       const now = shown ?? [...PICKER_TABLES];
       const next = now.includes(t) ? now.filter((x) => x !== t) : [...now, t].sort((a, b2) => a - b2);
       if (next.length) s.showTables = next.length === PICKER_TABLES.length ? null : next;
@@ -151,8 +151,8 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
       h('div', { class: 'label', style: 'margin-top:16px' }, 'Tables in the classroom'),
       roomTables,
       h('div', { class: 'label', style: 'margin-top:16px' }, 'Times Tables (multiplication only)'),
-      h('div', { class: 'setting' }, 'Show on the picker', h('span', { class: 'seg' }, button({ label: 'All ten', colour: !shown ? 'green' : 'white', onClick: () => { s.showTables = null; touchFamily(); render(); } }), showSeg)),
-      h('div', { class: 'setting' }, 'Doing at school (these glow)', schoolSeg),
+      h('div', { class: 'setting' }, 'Show on the Light-up Wall', h('span', { class: 'seg' }, button({ label: 'All ten', colour: !shown ? 'green' : 'white', onClick: () => { s.showTables = null; touchFamily(); render(); } }), showSeg)),
+      h('div', { class: 'setting' }, 'Doing at school (a gold edge)', schoolSeg),
       h('div', { class: 'setting' }, 'Each table goes up to', seg([['× 10', !s.upTo12, save((x) => { x.upTo12 = false; })], ['× 12', s.upTo12, save((x) => { x.upTo12 = true; })]], 'Up to')),
       c.track === 'rocket' ? h('div', { class: 'setting' }, 'Number Rocket can go up to', seg([4, 5, 6, 7, 8].map((n) => [STAGE_LABELS[n], s.maxStage === n, save((x) => { x.maxStage = n; })] as Opt), 'Highest stage')) : null,
       learningPanel(c, render),

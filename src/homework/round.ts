@@ -3,6 +3,7 @@
  * pad (or letter keys for spellings), friendly feedback, and a card at the end.
  * Every answer counts towards today's goal and the train ticket.
  */
+import { dueFacts } from './workshop/facts';
 import { sfx } from '../core/audio';
 import { isCalm } from '../core/calm';
 import { sceneTimers } from '../core/timers';
@@ -143,8 +144,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
     // Times tables (multiplication only): tables not yet known come up more often, and missed facts come back
     const learning = picked.filter((t) => !mastered(P(), `tt-${t}`));
     const use = learning.length && rng() < 0.7 ? learning : picked;
-    const today = new Date().toISOString().slice(0, 10);
-    const focus = Object.entries(P().facts ?? {}).filter(([, f]) => f.miss > 0 && f.due <= today).map(([k]) => k);
+    const focus = dueFacts(P());
     return tablesQ(rng, use, { upTo: set.upTo12 ? 12 : 10, pictures: young && !isSpeed, missing: !young, focus });
   };
 

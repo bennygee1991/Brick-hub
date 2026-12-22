@@ -238,9 +238,17 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Tables M4**
 
-- [ ] **TT-13** The Light-up Wall
-- [ ] **TT-18** Stickers
-- [ ] **TT-10** Play game: Crate Sort
+- [x] **TT-13** The Light-up Wall
+  - `workshop/wall.ts`, with what is known worked out in `workshop/facts.ts`. Each row is a button with its own small SVG of bulbs, so rows are 56 px (72 for Ezra) and the wall scrolls on a phone. Mixes are for Year 3.
+  - 11 and 12: `upTo12` now starts on for Year 3. A family saved before gets it once (`to12Known`), and a grown-up can switch it off after that. It also reaches the rounds and the Learning Arcade, as the setting always did.
+  - Ezra practises by counting equal groups with a picture and three answers (`groupsQ`), the first three unlit bulbs and missed ones first.
+  - A full row, and the whole wall, are remembered as `trophies["wall:2"]` and `trophies["wall:all"]`, so each is celebrated once. The robot upgrade for a full row waits for TT-15.
+  - The old picker and the "My workshop" board are gone. `tableTrend` and `tableMood` stay for H-24. Beat the Bell is still the one-minute round; its ghost robot is TT-14.
+- [x] **TT-18** Stickers
+  - SVG for now; the atlas (T-12) comes with the art. A table's sticker comes with three stars or a fully lit row. One Play game so far; the other two get theirs when they are built.
+- [x] **TT-10** Play game: Crate Sort
+  - `play/crateSort.ts`, with the crates in `play/crates.ts`. Three loads, each with three new bins. Ebony-Rose's loads keep to one table with answers close together, so the biggest number isn't a giveaway. Division joins once the Splitter is built.
+  - Ezra's crates now note the fact too, so sorting them lights bulbs on his wall.
 
 **Session Tables M-art** (may take several sittings)
 
