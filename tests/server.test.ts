@@ -43,7 +43,9 @@ describe('Family server', () => {
     const host = new URL(base).host;
     expect(csp).toBe(cspFor(host));
     // Only this server, by page or by WebSocket
-    expect(csp).toContain(`connect-src 'self' ws://${host} wss://${host};`);
+    expect(csp).toContain(`connect-src 'self' ws://${host} wss://${host} blob:;`);
+    // Blender models carry their pictures inside: three.js reads them back from the page's own memory
+    expect(CSP).toContain("connect-src 'self' blob:;");
     expect(cspFor('evil host')).toBe(CSP);
     expect(csp).toContain("default-src 'self'");
     expect(csp).not.toMatch(/https?:/);
