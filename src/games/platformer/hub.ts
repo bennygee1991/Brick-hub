@@ -12,13 +12,17 @@ import { button, h, iconEl } from '../../ui/dom';
 import { createHud, gearIcon, lockIcon, robotHead, type Hud } from './hud';
 import { gearDoor, goldArrow, levelPad, path, plaza, stall, worldGate } from './hubModels';
 import { HUB, ISLAND, LEVELS, SOON, doorNumber, levelBefore, levelById, worldLevels, worldOf, WORLDS, type V3 } from './levels';
-import { STALLS } from './levels/hub';
+import { PRACTICE, STALLS } from './levels/hub';
 import { mat, workshop } from './models';
-import { isUnlocked, levelProgress, totals, worldDone } from './progress';
+import { isUnlocked, levelProgress, progress, totals, worldDone } from './progress';
 import { crowd, fuse, lightRobot } from './robots';
 import { createWorld, type World, type WorldOptions } from './world';
 import * as THREE from 'three';
 import { mesh } from '../../core/engine';
+import { sfx } from '../../core/audio';
+import { input } from '../../core/input';
+import { commit } from '../../core/state';
+import { confettiBurst } from '../../ui/celebrate';
 
 const BOT_COLOURS = new Map(LEVELS.flatMap((l) => l.tinkerbots.map((b) => [b.id, b.colour] as const)));
 
@@ -26,6 +30,18 @@ const BOT_COLOURS = new Map(LEVELS.flatMap((l) => l.tinkerbots.map((b) => [b.id,
 export function nextPad(p: Profile): { id: string; at: V3 } | null {
   return (HUB.pads ?? []).find((pad) => isUnlocked(p, pad.id) && !levelProgress(p, pad.id).done) ?? null;
 }
+
+/** What to do next: the next door, or a Bolt Bonk practice first if that door is the first boss's. */
+export function nextStop(p: Profile): { id: string; at: V3 } | null {
+  const pad = nextPad(p);
+  return pad?.id === LEVELS.find((l) => l.boss)?.id && !progress(p).seen.bonkPractice ? { id: 'practice', at: PRACTICE } : pad;
+}
+
+/** Pip leaves this long before saying the same thing about the same place (ms). */
+export const AGAIN = 8000;
+
+/** How to do a Bolt Bonk, for the way this child is playing. */
+export const bonkTip = (): string => (input.device === 'keyboard' ? 'Jump, then press Shift!' : 'Jump, then tap Bonk!');
 
 /** Golden Gears found in one world. */
 export const gearsIn = (p: Profile, world: string): number => {
@@ -39,6 +55,7 @@ const isOpen = (p: Profile, world: string) => { const w = WORLDS.find((x) => x.i
 /** What Pip says at a place that isn't a door. */
 export function spotLine(p: Profile, spot: string): string {
   const [kind, id] = spot.split(':');
+  if (kind === 'practice') return `Try a Bolt Bonk! ${bonkTip()}`;
   if (kind === 'gate') {
     const w = WORLDS.find((x) => x.id === id);
     if (!w) return 'Granny Sprocket is still building this one!';
@@ -53,7 +70,7 @@ export function spotLine(p: Profile, spot: string): string {
   return id === 'book' ? 'The Bot Book! Granny Sprocket is still sticking the pages in.' : id === 'bench' ? 'The Gadget Bench! Granny Sprocket is getting her tools ready.' : 'Paint and Hats! The shop is opening soon.';
 }
 
-function island(p: Profile): NonNullable<WorldOptions['extras']> {
+function island(p: Profile, goal: () => { id: string; at: V3 } | null): NonNullable<WorldOptions['extras']> {
   return (scene, add, solid) => {
     // Everything that never moves goes in here, and is joined into a few big shapes at the end
     const still = new THREE.Group();
@@ -112,20 +129,29 @@ function island(p: Profile): NonNullable<WorldOptions['extras']> {
 
     // Doors
     const next = nextPad(p);
+    // The next thing to do has a bouncing arrow over it
+    const arrow = goldArrow();
+    scene.add(arrow);
+    add((_dt, t) => {
+      const g = goal();
+      arrow.visible = !!g;
+      if (g) arrow.position.set(g.at[0], g.at[1] + 1.4 + Math.abs(Math.sin(t * 3)) * 0.45, g.at[2] + 0.45);
+      arrow.rotation.y = t * 2;
+    });
     for (const pad of HUB.pads ?? []) {
       const lv = levelById(pad.id)!, lp = levelProgress(p, pad.id), open = isUnlocked(p, pad.id);
       const m = levelPad({ pic: `${open ? '' : 'shut'}${lv.boss ? 'gloop' : doorNumber(lv)}`, colour: worldOf(pad.id)!.hubPath.colour, open, done: lp.done, stars: lv.boss ? null : lp.rescued.length, big: !!lv.boss });
       put(m.group, pad.at);
       if (next?.id !== pad.id) continue;
-      // The next one to do: a bouncing arrow, and its ring glows
-      const arrow = goldArrow(), glow = new THREE.MeshStandardMaterial({ color: PAL.yellow, emissive: PAL.orange, roughness: 0.3 });
+      // Its ring glows
+      const glow = new THREE.MeshStandardMaterial({ color: PAL.yellow, emissive: PAL.orange, roughness: 0.3 });
       m.ring.material = glow;
       const top = new THREE.Group();
       top.userData.live = true;
       top.position.set(...pad.at);
-      top.add(m.ring, arrow);
+      top.add(m.ring);
       scene.add(top);
-      add((_dt, t) => { arrow.position.set(0, 1.4 + Math.abs(Math.sin(t * 3)) * 0.45, 0.45); arrow.rotation.y = t * 2; glow.emissiveIntensity = 0.5 + Math.sin(t * 3) * 0.4; });
+      add((_dt, t) => { glow.emissiveIntensity = 0.5 + Math.sin(t * 3) * 0.4; });
     }
 
     // Gear Doors, and the stalls round the workshop
@@ -196,6 +222,7 @@ function greeting(p: Profile): string {
   if (LEVELS.every((l) => levelProgress(p, l.id).done)) return 'Every door done! Can you find all the Tinkerbots?';
   // A world has just opened: nothing in it is done yet
   const i = WORLDS.findIndex((w, k) => k > 0 && isOpen(p, w.id) && !worldLevels(w).some((l) => levelProgress(p, l.id).done));
+  if (nextStop(p)?.id === 'practice') return 'Baron Gloop is next! Practise a Bolt Bonk first!';
   return i > 0 ? `World ${i + 1} is open! Follow the arrow!` : 'Follow the arrow, Bolt!';
 }
 
@@ -203,19 +230,30 @@ export function hubWorld(o: { root: HTMLElement; R: Rapier; ctx: GameContext; p:
   const { p } = o;
   let card: HTMLElement | null = null;
   const shut = () => { card?.remove(); card = null; };
+  let goal = nextStop(p);
+  // Jumping about on a spot doesn't make Pip say it again and again
+  let said = '', hush = 0;
   const world = createWorld({
     container: o.root, def: HUB, R: o.R, safe: true, assist: o.ctx.assist, tune: o.ctx.tune,
     say: o.say,
     onPad: (id) => {
       shut();
       if (levelById(id)) o.root.append((card = levelCard(p, id, o.openLevel)));
-      else o.say(spotLine(p, id), 2600);
+      else if (id !== said || performance.now() > hush) { o.say(spotLine(p, id), 2600); said = id; hush = performance.now() + AGAIN; }
     },
     onPadLeave: shut,
     onPause: () => o.ctx.menu(),
     onAction: o.onAction,
-    extras: island(p),
-    guideTo: nextPad(p)?.at,
+    extras: island(p, () => goal),
+    guideTo: () => goal?.at,
+    onButton: () => {
+      said = 'practice'; hush = performance.now() + AGAIN;
+      confettiBurst(o.root, { amount: 60 });
+      sfx('kazoo');
+      const first = !progress(p).seen.bonkPractice;
+      if (first) { progress(p).seen.bonkPractice = true; commit(); goal = nextStop(p); }
+      o.say(first && goal ? 'Bolt Bonk! Ta-da! Now follow the arrow!' : 'Bolt Bonk! Ta-da!', 2400);
+    },
     greet: { text: greeting(p), ms: 3200, delay: 0.7 },
   });
   return { ...world, dispose() { shut(); world.dispose(); } };

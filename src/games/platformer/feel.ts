@@ -45,3 +45,22 @@ export function headSlide(b: Block, head: { x: number; y: number; z: number }): 
   if (over <= 0 || over > 0.3) return null;
   return { x: e.nx * (over + 0.03), z: e.nz * (over + 0.03) };
 }
+
+interface Walker { computeColliderMovement(c: never, v: Spot): void; computedMovement(): Spot; computedGrounded(): boolean; numComputedCollisions(): number; computedCollision(i: number): { normal1: Spot } | null }
+interface Spot { x: number; y: number; z: number }
+
+/**
+ * One step through the world. Rounding in the physics engine can leave Bolt a hair too close
+ * to a long flat floor, and then the floor itself holds him still. When only floor is in the
+ * way of a sideways step, he takes it a hair higher instead.
+ */
+export function glide(cc: object, body: unknown, want: Spot): { moved: Spot; floor: boolean } {
+  const w = cc as Walker;
+  w.computeColliderMovement(body as never, want);
+  const moved = w.computedMovement(), floor = w.computedGrounded(), n = w.numComputedCollisions();
+  const far = Math.hypot(want.x, want.z);
+  if (want.y > 0 || far < 1e-3 || !n || Math.hypot(moved.x, moved.z) > far * 0.1) return { moved, floor };
+  for (let i = 0; i < n; i++) if ((w.computedCollision(i)?.normal1.y ?? 0) < 0.99) return { moved, floor };
+  w.computeColliderMovement(body as never, { x: want.x, y: 0.002, z: want.z });
+  return { moved: w.computedMovement(), floor: true };
+}

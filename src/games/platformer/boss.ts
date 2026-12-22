@@ -161,7 +161,7 @@ export function createBoss(d: BossDeps): Boss {
             else {
               phase = 'dizzy'; timer = dizzyTime();
               stars.visible = true; model.button.visible = true;
-              d.say(hits === 0 ? 'He\'s dizzy! Jump on top and press B!' : 'Dizzy again! Bolt Bonk the button!', 2600);
+              d.say(hits === 0 ? 'He\'s dizzy! Jump, then Bonk his button!' : 'Dizzy again! Bolt Bonk the button!', 2600);
             }
           }
           break;

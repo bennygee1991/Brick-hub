@@ -34,7 +34,7 @@ export type Piece =
   /** Bounces 1.4 times as high as a mushroom. */
   | { type: 'spring'; at: V3; look?: 'coil' | 'flower' }
   /** Step on it, or Bolt Bonk it (a jump on it is enough on Easy). Sets off everything that listens for its id. */
-  | { type: 'button'; at: V3; id: string; mode: 'step' | 'bonk' }
+  | { type: 'button'; at: V3; id: string; mode: 'step' | 'bonk'; /** Pops up again, to practise on. */ again?: boolean }
   /** A wall that sinks into the ground. */
   | { type: 'gate'; at: V3; w: number; h: number; listen: string }
   /** A floor that comes up from below, to `at`, and stays. */
@@ -89,7 +89,7 @@ export interface LevelDef {
   boss?: boolean;
   /** Hub only: level doors. */
   pads?: { id: string; at: V3; r?: number }[];
-  /** Hub only: places to stop at that aren't doors to a level (stalls, gates, Gear Doors). */
+  /** Places where something is said: in the hub, stalls, gates and Gear Doors; in a level, a hint. */
   spots?: { id: string; at: V3; r?: number }[];
   /** Hub only: walking along one of these, the camera draws back to show all of it. */
   paths?: { from: V3; to: V3 }[];

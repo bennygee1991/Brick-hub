@@ -20,16 +20,22 @@ const on = (pt: V3, p: PlatformDef, slack = 0.05) => {
 
 /** Every platform Bolt can stand on, starting from the start spot. */
 function reachable(l: LevelDef): Set<number> {
-  const boxes = l.platforms.map(box);
+  // A bridge is there once its button can be reached
+  const bridges = (l.kit ?? []).flatMap((k) => (k.type === 'bridge' ? [k] : []));
+  const boxes = [...l.platforms, ...bridges.map((b) => ({ at: b.at, w: b.w, d: b.d }))].map(box);
+  const opens = (j: number, on_: Set<number>) => {
+    const b = bridges[j - l.platforms.length];
+    return !b || (l.kit ?? []).some((k) => k.type === 'button' && k.id === b.listen && l.platforms.some((p, i) => on_.has(i) && on(k.at, p) && Math.abs(k.at[1] - p.at[1]) < 0.1));
+  };
   const startI = l.platforms.findIndex((p) => on(l.start, p) && Math.abs(p.at[1] - l.start[1]) < 0.1);
   const seen = new Set<number>([startI]);
   const todo = [startI];
   while (todo.length) {
     const i = todo.pop()!;
     const a = boxes[i];
-    const shroomHere = l.mushrooms.some((m) => on(m, l.platforms[i]) && Math.abs(m[1] - a.yHi) < 0.1);
+    const shroomHere = i < l.platforms.length && l.mushrooms.some((m) => on(m, l.platforms[i]) && Math.abs(m[1] - a.yHi) < 0.1);
     boxes.forEach((b, j) => {
-      if (seen.has(j)) return;
+      if (seen.has(j) || !opens(j, seen)) return;
       const rise = b.yLo - a.yHi, g = gap(a, b);
       // Single jump about 2 high / 4.5 long; double jump about 3.4 high. Kept a bit under.
       const ok = rise <= 0 ? g <= 4 : (rise <= 1.8 && g <= 3.5) || (rise <= 3.2 && g <= 2.5) || (shroomHere && rise <= 4.2 && g <= 3);
@@ -58,7 +64,8 @@ describe("Bolt's Big Rescue levels", () => {
         expect(l.platforms.some((p) => on(g, p) && g[1] - box(p).yHi > 0.5 && g[1] - box(p).yHi < 2)).toBe(true);
       });
       it('bolts float within jumping height of a platform', () => {
-        const bad = l.bolts.filter((b) => !l.platforms.some((p) => on(b, p, 1.2) && b[1] - box(p).yLo > -0.2 && b[1] - box(p).yHi < 3.6)
+        const floors: PlatformDef[] = [...l.platforms, ...(l.kit ?? []).flatMap((k) => (k.type === 'bridge' ? [{ at: k.at, w: k.w, d: k.d }] : []))];
+        const bad = l.bolts.filter((b) => !floors.some((p) => on(b, p, 1.2) && b[1] - box(p).yLo > -0.2 && b[1] - box(p).yHi < 3.6)
           && !l.mushrooms.some((m) => Math.hypot(b[0] - m[0], b[2] - m[2]) < 2 && b[1] - m[1] < 6));
         expect(bad).toEqual([]);
       });
@@ -69,6 +76,14 @@ describe("Bolt's Big Rescue levels", () => {
       });
     });
   }
+  it("nobody meets Baron Gloop without a Bolt Bonk: Rolling Ridge can't be finished without its bridge", () => {
+    const l = levelById('w1-3')!, open = reachable(l), shut = reachable({ ...l, kit: l.kit!.filter((k) => k.type !== 'button') });
+    const flag = l.platforms.findIndex((p) => on(l.finish!, p));
+    expect([open.has(flag), shut.has(flag)]).toEqual([true, false]);
+    expect(l.kit).toContainEqual(expect.objectContaining({ type: 'button', mode: 'bonk' }));
+    // Much further than the longest double jump (about 9)
+    expect(gap(box(l.platforms.find((p) => p.at[2] === -41)!), box(l.platforms.find((p) => p.at[2] === -65)!))).toBeGreaterThan(12);
+  });
   it('worlds hold their own levels, with the ids that saves and boards use', () => {
     expect(LEVELS.map((l) => l.id)).toEqual(['w1-1', 'w1-2', 'w1-3', 'w1-boss', 'w2-1', 'w2-2', 'w2-3']);
     for (const w of WORLDS) {

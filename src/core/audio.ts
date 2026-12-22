@@ -8,7 +8,7 @@
 import { Howl, Howler } from 'howler';
 import { commit, getSave } from './state';
 
-export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid';
+export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo';
 
 let ctx: AudioContext | null = null;
 const howls = new Map<string, Howl>();
@@ -99,6 +99,8 @@ const SFX: Record<Sfx, Note[]> = {
   pound: [{ f: 600, t: 0, d: 0.12, type: 'square', v: 0.08, slide: 120 }, { f: 90, t: 0.1, d: 0.25, type: 'sine', v: 0.4, slide: 40 }],
   gloop: [{ f: 160, t: 0, d: 0.3, type: 'sine', v: 0.3, slide: 60 }, { f: 300, t: 0.05, d: 0.2, type: 'sine', v: 0.15, slide: 140 }],
   gear: [1047, 1319, 1568, 2093, 1568, 2093].map((f, i) => ({ f, t: i * 0.07, d: 0.2, type: 'sine' as OscillatorType, v: 0.16 })),
+  // "Ta-daa!" on a kazoo: buzzy, sliding up into each note
+  kazoo: [[392, 0, 0.16], [523, 0.2, 0.7]].flatMap(([f, t, d]) => [{ f: f * 0.94, t, d, type: 'sawtooth' as OscillatorType, v: 0.09, slide: f }, { f: f * 1.89, t, d, type: 'square' as OscillatorType, v: 0.035, slide: f * 2.01 }]),
   cheer: [523, 659, 784, 1047].map((f, i) => ({ f, t: i * 0.11, d: i === 3 ? 0.45 : 0.14, type: 'triangle' as OscillatorType, v: 0.25 })),
 };
 

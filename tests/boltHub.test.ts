@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Profile } from '../src/core/types';
-import { nextPad, spotLine } from '../src/games/platformer/hub';
+import { nextPad, nextStop, spotLine } from '../src/games/platformer/hub';
 import { HUB, ISLAND, LEVELS, SOON, WORLDS, type V3 } from '../src/games/platformer/levels';
 import { robot } from '../src/games/platformer/models';
-import { levelProgress } from '../src/games/platformer/progress';
+import { levelProgress, progress } from '../src/games/platformer/progress';
 import { crowd, fuse } from '../src/games/platformer/robots';
 
 const child = (...done: string[]) => {
@@ -20,6 +20,17 @@ describe('Workshop Island', () => {
     expect(nextPad(child())?.id).toBe(ids[0]);
     for (let i = 1; i < ids.length; i++) expect(nextPad(child(...ids.slice(0, i)))?.id).toBe(ids[i]);
     expect(nextPad(child(...ids))).toBeNull();
+  });
+
+  it('a new player is sent to practise a Bolt Bonk before Baron Gloop, once', () => {
+    const p = child('w1-1', 'w1-2');
+    expect(nextStop(p)?.id).toBe('w1-3');
+    levelProgress(p, 'w1-3').done = true;
+    expect(nextStop(p)?.id).toBe('practice');
+    progress(p).seen.bonkPractice = true;
+    expect(nextStop(p)?.id).toBe('w1-boss');
+    expect(nextStop(child(...ids.slice(0, 4)))?.id).toBe('w2-1');
+    expect(nextStop(child(...ids))).toBeNull();
   });
 
   it('every door and stall is on the island, with room between them', () => {

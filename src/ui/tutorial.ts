@@ -29,6 +29,7 @@ const STICK = S(STICK_BODY);
 const ROUND = (fill: string, glyph: string, cx = 80, r = 34) => `<circle cx="${cx}" cy="54" r="${r}" fill="${fill}" stroke="rgba(0,0,0,.25)" stroke-width="4"/>
   <g transform="translate(${cx - 18} 36) scale(.56)" fill="#fff" stroke="#fff">${glyph}</g>`;
 const UP = '<path d="M32 8L8 36h14v20h20V36h14z"/>';
+const DOWN = '<path d="M32 56L8 28h14V8h20v20h14z"/>';
 const SPIN = '<path d="M32 10a22 22 0 1 1-20 13" fill="none" stroke-width="9" stroke-linecap="round"/><path d="M4 12l10 16 14-10z" stroke-width="0"/>';
 const BOLT = '<path d="M36 4L12 36h16l-4 24 24-34H32z" stroke-width="0"/>';
 const HAND = '<path d="M26 54V22a5 5 0 0 1 10 0v18l14 3c4 1 6 4 5 8l-3 13H28z" stroke-width="0"/>';
@@ -68,12 +69,16 @@ const MOON = S('<circle cx="80" cy="50" r="36" fill="#FFD84D" stroke="#C98A12" s
 const STONE = S('<rect x="56" y="14" width="48" height="72" rx="22" fill="#A7B0C0" stroke="#2F3B52" stroke-width="4"/><path d="M66 50q14-16 28 0q-14 16-28 0z" fill="none" stroke="#2BB3C0" stroke-width="5"/><circle cx="80" cy="50" r="5" fill="#2BB3C0"/>');
 const HEARTS = S([40, 80, 120].map((x) => `<path transform="translate(${x - 26} 22) scale(.8)" d="M32 54C14 41 6 32 6 21a12 12 0 0 1 26-6 12 12 0 0 1 26 6c0 11-8 20-26 33z" fill="#F2729B" stroke="#C94F78" stroke-width="4"/>`).join(''));
 
+/** Bolt up in the air, a big arrow down, and the button he lands on. */
+const BONK = S('<path d="M34 84Q40 20 78 16" fill="none" stroke="#2F3B52" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round"/><rect x="80" y="4" width="34" height="28" rx="10" fill="#3BA7E8" stroke="#2F3B52" stroke-width="3"/><rect x="86" y="10" width="22" height="15" rx="6" fill="#2F3B52"/><circle cx="92" cy="17" r="2.6" fill="#BFE6FF"/><circle cx="102" cy="17" r="2.6" fill="#BFE6FF"/><path d="M97 66L83 52h8V37h12v15h8z" fill="#F5A524" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/><rect x="72" y="72" width="50" height="13" rx="6" fill="#F5A524" stroke="#2F3B52" stroke-width="3"/><rect x="64" y="84" width="66" height="11" rx="5" fill="#2F3B52"/>');
+
 export const HELP: Partial<Record<GameId, HelpStep[]>> = {
   bolt: [
     { pic: PAIR(ROBOT, BIG(icons.coin)), say: 'Help Bolt rescue the little Tinkerbots, and collect shiny bolts on the way.' },
     move(),
     jump(),
     { pic: (d) => (d === 'touch' ? BTN('#F5A524', SPIN) : KEYS('Shift')), say: (d) => `${d === 'touch' ? 'Tap the orange button' : 'Press Shift'} to spin. Spin into baddies to bump them away!` },
+    { pic: (d) => PAIR(BONK, d === 'touch' ? BTN('#F5A524', DOWN) : KEYS('Shift')), say: (d) => (d === 'touch' ? 'Jump, then tap the orange button in the air to do a Bolt Bonk!' : 'Jump, then press Shift in the air to Bolt Bonk!') },
   ],
   turbo: [
     { pic: CAR, say: 'Drive round Turbo Town. Drive onto a glowing arrow to go into a shop, or out along a road to race at a circuit.' },

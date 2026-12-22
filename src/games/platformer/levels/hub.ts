@@ -30,6 +30,9 @@ export const STALLS: { id: 'bench' | 'paint' | 'book'; at: V3 }[] = [
   { id: 'book', at: [3.3, 0, -9.4] },
 ];
 
+/** The big button to try a Bolt Bonk on. */
+export const PRACTICE: V3 = [5.6, 0, 13];
+
 export function makeHub(worlds: WorldDef[]): LevelDef {
   const pads: NonNullable<LevelDef['pads']> = [], spots: NonNullable<LevelDef['spots']> = [];
   for (const w of worlds) {
@@ -41,6 +44,7 @@ export function makeHub(worlds: WorldDef[]): LevelDef {
   }
   const paths = [...worlds.map((w) => ({ id: w.id, ...w.hubPath })), ...SOON.filter((s) => !worlds.some((w) => w.id === s.id)).map((s) => ({ id: s.id, ...s.path }))];
   for (const p of paths) spots.push({ id: `gate:${p.id}`, at: p.to, r: 1.2 });
+  spots.push({ id: 'practice', at: PRACTICE, r: 2.2 });
   for (const s of STALLS) spots.push({ id: `stall:${s.id}`, at: [s.at[0], 0, s.at[2] + 2], r: 1.3 });
   return {
     id: 'hub',
@@ -57,6 +61,7 @@ export function makeHub(worlds: WorldDef[]): LevelDef {
       bushes: [[-4.6, 0, -12.6], [4.6, 0, -12.6], [-15, 0, 13], [15, 0, 13]],
     },
     pads, spots, paths,
+    kit: [{ type: 'button', at: PRACTICE, id: 'practice', mode: 'bonk', again: true }],
     camera: { height: 8.5, back: 13 },
   };
 }

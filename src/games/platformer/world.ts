@@ -17,7 +17,7 @@ import { input } from '../../core/input';
 import { sceneTimers } from '../../core/timers';
 import type { Rapier } from '../../core/physics';
 import { bush, sparkleBurst, tree } from '../../hub/props';
-import { canBonk, headSlide, ledgeNudge, type Block } from './feel';
+import { canBonk, glide, headSlide, ledgeNudge, type Block } from './feel';
 import { boltDrops, PuffPool } from './fx';
 import { createHearts } from './hearts';
 import { createKit, type Bouncer, type Platform } from './mechanics';
@@ -74,8 +74,8 @@ export interface WorldOptions {
   onButton?: (id: string) => void;
   onPad?: (id: string) => void;
   onPadLeave?: () => void;
-  /** In the hub: the next door to try. Pip's dots always point to it. */
-  guideTo?: [number, number, number];
+  /** In the hub: the next thing to do. Pip's dots always point to it. */
+  guideTo?: () => V3 | undefined;
   say?: (text: string, ms?: number, priority?: SpeakOpts['priority']) => void;
   /** What Pip says as the scene opens, `delay` seconds in. */
   greet?: { text: string; ms: number; delay: number };
@@ -766,15 +766,14 @@ export function createWorld(o: WorldOptions): World {
     if (standing?.moving) floor.copy(standing.delta); else floor.set(0, 0, 0);
     kit.carry(standing, feet, dt, floor);
     const desired = { x: vel.x * dt + floor.x, y: vel.y * dt + floor.y, z: vel.z * dt + floor.z };
-    cc.computeColliderMovement(playerCol, desired);
-    const moved = cc.computedMovement();
+    const { moved, floor: onFloor } = glide(cc, playerCol, desired);
     const cur = playerBody.translation();
     const next = { x: cur.x + moved.x, y: cur.y + moved.y, z: cur.z + moved.z };
     playerBody.setNextKinematicTranslation(next);
     feet.set(next.x, next.y - PLAYER.half - PLAYER.radius - 0.02, next.z);
 
     wasGrounded = grounded;
-    grounded = cc.computedGrounded() && vel.y <= 0.01;
+    grounded = onFloor && vel.y <= 0.01;
     airTime = grounded ? 0 : airTime + dt;
     // Bumped head: a clipped edge slides Bolt round it, anything more stops the jump
     if (vel.y > 0 && moved.y < desired.y * 0.5) {
@@ -1042,7 +1041,7 @@ export function createWorld(o: WorldOptions): World {
 
     // Pads (hub)
     let inPad: string | null = null;
-    for (const p of pads) if (Math.hypot(p.at.x - feet.x, p.at.z - feet.z) < p.r && feet.y < p.at.y + 0.6) inPad = p.id;
+    for (const p of pads) if (Math.hypot(p.at.x - feet.x, p.at.z - feet.z) < p.r && feet.y < p.at.y + 0.6 && feet.y > p.at.y - 1) inPad = p.id;
     if (inPad !== padInside) {
       padInside = inPad;
       if (inPad) { sfx('pop'); o.onPad?.(inPad); } else o.onPadLeave?.();
@@ -1059,7 +1058,8 @@ export function createWorld(o: WorldOptions): World {
       for (const b of bots) { const d = b.m.group.position.distanceTo(feet); if (!b.freed && d < near) { near = d; goal = b.m.group.position; } }
       if (!goal && flag) goal = flag.group.position;
     }
-    if (!goal && o.guideTo && celebrate <= 0) goal = tmp2.set(...o.guideTo);
+    const next = celebrate <= 0 && !goal ? o.guideTo?.() : undefined;
+    if (next) goal = tmp2.set(...next);
     if (goal) {
       const from = pipModel.group.position;
       const to = dotEnd.copy(goal).setY(goal.y + 1);

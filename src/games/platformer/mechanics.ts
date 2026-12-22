@@ -77,7 +77,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
   const { scene, R, world, sfx, puff } = d;
   /** Things a button sets off: k goes from 0 to 1 once. */
   const movers: { id: string; go: boolean; k: number; secs: number; move(k: number): void; done?(): void }[] = [];
-  const buttons: { at: THREE.Vector3; id: string; kind: 'step' | 'bonk' | 'silly'; cap: THREE.Group; top: THREE.Mesh; down: number; pressed: boolean }[] = [];
+  const buttons: { at: THREE.Vector3; id: string; kind: 'step' | 'bonk' | 'silly'; cap: THREE.Group; top: THREE.Mesh; down: number; pressed: boolean; again: boolean }[] = [];
   const belts = new Map<Platform, { x: number; z: number }>();
   const turners = new Map<Platform, number>();
   const clouds = new Map<Platform, { t: number; on: boolean }>();
@@ -118,7 +118,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
       scene.add(b.group);
       const hh = kind === 'step' ? 0.13 : 0.2;
       world.createCollider(R.ColliderDesc.cylinder(hh, 0.9), world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(p.at[0], p.at[1] + hh, p.at[2])));
-      buttons.push({ at: v3(p.at), id: p.id, kind, cap: b.cap, top: b.top, down: 0, pressed: false });
+      buttons.push({ at: v3(p.at), id: p.id, kind, cap: b.cap, top: b.top, down: 0, pressed: false, again: p.type === 'silly' || !!p.again });
     } else if (p.type === 'gate') {
       const m = models.gate(p.w, p.h);
       m.position.set(...p.at);
@@ -199,7 +199,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
     if (b.pressed) return;
     b.pressed = true;
     b.down = 1;
-    if (b.kind !== 'silly') (b.top.material as THREE.MeshStandardMaterial).color.set(models.PRESSED);
+    if (!b.again) (b.top.material as THREE.MeshStandardMaterial).color.set(models.PRESSED);
     sfx(b.kind === 'silly' ? 'boing' : 'checkpoint');
     puff(tmp.copy(b.at).setY(b.at.y + 0.5), '#FFFFFF', 10, 3, 2, 0.5);
     trigger(b.id);
@@ -282,7 +282,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
       for (const f of looks) f(dt, t, feet);
       for (const b of buttons) {
         const rest = b.kind === 'step' ? 0.1 : 0.2;
-        if (b.kind === 'silly' && b.pressed) { b.down -= dt * 1.2; if (b.down <= 0) { b.down = 0; b.pressed = false; } }
+        if (b.again && b.pressed) { b.down -= dt * 1.2; if (b.down <= 0) { b.down = 0; b.pressed = false; } }
         b.cap.position.y += (0.18 - b.down * rest - b.cap.position.y) * Math.min(1, dt * 14);
         // One waiting to be Bonked bobs a little, to say "me!"
         b.cap.scale.y = b.pressed || b.kind === 'step' ? 1 : 1 + Math.max(0, Math.sin(t * 4)) * 0.18;

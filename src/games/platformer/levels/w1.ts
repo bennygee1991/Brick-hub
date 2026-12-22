@@ -123,7 +123,7 @@ const LEVEL_2: LevelDef = {
 const LEVEL_3: LevelDef = {
   id: 'w1-3',
   name: 'Rolling Ridge',
-  intro: 'Grumble Gears! Spin with B to bonk them!',
+  intro: 'Grumble Gears! Spin into them!',
   start: [0, 0, 1],
   killY: -7,
   sky: '#A9DCFF',
@@ -134,7 +134,6 @@ const LEVEL_3: LevelDef = {
     { at: [0, 3.2, -30.6], w: 3, d: 2.6, h: 4, look: 'stone' },
     { at: [0, 4.4, -33.6], w: 3, d: 2.6, h: 5, look: 'stone' },
     { at: [0, 4.4, -41], w: 8, d: 10, h: 6 },
-    { at: [0, 4.4, -49], w: 3, d: 3, h: 0.6, look: 'wood', move: { to: [0, 4.4, -57.5], period: 6 } },
     { at: [0, 4.4, -65], w: 6, d: 12, h: 6 },
     { at: [6.4, 1.5, -66], w: 4, d: 6, h: 2.5 },
     { at: [0, 4.4, -77.5], w: 9, d: 9, h: 6 },
@@ -168,6 +167,12 @@ const LEVEL_3: LevelDef = {
   ],
   mushrooms: [[6.4, 1.5, -68.2]],
   finish: [0, 4.4, -80.5],
+  // The last bridge only comes up for a Bolt Bonk, so everyone can do one before they meet Baron Gloop
+  kit: [
+    { type: 'button', at: [0.6, 4.4, -44.3], id: 'last-bridge', mode: 'bonk' },
+    { type: 'bridge', at: [0, 4.4, -52.5], w: 3, d: 13.4, listen: 'last-bridge' },
+  ],
+  spots: [{ id: 'bonk:last-bridge', at: [0.6, 4.4, -43.4], r: 2.4 }],
   signs: [{ at: [-3, 0, -5], kind: 'spin' }, { at: [3.2, 4.4, -44.5], kind: 'pound' }],
   deco: {
     windmills: [[-11, -2, -30, 1.1], [12, -1, -50, -0.6]],

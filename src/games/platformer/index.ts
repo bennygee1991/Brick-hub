@@ -12,7 +12,7 @@ import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
 import { h } from '../../ui/dom';
 import { ACTION_ICONS, touchControls, type TouchPad } from '../../ui/touchControls';
-import { hubHud, hubWorld } from './hub';
+import { AGAIN, bonkTip, hubHud, hubWorld } from './hub';
 import { createHud, type Hud } from './hud';
 import { levelById, type LevelDef } from './levels';
 import { ghostFor, levelProgress } from './progress';
@@ -77,6 +77,8 @@ function openLevel(id: string, made?: LevelDef) {
   hud.setRescued([]);
   hud.setGear(false);
   sfx('whoosh');
+  const bonked = new Set<string>();
+  let hush = 0;
   const ghost = ghostFor(p, getSave().players, id);
   timer?.dispose();
   timer = runTimer(root, 'bolt', `${id}-time`, p);
@@ -88,6 +90,9 @@ function openLevel(id: string, made?: LevelDef) {
     alreadyRescued: lp.rescued, gearAlready: lp.gear,
     say: (t, ms, p) => hud?.say(t, ms, p),
     onBolt: (n) => hud?.setBolts(n),
+    onButton: (b) => bonked.add(b),
+    // A hint by a button that wants a Bonk, until it's had one
+    onPad: (s) => { const [what, b] = s.split(':'); if (what === 'bonk' && !bonked.has(b) && performance.now() > hush) { hud?.say(`A Bonk button! ${bonkTip()}`, 2600); hush = performance.now() + AGAIN; } },
     onHearts: (n, m) => hud?.setHearts(n, m, ctx!.assist),
     onPause: () => ctx?.menu(),
     onAction,
