@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+/** The trophy shelf shows what has been won, no more and no less, and celebrates a finished one once. */
+import * as THREE from 'three';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fam, progressFor, useFamilyStorage } from '../src/family/family';
+import { PLANETS } from '../src/homework/rocket/planets';
+import { TROPHIES, trophyModel, trophySays, trophyShelf, trophyState } from '../src/homework/trophies';
+import { stationsFor } from '../src/homework/worlds/world';
+
+const ezra = () => fam().family.children.find((c) => c.key === 'ezra')!;
+beforeEach(() => { useFamilyStorage({ getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {}, key: () => null, length: 0 } as Storage); });
+const mend = (n: number) => { const w = (progressFor('ezra').rocket ??= {}); PLANETS.slice(0, n).forEach((p) => { w[`R:${p.id}`] = { part: '2026-10-01' }; }); };
+const parts = (g: THREE.Object3D) => { const out: string[] = []; g.traverse((o) => { if (o.name && o.name !== 'lid' && o !== g) out.push(o.name); }); return out; };
+
+describe('the trophy shelf', () => {
+  it('three planets mended is a rocket with those three parts', () => {
+    mend(3);
+    const s = trophyState(ezra(), 'rocket');
+    expect(parts(trophyModel('rocket', s, []))).toEqual(PLANETS.slice(0, 3).map((p) => p.part.id));
+    expect(trophySays(ezra(), 'rocket')).toBe('Your rocket has 3 parts. 3 more planets to mend it!');
+  });
+  it('every part of every trophy can be seen, for both children', () => {
+    for (const { id, cfg } of TROPHIES) for (const track of ['R', '3'] as const) {
+      const all = stationsFor(cfg, track).map((s) => s.part.id);
+      expect(parts(trophyModel(id, { parts: new Set(all), total: all.length, done: true }, all)).sort()).toEqual([...all].sort());
+      expect(parts(trophyModel(id, { parts: new Set(), total: all.length, done: false }, all))).toEqual([]);
+    }
+  });
+  it('a finished one is celebrated once, then only when tapped, and always comes home', () => {
+    mend(5);
+    const shelf = trophyShelf(new THREE.Scene(), ezra(), () => {});
+    expect(shelf.due()).toBeNull();
+    expect(shelf.play('rocket')).toBe(false);
+    mend(6); shelf.refresh();
+    expect(shelf.due()).toBe('rocket');
+    expect(progressFor('ezra').trophies).toEqual({ rocket: 'celebrated' });
+    expect(shelf.due()).toBeNull();
+    const seat = shelf.group.children.find((o) => o.userData.trophy === 'rocket')!, home = seat.position.clone();
+    expect(shelf.play('rocket')).toBe(true);
+    expect(shelf.play('rocket')).toBe(false);
+    let far = 0;
+    for (let t = 0; t < 8; t += 0.05) { shelf.update(0.05); far = Math.max(far, seat.position.distanceTo(home)); expect(Math.abs(seat.position.x)).toBeLessThan(11.5); expect(Math.abs(seat.position.z)).toBeLessThan(7.3); }
+    expect(far).toBeGreaterThan(8);
+    expect(seat.position).toEqual(home);
+    expect(shelf.play('rocket')).toBe(true);
+    expect(shelf.hit(seat.children[0].children[0])).toBe('rocket');
+  });
+});

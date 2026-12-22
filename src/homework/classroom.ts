@@ -34,6 +34,8 @@ import { testSoon } from '../family/wordLists';
 import { speak } from './speech';
 import { catchUp, openStickerBook } from './stickerBook';
 import { award, clearStickerQueue, showStickers } from './stickers';
+import { confettiBurst } from './celebrate';
+import { TROPHIES, trophySays, trophyShelf, type TrophyId } from './trophies';
 import { mix } from './worlds/locked';
 import { isCalm } from '../core/calm';
 import { PAL } from '../core/palette';
@@ -64,6 +66,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const rocket = c.track === 'rocket';
   const screen = h('div', { class: 'screen classroom', 'data-child': c.key });
   root.replaceChildren(screen);
+  let disposed = false;
   const stage = createStage(screen, { sky: rocket ? '#BFE6FF' : '#C9A7FF', fov: 45, hidden: () => !!screen.querySelector(':scope > .hw-round, :scope > .ft') });
   const { scene, camera, sun } = stage;
   scene.fog = null;
@@ -93,13 +96,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 2.05), new THREE.MeshBasicMaterial({ map: boardTex }));
   boardFace.position.set(-0.6, 2.9, -ROOM.d / 2 + 0.36);
   scene.add(boardFace);
-  // Posters: planets for the rocket room, a treasure map for the quest room
-  const poster = (x: number, y: number, colours: string[]) => {
-    put(scene, rbox(1.3, 1.6, 0.06, 0.03, 1), mat('#FFFFFF', 0.6), x, y, -ROOM.d / 2 + 0.24, false);
-    colours.forEach((col, i) => put(scene, sphere(0.2 + i * 0.05, 16, 12), mat(col, 0.5), x - 0.35 + i * 0.35, y - 0.3 + (i % 2) * 0.5, -ROOM.d / 2 + 0.3, false));
-  };
-  poster(9.6, 2.9, rocket ? ['#F5A524', '#E5484D', '#3BA7E8'] : ['#7BC74D', '#F2729B', '#FFD84D']);
-  // Rug
+  // What they have built in the worlds, on a shelf
+  const shelf = trophyShelf(scene, c, () => confettiBurst(screen, { amount: 40, colours: ['yellow', 'orange'] }));
   const mats = (x: number, z: number, size: number, colour: string, y = 0.05) => {
     const m = new THREE.Mesh(new THREE.CircleGeometry(size, 48), mat(colour, 0.9));
     m.rotation.x = -Math.PI / 2;
@@ -313,14 +311,31 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       stage.start();
       closeRound = null;
       busy = false;
+      shelf.refresh();
       drawHud();
       if (sum.ticket) award(c, 'hub:ticket', { art: TICKET_ICON, kind: 'special' });
       if (sum.again) openTable(id);
       else if (sum.ticket) showTicket();
-      else showStickers(screen, c);
+      else { showStickers(screen, c); celebrateTrophy(); }
     };
     const opener = { rocket: openNumberRocket, tables: openTimesTables, maths3: openMathsQuest, tricky: openTricky, spell: openWordWorkshop, arcade: openArcade, french: openFrench, discover: openDiscovery }[id as 'tables'];
     closeRound = opener ? opener(screen, { child: c, onClose }) : openRound(screen, { child: c, activity: id, onClose });
+  }
+
+  /** A trophy says how far along it is and shows the way to its table; a finished one plays. */
+  function tapTrophy(id: TrophyId) {
+    speak(trophySays(c, id));
+    const table = TROPHIES.find((t) => t.id === id)!.table;
+    if (!shelf.play(id) && tables.some((t) => t.id === table)) walkTo(table);
+  }
+  /** Something finished since last time: its big moment, once. */
+  function celebrateTrophy(): boolean {
+    const id = busy ? null : shelf.due();
+    if (!id) return false;
+    shelf.play(id);
+    tune([0, 4, 7, 12, 16], { step: 0.1 });
+    speak(trophySays(c, id));
+    return true;
   }
 
   function openBook() {
@@ -344,7 +359,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     ticketCard(screen, c, t, {
       gold: goldCarriage(c.key),
       onGo: () => ride(),
-      onLater: () => { busy = false; showStickers(screen, c); toast(screen, 'Your ticket will wait for you', 'tick', 2400); },
+      onLater: () => { busy = false; showStickers(screen, c); celebrateTrophy(); toast(screen, 'Your ticket will wait for you', 'tick', 2400); },
     });
   }
 
@@ -395,8 +410,10 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     const rect = stage.renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hits = ray.intersectObjects([...tables.map((t) => t.group), doorGroup, doorSign, cupboard], true);
+    const hits = ray.intersectObjects([...tables.map((t) => t.group), doorGroup, doorSign, cupboard, shelf.group], true);
     const hit = hits[0]?.object;
+    const prize = shelf.hit(hit ?? null);
+    if (prize) { sfx('tap'); tapTrophy(prize); return; }
     if (hit) {
       let o2: THREE.Object3D | null = hit;
       while (o2 && !o2.userData.table && o2 !== doorGroup && o2 !== doorSign && o2 !== cupboard) o2 = o2.parent;
@@ -470,6 +487,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     dr = Math.atan2(Math.sin(dr), Math.cos(dr));
     av.group.rotation.y += dr * Math.min(1, dt * 10);
     av.update(dt, t);
+    shelf.update(dt);
     // Door swings open when you are close and allowed through
     const want = Math.hypot(DOOR.x - pos.x, DOOR.z - pos.z) < 2.5 && canRide() ? -1.3 : 0;
     doorLeaf.rotation.y += (want - doorLeaf.rotation.y) * Math.min(1, dt * 6);
@@ -486,20 +504,21 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     tune([12, 7, 4, 0], { step: 0.12, type: 'square', volume: 0.05 });
     setTimeout(() => toast(screen, `Welcome back, ${c.displayName}!`, 'star', 2400), 300);
   }
-  setTimeout(explain, 900);
+  // A finished trophy has its say first; otherwise, what to do
+  setTimeout(() => { if (!disposed) { if (!celebrateTrophy()) explain(); } }, 900);
 
   if (location.search.includes('test')) {
     (window as any).__classroom = {
       walkTo: (g: Goal) => walkTo(g),
       open: (id: ActivityId) => openTable(id),
       book: () => openBook(),
+      trophy: (id: TrophyId) => tapTrophy(id),
       push: (v: Spot | null) => { push = v; },
       put: (x: number, z: number) => { pos.set(x, 0, z); path = []; pathGoal = null; },
       state: () => ({ x: pos.x, z: pos.z, busy, spots: tables.map(({ id, x, z }) => ({ id, x, z })), tables: tables.map((tb) => tb.id) }),
     };
   }
 
-  let disposed = false;
   function dispose() {
     if (disposed) return;
     disposed = true;
