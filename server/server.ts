@@ -420,7 +420,7 @@ export function startServer(o: ServerOptions = {}) {
         return;
       }
       if (!['starter', 'buy', 'upgrade', 'paint', 'drive'].includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) { out = [400, { error: 'Unknown action' }]; return; }
-      const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2 } as Op);
+      const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2, helmet: body.helmet } as Op);
       if ('error' in res) { out = [400, { error: res.error, wallet: w }]; return; }
       putWallet(player, res.wallet);
       out = [200, { wallet: res.wallet }];

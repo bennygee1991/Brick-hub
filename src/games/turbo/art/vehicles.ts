@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Look } from '../../../core/look';
 import type { AnimalId } from '../../../core/types';
 import { cyl, mat, put, rbox, sphere } from '../../../hub/toy';
 import { paint, tyreGeo } from '../carModel';
@@ -216,7 +217,9 @@ function seatShell(parent: THREE.Object3D, z: number, y: number, colour: string,
 
 /** Seat a helmeted animal driver. */
 function seatDriver(parent: THREE.Object3D, d: DriverLook, y: number, z: number, scale = 0.5): THREE.Group {
-  const r = racer(d.animal, d.suit, d.helmet, d.stripe, d.number);
+  const r = racer(d.animal, d.suit, d.helmet, d.stripe, d.number, d.own);
+  if (d.waves) for (const o of [...r.userData.waves.turns, r.userData.waves.arm] as THREE.Object3D[]) o.userData.anchor = true;
+  else delete r.userData.waves;
   r.scale.setScalar(scale); r.position.set(0, y, z);
   parent.add(r);
   return r;
@@ -234,7 +237,9 @@ function cabin(parent: THREE.Object3D, glassPts: P2[], roofPts: P2[], width: num
 
 // ---------------------------------------------------------------- the ten vehicles
 
-export interface DriverLook { animal: AnimalId; suit: string; helmet: string; stripe: string; number?: number }
+export interface DriverLook { animal: AnimalId; suit: string; helmet: string; stripe: string; number?: number; /** Can wave (its head and arm are kept as separate parts, so only the child's own driver does). */ waves?: boolean; /** A real player's animal: its own fur and face. */ own?: { colour?: string; look?: Partial<Look> } }
+/** A car's paint. The helmet matches the car until it has its own colour. */
+export interface CarPaint { c1?: string; c2?: string; helmet?: string }
 export interface Stats { speed: number; accel: number; handling: number; grip: number; offroad: number; weight: number }
 export interface VehicleDef {
   id: string; name: string; kind: 'kart' | 'racer' | 'buggy' | 'truck' | 'car' | 'special';
@@ -585,4 +590,11 @@ export const VEHICLES: VehicleDef[] = [
 export function buildVehicle(id: string, c1?: string, c2?: string, driver?: DriverLook): THREE.Group {
   const v = VEHICLES.find((x) => x.id === id) ?? VEHICLES[0];
   return v.build(c1 ?? v.colours[0], c2 ?? v.colours[1], driver ?? v.driver);
+}
+
+/** The child's own animal, dressed for their car: suit and helmet in the car's colour, with its stripe and number. */
+export function driverFor(who: { animal: AnimalId; colour?: string; look?: Partial<Look> }, car: string, paint: CarPaint = {}, waves = false): DriverLook {
+  const v = VEHICLES.find((x) => x.id === car) ?? VEHICLES[0];
+  const c1 = paint.c1 ?? v.colours[0];
+  return { animal: who.animal, suit: c1, helmet: paint.helmet ?? c1, stripe: paint.c2 ?? v.colours[1], number: v.driver.number, waves, own: { colour: who.colour, look: who.look } };
 }

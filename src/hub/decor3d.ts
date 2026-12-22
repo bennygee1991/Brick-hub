@@ -4,6 +4,8 @@ import { baronGloop, robot, windmill } from '../games/platformer/models';
 import type { Profile } from '../core/types';
 import { buildCar, character } from '../games/turbo/models';
 import { turboSave } from '../games/turbo/progress';
+import { buildVehicle, driverFor } from '../games/turbo/art/vehicles';
+import { cachedTurboWallet } from '../games/turbo/economy/bank';
 import type { CarConfig } from '../games/turbo/car';
 import { balloon, bunting, tree } from './props';
 import { buildShip } from '../games/comet/ship';
@@ -16,6 +18,9 @@ import { latestBuild } from '../games/blocks/save';
 import { BLOCKS } from '../games/blocks/world';
 import { windowColours } from '../games/dream/house';
 import { cone, cyl, mat, put, rbox, sphere } from './toy';
+
+/** How long the parked Turbo Town car is, whichever one they drive. */
+const PARKED_LENGTH = 2.3;
 
 export interface Decor { obj: THREE.Object3D; anim?: (dt: number, t: number) => void }
 
@@ -129,6 +134,15 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
   switch (spawn) {
     case 'player_car': {
       if (!player) return null;
+      // The car they drive in Turbo Town now, from the last copy of their wallet on this tablet
+      const w = cachedTurboWallet(player.id), id = w?.current;
+      if (w && id && w.cars[id]) {
+        const own = w.cars[id], g = new THREE.Group();
+        const now = buildVehicle(id, own.c1, own.c2, driverFor(player, id, own));
+        now.scale.setScalar(PARKED_LENGTH / new THREE.Box3().setFromObject(now).getSize(new THREE.Vector3()).z);
+        g.add(now);
+        return { obj: g };
+      }
       const car = buildCar(turboSave(player).car, { animal: player.animal, colour: player.colour });
       car.group.rotation.y = 0;
       return { obj: car.group, anim: (dt, t) => car.update(dt, 0, Math.sin(t * 0.7) * 0.4, false, t) };

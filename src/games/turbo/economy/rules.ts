@@ -143,7 +143,7 @@ export function checkPlace(mode: RaceMode, place: unknown): string | null {
 
 // ---------------------------------------------------------------- the wallet
 
-export interface OwnedCar { tune: Tune; c1?: string; c2?: string }
+export interface OwnedCar { tune: Tune; c1?: string; c2?: string; /** Helmet colour; the car's own until one is chosen. */ helmet?: string }
 export interface Wallet {
   coins: number;
   /** The car chosen as a free starter; null until chosen. */
@@ -172,7 +172,7 @@ export type Op =
   | { op: 'starter'; car: string }
   | { op: 'buy'; car: string }
   | { op: 'upgrade'; car: string; part: Part }
-  | { op: 'paint'; car: string; c1?: string; c2?: string }
+  | { op: 'paint'; car: string; c1?: string; c2?: string; helmet?: string }
   | { op: 'drive'; car: string };
 
 /** Apply a shop or garage action. Returns the changed wallet, or why it can't be done. */
@@ -207,7 +207,7 @@ export function applyOp(w0: Wallet, o: Op): { wallet: Wallet } | { error: string
     case 'paint': {
       const own = w.cars[car];
       if (!own) return { error: 'You do not own this car' };
-      for (const k of ['c1', 'c2'] as const) {
+      for (const k of ['c1', 'c2', 'helmet'] as const) {
         const c = o[k];
         if (c === undefined) continue;
         if (typeof c !== 'string' || !COLOUR.test(c)) return { error: 'Bad colour' };

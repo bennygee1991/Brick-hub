@@ -37,9 +37,7 @@ export class Bank {
 
   constructor(public driver: Driver) {
     this.key = `turbo_wallet_${driver.id}`;
-    let w: unknown = null;
-    try { w = JSON.parse(localStorage.getItem(this.key) ?? 'null'); } catch { /* broken copy */ }
-    this.wallet = isWallet(w) ? w : newWallet();
+    this.wallet = cachedTurboWallet(driver.id) ?? newWallet();
   }
 
   onChange(fn: (w: Wallet) => void): () => void { this.listeners.add(fn); return () => this.listeners.delete(fn); }
@@ -105,8 +103,13 @@ export class Bank {
   /** The car being driven (or null before a starter is chosen). */
   get car(): string | null { return this.wallet.current && this.wallet.cars[this.wallet.current] ? this.wallet.current : null; }
   tuneOf(car: string): Tune { return this.wallet.cars[car]?.tune ?? { ...STARTER_TUNE }; }
-  paintOf(car: string): { c1?: string; c2?: string } { const c = this.wallet.cars[car]; return { c1: c?.c1, c2: c?.c2 }; }
+  paintOf(car: string): { c1?: string; c2?: string; helmet?: string } { const c = this.wallet.cars[car]; return { c1: c?.c1, c2: c?.c2, helmet: c?.helmet }; }
   owns(car: string): boolean { return !!this.wallet.cars[car]; }
+}
+
+/** The last copy of a player's wallet on this tablet, or null when there is none yet (the village parks their car from it). */
+export function cachedTurboWallet(player: string): Wallet | null {
+  try { const w: unknown = JSON.parse(localStorage.getItem(`turbo_wallet_${player}`) ?? 'null'); return isWallet(w) ? w : null; } catch { return null; }
 }
 
 class Refused extends Error { constructor(public reply: Reply) { super(reply.error ?? 'Refused'); } }

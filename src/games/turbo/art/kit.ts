@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { buildAvatar } from '../../../core/avatar3d';
+import type { Look } from '../../../core/look';
 import type { AnimalId } from '../../../core/types';
 import { cone, cyl, mat, put, rbox, sphere } from '../../../hub/toy';
 import { paint, tyreGeo } from '../carModel';
@@ -67,13 +68,15 @@ function plane(tex: THREE.Texture, w: number, h: number, emissive = false): THRE
 // ---------------------------------------------------------------- drivers
 
 /** A racing helmet over an animal driver's head (avatar space: head centre near y 1.42). */
-export function helmet(colour: string, stripe: string, number?: number): THREE.Group {
+export function helmet(colour: string, stripe: string, number?: number, open = false): THREE.Group {
   const g = new THREE.Group();
-  const shell = put(g, new THREE.SphereGeometry(0.6, 36, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), paint(colour), 0, 0, 0);
+  // Open: just the top, tipped back with its visor up, so the whole face shows
+  if (open) { g.rotation.order = 'YXZ'; g.rotation.x = -0.42; }
+  const shell = put(g, new THREE.SphereGeometry(0.6, 36, 24, 0, Math.PI * 2, 0, Math.PI * (open ? 0.5 : 0.62)), paint(colour), 0, 0, 0);
   shell.scale.set(1.04, 0.98, 1.02);
   put(g, new THREE.TorusGeometry(0.585, 0.06, 10, 40), paint(stripe), 0, 0.02, 0).rotation.x = Math.PI / 2;
   // Visor: a dark glossy band across the front (the face shows below it)
-  const visor = put(g, new THREE.SphereGeometry(0.615, 32, 12, -Math.PI * 0.36, Math.PI * 0.72, Math.PI * 0.3, Math.PI * 0.16), new THREE.MeshPhysicalMaterial({ color: '#23324A', roughness: 0.05, clearcoat: 1, metalness: 0.2 }), 0, 0, 0);
+  const visor = put(g, new THREE.SphereGeometry(0.615, 32, 12, -Math.PI * 0.36, Math.PI * 0.72, Math.PI * (open ? 0.2 : 0.3), Math.PI * (open ? 0.14 : 0.16)), new THREE.MeshPhysicalMaterial({ color: '#23324A', roughness: 0.05, clearcoat: 1, metalness: 0.2 }), 0, 0, 0);
   visor.rotation.y = Math.PI / 2;
   put(g, rbox(0.14, 0.5, 0.06, 0.03), paint(stripe), 0, 0.35, -0.08).rotation.x = -0.5;
   if (number !== undefined) {
@@ -85,10 +88,14 @@ export function helmet(colour: string, stripe: string, number?: number): THREE.G
   return g;
 }
 
-/** An animal driver in a racing suit and helmet. */
-export function racer(animal: AnimalId, suit: string, helmetColour: string, stripe: string, number?: number): THREE.Group {
-  const av = buildAvatar(animal, suit);
-  av.group.add(helmet(helmetColour, stripe, number));
+/** An animal driver in a racing suit and helmet. `own`: a real player's animal, in its own fur with its face showing. */
+export function racer(animal: AnimalId, suit: string, helmetColour: string, stripe: string, number?: number, own?: { colour?: string; look?: Partial<Look> }): THREE.Group {
+  const face = own?.look ? { eyes: own.look.eyes, mouth: own.look.mouth } : undefined;
+  const av = own ? buildAvatar(animal, own.colour, face) : buildAvatar(animal, suit);
+  if (own) { const m = paint(suit); for (const part of av.parts.suit) part.material = m; }
+  const hat = helmet(helmetColour, stripe, number, !!own);
+  av.group.add(hat);
+  av.group.userData.waves = { turns: [av.parts.head, hat], arm: av.parts.hands[1] };
   return av.group;
 }
 

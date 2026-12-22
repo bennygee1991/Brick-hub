@@ -61,6 +61,9 @@ export class Particles {
   }
 }
 
+export const WAVE_S = 0.65;
+/** Where the shoulder sits (core/avatar3d.ts). */
+const ARM = { x: 0.4, y: 0.86, z: 0.04 };
 export class KartView {
   /** Holds the model; turned and tilted as a whole. */
   readonly root = new THREE.Group();
@@ -69,6 +72,9 @@ export class KartView {
   /** Length and height of the model, for the camera. */
   readonly size: THREE.Vector3;
   private swing = 0;
+  /** The driver's moving parts, if this driver waves. */
+  private driver: { turns: THREE.Object3D[]; arm: THREE.Object3D } | null = null;
+  private waveT = 0;
   private roll = 0;
   private pitch = 0;
   private sparkT = 0;
@@ -80,6 +86,7 @@ export class KartView {
     // The wheels spin and steer: each wheel's parts are merged onto the wheel, so they turn together
     for (const g of (model.userData.wheels ?? []) as THREE.Group[]) g.userData.anchor = true;
     this.baker = bakeWhenSettled(model, { lighten: false });
+    model.traverse((o) => { if (o.userData.waves) this.driver = o.userData.waves; });
     const box = new THREE.Box3().setFromObject(model);
     this.size = box.getSize(new THREE.Vector3());
     const ws = (model.userData.wheels ?? []) as THREE.Group[];
@@ -106,8 +113,22 @@ export class KartView {
   /** Call each frame while the car is on screen. */
   bake(dt: number, camera: THREE.Camera) { this.baker.update(dt, camera); }
 
+  /** The driver looks round and waves, for a little over half a second. */
+  wave() { if (this.driver) this.waveT = WAVE_S; }
+  private pose(dt: number) {
+    if (!this.driver || this.waveT <= 0) return;
+    this.waveT = Math.max(0, this.waveT - dt);
+    const p = 1 - this.waveT / WAVE_S, up = Math.sin(Math.PI * p);
+    for (const o of this.driver.turns) o.rotation.y = up * 0.7;
+    this.driver.arm.rotation.z = up * 2.5 + (up > 0.5 ? Math.sin(p * 25) * 0.3 : 0);
+    // Lifted up and out, clear of the bodywork
+    this.driver.arm.position.set(ARM.x + up * 0.3, ARM.y + up * 0.5, ARM.z);
+    this.driver.arm.scale.setScalar(1 + up * 0.7);
+  }
+
   sync(k: Kart, dt: number, t: number, fx?: Particles) {
     this.root.position.set(k.x, k.y, k.z);
+    this.pose(dt);
     // Drifting: swing the tail out a bit more than the physics, for the arcade look
     const wantSwing = k.drifting ? k.driftDir * -0.32 : 0;
     this.swing += (wantSwing - this.swing) * Math.min(1, dt * 7);

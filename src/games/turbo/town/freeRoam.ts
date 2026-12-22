@@ -22,7 +22,7 @@ import { peersInScene } from '../../../core/peers3d';
 import { here, joinPlace, leavePlace, onEvent, sendEvent, sendPos, type Peer } from '../../../core/together';
 import { avatarIcon } from '../../../ui/avatarIcon';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
-import { VEHICLES, buildVehicle, type Stats } from '../art/vehicles';
+import { VEHICLES, buildVehicle, driverFor, type Stats } from '../art/vehicles';
 import { TT, drawSignPic, type SignPic } from '../art/kit';
 import { playSong, setLastLap, setMuffle } from '../audio/player';
 import { gamePause } from '../../../core/engine';
@@ -33,7 +33,7 @@ import { PLACES, type PlaceId } from '../world/town';
 import { WORLD, WorldSense, areaName, padAt, type Pad } from '../world/worldMap';
 import { handlingFor } from '../race/handling';
 import { Kart } from '../race/kart';
-import { ChaseCam, KartView, Particles } from '../race/kartView';
+import { ChaseCam, KartView, Particles, WAVE_S } from '../race/kartView';
 import { createDriveControls, askForTilt, type Feel, type SteerMode } from '../race/driveControls';
 import { carThumb, trackThumb } from '../race/thumbs';
 import { fmtTime } from '../race/raceHud';
@@ -86,13 +86,14 @@ let shown = '';
 function makeCar() {
   const v = VEHICLES.find((x) => x.id === carNow()) ?? VEHICLES[0];
   const paint = bank.paintOf(v.id), tune = bank.tuneOf(v.id);
-  const key = JSON.stringify([v.id, paint, tune]);
+  const me = activePlayer();
+  const key = JSON.stringify([v.id, paint, tune, me?.animal]);
   if (key === shown) return;
   shown = key;
   const keep = view ? { x: kart.x, z: kart.z, h: kart.h } : null;
   if (view) scene.remove(view.root);
   kart = new Kart(v.stats, tune);
-  view = new KartView(buildVehicle(v.id, paint.c1, paint.c2), '#B9AE9A');
+  view = new KartView(buildVehicle(v.id, paint.c1, paint.c2, me ? driverFor(me, v.id, paint, true) : undefined), '#B9AE9A');
   scene.add(view.root);
   if (cam) cam.setSize(view.size); else cam = new ChaseCam(camera, view.size);
   if (keep) kart.place(keep.x, keep.z, keep.h, sense);
@@ -119,7 +120,7 @@ const peers = peersInScene(scene, {
   tagY: 2.8,
   tagScale: 1.3,
   build: (p) => {
-    const g = buildVehicle('zoomer', p.colour, '#FFFFFF', { animal: p.animal as AnimalId, suit: p.colour, helmet: p.colour, stripe: '#FFFFFF' });
+    const g = buildVehicle('zoomer', p.colour, '#FFFFFF', driverFor({ animal: p.animal as AnimalId, colour: p.colour }, 'zoomer', { c1: p.colour, c2: '#FFFFFF' }));
     return { group: g };
   },
   onArrive: (p) => { sfx('pop'); toast(root, `${p.name} is driving in Turbo Town!`, 'helper', 2600); },
@@ -492,10 +493,15 @@ const offEvents = onEvent((e) => {
   }
 });
 
+/** The pad the car has just stopped on: the driver waves, then its card opens. */
+let arriving: { pad: Pad; t: number } | null = null;
 function onEnterPad(p: Pad) {
-  // Stop on the pad, then open its card
   kart.vf = 0; kart.vl = 0;
   sfx('checkpoint');
+  view.wave();
+  arriving = { pad: p, t: WAVE_S };
+}
+function openPad(p: Pad) {
   if (p.kind === 'gate') gateCard(TRACKS.find((t) => t.id === p.id)!);
   else openPlace(p.id as PlaceId);
 }
@@ -597,6 +603,11 @@ stage.onFrame((dt, t) => {
   const pad = padAt(kart.x, kart.z);
   if (pad && pad.id !== onPad && !cardOpen) { onPad = pad.id; onEnterPad(pad); }
   if (!pad) onPad = null;
+  if (arriving) {
+    kart.vf = 0; kart.vl = 0;
+    arriving.t -= dt;
+    if (arriving.t <= 0) { const p = arriving.pad; arriving = null; if (!cardOpen) openPad(p); }
+  }
   controls.setMeter(kart.meter, kart.boosting);
   engine?.set(Math.min(1, Math.abs(kart.vf) / kart.hd.top), kart.boosting);
   hud.setArea(areaName(kart.x, kart.z));

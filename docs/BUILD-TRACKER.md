@@ -169,7 +169,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Turbo M2**
 
-- [ ] **T02** Your own animal drives your car
+- [x] **T02** Your own animal drives your car
 - [ ] **T03** Driving settings per child, Little Driver defaults
 - [ ] **T05** Every place does what its sign says
 

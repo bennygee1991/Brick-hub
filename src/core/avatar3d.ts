@@ -23,6 +23,8 @@ export interface Avatar {
   move(): void;
   /** True while the special move is playing. */
   readonly moving: boolean;
+  /** The head, and the two arms on their shoulders (left, right), for a game that poses the character itself. */
+  readonly parts: { head: THREE.Object3D; hands: THREE.Object3D[]; /** What a racing suit covers. */ suit: THREE.Mesh[] };
 }
 
 /** A player's character, dressed as they chose. */
@@ -378,6 +380,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   const av: Avatar = {
     group: g,
     speed: 0,
+    parts: { head, hands, suit: [torso, ...arms] },
     get moving() { return moveT >= 0; },
     move() { moveT = 0; },
     update(dt, t) {

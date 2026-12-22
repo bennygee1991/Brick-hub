@@ -16,7 +16,7 @@ import { sfx, startEngine, unlockAudio, type Engine } from '../../../core/audio'
 import { button, h, iconEl } from '../../../ui/dom';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import type { RaceParams } from '../town/freeRoam';
-import { VEHICLES, buildVehicle } from '../art/vehicles';
+import { VEHICLES, buildVehicle, driverFor, type CarPaint } from '../art/vehicles';
 import { THEME3D, buildTrack, cullFar, trackById } from '../art/trackModel';
 import { rain, snowfall } from '../art/kit';
 import { TRACKS, type Layout, type Weather } from '../world/tracks';
@@ -142,7 +142,8 @@ function makeCar(id: string) {
   kart.weatherGrip = weatherGrip(weather);
   kart.weatherBrake = weatherBrake(weather);
   const r = bank ? { car: v.id, ...bank.paintOf(v.id) } : loadRide();
-  view = new KartView(r.car === v.id ? buildVehicle(v.id, r.c1, r.c2) : buildVehicle(v.id), DUST[def.theme] ?? '#CBD5E1');
+  const own: CarPaint = r.car === v.id ? r : {}, me = activePlayer();
+  view = new KartView(buildVehicle(v.id, own.c1, own.c2, me ? driverFor(me, v.id, own, true) : undefined), DUST[def.theme] ?? '#CBD5E1');
   scene.add(view.root);
   if (cam) cam.setSize(view.size); else cam = new ChaseCam(camera, view.size);
 }
@@ -261,7 +262,7 @@ function dress(sid: string) {
   if (!g || !r) return;
   g.clear();
   const c = r.peer.colour;
-  g.add(buildVehicle(r.car, c, '#FFFFFF', { animal: r.peer.animal as AnimalId, suit: c, helmet: c, stripe: '#FFFFFF' }));
+  g.add(buildVehicle(r.car, c, '#FFFFFF', driverFor({ animal: r.peer.animal as AnimalId, colour: c }, r.car, { c1: c, c2: '#FFFFFF' })));
 }
 const famView = room ? peersInScene(scene, {
   tagY: 2.8,
@@ -474,6 +475,7 @@ function carPicker() {
 }
 
 function results() {
+  view.wave();
   const times = laps.lapTimes;
   const fastest = Math.min(...times);
   const isBest = !best || fastest < best;
@@ -609,6 +611,7 @@ stage.onFrame((dt, t) => {
     // The other tablet never came: race the computer drivers instead
     if (waitT > 25) raceAlone();
   } else if (phase === 'lights') {
+    if (!lightsT) view.wave();
     lightsT += dt;
     const n = Math.min(3, Math.floor(lightsT / 0.8) + 1);
     if (lightsT < 2.4) { hud.lights(n); if (Math.floor((lightsT - dt) / 0.8) !== Math.floor(lightsT / 0.8)) sfx('beep'); }

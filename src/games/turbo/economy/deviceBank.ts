@@ -96,7 +96,7 @@ export function deviceTurbo(player: string, body: Record<string, any>, seed?: Wa
     return done(200, { wallet: wl, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited, cup });
   }
   if (!['starter', 'buy', 'upgrade', 'paint', 'drive'].includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) return done(400, { error: 'Unknown action' });
-  const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2 } as Op);
+  const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2, helmet: body.helmet } as Op);
   if ('error' in res) return done(400, { error: res.error, wallet: w });
   s.wallet = res.wallet;
   return done(200, { wallet: res.wallet });
