@@ -10,13 +10,13 @@ import { layoutPoints, sampleCurve, type Layout, type TrackDef } from '../world/
 
 const cars = new Map<string, string>();
 
-export function carThumb(r: THREE.WebGLRenderer, id: string, c1?: string, c2?: string, bg = '#FFE7F1'): string {
+export function carThumb(r: THREE.WebGLRenderer, id: string, c1?: string, c2?: string, bg = '#FFF8EC'): string {
   const key = `${id}|${c1 ?? ''}|${c2 ?? ''}|${bg}`;
   const got = cars.get(key); if (got) return got;
   const W = 240, H = 150;
   const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
   const sc = new THREE.Scene(); sc.background = new THREE.Color(bg);
-  sc.add(new THREE.HemisphereLight('#FFFFFF', '#B0A0C0', 1.6));
+  sc.add(new THREE.HemisphereLight('#FFFFFF', '#CBD5E1', 1.6));
   const l = new THREE.DirectionalLight('#FFFFFF', 2.2); l.position.set(3, 5, 4); sc.add(l);
   const car = buildVehicle(id, c1, c2); car.rotation.y = 0.9; sc.add(car);
   const box = new THREE.Box3().setFromObject(car); const c = box.getCenter(new THREE.Vector3()); const s = box.getSize(new THREE.Vector3()).length();
@@ -46,14 +46,14 @@ export function trackThumb(def: TrackDef, layout: Layout = 'standard', size = 19
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   const k = (size * 0.78) / Math.max(x1 - x0, z1 - z0);
   const X = (x: number) => size / 2 + (x - (x0 + x1) / 2) * k, Y = (z: number) => size / 2 + (z - (z0 + z1) / 2) * k;
-  c.fillStyle = def.theme === 'space' ? '#141A3A' : look.ground; c.beginPath(); c.roundRect(0, 0, size, size, size * 0.18); c.fill();
+  c.fillStyle = def.theme === 'space' ? '#2B2F6B' : look.ground; c.beginPath(); c.roundRect(0, 0, size, size, size * 0.18); c.fill();
   const path = () => { c.beginPath(); sm.forEach((p, i) => (i ? c.lineTo(X(p.x), Y(p.z)) : c.moveTo(X(p.x), Y(p.z)))); c.closePath(); };
   c.lineJoin = 'round';
   path(); c.lineWidth = size * 0.1; c.strokeStyle = '#FFFFFF'; c.stroke();
-  path(); c.lineWidth = size * 0.065; c.strokeStyle = def.theme === 'space' ? '#B067FF' : look.road; c.stroke();
+  path(); c.lineWidth = size * 0.065; c.strokeStyle = def.theme === 'space' ? '#8B5CF6' : look.road; c.stroke();
   const s0 = sm[0];
   c.save(); c.translate(X(s0.x), Y(s0.z)); c.rotate(Math.atan2(s0.tz, s0.tx) + Math.PI / 2);
-  for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#1F2430' : '#FFFFFF'; c.fillRect(-size * 0.05 + i * size * 0.025, -size * 0.02, size * 0.025, size * 0.04); }
+  for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#23324A' : '#FFFFFF'; c.fillRect(-size * 0.05 + i * size * 0.025, -size * 0.02, size * 0.025, size * 0.04); }
   c.restore();
   return cv;
 }

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { bakeWhenSettled, type Baker } from '../../../core/bake';
 import type { Kart } from './kart';
 
-const SPARK = ['#FFFFFF', '#4FC3FF', '#FF9A2A', '#C86BFF'];
+const SPARK = ['#FFFFFF', '#7DD3FC', '#F5A524', '#8B5CF6'];
 
 let _dot: THREE.CanvasTexture | null = null;
 function dotTex(): THREE.CanvasTexture {
@@ -75,7 +75,7 @@ export class KartView {
   /** Merges the car's still parts once it has settled, so each car is a few draws, not dozens (see core/bake.ts). */
   private baker: Baker;
 
-  constructor(public model: THREE.Group, public dustColour = '#D9C7A0') {
+  constructor(public model: THREE.Group, public dustColour = '#D9C9A8') {
     this.root.add(model);
     // The wheels spin and steer: each wheel's parts are merged onto the wheel, so they turn together
     for (const g of (model.userData.wheels ?? []) as THREE.Group[]) g.userData.anchor = true;
@@ -94,8 +94,8 @@ export class KartView {
     const outerGeo = new THREE.ConeGeometry(0.26, 1.7, 14, 1, true).translate(0, -0.85, 0);
     const coreGeo = new THREE.ConeGeometry(0.13, 1.0, 12, 1, true).translate(0, -0.5, 0);
     for (const sx of [-0.2, 0.2]) {
-      const f = new THREE.Mesh(outerGeo, new THREE.MeshBasicMaterial({ color: '#FF9A2A', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      f.add(new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: '#FFF3C4', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+      const f = new THREE.Mesh(outerGeo, new THREE.MeshBasicMaterial({ color: '#F5A524', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      f.add(new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: '#FFF4DC', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
       f.rotation.x = Math.PI / 2; // the cone tip (local -y) points out of the back
       f.position.set(sx * this.size.x, 0.3 + this.size.y * 0.1, back + 0.05);
       f.visible = false;
@@ -133,7 +133,7 @@ export class KartView {
       const flick = 0.8 + 0.35 * Math.sin(t * 40 + i * 2);
       const s = 0.8 + Math.min(0.6, k.boostT * 0.4);
       f.scale.set(s, (0.9 + Math.min(1, k.boostT)) * flick, s);
-      (f.material as THREE.MeshBasicMaterial).color.set(k.events.driftLevel === 3 ? '#C86BFF' : '#FFB547');
+      (f.material as THREE.MeshBasicMaterial).color.set(k.events.driftLevel === 3 ? '#8B5CF6' : '#F5A524');
     });
     if (!fx) return;
     // Sparks from the back wheels while drifting, dust off the road

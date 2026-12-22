@@ -29,8 +29,8 @@
 .tt-btn.round { width: 80px; height: 80px; border-radius: 50%; }
 .tt-drive.auto-go .tt-btn.go { box-shadow: 0 6px 0 var(--d), 0 0 0 5px rgba(255, 255, 255, .8), 0 10px 18px rgba(20, 40, 70, .22); }
 .tt-bars { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); display: flex; gap: 3px; pointer-events: none; }
-.tt-bars i { width: 13px; height: 8px; border-radius: 3px; background: linear-gradient(to right, #FFF6C9 calc(var(--f, 0) * 100%), rgba(0, 0, 0, .28) 0); }
-.tt-bars i.full { background: #FFF6C9; box-shadow: 0 0 6px #FFF6C9; }
+.tt-bars i { width: 13px; height: 8px; border-radius: 3px; background: linear-gradient(to right, #FFF4DC calc(var(--f, 0) * 100%), rgba(0, 0, 0, .28) 0); }
+.tt-bars i.full { background: #FFF4DC; box-shadow: 0 0 6px #FFF4DC; }
 .tt-btn.boost:not(.ready) { filter: saturate(.45) brightness(.92); }
 .tt-btn.boost.lit { animation: tt-pulse .25s infinite alternate; }
 @keyframes tt-pulse { to { transform: scale(1.06); } }
@@ -48,7 +48,7 @@
 /* Race HUD: top bar */
 .tt-race { gap: 14px; padding: 6px 18px; font-size: 24px; font-weight: 700; display: inline-flex; align-items: center; }
 .tt-race .place { font-size: 34px; min-width: 64px; color: #23324A; }
-.tt-race .place.p1 { color: #E0A800; }
+.tt-race .place.p1 { color: #C9800E; }
 .tt-race .place sup { font-size: 18px; }
 .tt-race .lap { display: inline-flex; align-items: center; gap: 6px; }
 .tt-race .lap .icon { width: 30px; height: 30px; }
@@ -59,14 +59,14 @@
 .tt-drive.on ~ .tt-keys { display: none; }
 
 /* Middle of the screen: countdown lights, big words, the wrong-way sign */
-.tt-lights { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; padding: 14px 18px; border-radius: 26px; background: #23324A; box-shadow: 0 8px 0 #121A2A; z-index: 14; pointer-events: none; }
-.tt-lights i { width: 54px; height: 54px; border-radius: 50%; background: #3A4660; }
-.tt-lights i.red { background: #F0473D; box-shadow: 0 0 22px #F0473D; }
-.tt-lights i.green { background: #5BE05A; box-shadow: 0 0 22px #5BE05A; }
+.tt-lights { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; padding: 14px 18px; border-radius: 26px; background: #23324A; box-shadow: 0 8px 0 #1C1A4A; z-index: 14; pointer-events: none; }
+.tt-lights i { width: 54px; height: 54px; border-radius: 50%; background: #2F3B52; }
+.tt-lights i.red { background: #E5484D; box-shadow: 0 0 22px #E5484D; }
+.tt-lights i.green { background: #7BC74D; box-shadow: 0 0 22px #7BC74D; }
 .tt-big { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: 72px; font-weight: 700; color: #fff; -webkit-text-stroke: 3px #23324A; paint-order: stroke fill; text-shadow: 0 6px 0 #23324A; pointer-events: none; z-index: 14; opacity: 0; }
 .tt-big.pop { animation: tt-big 1.6s ease-out; }
 @keyframes tt-big { 0% { opacity: 0; transform: scale(.5); } 12% { opacity: 1; transform: scale(1.12); } 22% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
-.tt-wrong { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 6px; padding: 12px 22px 10px; border-radius: 26px; background: #F0473D; color: #fff; font-size: 26px; font-weight: 700; box-shadow: 0 6px 0 #B42F35; z-index: 14; pointer-events: none; }
+.tt-wrong { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 6px; padding: 12px 22px 10px; border-radius: 26px; background: #E5484D; color: #fff; font-size: 26px; font-weight: 700; box-shadow: 0 6px 0 #B42F35; z-index: 14; pointer-events: none; }
 .tt-wrong.on { display: flex; animation: tt-pulse .4s infinite alternate; }
 .tt-wrong svg { width: 84px; height: 84px; }
 .tt-help { position: absolute; top: 96px; right: max(16px, env(safe-area-inset-right)); z-index: 15; display: none; }
@@ -87,30 +87,30 @@
 .tt-car img { width: 100%; aspect-ratio: 240 / 150; border-radius: 14px; display: block; }
 .tt-car.on { outline: 4px solid #23324A; outline-offset: 2px; }
 .tt-laps { display: grid; gap: 6px; min-width: 260px; }
-.tt-lapline { display: flex; justify-content: space-between; gap: 20px; font-size: 22px; padding: 6px 14px; border-radius: 14px; background: #F1F5F9; font-variant-numeric: tabular-nums; }
-.tt-lapline.fast { background: #FFF3C4; }
+.tt-lapline { display: flex; justify-content: space-between; gap: 20px; font-size: 22px; padding: 6px 14px; border-radius: 14px; background: #FFFFFF; font-variant-numeric: tabular-nums; }
+.tt-lapline.fast { background: #FFF4DC; }
 
 /* Coins won, on the results card */
-.tt-results .tt-win { display: inline-flex; flex-direction: row; align-items: center; gap: 10px; align-self: center; background: #FFF1C9; border-radius: 999px; padding: 8px 20px 8px 10px; font-size: 22px; color: #7A4E00; margin: 4px auto; }
+.tt-results .tt-win { display: inline-flex; flex-direction: row; align-items: center; gap: 10px; align-self: center; background: #FFF1A8; border-radius: 999px; padding: 8px 20px 8px 10px; font-size: 22px; color: #23324A; margin: 4px auto; }
 .tt-results .tt-win .icon { width: 34px; height: 34px; flex: none; }
 
 /* Finishing order and cup points */
 .tt-resultcard { max-height: calc(100vh - 32px); overflow-y: auto; }
 .tt-order { display: flex; flex-direction: column; gap: 4px; width: min(460px, 86vw); margin: 4px auto; }
-.tt-orderline { display: grid; grid-template-columns: 34px 64px 1fr auto; align-items: center; gap: 10px; background: #F2F5FA; border-radius: 14px; padding: 3px 12px 3px 6px; font-size: 18px; }
-.tt-orderline.me { background: #FFF1C9; font-weight: 800; box-shadow: inset 0 0 0 3px #FFC83D; }
+.tt-orderline { display: grid; grid-template-columns: 34px 64px 1fr auto; align-items: center; gap: 10px; background: #FFFFFF; border-radius: 14px; padding: 3px 12px 3px 6px; font-size: 18px; }
+.tt-orderline.me { background: #FFF1A8; font-weight: 800; box-shadow: inset 0 0 0 3px #FFD84D; }
 .tt-orderline .pos { font-size: 20px; text-align: center; }
 .tt-orderline img { width: 64px; height: 40px; object-fit: cover; border-radius: 8px; }
 .tt-orderline .who { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
-.tt-orderline .t { font-variant-numeric: tabular-nums; color: #4A5568; }
-.tt-orderline .cpu { width: 22px; height: 18px; border-radius: 5px; background: #8E9AAF; position: relative; flex: none; }
+.tt-orderline .t { font-variant-numeric: tabular-nums; color: #66768D; }
+.tt-orderline .cpu { width: 22px; height: 18px; border-radius: 5px; background: #94A3B8; position: relative; flex: none; }
 .tt-orderline .cpu::before, .tt-orderline .cpu::after { content: ''; position: absolute; top: 6px; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
 .tt-orderline .cpu::before { left: 4px; } .tt-orderline .cpu::after { right: 4px; }
 .tt-cuphead { font-size: 18px; margin-top: 6px; }
-.tt-results .tt-trophy.gold { background: #FFE58A; } .tt-results .tt-trophy.silver { background: #E6EBF2; } .tt-results .tt-trophy.bronze { background: #F4D2B5; }
+.tt-results .tt-trophy.gold { background: #FFF1A8; } .tt-results .tt-trophy.silver { background: #CBD5E1; } .tt-results .tt-trophy.bronze { background: #FFC2A1; }
 
 .tt-wallet[hidden] { display: none; }
-.tt-points .t .add { color: #2F9E44; font-weight: 800; font-size: 15px; margin-right: 6px; }
+.tt-points .t .add { color: #4E9A2A; font-weight: 800; font-size: 15px; margin-right: 6px; }
 /* The buttons stay in sight at the bottom of the card, even on a phone on its side */
 .tt-resactions { position: sticky; bottom: -1px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 8px 0 2px; background: inherit; z-index: 1; }
 @media (max-height: 520px) {

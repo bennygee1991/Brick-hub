@@ -17,23 +17,23 @@ const shot = q.get('shot') ?? 'grid';
 const weather = q.get('weather') ?? 'sun';
 const root = document.getElementById('app')!;
 
-const SKY: Record<string, string> = { sun: TT.sky, rain: '#8FA3BD', fog: '#C9D6E2', evening: '#F29A6B' };
+const SKY: Record<string, string> = { sun: TT.sky, rain: '#94A3B8', fog: '#CBD5E1', evening: '#D9A066' };
 const trackDef = shot === 'track' ? trackById(q.get('id') ?? 'sunny') : null;
-const stage = createStage(root, { sky: trackDef ? THEME3D[trackDef.theme].sky : shot === 'lineup' || shot === 'car' ? '#FFE7F1' : SKY[weather] ?? TT.sky, fov: 42 });
+const stage = createStage(root, { sky: trackDef ? THEME3D[trackDef.theme].sky : shot === 'lineup' || shot === 'car' ? '#FFF8EC' : SKY[weather] ?? TT.sky, fov: 42 });
 const { scene, camera, sun } = stage;
 const wet = weather === 'rain';
 
 // Light and air for each weather
 if (weather === 'rain') { sun.intensity *= 0.45; scene.environmentIntensity = 0.7; }
-if (weather === 'fog') { scene.fog = new THREE.Fog('#C9D6E2', 10, 46); sun.intensity *= 0.6; }
-if (weather === 'evening') { sun.color.set('#FFB27A'); sun.intensity *= 0.55; scene.environmentIntensity = 0.3; }
+if (weather === 'fog') { scene.fog = new THREE.Fog('#CBD5E1', 10, 46); sun.intensity *= 0.6; }
+if (weather === 'evening') { sun.color.set('#FFC2A1'); sun.intensity *= 0.55; scene.environmentIntensity = 0.3; }
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: wet ? '#5DB24E' : TT.grass, roughness: 0.95 }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: wet ? '#5DB143' : TT.grass, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
 function at<T extends THREE.Object3D>(o: T, x: number, y: number, z: number, ry = 0): T { o.position.set(x, y, z); o.rotation.y = ry; scene.add(o); return o; }
 function scenery(spread = 1) {
-  for (const [x, z, r, c] of [[-40, -70, 26, '#5CC94F'], [10, -80, 30, '#4DB548'], [50, -60, 22, '#7ADB5E'], [-70, -30, 20, '#7ADB5E']] as const) at(hill(r, c), x * spread, 0, z, 0);
+  for (const [x, z, r, c] of [[-40, -70, 26, '#7BC74D'], [10, -80, 30, '#5DB143'], [50, -60, 22, '#7BC74D'], [-70, -30, 20, '#7BC74D']] as const) at(hill(r, c), x * spread, 0, z, 0);
   if (weather === 'sun' || weather === 'evening') for (const [x, y, z, s] of [[-24, 18, -55, 1.3], [14, 22, -60, 1.6], [40, 16, -45, 1.1], [-50, 20, -40, 1]] as const) at(cloud(), x, y, z).scale.setScalar(s);
 }
 const look = (from: [number, number, number], to: [number, number, number]) => { camera.position.set(...from); camera.lookAt(...to); };
@@ -45,7 +45,7 @@ function car(cfg: Partial<CarConfig>, animal: Parameters<typeof racer>[0], colou
   m.update(0, 0, 0, false, 0);
   return m.group;
 }
-const headlights = (o: THREE.Object3D) => { const l = new THREE.SpotLight('#FFF1C9', 30, 20, 0.5, 0.6, 1.4); l.position.set(0, 0.8, 1.6); l.target.position.set(0, 0, 8); o.add(l, l.target); };
+const headlights = (o: THREE.Object3D) => { const l = new THREE.SpotLight('#FFF1A8', 30, 20, 0.5, 0.6, 1.4); l.position.set(0, 0.8, 1.6); l.target.position.set(0, 0, 8); o.add(l, l.target); };
 
 let rainFx: ReturnType<typeof rain> | null = null;
 
@@ -60,7 +60,7 @@ if (shot === 'grid') {
   scene.add(bunting(new THREE.Vector3(-7, 5.6, 5), new THREE.Vector3(-12, 5, -4)));
   for (const z of [-2, -6, -10, -14]) at(tyreStack(), 8.2, 0, z);
   for (const z of [10, 13]) at(trafficCone(), 7.6, 0, z);
-  for (const [x, z, c] of [[12, -4, TT.grassDark], [15, -12, '#8ED957'], [11, -20, TT.grassDark], [-20, 8, '#8ED957'], [16, 6, TT.grassDark]] as const) at(lollipopTree(c), x, 0, z);
+  for (const [x, z, c] of [[12, -4, TT.grassDark], [15, -12, '#86CC63'], [11, -20, TT.grassDark], [-20, 8, '#86CC63'], [16, 6, TT.grassDark]] as const) at(lollipopTree(c), x, 0, z);
   if (weather === 'evening') for (const z of [-4, -16]) at(lampPost(true), 7.4, 0, z);
   scenery();
   look([9.5, 3.6, 13.5], [-0.6, 1.4, -1.5]);
@@ -68,24 +68,24 @@ if (shot === 'grid') {
   const road = new THREE.MeshStandardMaterial({ color: TT.road, roughness: 0.9 });
   for (const [w, d, x, z] of [[80, 9, 0, 0], [9, 80, 0, 0]] as const) { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), road); r.rotation.x = -Math.PI / 2; r.position.set(x, 0.01, z); r.receiveShadow = true; scene.add(r); }
   for (let x = -38; x < 38; x += 4) if (Math.abs(x) > 6) { const d = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.25), new THREE.MeshStandardMaterial({ color: '#FFFFFF' })); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.02, 0); scene.add(d); }
-  const pave = new THREE.MeshStandardMaterial({ color: '#F4E7CF', roughness: 0.8 });
+  const pave = new THREE.MeshStandardMaterial({ color: '#FFF4DC', roughness: 0.8 });
   for (const [x, z] of [[-13, -13], [13, -13], [-13, 13], [13, 13]] as const) { const p = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), pave); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.015, z); p.receiveShadow = true; scene.add(p); }
   at(building({ w: 12, h: 6, d: 8, colour: TT.purple, roof: TT.yellow, glass: true, sign: { pic: 'car', word: 'SHOWROOM', bg: TT.pink } }), -13, 0, -15);
   at(building({ w: 10, h: 5.5, d: 8, colour: TT.blue, roof: TT.red, door: 'roller', sign: { pic: 'wrench', word: 'GARAGE', bg: TT.orange } }), 13, 0, -15);
   at(building({ w: 9, h: 7.5, d: 7, colour: TT.yellow, roof: TT.teal, door: 'arch', sign: { pic: 'flag', word: 'PIT LANE', bg: TT.red } }), 17, 0, 9, -Math.PI / 2);
-  at(building({ w: 8, h: 5, d: 7, colour: '#FF9E6B', roof: TT.lime, door: 'arch', sign: { pic: 'cup', word: 'CUPS', bg: TT.blue } }), -17, 0, 9, Math.PI / 2);
+  at(building({ w: 8, h: 5, d: 7, colour: '#D9A066', roof: TT.lime, door: 'arch', sign: { pic: 'cup', word: 'CUPS', bg: TT.blue } }), -17, 0, 9, Math.PI / 2);
   at(podium(2.4), -9, 0, -7.4);
   at(car({ colour: TT.pink, body: 'racer', pattern: 'flames', colour2: TT.yellow, spoiler: 'big', sticker: 'heart', number: 9 }, 'unicorn', TT.pink, TT.pink, TT.yellow, 9), -9, 0.38, -7.4, 0.7);
   at(buildKart({ colour: TT.red, colour2: TT.yellow, number: 1, driver: kartDriver(1, 'fox', TT.orange, TT.red, TT.yellow) }), 1.8, 0, 6, Math.PI);
   at(car({ colour: TT.teal, body: 'bubble', pattern: 'spots', colour2: '#FFFFFF', number: 4 }, 'penguin', TT.blue, TT.teal, '#FFFFFF', 4), -2, 0, -9, 0);
   for (const [x, z] of [[-5.6, -5.6], [5.6, -5.6], [5.6, 5.6], [-5.6, 5.6]] as const) at(lampPost(false), x, 0, z);
-  for (const [x, z, c] of [[-22, -6, TT.grassDark], [22, -6, '#8ED957'], [-6, -24, '#8ED957'], [6, -26, TT.grassDark], [24, 6, TT.grassDark], [-24, 24, '#8ED957']] as const) at(lollipopTree(c), x, 0, z);
+  for (const [x, z, c] of [[-22, -6, TT.grassDark], [22, -6, '#86CC63'], [-6, -24, '#86CC63'], [6, -26, TT.grassDark], [24, 6, TT.grassDark], [-24, 24, '#86CC63']] as const) at(lollipopTree(c), x, 0, z);
   scene.add(bunting(new THREE.Vector3(-5.6, 4, -5.6), new THREE.Vector3(5.6, 4, -5.6)));
   scenery(1.4);
   look([0, 17, 30], [0, 1.5, -6]);
 } else if (shot === 'lineup') {
-  scene.background = new THREE.Color('#FFE7F1');
-  ground.material = new THREE.MeshStandardMaterial({ color: '#FFF2F7', roughness: 0.6 });
+  scene.background = new THREE.Color('#FFF8EC');
+  ground.material = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.6 });
   const kart = buildKart({ colour: TT.red, colour2: TT.yellow, number: 1, driver: kartDriver(1, 'fox', TT.orange, TT.red, TT.yellow) });
   const f1 = car({ colour: TT.blue, body: 'formula', pattern: 'stripes', colour2: '#FFFFFF', spoiler: 'wing', sticker: 'bolt', number: 7 }, 'panda', TT.teal, TT.blue, '#FFFFFF', 7);
   const bug = car({ colour: TT.lime, body: 'buggy', pattern: 'twotone', colour2: TT.purple, wheels: 'mud', sticker: 'star', number: 3 }, 'frog', TT.purple, TT.lime, TT.purple, 3);
@@ -94,8 +94,8 @@ if (shot === 'grid') {
 }
 
 else if (shot === 'car') {
-  scene.background = new THREE.Color('#FFE7F1'); scene.fog = null;
-  ground.material = new THREE.MeshStandardMaterial({ color: '#FFF2F7', roughness: 0.6 });
+  scene.background = new THREE.Color('#FFF8EC'); scene.fog = null;
+  ground.material = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.6 });
   const id = q.get('id') ?? 'zoomer';
   const v = buildVehicle(id);
   at(podium(2.3, VEHICLES.find((x) => x.id === id)?.colours[0] ?? TT.purple), 0, 0, 0);
@@ -142,7 +142,7 @@ else if (shot === 'car') {
     sun.position.set(cx + 60, 140, cz + 80); sun.target.position.set(cx, 0, cz); scene.add(sun.target);
     sun.shadow.camera.left = -span; sun.shadow.camera.right = span; sun.shadow.camera.top = span; sun.shadow.camera.bottom = -span; sun.shadow.mapSize.set(4096, 4096);
   }
-  if (night) { const hemi = new THREE.HemisphereLight('#6A7BD8', '#2A2030', 0.9); scene.add(hemi); }
+  if (night) { const hemi = new THREE.HemisphereLight('#3BA7E8', '#2B2F6B', 0.9); scene.add(hemi); }
 } else if (shot === 'garage') {
   at(straight(40, 30, false), 0, 0, -6);
   VEHICLES.forEach((v, i) => { const row = Math.floor(i / 5), col = i % 5; at(buildVehicle(v.id), (col - 2) * 3.6, 0, -row * 4.2, 0.35); });
@@ -150,6 +150,6 @@ else if (shot === 'car') {
   look([0, 7.5, 12], [0, 0.4, -2.6]);
 }
 if (wet) { rainFx = rain(60); scene.add(rainFx.obj); stage.onFrame((dt) => rainFx!.update(dt)); }
-if (weather === 'evening') scene.background = new THREE.Color('#F29A6B');
+if (weather === 'evening') scene.background = new THREE.Color('#D9A066');
 stage.start();
 (window as unknown as { __ready: boolean }).__ready = true;

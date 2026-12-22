@@ -11,7 +11,7 @@ import '../race/drive.css';
 import './town.css';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true">${b}</svg>`;
-const MAP_ICON = svg(`<path d="M8 14l16-6 16 6 16-6v42l-16 6-16-6-16 6z" fill="#fff" stroke="#23324A" stroke-width="4" stroke-linejoin="round"/><path d="M24 8v42M40 14v42" stroke="#23324A" stroke-width="4"/><circle cx="32" cy="30" r="5" fill="#F0473D"/>`);
+const MAP_ICON = svg(`<path d="M8 14l16-6 16 6 16-6v42l-16 6-16-6-16 6z" fill="#fff" stroke="#23324A" stroke-width="4" stroke-linejoin="round"/><path d="M24 8v42M40 14v42" stroke="#23324A" stroke-width="4"/><circle cx="32" cy="30" r="5" fill="#E5484D"/>`);
 
 export interface TownHud {
   setCoins(n: number): void;
@@ -64,24 +64,24 @@ export function createTownHud(parent: HTMLElement, o: { onPause: () => void }): 
       c.clearRect(0, 0, S, S);
       c.save();
       c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 4, 0, Math.PI * 2); c.clip();
-      c.fillStyle = '#8BD868'; c.fillRect(0, 0, S, S);
+      c.fillStyle = '#86CC63'; c.fillRect(0, 0, S, S);
       for (const cp of WORLD.compounds) {
         const b = cp.box; c.fillStyle = THEME3D[cp.track.theme].ground; c.fillRect(X(b.x0), Y(b.z0), (b.x1 - b.x0) * k, (b.z1 - b.z0) * k);
         c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.strokeRect(X(b.x0), Y(b.z0), (b.x1 - b.x0) * k, (b.z1 - b.z0) * k);
       }
-      c.fillStyle = '#F4E7CF'; c.beginPath(); c.arc(X(0), Y(0), TOWN_PAVED * k, 0, Math.PI * 2); c.fill();
-      c.lineCap = 'round'; c.strokeStyle = '#5A6380';
+      c.fillStyle = '#FFF4DC'; c.beginPath(); c.arc(X(0), Y(0), TOWN_PAVED * k, 0, Math.PI * 2); c.fill();
+      c.lineCap = 'round'; c.strokeStyle = '#66768D';
       for (const r of [...ROADS, ...WORLD.compounds.flatMap((cp) => cp.road)]) { c.lineWidth = Math.max(3, r.w * k); c.beginPath(); c.moveTo(X(r.a[0]), Y(r.a[1])); c.lineTo(X(r.b[0]), Y(r.b[1])); c.stroke(); }
       for (const b of WORLD.buildings) { c.fillStyle = b.place.colour; c.fillRect(X(b.box.x0), Y(b.box.z0), (b.box.x1 - b.box.x0) * k, (b.box.z1 - b.box.z0) * k); }
       const lp = PLACES.find((p) => p.id === 'launchpad')!;
-      c.fillStyle = '#1F2430'; c.beginPath(); c.arc(X(lp.x), Y(lp.z), Math.max(5, 14 * k), 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#23324A'; c.beginPath(); c.arc(X(lp.x), Y(lp.z), Math.max(5, 14 * k), 0, Math.PI * 2); c.fill();
       // Gates: yellow dots, the way in
-      for (const p of WORLD.pads) { c.fillStyle = p.kind === 'gate' ? '#FFD23F' : '#FFFFFF'; c.strokeStyle = '#23324A'; c.lineWidth = 2; c.beginPath(); c.arc(X(p.x), Y(p.z), mode === 'big' ? 6 : 7, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      for (const p of WORLD.pads) { c.fillStyle = p.kind === 'gate' ? '#FFD84D' : '#FFFFFF'; c.strokeStyle = '#23324A'; c.lineWidth = 2; c.beginPath(); c.arc(X(p.x), Y(p.z), mode === 'big' ? 6 : 7, 0, Math.PI * 2); c.fill(); c.stroke(); }
       // The family: dots in their colours, ringed in white
       for (const f of family) { c.fillStyle = f.colour; c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.beginPath(); c.arc(X(f.x), Y(f.z), 10, 0, Math.PI * 2); c.fill(); c.stroke(); }
       // You: an arrow
       c.save(); c.translate(X(px), Y(pz)); c.rotate(-ph + Math.PI);
-      c.fillStyle = '#F0473D'; c.strokeStyle = '#FFFFFF'; c.lineWidth = 4;
+      c.fillStyle = '#E5484D'; c.strokeStyle = '#FFFFFF'; c.lineWidth = 4;
       c.beginPath(); c.moveTo(0, -16); c.lineTo(12, 13); c.lineTo(0, 6); c.lineTo(-12, 13); c.closePath(); c.fill(); c.stroke();
       c.restore();
       c.restore();

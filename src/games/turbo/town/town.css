@@ -19,7 +19,7 @@
 .tt-card .sub { margin: 0; font-size: 20px; color: #56657C; }
 .tt-card .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .tt-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; width: 100%; }
-.tt-shopcar { background: #fff; border-radius: 20px; padding: 10px; box-shadow: 0 4px 0 #E2D7C0; display: grid; gap: 6px; }
+.tt-shopcar { background: #fff; border-radius: 20px; padding: 10px; box-shadow: 0 4px 0 #E6D9BF; display: grid; gap: 6px; }
 .tt-shopcar img { width: 100%; aspect-ratio: 240 / 150; border-radius: 14px; }
 .tt-shopcar .name { font-weight: 700; font-size: 20px; }
 .tt-shopcar .price { display: inline-flex; align-items: center; gap: 6px; justify-content: center; font-weight: 700; font-size: 18px; }
@@ -27,8 +27,8 @@
 .tt-stats { display: grid; gap: 4px; width: 100%; }
 .tt-stat { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-align: left; }
 .tt-stat i { display: flex; gap: 3px; }
-.tt-stat i b { flex: 1; height: 10px; border-radius: 5px; background: #E2E8F0; }
-.tt-stat i b.on { background: var(--c, #3B8BFF); }
+.tt-stat i b { flex: 1; height: 10px; border-radius: 5px; background: #CBD5E1; }
+.tt-stat i b.on { background: var(--c, #3BA7E8); }
 .tt-swatches { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .tt-swatch { width: 60px; height: 60px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 0 rgba(20, 40, 70, .25); padding: 0; cursor: pointer; }
 .tt-swatch.on { outline: 4px solid #23324A; outline-offset: 2px; }
@@ -46,22 +46,22 @@
 .tt-best b { font-variant-numeric: tabular-nums; }
 
 /* ---- Stage 4: wallet, shop and upgrades */
-.tt-wallet { display: inline-flex; align-items: center; gap: 8px; align-self: center; background: #FFF1C9; border-radius: 999px; padding: 6px 16px 6px 8px; font-size: 20px; color: #7A4E00; }
+.tt-wallet { display: inline-flex; align-items: center; gap: 8px; align-self: center; background: #FFF1A8; border-radius: 999px; padding: 6px 16px 6px 8px; font-size: 20px; color: #23324A; }
 .tt-wallet .icon { width: 30px; height: 30px; }
 .tt-wallet span { font-size: 15px; opacity: 0.8; }
-.tt-owned { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; font-weight: 800; color: #1E8C4E; }
+.tt-owned { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; font-weight: 800; color: #4E9A2A; }
 .tt-owned .icon { width: 26px; height: 26px; }
 .tt-shopcar .btn { min-height: 56px; margin-top: 6px; }
 .tt-shopcar .btn.dim { opacity: 0.6; }
-.tt-shopcar.mine { outline: 3px solid #5BC46A; }
+.tt-shopcar.mine { outline: 3px solid #7BC74D; }
 .tt-parts { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .tt-part { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; background: #fff; border-radius: 18px; padding: 8px 10px 8px 16px; box-shadow: 0 3px 0 rgba(0,0,0,0.08); }
 .tt-part > div { display: flex; flex-direction: column; text-align: left; }
 .tt-part b { font-size: 20px; color: var(--c); }
-.tt-part small { font-size: 14px; color: #5B6577; }
+.tt-part small { font-size: 14px; color: #66768D; }
 .tt-part .btn { min-height: 56px; min-width: 110px; }
 .tt-pips { display: flex; gap: 5px; }
-.tt-pips b { width: 18px; height: 26px; border-radius: 6px; background: #E2E8F0; }
+.tt-pips b { width: 18px; height: 26px; border-radius: 6px; background: #CBD5E1; }
 .tt-pips b.on { background: var(--c); }
 .tt-starter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; }
 .tt-starter .tt-preview { width: 100%; }
@@ -71,19 +71,19 @@
 
 /* ---- Stage 5: cups */
 .tt-cups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
-.tt-cup { background: #fff; border-radius: 20px; padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; box-shadow: 0 4px 0 #E2D7C0; }
-.tt-cup.gold { box-shadow: 0 0 0 4px #FFD23F, 0 4px 0 #E2D7C0; } .tt-cup.silver { box-shadow: 0 0 0 4px #C9D3E0, 0 4px 0 #E2D7C0; } .tt-cup.bronze { box-shadow: 0 0 0 4px #E3A36F, 0 4px 0 #E2D7C0; }
+.tt-cup { background: #fff; border-radius: 20px; padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; box-shadow: 0 4px 0 #E6D9BF; }
+.tt-cup.gold { box-shadow: 0 0 0 4px #FFD84D, 0 4px 0 #E6D9BF; } .tt-cup.silver { box-shadow: 0 0 0 4px #CBD5E1, 0 4px 0 #E6D9BF; } .tt-cup.bronze { box-shadow: 0 0 0 4px #D9A066, 0 4px 0 #E6D9BF; }
 .tt-cup .pics { display: flex; gap: 6px; }
 .tt-cup .pics canvas { width: 64px; height: 64px; border-radius: 14px; }
-.tt-cup .won { font-weight: 700; color: #7A4E00; }
+.tt-cup .won { font-weight: 700; color: #23324A; }
 .tt-cup .btn { min-height: 56px; width: 100%; }
 .tt-guide { display: grid; justify-items: center; gap: 6px; max-width: 520px; }
 .tt-guide canvas { width: 128px; height: 128px; border-radius: 28px; }
 .tt-guide h3 { margin: 4px 0 0; font-size: 26px; }
 .tt-guide p { margin: 0; font-size: 20px; line-height: 1.35; }
 .tt-dots { display: flex; gap: 8px; }
-.tt-dots i { width: 12px; height: 12px; border-radius: 50%; background: #D7DDE8; }
-.tt-dots i.on { background: #FF8A2A; }
+.tt-dots i { width: 12px; height: 12px; border-radius: 50%; background: #CBD5E1; }
+.tt-dots i.on { background: #F5A524; }
 
 /* Short screens (a phone on its side): keep every card's buttons and the car choice on screen */
 .tt-card { max-height: calc(100vh - 24px); overflow-y: auto; }

@@ -34,21 +34,21 @@ const TILT: Record<Feel, number> = { gentle: 32, normal: 24, quick: 16 };
 
 const svg = (b: string, vb = 64) => `<svg viewBox="0 0 ${vb} ${vb}" aria-hidden="true">${b}</svg>`;
 const WHEEL = svg(`
-  <circle cx="100" cy="100" r="86" fill="none" stroke="#2B3245" stroke-width="22"/>
-  <circle cx="100" cy="100" r="86" fill="none" stroke="#4A5470" stroke-width="12"/>
-  <rect x="92" y="6" width="16" height="26" rx="5" fill="#F0473D"/>
-  <path d="M24 108q76-36 152 0" fill="none" stroke="#2B3245" stroke-width="20" stroke-linecap="round"/>
-  <path d="M100 112v70" stroke="#2B3245" stroke-width="20" stroke-linecap="round"/>
-  <circle cx="100" cy="106" r="30" fill="#3B8BFF" stroke="#2B3245" stroke-width="6"/>
-  <rect x="86" y="94" width="28" height="22" rx="5" fill="#FFD23F"/>
-  <circle cx="93" cy="99" r="3.5" fill="#F0473D"/><circle cx="107" cy="99" r="3.5" fill="#F0473D"/>`, 200);
+  <circle cx="100" cy="100" r="86" fill="none" stroke="#23324A" stroke-width="22"/>
+  <circle cx="100" cy="100" r="86" fill="none" stroke="#66768D" stroke-width="12"/>
+  <rect x="92" y="6" width="16" height="26" rx="5" fill="#E5484D"/>
+  <path d="M24 108q76-36 152 0" fill="none" stroke="#23324A" stroke-width="20" stroke-linecap="round"/>
+  <path d="M100 112v70" stroke="#23324A" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="100" cy="106" r="30" fill="#3BA7E8" stroke="#23324A" stroke-width="6"/>
+  <rect x="86" y="94" width="28" height="22" rx="5" fill="#FFD84D"/>
+  <circle cx="93" cy="99" r="3.5" fill="#E5484D"/><circle cx="107" cy="99" r="3.5" fill="#E5484D"/>`, 200);
 const ARROW = (dir: 1 | -1) => svg(`<path d="${dir < 0 ? 'M40 12L14 32l26 20V40h12V24H40z' : 'M24 12l26 20-26 20V40H12V24h12z'}" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`);
 const GO = svg(`<path d="M22 14c0-3 3.2-4.8 5.8-3.3l24 15.6c2.4 1.5 2.4 5 0 6.5l-24 15.6C25.2 49.9 22 48 22 45z" fill="#fff"/><path d="M8 22l10 10-10 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>`);
 const BRAKE = svg(`<rect x="14" y="14" width="36" height="36" rx="7" fill="#fff"/>`);
 /** Drift: a car sliding sideways with a curved trail of sparks. */
-const DRIFT = svg(`<path d="M10 50q6-26 34-34" fill="none" stroke="#FFD23F" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 7"/><g transform="rotate(-35 38 34)"><rect x="24" y="26" width="28" height="15" rx="6" fill="#fff"/><rect x="30" y="20" width="14" height="9" rx="3" fill="#fff"/><circle cx="30" cy="42" r="4.5" fill="#fff" stroke="#8E5CF6" stroke-width="2"/><circle cx="47" cy="42" r="4.5" fill="#fff" stroke="#8E5CF6" stroke-width="2"/></g>`);
+const DRIFT = svg(`<path d="M10 50q6-26 34-34" fill="none" stroke="#FFD84D" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 7"/><g transform="rotate(-35 38 34)"><rect x="24" y="26" width="28" height="15" rx="6" fill="#fff"/><rect x="30" y="20" width="14" height="9" rx="3" fill="#fff"/><circle cx="30" cy="42" r="4.5" fill="#fff" stroke="#8B5CF6" stroke-width="2"/><circle cx="47" cy="42" r="4.5" fill="#fff" stroke="#8B5CF6" stroke-width="2"/></g>`);
 /** Boost: a flame. */
-const BOOST = svg(`<path d="M32 6c4 10 14 14 14 28a14 14 0 0 1-28 0c0-6 3-10 6-13 0 6 3 9 6 9-2-8 0-16 2-24z" fill="#fff"/><path d="M32 30c2 5 7 7 7 13a7 7 0 0 1-14 0c0-4 3-7 5-9 0 3 1 4 2 4z" fill="#FFB547"/>`);
+const BOOST = svg(`<path d="M32 6c4 10 14 14 14 28a14 14 0 0 1-28 0c0-6 3-10 6-13 0 6 3 9 6 9-2-8 0-16 2-24z" fill="#fff"/><path d="M32 30c2 5 7 7 7 13a7 7 0 0 1-14 0c0-4 3-7 5-9 0 3 1 4 2 4z" fill="#F5A524"/>`);
 
 export interface DriveControls {
   root: HTMLElement;

@@ -9,11 +9,11 @@ import { button, h, iconEl } from '../../../ui/dom';
 import './drive.css';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true">${b}</svg>`;
-export const FLAG = svg(`<rect x="12" y="8" width="4" height="50" rx="2" fill="#2F3B52"/>${[0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4].map((c) => (r + c) % 2 ? '' : `<rect x="${16 + c * 8}" y="${10 + r * 6}" width="8" height="6" fill="#1F2430"/>`).join('')).join('')}<rect x="16" y="10" width="40" height="24" fill="none" stroke="#1F2430" stroke-width="2"/>`);
+export const FLAG = svg(`<rect x="12" y="8" width="4" height="50" rx="2" fill="#2F3B52"/>${[0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4].map((c) => (r + c) % 2 ? '' : `<rect x="${16 + c * 8}" y="${10 + r * 6}" width="8" height="6" fill="#23324A"/>`).join('')).join('')}<rect x="16" y="10" width="40" height="24" fill="none" stroke="#23324A" stroke-width="2"/>`);
 /** A U-turn arrow. */
 const TURN = svg(`<path d="M46 54V26a14 14 0 0 0-28 0v6" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M6 28l12 16 12-16z" fill="#fff"/>`);
 /** A car with a hook lifting it back onto the road. */
-const RESCUE = svg(`<path d="M32 4v14" stroke="#23324A" stroke-width="4"/><path d="M32 18q-6 0-6 6" fill="none" stroke="#23324A" stroke-width="4" stroke-linecap="round"/><rect x="12" y="30" width="40" height="16" rx="6" fill="#F0473D"/><rect x="20" y="22" width="22" height="11" rx="4" fill="#F0473D"/><circle cx="21" cy="48" r="6" fill="#23324A"/><circle cx="43" cy="48" r="6" fill="#23324A"/><path d="M6 60h52" stroke="#4B5470" stroke-width="4" stroke-linecap="round"/>`);
+const RESCUE = svg(`<path d="M32 4v14" stroke="#23324A" stroke-width="4"/><path d="M32 18q-6 0-6 6" fill="none" stroke="#23324A" stroke-width="4" stroke-linecap="round"/><rect x="12" y="30" width="40" height="16" rx="6" fill="#E5484D"/><rect x="20" y="22" width="22" height="11" rx="4" fill="#E5484D"/><circle cx="21" cy="48" r="6" fill="#23324A"/><circle cx="43" cy="48" r="6" fill="#23324A"/><path d="M6 60h52" stroke="#66768D" stroke-width="4" stroke-linecap="round"/>`);
 const KEYS = `<kbd>&larr; &rarr;</kbd>steer <kbd>&uarr;</kbd>go <kbd>&darr;</kbd>brake <kbd>Space</kbd>drift <kbd>Shift</kbd>boost`;
 
 export const fmtTime = (t: number) => {

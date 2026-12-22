@@ -116,7 +116,7 @@ sun.intensity *= wl.sun;
 if (wl.sunColour) sun.color.set(wl.sunColour);
 if (wl.env !== undefined) scene.environmentIntensity = wl.env;
 if (wl.hemi) scene.add(new THREE.HemisphereLight(wl.hemi[0], wl.hemi[1], wl.hemi[2]));
-if (night || space) { sun.intensity *= space ? 0.8 : 0.45; scene.environmentIntensity = space ? 0.5 : 0.35; scene.add(new THREE.HemisphereLight('#6A7BD8', '#2A2030', 0.9)); }
+if (night || space) { sun.intensity *= space ? 0.8 : 0.45; scene.environmentIntensity = space ? 0.5 : 0.35; scene.add(new THREE.HemisphereLight('#3BA7E8', '#2B2F6B', 0.9)); }
 if (def.theme === 'snow') scene.environmentIntensity = 0.6;
 // The sun's shadow box follows the car
 sun.shadow.camera.left = -30; sun.shadow.camera.right = 30; sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
@@ -128,7 +128,7 @@ scene.add(built.group);
 const sense = new TrackSense(def, layout, built.samples);
 const fx = new Particles(wet || weather === 'wind' ? 220 : 90);
 scene.add(fx.group);
-const DUST: Partial<Record<string, string>> = { desert: '#E8C98A', snow: '#FFFFFF', meadow: '#B9A27A', farm: '#B9A27A', forest: '#A88A62', jungle: '#8E7A55', volcano: '#7A6A66' };
+const DUST: Partial<Record<string, string>> = { desert: '#D9A066', snow: '#FFFFFF', meadow: '#B9AE9A', farm: '#B9AE9A', forest: '#D9A066', jungle: '#A86B3C', volcano: '#B9AE9A' };
 
 let kart: Kart, view: KartView, cam: ChaseCam;
 function makeCar(id: string) {
@@ -138,7 +138,7 @@ function makeCar(id: string) {
   kart.weatherGrip = weatherGrip(weather);
   kart.weatherBrake = weatherBrake(weather);
   const r = bank ? { car: v.id, ...bank.paintOf(v.id) } : loadRide();
-  view = new KartView(r.car === v.id ? buildVehicle(v.id, r.c1, r.c2) : buildVehicle(v.id), DUST[def.theme] ?? '#CFCFCF');
+  view = new KartView(r.car === v.id ? buildVehicle(v.id, r.c1, r.c2) : buildVehicle(v.id), DUST[def.theme] ?? '#CBD5E1');
   scene.add(view.root);
   if (cam) cam.setSize(view.size); else cam = new ChaseCam(camera, view.size);
 }
@@ -154,10 +154,10 @@ function nameTag(name: string): THREE.Sprite {
   const c = document.createElement('canvas'); c.width = 256; c.height = 72;
   const x = c.getContext('2d')!;
   x.fillStyle = 'rgba(255,255,255,0.92)'; x.beginPath(); x.roundRect(4, 6, 248, 60, 30); x.fill();
-  x.fillStyle = '#8E9AAF'; x.beginPath(); x.roundRect(18, 18, 40, 34, 8); x.fill();
+  x.fillStyle = '#94A3B8'; x.beginPath(); x.roundRect(18, 18, 40, 34, 8); x.fill();
   x.fillStyle = '#fff'; x.beginPath(); x.arc(30, 34, 5, 0, 7); x.arc(46, 34, 5, 0, 7); x.fill();
-  x.fillStyle = '#8E9AAF'; x.fillRect(36, 8, 4, 10);
-  x.fillStyle = '#22304A'; x.font = '700 34px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(name, 70, 38);
+  x.fillStyle = '#94A3B8'; x.fillRect(36, 8, 4, 10);
+  x.fillStyle = '#23324A'; x.font = '700 34px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(name, 70, 38);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   sp.scale.set(2.8, 0.8, 1);
@@ -177,7 +177,7 @@ function makeField() {
   for (const r of rivals) {
     r.kart.weatherGrip = weatherGrip(weather);
     r.kart.weatherBrake = weatherBrake(weather);
-    const v = new KartView(buildVehicle(r.car), DUST[def.theme] ?? '#CFCFCF');
+    const v = new KartView(buildVehicle(r.car), DUST[def.theme] ?? '#CBD5E1');
     const tag = nameTag(r.name); tag.position.y = v.size.y + 1.1; v.root.add(tag);
     rivalViews.set(r, v); scene.add(v.root);
   }
@@ -604,7 +604,7 @@ stage.onFrame((dt, t) => {
     const n = Math.min(3, Math.floor(lightsT / 0.8) + 1);
     if (lightsT < 2.4) { hud.lights(n); if (Math.floor((lightsT - dt) / 0.8) !== Math.floor(lightsT / 0.8)) sfx('beep'); }
     else {
-      phase = 'racing'; hud.lights(0, true); hud.big('GO!', '#5BE05A'); sfx('go'); setTimeout(() => hud.lights(0), 900);
+      phase = 'racing'; hud.lights(0, true); hud.big('GO!', '#7BC74D'); sfx('go'); setTimeout(() => hud.lights(0), 900);
       // The home server starts its clock for this race, to check the finish later
       if (bank) raceToken = bank.raceStart(def.id, layout, carId, mode, cup ? cupToken : undefined);
     }
@@ -620,14 +620,14 @@ stage.onFrame((dt, t) => {
         me.finish = raceT; phase = 'done';
         const total = laps.lapTimes.reduce((a, b) => a + b, 0);
         sendEvent('fin', { t: Math.round(total * 1000) / 1000 });
-        hud.big('Finish!', '#FFD23F');
+        hud.big('Finish!', '#FFD84D');
         // Wait (a moment at most) for the home server to say which place that was
         const ask = performance.now();
         const wait = () => { if (myPlace || performance.now() - ask > 2500) results(); else setTimeout(wait, 100); };
         wait();
-      } else if (laps.finished) { me.finish = raceT; phase = 'done'; hud.big(mode === 'trial' ? 'Finish!' : standings(racers()).indexOf(me) === 0 ? 'You won!' : 'Finish!', '#FFD23F'); results(); }
+      } else if (laps.finished) { me.finish = raceT; phase = 'done'; hud.big(mode === 'trial' ? 'Finish!' : standings(racers()).indexOf(me) === 0 ? 'You won!' : 'Finish!', '#FFD84D'); results(); }
       else {
-        hud.big(laps.lap === def.laps ? 'Final lap!' : `Lap ${laps.lap}`, laps.lap === def.laps ? '#FFD23F' : '#fff'); sfx('checkpoint');
+        hud.big(laps.lap === def.laps ? 'Final lap!' : `Lap ${laps.lap}`, laps.lap === def.laps ? '#FFD84D' : '#fff'); sfx('checkpoint');
         // Last lap: a quick call, then the song comes back up a key
         if (laps.lap === def.laps && def.laps > 1) { setLastLap(true); jingle('lastlap', raceSong); }
       }

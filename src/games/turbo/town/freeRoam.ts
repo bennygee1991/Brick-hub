@@ -89,7 +89,7 @@ function makeCar() {
   const keep = view ? { x: kart.x, z: kart.z, h: kart.h } : null;
   if (view) scene.remove(view.root);
   kart = new Kart(v.stats, tune);
-  view = new KartView(buildVehicle(v.id, paint.c1, paint.c2), '#B9A27A');
+  view = new KartView(buildVehicle(v.id, paint.c1, paint.c2), '#B9AE9A');
   scene.add(view.root);
   if (cam) cam.setSize(view.size); else cam = new ChaseCam(camera, view.size);
   if (keep) kart.place(keep.x, keep.z, keep.h, sense);
@@ -145,7 +145,7 @@ function card(title: string, sub: string, pic: HTMLElement | null, body: HTMLEle
   return close;
 }
 
-const STAT_ROWS: [keyof Stats, string, string][] = [['speed', 'Speed', '#F0473D'], ['accel', 'Pull away', '#FF8A2A'], ['handling', 'Turning', '#3B8BFF'], ['grip', 'Grip', '#22C7B8'], ['offroad', 'Off-road', '#9BE04A'], ['weight', 'Weight', '#8E5CF6']];
+const STAT_ROWS: [keyof Stats, string, string][] = [['speed', 'Speed', '#E5484D'], ['accel', 'Pull away', '#F5A524'], ['handling', 'Turning', '#3BA7E8'], ['grip', 'Grip', '#2EC4B6'], ['offroad', 'Off-road', '#7BC74D'], ['weight', 'Weight', '#8B5CF6']];
 const statBars = (s: Stats) => h('div', { class: 'tt-stats' }, ...STAT_ROWS.map(([k, label, col]) => h('div', { class: 'tt-stat', style: `--c:${col}` }, h('span', {}, label), h('i', {}, ...[1, 2, 3, 4, 5].map((n) => h('b', { class: n <= s[k] ? 'on' : '' }))))));
 const img = (src: string) => h('img', { src, alt: '' });
 const placePic = (id: PlaceId) => {
@@ -153,7 +153,7 @@ const placePic = (id: PlaceId) => {
   const p = PLACES.find((x) => x.id === id)!; const sign = SIGN[id];
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
   x.fillStyle = sign?.bg ?? p.colour; x.beginPath(); x.roundRect(0, 0, 128, 128, 28); x.fill();
-  if (sign) drawSignPic(x, sign.pic); else { x.fillStyle = p.roof; x.fillRect(14, 24, 100, 18); x.fillStyle = '#FFF4D6'; x.fillRect(40, 64, 48, 46); }
+  if (sign) drawSignPic(x, sign.pic); else { x.fillStyle = p.roof; x.fillRect(14, 24, 100, 18); x.fillStyle = '#FFF4DC'; x.fillRect(40, 64, 48, 46); }
   return c;
 };
 
@@ -230,9 +230,9 @@ function openPlace(id: PlaceId) {
     const cur = VEHICLES.find((v) => v.id === carNow())!;
     const tune = bank.tuneOf(cur.id);
     const PART_TEXT: Record<Part, [string, string, string]> = {
-      engine: ['Engine', 'Faster top speed and pull away', '#F0473D'],
-      tyres: ['Tyres', 'More grip in the corners', '#22C7B8'],
-      steering: ['Steering', 'Turns more sharply', '#3B8BFF'],
+      engine: ['Engine', 'Faster top speed and pull away', '#E5484D'],
+      tyres: ['Tyres', 'More grip in the corners', '#2EC4B6'],
+      steering: ['Steering', 'Turns more sharply', '#3BA7E8'],
     };
     const rows = PARTS.map((part) => {
       const lv = tune[part], cost = upgradeCost(lv);
@@ -263,12 +263,15 @@ function openPlace(id: PlaceId) {
     const cur = VEHICLES.find((v) => v.id === carNow())!;
     const paint = { ...bank.paintOf(cur.id) };
     const preview = img(carThumb(stage.renderer, cur.id, paint.c1, paint.c2)); preview.className = 'tt-preview';
-    const COLOURS = [TT.red, TT.orange, TT.yellow, TT.lime, TT.teal, TT.blue, TT.purple, TT.pink, '#FFFFFF', TT.ink];
+    const COLOURS: [string, string][] = [['red', TT.red], ['orange', TT.orange], ['yellow', TT.yellow], ['green', TT.lime], ['teal', TT.teal], ['sky blue', TT.sky], ['blue', TT.blue], ['purple', TT.purple], ['pink', TT.pink], ['white', '#FFFFFF'], ['navy', '#2F3B52'], ['mint', '#9EE6C9']];
+    // A car keeps the exact paint it was given, even from before these twelve: the nearest one shows as chosen
+    const nearest = (hex: string) => { const n = (x: string) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), a = n(hex), far = (x: string) => n(x).reduce((t, v, i) => t + (v - a[i]) ** 2, 0); return COLOURS.reduce((b, c) => (far(c[1]) < far(b[1]) ? c : b))[1]; };
     const row = (which: 'c1' | 'c2', label: string) => {
       const sw = h('div', { class: 'tt-swatches', role: 'group', 'aria-label': label });
-      for (const col of COLOURS) {
-        const b = h('button', { class: 'tt-swatch', type: 'button', style: `background:${col}`, 'aria-label': `${label} ${col}` });
-        b.classList.toggle('on', (paint[which] ?? cur.colours[which === 'c1' ? 0 : 1]).toLowerCase() === col.toLowerCase());
+      const chosen = nearest(paint[which] ?? cur.colours[which === 'c1' ? 0 : 1]);
+      for (const [name, col] of COLOURS) {
+        const b = h('button', { class: 'tt-swatch', type: 'button', style: `background:${col}`, 'aria-label': `${label} ${name}` });
+        b.classList.toggle('on', col === chosen);
         b.addEventListener('click', () => {
           paint[which] = col; sfx('pop');
           sw.querySelectorAll('.tt-swatch').forEach((x) => x.classList.toggle('on', x === b));
@@ -314,16 +317,16 @@ function openPlace(id: PlaceId) {
 const WEATHER_WORD: Record<Weather, string> = { sun: 'Sunny', cloudy: 'Cloudy', rain: 'Rain', heavyrain: 'Storm', fog: 'Fog', wind: 'Windy', snow: 'Snow', night: 'Night', evening: 'Evening', space: 'Space' };
 
 const WEATHER_ICON: Record<Weather, string> = {
-  sun: '<circle cx="32" cy="32" r="12" fill="#FFD23F"/><g stroke="#FFB020" stroke-width="5" stroke-linecap="round"><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13 13l6 6M45 45l6 6M51 13l-6 6M19 45l-6 6"/></g>',
-  cloudy: '<path d="M18 46a10 10 0 0 1 2-20 14 14 0 0 1 27 4 8 8 0 0 1-1 16z" fill="#C9D6E2"/>',
-  rain: '<path d="M18 36a10 10 0 0 1 2-20 14 14 0 0 1 27 4 8 8 0 0 1-1 16z" fill="#9FB3C8"/><path d="M22 44l-3 8M34 44l-3 8M46 44l-3 8" stroke="#3B8BFF" stroke-width="4" stroke-linecap="round"/>',
-  heavyrain: '<path d="M18 34a10 10 0 0 1 2-20 14 14 0 0 1 27 4 8 8 0 0 1-1 16z" fill="#7F93A8"/><path d="M18 40l-4 12M28 40l-4 12M38 40l-4 12M48 40l-4 12" stroke="#3B8BFF" stroke-width="4" stroke-linecap="round"/>',
-  fog: '<path d="M10 22h44M6 32h52M12 42h40" stroke="#B8C4D2" stroke-width="6" stroke-linecap="round"/>',
-  wind: '<path d="M8 24h30a7 7 0 1 0-7-7M8 34h42a7 7 0 1 1-7 7M8 44h22" fill="none" stroke="#7FB8E8" stroke-width="5" stroke-linecap="round"/>',
-  snow: '<g stroke="#7FB8E8" stroke-width="4" stroke-linecap="round"><path d="M32 10v44M13 21l38 22M51 21L13 43"/></g>',
-  night: '<path d="M40 10a22 22 0 1 0 14 34A18 18 0 0 1 40 10z" fill="#FFD23F"/>',
-  evening: '<path d="M8 44h48" stroke="#FF8A2A" stroke-width="5" stroke-linecap="round"/><path d="M16 42a16 16 0 0 1 32 0z" fill="#FF8A2A"/><path d="M32 12v8M14 22l5 5M50 22l-5 5" stroke="#FFB020" stroke-width="4" stroke-linecap="round"/><path d="M14 52h36" stroke="#C86FA8" stroke-width="4" stroke-linecap="round"/>',
-  space: '<circle cx="30" cy="34" r="14" fill="#B067FF"/><ellipse cx="30" cy="34" rx="24" ry="6" fill="none" stroke="#FFD23F" stroke-width="3"/><circle cx="52" cy="12" r="3" fill="#fff"/><circle cx="10" cy="14" r="2" fill="#fff"/>',
+  sun: '<circle cx="32" cy="32" r="12" fill="#FFD84D"/><g stroke="#F5A524" stroke-width="5" stroke-linecap="round"><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13 13l6 6M45 45l6 6M51 13l-6 6M19 45l-6 6"/></g>',
+  cloudy: '<path d="M18 46a10 10 0 0 1 2-20 14 14 0 0 1 27 4 8 8 0 0 1-1 16z" fill="#CBD5E1"/>',
+  rain: '<path d="M18 36a10 10 0 0 1 2-20 14 14 0 0 1 27 4 8 8 0 0 1-1 16z" fill="#94A3B8"/><path d="M22 44l-3 8M34 44l-3 8M46 44l-3 8" stroke="#3BA7E8" stroke-width="4" stroke-linecap="round"/>',
+  heavyrain: '<path d="M18 34a10 10 0 0 1 2-20 14 14 0 0 1 27 4 8 8 0 0 1-1 16z" fill="#94A3B8"/><path d="M18 40l-4 12M28 40l-4 12M38 40l-4 12M48 40l-4 12" stroke="#3BA7E8" stroke-width="4" stroke-linecap="round"/>',
+  fog: '<path d="M10 22h44M6 32h52M12 42h40" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round"/>',
+  wind: '<path d="M8 24h30a7 7 0 1 0-7-7M8 34h42a7 7 0 1 1-7 7M8 44h22" fill="none" stroke="#7DD3FC" stroke-width="5" stroke-linecap="round"/>',
+  snow: '<g stroke="#7DD3FC" stroke-width="4" stroke-linecap="round"><path d="M32 10v44M13 21l38 22M51 21L13 43"/></g>',
+  night: '<path d="M40 10a22 22 0 1 0 14 34A18 18 0 0 1 40 10z" fill="#FFD84D"/>',
+  evening: '<path d="M8 44h48" stroke="#F5A524" stroke-width="5" stroke-linecap="round"/><path d="M16 42a16 16 0 0 1 32 0z" fill="#F5A524"/><path d="M32 12v8M14 22l5 5M50 22l-5 5" stroke="#F5A524" stroke-width="4" stroke-linecap="round"/><path d="M14 52h36" stroke="#F2729B" stroke-width="4" stroke-linecap="round"/>',
+  space: '<circle cx="30" cy="34" r="14" fill="#8B5CF6"/><ellipse cx="30" cy="34" rx="24" ry="6" fill="none" stroke="#FFD84D" stroke-width="3"/><circle cx="52" cy="12" r="3" fill="#fff"/><circle cx="10" cy="14" r="2" fill="#fff"/>',
 };
 
 function gateCard(t: TrackDef) {
@@ -362,8 +365,8 @@ function gateCard(t: TrackDef) {
   const prizeText = () => bank.online ? `Win up to ${topPrize(t.id, layout)} coins` : 'Coins are taking a break';
   const prize = h('div', { class: 'tt-wallet' }, iconEl('coin'), h('b', {}, prizeText()));
   const facts = h('div', { class: 'tt-facts' },
-    h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><rect x="12" y="8" width="4" height="50" rx="2" fill="#2F3B52"/><rect x="16" y="10" width="34" height="22" fill="#1F2430"/><rect x="16" y="10" width="8.5" height="11" fill="#fff"/><rect x="33" y="10" width="8.5" height="11" fill="#fff"/><rect x="24.5" y="21" width="8.5" height="11" fill="#fff"/><rect x="41.5" y="21" width="8.5" height="11" fill="#fff"/></svg>${t.laps} laps` }),
-    h('span', {}, ...[1, 2, 3].map((n) => h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><path d="M32 6l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 25l18-2z" fill="${n <= t.difficulty ? '#FFD23F' : '#E2E8F0'}" stroke="#C98A12" stroke-width="2"/></svg>` }))),
+    h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><rect x="12" y="8" width="4" height="50" rx="2" fill="#2F3B52"/><rect x="16" y="10" width="34" height="22" fill="#23324A"/><rect x="16" y="10" width="8.5" height="11" fill="#fff"/><rect x="33" y="10" width="8.5" height="11" fill="#fff"/><rect x="24.5" y="21" width="8.5" height="11" fill="#fff"/><rect x="41.5" y="21" width="8.5" height="11" fill="#fff"/></svg>${t.laps} laps` }),
+    h('span', {}, ...[1, 2, 3].map((n) => h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><path d="M32 6l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 25l18-2z" fill="${n <= t.difficulty ? '#FFD84D' : '#CBD5E1'}" stroke="#F5A524" stroke-width="2"/></svg>` }))),
   );
   const start = (mode: 'race' | 'trial') => {
     if (bank.online && !bank.wallet.starter) { closeGate(); starterCard(); return; }

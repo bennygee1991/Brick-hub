@@ -13,12 +13,12 @@ import { TT, canvasTex, numberTex, racer } from './kit';
 
 // ---------------------------------------------------------------- materials
 
-const chrome = new THREE.MeshStandardMaterial({ color: '#EEF2F7', roughness: 0.1, metalness: 1 });
-const rubber = new THREE.MeshStandardMaterial({ color: '#25272F', roughness: 0.82 });
-const dark = new THREE.MeshStandardMaterial({ color: '#2B303D', roughness: 0.5 });
-const glass = new THREE.MeshPhysicalMaterial({ color: '#A9DDFF', roughness: 0.04, transparent: true, opacity: 0.24, clearcoat: 1, depthWrite: false });
-const lampMat = new THREE.MeshStandardMaterial({ color: '#FFF8DC', emissive: '#FFE9A6', emissiveIntensity: 0.9, roughness: 0.1 });
-const tailMat = new THREE.MeshStandardMaterial({ color: '#FF4A4A', emissive: '#FF2A2A', emissiveIntensity: 0.6, roughness: 0.2 });
+const chrome = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.1, metalness: 1 });
+const rubber = new THREE.MeshStandardMaterial({ color: '#23324A', roughness: 0.82 });
+const dark = new THREE.MeshStandardMaterial({ color: '#23324A', roughness: 0.5 });
+const glass = new THREE.MeshPhysicalMaterial({ color: '#BFE6FF', roughness: 0.04, transparent: true, opacity: 0.24, clearcoat: 1, depthWrite: false });
+const lampMat = new THREE.MeshStandardMaterial({ color: '#FFF4DC', emissive: '#FFF1A8', emissiveIntensity: 0.9, roughness: 0.1 });
+const tailMat = new THREE.MeshStandardMaterial({ color: '#E5484D', emissive: '#E5484D', emissiveIntensity: 0.6, roughness: 0.2 });
 
 // ---------------------------------------------------------------- shape helpers
 
@@ -199,7 +199,7 @@ function exhaust(parent: THREE.Object3D, a: P3, b: P3, r: number): void {
   bar(parent, a, b, r, chrome);
   const tip = put(parent, cyl(r * 1.5, r * 1.15, r * 2.2, 16), chrome, ...b);
   tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...b).sub(new THREE.Vector3(...a)).normalize());
-  const hole = put(parent, cyl(r * 1.1, r * 1.1, r * 2.3, 14), mat('#15171D', 0.9), ...b);
+  const hole = put(parent, cyl(r * 1.1, r * 1.1, r * 2.3, 14), mat('#23324A', 0.9), ...b);
   hole.quaternion.copy(tip.quaternion);
 }
 
@@ -463,13 +463,13 @@ function rumbleRod(c1: string, c2: string, d: DriverLook): THREE.Group {
   // Low windscreen
   const ws = put(g, rbox(0.9, 0.24, 0.03, 0.02), glass, 0, 1.04, 0.1); ws.rotation.x = -0.35;
   sideDecal(g, badgeTex(), 0.2, 0.15, -1.1, 0.78, 0.58);
-  seatShell(g, -0.42, 0.62, '#FFF6E2', 0.6);
+  seatShell(g, -0.42, 0.62, '#FFF4DC', 0.6);
   steeringWheel(g, 0.98, -0.02);
   seatDriver(g, d, 0.62, -0.4, 0.5);
   // Skinny fronts on a beam axle, huge rear slicks
   bar(g, [-0.66, 0.3, 1.15], [0.66, 0.3, 1.15], 0.035, chrome);
-  for (const x of [0.72, -0.72]) addWheel(b, { r: 0.3, w: 0.2, tyre: 'whitewall', rim: '#E8EDF3', spokes: 8 }, x, 1.15);
-  for (const x of [0.86, -0.86]) addWheel(b, { r: 0.56, w: 0.56, tyre: 'slick', rim: '#E8EDF3', spokes: 8, stripe: c2 }, x, -0.85);
+  for (const x of [0.72, -0.72]) addWheel(b, { r: 0.3, w: 0.2, tyre: 'whitewall', rim: '#FFFFFF', spokes: 8 }, x, 1.15);
+  for (const x of [0.86, -0.86]) addWheel(b, { r: 0.56, w: 0.56, tyre: 'slick', rim: '#FFFFFF', spokes: 8, stripe: c2 }, x, -0.85);
   return finish(b);
 }
 
@@ -493,8 +493,8 @@ function cometJet(c1: string, c2: string, d: DriverLook): THREE.Group {
   });
   // Thruster with a glowing core
   turned(body, [[-1.25, 0.3], [-1.45, 0.34], [-1.5, 0.3], [-1.47, 0.22], [-1.35, 0.2]], chrome, 32);
-  const core = put(body, cyl(0.2, 0.2, 0.02, 24), new THREE.MeshStandardMaterial({ color: '#B8F4FF', emissive: '#4FE0FF', emissiveIntensity: 2.2 }), 0, 0, -1.45); core.rotation.x = Math.PI / 2;
-  const glow = put(body, new THREE.ConeGeometry(0.22, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#7FE8FF', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }), 0, 0, -1.82); glow.rotation.x = Math.PI / 2;
+  const core = put(body, cyl(0.2, 0.2, 0.02, 24), new THREE.MeshStandardMaterial({ color: '#BFE6FF', emissive: '#7DD3FC', emissiveIntensity: 2.2 }), 0, 0, -1.45); core.rotation.x = Math.PI / 2;
+  const glow = put(body, new THREE.ConeGeometry(0.22, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#7DD3FC', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }), 0, 0, -1.82); glow.rotation.x = Math.PI / 2;
   sideDecal(body, starTex(c2), 0.24, 0.24, 0.55, 0.04, 0.5);
   sideDecal(body, badgeTex(), 0.2, 0.15, -0.55, 0.04, 0.48);
   topDecal(body, numberTex(d.number ?? 8), 0.24, 0.24, 0.85, 0.36, 0.35);
@@ -555,7 +555,7 @@ function brickDigger(c1: string, c2: string, d: DriverLook): THREE.Group {
   both((s) => bar(g, [0.47 * s, 0.86, -0.85], [0.47 * s, 1.55, -0.85], 0.045, rb));
   bar(g, [-0.47, 1.55, -0.85], [0.47, 1.55, -0.85], 0.045, rb);
   put(g, cyl(0.1, 0.1, 0.06, 16), dark, 0, 1.6, -0.85);
-  put(g, new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#FFB347', emissive: '#FF8A2A', emissiveIntensity: 1.2, roughness: 0.2, transparent: true, opacity: 0.9 }), 0, 1.63, -0.85);
+  put(g, new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#F5A524', emissive: '#F5A524', emissiveIntensity: 1.2, roughness: 0.2, transparent: true, opacity: 0.9 }), 0, 1.63, -0.85);
   // Front scoop on hydraulic arms
   const scoop = new THREE.Group(); scoop.position.set(0, 0.35, 1.45); g.add(scoop);
   shell(scoop, [[-0.2, 0.0], [0.25, -0.05], [0.42, 0.05], [0.3, 0.12], [0.05, 0.1], [-0.08, 0.5], [-0.22, 0.5]], 1.25, p2, 0.05);
@@ -571,11 +571,11 @@ function brickDigger(c1: string, c2: string, d: DriverLook): THREE.Group {
 export const VEHICLES: VehicleDef[] = [
   { id: 'zoomer', name: 'Zoomer', kind: 'kart', blurb: 'Quick off the line, turns on a coin.', price: 500, stats: { speed: 3, accel: 5, handling: 5, grip: 4, offroad: 2, weight: 1 }, colours: [TT.red, '#FFFFFF'], driver: { animal: 'fox', suit: TT.orange, helmet: TT.red, stripe: TT.yellow, number: 1 }, build: zoomer },
   { id: 'pocketgp', name: 'Pocket GP', kind: 'racer', blurb: 'Fastest on smooth roads. Hates mud.', price: 900, stats: { speed: 5, accel: 3, handling: 4, grip: 5, offroad: 1, weight: 2 }, colours: [TT.blue, '#FFFFFF'], driver: { animal: 'panda', suit: TT.teal, helmet: TT.blue, stripe: '#FFFFFF', number: 7 }, build: pocketGP },
-  { id: 'pebble', name: 'Pebble', kind: 'car', blurb: 'Bouncy and nimble. Gets pushed about.', price: 300, stats: { speed: 2, accel: 4, handling: 4, grip: 3, offroad: 3, weight: 1 }, colours: ['#5FDCC8', '#FFFFFF'], driver: { animal: 'rabbit', suit: TT.pink, helmet: '#FFFFFF', stripe: TT.pink, number: 4 }, build: pebble },
+  { id: 'pebble', name: 'Pebble', kind: 'car', blurb: 'Bouncy and nimble. Gets pushed about.', price: 300, stats: { speed: 2, accel: 4, handling: 4, grip: 3, offroad: 3, weight: 1 }, colours: ['#2EC4B6', '#FFFFFF'], driver: { animal: 'rabbit', suit: TT.pink, helmet: '#FFFFFF', stripe: TT.pink, number: 4 }, build: pebble },
   { id: 'dustdevil', name: 'Dust Devil', kind: 'buggy', blurb: 'Loves sand, grass and big jumps.', price: 600, stats: { speed: 3, accel: 4, handling: 3, grip: 3, offroad: 5, weight: 2 }, colours: [TT.orange, TT.yellow], driver: { animal: 'frog', suit: TT.lime, helmet: TT.purple, stripe: TT.lime, number: 3 }, build: dustDevil },
   { id: 'stomper', name: 'Stomper', kind: 'truck', blurb: 'Slow to start. Nothing stops it.', price: 1500, stats: { speed: 3, accel: 2, handling: 2, grip: 3, offroad: 5, weight: 5 }, colours: [TT.purple, TT.lime], driver: { animal: 'lion', suit: TT.yellow, helmet: TT.lime, stripe: TT.purple, number: 5 }, build: stomper },
   { id: 'rallyroo', name: 'Rally Roo', kind: 'car', blurb: 'Happy on any road, rain or shine.', price: 800, stats: { speed: 3, accel: 3, handling: 4, grip: 4, offroad: 4, weight: 3 }, colours: [TT.yellow, TT.blue], driver: { animal: 'koala', suit: TT.blue, helmet: TT.yellow, stripe: TT.blue, number: 6 }, build: rallyRoo },
-  { id: 'rumblerod', name: 'Rumble Rod', kind: 'car', blurb: 'Huge top speed. Wide in the corners.', price: 1800, stats: { speed: 5, accel: 2, handling: 2, grip: 3, offroad: 2, weight: 4 }, colours: ['#D7263D', TT.orange], driver: { animal: 'tiger', suit: TT.ink, helmet: '#FFFFFF', stripe: TT.orange, number: 9 }, build: rumbleRod },
+  { id: 'rumblerod', name: 'Rumble Rod', kind: 'car', blurb: 'Huge top speed. Wide in the corners.', price: 1800, stats: { speed: 5, accel: 2, handling: 2, grip: 3, offroad: 2, weight: 4 }, colours: ['#E5484D', TT.orange], driver: { animal: 'tiger', suit: TT.ink, helmet: '#FFFFFF', stripe: TT.orange, number: 9 }, build: rumbleRod },
   { id: 'cometjet', name: 'Comet Jet', kind: 'special', blurb: 'A rocket on wheels. Slides on grass.', price: 2000, stats: { speed: 5, accel: 3, handling: 3, grip: 2, offroad: 1, weight: 2 }, colours: [TT.pink, '#FFFFFF'], driver: { animal: 'penguin', suit: TT.blue, helmet: TT.pink, stripe: '#FFFFFF', number: 8 }, build: cometJet },
   { id: 'vroom', name: 'Vroom', kind: 'car', blurb: 'Sleek and grippy. Good at everything.', price: 1200, stats: { speed: 4, accel: 4, handling: 4, grip: 4, offroad: 2, weight: 3 }, colours: [TT.lime, TT.ink], driver: { animal: 'unicorn', suit: TT.purple, helmet: TT.lime, stripe: TT.ink, number: 2 }, build: vroom },
   { id: 'brickdigger', name: 'Brick Digger', kind: 'special', blurb: 'Built from bricks. Heavy and grippy.', price: 1000, stats: { speed: 2, accel: 3, handling: 3, grip: 4, offroad: 4, weight: 5 }, colours: [TT.yellow, TT.orange], driver: { animal: 'robot', suit: TT.teal, helmet: TT.orange, stripe: TT.yellow, number: 10 }, build: brickDigger },
