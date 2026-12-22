@@ -12,6 +12,8 @@ import type { ActivityId } from './activities';
 import { QUEST } from './quest/world';
 import { ROCKET } from './rocket/world';
 import { ROOM } from './room';
+import { pagesFor } from './stickerBook';
+import { hasSticker } from './stickers';
 import { WORKSHOP } from './workshop/world';
 import { partsGot, stationsFor, trackOf, type Station, type WorldConfig } from './worlds/world';
 
@@ -37,7 +39,11 @@ const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many
 /** What a trophy says when it is tapped. */
 export function trophySays(c: Child, id: TrophyId): string {
   const { parts, total, done } = trophyState(c, id), k = parts.size, left = total - k;
-  if (id === 'rocket') return done ? 'Your rocket is mended! Watch it fly!' : k ? `Your rocket has ${n(k, 'part', 'parts')}. ${n(left, 'more planet', 'more planets')} to mend it!` : 'This is your rocket. Visit the planets to mend it!';
+  if (id === 'rocket' && done) {
+    const left2 = pagesFor(c).find((p) => p.id === 'rocket')?.stickers.filter((s) => !hasSticker(c, s.id)).length ?? 0;
+    return left2 ? `Whee! It works! ${n(left2, 'rocket sticker', 'rocket stickers')} left to find.` : 'Whee! It works! You found every rocket sticker!';
+  }
+  if (id === 'rocket') return k ? `Your rocket has ${n(k, 'part', 'parts')}. ${n(left, 'more planet', 'more planets')} to mend it!` : 'This is your rocket. Visit the planets to mend it!';
   if (id === 'workshop') return done ? 'Your robot is finished! Watch it roll!' : k ? `Your robot has ${n(k, 'part', 'parts')}. ${n(left, 'more machine', 'more machines')} to finish it!` : 'Your robot will stand here. Visit the machines to build it!';
   return done ? 'You found every treasure! Look inside the chest!' : k ? `Your treasure map has ${n(k, 'treasure', 'treasures')}. ${n(left, 'more place', 'more places')} to explore!` : 'Your treasure map is waiting. Explore a place to find a treasure!';
 }
@@ -45,21 +51,32 @@ export function trophySays(c: Child, id: TrophyId): string {
 const named = (o: THREE.Object3D, name: string) => { o.name = name; return o; };
 const part = (parent: THREE.Object3D, name: string, build: (g: THREE.Group) => void) => { const g = new THREE.Group(); g.name = name; build(g); parent.add(g); };
 
+let paper: THREE.Material | null = null;
+const template = () => (paper ??= new THREE.MeshStandardMaterial({ color: PAL.cream, transparent: true, opacity: 0.38, roughness: 1, depthWrite: false }));
+const ROCKET_PARTS: Record<string, (p: THREE.Group) => void> = {
+  nose: (p) => { put(p, cone(0.2, 0.32, 20), mat(PAL.red), 0, 1.04, 0); },
+  window: (p) => { put(p, sphere(0.1, 16, 12), mat(PAL.white, 0.2), 0, 0.68, 0.14); put(p, sphere(0.065, 14, 10), mat(PAL.glass, 0.15), 0, 0.68, 0.19); },
+  fins: (p) => { for (const k of [-1, 1]) put(p, rbox(0.18, 0.26, 0.05, 0.02, 1), mat(PAL.orange), k * 0.29, 0.3, 0).rotation.z = k * 0.4; },
+  boosters: (p) => { for (const k of [-1, 1]) put(p, cyl(0.07, 0.08, 0.36, 14), mat(PAL.silver), k * 0.2, 0.36, 0.14); },
+  engine: (p) => { put(p, cyl(0.13, 0.18, 0.14, 18), mat(PAL.slate), 0, 0.16, 0); },
+  flag: (p) => { put(p, cyl(0.012, 0.012, 0.26, 6), mat(PAL.wood), 0, 1.3, 0); put(p, rbox(0.18, 0.1, 0.02, 0.01, 1), mat(PAL.green), 0.1, 1.36, 0); },
+  radio: (p) => { put(p, cyl(0.015, 0.015, 0.14, 6), mat(PAL.ink), 0.24, 0.72, 0).rotation.z = -1; put(p, sphere(0.1, 14, 10), mat(PAL.sky), 0.32, 0.78, 0).scale.x = 0.45; },
+  seats: (p) => { for (const k of [-1, 1]) put(p, rbox(0.1, 0.14, 0.05, 0.04, 1), mat(PAL.pink), k * 0.06, 0.4, 0.21); },
+};
+
 /** A trophy with exactly the parts that have been won. Simple toy shapes until the Blender ones are made. */
 export function trophyModel(id: TrophyId, s: TrophyState, places: string[]): THREE.Group {
   const g = new THREE.Group(), has = (p: string) => s.parts.has(p);
   g.name = id;
   if (id === 'rocket') {
-    // The body is always there, as it is in the game
+    // The body is always there, as it is in the game; a part still to win is a pale paper template
     put(g, cyl(0.2, 0.24, 0.66, 20), mat(PAL.blue), 0, 0.55, 0);
-    if (has('nose')) part(g, 'nose', (p) => put(p, cone(0.2, 0.32, 20), mat(PAL.red), 0, 1.04, 0));
-    if (has('window')) part(g, 'window', (p) => { put(p, sphere(0.1, 16, 12), mat(PAL.white, 0.2), 0, 0.64, 0.16); });
-    if (has('fins')) part(g, 'fins', (p) => { for (const k of [-1, 1]) put(p, rbox(0.18, 0.26, 0.05, 0.02, 1), mat(PAL.orange), k * 0.29, 0.3, 0).rotation.z = k * 0.4; });
-    if (has('boosters')) part(g, 'boosters', (p) => { for (const k of [-1, 1]) put(p, cyl(0.07, 0.08, 0.36, 14), mat(PAL.silver), k * 0.2, 0.36, 0.14); });
-    if (has('engine')) part(g, 'engine', (p) => { put(p, cyl(0.13, 0.18, 0.14, 18), mat(PAL.slate), 0, 0.16, 0); });
-    if (has('radio')) part(g, 'radio', (p) => { put(p, cyl(0.015, 0.015, 0.14, 6), mat(PAL.ink), 0.24, 0.72, 0).rotation.z = -1; put(p, sphere(0.1, 14, 10), mat(PAL.sky), 0.32, 0.78, 0).scale.x = 0.45; });
-    if (has('seats')) part(g, 'seats', (p) => { for (const k of [-1, 1]) put(p, rbox(0.1, 0.14, 0.05, 0.04, 1), mat(PAL.pink), k * 0.06, 0.4, 0.21); });
-    if (has('flag')) part(g, 'flag', (p) => { put(p, cyl(0.012, 0.012, 0.26, 6), mat(PAL.ink), 0, has('nose') ? 1.3 : 1, 0); put(p, rbox(0.18, 0.1, 0.02, 0.01, 1), mat(PAL.green), 0.1, has('nose') ? 1.36 : 1.06, 0); });
+    put(g, cyl(0.222, 0.226, 0.05, 20), mat(PAL.cream), 0, 0.48, 0);
+    for (const [pid, build] of Object.entries(ROCKET_PARTS)) {
+      const on = has(pid);
+      part(g, on ? pid : `template_${pid}`, build);
+      if (!on) g.children[g.children.length - 1].traverse((o) => { if (o instanceof THREE.Mesh) { o.material = template(); o.castShadow = false; } });
+    }
   } else if (id === 'workshop') {
     if (has('body')) part(g, 'body', (p) => { put(p, rbox(0.5, 0.42, 0.34, 0.08, 2), mat(PAL.orange), 0, 0.6, 0); put(p, cyl(0.09, 0.09, 0.03, 18), mat(PAL.cream), 0, 0.62, 0.18).rotation.x = Math.PI / 2; });
     if (has('head')) part(g, 'head', (p) => { put(p, rbox(0.42, 0.3, 0.3, 0.09, 2), mat(PAL.steel), 0, 1, 0); put(p, rbox(0.3, 0.16, 0.02, 0.02, 1), mat(PAL.ink), 0, 1, 0.15); for (const k of [-1, 1]) put(p, sphere(0.035, 10, 8), mat(PAL.sky, 0.2, PAL.sky), k * 0.08, 1, 0.165); });
@@ -96,7 +113,7 @@ export interface Shelf {
   /** Builds the trophies again after a round. */
   refresh(): void;
   /** The lovely thing: a flight, a lap or an opening chest. `puff` is told when the gold confetti goes. */
-  play(id: TrophyId): boolean;
+  play(id: TrophyId, tapped?: boolean): boolean;
   /** Any trophy finished but never celebrated: marks it, and says which. */
   due(): TrophyId | null;
   update(dt: number): void;
@@ -117,20 +134,25 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void): She
     // Its parts come and go, and it flies: never merged into the still scenery
     seat.userData.live = true;
     group.add(seat);
-    return { id: t.id, seat, home: seat.position.clone(), places: stationsFor(t.cfg, track).map((s) => s.part.id), t: -1 };
+    return { id: t.id, seat, home: seat.position.clone(), places: stationsFor(t.cfg, track).map((s) => s.part.id), t: -1, hop: false };
   });
   const refresh = () => {
     for (const s of seats) { s.seat.clear(); s.seat.add(trophyModel(s.id, trophyState(c, s.id), s.places)); }
   };
   refresh();
+  // Puffs of white behind the rocket, used again and again
+  const puffs = Array.from({ length: 8 }, () => { const m = put(group, sphere(1, 10, 8), mat(PAL.white), 0, 0, 0); m.visible = false; m.castShadow = false; m.userData.live = true; return m; });
+  let trail = 0, at = 0;
 
   return {
     group, refresh,
     hit(o) { for (; o; o = o.parent) if (o.userData.trophy) return o.userData.trophy as TrophyId; return null; },
-    play(id) {
+    play(id, tapped = false) {
       const s = seats.find((x) => x.id === id)!;
       if (s.t >= 0 || !trophyState(c, id).done) return false;
       s.t = 0;
+      // The rocket's big flight is for the day it's finished; a tap is a happy little hop
+      s.hop = tapped && id === 'rocket';
       if (id === 'quest') puff();
       return true;
     },
@@ -143,13 +165,15 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void): She
       return s.id;
     },
     update(dt) {
+      for (const p of puffs) if (p.visible) { p.scale.addScalar(dt * 0.3); if (p.scale.x > 0.42) p.visible = false; }
       for (const s of seats) {
         if (s.t < 0) continue;
         const calm = isCalm();
-        s.t += dt / (calm || s.id === 'quest' ? 4 : 7);
+        s.t += dt / (s.hop ? 0.8 : calm || s.id === 'quest' ? 4 : 7);
         const t = Math.min(1, s.t), { seat, home } = s, ease = t * t * (3 - 2 * t);
         const lid = seat.getObjectByName('lid');
         if (lid) lid.rotation.x = -1.5 * Math.min(1, Math.sin(t * Math.PI) * 2);
+        else if (s.hop) { seat.position.y = home.y + Math.sin(t * Math.PI) * 0.45; if (!calm) seat.rotation.z = Math.sin(t * Math.PI * 4) * 0.12; }
         else if (calm) seat.position.y = home.y + Math.sin(t * Math.PI) * 0.4;
         else {
           // Off the shelf, once round the room, and home: the rocket through the air, the robot on the floor
@@ -158,6 +182,7 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void): She
           seat.position.set(home.x + (x - home.x) * out, home.y + (y - home.y) * out, home.z + (z - home.z) * out);
           seat.rotation.set(0, fly ? 0 : -a * out, fly ? -Math.sin(a + 0.4) * 0.5 * out : 0);
           seat.scale.setScalar(1 + out * 0.5);
+          if (fly && (trail += dt) > 0.16) { trail = 0; const p = puffs[at++ % puffs.length]; p.position.copy(seat.position); p.scale.setScalar(0.12); p.visible = true; }
         }
         if (s.t >= 1) { s.t = -1; seat.position.copy(home); seat.rotation.set(0, 0, 0); seat.scale.setScalar(1); if (lid) lid.rotation.x = 0; }
       }

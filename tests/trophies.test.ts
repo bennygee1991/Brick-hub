@@ -10,13 +10,17 @@ import { stationsFor } from '../src/homework/worlds/world';
 const ezra = () => fam().family.children.find((c) => c.key === 'ezra')!;
 beforeEach(() => { useFamilyStorage({ getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {}, key: () => null, length: 0 } as Storage); });
 const mend = (n: number) => { const w = (progressFor('ezra').rocket ??= {}); PLANETS.slice(0, n).forEach((p) => { w[`R:${p.id}`] = { part: '2026-10-01' }; }); };
-const parts = (g: THREE.Object3D) => { const out: string[] = []; g.traverse((o) => { if (o.name && o.name !== 'lid' && o !== g) out.push(o.name); }); return out; };
+const parts = (g: THREE.Object3D) => { const out: string[] = []; g.traverse((o) => { if (o.name && o.name !== 'lid' && !o.name.startsWith('template_') && o !== g) out.push(o.name); }); return out; };
 
 describe('the trophy shelf', () => {
   it('three planets mended is a rocket with those three parts', () => {
     mend(3);
     const s = trophyState(ezra(), 'rocket');
     expect(parts(trophyModel('rocket', s, []))).toEqual(PLANETS.slice(0, 3).map((p) => p.part.id));
+    // The other five show pale and see-through, so you can tell where they go
+    const pale: string[] = [];
+    trophyModel('rocket', s, []).traverse((o) => { if (o.name.startsWith('template_')) { pale.push(o.name.slice(9)); o.traverse((m) => { if (m instanceof THREE.Mesh) expect((m.material as THREE.Material).transparent).toBe(true); }); } });
+    expect(pale.sort()).toEqual(PLANETS.slice(3).map((p) => p.part.id).sort());
     expect(trophySays(ezra(), 'rocket')).toBe('Your rocket has 3 parts. 5 more planets to mend it!');
   });
   it('every part of every trophy can be seen, for both children', () => {
@@ -42,7 +46,11 @@ describe('the trophy shelf', () => {
     for (let t = 0; t < 8; t += 0.05) { shelf.update(0.05); far = Math.max(far, seat.position.distanceTo(home)); expect(Math.abs(seat.position.x)).toBeLessThan(11.5); expect(Math.abs(seat.position.z)).toBeLessThan(7.3); }
     expect(far).toBeGreaterThan(8);
     expect(seat.position).toEqual(home);
-    expect(shelf.play('rocket')).toBe(true);
+    // A tap is only a hop, and says how many stickers are left
+    expect(shelf.play('rocket', true)).toBe(true);
+    for (let t = 0; t < 1; t += 0.05) { shelf.update(0.05); expect(seat.position.distanceTo(home)).toBeLessThan(0.5); }
+    expect(seat.position).toEqual(home);
+    expect(trophySays(ezra(), 'rocket')).toMatch(/^Whee! It works! \d+ rocket stickers left to find\.$/);
     expect(shelf.hit(seat.children[0].children[0])).toBe('rocket');
   });
 });

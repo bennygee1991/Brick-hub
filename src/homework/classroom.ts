@@ -316,7 +316,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   function tapTrophy(id: TrophyId) {
     speak(trophySays(c, id));
     const table = TROPHIES.find((t) => t.id === id)!.table;
-    if (!shelf.play(id) && tables.some((t) => t.id === table)) walkTo(table);
+    if (!shelf.play(id, true) && tables.some((t) => t.id === table)) walkTo(table);
   }
   /** All three cards in one day: a gold sticker the first time, and well done every time. */
   function finishedPlan() {

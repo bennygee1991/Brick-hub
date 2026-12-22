@@ -142,7 +142,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **NR-05** Two new planets: Bond Belt and Story Comet
 - [x] **NR-10** Launch skin
-- [ ] **NR-08** The rocket in the classroom
+- [x] **NR-08** The rocket in the classroom
 
 **Session Rocket M4**
 
