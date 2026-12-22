@@ -61,7 +61,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **8** Worlds registry and one file per world
 - [x] **11** Bigger, friendlier touch controls with a contextual Bonk button
-- [ ] **12** Landing ring and ledge nudge
+- [x] **12** Landing ring and ledge nudge
 
 **Session Bolt M4**
 

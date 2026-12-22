@@ -10,13 +10,14 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { sfx } from '../../core/audio';
 import { cam, jolt } from '../../core/calm';
+import { PAL as TOY } from '../../core/palette';
 import type { SpeakOpts } from '../../core/speak';
 import { createStage, mesh, type Stage } from '../../core/engine';
 import { input } from '../../core/input';
 import { sceneTimers } from '../../core/timers';
 import type { Rapier } from '../../core/physics';
 import { bush, sparkleBurst, tree } from '../../hub/props';
-import { canBonk } from './feel';
+import { canBonk, headSlide, ledgeNudge, type Block } from './feel';
 import { boltDrops, PuffPool } from './fx';
 import { createHearts } from './hearts';
 import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Theme, type V3 } from './levels';
@@ -338,6 +339,12 @@ export function createWorld(o: WorldOptions): World {
   const shadowBlob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false }));
   shadowBlob.rotation.x = -Math.PI / 2;
   scene.add(shadowBlob);
+  const landRingMat = new THREE.MeshBasicMaterial({ color: TOY.yellow, transparent: true, opacity: 0, depthWrite: false });
+  const landRing = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.04, 8, 32), landRingMat);
+  landRing.rotation.x = Math.PI / 2;
+  landRing.visible = false;
+  scene.add(landRing);
+  let ringSee = 0;
 
   const start = new THREE.Vector3(...o.def.start);
   const playerBody = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(start.x, start.y + PLAYER.half + PLAYER.radius + 0.05, start.z));
@@ -562,6 +569,38 @@ export function createWorld(o: WorldOptions): World {
     vel.set(0, 0, 0);
   }
 
+  const kind = o.assist || tune.id === 'easy' || tune.id === 'normal';
+  const block: Block = { x: 0, y: 0, z: 0, w: 0, d: 0, h: 0, round: false };
+  const blockOf = (p: Platform) => { block.x = p.pos.x; block.y = p.pos.y; block.z = p.pos.z; block.w = p.def.w; block.d = p.def.d ?? p.def.w; block.h = p.def.h ?? 1.2; block.round = !!p.def.round; return block; };
+  const rayAim = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+
+  /** Moves Bolt without stopping him. */
+  function setFeet(x: number, y: number, z: number) {
+    feet.set(x, y, z);
+    playerBody.setNextKinematicTranslation({ x, y: y + PLAYER.half + PLAYER.radius + 0.02, z });
+  }
+  function catchEdge() {
+    for (const p of platforms) {
+      if (Math.abs(p.pos.y - feet.y) > 0.3) continue;
+      const to = ledgeNudge(blockOf(p), feet, vel);
+      if (!to) continue;
+      // Is there room to stand there? The first thing below head height must be this top
+      const down = groundAt(to.x, to.y + 1.5, to.z, 2);
+      if (down && Math.abs(down.timeOfImpact - 1.5) < 0.05) return to;
+    }
+    return null;
+  }
+  function clip(x: number, y: number, z: number) {
+    for (const p of platforms) {
+      const s = headSlide(blockOf(p), { x, y, z });
+      if (!s) continue;
+      const len = Math.hypot(s.x, s.z);
+      rayAim.origin = { x, y: y - 0.4, z }; rayAim.dir = { x: s.x / len, y: 0, z: s.z / len };
+      if (!world.castRay(rayAim, len + PLAYER.radius, true, undefined, undefined, playerCol)) return s;
+    }
+    return null;
+  }
+
   function hurt(from: THREE.Vector3) {
     if (hurtT > 0 || celebrate > 0) return;
     hurtT = 1.3;
@@ -710,8 +749,16 @@ export function createWorld(o: WorldOptions): World {
     wasGrounded = grounded;
     grounded = cc.computedGrounded() && vel.y <= 0.01;
     airTime = grounded ? 0 : airTime + dt;
-    // Bumped head
-    if (vel.y > 0 && moved.y < desired.y * 0.5) vel.y = 0;
+    // Bumped head: a clipped edge slides Bolt round it, anything more stops the jump
+    if (vel.y > 0 && moved.y < desired.y * 0.5) {
+      const slide = clip(next.x, next.y + PLAYER.half + PLAYER.radius, next.z);
+      if (slide) setFeet(feet.x + slide.x, feet.y, feet.z + slide.z); else vel.y = 0;
+    }
+    // Only just missed it: up onto the edge (not on Hard or Expert)
+    if (kind && !grounded && vel.y < 0 && pounding <= 0) {
+      const to = catchEdge();
+      if (to) { setFeet(to.x, to.y, to.z); vel.y = 0; }
+    }
     // Blocked sideways: stop pushing into walls
     if (Math.abs(moved.x - desired.x) > 1e-3 && Math.abs(desired.x) > 1e-4) vel.x *= 0.5;
     if (Math.abs(moved.z - desired.z) > 1e-3 && Math.abs(desired.z) > 1e-4) vel.z *= 0.5;
@@ -811,6 +858,14 @@ export function createWorld(o: WorldOptions): World {
       shadowBlob.scale.setScalar(k);
       (shadowBlob.material as THREE.MeshBasicMaterial).opacity = 0.22 * k;
     } else shadowBlob.visible = false;
+    // In the air, a ring shows where he'll land. No ring means there's nothing there
+    const ringTo = g && !grounded && above > 0.8 ? 1 : 0;
+    ringSee += Math.max(-dt / 0.1, Math.min(dt / 0.1, ringTo - ringSee));
+    landRing.visible = ringSee > 0.01 && !!g;
+    if (g && landRing.visible) {
+      landRing.position.set(feet.x, feet.y + 0.3 - g.timeOfImpact + 0.05, feet.z);
+      landRingMat.opacity = ringSee;
+    }
 
     // B is a spin on the ground and a Bonk in the air: the button shows which
     const inAir = pounding > 0 || canBonk({ grounded, bonking: false, airTime, above, rising: vel.y });
@@ -1024,9 +1079,10 @@ export function createWorld(o: WorldOptions): World {
   if (typeof location !== 'undefined' && location.search.includes('test')) {
     (window as any).__bolt = {
       teleport: (x: number, y: number, z: number) => setPlayer(new THREE.Vector3(x, y, z)),
+      push: (x: number, y: number, z: number) => vel.set(x, y, z),
       bossDrop: () => { if (boss) { const b = boss.position(); setPlayer(new THREE.Vector3(b.x, b.y + 4, b.z)); vel.y = -1; pounding = 1; poundHang = 0; } },
       platforms: () => platforms.filter((q) => q.moving).map((q) => [q.pos.x, q.pos.y, q.pos.z]),
-      state: () => ({ x: feet.x, y: feet.y, z: feet.z, grounded, bolts: boltsGot, rescued: [...runRescued], gear: gearGot, hearts: hearts.now, heartsLost: hearts.lost, finished, time, ghost: ghostBot?.group.visible ? ghostBot.group.position.toArray() : null }),
+      state: () => ({ x: feet.x, y: feet.y, z: feet.z, grounded, bolts: boltsGot, rescued: [...runRescued], gear: gearGot, ring: landRing.visible, hearts: hearts.now, heartsLost: hearts.lost, finished, time, ghost: ghostBot?.group.visible ? ghostBot.group.position.toArray() : null }),
     };
   }
 

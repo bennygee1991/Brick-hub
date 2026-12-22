@@ -1,4 +1,47 @@
+/** Little kindnesses in how Bolt moves. Plain sums, so they can be tested without the game. */
+
 /** Does B do a Bolt Bonk (in the air) or a spin (on the ground)? Works at any height, so levels can go below zero. */
 export function canBonk(o: { grounded: boolean; bonking: boolean; airTime: number; above: number; rising: number }): boolean {
   return !o.grounded && !o.bonking && (o.airTime > 0.08 || o.above > 0.6) && o.rising < 8;
+}
+
+/** A platform as it is now: its top's height and middle, its size, and how thick it is. */
+export interface Block { x: number; y: number; z: number; w: number; d: number; h: number; round: boolean }
+
+/** How far outside the platform's edge a point is (less than 0: inside), and which way is out. */
+export function edge(b: Block, x: number, z: number): { out: number; nx: number; nz: number } {
+  const dx = x - b.x, dz = z - b.z;
+  if (b.round) {
+    const r = Math.hypot(dx, dz) || 1e-6;
+    return { out: r - b.w / 2, nx: dx / r, nz: dz / r };
+  }
+  const ox = Math.abs(dx) - b.w / 2, oz = Math.abs(dz) - b.d / 2, sx = Math.sign(dx) || 1, sz = Math.sign(dz) || 1;
+  if (ox > 0 && oz > 0) { const l = Math.hypot(ox, oz); return { out: l, nx: (sx * ox) / l, nz: (sz * oz) / l }; }
+  return ox > oz ? { out: ox, nx: sx, nz: 0 } : { out: oz, nx: 0, nz: sz };
+}
+
+/** Bolt's half width. */
+const HALF = 0.36;
+
+/**
+ * A jump that only just misses: falling, heading for a platform, within a whisker of its edge and
+ * hardly below its top. Gives the spot to put Bolt down on, a little way in.
+ */
+export function ledgeNudge(b: Block, feet: { x: number; y: number; z: number }, vel: { x: number; y: number; z: number }): { x: number; y: number; z: number } | null {
+  const below = b.y - feet.y;
+  if (vel.y >= 0 || below <= 0 || below >= 0.25) return null;
+  const e = edge(b, feet.x, feet.z);
+  // Only when going towards it, so stepping off a ledge still works
+  if (e.out < 0 || e.out > HALF + 0.35 || vel.x * e.nx + vel.z * e.nz > -0.5) return null;
+  const by = e.out + 0.3;
+  return { x: feet.x - e.nx * by, y: b.y, z: feet.z - e.nz * by };
+}
+
+/** A head that only clips a platform's edge: how far to slide sideways so the jump carries on. */
+export function headSlide(b: Block, head: { x: number; y: number; z: number }): { x: number; z: number } | null {
+  const under = b.y - b.h;
+  if (head.y < under - 0.25 || head.y > b.y) return null;
+  const e = edge(b, head.x, head.z), over = HALF - e.out;
+  if (over <= 0 || over > 0.3) return null;
+  return { x: e.nx * (over + 0.03), z: e.nz * (over + 0.03) };
 }
