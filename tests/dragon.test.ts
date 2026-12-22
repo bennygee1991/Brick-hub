@@ -182,3 +182,44 @@ describe("Dragon's Secret after a poof", () => {
     expect(sim.enemies[0].bed).toBe(12);
   });
 });
+
+describe("Dragon's Secret Clue Stones", () => {
+  const each = LEVELS.filter((l) => !l.castle);
+  it('every level has a clue, as many stones as clues, and castles have none', async () => {
+    const { CHUNKS } = await import('../src/games/dragon/chunks');
+    for (const l of LEVELS) {
+      const stones = l.chunks.join(' ').split(' ').reduce((n, c) => n + [...CHUNKS[c].rows.join('')].filter((x) => x === 'k').length, 0);
+      expect([l.id, stones]).toEqual([l.id, l.clues.length]);
+      expect([l.id, l.clues.length > 0]).toEqual([l.id, !l.castle]);
+      for (const c of l.clues) expect(c.split(/\s+/).length, c).toBeLessThanOrEqual(12);
+    }
+  });
+  it('each clue is about something hidden just past its stone, which stands on the ground', async () => {
+    const { isSolid, tileAt } = await import('../src/games/dragon/physics');
+    for (const l of each) {
+      const d = buildLevel(l), finds = [...d.scales, ...(d.shard ? [d.shard] : []), ...d.acorns];
+      for (let x = 0; x < d.grid.w; x++) for (let y = 0; y < 14; y++) if (tileAt(d.grid, x, y) === 9) finds.push({ x, y });
+      for (const k of d.clues) {
+        expect(isSolid(tileAt(d.grid, k.x, k.y + 1)), `${l.id} ${k.text}`).toBe(true);
+        if (!k.sign) expect(finds.some((f) => f.x > k.x && f.x < k.x + 22), `${l.id} ${k.text}`).toBe(true);
+      }
+      expect(d.clues.filter((k) => k.sign).length).toBe(l.id === '1-1' ? 1 : 0);
+    }
+  });
+});
+
+describe("Dragon's Secret on a tablet", () => {
+  it('drops through a ledge on a hold or a double push, not on a brush of the stick', async () => {
+    const { DropDown } = await import('../src/games/dragon/physics');
+    const run = (ys: [number, number][]) => { const d = new DropDown(); return ys.map(([y, sec]) => { let any = false; for (let i = 0; i < Math.round(sec * 60); i++) any = d.step(1 / 60, y) || any; return any; }); };
+    expect(run([[-1, 0.1], [0, 1]])).toEqual([false, false]);
+    expect(run([[-1, 0.25]])).toEqual([true]);
+    expect(run([[-1, 0.08], [0, 0.1], [-1, 0.05]])).toEqual([false, false, true]);
+    expect(run([[-1, 0.08], [0, 0.5], [-1, 0.05]])).toEqual([false, false, false]);
+    expect(run([[-0.4, 2]])).toEqual([false]);
+  });
+  it("uses only the palette's colours for its worlds", async () => {
+    const { PAL } = await import('../src/games/dragon/draw'), core = new Set<string>(Object.values((await import('../src/core/palette')).PAL));
+    for (const p of Object.values(PAL)) for (const c of Object.values(p).flat()) expect(core.has(c), c).toBe(true);
+  });
+});

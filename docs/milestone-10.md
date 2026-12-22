@@ -101,6 +101,12 @@ Nothing a child has finished is ever undone.
   - has a bubble carry you back if you fall in a pit or water;
   - leaves the Keepers tired for longer.
 
+## Finding things
+
+- **Clue Stones:** every level but the castles has at least one. Each is about something hidden just past it. The first level also has a signpost that says how to play.
+- **Flicker the firefly** follows along. After 15 seconds with nothing found, Flicker flies to a Dragon Scale close by; taps on pretend walls that hide something; and says when a Keeper can be jumped on. A button on the map turns Flicker off.
+- **Race** is a button on the map: the stopwatch and the family ghost. It is off for Easy and Normal until it is chosen, and on for Hard and Expert. Best times are kept either way.
+
 ## Three endings
 
 All six coins open the mountain. Wren puts them into the round door and Ember wakes up. Which ending you get depends on what you have found:

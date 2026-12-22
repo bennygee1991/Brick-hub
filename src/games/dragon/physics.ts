@@ -250,6 +250,22 @@ export function stepHero(h: HeroState, inp: HeroInput, g: Grid, dt: number, o: H
   return { ...res, jumped, flapped, landed: !wasGround && h.onGround };
 }
 
+/**
+ * Dropping through a ledge: push down and hold for a moment, or push down twice.
+ * A quick brush of the stick does nothing.
+ */
+export class DropDown {
+  private held = 0; private was = false; private since = 9; private twice = false;
+  step(dt: number, y: number): boolean {
+    const on = y < -0.6;
+    this.since += dt;
+    if (on && !this.was) { this.twice = this.since < 0.35; this.since = 0; }
+    if (!on) this.twice = false;
+    this.was = on; this.held = on ? this.held + dt : 0;
+    return on && (this.twice || this.held >= 0.15);
+  }
+}
+
 /** Overlap test for two boxes. */
 export const overlaps = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;

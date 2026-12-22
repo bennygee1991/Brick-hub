@@ -85,6 +85,9 @@ export function levelProg(prog: DragonProgress, id: string): DLevel {
  */
 export const levelPuffs = (t: Tune): number | null => ({ hard: 5, expert: 3 } as Partial<Record<string, number>>)[t.id] ?? null;
 
+/** The stopwatch and ghosts: what was chosen on the map, else on for Hard and Expert. */
+export const racing = (prog: DragonProgress, t: Tune): boolean => prog.race ?? (t.id === 'hard' || t.id === 'expert');
+
 /** One poof. It never touches anything saved. */
 export function spendPuff(left: number | null): { left: number | null; out: boolean } {
   if (left === null) return { left, out: false };

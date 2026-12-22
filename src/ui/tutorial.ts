@@ -122,6 +122,7 @@ export const HELP: Partial<Record<GameId, HelpStep[]>> = {
     jump(),
     { pic: HEARTS, say: 'Jump on bugs to pop them into flowers. Reach the wooden gate at the end of the level.' },
     { pic: FLAG, say: 'Touch a flag, and you will come back there after a poof.' },
+    { pic: (d) => (d === 'touch' ? STICK : ARROWS), say: (d) => (d === 'touch' ? 'Hold the circle down, or push it down twice, to drop through a ledge.' : 'Hold the down arrow, or press it twice, to drop through a ledge.') },
   ],
   bobbin: [
     { pic: PAIR(MOON, BIG(icons.book)), say: 'Help Bobbin the mouse find the Dragon Coins and Story Pages, and ring the bell at the end.' },

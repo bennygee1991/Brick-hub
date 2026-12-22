@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TUNES } from '../src/core/difficulty';
 import { LEVELS, PEAK, stepTowards } from '../src/games/dragon/levels';
-import { endingFor, isOpen, levelProg, levelPuffs, lockedText, MAX_SCALES, migrate, nextMainLevel, peekLevel, progress, spendPuff, totals } from '../src/games/dragon/progress';
+import { endingFor, isOpen, levelProg, levelPuffs, lockedText, MAX_SCALES, migrate, nextMainLevel, peekLevel, progress, racing, spendPuff, totals } from '../src/games/dragon/progress';
 import { backupKey, migratePlayers } from '../src/core/migrate';
 import type { Profile } from '../src/core/types';
 import { mergePlayer } from '../src/family/merge';
@@ -105,6 +105,21 @@ describe("Dragon's Secret progress", () => {
     expect(GAMES.some((g) => g.id === 'dragon')).toBe(true);
     expect(BUILDINGS.find((b) => b.id === 'mountain')?.game).toBe('dragon');
     for (const l of LEVELS) expect(BOARDS.some((b) => b.game === 'dragon' && b.board === `${l.id}-time`), l.id).toBe(true);
+  });
+});
+
+describe("Dragon's Secret times", () => {
+  it("Ember has a board for every level, after Wren's", () => {
+    const ids = BOARDS.filter((b) => b.game === 'dragon').map((b) => b.board);
+    for (const l of LEVELS) expect(ids).toContain(`${l.id}-ember`);
+    expect(BOARDS.find((b) => b.game === 'dragon' && b.board === '1-1-ember')?.name).toBe('Hello, Meadow (Ember) time');
+    expect(ids.indexOf('1-1-ember')).toBeGreaterThan(ids.indexOf('peak-time'));
+  });
+  it('the stopwatch is off for Easy and Normal until it is chosen, and on for Hard and Expert', () => {
+    const p = fresh();
+    expect([TUNES.easy, TUNES.normal, TUNES.hard, TUNES.expert].map((t) => racing(p, t))).toEqual([false, false, true, true]);
+    p.race = true; expect(racing(p, TUNES.easy)).toBe(true);
+    p.race = false; expect(racing(p, TUNES.expert)).toBe(false);
   });
 });
 

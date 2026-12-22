@@ -286,20 +286,26 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Dragon M3**
 
-- [ ] **16** Ember time boards; Ember's gems count
-- [ ] **15** Calm camera
-- [ ] **6** Palette and brand colour normalisation
+- [x] **16** Ember time boards; Ember's gems count
+- [x] **15** Calm camera
+  - Uses the shared calm switch (S-10), so there is no new setting. Calm: no bump, and the camera follows at half speed (3); Easy without calm is 4.
+- [x] **6** Palette and brand colour normalisation
+  - The game's own colours went from 237 off the palette to 1, which is level art that only looks like a colour.
 
 **Session Dragon M4**
 
-- [ ] **7** HUD declutter; Race mode for stopwatch and ghosts
-- [ ] **14** Touch controls for small hands
-- [ ] **13** A Clue Stone in every level
+- [x] **7** HUD declutter; Race mode for stopwatch and ghosts
+  - All speech is drawn in the world, over whoever says it, and a tap still puts it away. Race sits with Flicker's switch by Play.
+- [x] **14** Touch controls for small hands
+  - Tapping the right half to jump is the shared option (on for Easy, or a grown-up's choice).
+- [x] **13** A Clue Stone in every level
+  - Five of the old stones floated in the air. All now stand on the ground, and a test keeps them there.
 
 **Session Dragon M5**
 
-- [ ] **12** Flicker the firefly: hint helper
-- [ ] **9** Sprite pipeline: Blender → WebP atlases, with a loader
+- [x] **12** Flicker the firefly: hint helper
+- [x] **9** Sprite pipeline: Blender → WebP atlases, with a loader
+  - Already built for every game as S-06.
 
 **Session Dragon M-art** (may take several sittings)
 

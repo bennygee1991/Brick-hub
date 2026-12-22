@@ -7,6 +7,8 @@ import { batterySaver, gamePause } from '../../core/engine';
  * Ember the dragon. Every level is timed.
  */
 import { sfx, type Sfx } from '../../core/audio';
+import { cam, jolt } from '../../core/calm';
+import { tapJumpOf } from '../../core/difficulty';
 import type { GameContext, GameModule } from '../../core/game';
 import { input } from '../../core/input';
 import { setMusic } from '../../core/music';
@@ -19,15 +21,16 @@ import { button, h, toast } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { hush, speak } from '../../homework/speech';
 import {
-  clearTileCache, drawBackground, drawBoss, drawClue, drawDoor, drawDragonCoin, drawEmber, drawEnemy, drawFlag, drawFlower, drawGate, drawItem,
+  clearTileCache, drawBackground, drawBoss, drawClue, drawDoor, drawDragonCoin, drawEmber, drawEnemy, drawFlag, drawFlicker, drawFlower, drawSign, drawSpeech, type Box, drawGate, drawItem,
   drawParticles, drawPlatform, drawScale, drawShot, drawSpring, drawTiles, drawWren, INK, PAL, star, type Particle,
 } from './draw';
 import { buildLevel, castleOf, LEVELS, levelById, ORDER, PEAK, stepTowards, WORLDS, type LevelDef, type Theme } from './levels';
-import { ROWS } from './physics';
+import { Flicker, hiddenWalls } from './flicker';
+import { DropDown, ROWS, T, tileAt } from './physics';
 import {
-  endingFor, hasCoin, isOpen, levelProg, levelPuffs, lockedText, MAX_SCALES, nextMainLevel, peekLevel, progress, spendPuff, totals, type DragonProgress, type EndingId,
+  endingFor, hasCoin, isOpen, levelProg, levelPuffs, lockedText, MAX_SCALES, nextMainLevel, peekLevel, progress, racing, spendPuff, totals, type DragonProgress, type EndingId,
 } from './progress';
-import { Sim, type SimEvent } from './sim';
+import { SHAKE, Sim, type SimEvent } from './sim';
 import {
   coinCard, ENDING_GOLDEN, ENDING_SECRET, ENDING_SECRET_TAIL, ENDING_WAKE, ENDING_WAKE_TAIL, INTRO, storyCards, type Card,
 } from './story';
@@ -35,18 +38,20 @@ import {
 // ---------------------------------------------------------------- little pictures for the HUD
 
 const svg = (b: string, vb = '0 0 64 64') => `<svg viewBox="${vb}" class="icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
-export const SCALE_ICON = (on = true) => svg(`<path d="M32 6Q56 14 52 36Q46 56 32 58Q18 56 12 36Q8 14 32 6z" fill="${on ? '#FF7A45' : '#E2E8F0'}" stroke="${on ? '#B9461F' : '#CBD5E1'}" stroke-width="5"/><path d="M18 30Q32 44 46 30" fill="none" stroke="${on ? '#FFC48A' : '#fff'}" stroke-width="5"/>`);
-export const SHARD_ICON = (on = true) => svg(`<path d="M32 4l8 18 20 2-15 13 5 20-18-10-18 10 5-20L4 24l20-2z" fill="${on ? '#FFE14D' : '#E2E8F0'}" stroke="${on ? '#C98A12' : '#CBD5E1'}" stroke-width="4" stroke-linejoin="round"/>`);
-export const COIN_ICON = (on = true) => svg(`<circle cx="32" cy="32" r="26" fill="${on ? '#FFD84D' : '#E2E8F0'}" stroke="${on ? '#C98A12' : '#CBD5E1'}" stroke-width="5"/><ellipse cx="30" cy="34" rx="12" ry="9" fill="${on ? '#C98A12' : '#CBD5E1'}"/><path d="M22 28l-3-10 9 7M32 26l2-11 5 11" fill="${on ? '#C98A12' : '#CBD5E1'}"/>`);
-const GEM_ICON = svg(`<path d="M32 6l20 26-20 26-20-26z" fill="#4DD8D0" stroke="#1E8F8A" stroke-width="5" stroke-linejoin="round"/><path d="M32 14l8 18-8 4z" fill="#fff" opacity=".6"/>`);
-export const WREN_ICON = svg(`<circle cx="32" cy="36" r="18" fill="#F5C9A5" stroke="#2F3B52" stroke-width="4"/><path d="M14 38q0-16 18-16 6 0 10 3" fill="#5A3A24"/><ellipse cx="32" cy="22" rx="26" ry="7" fill="#E8C37A" stroke="#2F3B52" stroke-width="4"/><path d="M18 22q14-22 28 0" fill="#E8C37A" stroke="#2F3B52" stroke-width="4"/><circle cx="38" cy="36" r="3" fill="#2F3B52"/><circle cx="46" cy="36" r="2.5" fill="#2F3B52"/>`);
-export const EMBER_ICON = svg(`<ellipse cx="30" cy="38" rx="20" ry="17" fill="#F28C28" stroke="#2F3B52" stroke-width="4"/><ellipse cx="46" cy="42" rx="11" ry="8" fill="#F28C28"/><path d="M20 24l-4-14 12 10M34 22l2-14 6 14" fill="#FFF1C9"/><circle cx="36" cy="32" r="6" fill="#fff"/><circle cx="38" cy="32" r="3.5" fill="#2F3B52"/>`);
+export const SCALE_ICON = (on = true) => svg(`<path d="M32 6Q56 14 52 36Q46 56 32 58Q18 56 12 36Q8 14 32 6z" fill="${on ? CPAL.orange : CPAL.silver}" stroke="${on ? CPAL.red : CPAL.silver}" stroke-width="5"/><path d="M18 30Q32 44 46 30" fill="none" stroke="${on ? CPAL.butter : '#fff'}" stroke-width="5"/>`);
+export const SHARD_ICON = (on = true) => svg(`<path d="M32 4l8 18 20 2-15 13 5 20-18-10-18 10 5-20L4 24l20-2z" fill="${on ? CPAL.yellow : CPAL.silver}" stroke="${on ? CPAL.orange : CPAL.silver}" stroke-width="4" stroke-linejoin="round"/>`);
+export const COIN_ICON = (on = true) => svg(`<circle cx="32" cy="32" r="26" fill="${on ? CPAL.yellow : CPAL.silver}" stroke="${on ? CPAL.orange : CPAL.silver}" stroke-width="5"/><ellipse cx="30" cy="34" rx="12" ry="9" fill="${on ? CPAL.orange : CPAL.silver}"/><path d="M22 28l-3-10 9 7M32 26l2-11 5 11" fill="${on ? CPAL.orange : CPAL.silver}"/>`);
+const GEM_ICON = svg(`<path d="M32 6l20 26-20 26-20-26z" fill="${CPAL.teal}" stroke="${CPAL.blue}" stroke-width="5" stroke-linejoin="round"/><path d="M32 14l8 18-8 4z" fill="#fff" opacity=".6"/>`);
+export const WREN_ICON = svg(`<circle cx="32" cy="36" r="18" fill="${CPAL.peach}" stroke="${CPAL.ink}" stroke-width="4"/><path d="M14 38q0-16 18-16 6 0 10 3" fill="${CPAL.wood}"/><ellipse cx="32" cy="22" rx="26" ry="7" fill="${CPAL.oak}" stroke="${CPAL.ink}" stroke-width="4"/><path d="M18 22q14-22 28 0" fill="${CPAL.oak}" stroke="${CPAL.ink}" stroke-width="4"/><circle cx="38" cy="36" r="3" fill="${CPAL.ink}"/><circle cx="46" cy="36" r="2.5" fill="${CPAL.ink}"/>`);
+export const EMBER_ICON = svg(`<ellipse cx="30" cy="38" rx="20" ry="17" fill="${CPAL.orange}" stroke="${CPAL.ink}" stroke-width="4"/><ellipse cx="46" cy="42" rx="11" ry="8" fill="${CPAL.orange}"/><path d="M20 24l-4-14 12 10M34 22l2-14 6 14" fill="${CPAL.butter}"/><circle cx="36" cy="32" r="6" fill="#fff"/><circle cx="38" cy="32" r="3.5" fill="${CPAL.ink}"/>`);
 const PAUSE_ICON = svg(`<rect x="16" y="12" width="11" height="40" rx="4" fill="#fff"/><rect x="37" y="12" width="11" height="40" rx="4" fill="#fff"/>`);
-const STONE_ICON = svg(`<rect x="12" y="8" width="40" height="50" rx="18" fill="#A7B0C0" stroke="#2F3B52" stroke-width="4"/><path d="M20 32q12-14 24 0q-12 14-24 0z" fill="none" stroke="#2BB3C0" stroke-width="5"/><circle cx="32" cy="32" r="4" fill="#2BB3C0"/>`);
-const HEART = (on: boolean) => svg(`<path d="M32 54C14 41 6 32 6 21a12 12 0 0 1 26-6 12 12 0 0 1 26 6c0 11-8 20-26 33z" fill="${on ? '#F2729B' : '#E2E8F0'}" stroke="${on ? '#C94F78' : '#CBD5E1'}" stroke-width="4"/>`);
+const HEART = (on: boolean) => svg(`<path d="M32 54C14 41 6 32 6 21a12 12 0 0 1 26-6 12 12 0 0 1 26 6c0 11-8 20-26 33z" fill="${on ? CPAL.pink : CPAL.silver}" stroke="${on ? CPAL.red : CPAL.silver}" stroke-width="4"/>`);
 
+const HAT_ICON = svg(`<path d="M18 34q0-20 14-20t14 20z" fill="${CPAL.butter}" stroke="${CPAL.ink}" stroke-width="4"/><path d="M18 30h28v7H18z" fill="${CPAL.red}"/><ellipse cx="32" cy="39" rx="27" ry="8" fill="${CPAL.butter}" stroke="${CPAL.ink}" stroke-width="4"/>`);
 const FLAP_BTN = svg(`<path d="M32 40C22 22 10 18 4 22c6 4 8 10 8 16 8-4 14-2 20 2zM32 40c10-18 22-22 28-18-6 4-8 10-8 16-8-4-14-2-20 2z" fill="#fff"/><path d="M32 30v26" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`);
 const PUFF_BTN = svg(`<circle cx="22" cy="34" r="10" fill="#fff"/><circle cx="36" cy="28" r="12" fill="#fff"/><circle cx="48" cy="38" r="9" fill="#fff"/><path d="M6 20h12M4 30h8M6 44h10" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`);
+const WATCH_ICON = svg(`<circle cx="32" cy="36" r="21" fill="${CPAL.white}" stroke="${CPAL.ink}" stroke-width="5"/><rect x="26" y="4" width="12" height="9" rx="3" fill="${CPAL.ink}"/><path d="M32 36V23" stroke="${CPAL.red}" stroke-width="5" stroke-linecap="round"/>`);
+const FIREFLY_ICON = svg(`<circle cx="32" cy="36" r="24" fill="${CPAL.butter}"/><ellipse cx="18" cy="20" rx="12" ry="8" fill="${CPAL.white}" stroke="${CPAL.steel}" stroke-width="3" transform="rotate(30 18 20)"/><ellipse cx="46" cy="20" rx="12" ry="8" fill="${CPAL.white}" stroke="${CPAL.steel}" stroke-width="3" transform="rotate(-30 46 20)"/><circle cx="32" cy="37" r="15" fill="${CPAL.yellow}" stroke="${CPAL.ink}" stroke-width="4"/><circle cx="26" cy="35" r="2.5" fill="${CPAL.ink}"/><circle cx="38" cy="35" r="2.5" fill="${CPAL.ink}"/><path d="M26 42q6 5 12 0" fill="none" stroke="${CPAL.ink}" stroke-width="3" stroke-linecap="round"/>`);
 const iconSpan = (markup: string, size = 34) => { const s = h('span', { class: 'ds-ic', style: `width:${size}px;height:${size}px` }); s.innerHTML = markup; return s; };
 
 // ---------------------------------------------------------------- session
@@ -128,9 +133,8 @@ function openMap() {
   const scalesP = h('div', { class: 'pill', 'aria-label': `Dragon Scales: ${tt.scales} of ${MAX_SCALES}` }, iconSpan(SCALE_ICON(), 28), `${tt.scales}/${MAX_SCALES}`);
   const shardsP = h('div', { class: 'pill', 'aria-label': `Star Shards: ${tt.shards} of 6` }, iconSpan(SHARD_ICON(tt.shards > 0), 28), `${tt.shards}/6`);
   const coinsP = h('div', { class: 'pill ds-coins', 'aria-label': `Dragon Coins: ${tt.coins} of 6` }, ...WORLDS.map((w) => iconSpan(COIN_ICON(hasCoin(prog, w.n)), 26)));
-  top.append(home, title, h('div', { class: 'spacer' }), gemsP, scalesP, shardsP);
-  gemsP.classList.add('ds-gems');
-  const coinsDock = h('div', { class: 'ds-coin-dock' }, coinsP);
+  top.append(home, title, h('div', { class: 'spacer' }), scalesP, gemsP);
+  const coinsDock = h('div', { class: 'ds-coin-dock' }, coinsP, shardsP);
   const play = button({ icon: 'play', label: 'Play', colour: 'green', big: true, onClick: () => enter() });
   play.classList.add('ds-play');
   const bottom = h('div', { class: 'ds-bottom above-touch' });
@@ -140,7 +144,18 @@ function openMap() {
     const book = button({ icon: 'book', aria: 'Story book', colour: 'white', round: true, onClick: () => replayEndings() });
     bottom.append(book, ember);
   }
-  bottom.append(play);
+  // Two switches: the stopwatch and ghosts, and Flicker's help
+  const flip = (icon: string, on: () => boolean, set: (v: boolean) => void, name: string, says: [string, string]) => {
+    const b = h('button', { class: 'btn white round ds-switch', type: 'button', 'aria-label': name }, iconSpan(icon, 44));
+    const show = () => { b.setAttribute('aria-pressed', String(on())); };
+    b.addEventListener('click', () => { sfx('tap'); set(!on()); commit(); show(); speak(says[on() ? 0 : 1]); });
+    show();
+    return b;
+  };
+  bottom.append(
+    flip(WATCH_ICON, () => racing(prog, tuneOf(s)), (v) => { prog.race = v; }, 'Race', ['Race on! Beat the clock, and the family ghost.', 'Race off. Take your time.']),
+    flip(FIREFLY_ICON, () => prog.hints, (v) => { prog.hints = v; }, 'Flicker helps', ['Flicker is here to help!', 'Flicker is having a rest.']),
+    play);
   s.root.append(top, coinsDock, bottom);
   s.screen.push(() => { top.remove(); coinsDock.remove(); bottom.remove(); });
 
@@ -245,7 +260,7 @@ function bonusRibbon(c: CanvasRenderingContext2D, x: number, y: number, S: numbe
 
 function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, offY: number, camX: number, nodes: MapNode[], at: number, pos: { x: number; y: number }, moving: number, prog: DragonProgress, t: number) {
   const sea = c.createLinearGradient(0, 0, 0, H);
-  sea.addColorStop(0, '#8FD3FF'); sea.addColorStop(1, '#C9ECFF');
+  sea.addColorStop(0, CPAL.sky); sea.addColorStop(1, CPAL.glass);
   c.fillStyle = sea; c.fillRect(0, 0, W, H);
   const X = (x: number) => (x - camX) * S, Y = (y: number) => y * S + offY;
   // Land for each world
@@ -265,13 +280,13 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, o
   }
   // The mountain
   const peak = nodes[nodes.length - 1];
-  c.fillStyle = '#8E7AA6'; c.beginPath(); c.moveTo(X(peak.x - 3), Y(8.4)); c.lineTo(X(peak.x), Y(1.2)); c.lineTo(X(peak.x + 3), Y(8.4)); c.fill();
-  c.fillStyle = '#F2EAF6'; c.beginPath(); c.moveTo(X(peak.x - 0.8), Y(3)); c.lineTo(X(peak.x), Y(1.2)); c.lineTo(X(peak.x + 0.8), Y(3)); c.fill();
+  c.fillStyle = CPAL.purple; c.beginPath(); c.moveTo(X(peak.x - 3), Y(8.4)); c.lineTo(X(peak.x), Y(1.2)); c.lineTo(X(peak.x + 3), Y(8.4)); c.fill();
+  c.fillStyle = CPAL.cream; c.beginPath(); c.moveTo(X(peak.x - 0.8), Y(3)); c.lineTo(X(peak.x), Y(1.2)); c.lineTo(X(peak.x + 0.8), Y(3)); c.fill();
   // Path
   c.setLineDash([S * 0.18, S * 0.18]); c.lineWidth = S * 0.12; c.lineCap = 'round';
   for (let i = 1; i < nodes.length; i++) {
     const b = nodes[i], a = nodes[stepTowards(i, 0)];
-    c.strokeStyle = isOpen(prog, b.id) ? '#FFFFFF' : 'rgba(255,255,255,.45)';
+    c.strokeStyle = isOpen(prog, b.id) ? CPAL.white : 'rgba(255,255,255,.45)';
     c.beginPath(); c.moveTo(X(a.x), Y(a.y)); c.quadraticCurveTo(X((a.x + b.x) / 2), Y(Math.min(a.y, b.y) - 0.8), X(b.x), Y(b.y)); c.stroke();
   }
   c.setLineDash([]);
@@ -281,7 +296,7 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, o
     const lp = peekLevel(prog, n.id);
     const x = X(n.x), y = Y(n.y);
     if (n.def.castle) {
-      c.fillStyle = open ? '#9A9CB6' : '#CBD5E1';
+      c.fillStyle = open ? CPAL.stone : CPAL.silver;
       c.fillRect(x - S * 0.7, y - S * 1.2, S * 1.4, S * 1.2);
       for (let k = 0; k < 3; k++) c.fillRect(x - S * 0.7 + k * S * 0.55, y - S * 1.45, S * 0.3, S * 0.3);
       c.fillStyle = INK; c.beginPath(); c.arc(x, y - S * 0.3, S * 0.25, Math.PI, 0); c.fillRect(x - S * 0.25, y - S * 0.3, S * 0.5, S * 0.3); c.fill();
@@ -290,15 +305,16 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, o
       drawDoor(c, x, y + S * 0.3, S * 0.4, prog.coins.length, prog.endings.length ? 1 : 0, t);
     } else {
       c.beginPath(); c.arc(x, y, S * 0.42, 0, Math.PI * 2);
-      c.fillStyle = !open ? '#CBD5E1' : lp.done ? '#7BC74D' : '#FFD84D'; c.fill();
+      c.fillStyle = !open ? CPAL.silver : lp.done ? CPAL.green : CPAL.yellow; c.fill();
       c.lineWidth = S * 0.08; c.strokeStyle = INK; c.stroke();
       c.fillStyle = INK; c.font = `700 ${Math.round(S * 0.32)}px Fredoka, ui-rounded, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(n.def.id, x, y + S * 0.02);
       c.textBaseline = 'alphabetic';
       if (n.def.bonus) bonusRibbon(c, x, y + S * 1.12, S);
       // Scales found
-      for (let k = 0; k < 3; k++) { if (lp.scales[k]) drawScale(c, x - S * 0.4 + k * S * 0.4, y + S * 0.75, S * 0.15, 0); else { c.beginPath(); c.arc(x - S * 0.4 + k * S * 0.4, y + S * 0.75, S * 0.1, 0, Math.PI * 2); c.fillStyle = 'rgba(47,59,82,.25)'; c.fill(); } }
-      if (lp.shard) star(c, x + S * 0.55, y - S * (n.def.bonus ? 0.2 : 0.5), S * 0.18, S * 0.08, '#FFE14D', '#C98A12');
+      for (let k = 0; k < 3; k++) { if (lp.scales[k]) drawScale(c, x - S * 0.4 + k * S * 0.4, y + S * 0.75, S * 0.15, 0); else { c.beginPath(); c.arc(x - S * 0.4 + k * S * 0.4, y + S * 0.75, S * 0.1, 0, Math.PI * 2); c.fillStyle = 'rgba(35,50,74,.25)'; c.fill(); } }
+      if (prog.hints && open && !lp.scales.every(Boolean)) drawFlicker(c, x - S * 0.62, y - S * 0.42, S * 0.75, t + n.x);
+      if (lp.shard) star(c, x + S * 0.55, y - S * (n.def.bonus ? 0.2 : 0.5), S * 0.18, S * 0.08, CPAL.yellow, CPAL.orange);
     }
   });
   // The explorer
@@ -307,7 +323,7 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, o
   const look = { facing: 1 as const, t, speed: moving ? 8 : 0, air: false, cap: false, glide: false, golden: prog.endings.includes('golden') };
   if (ember) drawEmber(c, hx, hy, S * 0.8, look); else drawWren(c, hx, hy, S * 0.8, look);
   // Bouncing arrow over the current node
-  c.fillStyle = '#E5484D';
+  c.fillStyle = CPAL.red;
   const ay = Y(nodes[at].y) - S * (ember ? 1.7 : 1.9) - Math.abs(Math.sin(t * 4)) * S * 0.2;
   c.beginPath(); c.moveTo(X(nodes[at].x) - S * 0.2, ay); c.lineTo(X(nodes[at].x) + S * 0.2, ay); c.lineTo(X(nodes[at].x), ay + S * 0.25); c.fill();
 }
@@ -342,7 +358,10 @@ function openLevel(id: string) {
   let camX = Math.max(0, data.start.x - 4);
   const particles: Particle[] = [];
   const rec = new GhostRecorder();
-  const ghost: Ghost | null = dragon || tune.assist ? null : bestGhost(s, id);
+  const race = racing(prog, tune);
+  const ghost: Ghost | null = !race || dragon || tune.assist ? null : bestGhost(s, id);
+  const flicker = prog.hints ? new Flicker(data.start) : null;
+  const drop = new DropDown();
   const t0 = performance.now();
 
   // HUD
@@ -351,46 +370,71 @@ function openLevel(id: string) {
   (pauseBtn.firstElementChild as HTMLElement).style.cssText = 'width:30px;height:30px';
   pauseBtn.querySelector('rect')?.setAttribute('fill', INK); pauseBtn.querySelectorAll('rect').forEach((r) => r.setAttribute('fill', INK));
   pauseBtn.addEventListener('click', () => { sfx('tap'); pause(); });
-  const puffsP = h('div', { class: 'pill', 'aria-label': 'Puffs left' });
-  const gemsP = h('div', { class: 'pill', 'aria-label': 'Gems' });
-  const scalesP = h('div', { class: 'pill ds-scales', 'aria-label': 'Dragon Scales' });
-  const shardP = h('div', { class: 'pill', 'aria-label': 'Star Shard' });
-  const bossBar = h('div', { class: 'pill ds-boss', style: 'display:none' });
-  top.append(pauseBtn, ...(puffs === null ? [] : [puffsP]), gemsP);
-  if (!def.castle) top.append(scalesP);
-  if (data.shard) top.append(shardP);
-  top.append(h('div', { class: 'spacer' }), bossBar);
+  const gemsP = h('div', { class: 'pill ds-gems' });
+  /** The scales and shard, or in a castle the Keeper's hearts. */
+  const mid = h('div', { class: 'pill ds-mid' });
+  top.classList.add('ds-level');
+  top.append(pauseBtn, mid, gemsP);
   s.root.append(top);
-  const timer: RunTimer = runTimer(s.root, 'dragon', board, s.player);
-  const bubble = h('div', { class: 'ds-bubble', role: 'status' });
-  s.root.append(bubble);
+  const timer: RunTimer | null = race ? runTimer(s.root, 'dragon', board, s.player) : null;
+  const jumpPx = tune.id === 'easy' ? 96 : 80;
   const offTouch = touchControls(s.root, dragon
-    ? [{ button: 'b', label: 'Puff', colour: 'orange', small: true, icon: PUFF_BTN }, { button: 'a', label: 'Flap', colour: 'green', icon: FLAP_BTN }]
-    : [{ button: 'a', label: 'Jump', colour: 'green' }]);
-  s.screen.push(() => { top.remove(); timer.dispose(); bubble.remove(); offTouch(); });
+    ? [{ button: 'b', label: 'Puff', colour: 'orange', size: 72, icon: PUFF_BTN }, { button: 'a', label: 'Flap', colour: 'green', size: jumpPx, icon: FLAP_BTN }]
+    : [{ button: 'a', label: 'Jump', colour: 'green', size: jumpPx }], { tapHalf: tapJumpOf(s.player) ? 'a' : undefined });
+  s.screen.push(() => { top.remove(); timer?.dispose(); offTouch(); });
 
+  let hudWas = '';
   const drawHud = () => {
-    if (puffs !== null) puffsP.replaceChildren(iconSpan(dragon ? EMBER_ICON : WREN_ICON, 30), `× ${puffs}`);
-    gemsP.replaceChildren(iconSpan(GEM_ICON, 26), String(sim.gemsRun));
-    scalesP.replaceChildren(...[0, 1, 2].map((i) => { const sp = iconSpan(SCALE_ICON(scalesRun[i] || lp.scales[i]), 30); if (!scalesRun[i] && lp.scales[i]) sp.style.opacity = '.45'; return sp; }));
-    shardP.replaceChildren(iconSpan(SHARD_ICON(shardRun || lp.shard), 30));
-    bossBar.style.display = sim.boss && sim.gateClosed ? '' : 'none';
-    if (sim.boss && sim.gateClosed) {
-      bossBar.replaceChildren(h('b', {}, WORLDS[def.world - 1].bossName), ...Array.from({ length: sim.boss.maxHp }, (_, i) => iconSpan(HEART(i < sim.boss!.hp), 26)));
+    const b = sim.gateClosed ? sim.boss : null;
+    const slots = [0, 1, 2].map((i) => (scalesRun[i] ? 'new' : lp.scales[i] ? 'old' : 'no'));
+    const star = shardRun ? 'new' : lp.shard ? 'old' : 'no';
+    const now = JSON.stringify([puffs, sim.gemsRun, slots, star, b?.hp]);
+    if (now === hudWas) return;
+    const before = hudWas ? JSON.parse(hudWas) as [unknown, unknown, string[], string] : null;
+    hudWas = now;
+    const slot = (icon: string, is: string, was: string | undefined) => { const e = iconSpan(icon, 32); e.classList.add(`is-${is}`); if (is === 'new' && was && was !== 'new') e.classList.add('ds-pop'); return e; };
+    gemsP.replaceChildren(...Array.from({ length: Math.min(6, puffs ?? 0) }, () => iconSpan(dragon ? EMBER_ICON : HAT_ICON, 24)), iconSpan(GEM_ICON, 26), String(sim.gemsRun));
+    gemsP.setAttribute('aria-label', `${puffs === null ? '' : `${puffs} puffs left. `}Gems: ${sim.gemsRun}`);
+    if (def.castle) {
+      mid.style.display = b ? '' : 'none';
+      if (b) mid.replaceChildren(h('b', {}, WORLDS[def.world - 1].bossName), ...Array.from({ length: b.maxHp }, (_, i) => iconSpan(HEART(i < b.hp), 26)));
+    } else {
+      mid.replaceChildren(...slots.map((k, i) => slot(SCALE_ICON(k !== 'no'), k, before?.[2][i])), ...(data.shard && star !== 'no' ? [slot(SHARD_ICON(), star, before?.[3])] : []));
+      mid.setAttribute('aria-label', `Dragon Scales: ${slots.filter((k) => k !== 'no').length} of 3`);
     }
   };
   drawHud();
 
-  let bubbleT = 0;
-  const say = (text: string, icon = STONE_ICON, ms = 6000) => {
-    bubble.replaceChildren(iconSpan(icon, 40), h('span', {}, text));
-    bubble.classList.add('on');
-    bubbleT = ms / 1000;
-    speak(text);
+  /** What is being said, drawn in the world over whoever says it. A tap puts it away. */
+  let talk: { text: string; at: () => { x: number; y: number }; t: number } | null = null, talkBox: Box | null = null;
+  const overHero = () => ({ x: sim.hero.x + sim.hero.w / 2, y: sim.hero.y - 0.7 });
+  const say = (text: string, ms = 6000, at = overHero) => { talk = { text, at, t: ms / 1000 }; speak(text); };
+  const onTap = (e: PointerEvent) => {
+    if (!talkBox || !talk) return;
+    const r = s.canvas.getBoundingClientRect(), k = s.W / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+    if (x > talkBox.x && x < talkBox.x + talkBox.w && y > talkBox.y && y < talkBox.y + talkBox.h) { talk = null; hush(); }
+  };
+  s.root.addEventListener('pointerdown', onTap, true);
+  s.screen.push(() => s.root.removeEventListener('pointerdown', onTap, true));
+  // What is behind pretend walls, for Flicker to knock on
+  const fake: { x: number; y: number }[] = [];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < data.grid.w; x++) if (tileAt(data.grid, x, y) === T.Fake) fake.push({ x, y });
+  const walls = hiddenWalls(fake, sim.items.filter((i) => i.kind === 'shard' || i.kind === 'scale').map((i) => ({ x: Math.floor(i.x), y: Math.floor(i.y), id: `${i.kind}${i.i}` })));
+  const toFind = (kind: 'scale' | 'shard') => sim.items.filter((i) => i.kind === kind && !i.taken && !(kind === 'scale' ? lp.scales[i.i] : lp.shard));
+  const FOUND = new Set<SimEvent['t']>(['gem', 'scale', 'shard', 'acorn']);
+  const stepFlicker = (f: Flicker, dt: number) => {
+    const open = new Set([...toFind('scale'), ...toFind('shard')].map((i) => `${i.kind}${i.i}`)), b = sim.boss;
+    for (const e of f.step(dt, {
+      hero: { x: sim.hero.x + sim.hero.w / 2, y: sim.hero.y + sim.hero.h / 2, facing: sim.hero.facing },
+      scales: toFind('scale').map((i) => ({ x: i.x + 0.5, y: i.y + 0.5, i: i.i })),
+      hidden: walls.filter((w) => open.has(w.id) && !w.wall.some((q) => sim.revealed.has(q.y * 10000 + q.x))),
+      keeper: b && b.vulnerable && b.hp > 0 ? { x: b.x + b.w / 2, y: b.y } : null,
+    })) { if (e.t === 'knock') sfx('bonk'); else say(e.text, 2600, () => ({ x: f.x, y: f.y - 0.4 })); }
+    if (f.job?.t === 'show' && Math.random() < dt * 14) particles.push({ x: f.x, y: f.y, vx: 0, vy: -1, life: 0.6, max: 0.6, colour: CPAL.butter, size: 0.08, kind: 'dot' });
   };
   let live = true;
   s.screen.push(() => { live = false; });
-  setTimeout(() => { if (live && !ended) say(`${def.id === PEAK ? '' : `${def.id}: `}${def.name}. ${def.intro}`, dragon ? EMBER_ICON : WREN_ICON, 3500); }, 300);
+  setTimeout(() => { if (live && !ended) say(`${def.id === PEAK ? '' : `${def.id}: `}${def.name}. ${def.intro}`, 3500); }, 300);
   if (ghost?.who) setTimeout(() => { if (live && !ended) toast(s.root, `Race ${ghost.who}'s ghost!`, 'star'); }, 4000);
 
   const burst = (x: number, y: number, n: number, colour: string, kind: Particle['kind'] = 'dot', speed = 4, size = 0.1) => {
@@ -403,35 +447,37 @@ function openLevel(id: string) {
     bossHit: 'pound', bossDown: 'cheer', coin: 'rescue', door: 'cheer', puff: 'whoosh', crumble: 'skid', boing: 'boing', bounceOff: 'bonk', clue: 'tap',
   };
 
+  const overKeeper = () => ({ x: sim.boss!.x + sim.boss!.w / 2, y: sim.boss!.y - 0.3 });
   const handle = (e: SimEvent) => {
+    if (FOUND.has(e.t)) flicker?.found();
     const hx = sim.hero.x + sim.hero.w / 2, hy = sim.hero.y + sim.hero.h / 2;
     const snd = SOUND[e.t];
     if (snd) sfx(snd);
     switch (e.t) {
       case 'gem': {
-        burst(hx, hy - 0.4, 4, '#4DD8D0');
-        if (!dragon) prog.gems++;
+        burst(hx, hy - 0.4, 4, CPAL.teal);
+        prog.gems++;
         break;
       }
-      case 'scale': scalesRun[e.i] = true; burst(hx, hy, 14, '#FF7A45', 'star', 5, 0.14); toast(s.root, `Dragon Scale ${scalesRun.filter(Boolean).length + lp.scales.filter((v, i) => v && !scalesRun[i]).length} of 3!`, 'star'); break;
-      case 'shard': shardRun = true; burst(hx, hy, 20, '#FFE14D', 'star', 6, 0.16); say('A Star Shard! It glows like a tiny piece of the night sky.', SHARD_ICON(), 4500); break;
+      case 'scale': scalesRun[e.i] = true; burst(hx, hy, 14, CPAL.orange, 'star', 5, 0.14); toast(s.root, `Dragon Scale ${scalesRun.filter(Boolean).length + lp.scales.filter((v, i) => v && !scalesRun[i]).length} of 3!`, 'star'); break;
+      case 'shard': shardRun = true; burst(hx, hy, 20, CPAL.yellow, 'star', 6, 0.16); say('A Star Shard! It glows like a tiny piece of the night sky.', 4500); break;
       case 'acorn':
-        burst(hx, hy, 12, '#F5C542', 'star');
+        burst(hx, hy, 12, CPAL.yellow, 'star');
         if (puffs !== null) { puffs++; toast(s.root, 'Golden Acorn: an extra puff!', 'star'); }
         else { prog.gems += ACORN_GEMS; sim.gemsRun += ACORN_GEMS; toast(s.root, `Golden Acorn: ${ACORN_GEMS} gems!`, 'star'); }
         break;
-      case 'cap': burst(hx, hy, 10, '#FFD84D', 'star'); if (!dragon) say('The Feather Cap! Hold Jump in the air to glide. It saves you from one bump.', WREN_ICON, 4500); break;
-      case 'capLost': burst(hx, hy, 8, '#FFD84D'); break;
-      case 'stomp': burst(e.x, e.y, 8, '#FFD84D', 'star', 4, 0.12); break;
-      case 'flag': burst(hx, hy - 1, 10, '#7BC74D', 'star'); if (!tune.checkpoints && !toldNoFlags) toast(s.root, 'Expert: no flags, you go back to the start!', 'star'); toldNoFlags = true; break;
-      case 'clue': say(e.text); break;
-      case 'secret': burst(hx, hy, 12, '#FFFFFF', 'star', 5, 0.12); break;
-      case 'poof': for (let i = 0; i < 12; i++) burst(hx, hy, 1, '#FFFFFF', 'cloud', 2.5, 0.35); break;
+      case 'cap': burst(hx, hy, 10, CPAL.yellow, 'star'); if (!dragon) say('The Feather Cap! Hold Jump in the air to glide. It saves you from one bump.', 4500); break;
+      case 'capLost': burst(hx, hy, 8, CPAL.yellow); break;
+      case 'stomp': burst(e.x, e.y, 8, CPAL.yellow, 'star', 4, 0.12); break;
+      case 'flag': burst(hx, hy - 1, 10, CPAL.green, 'star'); if (!tune.checkpoints && !toldNoFlags) toast(s.root, 'Expert: no flags, you go back to the start!', 'star'); toldNoFlags = true; break;
+      case 'clue': say(e.text, 6000, () => ({ x: e.x, y: e.y - 0.3 })); break;
+      case 'secret': burst(hx, hy, 12, CPAL.white, 'star', 5, 0.12); break;
+      case 'poof': for (let i = 0; i < 12; i++) burst(hx, hy, 1, CPAL.white, 'cloud', 2.5, 0.35); break;
       case 'rescue': toast(s.root, 'A bubble carried you back!', 'helper'); break;
-      case 'spring': burst(hx, sim.hero.y + sim.hero.h, 6, '#E5484D'); break;
-      case 'gate': say(`${WORLDS[def.world - 1].bossName} wants to test you! Jump on them when they are dizzy.`, STONE_ICON, 4500); break;
-      case 'bossHit': burst(hx, hy + 0.5, 14, '#FFD84D', 'star', 6, 0.14); break;
-      case 'bossDown': say('Hooray! Grab the Dragon Coin!', COIN_ICON(), 4000); break;
+      case 'spring': burst(hx, sim.hero.y + sim.hero.h, 6, CPAL.red); break;
+      case 'gate': say(`${WORLDS[def.world - 1].bossName} wants to test you! Jump on them when they are dizzy.`, 4500, overKeeper); break;
+      case 'bossHit': burst(hx, hy + 0.5, 14, CPAL.yellow, 'star', 6, 0.14); break;
+      case 'bossDown': say('Hooray! Grab the Dragon Coin!', 4000); break;
       case 'puff': break;
     }
   };
@@ -472,7 +518,7 @@ function openLevel(id: string) {
   const finish = (how: 'exit' | 'coin' | 'door') => {
     ended = true;
     const t = Math.round(sim.time * 10) / 10;
-    timer.stop(t);
+    timer?.stop(t);
     const firstClear = !peekLevel(prog, id).done;
     const lp = levelProg(prog, id);
     const newScales = scalesRun.filter((v, i) => v && !lp.scales[i]).length;
@@ -481,7 +527,7 @@ function openLevel(id: string) {
     lp.done = true;
     if (dragon) lp.dragonTime = lp.dragonTime == null ? t : Math.min(lp.dragonTime, t);
     else {
-      const g = rec.done(t);
+      const g = race ? rec.done(t) : null;
       if (g && (!lp.ghost || t < lp.ghost.t) && !tune.assist) lp.ghost = g;
       lp.bestTime = lp.bestTime === null ? t : Math.min(lp.bestTime, t);
     }
@@ -514,7 +560,7 @@ function openLevel(id: string) {
       stars: scalesNow,
       coins,
       headline: how === 'coin' ? 'Dragon Coin!' : how === 'door' ? 'Ember is awake!' : scalesNow === 3 ? 'All 3 Dragon Scales!' : 'Level done!',
-      score: { board, value: t, lowerIsBetter: true, label: `Time ${fmtClock(t)}${!def.castle && scalesNow < 3 ? ` · ${3 - scalesNow} Dragon Scale${3 - scalesNow === 1 ? '' : 's'} still hidden` : ''}` },
+      score: { board, value: t, lowerIsBetter: true, label: resultLine(race ? `Time ${fmtClock(t)}` : '', def.castle ? 0 : 3 - scalesNow) },
     }, { continueLabel: 'Map', onContinue: () => openMap(), onAgain: () => openLevel(id) });
     if (cards.length) {
       cancelAnimationFrame(s.raf);
@@ -533,21 +579,21 @@ function openLevel(id: string) {
     input.update();
     if (input.pressed('pause') && !ended) pause();
     if (!ended && !gamePause.on) {
-      sim.update(dt, { x: input.move.x, jumpHeld: input.held('a'), jumpPressed: false, down: input.move.y < -0.6, puff: input.held('b') });
+      sim.update(dt, { x: input.move.x, jumpHeld: input.held('a'), jumpPressed: false, down: drop.step(dt, input.move.y), puff: input.held('b') });
       for (const e of sim.events) handle(e);
       if (sim.events.length) drawHud();
       sim.events.length = 0;
       if (sim.state === 'play') rec.add(sim.time, sim.hero.x, sim.hero.y, 0, sim.hero.facing);
-      timer.set(sim.time);
+      timer?.set(sim.time);
+      if (flicker && sim.state === 'play') stepFlicker(flicker, dt);
       if (sim.state === 'poof' && sim.poofT <= 0 && !poofHandled) { poofHandled = true; onPoofDone(); }
       if (sim.state === 'won') {
         wonT += dt;
-        if (!cheered) { cheered = true; burst(sim.hero.x, sim.hero.y, 24, '#FFD84D', 'star', 7, 0.16); }
+        if (!cheered) { cheered = true; burst(sim.hero.x, sim.hero.y, 24, CPAL.yellow, 'star', 7, 0.16); }
         if (wonT > 1.3) { const how = data.door ? 'door' : data.boss ? 'coin' : 'exit'; finish(how); }
       }
     }
-    bubbleT -= dt;
-    if (bubbleT <= 0) bubble.classList.remove('on');
+    if (talk && (talk.t -= dt) <= 0) talk = null;
     for (const p of particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * dt; }
     for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
 
@@ -561,11 +607,17 @@ function openLevel(id: string) {
     if (sim.gateClosed && data.arena) minX = data.arena.gate - 0.5;
     const maxX = Math.max(minX, data.grid.w - viewW);
     target = Math.max(minX, Math.min(maxX, target));
-    camX += (target - camX) * Math.min(1, dt * 6);
+    camX += (target - camX) * Math.min(1, dt * Math.min(tune.id === 'easy' ? 4 : 6, cam(6)));
     if (sim.gateClosed) camX = Math.max(minX, Math.min(maxX, camX));
-    const camY = ROWS - viewRows;
-    const shake = sim.shake > 0 ? (Math.random() - 0.5) * 0.25 : 0;
-    drawLevel(s.c, s.W, s.H, TS, camX + shake, camY, sim, theme, t, particles, ghost, dragon, golden);
+    // One small dip when a Keeper lands. The ground is always in view.
+    const camY = ROWS - viewRows - jolt(0.08) * Math.sin(Math.PI * Math.min(1, sim.shake / SHAKE));
+    drawLevel(s.c, s.W, s.H, TS, camX, camY, sim, theme, t, particles, ghost, dragon, golden);
+    if (flicker && sim.state !== 'poof') drawFlicker(s.c, (flicker.x - camX) * TS, (flicker.y - camY) * TS, TS, t);
+    talkBox = null;
+    if (talk) {
+      const at = talk.at(), px = s.W / s.canvas.clientWidth;
+      talkBox = drawSpeech(s.c, talk.text, (at.x - camX) * TS, (at.y - camY) * TS, s.W, px, (document.querySelector('.ticket-badge') || race ? 112 : 66) * px);
+    }
     s.raf = requestAnimationFrame(frame);
   };
   s.raf = requestAnimationFrame(frame);
@@ -576,10 +628,13 @@ function openLevel(id: string) {
       teleport: (x: number, y: number) => { sim.hero.x = x; sim.hero.y = y; sim.hero.vx = 0; sim.hero.vy = 0; },
       win: () => { sim.state = 'won'; },
       poof: () => sim.poof('hit'),
-      openLevel, openMap, prog,
+      openLevel, openMap, prog, flicker, talk: () => talk?.text ?? null,
     };
   }
 }
+
+/** Under the stars: the time, in Race mode, and what is still hidden. */
+const resultLine = (time: string, hidden: number) => [time, hidden > 0 ? `${hidden} Dragon Scale${hidden === 1 ? '' : 's'} still hidden` : ''].filter(Boolean).join(' · ');
 
 function bestGhost(s: Session, id: string): Ghost | null {
   let best: Ghost | null = null;
@@ -602,7 +657,7 @@ function drawLevel(c: CanvasRenderingContext2D, W: number, H: number, S: number,
   for (const p of sim.platforms) if (onScreen(p.x, 3)) drawPlatform(c, p, theme, X(p.x), Y(p.y), S);
   for (const sp of sim.springs) if (onScreen(sp.x)) drawSpring(c, X(sp.x), Y(sp.y), S, sp.squash);
   for (const f of sim.flags) if (onScreen(f.x)) drawFlag(c, X(f.x), Y(f.y), S, f.on, t);
-  for (const cl of sim.clues) if (onScreen(cl.x)) drawClue(c, X(cl.x), Y(cl.y), S, cl.near, t);
+  for (const cl of sim.clues) if (onScreen(cl.x)) { if (cl.sign) drawSign(c, X(cl.x), Y(cl.y), S); else drawClue(c, X(cl.x), Y(cl.y), S, cl.near, t); }
   for (const it of sim.items) if (onScreen(it.x)) drawItem(c, it, X(it.x), Y(it.y), S, t);
   for (const e of sim.enemies) if (!e.alive && e.popT <= 0 && e.bed !== null && sim.popped.has(e.i) && onScreen(e.sx)) drawFlower(c, X(e.sx + 0.5), Y(e.bed), S, t + e.i);
   for (const e of sim.enemies) if (onScreen(e.x)) drawEnemy(c, e, theme, X(e.x), Y(e.y), S, t);
@@ -612,7 +667,7 @@ function drawLevel(c: CanvasRenderingContext2D, W: number, H: number, S: number,
     const g = ghostAt(ghost, sim.time);
     if (g && onScreen(g.x)) {
       drawWren(c, X(g.x + 0.35), Y(g.y + 1.3), S, { facing: g.facing >= 0 ? 1 : -1, t, speed: 6, air: false, cap: false, glide: false, alpha: 0.35 });
-      if (ghost.who) { c.fillStyle = 'rgba(47,59,82,.6)'; c.font = `700 ${Math.round(S * 0.32)}px Fredoka, sans-serif`; c.textAlign = 'center'; c.fillText(ghost.who, X(g.x + 0.35), Y(g.y - 0.6)); }
+      if (ghost.who) { c.fillStyle = 'rgba(35,50,74,.6)'; c.font = `700 ${Math.round(S * 0.32)}px Fredoka, sans-serif`; c.textAlign = 'center'; c.fillText(ghost.who, X(g.x + 0.35), Y(g.y - 0.6)); }
     }
   }
   // The hero
@@ -624,7 +679,7 @@ function drawLevel(c: CanvasRenderingContext2D, W: number, H: number, S: number,
     else drawWren(c, fx, fy, S, look);
     if (hero.y + hero.h < camY + 0.3) {
       // Off the top of the screen: a little arrow shows where
-      c.fillStyle = '#E5484D'; c.beginPath(); c.moveTo(fx - S * 0.25, S * 0.5); c.lineTo(fx + S * 0.25, S * 0.5); c.lineTo(fx, S * 0.15); c.fill();
+      c.fillStyle = CPAL.red; c.beginPath(); c.moveTo(fx - S * 0.25, S * 0.5); c.lineTo(fx + S * 0.25, S * 0.5); c.lineTo(fx, S * 0.15); c.fill();
     }
   }
   for (const sh of sim.shots) drawShot(c, sh, X(sh.x), Y(sh.y), S, t);

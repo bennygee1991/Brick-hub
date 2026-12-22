@@ -18,7 +18,7 @@ export interface SimInput extends HeroInput { puff: boolean }
 export type SimEvent =
   | { t: 'gem' } | { t: 'scale'; i: number } | { t: 'shard' } | { t: 'acorn' } | { t: 'cap' } | { t: 'capLost' }
   | { t: 'stomp'; x: number; y: number } | { t: 'bump' } | { t: 'jump' } | { t: 'flap' } | { t: 'land' } | { t: 'spring' }
-  | { t: 'flag'; i: number } | { t: 'clue'; text: string } | { t: 'secret' } | { t: 'poof'; why: 'fall' | 'hit' | 'water' }
+  | { t: 'flag'; i: number } | { t: 'clue'; text: string; x: number; y: number } | { t: 'secret' } | { t: 'poof'; why: 'fall' | 'hit' | 'water' }
   | { t: 'rescue' } | { t: 'exit' } | { t: 'gate' } | { t: 'bossHit'; hp: number } | { t: 'bossDown' } | { t: 'coin' } | { t: 'door' }
   | { t: 'puff' } | { t: 'crumble' } | { t: 'boing' } | { t: 'bounceOff' };
 
@@ -59,6 +59,9 @@ export interface SimOptions {
 const STEP = 1 / 120;
 const key = (x: number, y: number) => y * 10000 + x;
 
+/** How long the screen's one little bump lasts when a Keeper lands. */
+export const SHAKE = 0.2;
+
 export class Sim {
   readonly d: LevelData;
   readonly grid: Grid;
@@ -78,7 +81,7 @@ export class Sim {
   springs: { x: number; y: number; squash: number }[] = [];
   flags: { x: number; y: number; on: boolean }[] = [];
   checkpoint: { x: number; y: number };
-  clues: { x: number; y: number; text: string; near: boolean }[] = [];
+  clues: { x: number; y: number; text: string; near: boolean; sign?: boolean }[] = [];
   revealed = new Set<number>();
   crumbling = new Map<number, number>();
   gone = new Map<number, number>();
@@ -358,7 +361,7 @@ export class Sim {
     });
     for (const c of this.clues) {
       const near = overlaps(h, { x: c.x - 0.3, y: c.y - 1, w: 1.6, h: 2 });
-      if (near && !c.near) this.emit({ t: 'clue', text: c.text });
+      if (near && !c.near) this.emit({ t: 'clue', text: c.text, x: c.x + 0.5, y: c.y });
       c.near = near;
     }
     const ex = this.d.exit;
@@ -557,7 +560,7 @@ export class Sim {
         gravity();
         if (b.state === 'a') { b.vulnerable = false; b.dir = towards; b.vx = towards * 2.2 * p; walk(0); if (b.t > 2) go('curl'); }
         else if (b.state === 'curl') { b.vx = 0; b.extra = 1; if (b.t > 0.6) { go('roll'); b.vx = b.dir * 9 * p; } }
-        else if (b.state === 'roll') { b.x += b.vx * dt; if (b.x <= x0 || b.x + b.w >= x1) { b.x = Math.max(x0, Math.min(x1 - b.w, b.x)); this.shake = 0.4; b.extra = 0; go('dizzy'); this.emit({ t: 'bounceOff' }); } }
+        else if (b.state === 'roll') { b.x += b.vx * dt; if (b.x <= x0 || b.x + b.w >= x1) { b.x = Math.max(x0, Math.min(x1 - b.w, b.x)); this.shake = SHAKE; b.extra = 0; go('dizzy'); this.emit({ t: 'bounceOff' }); } }
         else if (b.state === 'dizzy') { b.vulnerable = true; b.vx = 0; if (b.t > vulnFor(2.2)) { b.vulnerable = false; go('a'); } }
         break;
       case 'pinchy':
@@ -586,7 +589,7 @@ export class Sim {
         } else if (b.state === 'leap') {
           b.x += b.vx * dt; b.x = Math.max(x0, Math.min(x1 - b.w, b.x));
           if (b.onGround && b.t > 0.2) {
-            b.vx = 0; this.shake = 0.5; this.emit({ t: 'bounceOff' });
+            b.vx = 0; this.shake = SHAKE; this.emit({ t: 'bounceOff' });
             for (let i = 0; i < 3 + Math.round(p); i++) {
               const ix = x0 + 1 + Math.random() * (x1 - x0 - 2);
               this.shots.push({ x: ix, y: 2.2, vx: 0, vy: 0, r: 0.4, t: 0, life: 4, kind: 'icicle', warn: 0.8 + i * 0.25 });
