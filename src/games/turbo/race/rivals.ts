@@ -20,6 +20,23 @@ export const RIVAL_NAMES: Record<string, string> = {
 export type RivalLevel = 'easy' | 'normal' | 'hard' | 'expert';
 /** How close to their best each level of computer driver goes. */
 export const RIVAL_PACE: Record<RivalLevel, number> = { easy: 0.8, normal: 0.88, hard: 0.95, expert: 1 };
+/** Against a Little Driver: gentler still, waiting sooner when they get ahead, and a few of them drive a silly wide line in one corner a lap. */
+export const KIND_PACE = 0.72;
+const WAIT_AHEAD = 40, KIND_WAIT = 15, SILLY = 3;
+/** One of them is quicker, a different amount each race, so first place is something to win. */
+const LEADER = [0.84, 1.02];
+
+/** The bends of a circuit: where each is, and which side is its outside (1 or -1 across the track). */
+export function bends(sense: TrackSense): { i: number; out: number }[] {
+  const sm = sense.samples, n = sm.length, found: { i: number; out: number; turn: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = sm[i], b = sm[(i + 12) % n], turn = Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz);
+    if (Math.abs(turn) < 0.35) continue;
+    const last = found[found.length - 1], spot = { i: (i + 6) % n, out: -Math.sign(turn), turn: Math.abs(turn) };
+    if (last && i + 6 - last.i < 25) { if (spot.turn > last.turn) found[found.length - 1] = spot; } else found.push(spot);
+  }
+  return found;
+}
 
 export interface Racer {
   name: string;
@@ -42,6 +59,16 @@ export class Rival implements Racer {
   private laneT = 0;
   private pace: number;
   private boostWait: number;
+  /** Driving kindly against a Little Driver. */
+  kind = false;
+  /** The quick one among kind rivals: braver in the bends, so first place has to be won. */
+  leader = false;
+  /** Takes one corner a lap far too wide, for fun. */
+  silly = false;
+  /** Is it out wide being silly right now? */
+  whoopsie = false;
+  private wide: { lap: number; i: number; out: number } | null = null;
+  private corners: { i: number; out: number }[] = [];
 
   constructor(public name: string, public car: string, tune: Tune, pace: number, private rnd: () => number) {
     const v = VEHICLES.find((x) => x.id === car)!;
@@ -54,6 +81,8 @@ export class Rival implements Racer {
   start(sense: TrackSense, x: number, z: number, h: number, laps: number) {
     this.kart.place(x, z, h, sense);
     this.laps = new LapCounter(sense, this.kart.spot!.along, laps);
+    this.corners = this.silly ? bends(sense) : [];
+    this.wide = null; this.whoopsie = false;
   }
 
   /**
@@ -75,6 +104,16 @@ export class Rival implements Racer {
     }
     this.lane += Math.max(-dt * 0.5, Math.min(dt * 0.5, this.laneTo - this.lane));
 
+    // One corner a lap, chosen afresh each time, goes hilariously wide
+    this.whoopsie = false;
+    if (this.corners.length) {
+      const lap = this.laps.done;
+      if (this.wide?.lap !== lap) this.wide = { lap, ...this.corners[Math.floor(this.rnd() * this.corners.length)] };
+      const ahead = (this.wide.i - i + n) % n;
+      this.whoopsie = ahead < 14 || ahead > n - 10;
+      if (this.whoopsie) { this.laneTo = this.wide.out * 1.9; this.laneT = 0.2; this.lane += Math.max(-dt * 2, Math.min(dt * 2, this.laneTo - this.lane)); }
+    }
+
     // Aim at a point ahead on the chosen lane
     const look = sm[(i + 5 + Math.round(k.speed * 0.35)) % n];
     const half = w / 2 - 2.2;
@@ -92,8 +131,8 @@ export class Rival implements Racer {
       bend = Math.max(bend, Math.abs(Math.atan2(Math.sin(d), Math.cos(d))));
     }
     // Keep races close: ease off when well ahead of the player, push when well behind
-    const band = lead > 40 ? 0.93 : lead < -60 ? 1.04 : 1;
-    const target = k.hd.top * this.pace * band * Math.max(0.42, 1 - bend * 0.55);
+    const band = this.kind ? (lead > KIND_WAIT ? (this.leader ? 0.9 : 0.93) : 1) : lead > WAIT_AHEAD ? 0.93 : lead < -60 ? 1.04 : 1;
+    const target = k.hd.top * this.pace * band * Math.max(0.42, 1 - bend * (this.leader ? 0.2 : 0.55));
     const go = k.vf < target ? 1 : 0;
     const brake = k.vf > target + 4 ? 1 : 0;
 
@@ -106,7 +145,7 @@ export class Rival implements Racer {
 }
 
 /** Five rival cars (not the player's), tuned to match the player's power. */
-export function makeRivals(playerCar: string, playerTune: Tune, level: RivalLevel, rnd: () => number, count = 5, cars?: string[]): Rival[] {
+export function makeRivals(playerCar: string, playerTune: Tune, level: RivalLevel, rnd: () => number, count = 5, cars?: string[], kind = false): Rival[] {
   const me = VEHICLES.find((v) => v.id === playerCar)!;
   const target = powerRating(me.stats, playerTune);
   const pool = VEHICLES.filter((v) => v.id !== playerCar).map((v) => v.id);
@@ -114,12 +153,14 @@ export function makeRivals(playerCar: string, playerTune: Tune, level: RivalLeve
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   // A cup keeps the same line-up from race to race
   const pick = cars && cars.length === count && cars.every((c) => c !== playerCar && VEHICLES.some((v) => v.id === c)) ? cars : pool.slice(0, count);
-  return pick.map((id) => {
+  return pick.map((id, n) => {
     const v = VEHICLES.find((x) => x.id === id)!;
     const t = matchTune(v.stats, target);
     // Never better than fully upgraded
     const tune = { engine: Math.min(MAX_LEVEL, t.engine), tyres: Math.min(MAX_LEVEL, t.tyres), steering: Math.min(MAX_LEVEL, t.steering) };
-    return new Rival(RIVAL_NAMES[id], id, tune, RIVAL_PACE[level], rnd);
+    const r = new Rival(RIVAL_NAMES[id], id, tune, kind ? (n === count - 1 ? LEADER[0] + rnd() * (LEADER[1] - LEADER[0]) : KIND_PACE) : RIVAL_PACE[level], rnd);
+    r.kind = kind; r.silly = kind && n < SILLY; r.leader = kind && n === count - 1;
+    return r;
   });
 }
 

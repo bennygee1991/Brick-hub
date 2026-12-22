@@ -23,7 +23,7 @@ export const fmtTime = (t: number) => {
 const ordinal = (n: number) => `${n}<sup>${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}</sup>`;
 
 export interface RaceHud {
-  show(o: { place?: number; of?: number; lap: number; laps: number; time: number; best?: number }): void;
+  show(o: { place?: number; of?: number; lap: number; laps: number; time: number; best?: number; /** Laps as flags, and no clock. */ little?: boolean }): void;
   lights(n: number, green?: boolean): void;
   big(text: string, colour?: string): void;
   wrongWay(on: boolean): void;
@@ -50,7 +50,11 @@ export function createRaceHud(parent: HTMLElement, o: { onPause: () => void; onR
   return {
     show(s) {
       const place = s.place && s.of && s.of > 1 ? `<b class="place p${s.place}">${ordinal(s.place)}</b>` : '';
-      const html = `${place}<span class="lap">${FLAG}<span>${Math.max(1, Math.min(s.lap, s.laps))}/${s.laps}</span></span><span class="time">${fmtTime(s.time)}</span>${s.best ? `<span class="best">Best ${fmtTime(s.best)}</span>` : ''}`;
+      let html = `${place}<span class="lap">${FLAG}<span>${Math.max(1, Math.min(s.lap, s.laps))}/${s.laps}</span></span><span class="time">${fmtTime(s.time)}</span>${s.best ? `<span class="best">Best ${fmtTime(s.best)}</span>` : ''}`;
+      if (s.little) {
+        const on = Math.max(1, Math.min(s.lap, s.laps));
+        html = `${place}<span class="lap flags" role="img" aria-label="Lap ${on} of ${s.laps}">${Array.from({ length: s.laps }, (_, i) => `<i class="${i < on ? '' : 'todo'}">${FLAG}</i>`).join('')}</span>`;
+      }
       if (html !== last) { race.innerHTML = html; last = html; }
     },
     lights(n, green = false) {

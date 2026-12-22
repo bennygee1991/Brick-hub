@@ -118,6 +118,12 @@ export class TrackSense implements DriveGround {
     return { nx: spot.tz * sgn, nz: -spot.tx * sgn, over: a - lim };
   }
 
+  cushion(spot: Spot): { nx: number; nz: number; over: number } | null {
+    if (spot.surface !== 'runoff') return null;
+    const sgn = Math.sign(spot.lat);
+    return { nx: spot.tz * sgn, nz: -spot.tx * sgn, over: Math.abs(spot.lat) - this.width / 2 };
+  }
+
   boostHere(spot: Spot): boolean {
     if (Math.abs(spot.lat) >= this.width * 0.25 + 0.6) return false;
     return this.boosts.some((b) => Math.abs(this.delta(b, spot.along)) < 2.8);

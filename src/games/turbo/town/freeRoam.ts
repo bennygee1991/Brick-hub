@@ -31,6 +31,8 @@ import { cullFar } from '../art/trackModel';
 import { TRACKS, lengths, type Layout, type TrackDef, type Weather } from '../world/tracks';
 import { DRIVE_IN, PLACES, type DriveIn, type PlaceId } from '../world/town';
 import { startPractice, type Practice } from './practice';
+import { TownWay, nextPlace } from './nextPlace';
+import { wayArrow } from '../art/wayArrow';
 import { WORLD, WorldSense, areaName, padAt, type Pad } from '../world/worldMap';
 import { handlingFor } from '../race/handling';
 import { Kart } from '../race/kart';
@@ -700,12 +702,35 @@ playSong('cruise');
 // (checked on a timer: frames stop while a card or the pause card is open)
 const muffleTimer = window.setInterval(() => setMuffle(cardOpen || gamePause.on), 200);
 
+// ---- a Little Driver's arrow: which way to the next good thing to do
+const arrow = wayArrow();
+arrow.visible = false; scene.add(arrow);
+let way: TownWay | null = null, wayT = 0, wayTo: { x: number; z: number } | null = null, wayFor: unknown = null;
+function pointTheWay(dt: number, t: number) {
+  if (!little() || cardOpen || practice || !bank.wallet.starter) { arrow.visible = false; return; }
+  wayT -= dt;
+  if (wayT <= 0) {
+    wayT = 0.4;
+    way ??= new TownWay(sense);
+    if (wayFor !== bank.wallet) { wayFor = bank.wallet; way.aim(nextPlace(bank.wallet, carNow())); }
+    wayTo = way.from(kart.x, kart.z);
+  }
+  arrow.visible = !!wayTo;
+  if (!wayTo) return;
+  // It hops along the road just ahead of the car, pointing where to go
+  const dx = wayTo.x - kart.x, dz = wayTo.z - kart.z, turn = Math.atan2(dx, dz) - arrow.rotation.y;
+  arrow.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 6);
+  arrow.position.set(kart.x + Math.sin(kart.h) * 9, 2.1 + Math.abs(Math.sin(t * 3.2)) * 0.9, kart.z + Math.cos(kart.h) * 9);
+}
+
 stage.onFrame((dt, t) => {
   cullFar(town.group, camera);
   input.update();
   if (input.pressed('pause')) { pause(); return; }
   const ctl = controls.read();
+  kart.bumpers = little();
   if (!cardOpen) kart.step(ctl, dt, sense);
+  pointTheWay(dt, t);
   if (kart.events.bump > 4) sfx('boing');
   if (kart.events.boostStart) sfx('nitro');
   if (practice && !practice.update(dt, t)) practice = null;

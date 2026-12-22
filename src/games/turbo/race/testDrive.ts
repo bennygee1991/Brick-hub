@@ -28,7 +28,8 @@ import { isWet, startWeather, weatherLook } from './weatherFx';
 import { Kart, NO_INPUT } from './kart';
 import { ChaseCam, KartView, Particles } from './kartView';
 import { LapCounter, TrackSense } from './trackSense';
-import { createDriveControls } from './driveControls';
+import { createDriveControls, loadPrefs } from './driveControls';
+import { Assist } from './assist';
 import { steeringRows } from './driveSettings';
 import { createRaceHud, fmtTime } from './raceHud';
 import { carThumb } from './thumbs';
@@ -179,7 +180,7 @@ function makeField() {
   const sheet = cup ? loadSheet() : null;
   // Six cars on the grid: the family first, then computer drivers
   const count = family ? Math.max(0, 5 - famRacers.size) : 5;
-  rivals = makeRivals(carId, tune, level, mulberry(Date.now() & 0xffff), count, sheet?.cars);
+  rivals = makeRivals(carId, tune, level, mulberry(Date.now() & 0xffff), count, sheet?.cars, loadPrefs().littleDriver);
   if (cup && !sheet) saveSheet({ cars: rivals.map((r) => r.car), points: {}, me: 0 });
   for (const r of rivals) {
     r.kart.weatherGrip = weatherGrip(weather);
@@ -430,6 +431,7 @@ function pause() {
   });
 }
 
+const assist = new Assist();
 /** How many start lights have been called out. */
 let counted = 0;
 readyCalls();
@@ -614,7 +616,9 @@ stage.onFrame((dt, t) => {
     for (const r of rivals) r.kart.step(NO_INPUT, dt, sense);
   } else if (phase === 'racing') {
     raceT += dt;
-    kart.step(ctl, dt, sense);
+    const little = controls.prefs.littleDriver;
+    kart.bumpers = little;
+    kart.step(little ? { ...ctl, steer: assist.steer(ctl.steer, kart, sense, dt) } : ctl, dt, sense);
     driveRivals(dt);
     const ev = laps.update(kart.spot!.along, raceT);
     if (ev === 'lap') {
@@ -637,7 +641,9 @@ stage.onFrame((dt, t) => {
     // Stuck, lost or facing the wrong way: offer the "back on track" button
     stuckT = ctl.go > 0 && kart.speed < 1.2 ? stuckT + dt : Math.max(0, stuckT - dt);
     offT = kart.surface === 'runoff' ? offT + dt : 0;
-    hud.help(stuckT > 2.5 || offT > 6 || kart.wrongT > 4);
+    // (a Little Driver is just put back, with a cheery word)
+    if (little) { hud.help(false); if (stuckT > 2 || kart.wrongT > 2) { rescue(); hud.big('Back on track!', '#7BC74D'); say('Back on track!'); } }
+    else hud.help(stuckT > 2.5 || offT > 6 || kart.wrongT > 4);
   } else {
     raceT += dt;
     kart.step({ ...NO_INPUT, brake: 0.4 }, dt, sense);
@@ -649,11 +655,11 @@ stage.onFrame((dt, t) => {
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) { if (family && (all[a] === me || all[b] === me)) continue; const hit = Kart.bump(all[a].kart, all[b].kart); if (hit > 4 && (all[a] === me || all[b] === me)) sfx('boing'); }
   for (const r of rivals) rivalViews.get(r)!.sync(r.kart, dt, t, fx);
   const ev = kart.events;
-  if (ev.bump > 4) sfx('boing');
+  if (ev.bump > 4 || ev.cushion) sfx('boing');
   if (ev.boostStart) sfx('nitro');
   if (ev.driftLevel) sfx('whoosh');
-  hud.wrongWay(kart.wrongT > 1.2 && phase === 'racing');
-  hud.show({ lap: laps.lap, laps: def.laps, time: phase === 'lights' || phase === 'wait' ? 0 : me.finish ?? raceT, best: best || undefined, ...(mode === 'trial' ? {} : family ? { place: familyPlace(), of: familyOthers().length + 1 } : { place: standings(racers()).indexOf(me) + 1, of: rivals.length + 1 }) });
+  hud.wrongWay(kart.wrongT > 1.2 && phase === 'racing' && !kart.bumpers);
+  hud.show({ little: controls.prefs.littleDriver, lap: laps.lap, laps: def.laps, time: phase === 'lights' || phase === 'wait' ? 0 : me.finish ?? raceT, best: best || undefined, ...(mode === 'trial' ? {} : family ? { place: familyPlace(), of: familyOthers().length + 1 } : { place: standings(racers()).indexOf(me) + 1, of: rivals.length + 1 }) });
   if (family) {
     sendPos({ x: kart.x, y: kart.y, z: kart.z, h: kart.h, s: Math.min(1, Math.abs(kart.vf) / kart.hd.top), p: Math.round(laps.best) });
     famView?.update(dt, t);

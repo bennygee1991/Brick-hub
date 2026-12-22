@@ -20,6 +20,8 @@ export interface DriveGround {
   contact(x: number, z: number, r: number, spot: Spot): { nx: number; nz: number; over: number } | null;
   /** Is this spot on a boost pad? */
   boostHere(spot: Spot): boolean;
+  /** For a Little Driver: past the edge of the road, the way back to it (unit normal) and how far. */
+  cushion?(spot: Spot): { nx: number; nz: number; over: number } | null;
   /** Where to put a lost car back, facing the right way. */
   rescueAt(spot: Spot): { x: number; z: number; h: number };
 }
@@ -63,7 +65,10 @@ export class Kart {
   /** Seconds facing the wrong way (shows the turn-round sign after a moment). */
   wrongT = 0;
   /** Events this step, for sounds and effects. */
-  events = { bump: 0, boostStart: false, driftLevel: 0 as 0 | 1 | 2 | 3, pad: false };
+  events = { bump: 0, boostStart: false, driftLevel: 0 as 0 | 1 | 2 | 3, pad: false, cushion: false };
+  /** A Little Driver's soft edges: the grass pushes the car back to the road and never slows it, and walls turn it along instead of stopping it. */
+  bumpers = false;
+  private onCushion = false;
   radius = 1.2;
   hd: Handling;
   /** Grip from the weather, 0..1. */
@@ -94,11 +99,11 @@ export class Kart {
   }
 
   step(inp: DriveInput, dt: number, sense: DriveGround) {
-    const ev = this.events; ev.bump = 0; ev.boostStart = false; ev.driftLevel = 0; ev.pad = false;
+    const ev = this.events; ev.bump = 0; ev.boostStart = false; ev.driftLevel = 0; ev.pad = false; ev.cushion = false;
     const hd = this.hd;
     const spot = this.spot ?? sense.locate(this.x, this.z, -1);
     this.surface = spot.surface;
-    const off = spot.surface === 'runoff';
+    const off = spot.surface === 'runoff' && !this.bumpers;
     const grip = hd.grip * this.weatherGrip * (off ? hd.offroadGrip : spot.surface === 'kerb' ? 0.95 : 1);
     let top = hd.top * (off ? hd.offroadTop : spot.surface === 'kerb' ? 0.97 : 1);
     // Uphill slows, downhill speeds up a little (space ribbon)
@@ -181,15 +186,29 @@ export class Kart {
       this.x += nx * over; this.z += nz * over;
       const vn = -(wx * nx + wz * nz); // speed into the wall
       if (vn > 0) {
-        wx += nx * vn * 1.35; wz += nz * vn * 1.35;
-        const keep = Math.max(0.55, 1 - vn / (14 * Math.sqrt(hd.mass)));
+        const bounce = this.bumpers ? 1.1 : 1.35;
+        wx += nx * vn * bounce; wz += nz * vn * bounce;
+        const keep = this.bumpers ? 0.98 : Math.max(0.55, 1 - vn / (14 * Math.sqrt(hd.mass)));
         wx *= keep; wz *= keep;
         this.vf = sh * wx + ch * wz;
         this.vl = ch * wx - sh * wz;
         ev.bump = vn;
         this.drifting = false; this.driftCharge = 0;
       }
+      if (this.bumpers) this.turnAlong(nx, nz, dt);
       s2 = sense.locate(this.x, this.z, s2.i);
+    }
+    if (this.bumpers) {
+      const c = sense.cushion?.(s2);
+      ev.cushion = !!c && !this.onCushion;
+      this.onCushion = !!c;
+      if (c) {
+        // Deeper in, a firmer push
+        const push = Math.min(c.over, (4 + c.over * 6) * dt);
+        this.x += c.nx * push; this.z += c.nz * push;
+        this.turnAlong(c.nx, c.nz, dt);
+        s2 = sense.locate(this.x, this.z, s2.i);
+      }
     }
     this.spot = s2; this.lastSpotI = s2.i;
     this.y = s2.h;
@@ -197,6 +216,15 @@ export class Kart {
     // ---- wrong way
     const facing = sh * s2.tx + ch * s2.tz;
     this.wrongT = facing < -0.3 && this.vf > 2 ? this.wrongT + dt : Math.max(0, this.wrongT - dt * 2);
+  }
+
+  /** Ease the nose round until the car runs along an edge, and a little away from it. */
+  private turnAlong(nx: number, nz: number, dt: number) {
+    const sh = Math.sin(this.h), ch = Math.cos(this.h);
+    if (sh * nx + ch * nz > 0.2) return; // already heading away
+    const way = sh * -nz + ch * nx >= 0 ? 1 : -1;
+    const want = Math.atan2(-nz * way + nx * 0.35, nx * way + nz * 0.35) - this.h;
+    this.h += Math.atan2(Math.sin(want), Math.cos(want)) * Math.min(1, dt * 5);
   }
 
   private startBoost(t: number) {
