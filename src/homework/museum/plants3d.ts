@@ -117,15 +117,15 @@ interface Look {
   height: number; stemR: number;
 }
 const LOOKS: Record<SeedId, Look> = {
-  sunflower: { stemColour: '#5E9E35', leaf: 'heart', leafSize: 0.34, leafColour: '#5DAA3A', height: 1.55, stemR: 0.035 },
-  daisy: { stemColour: '#6DAE45', leaf: 'round', leafSize: 0.17, leafColour: '#6DB548', height: 0.62, stemR: 0.018 },
-  poppy: { stemColour: '#7CA85A', leaf: 'long', leafSize: 0.24, leafColour: '#86AE5E', height: 0.9, stemR: 0.016 },
-  cornflower: { stemColour: '#7FA670', leaf: 'long', leafSize: 0.26, leafColour: '#8DB07E', height: 0.85, stemR: 0.016 },
-  marigold: { stemColour: '#4E8F33', leaf: 'oak', leafSize: 0.2, leafColour: '#4E9A2C', height: 0.6, stemR: 0.022 },
-  apple: { stemColour: '#8A5A34', leaf: 'round', leafSize: 0.2, leafColour: '#5DB040', height: 2.2, stemR: 0.09 },
-  oak: { stemColour: '#7A5232', leaf: 'oak', leafSize: 0.24, leafColour: '#4E9A2C', height: 2.4, stemR: 0.1 },
+  sunflower: { stemColour: '#5DB143', leaf: 'heart', leafSize: 0.34, leafColour: '#5DB143', height: 1.55, stemR: 0.035 },
+  daisy: { stemColour: '#5DB143', leaf: 'round', leafSize: 0.17, leafColour: '#5DB143', height: 0.62, stemR: 0.018 },
+  poppy: { stemColour: '#5DB143', leaf: 'long', leafSize: 0.24, leafColour: '#5DB143', height: 0.9, stemR: 0.016 },
+  cornflower: { stemColour: '#5DB143', leaf: 'long', leafSize: 0.26, leafColour: '#86CC63', height: 0.85, stemR: 0.016 },
+  marigold: { stemColour: '#5DB143', leaf: 'oak', leafSize: 0.2, leafColour: '#5DB143', height: 0.6, stemR: 0.022 },
+  apple: { stemColour: '#A86B3C', leaf: 'round', leafSize: 0.2, leafColour: '#5DB143', height: 2.2, stemR: 0.09 },
+  oak: { stemColour: '#A86B3C', leaf: 'oak', leafSize: 0.24, leafColour: '#5DB143', height: 2.4, stemR: 0.1 },
 };
-const DRY_LEAF = '#B5C77A';
+const DRY_LEAF = '#86CC63';
 
 // ---------------------------------------------------------------- building blocks
 function track<T extends THREE.BufferGeometry>(g: THREE.Group, geo: T): T { (g.userData.own as THREE.BufferGeometry[]).push(geo); return geo; }
@@ -190,26 +190,26 @@ function flowerHead(id: SeedId, open: number): THREE.Group {
     }
   };
   if (id === 'sunflower') {
-    ring(16, 'long', 0.3, '#FFC928', 0.18, 0, 0.12);
-    ring(16, 'long', 0.26, '#F5B000', 0.3, Math.PI / 16, 0.1);
-    const disc = add(cyl(0.15, 0.15, 0.06, 28), mat('#5A3A1E', 0.8), 0, 0.02, 0);
+    ring(16, 'long', 0.3, '#FFD84D', 0.18, 0, 0.12);
+    ring(16, 'long', 0.26, '#F5A524', 0.3, Math.PI / 16, 0.1);
+    const disc = add(cyl(0.15, 0.15, 0.06, 28), mat('#A86B3C', 0.8), 0, 0.02, 0);
     disc.scale.setScalar(o);
-    const dome = add(sphere(0.14, 24, 10), mat('#7A4E2D', 0.9), 0, 0.04, 0);
+    const dome = add(sphere(0.14, 24, 10), mat('#A86B3C', 0.9), 0, 0.04, 0);
     dome.scale.set(o, 0.3 * o, o);
     // Seeds in a spiral
-    for (let i = 0; i < 40; i++) { const r = 0.02 * Math.sqrt(i) * o, a = i * GOLDEN; add(sphere(0.012, 6, 4), mat('#3A2410', 0.9), Math.cos(a) * r, 0.06 * o, Math.sin(a) * r); }
+    for (let i = 0; i < 40; i++) { const r = 0.02 * Math.sqrt(i) * o, a = i * GOLDEN; add(sphere(0.012, 6, 4), mat('#A86B3C', 0.9), Math.cos(a) * r, 0.06 * o, Math.sin(a) * r); }
   } else if (id === 'daisy') {
     ring(22, 'long', 0.17, '#FFFFFF', 0.12, 0, 0.03);
-    ring(12, 'long', 0.13, '#F4F1EA', 0.32, 0.13, 0.02);
+    ring(12, 'long', 0.13, '#FFF8EC', 0.32, 0.13, 0.02);
     const dome = add(sphere(0.05, 18, 10), mat('#FFD84D', 0.6), 0, 0.015, 0);
     dome.scale.set(o, 0.6 * o, o);
   } else if (id === 'poppy') {
     ring(4, 'cup', 0.2, '#E5484D', 0.7, 0, 0.01);
-    ring(4, 'cup', 0.17, '#D93A40', 0.95, Math.PI / 4, 0.0);
+    ring(4, 'cup', 0.17, '#E5484D', 0.95, Math.PI / 4, 0.0);
     // The black blotches and the seed pod in the middle
-    add(sphere(0.045, 16, 10), mat('#2A2A33', 0.7), 0, 0.03, 0).scale.set(o, 0.7 * o, o);
-    add(cyl(0.035, 0.03, 0.03, 12), mat('#8FA678', 0.6), 0, 0.06 * o, 0).scale.setScalar(o);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; add(sphere(0.008, 6, 4), mat('#2A2A33', 0.6), Math.cos(a) * 0.05 * o, 0.05 * o, Math.sin(a) * 0.05 * o); }
+    add(sphere(0.045, 16, 10), mat('#23324A', 0.7), 0, 0.03, 0).scale.set(o, 0.7 * o, o);
+    add(cyl(0.035, 0.03, 0.03, 12), mat('#86CC63', 0.6), 0, 0.06 * o, 0).scale.setScalar(o);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; add(sphere(0.008, 6, 4), mat('#23324A', 0.6), Math.cos(a) * 0.05 * o, 0.05 * o, Math.sin(a) * 0.05 * o); }
   } else if (id === 'cornflower') {
     // A ring of frilly trumpet florets around a darker middle
     for (let i = 0; i < 14; i++) {
@@ -223,29 +223,29 @@ function flowerHead(id: SeedId, open: number): THREE.Group {
       h.add(t);
       head.add(h);
     }
-    add(sphere(0.045, 14, 10), mat('#2B3A67', 0.6), 0, 0.03, 0).scale.set(o, 0.8 * o, o);
-    for (let i = 0; i < 7; i++) { const a = i * GOLDEN; add(cone(0.015, 0.05, 6), mat('#3E5BB8', 0.5), Math.cos(a) * 0.025, 0.07 * o, Math.sin(a) * 0.025); }
+    add(sphere(0.045, 14, 10), mat('#2B2F6B', 0.6), 0, 0.03, 0).scale.set(o, 0.8 * o, o);
+    for (let i = 0; i < 7; i++) { const a = i * GOLDEN; add(cone(0.015, 0.05, 6), mat('#3B5BDB', 0.5), Math.cos(a) * 0.025, 0.07 * o, Math.sin(a) * 0.025); }
   } else {
     // Marigold: a ruffled pompom
     for (let layer = 0; layer < 4; layer++) {
       const n = 14 - layer * 3, r = (0.12 - layer * 0.03) * o;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + layer * 0.4;
-        const p = add(sphere(0.05, 10, 8), mat(layer % 2 ? '#F5A524' : '#E8871A', 0.55), Math.cos(a) * r, 0.02 + layer * 0.03 * o, Math.sin(a) * r);
+        const p = add(sphere(0.05, 10, 8), mat(layer % 2 ? '#F5A524' : '#F5A524', 0.55), Math.cos(a) * r, 0.02 + layer * 0.03 * o, Math.sin(a) * r);
         p.scale.set(0.9 * o, 0.45 * o, 0.9 * o);
       }
     }
-    add(sphere(0.035, 10, 8), mat('#C9631A', 0.6), 0, 0.12 * o, 0).scale.setScalar(o);
+    add(sphere(0.035, 10, 8), mat('#D9774B', 0.6), 0, 0.12 * o, 0).scale.setScalar(o);
   }
   // Green cup underneath
-  add(sphere(0.05, 12, 8), mat('#5E9E35', 0.6), 0, -0.03, 0).scale.set(1, 0.6, 1);
+  add(sphere(0.05, 12, 8), mat('#5DB143', 0.6), 0, -0.03, 0).scale.set(1, 0.6, 1);
   return head;
 }
 
 function bud(id: SeedId, k: number): THREE.Group {
   const b = new THREE.Group();
   const s = 0.55 + 0.45 * ease(k);
-  const body = new THREE.Mesh(sphere(0.06, 14, 10), mat('#6DAE45', 0.55));
+  const body = new THREE.Mesh(sphere(0.06, 14, 10), mat('#5DB143', 0.55));
   body.scale.set(s, 1.5 * s, s);
   body.position.y = 0.07 * s;
   b.add(body);
@@ -257,7 +257,7 @@ function bud(id: SeedId, k: number): THREE.Group {
   for (let i = 0; i < 4; i++) {
     const h = new THREE.Group();
     h.rotation.y = (i / 4) * Math.PI * 2;
-    const sep = new THREE.Mesh(leafGeo('long'), leafMat('#5E9E35'));
+    const sep = new THREE.Mesh(leafGeo('long'), leafMat('#5DB143'));
     sep.scale.setScalar(0.1 * s);
     sep.rotation.z = 1.2;
     sep.position.y = 0.02;
@@ -271,7 +271,7 @@ function bud(id: SeedId, k: number): THREE.Group {
 function seedMesh(id: SeedId, swell: number): THREE.Mesh {
   const info = seedInfo(id);
   const tree = !!info.tree;
-  const colour = id === 'sunflower' ? '#3A3A44' : id === 'oak' ? '#B07A3C' : id === 'apple' ? '#5A3A1E' : id === 'poppy' ? '#4A4F66' : '#B89559';
+  const colour = id === 'sunflower' ? '#23324A' : id === 'oak' ? '#A86B3C' : id === 'apple' ? '#A86B3C' : id === 'poppy' ? '#23324A' : '#D9A066';
   const r = tree ? 0.095 : id === 'sunflower' ? 0.08 : 0.065;
   const m = new THREE.Mesh(sphere(r, 14, 10), mat(colour, 0.5));
   m.scale.set(1 + swell * 0.25, (id === 'sunflower' || id === 'apple' ? 0.7 : 0.85) + swell * 0.2, 0.7);
@@ -282,7 +282,7 @@ function seedMesh(id: SeedId, swell: number): THREE.Mesh {
 function roots(g: THREE.Group, spot: GrowSpot, index: number, f: number) {
   if (f <= 0) return;
   const tree = !!seedInfo(spot.seed).tree;
-  const colour = tree ? '#D7B88A' : '#F3E4C4';
+  const colour = tree ? '#D9C9A8' : '#FFF8EC';
   const R = rng(index * 977 + spot.planted % 10007);
   const depth = SOIL_DEPTH - 0.06;
   // The main root goes down, wiggling a little
@@ -344,7 +344,7 @@ export function buildPlant(spot: GrowSpot, index: number, now: number): PlantMod
   // A white tip pushing up just before the shoot
   if (k === 1) {
     const up = at(1, 2);
-    tube(g, [new THREE.Vector3(0, -0.1, ROOT_Z), new THREE.Vector3(0.01, -0.1 + up * 0.09, ROOT_Z * 0.6)], 0.008, '#EAF2C8', false);
+    tube(g, [new THREE.Vector3(0, -0.1, ROOT_Z), new THREE.Vector3(0.01, -0.1 + up * 0.09, ROOT_Z * 0.6)], 0.008, '#9EE6C9', false);
   }
 
   let height = 0;
@@ -362,7 +362,7 @@ export function buildPlant(spot: GrowSpot, index: number, now: number): PlantMod
     const stemPts = [new THREE.Vector3(0, -0.06, ROOT_Z * 0.5), new THREE.Vector3(0, 0, 0), new THREE.Vector3(lean * 0.3 * height, height * 0.5, 0), top];
     const curve = new THREE.CatmullRomCurve3(stemPts);
     const geo = track(g, new THREE.TubeGeometry(curve, 16, r, 8, false));
-    const stemM = new THREE.Mesh(geo, mat(woody ? look.stemColour : tree ? '#6DAE45' : look.stemColour, woody ? 0.85 : 0.5));
+    const stemM = new THREE.Mesh(geo, mat(woody ? look.stemColour : tree ? '#5DB143' : look.stemColour, woody ? 0.85 : 0.5));
     stemM.castShadow = true;
     g.add(stemM);
     // Seed leaves on a new shoot
@@ -406,8 +406,8 @@ export function buildPlant(spot: GrowSpot, index: number, now: number): PlantMod
 
 /** Adds the leaves or crown; returns how far the crown reaches above the trunk. */
 function treeTop(g: THREE.Group, spot: GrowSpot, look: Look, k: number, at: (a: number, b: number) => number, top: THREE.Vector3, dry: boolean): number {
-  const leafy = dry ? '#A9C46F' : spot.seed === 'oak' ? '#4E9A2C' : '#5DB040';
-  const leafy2 = dry ? '#9DB866' : spot.seed === 'oak' ? '#3F8A26' : '#4FA238';
+  const leafy = dry ? '#86CC63' : spot.seed === 'oak' ? '#5DB143' : '#5DB143';
+  const leafy2 = dry ? '#86CC63' : spot.seed === 'oak' ? '#5DB143' : '#5DB143';
   if (k === 3) {
     // A sapling: a few leaves on a thin woody stem
     const n = 6 + Math.round(at(3, 4) * 4);
@@ -451,12 +451,12 @@ function treeTop(g: THREE.Group, spot: GrowSpot, look: Look, k: number, at: (a: 
         const ap = new THREE.Mesh(sphere(0.095, 14, 10), mat('#E5484D', 0.35));
         ap.scale.set(1, 0.92, 1);
         ap.position.copy(p); ap.castShadow = true; g.add(ap);
-        const st = new THREE.Mesh(cyl(0.008, 0.008, 0.05, 5), mat('#6E4A2A', 0.8));
+        const st = new THREE.Mesh(cyl(0.008, 0.008, 0.05, 5), mat('#A86B3C', 0.8));
         st.position.set(p.x, p.y + 0.1, p.z); g.add(st);
       } else {
-        const nut = new THREE.Mesh(sphere(0.04, 12, 8), mat('#C98A4B', 0.45));
+        const nut = new THREE.Mesh(sphere(0.04, 12, 8), mat('#D9A066', 0.45));
         nut.scale.set(1, 1.35, 1); nut.position.copy(p); g.add(nut);
-        const cap = new THREE.Mesh(sphere(0.045, 12, 6, ), mat('#7A5A32', 0.9));
+        const cap = new THREE.Mesh(sphere(0.045, 12, 6, ), mat('#A86B3C', 0.9));
         cap.scale.set(1, 0.55, 1); cap.position.set(p.x, p.y + 0.04, p.z); g.add(cap);
       }
     }

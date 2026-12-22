@@ -9,7 +9,7 @@ import { teddy, torchAt } from '../../discovery/scenes2';
 import { h } from '../../ui/dom';
 import type { LabHost } from './labs';
 
-const INK = '#2F3B52';
+const INK = '#23324A';
 const art = (body: string, label: string) => `<svg class="mu-lab-art" viewBox="0 0 200 130" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 const noteEl = () => h('div', { class: 'mu-lab-note', role: 'status', 'aria-live': 'polite' });
 const frame = (scene: HTMLElement, note: HTMLElement, ...rows: HTMLElement[]) => h('div', { class: 'mu-lab' }, h('div', { class: 'mu-lab-scene' }, scene, note), h('div', { class: 'mu-lab-controls' }, ...rows));
@@ -39,9 +39,9 @@ function shadow(host: LabHost): HTMLElement {
     const k = (176 - 30) / (x - 30), hgt = 22 * k;
     const obj = thing === 0 ? teddy(x, 78, 1)
       : thing === 1 ? `<rect x="${x - 10}" y="62" width="20" height="28" rx="2" fill="#3B5BDB" stroke="${INK}" stroke-width="2"/><path d="M${x - 6} 70h12" stroke="#fff" stroke-width="2"/>`
-        : `<rect x="${x - 10}" y="62" width="20" height="28" rx="3" fill="#DFF3FF" fill-opacity=".55" stroke="${INK}" stroke-width="2"/><path d="M${x - 5} 68l6-4" stroke="#fff" stroke-width="2"/>`;
-    const sh = t.opaque ? `<rect x="168" y="${76 - hgt / 2}" width="${Math.min(30, 14 * k / 1.6)}" height="${hgt}" rx="${thing === 0 ? 10 : 2}" fill="#3A3340" opacity=".85"/>` : `<rect x="168" y="${76 - hgt / 2}" width="${Math.min(30, 14 * k / 1.6)}" height="${hgt}" rx="2" fill="#3A3340" opacity=".12"/>`;
-    scene.innerHTML = art(`<rect width="200" height="130" fill="#2B3354"/><rect x="164" width="36" height="130" fill="#D8CFBF"/><rect y="112" width="164" height="18" fill="#6B5A4A"/><path d="M32 76L164 22V130z" fill="#FFF3B0" opacity=".8"/>${torchAt(30, 76)}${sh}${obj}`, `${t.label}, ${places[place].label.toLowerCase()}`);
+        : `<rect x="${x - 10}" y="62" width="20" height="28" rx="3" fill="#BFE6FF" fill-opacity=".55" stroke="${INK}" stroke-width="2"/><path d="M${x - 5} 68l6-4" stroke="#fff" stroke-width="2"/>`;
+    const sh = t.opaque ? `<rect x="168" y="${76 - hgt / 2}" width="${Math.min(30, 14 * k / 1.6)}" height="${hgt}" rx="${thing === 0 ? 10 : 2}" fill="#23324A" opacity=".85"/>` : `<rect x="168" y="${76 - hgt / 2}" width="${Math.min(30, 14 * k / 1.6)}" height="${hgt}" rx="2" fill="#23324A" opacity=".12"/>`;
+    scene.innerHTML = art(`<rect width="200" height="130" fill="#23324A"/><rect x="164" width="36" height="130" fill="#D9C9A8"/><rect y="112" width="164" height="18" fill="#A86B3C"/><path d="M32 76L164 22V130z" fill="#FFF1A8" opacity=".8"/>${torchAt(30, 76)}${sh}${obj}`, `${t.label}, ${places[place].label.toLowerCase()}`);
     const msg = !t.opaque
       ? (host.young ? 'Light shines through the glass. Hardly any shadow!' : 'Clear glass is transparent: light passes through, so there is hardly any shadow.')
       : place === 0 ? (host.young ? 'Close to the torch: a big shadow!' : `Close to the light source, the ${t.label.toLowerCase()} casts a big shadow.`)
@@ -51,7 +51,7 @@ function shadow(host: LabHost): HTMLElement {
   };
   const a = choices('Object', things, 0, (i) => { thing = i; draw(); });
   const b = choices('Place', places, 1, (i) => { place = i; draw(); });
-  scene.innerHTML = art(`<rect width="200" height="130" fill="#2B3354"/><rect x="164" width="36" height="130" fill="#D8CFBF"/>${torchAt(30, 76)}`, 'A torch and a wall');
+  scene.innerHTML = art(`<rect width="200" height="130" fill="#23324A"/><rect x="164" width="36" height="130" fill="#D9C9A8"/>${torchAt(30, 76)}`, 'A torch and a wall');
   return frame(scene, note, a, b);
 }
 
@@ -71,9 +71,9 @@ function magnet(host: LabHost): HTMLElement {
   const show = (i: number | null) => {
     const it = i === null ? null : items[i];
     const up = it?.pulls;
-    const mag = `<g transform="translate(76 ${up ? 10 : 22}) scale(1.6)"><path d="M0 0h10v20a5 5 0 0 0 10 0V0h10v20a15 15 0 0 1-30 0z" fill="#E5484D" stroke="${INK}" stroke-width="1.6"/><path d="M0 0h10v6H0zM20 0h10v6H20z" fill="#DDE3EA" stroke="${INK}" stroke-width="1.6"/></g>`;
+    const mag = `<g transform="translate(76 ${up ? 10 : 22}) scale(1.6)"><path d="M0 0h10v20a5 5 0 0 0 10 0V0h10v20a15 15 0 0 1-30 0z" fill="#E5484D" stroke="${INK}" stroke-width="1.6"/><path d="M0 0h10v6H0zM20 0h10v6H20z" fill="#CBD5E1" stroke="${INK}" stroke-width="1.6"/></g>`;
     const thing = it ? `<g transform="translate(${up ? 82 : 82} ${up ? 62 : 86}) scale(.6)">${it.pic.replace(/<svg[^>]*>/, '').replace('</svg>', '')}</g>` : '';
-    scene.innerHTML = art(`<rect width="200" height="130" fill="#EAF4FF"/><rect y="112" width="200" height="18" fill="#D9A066"/>${mag}${up ? `<path d="M60 58l-6-4M140 58l6-4" stroke="#2FA84F" stroke-width="3" stroke-linecap="round"/>` : ''}${thing}`, it ? `${it.label}: ${it.pulls ? 'pulled up by the magnet' : 'stays on the table'}` : 'A magnet over the table');
+    scene.innerHTML = art(`<rect width="200" height="130" fill="#FFFFFF"/><rect y="112" width="200" height="18" fill="#D9A066"/>${mag}${up ? `<path d="M60 58l-6-4M140 58l6-4" stroke="#5DB143" stroke-width="3" stroke-linecap="round"/>` : ''}${thing}`, it ? `${it.label}: ${it.pulls ? 'pulled up by the magnet' : 'stays on the table'}` : 'A magnet over the table');
     if (!it) return;
     sfx(it.pulls ? 'coin' : 'tap');
     const msg = it.pulls
@@ -89,9 +89,9 @@ function magnet(host: LabHost): HTMLElement {
 function rockmaker(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
   const ways = [
-    { label: 'Cool the lava', pic: Q.PIC_VOLCANO, rock: 'igneous', example: 'granite', out: Q.PIC_GRANITE, bg: '#3A2A2A' },
+    { label: 'Cool the lava', pic: Q.PIC_VOLCANO, rock: 'igneous', example: 'granite', out: Q.PIC_GRANITE, bg: '#23324A' },
     { label: 'Press the layers', pic: Q.PIC_LAYERS, rock: 'sedimentary', example: 'sandstone', out: Q.PIC_SANDSTONE, bg: '#BFE6FF' },
-    { label: 'Heat and squeeze', pic: Q.PIC_MARBLE, rock: 'metamorphic', example: 'marble', out: Q.PIC_MARBLE, bg: '#5A4A5A' },
+    { label: 'Heat and squeeze', pic: Q.PIC_MARBLE, rock: 'metamorphic', example: 'marble', out: Q.PIC_MARBLE, bg: '#66768D' },
   ];
   const inner = (p: string) => p.replace(/<svg[^>]*>/, '').replace('</svg>', '');
   const show = (i: number) => {
@@ -102,7 +102,7 @@ function rockmaker(host: LabHost): HTMLElement {
       : `${w.label}: that makes ${w.rock} rock, like ${w.example}.`;
     note.textContent = msg; host.say(msg); host.seen(w.rock); sfx('coin');
   };
-  scene.innerHTML = art('<rect width="200" height="130" fill="#EFE7DA"/>', 'The rock maker, waiting');
+  scene.innerHTML = art('<rect width="200" height="130" fill="#FFF8EC"/>', 'The rock maker, waiting');
   return frame(scene, note, choices('Rock maker', ways.map((w) => ({ label: w.label, pic: w.pic })), null, show));
 }
 
@@ -119,14 +119,14 @@ function weather(host: LabHost): HTMLElement {
   ];
   const draw = (i: number, quiet = false) => {
     const sunny = i === 0 || i === 5, raining = i === 2 || i === 5, snow = i === 3, dark = i === 1 || i === 2 || i === 3;
-    let b = `<rect width="200" height="130" fill="${dark ? '#9AA8BC' : '#BFE6FF'}"/><rect y="104" width="200" height="26" fill="${snow ? '#F4F8FF' : '#7BC74D'}"/>`;
+    let b = `<rect width="200" height="130" fill="${dark ? '#94A3B8' : '#BFE6FF'}"/><rect y="104" width="200" height="26" fill="${snow ? '#FFFFFF' : '#7BC74D'}"/>`;
     if (sunny) b += `<circle cx="30" cy="26" r="13" fill="#FFD84D" stroke="#F5A524" stroke-width="3"/>`;
     if (i === 5) b += `<g transform="translate(130 104)">${Q.rainbowArcs(0, 0, 50, 5)}</g>`;
-    if (i !== 0) b += Q.cloud(100, 30, 1.6, dark ? '#7C8798' : '#fff') + (i === 1 ? Q.cloud(150, 40, 1.2, '#7C8798') : '');
+    if (i !== 0) b += Q.cloud(100, 30, 1.6, dark ? '#66768D' : '#fff') + (i === 1 ? Q.cloud(150, 40, 1.2, '#66768D') : '');
     if (raining) b += [[86, 56], [100, 64], [114, 56], [92, 76], [108, 80], [122, 70]].map(([x, y]) => `<path d="M${x} ${y}l-3 7" stroke="#3BA7E8" stroke-width="3" stroke-linecap="round"/>`).join('');
-    if (snow) b += [[80, 60], [100, 70], [120, 58], [90, 86], [112, 90], [134, 78], [60, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff" stroke="#9AA8BC" stroke-width="1"/>`).join('');
+    if (snow) b += [[80, 60], [100, 70], [120, 58], [90, 86], [112, 90], [134, 78], [60, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff" stroke="#94A3B8" stroke-width="1"/>`).join('');
     if (i === 4) b += `<path d="M10 50h60M20 64h80M6 78h50" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M160 20l12 12-12 14-12-14z" fill="#F2729B" stroke="${INK}" stroke-width="2"/><path d="M160 46c-8 10 6 16-6 28" fill="none" stroke="${INK}" stroke-width="2"/>`;
-    b += i === 0 ? `<ellipse cx="60" cy="116" rx="8" ry="2.5" fill="#7CC4F2"/>` : raining ? `<ellipse cx="60" cy="116" rx="24" ry="6" fill="#7CC4F2" stroke="${INK}" stroke-width="2"/>` : '';
+    b += i === 0 ? `<ellipse cx="60" cy="116" rx="8" ry="2.5" fill="#7DD3FC"/>` : raining ? `<ellipse cx="60" cy="116" rx="24" ry="6" fill="#7DD3FC" stroke="${INK}" stroke-width="2"/>` : '';
     scene.innerHTML = art(b, skies[i].label);
     if (quiet) return;
     const msg = host.young ? skies[i].young : skies[i].older;

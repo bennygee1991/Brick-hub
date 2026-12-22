@@ -55,7 +55,7 @@ export function bedPos(i: number): { x: number; z: number } {
 /** Where the child stands to tend a planter: to its left and a little in front, out of the camera's way. */
 const standAt = (i: number) => { const b = bedPos(i); return new THREE.Vector3(b.x - 1.5, 0, b.z - 0.1); };
 
-const SOIL = { wet: '#4E3220', damp: '#6B4A2E', dry: '#A3825C', empty: '#7A5434' };
+const SOIL = { wet: '#A86B3C', damp: '#A86B3C', dry: '#A86B3C', empty: '#A86B3C' };
 
 interface Bed {
   i: number;
@@ -83,24 +83,24 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   o.parent.append(root);
   const stage3 = createStage(root, { sky: '#BFE6FF', fov: 42, rest: () => false });
   const { scene, camera, sun } = stage3;
-  scene.fog = new THREE.Fog('#CFEBFF', 26, 60);
+  scene.fog = new THREE.Fog('#BFE6FF', 26, 60);
   sun.position.set(-5, 13, 9);
   sun.shadow.camera.left = -14; sun.shadow.camera.right = 14; sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14;
 
   // ---------------------------------------------------------------- the garden around the planters
   const world = new THREE.Group();
   scene.add(world);
-  const lawn = put(world, rbox(40, 0.4, 40, 0.1, 1), mat('#86C75A', 0.95), 0, -0.2, -4, false);
+  const lawn = put(world, rbox(40, 0.4, 40, 0.1, 1), mat('#86CC63', 0.95), 0, -0.2, -4, false);
   lawn.receiveShadow = true;
   // Mown stripes
-  for (let i = -9; i <= 9; i += 2) put(world, rbox(1, 0.02, 17, 0.01, 1), mat('#7DBE52', 0.95), i, 0.005, -1.4, false);
+  for (let i = -9; i <= 9; i += 2) put(world, rbox(1, 0.02, 17, 0.01, 1), mat('#7BC74D', 0.95), i, 0.005, -1.4, false);
   // Stone path down the middle and gravel paths across
   for (let z = 6; z > -9.4; z -= 1.05) {
-    const s = put(world, rbox(1.45, 0.08, 0.9, 0.06, 2), mat(Math.round(z) % 2 ? '#DCCFB4' : '#D2C3A5', 0.85), (Math.sin(z * 3.1) * 0.06), 0.03, z, false);
+    const s = put(world, rbox(1.45, 0.08, 0.9, 0.06, 2), mat(Math.round(z) % 2 ? '#D9C9A8' : '#D9C9A8', 0.85), (Math.sin(z * 3.1) * 0.06), 0.03, z, false);
     s.rotation.y = Math.sin(z * 1.7) * 0.05;
   }
-  for (const z of [4.0, 0.2, -3.8, -7.8]) put(world, rbox(18.6, 0.03, 1.2, 0.02, 1), mat('#E8DCC2', 0.95), 0, 0.012, z, false);
-  for (const x of [-4.5, 4.5]) put(world, rbox(1.1, 0.025, 12.6, 0.02, 1), mat('#E8DCC2', 0.95), x, 0.01, -1.8, false);
+  for (const z of [4.0, 0.2, -3.8, -7.8]) put(world, rbox(18.6, 0.03, 1.2, 0.02, 1), mat('#D9C9A8', 0.95), 0, 0.012, z, false);
+  for (const x of [-4.5, 4.5]) put(world, rbox(1.1, 0.025, 12.6, 0.02, 1), mat('#D9C9A8', 0.95), x, 0.01, -1.8, false);
   // White picket fence on three sides
   const picket = (x: number, z: number, along: 'x' | 'z') => {
     put(world, rbox(along === 'x' ? 0.16 : 0.07, 1.05, along === 'x' ? 0.07 : 0.16, 0.03, 1), mat('#FFFFFF', 0.5), x, 0.52, z);
@@ -109,59 +109,59 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   for (let x = -10; x <= 10.01; x += 0.42) picket(x, -10, 'x');
   for (let z = -10; z <= 7; z += 0.42) { picket(-10, z, 'z'); picket(10, z, 'z'); }
   for (const y of [0.35, 0.8]) {
-    put(world, rbox(20, 0.1, 0.05, 0.02, 1), mat('#F1F1F1', 0.5), 0, y, -10.05);
-    for (const s of [-1, 1]) put(world, rbox(0.05, 0.1, 17, 0.02, 1), mat('#F1F1F1', 0.5), s * 10.05, y, -1.5);
+    put(world, rbox(20, 0.1, 0.05, 0.02, 1), mat('#FFF8EC', 0.5), 0, y, -10.05);
+    for (const s of [-1, 1]) put(world, rbox(0.05, 0.1, 17, 0.02, 1), mat('#FFF8EC', 0.5), s * 10.05, y, -1.5);
   }
   // Hedges and trees beyond the fence, hills far away
   const blob = (x: number, y: number, z: number, r: number, col: string) => put(world, sphere(r, 18, 12), mat(col, 0.9), x, y, z);
-  for (let x = -14; x <= 14; x += 1.6) blob(x, 0.7, -11.6 + Math.sin(x) * 0.3, 1.1 + Math.abs(Math.sin(x * 1.3)) * 0.3, x % 3.2 === 0 ? '#4E9A2C' : '#5AA637');
+  for (let x = -14; x <= 14; x += 1.6) blob(x, 0.7, -11.6 + Math.sin(x) * 0.3, 1.1 + Math.abs(Math.sin(x * 1.3)) * 0.3, x % 3.2 === 0 ? '#5DB143' : '#5DB143');
   for (const [x, z, s] of [[-13, -15, 1.4], [-7, -17, 1.8], [2, -16, 1.5], [9, -15.5, 1.7], [14, -13, 1.3], [-14, -4, 1.4], [14, -2, 1.6]] as const) {
-    put(world, cyl(0.22 * s, 0.3 * s, 2.4 * s, 10), mat('#8A5A34', 0.85), x, 1.2 * s, z);
-    blob(x, 2.8 * s, z, 1.3 * s, '#4E9A2C'); blob(x - 0.8 * s, 2.3 * s, z + 0.3, 0.9 * s, '#5DB040'); blob(x + 0.8 * s, 2.4 * s, z + 0.2, 0.95 * s, '#3F8A26');
+    put(world, cyl(0.22 * s, 0.3 * s, 2.4 * s, 10), mat('#A86B3C', 0.85), x, 1.2 * s, z);
+    blob(x, 2.8 * s, z, 1.3 * s, '#5DB143'); blob(x - 0.8 * s, 2.3 * s, z + 0.3, 0.9 * s, '#5DB143'); blob(x + 0.8 * s, 2.4 * s, z + 0.2, 0.95 * s, '#5DB143');
   }
-  for (const [x, z, r, col] of [[-20, -30, 12, '#9AD06A'], [0, -34, 14, '#8CC75E'], [22, -30, 12, '#A3D673']] as const) {
+  for (const [x, z, r, col] of [[-20, -30, 12, '#86CC63'], [0, -34, 14, '#86CC63'], [22, -30, 12, '#86CC63']] as const) {
     const hill = put(world, sphere(r, 28, 16), mat(col, 0.95), x, -r * 0.55, z, false);
     hill.scale.y = 0.6;
   }
   // A garden shed in the back corner
   const shed = new THREE.Group();
   shed.position.set(-7.6, 0, -8.4);
-  put(shed, rbox(2.6, 2.0, 2.0, 0.06, 1), mat('#5E8FB8', 0.7), 0, 1.0, 0);
-  for (let k = -1.1; k <= 1.1; k += 0.37) put(shed, rbox(0.04, 1.95, 0.02, 0.01, 1), mat('#4F7BA0', 0.7), k, 1.0, 1.01, false);
-  const roofL = put(shed, rbox(1.6, 0.12, 2.4, 0.04, 1), mat('#A04A3C', 0.7), -0.66, 2.33, 0);
+  put(shed, rbox(2.6, 2.0, 2.0, 0.06, 1), mat('#3BA7E8', 0.7), 0, 1.0, 0);
+  for (let k = -1.1; k <= 1.1; k += 0.37) put(shed, rbox(0.04, 1.95, 0.02, 0.01, 1), mat('#3BA7E8', 0.7), k, 1.0, 1.01, false);
+  const roofL = put(shed, rbox(1.6, 0.12, 2.4, 0.04, 1), mat('#B5523B', 0.7), -0.66, 2.33, 0);
   roofL.rotation.z = 0.48;
-  const roofR = put(shed, rbox(1.6, 0.12, 2.4, 0.04, 1), mat('#A04A3C', 0.7), 0.66, 2.33, 0);
+  const roofR = put(shed, rbox(1.6, 0.12, 2.4, 0.04, 1), mat('#B5523B', 0.7), 0.66, 2.33, 0);
   roofR.rotation.z = -0.48;
-  put(shed, cone(1.32, 0.68, 3), mat('#5E8FB8', 0.7), 0, 2.33, 0.98).rotation.set(Math.PI / 2, 0, 0);
-  put(shed, rbox(0.8, 1.5, 0.08, 0.04, 1), mat('#F2E6D0', 0.6), 0.6, 0.78, 1.02);
+  put(shed, cone(1.32, 0.68, 3), mat('#3BA7E8', 0.7), 0, 2.33, 0.98).rotation.set(Math.PI / 2, 0, 0);
+  put(shed, rbox(0.8, 1.5, 0.08, 0.04, 1), mat('#FFF8EC', 0.6), 0.6, 0.78, 1.02);
   put(shed, sphere(0.06, 10, 8), mat('#FFD84D', 0.3), 0.85, 0.8, 1.08);
   put(shed, rbox(0.7, 0.55, 0.08, 0.04, 1), mat('#FFFFFF', 0.5), -0.6, 1.25, 1.02);
-  put(shed, rbox(0.58, 0.44, 0.09, 0.03, 1), mat('#BFE6FF', 0.15, '#6FB6E8'), -0.6, 1.25, 1.03);
+  put(shed, rbox(0.58, 0.44, 0.09, 0.03, 1), mat('#BFE6FF', 0.15, '#3BA7E8'), -0.6, 1.25, 1.03);
   world.add(shed);
   // A bench and a bird bath
   const bench = new THREE.Group();
   bench.position.set(7.4, 0, -8.6);
-  put(bench, rbox(2.2, 0.1, 0.6, 0.04, 1), mat('#B07A48', 0.7), 0, 0.5, 0);
-  put(bench, rbox(2.2, 0.5, 0.08, 0.04, 1), mat('#B07A48', 0.7), 0, 0.85, -0.28);
-  for (const x of [-0.9, 0.9]) put(bench, rbox(0.1, 0.5, 0.5, 0.03, 1), mat('#6E4A2A', 0.7), x, 0.25, 0);
+  put(bench, rbox(2.2, 0.1, 0.6, 0.04, 1), mat('#A86B3C', 0.7), 0, 0.5, 0);
+  put(bench, rbox(2.2, 0.5, 0.08, 0.04, 1), mat('#A86B3C', 0.7), 0, 0.85, -0.28);
+  for (const x of [-0.9, 0.9]) put(bench, rbox(0.1, 0.5, 0.5, 0.03, 1), mat('#A86B3C', 0.7), x, 0.25, 0);
   world.add(bench);
-  put(world, cyl(0.16, 0.22, 0.9, 14), mat('#CFC6B8', 0.8), 7.6, 0.45, 4.6);
-  put(world, cyl(0.62, 0.4, 0.18, 24), mat('#CFC6B8', 0.8), 7.6, 0.95, 4.6);
-  put(world, cyl(0.52, 0.52, 0.04, 24), mat('#7CC4F2', 0.1, '#3B8FCF'), 7.6, 1.03, 4.6, false);
+  put(world, cyl(0.16, 0.22, 0.9, 14), mat('#D9C9A8', 0.8), 7.6, 0.45, 4.6);
+  put(world, cyl(0.62, 0.4, 0.18, 24), mat('#D9C9A8', 0.8), 7.6, 0.95, 4.6);
+  put(world, cyl(0.52, 0.52, 0.04, 24), mat('#7DD3FC', 0.1, '#3BA7E8'), 7.6, 1.03, 4.6, false);
   // A border of flowers along the back fence
   const border = ['#F2729B', '#FFD84D', '#C9A7FF', '#FFFFFF', '#F5A524'];
   for (let x = -5.5; x <= 5.5; x += 0.55) {
     const col = border[Math.abs(Math.round(x * 7)) % border.length];
-    put(world, cyl(0.012, 0.012, 0.45, 5), mat('#4E8F33', 0.6), x, 0.22, -9.3 + Math.sin(x * 4) * 0.2, false);
+    put(world, cyl(0.012, 0.012, 0.45, 5), mat('#5DB143', 0.6), x, 0.22, -9.3 + Math.sin(x * 4) * 0.2, false);
     put(world, sphere(0.1, 10, 8), mat(col, 0.5), x, 0.48, -9.3 + Math.sin(x * 4) * 0.2);
-    put(world, sphere(0.16, 10, 8), mat('#5AA637', 0.8), x + 0.2, 0.12, -9.1 + Math.cos(x * 3) * 0.2);
+    put(world, sphere(0.16, 10, 8), mat('#5DB143', 0.8), x + 0.2, 0.12, -9.1 + Math.cos(x * 3) * 0.2);
   }
   mergeStatic(world);
 
   // ---------------------------------------------------------------- planters
-  const glassMat = new THREE.MeshStandardMaterial({ color: '#D8F2FF', transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0, depthWrite: false });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#BFE6FF', transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0, depthWrite: false });
   const shineMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.18, depthWrite: false });
-  const glowMat = new THREE.MeshBasicMaterial({ color: '#FFE066', transparent: true, opacity: 0.75, depthWrite: false });
+  const glowMat = new THREE.MeshBasicMaterial({ color: '#FFD84D', transparent: true, opacity: 0.75, depthWrite: false });
   const labelTex = new Map<SeedId, THREE.CanvasTexture>();
   const packetTexture = (id: SeedId) => {
     let t = labelTex.get(id);
@@ -183,7 +183,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
     const grp = new THREE.Group();
     grp.position.set(x, 0, z);
     grp.userData.bed = i;
-    const wood = mat('#B9814E', 0.7), dark = mat('#8E5E36', 0.75), rim = mat('#D39A62', 0.6);
+    const wood = mat('#A86B3C', 0.7), dark = mat('#A86B3C', 0.75), rim = mat('#D9A066', 0.6);
     const W = BED.w, D = BED.d, H = BED.h;
     // Back and sides in planks
     for (let k = 0; k < 3; k++) {
@@ -200,10 +200,10 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
     for (const s of [-1, 1]) put(grp, rbox(0.16, 0.07, D + 0.14, 0.03, 1), rim, s * (W / 2 + 0.0), H + 0.03, 0);
     // Soil: a block behind the roots, a top layer, and a few stones against the glass
     const soilMat = mat(SOIL.empty, 0.95).clone();
-    put(grp, rbox(W - 0.16, H - 0.12, D - 0.36, 0.02, 1), mat('#4F321F', 1), 0, 0.1 + (H - 0.12) / 2, -0.17, false);
+    put(grp, rbox(W - 0.16, H - 0.12, D - 0.36, 0.02, 1), mat('#A86B3C', 1), 0, 0.1 + (H - 0.12) / 2, -0.17, false);
     const top = put(grp, rbox(W - 0.16, 0.06, D - 0.14, 0.03, 1), soilMat, 0, H - 0.03, 0, false);
     top.receiveShadow = true;
-    put(grp, rbox(W - 0.16, 0.05, 0.3, 0.01, 1), mat('#5C3D24', 0.95), 0, 0.12, D / 2 - 0.25, false);
+    put(grp, rbox(W - 0.16, 0.05, 0.3, 0.01, 1), mat('#A86B3C', 0.95), 0, 0.12, D / 2 - 0.25, false);
     // Glass with a shine
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.28, H - 0.24), glassMat);
     glass.position.set(0, 0.14 + (H - 0.24) / 2, D / 2 - 0.06);
@@ -219,7 +219,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
     label.position.set(-W / 2 + 0.3, H + 0.42, D / 2 - 0.12);
     label.rotation.x = -0.25;
     label.visible = false;
-    const stick = put(label, cyl(0.015, 0.015, 0.4, 6), mat('#C9A06A', 0.7), 0, -0.36, -0.02);
+    const stick = put(label, cyl(0.015, 0.015, 0.4, 6), mat('#D9A066', 0.7), 0, -0.36, -0.02);
     stick.castShadow = false;
     grp.add(label);
     // A soft glow on the grass when the watering can is over it
@@ -368,7 +368,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
     if (speak) o.say(t);
   };
   const drawPill = () => {
-    bloomPill.replaceChildren(htmlEl(`<svg viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: 8 }, (_, k) => `<ellipse cx="32" cy="16" rx="7" ry="12" fill="#FFC928" stroke="#2F3B52" stroke-width="2.5" transform="rotate(${k * 45} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="9" fill="#7A4E2D" stroke="#2F3B52" stroke-width="2.5"/></svg>`), String(g.bloomed));
+    bloomPill.replaceChildren(htmlEl(`<svg viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: 8 }, (_, k) => `<ellipse cx="32" cy="16" rx="7" ry="12" fill="#FFD84D" stroke="#23324A" stroke-width="2.5" transform="rotate(${k * 45} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="9" fill="#A86B3C" stroke="#23324A" stroke-width="2.5"/></svg>`), String(g.bloomed));
     bloomPill.setAttribute('aria-label', `${g.bloomed} grown in your garden`);
     biggerBtn.hidden = !canGrowGarden(g, now());
   };
@@ -416,7 +416,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   // ---------------------------------------------------------------- watering
   const canModel = new THREE.Group();
   {
-    const blue = mat('#3BA7E8', 0.35), deep = mat('#2F86C4', 0.4);
+    const blue = mat('#3BA7E8', 0.35), deep = mat('#3BA7E8', 0.4);
     put(canModel, cyl(0.2, 0.22, 0.36, 20), blue, 0, 0, 0);
     const spout = put(canModel, cyl(0.035, 0.05, 0.55, 10), blue, 0.3, 0.06, 0);
     spout.rotation.z = -0.95;
@@ -427,7 +427,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   }
   canModel.visible = false;
   scene.add(canModel);
-  const dropGeo = sphere(0.025, 8, 6), dropMat = mat('#7CC4F2', 0.1, '#3B8FCF');
+  const dropGeo = sphere(0.025, 8, 6), dropMat = mat('#7DD3FC', 0.1, '#3BA7E8');
   const pours: { mesh: THREE.Mesh; v: THREE.Vector3; life: number }[] = [];
   let pourT = 0, pourBed: Bed | null = null;
 
@@ -701,8 +701,8 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
   const bees: THREE.Group[] = [];
   for (let k = 0; k < 3; k++) {
     const bee = new THREE.Group();
-    put(bee, sphere(0.07, 12, 8), mat('#FFC928', 0.4), 0, 0, 0).scale.set(1.3, 1, 1);
-    for (const x of [-0.03, 0.04]) put(bee, cyl(0.072, 0.072, 0.025, 12), mat('#2F3B52', 0.5), x, 0, 0).rotation.z = Math.PI / 2;
+    put(bee, sphere(0.07, 12, 8), mat('#FFD84D', 0.4), 0, 0, 0).scale.set(1.3, 1, 1);
+    for (const x of [-0.03, 0.04]) put(bee, cyl(0.072, 0.072, 0.025, 12), mat('#23324A', 0.5), x, 0, 0).rotation.z = Math.PI / 2;
     const wingM = new THREE.MeshStandardMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.7 });
     for (const zz of [-1, 1]) { const w = put(bee, sphere(0.05, 10, 6), wingM, 0, 0.06, zz * 0.04, false); w.scale.set(1, 0.3, 0.6); w.name = 'wing'; }
     bee.visible = false;

@@ -11,7 +11,7 @@ import { sfx } from '../../core/audio';
 import { LAB_NEED2, LABS2 } from './labs2';
 import { LAB_NEED3, LABS3 } from './labs3';
 
-const INK = '#2F3B52';
+const INK = '#23324A';
 export interface LabHost { young: boolean; say(text: string): void; seen(key: string): void }
 /** How many different things to try before the finding shows. */
 export const LAB_NEED: Record<LabId, number> = { ...LAB_NEED2, ...LAB_NEED3, grow: 2, hide: 2, tail: 2, daynight: 3, octopus: 3, phases: 4, planets: 4 };
@@ -40,21 +40,21 @@ function grow(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
   const draw = () => {
     const bg = sunny
-      ? `<rect width="200" height="130" fill="#FFF7E0"/><rect x="20" y="10" width="70" height="60" rx="4" fill="#BFE6FF" stroke="${INK}" stroke-width="3"/><path d="M55 10v60M20 40h70" stroke="${INK}" stroke-width="3"/><circle cx="38" cy="26" r="9" fill="#FFD84D" stroke="#F5A524" stroke-width="2"/>`
-      : `<rect width="200" height="130" fill="#4A3A2E"/><rect x="10" y="8" width="180" height="114" rx="6" fill="#5C4838" stroke="#2A1E16" stroke-width="3"/><path d="M100 8v114" stroke="#2A1E16" stroke-width="3"/><circle cx="92" cy="66" r="3" fill="#C9A86B"/><circle cx="108" cy="66" r="3" fill="#C9A86B"/>`;
+      ? `<rect width="200" height="130" fill="#FFF8EC"/><rect x="20" y="10" width="70" height="60" rx="4" fill="#BFE6FF" stroke="${INK}" stroke-width="3"/><path d="M55 10v60M20 40h70" stroke="${INK}" stroke-width="3"/><circle cx="38" cy="26" r="9" fill="#FFD84D" stroke="#F5A524" stroke-width="2"/>`
+      : `<rect width="200" height="130" fill="#A86B3C"/><rect x="10" y="8" width="180" height="114" rx="6" fill="#A86B3C" stroke="#A86B3C" stroke-width="3"/><path d="M100 8v114" stroke="#A86B3C" stroke-width="3"/><circle cx="92" cy="66" r="3" fill="#D9A066"/><circle cx="108" cy="66" r="3" fill="#D9A066"/>`;
     const healthy = water && sunny;
     let plant = '';
     if (week >= 1) {
       const hgt = healthy ? [0, 18, 46, 72][week] : !water ? [0, 10, 12, 12][week] : [0, 16, 30, 38][week];
-      const col = healthy ? '#4E9A2C' : !water ? '#A38A4A' : '#C8D88A';
+      const col = healthy ? '#5DB143' : !water ? '#D9A066' : '#86CC63';
       const droop = !healthy && week >= 2;
       const top = 104 - hgt;
       plant += droop
         ? `<path d="M120 104Q120 ${top + 8} ${water ? 140 : 130} ${top + (water ? 14 : 6)}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/><ellipse cx="${water ? 142 : 132}" cy="${top + (water ? 16 : 8)}" rx="6" ry="3" fill="${col}"/>`
         : `<path d="M120 104V${top}" stroke="${col}" stroke-width="${healthy ? 5 : 3}" stroke-linecap="round"/><ellipse cx="112" cy="${top + 8}" rx="8" ry="4" fill="${col}" transform="rotate(-25 112 ${top + 8})"/><ellipse cx="128" cy="${top + 12}" rx="8" ry="4" fill="${col}" transform="rotate(25 128 ${top + 12})"/>`;
-      if (healthy && week === 3) plant += `<circle cx="120" cy="${top}" r="13" fill="#FFC928" stroke="#E09B12" stroke-width="2"/><circle cx="120" cy="${top}" r="6" fill="#7A4A23"/>`;
+      if (healthy && week === 3) plant += `<circle cx="120" cy="${top}" r="13" fill="#FFD84D" stroke="#F5A524" stroke-width="2"/><circle cx="120" cy="${top}" r="6" fill="#A86B3C"/>`;
     }
-    const pot = `<path d="M104 104h32l-4 20h-24z" fill="#D9762B" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="102" y="100" width="36" height="6" rx="2" fill="#7A5230"/>`;
+    const pot = `<path d="M104 104h32l-4 20h-24z" fill="#F5A524" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="102" y="100" width="36" height="6" rx="2" fill="#A86B3C"/>`;
     const can = water ? `<g transform="translate(150 84)"><path d="M0 8h22v20H0z" fill="#3BA7E8" stroke="${INK}" stroke-width="2"/><path d="M22 12l12-10" stroke="${INK}" stroke-width="3"/></g>` : '';
     scene.innerHTML = art(bg + plant + pot + can, `A pot ${sunny ? 'by a sunny window' : 'in a dark cupboard'}, ${water ? 'watered' : 'not watered'}, after ${week} ${week === 1 ? 'week' : 'weeks'}`);
     wait.disabled = week >= 3;
@@ -86,18 +86,18 @@ function grow(host: LabHost): HTMLElement {
 function hide(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
   const places = [
-    { label: 'Tall grass', value: 'grass', hidden: true, bg: '#E8C46A', front: Array.from({ length: 34 }, (_, k) => { const x = 4 + k * 6; return `<path d="M${x} 130Q${x + (k % 2 ? 4 : -4)} 80 ${x + (k % 3) - 1} ${40 + (k * 7) % 22}" stroke="${k % 4 === 0 ? '#5C3A16' : k % 2 ? '#C9962E' : '#B9862A'}" stroke-width="${k % 4 === 0 ? 3 : 4}" fill="none" stroke-linecap="round"/>`; }).join('') },
-    { label: 'Snowy field', value: 'snow', hidden: false, bg: '#F4F8FF', front: `<path d="M0 112q50-6 100 0t100 0v18H0z" fill="#E3ECF8"/>` },
-    { label: 'Short green grass', value: 'lawn', hidden: false, bg: '#BFE6FF', front: `<rect y="100" width="200" height="30" fill="#6CBF45"/>` },
+    { label: 'Tall grass', value: 'grass', hidden: true, bg: '#FFD84D', front: Array.from({ length: 34 }, (_, k) => { const x = 4 + k * 6; return `<path d="M${x} 130Q${x + (k % 2 ? 4 : -4)} 80 ${x + (k % 3) - 1} ${40 + (k * 7) % 22}" stroke="${k % 4 === 0 ? '#A86B3C' : k % 2 ? '#D9A066' : '#A86B3C'}" stroke-width="${k % 4 === 0 ? 3 : 4}" fill="none" stroke-linecap="round"/>`; }).join('') },
+    { label: 'Snowy field', value: 'snow', hidden: false, bg: '#FFFFFF', front: `<path d="M0 112q50-6 100 0t100 0v18H0z" fill="#BFE6FF"/>` },
+    { label: 'Short green grass', value: 'lawn', hidden: false, bg: '#BFE6FF', front: `<rect y="100" width="200" height="30" fill="#7BC74D"/>` },
   ];
   const show = (i: number) => {
     const p = places[i];
-    scene.innerHTML = art(`<rect width="200" height="130" fill="${p.bg}"/>${p.value === 'grass' ? `<rect y="60" width="200" height="70" fill="#D9B050"/>` : ''}` + tigerBody({ x: 12, y: 8, scale: 0.85 }) + p.front, `The tiger in ${p.label.toLowerCase()}`);
+    scene.innerHTML = art(`<rect width="200" height="130" fill="${p.bg}"/>${p.value === 'grass' ? `<rect y="60" width="200" height="70" fill="#F5A524"/>` : ''}` + tigerBody({ x: 12, y: 8, scale: 0.85 }) + p.front, `The tiger in ${p.label.toLowerCase()}`);
     const t = p.hidden ? (host.young ? 'Where did it go? The stripes help it hide!' : 'Hard to spot! The stripes blend in with the grass and its shadows.') : (host.young ? 'Easy to see!' : 'Easy to spot! Nothing here hides its stripes.');
     note.textContent = t; host.say(t); host.seen(p.value);
   };
   const c = choices('Place', places.map((p) => ({ label: p.label, value: 0 })), null, (_v, label) => show(places.findIndex((p) => p.label === label)));
-  scene.innerHTML = art(`<rect width="200" height="130" fill="#F7F3E8"/>` + tigerBody({ x: 12, y: 8, scale: 0.85 }), 'A tiger, waiting for a place');
+  scene.innerHTML = art(`<rect width="200" height="130" fill="#FFF8EC"/>` + tigerBody({ x: 12, y: 8, scale: 0.85 }), 'A tiger, waiting for a place');
   return frame(scene, note, c.el);
 }
 
@@ -105,12 +105,12 @@ function hide(host: LabHost): HTMLElement {
 function tail(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
   let kind: 'grip' | 'short' = 'grip';
-  const monkey = (x: number, y: number, flip = false) => `<g transform="translate(${x} ${y})${flip ? ' rotate(180)' : ''}"><ellipse cx="0" cy="0" rx="12" ry="16" fill="#8A5A36" stroke="${INK}" stroke-width="2.5"/><circle cx="0" cy="-22" r="11" fill="#8A5A36" stroke="${INK}" stroke-width="2.5"/><ellipse cx="0" cy="-19" rx="7" ry="6" fill="#F3D2B0"/><circle cx="-3" cy="-23" r="1.8" fill="${INK}"/><circle cx="3" cy="-23" r="1.8" fill="${INK}"/><path d="M-10 -4l-10 10M10 -4l10 10" stroke="#8A5A36" stroke-width="6" stroke-linecap="round"/></g>`;
+  const monkey = (x: number, y: number, flip = false) => `<g transform="translate(${x} ${y})${flip ? ' rotate(180)' : ''}"><ellipse cx="0" cy="0" rx="12" ry="16" fill="#A86B3C" stroke="${INK}" stroke-width="2.5"/><circle cx="0" cy="-22" r="11" fill="#A86B3C" stroke="${INK}" stroke-width="2.5"/><ellipse cx="0" cy="-19" rx="7" ry="6" fill="#D9C9A8"/><circle cx="-3" cy="-23" r="1.8" fill="${INK}"/><circle cx="3" cy="-23" r="1.8" fill="${INK}"/><path d="M-10 -4l-10 10M10 -4l10 10" stroke="#A86B3C" stroke-width="6" stroke-linecap="round"/></g>`;
   const draw = (state: 'hold' | 'hang' | 'drop') => {
-    const branches = `<rect width="200" height="130" fill="#DFF3E0"/><path d="M0 24h200" stroke="#8A5A2B" stroke-width="9" stroke-linecap="round"/><path d="M90 112h110" stroke="#8A5A2B" stroke-width="9" stroke-linecap="round"/>`;
+    const branches = `<rect width="200" height="130" fill="#9EE6C9"/><path d="M0 24h200" stroke="#A86B3C" stroke-width="9" stroke-linecap="round"/><path d="M90 112h110" stroke="#A86B3C" stroke-width="9" stroke-linecap="round"/>`;
     let body = '';
-    if (state === 'hold') body = monkey(70, 66) + `<path d="M60 62L52 28M80 62L88 28" stroke="#8A5A36" stroke-width="6" stroke-linecap="round"/>` + (kind === 'grip' ? `<path d="M70 80C80 96 104 96 108 70C110 50 104 30 98 26C94 22 92 28 96 30" fill="none" stroke="#8A5A36" stroke-width="5" stroke-linecap="round"/>` : `<path d="M70 80l6 8" stroke="#8A5A36" stroke-width="5" stroke-linecap="round"/>`);
-    if (state === 'hang') body = `<path d="M100 26C92 22 92 34 100 34C104 40 102 48 100 54" fill="none" stroke="#8A5A36" stroke-width="5" stroke-linecap="round"/>` + monkey(100, 80, true);
+    if (state === 'hold') body = monkey(70, 66) + `<path d="M60 62L52 28M80 62L88 28" stroke="#A86B3C" stroke-width="6" stroke-linecap="round"/>` + (kind === 'grip' ? `<path d="M70 80C80 96 104 96 108 70C110 50 104 30 98 26C94 22 92 28 96 30" fill="none" stroke="#A86B3C" stroke-width="5" stroke-linecap="round"/>` : `<path d="M70 80l6 8" stroke="#A86B3C" stroke-width="5" stroke-linecap="round"/>`);
+    if (state === 'hang') body = `<path d="M100 26C92 22 92 34 100 34C104 40 102 48 100 54" fill="none" stroke="#A86B3C" stroke-width="5" stroke-linecap="round"/>` + monkey(100, 80, true);
     if (state === 'drop') body = monkey(140, 92);
     scene.innerHTML = art(branches + body, state === 'hang' ? 'The monkey hangs by its tail' : state === 'drop' ? 'The monkey dropped down to the branch below' : `A monkey with a ${kind === 'grip' ? 'long gripping' : 'short'} tail, holding on with its hands`);
   };
@@ -130,17 +130,17 @@ function tail(host: LabHost): HTMLElement {
 function daynight(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
   const times = [
-    { label: 'Morning', sky: '#CFEFFF', sun: [40, 30], night: false },
-    { label: 'Afternoon', sky: '#9FD8FF', sun: [100, 18], night: false },
-    { label: 'Evening', sky: '#F7A86B', sun: [170, 46], night: true },
-    { label: 'Night', sky: '#1F2A55', sun: null, night: true },
+    { label: 'Morning', sky: '#BFE6FF', sun: [40, 30], night: false },
+    { label: 'Afternoon', sky: '#7DD3FC', sun: [100, 18], night: false },
+    { label: 'Evening', sky: '#D9A066', sun: [170, 46], night: true },
+    { label: 'Night', sky: '#2B2F6B', sun: null, night: true },
   ];
   const ham = (awake: boolean) => awake
-    ? `<g transform="translate(120 84)"><circle cx="0" cy="0" r="28" fill="none" stroke="#9AA3B2" stroke-width="4"/><path d="M0 0l20 20M0 0l-20 20M0 0V-28" stroke="#9AA3B2" stroke-width="2"/><ellipse cx="0" cy="18" rx="16" ry="11" fill="#F2B880" stroke="${INK}" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="${INK}"/><circle cx="-8" cy="8" r="5" fill="#F2B880" stroke="${INK}" stroke-width="2"/></g><path d="M80 118h80" stroke="#7A5230" stroke-width="4"/>`
-    : `<path d="M40 118q40-24 80 0z" fill="#F3E3B5" stroke="#C9A86B" stroke-width="2"/><g transform="translate(80 106)"><ellipse cx="0" cy="0" rx="18" ry="11" fill="#F2B880" stroke="${INK}" stroke-width="2"/><path d="M6 -2q3 2 6 0" stroke="${INK}" stroke-width="2" fill="none"/></g><text x="100" y="86" font-size="14" font-weight="700" fill="#5B6B88">Z z z</text>`;
+    ? `<g transform="translate(120 84)"><circle cx="0" cy="0" r="28" fill="none" stroke="#94A3B8" stroke-width="4"/><path d="M0 0l20 20M0 0l-20 20M0 0V-28" stroke="#94A3B8" stroke-width="2"/><ellipse cx="0" cy="18" rx="16" ry="11" fill="#FFC2A1" stroke="${INK}" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="${INK}"/><circle cx="-8" cy="8" r="5" fill="#FFC2A1" stroke="${INK}" stroke-width="2"/></g><path d="M80 118h80" stroke="#A86B3C" stroke-width="4"/>`
+    : `<path d="M40 118q40-24 80 0z" fill="#FFF1A8" stroke="#D9A066" stroke-width="2"/><g transform="translate(80 106)"><ellipse cx="0" cy="0" rx="18" ry="11" fill="#FFC2A1" stroke="${INK}" stroke-width="2"/><path d="M6 -2q3 2 6 0" stroke="${INK}" stroke-width="2" fill="none"/></g><text x="100" y="86" font-size="14" font-weight="700" fill="#66768D">Z z z</text>`;
   const show = (i: number) => {
     const t = times[i];
-    const sky = `<rect width="200" height="130" fill="${t.sky}"/>${t.sun ? `<circle cx="${t.sun[0]}" cy="${t.sun[1]}" r="11" fill="#FFD84D" stroke="#F5A524" stroke-width="2"/>` : `<path d="M30 18a12 12 0 1 0 10 20 10 10 0 0 1-10-20z" fill="#FFE58A"/><circle cx="70" cy="20" r="1.5" fill="#fff"/><circle cx="160" cy="28" r="1.5" fill="#fff"/>`}<rect y="118" width="200" height="12" fill="#C9A86B"/>`;
+    const sky = `<rect width="200" height="130" fill="${t.sky}"/>${t.sun ? `<circle cx="${t.sun[0]}" cy="${t.sun[1]}" r="11" fill="#FFD84D" stroke="#F5A524" stroke-width="2"/>` : `<path d="M30 18a12 12 0 1 0 10 20 10 10 0 0 1-10-20z" fill="#FFF1A8"/><circle cx="70" cy="20" r="1.5" fill="#fff"/><circle cx="160" cy="28" r="1.5" fill="#fff"/>`}<rect y="118" width="200" height="12" fill="#D9A066"/>`;
     scene.innerHTML = art(sky + ham(t.night), `${t.label}: the hamster is ${t.night ? 'awake and running' : 'asleep'}`);
     const msg = t.night ? (host.young ? 'Now it is awake! Time to run and eat.' : `${t.label}: the hamster wakes up and gets busy, running and finding food.`) : (host.young ? 'Shh! The hamster is asleep.' : `${t.label}: the hamster is fast asleep in its bedding.`);
     note.textContent = msg; host.say(msg); host.seen(t.label);
@@ -153,13 +153,13 @@ function daynight(host: LabHost): HTMLElement {
 // ---------------------------------------------------------------- octopus: match the background
 function octopus(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
-  const places = [{ label: 'Sand', bg: '#E8D2A0', match: 2 }, { label: 'Rocks', bg: '#8E95A3', match: 3 }];
-  const colours = [{ label: 'Pink', c: '#F2729B' }, { label: 'Purple', c: '#9B6CD9' }, { label: 'Sandy', c: '#E3CC98' }, { label: 'Rocky grey', c: '#9198A6' }];
+  const places = [{ label: 'Sand', bg: '#D9C9A8', match: 2 }, { label: 'Rocks', bg: '#94A3B8', match: 3 }];
+  const colours = [{ label: 'Pink', c: '#F2729B' }, { label: 'Purple', c: '#8B5CF6' }, { label: 'Sandy', c: '#D9C9A8' }, { label: 'Rocky grey', c: '#94A3B8' }];
   let place = 0, colour = 0;
   const draw = () => {
     const p = places[place];
-    const ground = place === 0 ? `<rect width="200" height="130" fill="${p.bg}"/>${Array.from({ length: 30 }, (_, k) => `<circle cx="${(k * 37) % 200}" cy="${(k * 53) % 130}" r="1.6" fill="#C9AD70"/>`).join('')}`
-      : `<rect width="200" height="130" fill="#7E8593"/>${[[30, 30, 26], [160, 40, 30], [90, 110, 34], [20, 110, 20], [180, 115, 22]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.7}" fill="${p.bg}" stroke="#6E7583" stroke-width="2"/>`).join('')}`;
+    const ground = place === 0 ? `<rect width="200" height="130" fill="${p.bg}"/>${Array.from({ length: 30 }, (_, k) => `<circle cx="${(k * 37) % 200}" cy="${(k * 53) % 130}" r="1.6" fill="#D9A066"/>`).join('')}`
+      : `<rect width="200" height="130" fill="#66768D"/>${[[30, 30, 26], [160, 40, 30], [90, 110, 34], [20, 110, 20], [180, 115, 22]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.7}" fill="${p.bg}" stroke="#66768D" stroke-width="2"/>`).join('')}`;
     const matched = colours[colour] && p.match === colour;
     const fish = `<g transform="translate(${matched ? 168 : 150} 22)"><path d="M0 0c6-8 18-8 24 0l8-6v12l-8-6C18 8 6 8 0 0z" fill="#F5A524" stroke="${INK}" stroke-width="2"/><circle cx="6" cy="-1" r="1.6" fill="${INK}"/></g>`;
     scene.innerHTML = art(ground + `<g transform="translate(14 0) scale(.85)">${octopusBody(colours[colour].c)}</g>` + fish, `A ${colours[colour].label.toLowerCase()} octopus on ${p.label.toLowerCase()}`);
@@ -191,9 +191,9 @@ function phases(host: LabHost): HTMLElement {
   const show = (i: number) => {
     const a = Math.PI - (i / 4) * Math.PI; // 0: between Earth and Sun (left), 4: far side (right)
     const mx = 70 + Math.cos(a) * 44, my = 66 - Math.sin(a) * 44;
-    const orbit = `<rect width="200" height="130" fill="#141A3A"/><path d="M0 0h10v130H0z" fill="#FFD84D"/><path d="M12 30h14M12 66h14M12 100h14" stroke="#FFD84D" stroke-width="2" stroke-dasharray="3 3"/><circle cx="70" cy="66" r="44" fill="none" stroke="#5B6B9A" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="70" cy="66" r="11" fill="#3BA7E8" stroke="${INK}" stroke-width="2"/><path d="M70 55a11 11 0 0 1 0 22z" fill="#1E3A6A" opacity=".55"/>`;
-    const moon = `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="#3A4466"/><path d="M${mx.toFixed(1)} ${(my - 7).toFixed(1)}a7 7 0 0 0 0 14z" fill="#FFF3B0"/>`;
-    const view = `<rect x="128" y="22" width="66" height="86" rx="10" fill="#0C1030" stroke="#5B6B9A" stroke-width="2"/><text x="161" y="36" font-size="9" fill="#fff" text-anchor="middle">From Earth</text><g transform="translate(129 44) scale(.9)">${moonShape(PHASES[i].lit).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>`;
+    const orbit = `<rect width="200" height="130" fill="#2B2F6B"/><path d="M0 0h10v130H0z" fill="#FFD84D"/><path d="M12 30h14M12 66h14M12 100h14" stroke="#FFD84D" stroke-width="2" stroke-dasharray="3 3"/><circle cx="70" cy="66" r="44" fill="none" stroke="#66768D" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="70" cy="66" r="11" fill="#3BA7E8" stroke="${INK}" stroke-width="2"/><path d="M70 55a11 11 0 0 1 0 22z" fill="#2B2F6B" opacity=".55"/>`;
+    const moon = `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="#66768D"/><path d="M${mx.toFixed(1)} ${(my - 7).toFixed(1)}a7 7 0 0 0 0 14z" fill="#FFF1A8"/>`;
+    const view = `<rect x="128" y="22" width="66" height="86" rx="10" fill="#2B2F6B" stroke="#66768D" stroke-width="2"/><text x="161" y="36" font-size="9" fill="#fff" text-anchor="middle">From Earth</text><g transform="translate(129 44) scale(.9)">${moonShape(PHASES[i].lit).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>`;
     scene.innerHTML = `<svg class="mu-lab-art" viewBox="0 0 200 130" role="img" aria-label="The Moon in its orbit. From Earth it looks like: ${PHASES[i].older}" xmlns="http://www.w3.org/2000/svg">${orbit}${moon}${view}</svg>`;
     const name = host.young ? PHASES[i].young : PHASES[i].older;
     const t = host.young ? `${name}!` : `${name}. The Sun always lights half the Moon, but from here we see ${PHASES[i].lit === 0 ? 'none' : PHASES[i].lit === 1 ? 'all' : PHASES[i].lit < 0.5 ? 'only a little' : PHASES[i].lit === 0.5 ? 'half' : 'most'} of the lit half.`;
@@ -206,14 +206,14 @@ function phases(host: LabHost): HTMLElement {
 
 // ---------------------------------------------------------------- the planets: rocky or gas?
 export const PLANET_FACTS = [
-  { name: 'Mercury', rocky: true, size: 0.38, colour: '#A7A9B0' },
-  { name: 'Venus', rocky: true, size: 0.95, colour: '#F2C46B' },
+  { name: 'Mercury', rocky: true, size: 0.38, colour: '#94A3B8' },
+  { name: 'Venus', rocky: true, size: 0.95, colour: '#FFD84D' },
   { name: 'Earth', rocky: true, size: 1, colour: '#3BA7E8' },
-  { name: 'Mars', rocky: true, size: 0.53, colour: '#D9603B' },
-  { name: 'Jupiter', rocky: false, size: 11.2, colour: '#E0B48A' },
-  { name: 'Saturn', rocky: false, size: 9.4, colour: '#F2D28A' },
-  { name: 'Uranus', rocky: false, size: 4, colour: '#9FE0E8' },
-  { name: 'Neptune', rocky: false, size: 3.9, colour: '#4A6FE0' },
+  { name: 'Mars', rocky: true, size: 0.53, colour: '#D9774B' },
+  { name: 'Jupiter', rocky: false, size: 11.2, colour: '#D9A066' },
+  { name: 'Saturn', rocky: false, size: 9.4, colour: '#D9C9A8' },
+  { name: 'Uranus', rocky: false, size: 4, colour: '#BFE6FF' },
+  { name: 'Neptune', rocky: false, size: 3.9, colour: '#3B5BDB' },
 ];
 function planets(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
@@ -221,8 +221,8 @@ function planets(host: LabHost): HTMLElement {
     const p = PLANET_FACTS[i];
     const er = 8, pr = Math.max(3, er * p.size);
     const px = pr > 60 ? 200 - 10 + pr - 120 : 120;
-    const body = `<rect width="200" height="130" fill="#141A3A"/><circle cx="34" cy="66" r="${er}" fill="#3BA7E8" stroke="#fff" stroke-width="1.5"/><text x="34" y="92" font-size="9" fill="#fff" text-anchor="middle">Earth</text>` +
-      (i === 2 ? '' : `<circle cx="${px}" cy="66" r="${pr}" fill="${p.colour}" stroke="#fff" stroke-width="1.5"/>${i === 5 ? `<ellipse cx="${px}" cy="66" rx="${pr * 1.8}" ry="${pr * 0.35}" fill="none" stroke="#C9A86B" stroke-width="3"/>` : ''}<text x="${Math.min(px, 150)}" y="${Math.min(124, 66 + pr + 14)}" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">${p.name}</text>`);
+    const body = `<rect width="200" height="130" fill="#2B2F6B"/><circle cx="34" cy="66" r="${er}" fill="#3BA7E8" stroke="#fff" stroke-width="1.5"/><text x="34" y="92" font-size="9" fill="#fff" text-anchor="middle">Earth</text>` +
+      (i === 2 ? '' : `<circle cx="${px}" cy="66" r="${pr}" fill="${p.colour}" stroke="#fff" stroke-width="1.5"/>${i === 5 ? `<ellipse cx="${px}" cy="66" rx="${pr * 1.8}" ry="${pr * 0.35}" fill="none" stroke="#D9A066" stroke-width="3"/>` : ''}<text x="${Math.min(px, 150)}" y="${Math.min(124, 66 + pr + 14)}" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">${p.name}</text>`);
     scene.innerHTML = art(body, `${p.name} next to Earth`);
     const kind = p.rocky ? (host.young ? 'rocky' : 'a small, rocky planet') : (host.young ? 'a giant ball of gas' : 'a huge gas giant');
     const size = i === 2 ? '' : p.size > 1.5 ? (host.young ? ' Much bigger than Earth!' : ' It is much bigger than Earth.') : p.size < 0.9 ? (host.young ? ' Smaller than Earth.' : ' It is smaller than Earth.') : (host.young ? ' About as big as Earth.' : ' It is about the same size as Earth.');
@@ -230,7 +230,7 @@ function planets(host: LabHost): HTMLElement {
     note.textContent = t; host.say(t); host.seen(p.name);
   };
   const c = choices('Planet', PLANET_FACTS.map((p, i) => ({ label: p.name, value: i, pic: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="${Math.min(10, 4 + p.size)}" fill="${p.colour}" stroke="${INK}" stroke-width="1.5"/></svg>` })), null, (v) => show(v));
-  scene.innerHTML = art(`<rect width="200" height="130" fill="#141A3A"/><circle cx="34" cy="66" r="8" fill="#3BA7E8" stroke="#fff" stroke-width="1.5"/><text x="34" y="92" font-size="9" fill="#fff" text-anchor="middle">Earth</text>`, 'Earth, waiting for a planet to compare');
+  scene.innerHTML = art(`<rect width="200" height="130" fill="#2B2F6B"/><circle cx="34" cy="66" r="8" fill="#3BA7E8" stroke="#fff" stroke-width="1.5"/><text x="34" y="92" font-size="9" fill="#fff" text-anchor="middle">Earth</text>`, 'Earth, waiting for a planet to compare');
   return frame(scene, note, c.el);
 }
 

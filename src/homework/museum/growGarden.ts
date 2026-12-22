@@ -9,13 +9,13 @@
 export type SeedId = 'sunflower' | 'daisy' | 'poppy' | 'cornflower' | 'marigold' | 'apple' | 'oak';
 export interface SeedInfo { id: SeedId; name: string; tree?: boolean; petal: string; mid: string }
 export const SEEDS: SeedInfo[] = [
-  { id: 'sunflower', name: 'Sunflower', petal: '#FFC928', mid: '#7A4E2D' },
+  { id: 'sunflower', name: 'Sunflower', petal: '#FFD84D', mid: '#A86B3C' },
   { id: 'daisy', name: 'Daisy', petal: '#FFFFFF', mid: '#FFD84D' },
-  { id: 'poppy', name: 'Poppy', petal: '#E5484D', mid: '#2F3B52' },
-  { id: 'cornflower', name: 'Cornflower', petal: '#4A7BE0', mid: '#2B3A67' },
-  { id: 'marigold', name: 'Marigold', petal: '#F5A524', mid: '#E0761A' },
-  { id: 'apple', name: 'Apple tree', tree: true, petal: '#E5484D', mid: '#5DB040' },
-  { id: 'oak', name: 'Oak tree', tree: true, petal: '#A0703C', mid: '#4E9A2C' },
+  { id: 'poppy', name: 'Poppy', petal: '#E5484D', mid: '#23324A' },
+  { id: 'cornflower', name: 'Cornflower', petal: '#3B5BDB', mid: '#2B2F6B' },
+  { id: 'marigold', name: 'Marigold', petal: '#F5A524', mid: '#D9774B' },
+  { id: 'apple', name: 'Apple tree', tree: true, petal: '#E5484D', mid: '#5DB143' },
+  { id: 'oak', name: 'Oak tree', tree: true, petal: '#A86B3C', mid: '#5DB143' },
 ];
 export const seedInfo = (id: SeedId) => SEEDS.find((s) => s.id === id)!;
 /** Trees unlock once this many flowers have bloomed. */

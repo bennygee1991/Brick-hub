@@ -60,7 +60,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
   let closed = false;
   let offKeys: (() => void) | null = null;
   let onArrow: ((dir: -1 | 1) => void) | null = null;
-  const s = shell(parent, { title: 'Discovery Museum', icon: ACTIVITY_ICONS.discover, colour: '#14A39A', cls: 'discovery', young, onClose: () => leave() });
+  const s = shell(parent, { title: 'Discovery Museum', icon: ACTIVITY_ICONS.discover, colour: '#2EC4B6', cls: 'discovery', young, onClose: () => leave() });
   const leave = () => { if (closed) return; closed = true; closeGarden?.(); offKeys?.(); window.removeEventListener('keydown', onKey); s.close(); o.onClose({ ticket }); };
   const clearPips = () => s.head.querySelector('.hw-pips')?.remove();
 
@@ -117,7 +117,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
   // only opened here by the tests.
   function gardenBtn() {
     const line = young ? 'My Garden has moved to Brick Town! It is next to your house.' : 'My Garden has moved to Brick Town: look for it next to your house. Your plants came too!';
-    const b = h('button', { class: 'mu-case disc-obj mg-door', type: 'button', style: '--c:#4E9A2C', 'aria-label': line },
+    const b = h('button', { class: 'mu-case disc-obj mg-door', type: 'button', style: '--c:#5DB143', 'aria-label': line },
       h('span', { class: 'disc-obj-pic', html: WATER_CAN }), h('b', {}, 'My Garden'), h('small', {}, 'Now in Brick Town'));
     b.addEventListener('click', () => { sfx('tap'); void speak(line); });
     return b;
