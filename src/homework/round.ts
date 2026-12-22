@@ -160,6 +160,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
     picture.replaceChildren();
     // The mission's opening words (e.g. "Let's do these together...") stay written under the first question
     help.textContent = index === 0 && o.source?.intro ? o.source.intro : '';
+    help.classList.toggle('intro', index === 0 && !!o.source?.intro);
     // The question is written down as well as said, so the maths areas work with the sound off
     // (a plain "What is 3 add 4?" over "3 + 4" isn't repeated). Elsewhere only readers see it written.
     const written = writtenFor(q, writeAll, young);

@@ -182,6 +182,34 @@ function position(where: string): string {
   return svg(280, 200, b[where] ?? b.on, `A teddy ${where} the box`, 'mq-position');
 }
 
+/** Clocktower Valley's tower, with the sky for the time of day. */
+function tower(hh: number, m: number): string {
+  const day = hh >= 7 && hh < 19, c = 130, y = 92, R = 60;
+  const hand = (a: number, l: number, w: number, col: string) => `<path d="M${c} ${y}L${c + Math.sin(a) * l} ${y - Math.cos(a) * l}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  let b = `<rect x="2" y="2" width="256" height="216" rx="18" fill="${day ? '#7DD3FC' : '#23324A'}" stroke="${INK}" stroke-width="4"/>`;
+  b += day ? `<circle cx="222" cy="40" r="17" fill="#FFD84D"/>` : `<path d="M228 26a18 18 0 1 0 4 30a22 22 0 0 1-4-30z" fill="#FFF1A8"/>${[[30, 40], [52, 84], [24, 128], [234, 104], [214, 142]].map(([x, z]) => `<circle cx="${x}" cy="${z}" r="3" fill="#FFF1A8"/>`).join('')}`;
+  b += `<path d="M4 188q64-26 126-6t126-6v24a16 16 0 0 1-16 16H20a16 16 0 0 1-16-16z" fill="#86CC63"/><path d="M84 214V${y}h92v122z" fill="#D9A066" stroke="${INK}" stroke-width="4"/><path d="M118 214v-26a12 12 0 0 1 24 0v26z" fill="#A86B3C" stroke="${INK}" stroke-width="3"/>`;
+  b += `<circle cx="${c}" cy="${y}" r="${R + 8}" fill="#A86B3C" stroke="${INK}" stroke-width="4"/><circle cx="${c}" cy="${y}" r="${R}" fill="#FFF8EC"/>`;
+  for (let i = 1; i <= 12; i++) { const a = (i * Math.PI) / 6; b += `<text x="${c + Math.sin(a) * 47}" y="${y - Math.cos(a) * 47 + 6}" font-size="17" font-weight="700" text-anchor="middle" fill="${INK}">${i}</text>`; }
+  b += hand((((hh % 12) + m / 60) * Math.PI) / 6, 27, 8, '#E5484D') + hand((m * Math.PI) / 30, 40, 5, '#3BA7E8') + `<circle cx="${c}" cy="${y}" r="5" fill="${INK}"/>`;
+  return svg(260, 220, b, `The clock tower in the ${day ? 'daytime' : 'dark'}`, 'mq-tower');
+}
+
+/** A chart of the sea in squares: the boat where it starts, four lettered squares and a compass. */
+function seachart(n: number, boat: [number, number], face: Dir | undefined, spots: [number, number][]): string {
+  const k = 46, at = (p: [number, number]) => [6 + p[0] * k, 6 + (n - 1 - p[1]) * k];
+  let b = `<rect x="6" y="6" width="${n * k}" height="${n * k}" rx="6" fill="#7DD3FC" stroke="${INK}" stroke-width="4"/>`;
+  for (let i = 1; i < n; i++) b += `<path d="M${6 + i * k} 6v${n * k}M6 ${6 + i * k}h${n * k}" stroke="#FFF8EC" stroke-width="2.5"/>`;
+  spots.forEach((p, i) => { const [x, y] = at(p); b += `<ellipse cx="${x + k / 2}" cy="${y + k / 2}" rx="19" ry="17" fill="#FFF1A8" stroke="${INK}" stroke-width="3"/><text x="${x + k / 2}" y="${y + k / 2 + 8}" font-size="22" font-weight="800" text-anchor="middle" fill="${INK}">${'ABCD'[i]}</text>`; });
+  const [x, y] = at(boat);
+  b += `<g transform="translate(${x + k / 2} ${y + k / 2})"><path d="M-15 5h30l-6 10H-9z" fill="#E5484D" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M0 4v-20l13 16z" fill="#FFF8EC" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/></g>`;
+  if (face) b += `<g transform="translate(${x + k / 2} ${y + k / 2}) rotate(${DIRS.indexOf(face) * 90})"><path d="M0-34l9 13h-18z" fill="#F5A524" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/></g>`;
+  const cx = n * k + 64, cy = 74;
+  b += `<circle cx="${cx}" cy="${cy}" r="28" fill="#FFF8EC" stroke="${INK}" stroke-width="3"/><path d="M${cx} ${cy - 24}l7 24h-14z" fill="#E5484D"/><path d="M${cx} ${cy + 24}l7-24h-14z" fill="${INK}"/>`;
+  for (const [t, dx, dy] of [['N', 0, -34], ['E', 39, 7], ['S', 0, 48], ['W', -39, 7]] as const) b += `<text x="${cx + dx}" y="${cy + dy}" font-size="20" font-weight="800" text-anchor="middle" fill="${INK}">${t}</text>`;
+  return svg(n * k + 120, n * k + 12, b, 'A chart of the sea, with a boat and squares A, B, C and D', 'mq-seachart');
+}
+
 export function questVisual(v: Visual): string | null {
   switch (v.kind) {
     case 'solid': return svg(220, 180, solid(v.shape, v.colour), `A ${v.shape}`, 'mq-solid');
@@ -193,6 +221,8 @@ export function questVisual(v: Visual): string | null {
     case 'table': return table(v.head, v.rows);
     case 'jug': return jug(v.ml, v.max, v.step, v.plain);
     case 'scales': return scales(v.g, v.max, v.step);
+    case 'tower': return tower(v.h, v.m);
+    case 'seachart': return seachart(v.size, v.boat, v.face, v.spots);
     case 'position': return position(v.where);
     default: return null;
   }

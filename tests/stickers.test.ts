@@ -87,7 +87,7 @@ describe('the Sticker Book', () => {
       expect(new Set(ids).size).toBe(ids.length);
     }
     expect(pagesFor(child('ezra')).map((p) => p.stickers.length)).toEqual([12, 12, 11, 12, 12, 14, 15, 2]);
-    expect(pagesFor(child('ebony')).map((p) => p.stickers.length)).toEqual([24, 3, 24, 16, 21, 2]);
+    expect(pagesFor(child('ebony')).map((p) => p.stickers.length)).toEqual([24, 3, 24, 16, 24, 2]);
   });
   it('a hidden table has no page, unless there are stickers on it already', () => {
     settingsFor('ezra').roomTables = ['spell'];

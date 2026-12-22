@@ -163,10 +163,11 @@ describe('Number Rocket planets', () => {
 
   it('each topic has one home: Number Rocket and Maths Quest', () => {
     const used = (list: { R?: { skills: string[] }; '3'?: { skills: string[] } }[], t: 'R' | '3') => new Set(list.flatMap((x) => x[t]?.skills ?? []));
-    // Maths Quest still has these until its own turn (MQ-03 to MQ-05), when each list must become empty
+    // Ezra's Maths Quest still has these until its own turn (MQ-04), when the list must become empty.
+    // Ebony-Rose's has moved: only word problems are in both, because MQ-05 asks for them in Puzzle Woods.
     const toMove = {
       R: ['nr-count', 'nr-fair', 'nr-line', 'nr-match', 'nr-pattern', 'nr-share'],
-      '3': ['n3-check', 'n3-coladd', 'n3-colsub', 'n3-compare', 'n3-compfrac', 'n3-estimate', 'n3-line', 'n3-partition', 'n3-tenths', 'y3-fraceq', 'y3-fracof', 'y3-moreless', 'y3-place', 'y3-t348'],
+      '3': ['y3-word'],
     };
     for (const t of ['R', '3'] as const) {
       const quest = used(REGIONS, t);

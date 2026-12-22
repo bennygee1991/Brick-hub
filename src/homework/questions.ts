@@ -48,7 +48,9 @@ export type Visual =
   | { kind: 'table'; head: [string, string]; rows: [string, string][] }
   | { kind: 'jug'; ml: number; max: number; step: number; plain?: boolean }
   | { kind: 'scales'; g: number; max: number; step: number }
-  | { kind: 'position'; where: Where };
+  | { kind: 'position'; where: Where }
+  | { kind: 'tower'; /** 0 to 23. */ h: number; m: number }
+  | { kind: 'seachart'; size: number; boat: [number, number]; face?: Dir; /** Squares A, B, C, D, counted from the bottom left. */ spots: [number, number][] };
 
 /** What Number Rocket's counting pictures show instead of moon rocks, in other worlds. */
 export type Thing = 'acorn' | 'fish' | 'apple' | 'duck' | 'car' | 'biscuit';

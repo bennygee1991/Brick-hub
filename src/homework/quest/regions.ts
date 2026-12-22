@@ -1,6 +1,6 @@
 /**
  * Maths Quest's regions. Year R explores a small, friendly map of five places;
- * Year 3 explores seven. Each region has Rowan the map-maker's story, a worked
+ * Year 3 explores eight. Each region has Rowan the map-maker's story, a worked
  * example that Fidget the fox shows step by step, guided and independent
  * practice, and a real-world Quest problem. Finishing a region adds its
  * discovery to the treasure map.
@@ -97,68 +97,56 @@ export const REGIONS: Region[] = [
       ] },
     }),
   },
-  // ---------------------------------------------------------------- Year 3: seven regions
+  // ---------------------------------------------------------------- Year 3: eight regions
+  // The ids hold the children's saved discoveries, so they stay even where a region's name and topic have changed.
   {
-    id: 'valley', name: 'Number Valley', short: 'Number Valley', look: ['#86CC63', '#8B5CF6'], part: { id: 'compass', name: 'the golden compass' },
+    id: 'valley', name: 'Clocktower Valley', short: 'Clocktower', look: ['#86CC63', '#8B5CF6'], part: { id: 'compass', name: 'the golden compass' },
     ...Y3({
-      about: 'Place value to 1,000, comparing, ordering, 10 and 100 more or less',
-      story: 'Number Valley\'s stones are carved with three-digit numbers. Each digit has a job: hundreds, tens and ones. Let\'s read the valley!',
-      skills: ['y3-place', 'n3-partition', 'n3-compare', 'n3-line', 'y3-moreless'], extra: ['y3-roman', 'y3-count'],
-      example: { visual: { kind: 'blocks', hundreds: 3, tens: 4, ones: 6 }, steps: [
-        { text: '346', say: 'This stone says 346. Let\'s see what each digit is worth.' },
-        { text: '300 + 40 + 6', say: '3 hundreds is 300, 4 tens is 40, and 6 ones is 6.' },
-        { text: '346 + 10 = 356', say: '10 more changes the tens digit: 356.' },
-        { text: '346 + 100 = 446', say: '100 more changes the hundreds digit: 446.' },
+      about: 'Telling the time, 24-hour clocks, calendars and how long things take',
+      story: 'Tock the owl looks after the tallest clock in the valley. Tock needs a helper who can read any clock, from Roman numerals to 24-hour time!',
+      skills: ['y3-time', 'y3-roman', 'mq3-duration', 'mq3-24h', 'mq3-calendar'], extra: ['y3-word', 'r-steps2'],
+      example: { visual: { kind: 'tower', h: 16, m: 30 }, steps: [
+        { say: 'Look at the clock tower. The sun is up, and the clock says half past 4.' },
+        { text: '4:30 pm', say: 'It is after midday, so we write 4:30 pm.' },
+        { text: '12 + 4 = 16', say: 'A 24-hour clock keeps counting after 12. 4 hours past 12 is 16.' },
+        { text: '16:30', say: 'So the 24-hour clock shows 16:30!' },
       ] },
     }),
   },
   {
-    id: 'harbour', name: 'Addition Harbour', short: 'Harbour', look: ['#7DD3FC', '#E5484D'], part: { id: 'bell', name: 'the ship\'s bell' },
+    id: 'harbour', name: 'Market Harbour', short: 'Market Harbour', look: ['#7DD3FC', '#E5484D'], part: { id: 'bell', name: 'the ship\'s bell' },
     ...Y3({
-      about: 'Adding and subtracting, column methods, estimating, checking, money',
-      story: 'Boats come and go at Addition Harbour, and the harbour master needs help counting cargo. Estimate first, then work it out!',
-      skills: ['n3-coladd', 'n3-colsub', 'n3-estimate', 'n3-check', 'mq3-money'], extra: ['y3-word', 'r-steps2', 'y3-moreless'],
-      example: { visual: { kind: 'column', a: 248, b: 135, op: '+' }, steps: [
-        { text: '248 + 135', say: 'A boat has 248 crates and another has 135. How many altogether?' },
-        { text: '≈ 250 + 130 = 380', say: 'Estimate first: about 250 add 130, so about 380.' },
-        { visual: { kind: 'column', a: 248, b: 135, op: '+', done: 1 }, text: '8 + 5 = 13', say: 'Ones: 8 add 5 is 13. Write 3, carry 1 ten.' },
-        { visual: { kind: 'column', a: 248, b: 135, op: '+', done: 3 }, text: '383', say: 'Tens: 4 add 3 add the 1 we carried is 8. Hundreds: 2 add 1 is 3. The answer is 383, close to our estimate!' },
+      about: 'Pounds and pence, spending and change',
+      story: 'Mrs Bustle the hen runs the busiest stall in the harbour. Add up the prices, give the right change, and see what your money can buy!',
+      skills: ['mq3-money', 'y3-money', 'mq3-budget'], extra: ['y3-word', 'r-steps2', 'mq3-duration'],
+      example: { visual: { kind: 'table', head: ['Stall', 'Price'], rows: [['Kite', '£1.20'], ['Apple', '45p'], ['Bell', '£1.80']] }, steps: [
+        { say: 'Fidget has £2 to spend. Can Fidget buy the kite and the apple?' },
+        { text: '£1.20 + 45p', say: 'Add the two prices: £1.20 add 45p.' },
+        { text: '£1.65', say: 'That makes £1.65. It is less than £2, so yes!' },
+        { text: '£2.00 − £1.65 = 35p', say: 'Count up from £1.65 to £2. The change is 35p.' },
       ] },
     }),
   },
   {
-    id: 'mwoods', name: 'Multiplication Woods', short: 'Times Woods', look: ['#5DB143', '#2EC4B6'], part: { id: 'lantern', name: 'the woodland lantern' },
+    id: 'mwoods', name: 'Puzzle Woods', short: 'Puzzle Woods', look: ['#86CC63', '#2EC4B6'], part: { id: 'lantern', name: 'the woodland lantern' },
     ...Y3({
-      about: '3, 4 and 8 tables, division, two-digit times one-digit',
-      story: 'In Multiplication Woods the trees grow in rows. Count them quickly by multiplying, and split big numbers to make them easy.',
-      skills: ['y3-t348', 'y3-div', 'mq3-mult2', 'tw3-orders'], extra: ['y3-word', 'r-steps2', 'mq3-money'],
-      example: { visual: { kind: 'array', rows: 4, cols: 8 }, steps: [
-        { text: '23 × 4', say: '23 rows of trees with 4 in each row. How many trees?' },
-        { text: '20 × 4 = 80', say: 'Split 23 into 20 and 3. 20 times 4 is 80.' },
-        { text: '3 × 4 = 12', say: '3 times 4 is 12.' },
-        { text: '80 + 12 = 92', say: 'Add them: 80 add 12 is 92 trees!' },
+      about: 'Word problems, two-step problems, clues and logic',
+      story: 'Pippa the tortoise hides a puzzle behind every tree. Go slowly, read each clue, and draw a picture if it helps.',
+      skills: ['y3-word', 'mq3-logic'], extra: ['n3-twostep', 'r-steps2', 'r-mystery', 'mq3-budget'],
+      example: { visual: { kind: 'shape', code: 'red-circle' }, steps: [
+        { say: 'Three boats sail in a line: red, blue and green. The red boat is behind the blue boat. The green boat is behind the red boat. Which is first?' },
+        { text: 'blue, red', say: 'Clue one: red is behind blue. So blue goes in front of red.' },
+        { text: 'blue, red, green', say: 'Clue two: green is behind red. So green goes at the back.' },
+        { text: 'blue is first', say: 'Check both clues again. They are both true, so the blue boat is first!' },
       ] },
     }),
   },
   {
-    id: 'ffalls', name: 'Fraction Falls', short: 'Fraction Falls', look: ['#9EE6C9', '#3BA7E8'], part: { id: 'shell', name: 'the rainbow shell' },
+    id: 'ffalls', name: 'Jug Falls', short: 'Jug Falls', look: ['#9EE6C9', '#3BA7E8'], part: { id: 'shell', name: 'the rainbow shell' },
     ...Y3({
-      about: 'Fractions of amounts, equivalent fractions, tenths, adding fractions',
-      story: 'The water at Fraction Falls splits into equal streams. Every stream is a fraction of the river!',
-      skills: ['y3-fracof', 'y3-fraceq', 'n3-tenths', 'n3-compfrac', 'mq3-fracadd'], extra: ['y3-word', 'r-steps2', 'mq3-mult2'],
-      example: { visual: { kind: 'fraction', num: 2, den: 7 }, steps: [
-        { text: '2/7 + 3/7', say: 'The river splits into 7 equal streams. 2 sevenths go left, then 3 more sevenths join them.' },
-        { visual: { kind: 'fraction', num: 5, den: 7 }, text: '2 + 3 = 5', say: 'The bottom number stays 7: they are still sevenths. Add the tops: 2 add 3 is 5.' },
-        { text: '5/7', say: 'So 2 sevenths add 3 sevenths is 5 sevenths.' },
-      ] },
-    }),
-  },
-  {
-    id: 'mountain', name: 'Measure Mountain', short: 'Measure Mountain', look: ['#B9AE9A', '#66768D'], part: { id: 'telescope', name: 'the brass telescope' },
-    ...Y3({
-      about: 'Length, mass and capacity, reading scales, time and durations',
-      story: 'Climbing Measure Mountain needs supplies! Read the jugs and scales, and plan the time each part of the climb takes.',
-      skills: ['mq3-scale', 'y3-measure', 'n3-ruler', 'y3-time', 'mq3-duration'], extra: ['y3-word', 'r-steps2', 'y3-fracof'],
+      about: 'Mass and capacity: reading scales and jugs, kilograms and litres',
+      story: 'Old Barometer the badger measures the water at Jug Falls every day. Read the jugs and the scales, and mind what each little mark is worth!',
+      skills: ['mq3-scale', 'y3-measure', 'mq3-mass'], extra: ['y3-word', 'r-steps2', 'mq3-logic'],
       example: { visual: { kind: 'jug', ml: 700, max: 1000, step: 100 }, steps: [
         { say: 'How much water is in the jug? First, look at the scale.' },
         { text: '0, 200, 400...', say: 'The numbers go up in 200s, with one small mark between each. So each mark is 100.' },
@@ -167,16 +155,44 @@ export const REGIONS: Region[] = [
     }),
   },
   {
+    id: 'mountain', name: 'Measure Mountain', short: 'Measure Mountain', look: ['#B9AE9A', '#66768D'], part: { id: 'telescope', name: 'the brass telescope' },
+    ...Y3({
+      about: 'Length: rulers, perimeter, metres, centimetres and millimetres',
+      story: 'Old Barometer\'s cousin climbs Measure Mountain with a tape measure and a coil of rope. How long is the path, and how far is it round the camp?',
+      skills: ['n3-ruler', 'y3-perimeter', 'mq3-length'], extra: ['y3-word', 'r-steps2', 'mq3-mass'],
+      example: { visual: { kind: 'rect', w: 9, h: 3, unit: 'm' }, steps: [
+        { say: 'Here is the camp. It is 9 metres long and 3 metres wide. How far is it all the way round?' },
+        { text: '9 + 3 + 9 + 3', say: 'The perimeter is every side added up: 9 add 3 add 9 add 3.' },
+        { text: '24 m', say: 'That makes 24 metres of rope to go round the camp.' },
+        { text: '1 m = 100 cm', say: 'And remember: 1 metre is 100 centimetres.' },
+      ] },
+    }),
+  },
+  {
     id: 'city', name: 'Shape City', short: 'Shape City', look: ['#C9A7FF', '#8B5CF6'], part: { id: 'crown', name: 'the city crown' },
     ...Y3({
-      about: 'Perimeter, 3-D shapes, right angles, turns, parallel and perpendicular lines',
-      story: 'Shape City needs a new bridge! Its builders need to know about right angles, straight lines and the distance all the way round.',
-      skills: ['y3-perimeter', 'mq3-solid', 'mq3-angle', 'mq3-turn', 'mq3-lines'], extra: ['y3-word', 'r-steps2', 'mq3-scale'],
-      example: { visual: { kind: 'rect', w: 9, h: 3, unit: 'm' }, steps: [
-        { say: 'Here is the plan for the bridge deck. It is 9 metres long and 3 metres wide.' },
-        { text: '9 + 3 + 9 + 3', say: 'The perimeter is the distance all the way round: 9 add 3 add 9 add 3.' },
-        { text: '24 m', say: 'That makes 24 metres of railing for the bridge!' },
-        { visual: { kind: 'angle', deg: 90 }, say: 'And every corner of the deck is a right angle, a square corner.' },
+      about: '3-D shapes, right angles, parallel and perpendicular lines',
+      story: 'The Shape Builders are putting up a new bridge in Shape City! They need someone who knows about solid shapes, square corners and straight lines.',
+      skills: ['mq3-solid', 'mq3-angle', 'mq3-lines'], extra: ['y3-word', 'r-steps2', 'y3-perimeter'],
+      example: { visual: { kind: 'angle', deg: 90 }, steps: [
+        { say: 'This is a right angle. It is a square corner, like the corner of a book.' },
+        { visual: { kind: 'angle', deg: 45 }, say: 'This one is narrower. It is less than a right angle.' },
+        { visual: { kind: 'angle', deg: 135 }, say: 'This one is wider. It is greater than a right angle.' },
+        { visual: { kind: 'lines', pair: 'perpendicular' }, say: 'And when two lines meet at a right angle, we call them perpendicular.' },
+      ] },
+    }),
+  },
+  {
+    id: 'cove', name: 'Compass Cove', short: 'Compass Cove', look: ['#7DD3FC', '#2EC4B6'], part: { id: 'anchor', name: 'the silver anchor' },
+    ...Y3({
+      about: 'Turns, compass directions and following a route',
+      story: 'Captain Ripple the otter is setting sail from Compass Cove. Turn the right way, count the squares, and bring the boat safely to land!',
+      skills: ['mq3-turn', 'mq3-route'], extra: ['y3-word', 'r-steps2', 'mq3-angle'],
+      example: { visual: { kind: 'seachart', size: 5, boat: [1, 0], face: 'north', spots: [[3, 2], [1, 4], [4, 2], [0, 2]] }, steps: [
+        { say: 'The boat faces north, which is up the chart. It sails 2 squares.' },
+        { text: '2 squares north', say: 'Count each square: 1, 2.' },
+        { visual: { kind: 'compass', facing: 'north', turn: { quarters: 1, clockwise: true } }, say: 'Now it makes a quarter turn clockwise. That is one right angle, so it faces east.' },
+        { visual: { kind: 'seachart', size: 5, boat: [1, 2], face: 'east', spots: [[3, 2], [1, 4], [4, 2], [0, 2]] }, text: '2 squares east', say: 'It sails 2 more squares, and lands at square A!' },
       ] },
     }),
   },
@@ -184,8 +200,8 @@ export const REGIONS: Region[] = [
     id: 'island', name: 'Data Island', short: 'Data Island', look: ['#D9C9A8', '#F5A524'], part: { id: 'chest', name: 'the treasure chest' },
     ...Y3({
       about: 'Pictograms, bar charts and tables',
-      story: 'On Data Island the explorers write down everything they see. Read their charts and tables to find the treasure!',
-      skills: ['mq3-picto', 'mq3-bar', 'mq3-table'], extra: ['y3-word', 'r-mystery', 'y3-perimeter'],
+      story: 'Chartie the parrot writes down everything the explorers see on Data Island. Read the charts and tables to find the treasure!',
+      skills: ['mq3-picto', 'mq3-bar', 'mq3-table', 'mq3-chart2'], extra: ['y3-word', 'mq3-logic', 'mq3-route'],
       example: { visual: { kind: 'pictogram', rows: [{ label: 'crabs', count: 6 }, { label: 'gulls', count: 9 }], each: 2, icon: 'shell' }, steps: [
         { say: 'This pictogram shows what the explorers saw. Look at the key first.' },
         { text: '1 picture = 2', say: 'Each picture stands for 2, so half a picture stands for 1.' },

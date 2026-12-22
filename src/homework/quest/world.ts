@@ -1,6 +1,6 @@
 /**
  * Maths Quest: an adventure map with Rowan the map-maker and Fidget the fox.
- * Year R explores five friendly places; Year 3 explores seven regions. Each
+ * Year R explores five friendly places; Year 3 explores eight regions. Each
  * region follows the shared world journey (Watch Fidget, Together, On my own)
  * and ends with a real-world Quest problem. Every region finished adds a
  * discovery to the treasure map and opens the next region.
@@ -57,7 +57,7 @@ export const QUEST: WorldConfig<Region> = {
   stations: REGIONS,
   spots: {
     R: [[13, 64], [31, 30], [50, 62], [68, 28], [87, 58]],
-    '3': [[10, 66], [24, 28], [38, 62], [52, 26], [66, 60], [79, 24], [91, 60]],
+    '3': [[9, 64], [21, 27], [33, 64], [45, 27], [57, 64], [69, 27], [80, 64], [91, 27]],
   },
   art: (rg, locked) => regionSvg(rg, locked),
   colourOf: (rg) => rg.look[1],
@@ -73,7 +73,7 @@ export const QUEST: WorldConfig<Region> = {
   allOpen: (c) => !!settingsFor(c.key).questOpen,
   words: {
     welcome: (young, first) => (young ? `Hello! I'm Rowan, and this is Fidget the fox. Let's explore the map! Tap ${first.short} to start.` : `I'm Rowan, the map-maker, and this is Fidget. Every region holds a discovery for our treasure map. Our quest begins in ${first.name}!`),
-    next: (young, st, left) => (young ? `Off we go to ${st.name}!` : `Next on the map: ${st.name}. ${left} discoveries still to find!`),
+    next: (young, st, left) => (young ? `Off we go to ${st.name}!` : `Next on the map: ${st.name}. ${left} ${left === 1 ? 'discovery' : 'discoveries'} still to find!`),
     allDone: (young) => (young ? 'We found every treasure! Explore any place again.' : 'The treasure map is complete! Revisit any region, or try a Quest problem.'),
     locked: (young, prev) => (young ? `We can't go there yet. Let's finish ${prev.name} first!` : `Not on the map yet! Finish "On my own" in ${prev.name} to find the way.`),
     got: 'found',

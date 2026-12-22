@@ -1029,6 +1029,10 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
   .has-skin .hw-answer { grid-column: 2; grid-row: 1 / -1; }
   .has-skin .hw-ask { padding: 8px 12px; margin: 2px 0 8px; gap: 4px; }
   .has-skin .hw-visual { max-height: 22vh; }
+  /* Charts with writing on them need the room. The welcome line is spoken, so on a phone it gives way to the picture. */
+  .mq-round .has-skin .hw-visual.mq-seachart { max-height: 31vh; }
+  .mq-round .has-skin .hw-visual:is(.mq-table, .mq-tower, .mq-scales, .mq-bars, .mq-bar, .mq-chart) { max-height: 34vh; }
+  .mq-round .hw-q:has(.hw-visual) .intro, .mq-round :has(> .hw-visual) ~ .intro { display: none; }
 }
 /* The whole number pad fits on a phone */
 @media (max-height: 520px) { .hw-answer { gap: 6px; } .hw-pad { gap: 7px; } .hw-typed { min-height: 46px; padding: 2px 18px; font-size: 34px; line-height: 1.2; } }

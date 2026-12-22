@@ -180,7 +180,9 @@ const sideOf = (st: Station, track: Track): Side => st[track]!;
 
 export function stationOpen(cfg: WorldConfig<Station>, c: Child, track: Track, i: number): boolean {
   if (i === 0 || cfg.allOpen(c)) return true;
-  return !!peek(c, cfg.id, track, stationsFor(cfg, track)[i - 1].id).part;
+  const all = stationsFor(cfg, track), got = (k: number) => !!peek(c, cfg.id, track, all[k].id).part;
+  // A finished place stays open, even when a new one has since been added before it
+  return got(i) || got(i - 1);
 }
 
 /** The best stars for a mission. Ones played before stars were kept are worked out from the best score. */

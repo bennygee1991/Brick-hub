@@ -12,6 +12,7 @@
  * Every question has a clue that helps without giving the answer away.
  */
 import { fractionWord, int, pick, registerSkills, shuffle, type Dir, type Question, type Rng, type Skill, type Solid, type Visual, type Where } from '../questions';
+import { QUEST_3B } from './year3';
 import { shapeName } from '../rocket/pictures';
 
 const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -230,6 +231,7 @@ export const QUEST_3: Skill[] = [
   { id: 'mq3-picto', stage: 3, label: 'Pictograms', gen: mq3Picto },
   { id: 'mq3-bar', stage: 3, label: 'Bar charts', gen: mq3Bar },
   { id: 'mq3-table', stage: 3, label: 'Tables', gen: mq3Table },
+  ...QUEST_3B,
 ];
 
 registerSkills([...QUEST_R, ...QUEST_3]);
