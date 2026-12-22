@@ -88,7 +88,8 @@
    "#E4D3FF": "house wall mixes named in the pack",
    "#CDEBFD": "house wall mixes named in the pack",
    "#FFE99A": "house wall mixes named in the pack",
-   "#F9C1D2": "house wall mixes named in the pack"
+   "#F9C1D2": "house wall mixes named in the pack",
+   "#22232B": "the word for black: ink looks blue beside the blue card"
   }
  },
  "counts": {
@@ -108,20 +109,20 @@
   "src/games/platformer": 97,
   "src/games/tower": 338,
   "src/games/turbo": 1015,
-  "src/homework": 60,
-  "src/homework/arcade": 25,
-  "src/homework/detective": 57,
-  "src/homework/french": 154,
-  "src/homework/museum": 311,
-  "src/homework/quest": 91,
-  "src/homework/rocket": 94,
-  "src/homework/spell": 212,
-  "src/homework/workshop": 50,
-  "src/homework/worlds": 2,
+  "src/homework": 0,
+  "src/homework/arcade": 0,
+  "src/homework/detective": 0,
+  "src/homework/french": 0,
+  "src/homework/museum": 0,
+  "src/homework/quest": 0,
+  "src/homework/rocket": 0,
+  "src/homework/spell": 0,
+  "src/homework/workshop": 0,
+  "src/homework/worlds": 0,
   "src/hub": 261,
   "src/launcher": 1,
   "src": 0,
   "src/town": 0,
-  "src/ui": 611
+  "src/ui": 280
  }
 }

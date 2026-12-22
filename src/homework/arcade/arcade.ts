@@ -85,7 +85,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
   let view: 'home' | 'modes' | 'play' | 'end' = 'home';
   let timedPref = false;
   let current: ArcadeQ | null = null;
-  const s = shell(parent, { title: 'Learning Arcade', icon: A.PENNY, colour: '#6C4BD8', cls: 'la', young, onClose: () => (view === 'home' ? leave() : home()) });
+  const s = shell(parent, { title: 'Learning Arcade', icon: A.PENNY, colour: '#5B3FA8', cls: 'la', young, onClose: () => (view === 'home' ? leave() : home()) });
   const closeBtn = s.head.firstElementChild as HTMLElement;
   const setView = (v: typeof view) => { view = v; closeBtn.setAttribute('aria-label', v === 'home' ? 'Back to the classroom' : 'Back to the arcade'); };
   const stopClock = () => { if (clock !== null) { clearInterval(clock); clock = null; } };

@@ -56,16 +56,16 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const rocket = c.track === 'rocket';
   const screen = h('div', { class: 'screen classroom', 'data-child': c.key });
   root.replaceChildren(screen);
-  const stage = createStage(screen, { sky: rocket ? '#CFE8FF' : '#F1E6FF', fov: 40, hidden: () => !!screen.querySelector(':scope > .hw-round, :scope > .ft') });
+  const stage = createStage(screen, { sky: rocket ? '#BFE6FF' : '#C9A7FF', fov: 40, hidden: () => !!screen.querySelector(':scope > .hw-round, :scope > .ft') });
   const { scene, camera, sun } = stage;
   scene.fog = null;
   sun.position.set(4, 14, 8);
 
   // ---------------------------------------------------------------- the room
-  const wall = rocket ? '#9FD2F5' : '#D9C6F5';
+  const wall = rocket ? '#7DD3FC' : '#C9A7FF';
   const trim = rocket ? '#3BA7E8' : '#8B5CF6';
-  put(scene, rbox(ROOM.w, 0.4, ROOM.d, 0.1, 1), mat('#E8C99B', 0.8), 0, -0.2, 0, false);
-  for (let i = 0; i < 9; i++) put(scene, rbox(0.04, 0.02, ROOM.d - 0.2, 0.01, 1), mat('#D7B27F', 0.8), -ROOM.w / 2 + 2 * i + 1, 0.01, 0, false);
+  put(scene, rbox(ROOM.w, 0.4, ROOM.d, 0.1, 1), mat('#D9C9A8', 0.8), 0, -0.2, 0, false);
+  for (let i = 0; i < 9; i++) put(scene, rbox(0.04, 0.02, ROOM.d - 0.2, 0.01, 1), mat('#D9A066', 0.8), -ROOM.w / 2 + 2 * i + 1, 0.01, 0, false);
   const back = put(scene, rbox(ROOM.w, 5, 0.4, 0.1, 1), mat(wall, 0.9), 0, 2.5, -ROOM.d / 2, false);
   back.receiveShadow = true;
   for (const s of [-1, 1]) put(scene, rbox(0.4, 3.2, ROOM.d, 0.1, 1), mat(wall, 0.9), s * ROOM.w / 2, 1.6, 0, false);
@@ -73,7 +73,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   // Windows with sky
   for (const x of [-7, -3.2]) {
     put(scene, rbox(2.6, 2, 0.2, 0.08, 1), mat('#FFFFFF', 0.5), x, 3, -ROOM.d / 2 + 0.25, false);
-    put(scene, rbox(2.3, 1.7, 0.22, 0.06, 1), mat('#BFE6FF', 0.15, '#7FC6F2'), x, 3, -ROOM.d / 2 + 0.27, false);
+    put(scene, rbox(2.3, 1.7, 0.22, 0.06, 1), mat('#BFE6FF', 0.15, '#7DD3FC'), x, 3, -ROOM.d / 2 + 0.27, false);
     put(scene, rbox(0.08, 1.7, 0.25, 0.02, 1), mat('#FFFFFF', 0.5), x, 3, -ROOM.d / 2 + 0.3, false);
   }
   // Whiteboard with today's goal
@@ -92,7 +92,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   };
   poster(-7.9 + 0.2, 1.2, rocket ? ['#F5A524', '#E5484D', '#3BA7E8'] : ['#7BC74D', '#F2729B', '#FFD84D']);
   // Rug
-  const rug = put(scene, cyl(2.4, 2.4, 0.04, 40), mat(rocket ? '#FFD84D' : '#FFB4C8', 0.9), 0, 0.02, 3.4, false);
+  const rug = put(scene, cyl(2.4, 2.4, 0.04, 40), mat(rocket ? '#FFD84D' : '#F2729B', 0.9), 0, 0.02, 3.4, false);
   rug.receiveShadow = true;
 
   // Station door, with a train sign over it
@@ -106,7 +106,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   put(doorLeaf, rbox(1.1, 0.9, 0.18, 0.06, 1), mat('#BFE6FF', 0.15), 0.9, 2.3, 0.02);
   doorGroup.add(doorLeaf);
   scene.add(doorGroup);
-  const TRAIN_SIGN = `<svg viewBox="0 0 64 64" width="200" height="200" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="14" width="34" height="30" rx="6" fill="#E5484D" stroke="#2F3B52" stroke-width="3"/><rect x="40" y="26" width="18" height="18" rx="6" fill="#7BC74D" stroke="#2F3B52" stroke-width="3"/><rect x="14" y="20" width="14" height="12" rx="3" fill="#DFF3FF"/><rect x="46" y="12" width="7" height="14" rx="2" fill="#2F3B52"/><circle cx="18" cy="48" r="6" fill="#2F3B52"/><circle cx="34" cy="48" r="6" fill="#2F3B52"/><circle cx="50" cy="48" r="6" fill="#2F3B52"/><circle cx="54" cy="6" r="4" fill="#E2E8F0"/></svg>`;
+  const TRAIN_SIGN = `<svg viewBox="0 0 64 64" width="200" height="200" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="14" width="34" height="30" rx="6" fill="#E5484D" stroke="#23324A" stroke-width="3"/><rect x="40" y="26" width="18" height="18" rx="6" fill="#7BC74D" stroke="#23324A" stroke-width="3"/><rect x="14" y="20" width="14" height="12" rx="3" fill="#BFE6FF"/><rect x="46" y="12" width="7" height="14" rx="2" fill="#23324A"/><circle cx="18" cy="48" r="6" fill="#23324A"/><circle cx="34" cy="48" r="6" fill="#23324A"/><circle cx="50" cy="48" r="6" fill="#23324A"/><circle cx="54" cy="6" r="4" fill="#CBD5E1"/></svg>`;
   const doorSign = signSprite(TRAIN_SIGN, 'Train', '#E5484D');
   doorSign.position.set(DOOR.x, 4.25, -ROOM.d / 2 + 0.9);
   doorSign.scale.set(2.2, 1.95, 1);
@@ -125,8 +125,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     put(g, cyl(1.15, 1.15, 0.16, 32), mat(a.colour, 0.45), 0, 0.82, 0);
-    put(g, cyl(0.12, 0.18, 0.8, 12), mat('#2F3B52', 0.5), 0, 0.4, 0);
-    put(g, cyl(0.5, 0.6, 0.06, 20), mat('#2F3B52', 0.5), 0, 0.03, 0);
+    put(g, cyl(0.12, 0.18, 0.8, 12), mat('#23324A', 0.5), 0, 0.4, 0);
+    put(g, cyl(0.5, 0.6, 0.06, 20), mat('#23324A', 0.5), 0, 0.03, 0);
     for (let k = 0; k < 3; k++) {
       const ang = (k / 3) * Math.PI * 2 + 0.5;
       put(g, cyl(0.32, 0.3, 0.42, 16), mat('#FFFFFF', 0.5), Math.cos(ang) * 1.55, 0.21, Math.sin(ang) * 1.55);
@@ -134,18 +134,18 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     // Something on each table: a little rocket, number blocks, a pencil pot, a timer
     const prop = new THREE.Group();
     prop.position.y = 0.9;
-    if (id === 'rocket') { put(prop, cyl(0.16, 0.22, 0.6, 14), mat('#F2F5FA'), 0, 0.3, 0); put(prop, sphere(0.16, 12, 10), mat('#E5484D'), 0, 0.62, 0); }
+    if (id === 'rocket') { put(prop, cyl(0.16, 0.22, 0.6, 14), mat('#FFFFFF'), 0, 0.3, 0); put(prop, sphere(0.16, 12, 10), mat('#E5484D'), 0, 0.62, 0); }
     else if (id === 'tables' || id === 'maths3') { ['#F2729B', '#FFD84D', '#3BA7E8'].forEach((col, k) => put(prop, rbox(0.3, 0.3, 0.3, 0.05, 2), mat(col), -0.35 + k * 0.35, 0.15 + (k === 1 ? 0.3 : 0), 0)); }
     else if (id === 'discover') {
       // A globe on a stand and a magnifying glass
-      put(prop, cyl(0.05, 0.18, 0.3, 10), mat('#A0703C'), -0.3, 0.15, 0);
+      put(prop, cyl(0.05, 0.18, 0.3, 10), mat('#A86B3C'), -0.3, 0.15, 0);
       put(prop, sphere(0.32, 20, 16), mat('#3BA7E8', 0.4), -0.3, 0.62, 0);
       put(prop, sphere(0.14, 12, 10), mat('#7BC74D', 0.6), -0.42, 0.72, 0.2);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 10, 24), mat('#2F3B52'));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 10, 24), mat('#23324A'));
       ring.position.set(0.42, 0.32, 0.1); ring.rotation.x = -1.1; prop.add(ring);
-      put(prop, cyl(0.04, 0.04, 0.36, 8), mat('#A0703C'), 0.6, 0.12, 0.32).rotation.x = 1.2;
+      put(prop, cyl(0.04, 0.04, 0.36, 8), mat('#A86B3C'), 0.6, 0.12, 0.32).rotation.x = 1.2;
     }
-    else if (id === 'arcade') { put(prop, rbox(0.46, 0.7, 0.36, 0.06, 2), mat('#6C4BD8'), 0, 0.35, 0); put(prop, rbox(0.34, 0.24, 0.04, 0.03, 2), mat('#1F2A44'), 0, 0.48, 0.18); put(prop, sphere(0.06, 10, 8), mat('#FFCE3D'), 0, 0.48, 0.21); }
+    else if (id === 'arcade') { put(prop, rbox(0.46, 0.7, 0.36, 0.06, 2), mat('#5B3FA8'), 0, 0.35, 0); put(prop, rbox(0.34, 0.24, 0.04, 0.03, 2), mat('#23324A'), 0, 0.48, 0.18); put(prop, sphere(0.06, 10, 8), mat('#FFD84D'), 0, 0.48, 0.21); }
     else if (id === 'spell') { put(prop, cyl(0.2, 0.18, 0.36, 14), mat('#FFD84D'), 0, 0.18, 0); for (let k = 0; k < 3; k++) put(prop, cyl(0.03, 0.03, 0.5, 6), mat(['#E5484D', '#3BA7E8', '#7BC74D'][k]), -0.06 + k * 0.06, 0.45, 0); }
     else { put(prop, cyl(0.3, 0.3, 0.12, 20), mat('#FFFFFF'), 0, 0.25, 0).rotation.x = Math.PI / 2; put(prop, cyl(0.34, 0.34, 0.1, 20), mat('#E5484D'), 0, 0.25, -0.04).rotation.x = Math.PI / 2; }
     g.add(prop);
@@ -218,7 +218,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     const g = goalProgress(c.key);
     const x = board.getContext('2d')!;
     x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 512, 256);
-    x.fillStyle = '#2F3B52';
+    x.fillStyle = '#23324A';
     x.font = '700 40px Fredoka, ui-rounded, sans-serif';
     x.textAlign = 'left'; x.textBaseline = 'middle';
     x.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long' }), 28, 46);
@@ -229,8 +229,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       x.beginPath();
       for (let k = 0; k < 10; k++) { const r = k % 2 ? 9 : 21; const ang = (k / 10) * Math.PI * 2 - Math.PI / 2; x.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); }
       x.closePath();
-      x.fillStyle = i < filled ? '#FFD84D' : '#E2E8F0'; x.fill();
-      x.lineWidth = 3; x.strokeStyle = i < filled ? '#C98A12' : '#CBD5E1'; x.stroke();
+      x.fillStyle = i < filled ? '#FFD84D' : '#CBD5E1'; x.fill();
+      x.lineWidth = 3; x.strokeStyle = i < filled ? '#F5A524' : '#CBD5E1'; x.stroke();
     }
     x.fillStyle = '#7BC74D'; x.font = '700 38px Fredoka, ui-rounded, sans-serif';
     x.fillText(g.frac >= 1 ? 'Ticket earned!' : young ? '' : `${g.done} / ${g.target}`, 28, 214);
