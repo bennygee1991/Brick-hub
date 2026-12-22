@@ -32,6 +32,18 @@ function fish(cx: number, cy: number, r: number, i: number, gone = false): strin
   return `<g class="it${gone ? ' gone' : ''}"><path d="M${cx - r} ${cy}c${r * 0.5}-${r * 0.8} ${r * 1.4}-${r * 0.8} ${r * 1.7} 0-${r * 0.3} ${r * 0.8}-${r * 1.2} ${r * 0.8}-${r * 1.7} 0z" fill="${c}" stroke="${st}" stroke-width="3"${d}/><path d="M${cx + r * 0.6} ${cy}l${r * 0.45}-${r * 0.4}v${r * 0.8}z" fill="${c}" stroke="${st}" stroke-width="3" stroke-linejoin="round"${d}/>${gone ? '' : `<circle cx="${cx - r * 0.5}" cy="${cy - r * 0.1}" r="${r * 0.12}" fill="${st}"/>`}</g>`;
 }
 
+/** Things in Ezra's number stories. Cars are only cars: no faces. */
+const gonePaint = (gone: boolean, fill: string) => `fill="${gone ? '#FFFFFF' : fill}" stroke="${gone ? '#CBD5E1' : INK}" stroke-width="3" stroke-linejoin="round"${gone ? ' stroke-dasharray="6 5"' : ''}`;
+type Draw = (cx: number, cy: number, r: number, i: number, gone?: boolean) => string;
+const item = (gone: boolean, x: number, y: number, r: number, body: string) => `<g class="it${gone ? ' gone' : ''}"><g transform="translate(${x} ${y}) scale(${r / 26})">${body}</g></g>`;
+const apple: Draw = (x, y, r, i, gone = false) => item(gone, x, y, r, `<path d="M0 -12c-8-7-23-4-23 11 0 13 11 25 18 25 3 0 3-1 5-1s2 1 5 1c7 0 18-12 18-25 0-15-15-18-23-11z" ${gonePaint(gone, ['#E5484D', '#7BC74D'][i % 2])}/><path d="M0 -12c0-6 2-9 5-12" fill="none" stroke="${gone ? '#CBD5E1' : '#A86B3C'}" stroke-width="4" stroke-linecap="round"/>`);
+const duck: Draw = (x, y, r, _i, gone = false) => item(gone, x, y, r, `<path d="M-24 2c3 4 9 4 13 1 0-6-4-9-4-15a12 12 0 0 1 24 0c0 5-2 7-1 9 8 1 16 6 16 12 0 9-10 14-24 14S-24 15-24 2z" transform="translate(-1 1) scale(-1 1)" ${gonePaint(gone, '#FFD84D')}/><path d="M9 -13l12 3-11 6z" transform="translate(0 2)" ${gonePaint(gone, '#F5A524')}/>${gone ? '' : `<circle cx="1" cy="-14" r="2.6" fill="${INK}"/>`}`);
+const car: Draw = (x, y, r, i, gone = false) => item(gone, x, y, r, `<path d="M-25 12v-8c0-4 3-6 7-6l7-12h17l8 12c7 0 11 3 11 8v6z" ${gonePaint(gone, ['#3BA7E8', '#E5484D', '#5DB143'][i % 3])}/>${gone ? '' : '<path d="M-10 -3l4-7h4v7zM2 -3v-7h3l5 7z" fill="#BFE6FF"/>'}<circle cx="-13" cy="13" r="7" ${gonePaint(gone, '#66768D')}/><circle cx="13" cy="13" r="7" ${gonePaint(gone, '#66768D')}/>`);
+const biscuit: Draw = (x, y, r, _i, gone = false) => item(gone, x, y, r, `<circle r="23" ${gonePaint(gone, '#D9A066')}/>${gone ? '' : '<g fill="#A86B3C"><circle cx="-9" cy="-8" r="3.5"/><circle cx="8" cy="-10" r="3.5"/><circle cx="0" cy="3" r="3.5"/><circle cx="-11" cy="9" r="3.5"/><circle cx="11" cy="8" r="3.5"/></g>'}`);
+const THING_ART: Record<Thing, Draw> = { acorn, fish, apple, duck, car, biscuit };
+/** "fish", but "ducks". */
+const manyOf = (t: Thing) => (t === 'fish' ? t : `${t}s`);
+
 function rock(cx: number, cy: number, r: number, i: number, gone = false): string {
   const k = [0.92, 1, 0.88, 1.05, 0.95][i % 5];
   const path = `M${cx - r} ${cy + r * 0.1}C${cx - r} ${cy - r * 0.8} ${cx - r * 0.2} ${cy - r * k} ${cx + r * 0.3} ${cy - r * 0.9}C${cx + r} ${cy - r * 0.7} ${cx + r * 1.05} ${cy + r * 0.3} ${cx + r * 0.7} ${cy + r * 0.75}C${cx + r * 0.2} ${cy + r * 1.05} ${cx - r * 0.8} ${cy + r * 0.95} ${cx - r} ${cy + r * 0.1}z`;
@@ -42,7 +54,7 @@ function rock(cx: number, cy: number, r: number, i: number, gone = false): strin
 
 /** Rocks in rows of five, like a ten frame without the frame. */
 function rockRows(n: number, ox: number, oy: number, r = 26, gone = 0, item?: Thing): { body: string; w: number; h: number } {
-  const draw = item === 'acorn' ? acorn : item === 'fish' ? fish : rock;
+  const draw = item ? THING_ART[item] : rock;
   const per = 5, gap = r * 2.4;
   let body = '';
   for (let i = 0; i < n; i++) body += draw(ox + r + 6 + (i % per) * gap, oy + r + 6 + Math.floor(i / per) * gap, r, i, i >= n - gone);
@@ -143,11 +155,21 @@ export function rocketVisual(v: Visual): string | null {
   switch (v.kind) {
     case 'rocks': {
       const g = rockRows(v.n, 4, 4, 26, v.gone ?? 0, v.item);
-      const things = v.item ? `${v.item}${v.item === 'fish' ? '' : 's'}` : 'moon rocks';
+      const things = v.item ? manyOf(v.item) : 'moon rocks';
       return svg(Math.max(g.w + 8, 80), g.h + 8, g.body, `${v.n} ${things}${v.gone ? `, ${v.gone} ${v.item ? 'gone' : 'flying away'}` : ''}`, 'nr-rocks');
     }
     case 'tenframe': {
       const of = v.of ?? 10, cell = 64, cols = 5, rows = of / 5;
+      if (of === 20) {
+        // Two frames side by side: a whole ten, and some more
+        const w = cols * cell + 16, gap = 28;
+        const one = (n: number, colour: string) => Array.from({ length: 10 }, (_, i) => {
+          const x = 8 + (i % 5) * cell, y = 8 + Math.floor(i / 5) * cell;
+          return `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="none" stroke="${INK}" stroke-width="2.5"/>${i < n ? counter(x + cell / 2, y + cell / 2, 22, colour) : ''}`;
+        }).join('');
+        const box = `<rect x="4" y="4" width="${w - 8}" height="${2 * cell + 8}" rx="12" fill="#FFF8EC" stroke="${INK}" stroke-width="4"/>`;
+        return svg(w * 2 + gap, 2 * cell + 16, `${box}${one(Math.min(10, v.n), '#E5484D')}<g transform="translate(${w + gap} 0)">${box}${one(Math.max(0, v.n - 10), '#3BA7E8')}</g>`, `Two ten frames with ${v.n} counters`, 'nr-frame');
+      }
       let body = `<rect x="4" y="4" width="${cols * cell + 8}" height="${rows * cell + 8}" rx="12" fill="#FFF8EC" stroke="${INK}" stroke-width="4"/>`;
       for (let i = 0; i < of; i++) {
         const x = 8 + (i % cols) * cell, y = 8 + Math.floor(i / cols) * cell;
@@ -171,7 +193,7 @@ export function rocketVisual(v: Visual): string | null {
       const body = `<rect x="4" y="4" width="${wa - 8}" height="${h - 8}" rx="24" fill="#C9A7FF" fill-opacity=".4" stroke="#8B5CF6" stroke-width="3"/>${A.body}` +
         `<text x="${wa + 22}" y="${h / 2 + 16}" font-size="48" font-weight="700" text-anchor="middle" fill="${INK}">+</text>` +
         `<g transform="translate(${wa + 44} 0)"><rect x="4" y="4" width="${wb - 8}" height="${h - 8}" rx="24" fill="#BFE6FF" stroke="#3BA7E8" stroke-width="3"/><g transform="translate(14 0)">${B.body}</g></g>`;
-      return svg(wa + wb + 44, h, body, `${v.a} and ${v.b} ${v.item ? `${v.item}${v.item === 'fish' ? '' : 's'}` : 'rocks'}`, 'nr-groups');
+      return svg(wa + wb + 44, h, body, `${v.a} and ${v.b} ${v.item ? manyOf(v.item) : 'rocks'}`, 'nr-groups');
     }
     case 'pattern': {
       const r = 30, gap = 84;
@@ -205,6 +227,7 @@ export function rocketVisual(v: Visual): string | null {
       for (let n = v.min; n <= v.max + 1e-9; n += v.step) body += `<path d="M${X(n)} 58v24" stroke="${INK}" stroke-width="3"/>`;
       for (const n of v.labels) body += `<text x="${X(n)}" y="116" font-size="28" text-anchor="middle" fill="${INK}" font-weight="700">${n}</text>`;
       if (v.gap !== undefined) body += `<rect x="${X(v.gap) - 24}" y="88" width="48" height="40" rx="8" fill="#FFF8EC" stroke="#F5A524" stroke-width="3"/><text x="${X(v.gap)}" y="118" font-size="28" text-anchor="middle" fill="#A86B3C" font-weight="700">?</text>`;
+      if (v.jumps) for (let i = 1; i < v.jumps.length; i++) { const a = X(v.jumps[i - 1]), b = X(v.jumps[i]), top = Math.max(6, 54 - Math.abs(b - a) * 0.5); body += `<path class="it" d="M${a} 54Q${(a + b) / 2} ${2 * top - 54} ${b} 54" fill="none" stroke="#8B5CF6" stroke-width="5" stroke-linecap="round"/><circle cx="${b}" cy="54" r="6" fill="#8B5CF6"/>`; }
       if (v.arrow !== undefined) body += `<path d="M${X(v.arrow)} 50l-14 -26h28z" fill="#E5484D" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
       return svg(W, 136, body, `A number line from ${v.min} to ${v.max}`, 'nr-line');
     }

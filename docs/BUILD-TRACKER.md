@@ -135,12 +135,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Rocket M2**
 
-- [ ] **NR-03** One home for each topic: Rocket vs Quest
-- [ ] **NR-06** Planet 6 becomes Moon Base
+- [x] **NR-03** One home for each topic: Rocket vs Quest
+- [x] **NR-06** Planet 6 becomes Moon Base
 
 **Session Rocket M3**
 
-- [ ] **NR-05** Two new planets: Bond Belt and Story Comet
+- [x] **NR-05** Two new planets: Bond Belt and Story Comet
 - [ ] **NR-10** Launch skin
 - [ ] **NR-08** The rocket in the classroom
 

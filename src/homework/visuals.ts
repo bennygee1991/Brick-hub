@@ -47,7 +47,7 @@ export function visualSvg(v: Visual): string {
     case 'bond': {
       // A row of boxes: filled ones are "have", empty ones are the missing part
       const box = 44, w = v.total * (box + 8) + 8;
-      const cells = Array.from({ length: v.total }, (_, i) => `<rect x="${8 + i * (box + 8)}" y="8" width="${box}" height="${box}" rx="10" fill="${i < v.have ? '#7BC74D' : '#FFFFFF'}" stroke="${i < v.have ? '#5DB143' : '#94A3B8'}" stroke-width="3" ${i < v.have ? '' : 'stroke-dasharray="6 5"'}/>`).join('');
+      const cells = Array.from({ length: v.total }, (_, i) => `<rect ${i < v.have ? '' : 'class="it" '}x="${8 + i * (box + 8)}" y="8" width="${box}" height="${box}" rx="10" fill="${i < v.have ? '#7BC74D' : '#FFFFFF'}" stroke="${i < v.have ? '#5DB143' : '#94A3B8'}" stroke-width="3" ${i < v.have ? '' : 'stroke-dasharray="6 5"'}/>`).join('');
       return svg(w, box + 16, cells, `${v.have} filled out of ${v.total}`);
     }
     case 'array': {

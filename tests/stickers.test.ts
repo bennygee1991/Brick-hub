@@ -60,7 +60,7 @@ describe('the Sticker Book', () => {
   it('opens empty for a new child, and an empty slot says how to win it', () => {
     const said = vi.spyOn(voice, 'speak');
     openStickerBook(document.body, child('ezra'), () => {});
-    expect(all('.sticker-slot')).toHaveLength(18);
+    expect(all('.sticker-slot')).toHaveLength(24);
     expect(all('.sticker-slot.got')).toHaveLength(0);
     all('[data-sticker="rocket:number:watch"]')[0].click();
     expect(all('[data-sticker="rocket:number:watch"]')[0].getAttribute('aria-label')).toBe('Empty. Finish Watch Beep at Number Planet.');
@@ -83,8 +83,8 @@ describe('the Sticker Book', () => {
       const ids = pagesFor(child(key)).flatMap((p) => p.stickers.map((s) => s.id));
       expect(new Set(ids).size).toBe(ids.length);
     }
-    expect(pagesFor(child('ezra')).map((p) => p.stickers.length)).toEqual([18, 18, 15, 2]);
-    expect(pagesFor(child('ebony')).map((p) => p.stickers.length)).toEqual([18, 18, 21, 2]);
+    expect(pagesFor(child('ezra')).map((p) => p.stickers.length)).toEqual([24, 18, 15, 2]);
+    expect(pagesFor(child('ebony')).map((p) => p.stickers.length)).toEqual([24, 18, 21, 2]);
   });
   it('a hidden table has no page, unless there are stickers on it already', () => {
     settingsFor('ezra').roomTables = ['spell'];

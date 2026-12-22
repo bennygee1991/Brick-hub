@@ -72,10 +72,19 @@ describe('maths questions are never broken', () => {
         if (q.visual?.kind === 'groups' && /altogether/.test(q.say)) expect(q.visual.a + q.visual.b, where).toBe(+q.answer);
         if (q.visual?.kind === 'column') expect(q.visual.op === '+' ? q.visual.a + q.visual.b : q.visual.a - q.visual.b, where).toBe(+q.answer);
         if (q.visual?.kind === 'numberline' && q.visual.gap !== undefined) expect(q.visual.gap, where).toBe(+q.answer);
-        if (q.visual?.kind === 'numberline' && q.visual.arrow !== undefined) expect(q.visual.arrow, where).toBe(+q.answer);
+        if (q.visual?.kind === 'numberline' && q.visual.arrow !== undefined) {
+          // With a gap as well, the arrow is on the number asked about, right next door
+          if (q.visual.gap === undefined) expect(q.visual.arrow, where).toBe(+q.answer);
+          else { expect(Math.abs(q.visual.arrow - q.visual.gap), where).toBe(q.visual.step); expect(q.say, where).toContain(String(q.visual.arrow)); }
+        }
         if (q.visual?.kind === 'ruler') expect(q.visual.length, where).toBe(+q.answer);
         if (q.visual?.kind === 'dots') expect(q.visual.n, where).toBe(+q.answer);
-        if (q.visual?.kind === 'blocks') expect(q.visual.hundreds * 100 + q.visual.tens * 10 + q.visual.ones, where).toBe(+q.answer);
+        if (q.visual?.kind === 'blocks') {
+          // The answer, or for a sum in your head the number it starts from
+          const sum = q.text.match(/^(\d+) ([+−]) (\d+)$/), shown = q.visual.hundreds * 100 + q.visual.tens * 10 + q.visual.ones;
+          expect(shown, where).toBe(sum ? +sum[1] : +q.answer);
+          if (sum) expect(sum[2] === '+' ? +sum[1] + +sum[3] : +sum[1] - +sum[3], where).toBe(+q.answer);
+        }
         if (q.visual?.kind === 'bond') expect(q.visual.total - q.visual.have, where).toBe(+q.answer);
         if (q.visual?.kind === 'clock') expect(q.answer, where).toBe(timeWords(q.visual.h, q.visual.m));
         if (q.visual?.kind === 'rect') expect(2 * (q.visual.w + q.visual.h), where).toBe(+q.answer);

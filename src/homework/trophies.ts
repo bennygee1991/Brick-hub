@@ -51,12 +51,14 @@ export function trophyModel(id: TrophyId, s: TrophyState, places: string[]): THR
   g.name = id;
   if (id === 'rocket') {
     // The body is always there, as it is in the game
-    put(g, cyl(0.2, 0.24, 0.66, 20), mat(PAL.white), 0, 0.55, 0);
+    put(g, cyl(0.2, 0.24, 0.66, 20), mat(PAL.blue), 0, 0.55, 0);
     if (has('nose')) part(g, 'nose', (p) => put(p, cone(0.2, 0.32, 20), mat(PAL.red), 0, 1.04, 0));
-    if (has('window')) part(g, 'window', (p) => { put(p, sphere(0.1, 16, 12), mat(PAL.sky, 0.2), 0, 0.64, 0.16); });
+    if (has('window')) part(g, 'window', (p) => { put(p, sphere(0.1, 16, 12), mat(PAL.white, 0.2), 0, 0.64, 0.16); });
     if (has('fins')) part(g, 'fins', (p) => { for (const k of [-1, 1]) put(p, rbox(0.18, 0.26, 0.05, 0.02, 1), mat(PAL.orange), k * 0.29, 0.3, 0).rotation.z = k * 0.4; });
     if (has('boosters')) part(g, 'boosters', (p) => { for (const k of [-1, 1]) put(p, cyl(0.07, 0.08, 0.36, 14), mat(PAL.silver), k * 0.2, 0.36, 0.14); });
     if (has('engine')) part(g, 'engine', (p) => { put(p, cyl(0.13, 0.18, 0.14, 18), mat(PAL.slate), 0, 0.16, 0); });
+    if (has('radio')) part(g, 'radio', (p) => { put(p, cyl(0.015, 0.015, 0.14, 6), mat(PAL.ink), 0.24, 0.72, 0).rotation.z = -1; put(p, sphere(0.1, 14, 10), mat(PAL.sky), 0.32, 0.78, 0).scale.x = 0.45; });
+    if (has('seats')) part(g, 'seats', (p) => { for (const k of [-1, 1]) put(p, rbox(0.1, 0.14, 0.05, 0.04, 1), mat(PAL.pink), k * 0.06, 0.4, 0.21); });
     if (has('flag')) part(g, 'flag', (p) => { put(p, cyl(0.012, 0.012, 0.26, 6), mat(PAL.ink), 0, has('nose') ? 1.3 : 1, 0); put(p, rbox(0.18, 0.1, 0.02, 0.01, 1), mat(PAL.green), 0.1, has('nose') ? 1.36 : 1.06, 0); });
   } else if (id === 'workshop') {
     if (has('body')) part(g, 'body', (p) => { put(p, rbox(0.5, 0.42, 0.34, 0.08, 2), mat(PAL.orange), 0, 0.6, 0); put(p, cyl(0.09, 0.09, 0.03, 18), mat(PAL.cream), 0, 0.62, 0.18).rotation.x = Math.PI / 2; });

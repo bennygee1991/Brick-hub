@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fam, progressFor, settingsFor, useFamilyStorage } from '../src/family/family';
 import { CURRICULUM } from '../src/homework/curriculum';
 import { skillById } from '../src/homework/questions';
+import type { Question } from '../src/homework/questions';
+import { REGIONS } from '../src/homework/quest/regions';
 import { PASS, PLANETS, trackOf } from '../src/homework/rocket/planets';
 import { PART_ORDER, rocketSvg } from '../src/homework/rocket/art';
 import { NOVA_3, NOVA_R } from '../src/homework/rocket/skills';
@@ -15,9 +17,9 @@ beforeEach(() => useFamilyStorage(mem()));
 const kid = (k: string) => fam().family.children.find((c) => c.key === k)!;
 
 describe('Number Rocket planets', () => {
-  it('has six planets, each with a Year R and a Year 3 side whose skills all exist and are tagged', () => {
-    expect(PLANETS).toHaveLength(6);
-    expect(new Set(PLANETS.map((p) => p.part.id)).size).toBe(6);
+  it('has eight planets, each with a Year R and a Year 3 side whose skills all exist and are tagged', () => {
+    expect(PLANETS).toHaveLength(8);
+    expect(new Set(PLANETS.map((p) => p.part.id)).size).toBe(8);
     for (const p of PLANETS) for (const t of ['R', '3'] as const) {
       const side = p[t];
       expect(side.skills.length, `${p.id} ${t}`).toBeGreaterThanOrEqual(2);
@@ -53,9 +55,10 @@ describe('Number Rocket planets', () => {
   });
 
   it('keeps Year R on Reception skills and Year 3 on Year 3 skills for the main missions', () => {
+    // One more within 20 (Moon Base) and two-step puzzles (Story Comet) are the design's own small stretch
     for (const p of PLANETS) {
-      for (const id of p.R.skills) expect(CURRICULUM[id].year, id).toBe('EYFS');
-      for (const id of p['3'].skills) expect(CURRICULUM[id].year, id).toBe('Y3');
+      for (const id of p.R.skills) if (id !== 'r-onemore') expect(CURRICULUM[id].year, id).toBe('EYFS');
+      for (const id of p['3'].skills) if (id !== 'r-steps2') expect(CURRICULUM[id].year, id).toBe('Y3');
     }
   });
 
@@ -94,7 +97,7 @@ describe('Number Rocket planets', () => {
     expect(planetOpen(ebony, '3', 5)).toBe(true);
   });
 
-  it('gives clues that never give the answer away, and keeps Year R choices within 10', () => {
+  it('gives clues that never give the answer away, and keeps Year R choices within 10 (20 on Moon Base)', () => {
     const r = seeded(11);
     for (const s of [...NOVA_R, ...NOVA_3]) for (let i = 0; i < 300; i++) {
       const q = s.gen(r);
@@ -102,7 +105,64 @@ describe('Number Rocket planets', () => {
       const words = q.clue!.toLowerCase();
       // The answer never appears in the clue (as a whole number or word)
       expect(new RegExp(`(^|[^\\d/])${q.answer.toLowerCase().replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}($|[^\\d/])`).test(words), `${s.id}: "${q.clue}" gives away ${q.answer}`).toBe(false);
-      if (s.id.startsWith('nr-')) for (const c of q.choices ?? []) if (/^\d+$/.test(c)) expect(+c, s.id).toBeLessThanOrEqual(10);
+      if (s.id.startsWith('nr-')) for (const c of q.choices ?? []) if (/^\d+$/.test(c)) expect(+c, s.id).toBeLessThanOrEqual(['nr-teens', 'nr-to20'].includes(s.id) ? 20 : 10);
+    }
+  });
+
+  it('asks right questions at every level: the answer is there, and matches the numbers and the picture', () => {
+    const r = seeded(77), made = new Set<string>();
+    const run = (id: string, level: number, check: (q: Question) => void) => { for (let i = 0; i < 400; i++) { const q = skillById(id)!.gen(r, level); expect(q.skill).toBe(id); if (q.choices) { expect(q.choices).toContain(q.answer); expect(new Set(q.choices).size).toBe(q.choices.length); } check(q); } };
+    let twins = 0;
+    for (const level of [1, 3, 5]) {
+      run('nr-teens', level, (q) => { expect(q.visual).toEqual({ kind: 'tenframe', n: +q.answer, of: 20 }); expect(+q.answer).toBeGreaterThan(10); expect(+q.answer).toBeLessThan(20); expect(q.choices).toHaveLength(3); const twin = q.choices!.some((c) => +c > 19); if (level < 4) expect(twin).toBe(false); else if (twin) twins++; });
+      run('nr-to20', level, (q) => { const m = q.say.match(/comes (after|before) (\d+)/)!; expect(+q.answer).toBe(+m[2] + (m[1] === 'after' ? 1 : -1)); expect(q.visual).toMatchObject({ gap: +q.answer, arrow: +m[2] }); expect((q.visual as any).labels).not.toContain(+q.answer); });
+      run('n3-mental', level, (q) => {
+        const [a, op, b] = q.text.split(' '), want = op === '+' ? +a + +b : +a - +b, v = q.visual as any;
+        expect(q.answer).toBe(String(want)); expect(v.hundreds * 100 + v.tens * 10 + v.ones).toBe(+a); expect(q.hint).toContain(q.answer);
+        const changed = [...a].filter((d, i) => d !== q.answer[i]).length;
+        expect(q.answer).toHaveLength(3);
+        if (level < 4) expect(changed, q.text).toBe(1);
+      });
+      run('n3-bonds100', level, (q) => { const [, a, t] = q.text.match(/^\? \+ (\d+) = (\d+)$/)!; expect(+q.answer + +a).toBe(+t); expect([100, 1000]).toContain(+t); const j = (q.visual as any).jumps; expect(j[0]).toBe(+a); expect(j.at(-1)).toBe(+t); expect(j[1] % (+t / 10)).toBe(0); expect(q.choices!.every((c) => +c > 0 && +c < +t)).toBe(true); });
+      run('nr-story', level, (q) => { const n = [...q.say.matchAll(/\d+/g)].map((m) => +m[0]), v = q.visual as any; expect(n).toHaveLength(2); expect(+q.answer).toBe(v.kind === 'groups' ? n[0] + n[1] : n[0] - n[1]); expect(v.kind === 'groups' ? [v.a, v.b] : [v.n, v.gone]).toEqual(n); made.add(q.say.replace(/\d+/g, '#')); });
+      run('n3-twostep', level, (q) => {
+        const n = [...q.say.matchAll(/\d+/g)].map((m) => +m[0]), h = q.hint!.match(/First (\d+) (.) (\d+) = (\d+)\. Then (\d+) (.) (\d+) = (\d+)/)!;
+        const go = (x: number, op: string, y: number) => (op === '+' ? x + y : x - y);
+        expect([+h[1], +h[3], +h[7]]).toEqual(n); expect(go(n[0], h[2], n[1])).toBe(+h[4]); expect(go(+h[4], h[6], n[2])).toBe(+q.answer);
+        expect(+q.answer).toBeGreaterThan(0); expect(+q.answer).toBeLessThan(1000); expect(+h[4]).toBeLessThan(1000);
+        made.add(q.say.replace(/\d+/g, '#'));
+      });
+    }
+    expect(twins).toBeGreaterThan(100);
+    expect(made.size).toBe(12 + 15);
+  });
+
+  it('a rocket with all six old parts keeps them, and flies on to Bond Belt', () => {
+    const ezra = kid('ezra');
+    for (const id of ['number', 'add', 'sub', 'pattern', 'fraction', 'measure']) recordFor(ezra, 'R', id).part = '2026-10-01';
+    expect([...partsMended(ezra, 'R')]).toHaveLength(6);
+    expect(partsMended(ezra, 'R')).toContain('flag');
+    expect(PLANETS[5].name).toBe('Moon Base');
+    expect([6, 7].map((i) => planetOpen(ezra, 'R', i))).toEqual([true, false]);
+    expect(rocketSvg(partsMended(ezra, 'R'))).toContain('6 of 8 parts mended');
+  });
+
+  it('each topic has one home: Number Rocket and Maths Quest', () => {
+    const used = (list: { R?: { skills: string[] }; '3'?: { skills: string[] } }[], t: 'R' | '3') => new Set(list.flatMap((x) => x[t]?.skills ?? []));
+    // Maths Quest still has these until its own turn (MQ-03 to MQ-05), when each list must become empty
+    const toMove = {
+      R: ['nr-count', 'nr-fair', 'nr-line', 'nr-match', 'nr-pattern', 'nr-share'],
+      '3': ['n3-check', 'n3-coladd', 'n3-colsub', 'n3-compare', 'n3-compfrac', 'n3-estimate', 'n3-line', 'n3-partition', 'n3-tenths', 'y3-fraceq', 'y3-fracof', 'y3-moreless', 'y3-place', 'y3-t348'],
+    };
+    for (const t of ['R', '3'] as const) {
+      const quest = used(REGIONS, t);
+      expect([...used(PLANETS, t)].filter((id) => quest.has(id)).sort()).toEqual(toMove[t]);
+    }
+    // Measuring has left Number Rocket altogether, and is still taught in Maths Quest
+    const all = PLANETS.flatMap((p) => [...p.R.skills, ...p.R.extra, ...p['3'].skills, ...p['3'].extra]);
+    for (const id of ['nr-size', 'nr-heavy', 'nr-shape', 'n3-ruler', 'y3-measure', 'y3-perimeter', 'y3-time']) {
+      expect(all).not.toContain(id);
+      expect([...used(REGIONS, 'R'), ...used(REGIONS, '3')]).toContain(id);
     }
   });
 

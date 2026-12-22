@@ -43,7 +43,11 @@ export function planetSvg(p: Planet, locked = false): string {
   const id = `g-${p.id}${locked ? '-l' : ''}`;
   let body = `<defs><radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${glow}"/><stop offset=".55" stop-color="${base}"/><stop offset="1" stop-color="${mark}"/></radialGradient></defs>`;
   if (p.rings) body += `<ellipse cx="60" cy="62" rx="58" ry="14" fill="none" stroke="${glow}" stroke-width="7" transform="rotate(-14 60 62)"/>`;
-  body += `<circle cx="60" cy="60" r="44" fill="url(#${id})" stroke="${INK}" stroke-width="4"/>`;
+  // The comet's tail: little picture cards on a string
+  const cards = [[14, 100, -14], [24, 80, 10], [40, 96, -6]].map(([x, y, a], i) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-10" y="-13" width="20" height="26" rx="4" fill="#FFF1A8" stroke="${INK}" stroke-width="3"/>${['<circle r="4.5" fill="#E5484D"/>', '<rect x="-4.5" y="-4.5" width="9" height="9" fill="#3BA7E8"/>', '<path d="M0 -5l5 9H-5z" fill="#F5A524"/>'][i]}</g>`).join('');
+  if (p.id === 'stories') body += `<path d="M46 66C30 78 20 90 8 114M62 88C50 94 44 102 34 116" fill="none" stroke="${mark}" stroke-width="9" stroke-linecap="round"/>${cards}`;
+  const r = p.id === 'bonds' ? 30 : p.id === 'stories' ? 34 : 44, cy = p.id === 'stories' ? 54 : 60;
+  body += `<circle cx="60" cy="${cy}" r="${r}" fill="url(#${id})" stroke="${INK}" stroke-width="4"/>`;
   // Each planet has its own markings
   const m = mark;
   switch (p.id) {
@@ -52,7 +56,11 @@ export function planetSvg(p: Planet, locked = false): string {
     case 'sub': body += `<path d="M22 50c14-8 30 8 44 0s22-6 32 2M22 70c14-8 30 8 44 0s22-6 32 2" fill="none" stroke="${m}" stroke-width="7" stroke-linecap="round" opacity=".55"/>`; break;
     case 'pattern': body += `<circle cx="42" cy="50" r="6" fill="${m}" opacity=".6"/><rect x="54" y="44" width="12" height="12" fill="${m}" opacity=".6"/><circle cx="78" cy="50" r="6" fill="${m}" opacity=".6"/><rect x="36" y="66" width="12" height="12" fill="${m}" opacity=".6"/><circle cx="60" cy="72" r="6" fill="${m}" opacity=".6"/><rect x="72" y="66" width="12" height="12" fill="${m}" opacity=".6"/>`; break;
     case 'fraction': body += `<path d="M60 16v88M16 60h88M29 29l62 62" stroke="${m}" stroke-width="5" opacity=".5"/>`; break;
-    default: body += `<path d="M30 48h60M30 60h60M30 72h60" stroke="${m}" stroke-width="5" stroke-dasharray="4 8" opacity=".6"/>`;
+    // Moon Base: craters, and a little cardboard dome on top
+    case 'measure': body += `<circle cx="38" cy="66" r="7" fill="${m}" opacity=".5"/><circle cx="78" cy="78" r="9" fill="${m}" opacity=".5"/><circle cx="58" cy="86" r="5" fill="${m}" opacity=".5"/><path d="M40 28a20 20 0 0 1 40 0z" fill="#FFF8EC" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M55 28v-8a5 5 0 0 1 10 0v8z" fill="#F5A524" stroke="${INK}" stroke-width="3"/>`; break;
+    // Bond Belt: pairs of round asteroids going round
+    case 'bonds': body += [[12, 62], [24, 76], [50, 100], [68, 101], [97, 76], [109, 60], [92, 30], [76, 21], [30, 30], [44, 20]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 7 : 9}" fill="${i % 4 < 2 ? glow : base}" stroke="${INK}" stroke-width="3"/>`).join('') + `<circle cx="50" cy="52" r="5" fill="${m}" opacity=".5"/><circle cx="70" cy="68" r="7" fill="${m}" opacity=".5"/>`; break;
+    case 'stories': body += `<path d="M44 40c8-8 22-10 32-2M40 54c10-8 30-8 40 0" fill="none" stroke="${m}" stroke-width="6" stroke-linecap="round"/>`; break;
   }
   if (p.rings) body += `<path d="M6 76c30 4 80-8 108-30" fill="none" stroke="${glow}" stroke-width="7" stroke-linecap="round" transform="rotate(0 60 62)"/>`;
   // Fast asleep, with its eyes shut

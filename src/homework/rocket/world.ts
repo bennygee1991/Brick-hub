@@ -1,5 +1,5 @@
 /**
- * Number Rocket: the maths universe. A space map of six planets with Captain
+ * Number Rocket: the maths universe. A space map of eight planets with Captain
  * Nova and Beep. Each planet follows the shared world journey (Watch Beep,
  * Together, On my own, Extra); every planet done mends a rocket part and
  * opens the next. Free flight mixes every open planet.
@@ -12,6 +12,7 @@ import { openRound } from '../round';
 import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
 import { BEEP, NOVA, planetSvg, rocketSvg } from './art';
 import { PLANETS, type Planet, type PlanetRecord } from './planets';
+import '../quest/skills';
 import './skills';
 
 const SHIP = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c10 8 14 20 12 34H20C18 24 22 12 32 4z" fill="#FFFFFF" stroke="#23324A" stroke-width="3"/><circle cx="32" cy="22" r="6" fill="#7DD3FC" stroke="#23324A" stroke-width="3"/><path d="M20 30l-9 12h10zM44 30l9 12H43z" fill="#E5484D" stroke="#23324A" stroke-width="3"/><path d="M25 40c0 8 3 14 7 18 4-4 7-10 7-18z" fill="#F5A524"/></svg>`;
@@ -29,7 +30,7 @@ export const ROCKET: WorldConfig<Planet> = {
   skin: 'confetti-jar',
   activity: 'rocket',
   stations: PLANETS,
-  spots: [[12, 66], [28, 30], [45, 64], [61, 26], [77, 58], [90, 22]],
+  spots: [[8, 66], [20, 30], [33, 64], [46, 28], [58, 64], [70, 28], [82, 62], [93, 26]],
   art: (p, locked) => planetSvg(p, locked),
   colourOf: (p) => p.look[1],
   guide: NOVA,

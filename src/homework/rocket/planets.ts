@@ -1,5 +1,12 @@
 /**
- * Number Rocket's six planets, each with a Year R side and a Year 3 side: the
+ * One home for each topic, so nothing is taught twice:
+ * - Number Rocket: number, place value, adding, taking away, patterns, fractions,
+ *   number bonds, mental maths and number stories.
+ * - Maths Quest: measures, shape and position, time, money, statistics and
+ *   problems with several steps.
+ * - Times Tables Workshop: multiplying and dividing.
+ *
+ * Number Rocket's eight planets, each with a Year R side and a Year 3 side: the
  * story Captain Nova tells, a worked example Beep shows step by step, the
  * skills practised together and alone, and an optional Extra mission, one small
  * step harder than its own skills and never the same ones again. Each
@@ -8,7 +15,7 @@
 import type { Side, StationRecord } from '../worlds/world';
 export { PASS, trackOf, type Example, type ExampleStep, type Track } from '../worlds/world';
 
-export type PlanetId = 'number' | 'add' | 'sub' | 'pattern' | 'fraction' | 'measure';
+export type PlanetId = 'number' | 'add' | 'sub' | 'pattern' | 'fraction' | 'measure' | 'bonds' | 'stories';
 export type PlanetSide = Side;
 
 export interface Planet {
@@ -145,25 +152,75 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'measure', name: 'Measure Planet', short: 'Measure', look: ['#CBD5E1', '#66768D', '#FFF1A8'], rings: true, part: { id: 'flag', name: 'the flag' },
+    // Was Measure Planet. The id and the part stay, so a flag already won is still won.
+    id: 'measure', name: 'Moon Base', short: 'Moon Base', look: ['#CBD5E1', '#66768D', '#FFF1A8'], part: { id: 'flag', name: 'the flag' },
     R: {
-      about: 'Longer, taller, shorter, heavier, lighter, shapes',
-      story: 'Everything on Measure Planet comes in different sizes. Help Beep compare them!',
-      skills: ['nr-size', 'nr-heavy', 'nr-shape'], extra: ['r-more', 'r-half'],
-      example: { visual: { kind: 'balance', left: 'red', right: 'blue', heavy: 'left' }, steps: [
-        { say: 'Two crates sit on a balance, like a see-saw.' },
-        { say: 'The heavier crate pulls its side down. The lighter one goes up.' },
-        { text: 'red crate', say: 'The red crate is lower, so the red crate is heavier!' },
+      about: 'Numbers to 20: a ten and some more',
+      story: 'Dome the hamster lives on Moon Base. She stacks her moon rocks in tens. How many has she got?',
+      skills: ['nr-teens', 'r-onemore', 'nr-to20'], extra: ['r-after', 'r-tensones'],
+      example: { visual: { kind: 'tenframe', n: 13, of: 20 }, steps: [
+        { say: "Dome has filled one whole frame. That's 10!", visual: { kind: 'tenframe', n: 10, of: 20 } },
+        { say: '... and some more. Count them with me.', visual: { kind: 'tenframe', n: 3 }, count: true },
+        { text: '10 and 3 make 13', say: '10 and 3 make 13!', visual: { kind: 'tenframe', n: 13, of: 20 } },
       ] },
     },
     '3': {
-      about: 'Measuring in cm, converting units, perimeter, time',
-      story: 'The crew must measure everything before lift-off. Grab the ruler and the clock!',
-      skills: ['n3-ruler', 'y3-measure', 'y3-perimeter', 'y3-time'], extra: ['y3-money', 'y3-roman'],
-      example: { visual: { kind: 'ruler', length: 7, max: 10 }, steps: [
-        { text: 'Start at 0', say: 'Line the end of the pencil up with the 0 on the ruler.' },
-        { text: 'It ends at 7', say: 'Look where the point ends. It is at 7.' },
-        { text: '7 cm', say: 'So the pencil is 7 centimetres long.' },
+      about: 'Mental maths: add and take away ones, tens and hundreds',
+      story: "Moon Base's computer is broken, so the crew does sums in their heads!",
+      skills: ['n3-mental', 'y3-moreless'], extra: ['r-add2', 'r-sub2', 'n3-estimate'],
+      example: { visual: { kind: 'blocks', hundreds: 4, tens: 5, ones: 6 }, steps: [
+        { text: '456 + 30', say: 'Here is 456. We want to add 30, and that is 3 tens.' },
+        { text: '5 tens + 3 tens = 8 tens', say: 'Only the tens change. 5 tens and 3 tens make 8 tens.', visual: { kind: 'blocks', hundreds: 4, tens: 8, ones: 6 } },
+        { text: '456 + 30 = 486', say: 'The hundreds and the ones stay the same. 486!' },
+      ] },
+    },
+  },
+  {
+    id: 'bonds', name: 'Bond Belt', short: 'Bond Belt', look: ['#D9C9A8', '#A86B3C', '#F5A524'], part: { id: 'radio', name: 'the radio dish' },
+    R: {
+      about: 'Number bonds to 10 and doubles',
+      story: 'The Asteroid Twins always travel in pairs that make 10. Help them find their partners!',
+      skills: ['r-bonds10', 'nr-lost', 'r-double'], extra: ['r-add20', 'r-missing'],
+      example: { visual: { kind: 'tenframe', n: 7, of: 10 }, steps: [
+        { say: 'There are 7 rocks in this frame. The frame holds 10.' },
+        { say: 'How many empty spaces? Count them with me.', visual: { kind: 'bond', have: 7, total: 10 }, count: true },
+        { text: '7 and 3 make 10', say: '3 spaces. So 7 and 3 make 10. They are partners!' },
+      ] },
+    },
+    '3': {
+      about: 'Bonds to 100 and to 1,000, related facts',
+      story: "The asteroid belt's rocks join in hundreds. Find the missing partner to make 100 or 1,000!",
+      skills: ['n3-bonds100', 'n3-scale', 'n3-crystals'], extra: ['r-make', 'r-pyramid'],
+      example: { visual: { kind: 'numberline', min: 60, max: 100, step: 10, labels: [65, 100] }, steps: [
+        { text: '65 + ? = 100', say: 'What goes with 65 to make 100?' },
+        { text: '65 + 5 = 70', say: 'First, jump to the next ten. 65 add 5 is 70.', visual: { kind: 'numberline', min: 60, max: 100, step: 10, labels: [65, 70, 100], jumps: [65, 70] } },
+        { text: '70 + 30 = 100', say: 'Now jump from 70 to 100. That is 30.', visual: { kind: 'numberline', min: 60, max: 100, step: 10, labels: [65, 70, 100], jumps: [65, 70, 100] } },
+        { text: '65 + 35 = 100', say: '5 and 30 make 35. So 65 and 35 are partners!' },
+      ] },
+    },
+  },
+  {
+    id: 'stories', name: 'Story Comet', short: 'Story Comet', look: ['#2EC4B6', '#9EE6C9', '#FFF1A8'], part: { id: 'seats', name: 'the crew seats' },
+    R: {
+      about: 'Number stories: adding and taking away in real life',
+      story: 'The Storyteller Comet carries stories in its tail. Listen, and work out what happens!',
+      skills: ['nr-story', 'mqr-story', 'nr-combine'], extra: ['r-add20', 'r-sub20'],
+      example: { visual: { kind: 'rocks', n: 5, item: 'duck' }, steps: [
+        { say: 'Here is a story. 5 ducks sit on a cardboard fence.' },
+        { say: '2 ducks fly away!', visual: { kind: 'rocks', n: 5, gone: 2, item: 'duck' } },
+        { say: 'Count the ducks that are left.', count: true },
+        { text: '3 ducks', say: '3 ducks are left. The end!' },
+      ] },
+    },
+    '3': {
+      about: 'Two-step problems: choose add or subtract',
+      story: "Each picture card in the comet's tail is a puzzle in two steps. Solve both steps to light the card!",
+      skills: ['n3-twostep', 'y3-word', 'r-steps2'], extra: ['r-mystery', 'n3-check'],
+      example: { visual: { kind: 'numberline', min: 200, max: 400, step: 50, labels: [200, 300, 400] }, steps: [
+        { text: '245 snacks, 130 more, 98 eaten', say: 'The crew packs 245 snacks, then 130 more. They eat 98. How many are left?' },
+        { text: 'First: 245 + 130 = 375', say: 'What happens first? They pack more, so we add. 245 add 130 is 375.', visual: { kind: 'numberline', min: 200, max: 400, step: 50, labels: [200, 300, 400], jumps: [245, 375] } },
+        { text: 'Then: 375 − 98 = 277', say: 'Then what? They eat some, so we take away. 375 take away 98 is 277.', visual: { kind: 'numberline', min: 200, max: 400, step: 50, labels: [200, 300, 400], jumps: [375, 277] } },
+        { text: '277 snacks left', say: '277 snacks are left. Two steps, one answer!' },
       ] },
     },
   },

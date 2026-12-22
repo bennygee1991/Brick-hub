@@ -14,6 +14,7 @@ import { progressFor, settingsFor, touchProgress, type Child, type Progress, typ
 import { button, h, htmlEl } from '../../ui/dom';
 import type { ActivityId } from '../activities';
 import { pickSkill } from '../adaptive';
+import { SUBJECT_OF, levelFor } from '../learning';
 import { celebrate, confettiBurst, fanfare } from '../celebrate';
 import { shell, type Shell } from '../practice';
 import { skillById, type Question, type Rng, type Skill, type Visual } from '../questions';
@@ -381,10 +382,11 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       next: (index: number, rng: Rng): Question => (cfg.retell ?? ((q: Question) => q))(pickNext(index, rng)),
     };
     function pickNext(index: number, rng: Rng): Question {
+        const level = levelFor(progressFor(c.key), settingsFor(c.key), SUBJECT_OF[cfg.activity] ?? 'number');
         // Together goes round every skill in turn; On my own is half what the child needs most, half round the station
-        if (kind === 'together') return order[index % order.length].gen(rng);
-        if (kind === 'own' || kind === 'fly') return (index % 2 ? order[Math.floor(index / 2) % order.length] : pickSkill(progressFor(c.key), skills, rng)).gen(rng);
-        return skills[Math.floor(rng() * skills.length)].gen(rng);
+        if (kind === 'together') return order[index % order.length].gen(rng, level);
+        if (kind === 'own' || kind === 'fly') return (index % 2 ? order[Math.floor(index / 2) % order.length] : pickSkill(progressFor(c.key), skills, rng)).gen(rng, level);
+        return skills[Math.floor(rng() * skills.length)].gen(rng, level);
     }
   }
 

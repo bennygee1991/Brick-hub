@@ -4,6 +4,13 @@
  * example that Fidget the fox shows step by step, guided and independent
  * practice, and a real-world Quest problem. Finishing a region adds its
  * discovery to the treasure map.
+ *
+ * One home for each topic, so nothing is taught twice:
+ * - Number Rocket: number, place value, adding, taking away, patterns, fractions,
+ *   number bonds, mental maths and number stories.
+ * - Maths Quest: measures, shape and position, time, money, statistics and
+ *   problems with several steps.
+ * - Times Tables Workshop: multiplying and dividing.
  */
 import type { Side, Station } from '../worlds/world';
 import '../rocket/skills';

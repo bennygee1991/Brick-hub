@@ -5,13 +5,13 @@
  * tenths and measuring. Planets also reuse the older skills where they fit, so
  * a child's mastery is shared.
  */
-import { fractionWord, int, near, pick, registerSkills, shuffle, type Question, type Rng, type Skill, type Visual } from '../questions';
+import { fractionWord, int, near, pick, registerSkills, shuffle, type Question, type Rng, type Skill, type Thing, type Visual } from '../questions';
 import { shapeName } from './pictures';
 
 /** "1 rock", "3 rocks", "2 more rocks": never "1 rocks". */
 const rocks = (n: number, more = ''): string => `${n} ${more ? `${more} ` : ''}${n === 1 ? 'rock' : 'rocks'}`;
 
-/** Answer choices near the answer, kept between lo and hi (Year R stays within 10). */
+/** Answer choices near the answer, kept between lo and hi. */
 function nearIn(r: Rng, ans: number, lo: number, hi: number): string[] {
   const set = new Set<number>([ans]);
   for (let guard = 0; set.size < 3 && guard < 100; guard++) { const v = ans + pick(r, [-2, -1, 1, 2]); if (v >= lo && v <= hi) set.add(v); }
@@ -136,6 +136,45 @@ const nrShape = (r: Rng): Question => {
   return { skill: 'nr-shape', clue: 'Count the sides and corners', text: '', say: `Find the ${name}.`, answer: shapeName(`${cols[0]}-${target}`), input: 'choice', ...picChoices(r, shapes.map((s, i) => ({ text: shapeName(`${cols[i]}-${s}`), visual: { kind: 'shape', code: `${cols[i]}-${s}` } }))), hint: { circle: 'A circle is round all the way', square: 'A square has 4 sides all the same', triangle: 'A triangle has 3 sides', star: 'A star has 5 points', rect: 'A rectangle has 4 sides, two long and two short' }[target] };
 };
 
+/** Moon Base: a ten and some more. The more sure of it they are, the more a mixed-up twin (13 and 31) is there to trick them. */
+const nrTeens = (r: Rng, level = 3): Question => {
+  const more = int(r, 1, 9), n = 10 + more;
+  const choices = nearIn(r, n, 11, 19);
+  if (level >= 4 && more > 1) choices[choices.findIndex((x) => x !== String(n))] = String(more * 10 + 1);
+  return { skill: 'nr-teens', clue: 'One frame is full, and that is ten. Count on from ten', text: '', say: 'Dome the hamster stacks her rocks in tens. How many has she got?', answer: String(n), input: 'choice', choices, visual: { kind: 'tenframe', n, of: 20 }, hint: `10 and ${more} more makes ${n}` };
+};
+const nrTo20 = (r: Rng): Question => {
+  const after = r() < 0.6, n = int(r, 11, 19), ans = after ? n + 1 : n - 1;
+  return { skill: 'nr-to20', clue: after ? 'Point to the arrow and hop forward one' : 'Point to the arrow and hop back one', text: '', say: `What number comes ${after ? 'after' : 'before'} ${n}?`, answer: String(ans), input: 'choice', choices: nearIn(r, ans, 10, 20), visual: { kind: 'numberline', min: 10, max: 20, step: 1, labels: Array.from({ length: 11 }, (_, i) => 10 + i).filter((x) => x !== ans), gap: ans, arrow: n }, hint: `Count along: ${after ? `${n}, ${ans}` : `${ans}, ${n}`}` };
+};
+
+/** Story Comet: little spoken stories about things a four-year-old knows. Every number is 2 or more, so the words always sound right. */
+const NR_ADD: { item?: Thing; say(a: number, b: number): string }[] = [
+  { say: (a, b) => `Beep has ${a} rocks. He finds ${b} more. How many rocks now?` },
+  { item: 'duck', say: (a, b) => `${a} ducks are on the pond. ${b} more ducks swim over. How many ducks now?` },
+  { item: 'car', say: (a, b) => `${a} toy cars are on the rug. You bring ${b} more. How many cars now?` },
+  { item: 'apple', say: (a, b) => `You pick ${a} apples. Captain Nova picks ${b} more. How many apples altogether?` },
+  { item: 'biscuit', say: (a, b) => `There are ${a} biscuits on the plate. We bake ${b} more. How many biscuits now?` },
+  { item: 'fish', say: (a, b) => `${a} fish are by the rock. ${b} more fish swim up. How many fish now?` },
+];
+const NR_TAKE: { item?: Thing; say(n: number, g: number): string }[] = [
+  { item: 'duck', say: (n, g) => `${n} ducks sit on a cardboard fence. ${g} fly away. How many are left?` },
+  { item: 'apple', say: (n, g) => `There are ${n} apples in the bowl. We eat ${g}. How many are left?` },
+  { item: 'car', say: (n, g) => `${n} cars are in the car park. ${g} drive away. How many are left?` },
+  { item: 'biscuit', say: (n, g) => `Beep has ${n} biscuits. He gives ${g} to his friends. How many are left?` },
+  { item: 'acorn', say: (n, g) => `A squirrel has ${n} acorns. She hides ${g}. How many are left?` },
+  { say: (n, g) => `Captain Nova has ${n} moon rocks. ${g} float away. How many are left?` },
+];
+export const STORY_COUNT = NR_ADD.length + NR_TAKE.length;
+const nrStory = (r: Rng): Question => {
+  if (r() < 0.5) {
+    const t = pick(r, NR_ADD), a = int(r, 2, 7), b = int(r, 2, 10 - a);
+    return { skill: 'nr-story', clue: `Start at ${a} and count on`, text: '', say: t.say(a, b), answer: String(a + b), input: 'choice', choices: nearIn(r, a + b, 1, 10), visual: { kind: 'groups', a, b, item: t.item }, hint: `${a} and ${b} more makes ${a + b}` };
+  }
+  const t = pick(r, NR_TAKE), n = int(r, 4, 10), gone = int(r, 2, n - 1);
+  return { skill: 'nr-story', clue: 'Count the ones that are still there', text: '', say: t.say(n, gone), answer: String(n - gone), input: 'choice', choices: nearIn(r, n - gone, 1, 10), visual: { kind: 'rocks', n, gone, item: t.item }, hint: `${n} take away ${gone} leaves ${n - gone}` };
+};
+
 export const NOVA_R: Skill[] = [
   { id: 'nr-count', stage: 1, label: 'Count moon rocks to 10', gen: nrCount },
   { id: 'nr-dice', stage: 1, label: 'Dice patterns (see it at a glance)', gen: nrDice },
@@ -156,6 +195,9 @@ export const NOVA_R: Skill[] = [
   { id: 'nr-size', stage: 1, label: 'Longer, taller, shorter', gen: nrSize },
   { id: 'nr-heavy', stage: 1, label: 'Heavier and lighter', gen: nrHeavy },
   { id: 'nr-shape', stage: 1, label: 'Name 2-D shapes', gen: nrShape },
+  { id: 'nr-teens', stage: 2, label: 'Teen numbers: ten and some more', gen: nrTeens },
+  { id: 'nr-to20', stage: 2, label: 'Before and after, 10 to 20', gen: nrTo20 },
+  { id: 'nr-story', stage: 1, label: 'Number stories to 10', gen: nrStory },
 ];
 
 // ---------------------------------------------------------------- Year 3
@@ -251,6 +293,71 @@ const n3Ruler = (r: Rng): Question => {
   return { skill: 'n3-ruler', clue: 'Start at 0. Where does the point end?', text: '', ask: 'How long is the pencil, in centimetres?', say: 'How long is the pencil, in centimetres?', answer: String(length), input: 'pad', visual: { kind: 'ruler', length, max }, hint: `It starts at 0 and ends at ${length}, so it is ${length} cm` };
 };
 
+/** Moon Base: sums in your head. Up to level 3 only one digit changes; from level 4 it crosses into the next ten or hundred. */
+const n3Mental = (r: Rng, level = 3): Question => {
+  const cross = level >= 4 && r() < 0.7;
+  for (;;) {
+    const a = int(r, 110, 989), p = pick(r, cross ? [1, 10] : [1, 10, 100]), add = r() < 0.55;
+    const d = Math.floor(a / p) % 10, k = int(r, cross ? 2 : 1, 9), b = k * p, ans = add ? a + b : a - b;
+    if (ans < 100 || ans > 999 || d === 0 || cross !== (add ? d + k > 10 : k > d) || (add && d + k === 10)) continue;
+    const name = { 1: 'ones', 10: 'tens', 100: 'hundreds' }[p]!, one = name.slice(0, -1), op = add ? '+' : '−';
+    const some = (n: number) => `${n} ${n === 1 ? one : name}`;
+    const hop = (add ? 10 - d : d) * p, mid = add ? a + hop : a - hop;
+    return {
+      skill: 'n3-mental', clue: cross ? `Which digits change? Jump to the ${p === 1 ? 'nearest ten' : 'nearest hundred'} first` : 'Which digit changes?', text: `${a} ${op} ${b}`,
+      say: `Do it in your head: ${a} ${add ? 'add' : 'take away'} ${b}.`, answer: String(ans), input: 'pad',
+      visual: { kind: 'blocks', hundreds: Math.floor(a / 100), tens: Math.floor(a / 10) % 10, ones: a % 10 },
+      hint: cross ? `${a} ${op} ${hop} = ${mid}, then ${mid} ${op} ${b - hop} = ${ans}` : `Only the ${name} change. ${some(d)} ${add ? 'and' : 'take away'} ${some(k)} ${add ? 'make' : 'leaves'} ${some(add ? d + k : d - k)}: ${ans}`,
+    };
+  }
+};
+/** Bond Belt: the partner that makes 100 or 1,000, in two hops. */
+const n3Bonds100 = (r: Rng): Question => {
+  const big = r() < 0.5, total = big ? 1000 : 100, ten = total / 10, unit = total / 20;
+  const a = int(r, 1, 19) * unit, next = Math.ceil(a / ten) * ten, ans = total - a, two = next !== a && next !== total;
+  const min = Math.floor(a / ten) * ten, near10 = ((next - a) / (total - min)) * 548 > 52 && ((total - next) / (total - min)) * 548 > 60;
+  const choices = nearIn(r, ans / unit, 1, 19).map((x) => String(Number(x) * unit));
+  return {
+    skill: 'n3-bonds100', clue: two ? `Jump to the next ${big ? 'hundred' : 'ten'} first` : `Count on in ${big ? 'hundreds' : 'tens'}`, text: `? + ${a} = ${total}`, say: `What goes with ${a} to make ${total}?`,
+    answer: String(ans), input: 'choice', choices, visual: { kind: 'numberline', min, max: total, step: ten, labels: [a, ...(two && near10 ? [next] : []), total], jumps: two ? [a, next, total] : [a, total] },
+    hint: two ? `${a} + ${next - a} = ${next}, and ${next} + ${total - next} = ${total}. ${next - a} + ${total - next} = ${ans}` : `${a} + ${ans} = ${total}`,
+  };
+};
+/** Story Comet: two things happen, one after the other. */
+type Story2 = (a: number, b: number, c: number) => string;
+const STORIES: { ops: '+−' | '−+' | '++'; tell: Story2[] }[] = [
+  { ops: '+−', tell: [
+    (a, b, c) => `The crew packs ${a} snacks, then ${b} more. They eat ${c}. How many are left?`,
+    (a, b, c) => `A library has ${a} books. It buys ${b} more, then lends out ${c}. How many books are on the shelves?`,
+    (a, b, c) => `${a} people are on a train. ${b} get on, then ${c} get off. How many are on the train now?`,
+    (a, b, c) => `Ali has ${a} stickers. A friend gives Ali ${b} more. Then Ali swaps ${c} away. How many stickers now?`,
+    (a, b, c) => `A baker makes ${a} rolls, then another ${b}. The shop sells ${c}. How many rolls are left?`,
+  ] },
+  { ops: '−+', tell: [
+    (a, b, c) => `The fuel tank holds ${a} litres. The rocket uses ${b} litres, then ${c} litres are put back. How much fuel is there now?`,
+    (a, b, c) => `There are ${a} seats free at a show. ${b} are taken, then ${c} people cancel. How many seats are free now?`,
+    (a, b, c) => `A farm has ${a} eggs. It sells ${b}, then collects ${c} more. How many eggs are there now?`,
+    (a, b, c) => `Beep has ${a} bolts. He uses ${b} to mend a robot, then finds ${c} in a drawer. How many bolts now?`,
+    (a, b, c) => `${a} children are in the park. ${b} go home, then ${c} arrive. How many children are there now?`,
+  ] },
+  { ops: '++', tell: [
+    (a, b, c) => `Captain Nova flies ${a} km, then ${b} km, then ${c} km. How far is that altogether?`,
+    (a, b, c) => `A museum has ${a} visitors on Friday, ${b} on Saturday and ${c} on Sunday. How many visitors altogether?`,
+    (a, b, c) => `A box has ${a} red bricks, ${b} blue bricks and ${c} yellow bricks. How many bricks altogether?`,
+    (a, b, c) => `Mia reads ${a} pages in May, ${b} in June and ${c} in July. How many pages altogether?`,
+    (a, b, c) => `The comet passes ${a} stars, then ${b} more, then another ${c}. How many stars does it pass?`,
+  ] },
+];
+export const TWOSTEP_COUNT = STORIES.reduce((n, s) => n + s.tell.length, 0);
+const n3TwoStep = (r: Rng): Question => {
+  const { ops, tell } = pick(r, STORIES);
+  const a = ops === '−+' ? int(r, 250, 780) : int(r, 105, 390), b = int(r, 3, 25) * 10;
+  const mid = ops === '−+' ? a - Math.min(b, a - 100) : a + b, bb = Math.abs(mid - a);
+  const c = ops === '+−' ? int(r, 21, Math.min(190, mid - 20)) : int(r, 21, 199), ans = ops === '+−' ? mid - c : mid + c;
+  const said = pick(r, tell)(a, bb, c);
+  return { skill: 'n3-twostep', clue: 'What happens first? Then what?', text: '', ask: said, say: said, answer: String(ans), input: 'pad', hint: `First ${a} ${ops[0]} ${bb} = ${mid}. Then ${mid} ${ops[1]} ${c} = ${ans}` };
+};
+
 export const NOVA_3: Skill[] = [
   { id: 'n3-partition', stage: 3, label: 'Partition three-digit numbers', gen: n3Partition },
   { id: 'n3-compare', stage: 3, label: 'Compare and order to 1,000', gen: n3Compare },
@@ -266,6 +373,9 @@ export const NOVA_3: Skill[] = [
   { id: 'n3-tenths', stage: 3, label: 'Tenths', gen: n3Tenths },
   { id: 'n3-compfrac', stage: 3, label: 'Compare unit fractions', gen: n3CompFrac },
   { id: 'n3-ruler', stage: 3, label: 'Measure with a ruler', gen: n3Ruler },
+  { id: 'n3-mental', stage: 3, label: 'Mental maths: ones, tens and hundreds', gen: n3Mental },
+  { id: 'n3-bonds100', stage: 3, label: 'Bonds to 100 and 1,000', gen: n3Bonds100 },
+  { id: 'n3-twostep', stage: 3, label: 'Two-step stories', gen: n3TwoStep },
 ];
 
 registerSkills([...NOVA_R, ...NOVA_3]);

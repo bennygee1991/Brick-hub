@@ -17,6 +17,7 @@ import { confettiBurst, fanfare } from '../celebrate';
 import { countRound, shell } from '../practice';
 import { skillById, type Question, type Rng, type Skill } from '../questions';
 import type { RoundSummary } from '../round';
+import { SUBJECT_OF, levelFor } from '../learning';
 import { scoreAnswer } from '../scoring';
 import { hush, speak } from '../speech';
 import { starRow, type Stars } from '../stars';
@@ -72,7 +73,7 @@ export function openPlay(parent: HTMLElement, o: PlayOpts): () => void {
   }
 
   const api: PlayApi = {
-    question: () => pickSkill(progressFor(c.key), skills, rng).gen(rng),
+    question: () => pickSkill(progressFor(c.key), skills, rng).gen(rng, levelFor(progressFor(c.key), set, SUBJECT_OF[o.activity] ?? 'number')),
     answer(q, _given, ok, secs) {
       if (over) return;
       if (ok) right++; else wrong++;

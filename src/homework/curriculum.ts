@@ -81,6 +81,9 @@ export const CURRICULUM: Record<string, Tag> = {
   'nr-fair': { year: 'EYFS', area: 'Numerical patterns', statement: 'Compare quantities: equal or not equal', prereq: ['nr-count'] },
   'nr-size': { year: 'EYFS', area: 'Measurement', statement: 'Compare length and height: longer, taller, shorter' },
   'nr-heavy': { year: 'EYFS', area: 'Measurement', statement: 'Compare weight: heavier and lighter' },
+  'nr-teens': { year: 'EYFS', area: 'Number', statement: 'Count beyond 10: see teen numbers as a ten and some more', prereq: ['nr-frame'] },
+  'nr-to20': { year: 'EYFS', area: 'Number', statement: 'Count to 20 and beyond, knowing what comes before and after', prereq: ['nr-line'] },
+  'nr-story': { year: 'EYFS', area: 'Number', statement: 'Solve simple number problems told as stories', prereq: ['nr-combine', 'nr-takeaway'] },
   'nr-shape': { year: 'EYFS', area: 'Measurement', statement: 'Recognise and name common 2-D shapes' },
 
   // Number Rocket planets, Year 3
@@ -97,6 +100,9 @@ export const CURRICULUM: Record<string, Tag> = {
   'n3-scale': { year: 'Y3', area: 'Multiplication and division', statement: 'Use known facts to multiply by multiples of 10', prereq: ['y3-t348'] },
   'n3-tenths': { year: 'Y3', area: 'Fractions', statement: 'Count up and down in tenths; recognise tenths of a whole' },
   'n3-compfrac': { year: 'Y3', area: 'Fractions', statement: 'Compare unit fractions' },
+  'n3-mental': { year: 'Y3', area: 'Addition and subtraction', statement: 'Add and subtract ones, tens and hundreds mentally with a three-digit number', prereq: ['y3-moreless'] },
+  'n3-bonds100': { year: 'Y3', area: 'Addition and subtraction', statement: 'Use number facts to find what makes 100 and 1,000', prereq: ['n3-line'] },
+  'n3-twostep': { year: 'Y3', area: 'Addition and subtraction', statement: 'Solve problems with more than one step, choosing to add or subtract', prereq: ['n3-mental', 'y3-word'] },
   'n3-ruler': { year: 'Y3', area: 'Measurement', statement: 'Measure lengths in centimetres' },
   // Maths Quest
   'mqr-more': { year: 'EYFS', area: 'Number', statement: 'Compare quantities: more than and fewer than' },

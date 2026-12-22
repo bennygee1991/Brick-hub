@@ -21,7 +21,7 @@ export type Visual =
   | { kind: 'pyramid'; left: number; right: number }
   // Number Rocket
   | { kind: 'rocks'; n: number; gone?: number; item?: Thing }
-  | { kind: 'tenframe'; n: number; of?: 5 | 10 }
+  | { kind: 'tenframe'; n: number; of?: 5 | 10 | 20 }
   | { kind: 'dice'; n: number; flash?: boolean }
   | { kind: 'fingers'; n: number }
   | { kind: 'groups'; a: number; b: number; item?: Thing }
@@ -29,7 +29,7 @@ export type Visual =
   | { kind: 'shape'; code: string }
   | { kind: 'thing'; item: 'rocket' | 'tower' | 'snake'; colour: string; size: number }
   | { kind: 'balance'; left: string; right: string; heavy: 'left' | 'right' }
-  | { kind: 'numberline'; min: number; max: number; step: number; labels: number[]; gap?: number; arrow?: number }
+  | { kind: 'numberline'; min: number; max: number; step: number; labels: number[]; gap?: number; arrow?: number; /** Hops drawn above the line, from each number to the next. */ jumps?: number[] }
   | { kind: 'column'; a: number; b: number; op: '+' | '−'; done?: number }
   | { kind: 'fractions'; list: [number, number][] }
   | { kind: 'ruler'; length: number; max: number }
@@ -48,7 +48,7 @@ export type Visual =
   | { kind: 'position'; where: Where };
 
 /** What Number Rocket's counting pictures show instead of moon rocks, in other worlds. */
-export type Thing = 'acorn' | 'fish';
+export type Thing = 'acorn' | 'fish' | 'apple' | 'duck' | 'car' | 'biscuit';
 export type Solid = 'cube' | 'cuboid' | 'cylinder' | 'cone' | 'sphere' | 'pyramid' | 'prism';
 export type Dir = 'north' | 'east' | 'south' | 'west';
 export type Where = 'on' | 'under' | 'next to' | 'in' | 'behind' | 'in front of';
@@ -121,7 +121,8 @@ export interface Skill {
   stage: number;
   /** Short name for the grown-ups' report. */
   label: string;
-  gen(r: Rng): Question;
+  /** `level` (1 to 5) is where the child is in this subject, for the few skills that grow with them. */
+  gen(r: Rng, level?: number): Question;
 }
 
 // ---------------------------------------------------------------- Number Rocket (Ezra)

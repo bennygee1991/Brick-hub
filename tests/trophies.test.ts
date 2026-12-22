@@ -17,7 +17,7 @@ describe('the trophy shelf', () => {
     mend(3);
     const s = trophyState(ezra(), 'rocket');
     expect(parts(trophyModel('rocket', s, []))).toEqual(PLANETS.slice(0, 3).map((p) => p.part.id));
-    expect(trophySays(ezra(), 'rocket')).toBe('Your rocket has 3 parts. 3 more planets to mend it!');
+    expect(trophySays(ezra(), 'rocket')).toBe('Your rocket has 3 parts. 5 more planets to mend it!');
   });
   it('every part of every trophy can be seen, for both children', () => {
     for (const { id, cfg } of TROPHIES) for (const track of ['R', '3'] as const) {
@@ -27,11 +27,11 @@ describe('the trophy shelf', () => {
     }
   });
   it('a finished one is celebrated once, then only when tapped, and always comes home', () => {
-    mend(5);
+    mend(PLANETS.length - 1);
     const shelf = trophyShelf(new THREE.Scene(), ezra(), () => {});
     expect(shelf.due()).toBeNull();
     expect(shelf.play('rocket')).toBe(false);
-    mend(6); shelf.refresh();
+    mend(PLANETS.length); shelf.refresh();
     expect(shelf.due()).toBe('rocket');
     expect(progressFor('ezra').trophies).toEqual({ rocket: 'celebrated' });
     expect(shelf.due()).toBeNull();
