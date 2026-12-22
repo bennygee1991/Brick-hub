@@ -10,13 +10,13 @@ import type { GameId, Profile, SaveData, ScoreEntry } from './types';
 export interface WeeklyDef { id: string; game: GameId; board: string; title: string }
 
 export const CHALLENGES: WeeklyDef[] = [
-  { id: 'forest-lap', game: 'turbo', board: 'forest-lap', title: 'Fastest lap on Forest Rally' },
+  { id: 'forest-lap', game: 'turbo', board: 'turbo-pinewood-lap', title: 'Fastest lap on Pinewood Rally' },
   { id: 'patrol', game: 'comet', board: 'patrol', title: 'Asteroid Patrol high score' },
   { id: 'tower', game: 'tower', board: 'highest-floor', title: 'Climb highest in Tumbledown Tower' },
   { id: 'build', game: 'blocks', board: 'biggest-build', title: 'Biggest Block Builder build' },
   { id: 'windmill', game: 'bolt', board: 'w1-1-time', title: 'Quickest Windmill Walk' },
   { id: 'dream', game: 'dream', board: 'dream-items', title: 'Most things in your Dream House' },
-  { id: 'sunny-lap', game: 'turbo', board: 'sunny-lap', title: 'Fastest lap on Sunny Circuit' },
+  { id: 'sunny-lap', game: 'turbo', board: 'turbo-sunny-lap', title: 'Fastest lap on Sunny Speedway' },
   { id: 'hollow', game: 'hollow', board: 'hollow-size', title: 'Biggest Pebble Hollow' },
   { id: 'meadow', game: 'dragon', board: '1-1-time', title: "Quickest Hello, Meadow in Dragon's Secret" },
   { id: 'bobbin-meadow', game: 'bobbin', board: 'bb-1-1-time', title: 'Quickest Hello, Meadow with Bobbin' },

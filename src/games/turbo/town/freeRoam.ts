@@ -37,6 +37,7 @@ import { ChaseCam, KartView, Particles } from '../race/kartView';
 import { createDriveControls, askForTilt, type Feel, type SteerMode } from '../race/driveControls';
 import { carThumb, trackThumb } from '../race/thumbs';
 import { fmtTime } from '../race/raceHud';
+import type { HubLink } from '../hubLink';
 import { createTownHud } from './townHud';
 import { Bank, allDrivers, currentDriver } from '../economy/bank';
 import { CAR_PRICES, CUPS, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
@@ -51,6 +52,8 @@ export interface TownOptions {
   /** Start outside this circuit's gate (coming back from a race there). */
   at?: string | null;
   onRace(p: RaceParams): void;
+  /** Tells Brick Town about new cars (only when played from there). */
+  hub?: HubLink;
   /** Leave Turbo Town. */
   onExit(): void;
   /** In Brick Town: open the game's shared pause card with these extra buttons. */
@@ -200,7 +203,7 @@ function starterCard() {
     grid.append(b);
   }
   const yes = button({ icon: 'tick', label: 'Choose', colour: 'orange', big: true, onClick: () => {
-    void doAct({ op: 'starter', car: pick }, 'Your first car! Win races to upgrade it.').then((ok) => { if (ok) { close(); makeCar(); setTimeout(() => guide(), 900); } });
+    void doAct({ op: 'starter', car: pick }, 'Your first car! Win races to upgrade it.').then((ok) => { if (ok) { o.hub?.carChosen(); close(); makeCar(); setTimeout(() => guide(), 900); } });
   } });
   const top = h('div', { class: 'tt-starter' }, preview, h('div', {}, name, bars, yes));
   const close = card('Choose your first car', 'Any car you like, free! It starts with a small engine. Win races for coins and upgrade it in the Garage.', null, [top, grid], [], false);
@@ -217,7 +220,7 @@ function openPlace(id: PlaceId) {
       const buy = owned ? h('span', { class: 'tt-owned' }, iconEl('tick'), 'Yours')
         : button({ icon: 'coin', label: `Buy ${price.toLocaleString('en-GB')}`, colour: afford ? 'orange' : 'white', onClick: () => {
           if (!afford) { sfx('bonk'); toast(root, `${(price - bank.wallet.coins).toLocaleString('en-GB')} more coins to go. Win races to earn them!`, 'coin', 2400); return; }
-          void doAct({ op: 'buy', car: v.id }, `The ${v.name} is yours!`).then((ok) => { if (ok) { close(); openPlace('showroom'); } });
+          void doAct({ op: 'buy', car: v.id }, `The ${v.name} is yours!`).then((ok) => { if (ok) { o.hub?.carChosen(); close(); openPlace('showroom'); } });
         } });
       if (!owned && !afford) buy.classList.add('dim');
       return h('div', { class: `tt-shopcar ${owned ? 'mine' : ''}` }, img(carThumb(stage.renderer, v.id)), h('span', { class: 'name' }, v.name), statBars(v.stats), buy);
@@ -630,6 +633,7 @@ async function startWallet() {
   hud.setCoins(bank.wallet.coins); makeCar();
   // The home server if it answers, otherwise a wallet on this device: either way you can play
   await bank.load();
+  if (bank.wallet.starter) o.hub?.alreadyHasCar();
   if (!bank.wallet.starter) starterCard();
   else if (!localStorage.getItem(guideKey())) guide();
 }

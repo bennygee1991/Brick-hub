@@ -51,6 +51,8 @@ export interface GameContext {
 export interface GameModule {
   start(container: HTMLElement, profile: Profile, ctx: GameContext): void | Promise<void>;
   stop(): void;
+  /** Home was pressed. A game that has something to give first shows its results card and returns true. */
+  leaving?(): boolean;
 }
 
 export interface GameEntry {

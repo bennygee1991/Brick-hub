@@ -165,7 +165,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Turbo M1**
 
 - [x] **T07** Palette pass: Turbo colours onto the master palette
-- [ ] **T01** Report Turbo Town to Brick Town
+- [x] **T01** Report Turbo Town to Brick Town
 
 **Session Turbo M2**
 

@@ -40,6 +40,9 @@ const DRAGON_LEVELS: [string, string][] = [
 
 const boltLevels: [string, string][] = [['w1-1', 'Windmill Walk'], ['w1-2', 'Mushroom Hops'], ['w1-3', 'Rolling Ridge'], ['w2-1', 'Bubbly Bridges'], ['w2-2', 'Kite Cliffs'], ['w2-3', 'Cloud Hop']];
 
+/** Turbo Town's circuits (kept in step with world/tracks.ts by a test, so the Town Hall needn't load the game). */
+export const TURBO_CIRCUITS: [string, string][] = [['sunny', 'Sunny Speedway'], ['harbour', 'Harbour Loop'], ['pinewood', 'Pinewood Rally'], ['dunes', 'Sandy Dunes'], ['frosty', 'Frosty Peaks'], ['volcano', 'Volcano Valley'], ['brickcity', 'Brick City Circuit'], ['jungle', 'Jungle Falls'], ['meadows', 'Windmill Meadows'], ['starlight', 'Starlight Ribbon']];
+
 /** Boards shown in the Town Hall. New games add theirs here. */
 export const BOARDS: BoardDef[] = [
   ...boltLevels.flatMap(([id, name]) => [
@@ -48,14 +51,10 @@ export const BOARDS: BoardDef[] = [
   ]),
   { game: 'bolt', board: 'w1-boss-time', name: 'Baron Gloop time', lowerIsBetter: true, format: 'time' },
   { game: 'bolt', board: 'w2-boss-time', name: 'Bubble Blower time', lowerIsBetter: true, format: 'time' },
-  { game: 'turbo', board: 'sunny-lap', name: 'Sunny Circuit best lap', lowerIsBetter: true, format: 'time' },
-  { game: 'turbo', board: 'forest-lap', name: 'Forest Rally best lap', lowerIsBetter: true, format: 'time' },
-  { game: 'turbo', board: 'sunny-race', name: 'Sunny Circuit fastest race', lowerIsBetter: true, format: 'time' },
-  { game: 'turbo', board: 'forest-race', name: 'Forest Rally fastest race', lowerIsBetter: true, format: 'time' },
-  { game: 'turbo', board: 'snow-lap', name: 'Snowy Peaks best lap', lowerIsBetter: true, format: 'time' },
-  { game: 'turbo', board: 'snow-race', name: 'Snowy Peaks fastest race', lowerIsBetter: true, format: 'time' },
-  { game: 'turbo', board: 'cup-wins', name: 'Turbo Cups won', lowerIsBetter: false, format: 'number' },
-  { game: 'turbo', board: 'chase-time', name: 'Cop Chase: all caught', lowerIsBetter: true, format: 'time' },
+  // One lap board for each circuit, on its standard layout. (Scores from the old game stay in the saves.)
+  ...TURBO_CIRCUITS.map(([id, name]) => ({ game: 'turbo' as GameId, board: `turbo-${id}-lap`, name: `${name} best lap`, lowerIsBetter: true, format: 'time' as const })),
+  { game: 'turbo', board: 'turbo-cup-wins', name: 'Turbo Cups won', lowerIsBetter: false, format: 'number' },
+  { game: 'turbo', board: 'turbo-spanners', name: 'Golden Spanners found', lowerIsBetter: false, format: 'number' },
   { game: 'tower', board: 'highest-floor', name: 'Highest floor climbed', lowerIsBetter: false, format: 'number' },
   { game: 'tower', board: 'daily', name: "Today's Daily Tower", lowerIsBetter: false, format: 'number', today: true },
   { game: 'tower', board: 'climb-time', name: 'Fastest to the Great Lantern', lowerIsBetter: true, format: 'time' },
@@ -186,7 +185,7 @@ const sumBoards = (p: Profile, game: GameId, suffix: string, since: Date) =>
 
 export const BADGES: BadgeDef[] = [
   { id: 'rescuer', game: 'bolt', title: 'Super Rescuer', score: (p, since) => sumBoards(p, 'bolt', '-stars', since) },
-  { id: 'racer', game: 'turbo', title: 'Fastest Racer', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'sunny-lap')!; const e = personalBest(p, b, since); return e ? 1000 / e.value : 0; } },
+  { id: 'racer', game: 'turbo', title: 'Fastest Racer', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'turbo-sunny-lap')!; const e = personalBest(p, b, since); return e ? 1000 / e.value : 0; } },
   { id: 'climber', game: 'tower', title: 'Tower Climber', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'highest-floor')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'pilot', game: 'comet', title: 'Star Pilot', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'patrol')!; return personalBest(p, b, since)?.value ?? 0; } },
   { id: 'builder', game: 'hollow', title: 'Master Builder', score: (p, since) => { const b = BOARDS.find((x) => x.board === 'hollow-size')!; return personalBest(p, b, since)?.value ?? 0; } },

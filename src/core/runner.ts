@@ -87,7 +87,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
       title: entry.name,
       extras: menuExtras ?? undefined,
       help: hasHelp(id) ? () => openHelp() : undefined,
-      onHome: () => ctx.exit(),
+      onHome: () => { if (opts.visit || !mod?.leaving?.()) ctx.exit(); },
       onClose: () => { menuClose = null; },
     });
   };

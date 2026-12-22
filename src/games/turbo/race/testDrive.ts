@@ -39,12 +39,16 @@ import { activePlayer } from '../../../core/state';
 import { difficultyOf } from '../../../core/difficulty';
 import { here, joinPlace, leavePlace, mySid, onEvent, onPos, onRoster, sendEvent, sendPos, togetherOn, type Peer } from '../../../core/together';
 import { peersInScene } from '../../../core/peers3d';
+import type { Medal } from '../economy/rules';
+import type { HubLink } from '../hubLink';
 import { avatarIcon } from '../../../ui/avatarIcon';
 import type { AnimalId } from '../../../core/types';
 
 export interface RaceOptions {
   /** Came from Turbo Town: drive your own car and get paid; offer the way back. */
   fromTown: boolean;
+  /** Tells Brick Town about finished races (only when played from there). */
+  hub?: HubLink;
   /** Back to town, outside this circuit's gate. */
   onTown(at: string): void;
   /** The next race of a cup. */
@@ -520,7 +524,12 @@ function results() {
   const winnings = h('div', { class: 'tt-wallet tt-win' }, iconEl('coin'), h('b', {}, 'Counting your coins...'));
   const trophyLine = h('div', { class: 'tt-wallet tt-win tt-trophy' }, iconEl('trophy'), h('b', {}, ''));
   trophyLine.hidden = true;
+  // Brick Town hears once: a race by its place, a time trial by its medal (or just as finished, with no bank to ask)
+  const tell = (r: { medal?: Medal } = {}) => o.hub?.raceFinished({ track: def.id, layout, lap: fastest, ...(mode === 'trial' ? { medal: r.medal } : { place }) });
+  if (mode !== 'trial' || !bank) tell();
   if (bank) void payMe(times, total, mode === 'trial' ? undefined : place).then((r) => {
+    if (mode === 'trial') tell('error' in r ? {} : r);
+    if (!('error' in r) && r.cup?.done && r.cup.trophy && cup) o.hub?.cupWon(cup.id, r.cup.trophy);
     const b = winnings.querySelector('b')!;
     if ('error' in r) { b.textContent = r.error === 'offline' ? 'Lost touch with the home computer' : 'No coins this time'; return; }
     const why = mode === 'trial' ? MEDAL[r.medal] : place === 1 ? 'first place' : `${ORD[place - 1].toLowerCase()} place`;
