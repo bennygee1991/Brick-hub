@@ -8,11 +8,12 @@ import { listsPanel } from './listsPanel';
 import { discoveryPanel } from './discoveryPanel';
 import { learningPanel, rocketLine, questLine, workshopLine } from './learningPanel';
 import { voicePanel } from './voicePanel';
+import { ACTIVITIES, allTables, shownTables } from '../homework/activities';
 import { LEVEL_NAMES, LIVE_SUBJECTS, SUBJECTS, levelFor, signal } from '../homework/learning';
 import { listsFor } from './wordLists';
 import { currentStage } from '../homework/adaptive';
 import { avatarIcon } from '../ui/avatarIcon';
-import { button, h, htmlEl, toast } from '../ui/dom';
+import { button, h, htmlEl, iconEl, toast } from '../ui/dom';
 import {
   dayKey, fam, goalProgress, grantTicket, progressFor, setPin, settingsFor, ticketSeconds, touchFamily,
   type Child, type GoalKind, type HomeworkSettings, type TicketRule,
@@ -115,6 +116,20 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
       s.schoolTables = s.schoolTables.includes(t) ? s.schoolTables.filter((x) => x !== t) : [...s.schoolTables, t].sort((a, b2) => a - b2);
     });
 
+    // The classroom's own tables: every one is there unless it is unticked, and one always stays
+    const seen = shownTables(c), every = allTables(c);
+    const roomTables = h('div', { class: 'seg room-tables', role: 'group', 'aria-label': 'Tables in the classroom' }, ...every.map((id) => {
+      const on = seen.includes(id);
+      const b = h('button', { class: `btn ${on ? 'green' : 'white'}`, type: 'button', 'aria-pressed': String(on), 'data-table': id }, htmlEl(ACTIVITIES[id].icon), ACTIVITIES[id].name, iconEl(on ? 'tick' : 'cross'));
+      b.addEventListener('click', () => {
+        const next = every.filter((x) => (x === id ? !on : seen.includes(x)));
+        if (!next.length) { toast(panel, 'One table always stays', 'tick'); return; }
+        s.roomTables = next.length === every.length ? null : next;
+        touchFamily(); render();
+      });
+      return b;
+    }));
+
     const report = h('textarea', { class: 'report', readonly: true, 'aria-label': 'Homework report' }) as HTMLTextAreaElement;
     report.value = homeworkReport(c);
 
@@ -133,6 +148,8 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
       h('div', { class: 'label', style: 'margin-top:16px' }, 'What earns a train ticket'),
       h('div', { class: 'setting' }, 'Count', seg((Object.keys(GOAL_NAMES) as GoalKind[]).map((k) => [GOAL_NAMES[k], s.goal.kind === k, save((x) => { x.goal = { kind: k, target: GOAL_CHOICES[k].includes(x.goal.target) && x.goal.kind === k ? x.goal.target : GOAL_CHOICES[k][2] }; })] as Opt), 'What counts')),
       h('div', { class: 'setting' }, 'How many today', seg(GOAL_CHOICES[s.goal.kind].map((n) => [String(n), s.goal.target === n, save((x) => { x.goal.target = n; })] as Opt), 'How many')),
+      h('div', { class: 'label', style: 'margin-top:16px' }, 'Tables in the classroom'),
+      roomTables,
       h('div', { class: 'label', style: 'margin-top:16px' }, 'Times Tables (multiplication only)'),
       h('div', { class: 'setting' }, 'Show on the picker', h('span', { class: 'seg' }, button({ label: 'All ten', colour: !shown ? 'green' : 'white', onClick: () => { s.showTables = null; touchFamily(); render(); } }), showSeg)),
       h('div', { class: 'setting' }, 'Doing at school (these glow)', schoolSeg),

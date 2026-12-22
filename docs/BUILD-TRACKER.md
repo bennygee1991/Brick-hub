@@ -102,7 +102,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **H-05** Tables only open when you stop next to them
 - [x] **H-06** Wider classroom with four corners
-- [ ] **H-09** Ezra keeps every table; grown-up checklist to hide one
+- [x] **H-09** Ezra keeps every table; grown-up checklist to hide one
 
 **Session Hub M4**
 

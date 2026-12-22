@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /** The classroom's plan: room round every table, and only stopping opens one. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fam, useFamilyStorage } from '../src/family/family';
+import { fam, settingsFor, useFamilyStorage } from '../src/family/family';
+import { familySettings } from '../src/family/settingsPanel';
 import { BODY_R, CORNERS, DOOR, dwell, keepIn, layoutFor, passes, ROOM, route, RUG, standAt, TABLE_R, type Dwell, type Spot } from '../src/homework/room';
 
 beforeEach(() => { useFamilyStorage({ getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {}, key: () => null, length: 0 } as Storage); });
@@ -38,6 +39,28 @@ describe('the four corners', () => {
         for (const w of way) { for (const t of all) expect(passes(at, w, t), `${JSON.stringify(from)} past ${t.id}`).toBeGreaterThan(Math.min(TABLE_R + BODY_R, Math.hypot(from.x - t.x, from.z - t.z)) - 0.05); at = w; }
       }
     }
+  });
+});
+
+describe('the tables a grown-up picks', () => {
+  it('everything is there to begin with, and unticking one takes it out of that classroom only', () => {
+    const ids = (key: string) => layoutFor(kids().find((c) => c.key === key)!).map((t) => t.id);
+    expect(ids('ezra')).toEqual(expect.arrayContaining(['tables', 'french', 'discover']));
+    familySettings(document.body, () => {}, 'ezra');
+    const press = (id: string) => document.querySelector<HTMLElement>(`[data-table="${id}"]`)!.click();
+    expect(document.querySelectorAll('.room-tables [aria-pressed="true"]')).toHaveLength(8);
+    press('arcade');
+    expect(ids('ezra')).not.toContain('arcade');
+    expect(ids('ezra')).toHaveLength(7);
+    expect(ids('ebony')).toHaveLength(8);
+    // The old times tables setting has a similar name and must not change
+    expect(settingsFor('ezra').tables).toEqual([2, 5, 10]);
+    press('arcade');
+    expect(settingsFor('ezra').roomTables).toBeNull();
+    // One always stays
+    for (const id of ids('ezra')) press(id);
+    expect(ids('ezra')).toHaveLength(1);
+    document.body.replaceChildren();
   });
 });
 

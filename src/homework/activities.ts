@@ -1,5 +1,5 @@
 /** The tables in each classroom, and what each one practises. */
-import type { Child } from '../family/family';
+import { settingsFor, type Child } from '../family/family';
 
 export type ActivityId = 'rocket' | 'tables' | 'maths3' | 'spell' | 'speed' | 'tricky' | 'french' | 'discover' | 'arcade';
 
@@ -47,4 +47,14 @@ export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
 export function tablesFor(c: Child): ActivityId[] {
   if (c.track === 'rocket') return ['rocket', 'tables', 'maths3', 'spell', 'tricky', 'arcade', 'french'];
   return ['rocket', 'tables', 'maths3', 'spell', 'french', 'tricky', 'arcade'];
+}
+
+/** Every table the classroom can have, the Discovery Table included. */
+export const allTables = (c: Child): ActivityId[] => [...tablesFor(c), 'discover'];
+
+/** The tables this child sees: all of them, unless a grown-up has unticked one. */
+export function shownTables(c: Child): ActivityId[] {
+  const all = allTables(c), pick = settingsFor(c.key).roomTables;
+  const some = pick ? all.filter((id) => pick.includes(id)) : all;
+  return some.length ? some : all;
 }

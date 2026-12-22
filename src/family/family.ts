@@ -52,6 +52,8 @@ export interface HomeworkSettings {
   weekendFree: boolean;
   /** Doing the goal twice in a day earns one extra ticket. */
   bonus: boolean;
+  /** The classroom tables this child sees (none or null: every one). `tables` above is the old times tables setting. */
+  roomTables?: string[] | null;
   /** Discovery packs a grown-up has taken off this child's table. */
   discoveryHidden?: string[];
   /** Learning level per subject, set by a grown-up, and whether it adjusts itself (see homework/learning.ts). */

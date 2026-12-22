@@ -5,7 +5,7 @@
  */
 import type { Child } from '../family/family';
 import { PAL } from '../core/palette';
-import { tablesFor, type ActivityId } from './activities';
+import { shownTables, type ActivityId } from './activities';
 
 export interface Spot { x: number; z: number }
 export interface Corner extends Spot { id: 'maths' | 'words' | 'world' | 'arcade'; colour: string; tables: ActivityId[] }
@@ -29,7 +29,7 @@ const ARC = 2.2, APART = 2 * Math.asin(3 / 2 / ARC);
 
 /** Every table the child has, on an arc round its corner's rug, 3 m from the next. */
 export function layoutFor(c: Child): Place[] {
-  const have: ActivityId[] = [...tablesFor(c), 'discover'];
+  const have = shownTables(c);
   return CORNERS.flatMap((k) => {
     const ids = k.tables.filter((id) => have.includes(id));
     const out = Math.atan2(Math.sign(k.z), Math.sign(k.x));
