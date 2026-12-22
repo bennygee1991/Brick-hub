@@ -131,12 +131,16 @@ export const CURRICULUM: Record<string, Tag> = {
   'twr-share': { year: 'EYFS', area: 'Number', statement: 'Share quantities equally' },
   'twr-twice': { year: 'EYFS', area: 'Number', statement: 'Understand "twice as many" as doubling', prereq: ['twr-double'] },
   'twr-count': { year: 'EYFS', area: 'Numerical patterns', statement: 'Count in 2s, 5s and 10s' },
+  'twr-oddeven': { year: 'EYFS', area: 'Numerical patterns', statement: 'Explore evens and odds within numbers up to 10' },
+  'twr-family': { year: 'EYFS', area: 'Numerical patterns', statement: 'Link double facts and halves within 10', prereq: ['twr-double'] },
   'tw3-groups': { year: 'Y3', area: 'Multiplication and division', statement: 'Link equal groups, repeated addition and multiplication' },
   'tw3-array': { year: 'Y3', area: 'Multiplication and division', statement: 'Use arrays and the commutative property of multiplication' },
   'tw3-double': { year: 'Y3', area: 'Multiplication and division', statement: 'Use doubling to connect the 2, 4 and 8 times tables' },
   'tw3-split': { year: 'Y3', area: 'Multiplication and division', statement: 'Recall division facts for the 2, 3, 4, 5, 8 and 10 times tables' },
   'tw3-dial': { year: 'Y3', area: 'Multiplication and division', statement: 'Solve missing number problems in multiplication and division' },
   'tw3-orders': { year: 'Y3', area: 'Multiplication and division', statement: 'Solve problems involving multiplication and division, including scaling' },
+  'tw3-multiples': { year: 'Y2', area: 'Multiplication and division', statement: 'Recognise multiples of 2, 5 and 10, and odd and even numbers' },
+  'tw3-family': { year: 'Y3', area: 'Multiplication and division', statement: 'Write the related multiplication and division facts for the tables they know' },
 };
 
 // Times tables: the year each table is expected to be known

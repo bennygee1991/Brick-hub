@@ -35,7 +35,7 @@ export function workshopLine(c: Child): string {
   const next = MACHINES.find((m) => !r[`${track}:${m.id}`]?.part);
   const log = progressFor(c.key).factLog ?? {};
   const facts = Object.keys(log).length;
-  return `Times Tables workshop (${track === 'R' ? 'Reception' : 'Year 3'} machines): ${done.length} of 6 robot parts built${done.length ? ` (${done.map((m) => m.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track].about.toLowerCase()}.` : ' Every machine done.'}${facts ? ` ${facts} different times-table facts answered so far.` : ''}`;
+  return `Times Tables workshop (${track === 'R' ? 'Reception' : 'Year 3'} machines): ${done.length} of ${MACHINES.length} robot parts built${done.length ? ` (${done.map((m) => m.name).join(', ')})` : ''}.${next ? ` Next: ${next.name}, ${next[track].about.toLowerCase()}.` : ' Every machine done.'}${facts ? ` ${facts} different times-table facts answered so far.` : ''}`;
 }
 export function questLine(c: Child): string {
   const track = trackOf(c.yearGroup);

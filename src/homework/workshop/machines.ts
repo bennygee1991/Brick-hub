@@ -1,5 +1,5 @@
 /**
- * The Invention Workshop's six machines, each with a Year R side and a Year 3
+ * The Invention Workshop's eight machines, each with a Year R side and a Year 3
  * side: Tilly's story, a worked example Cog shows step by step, the skills
  * practised together and alone, and an Extra mission. Each machine done gives
  * a robot part.
@@ -7,7 +7,7 @@
 import type { Side, Station } from '../worlds/world';
 import './skills';
 
-export type MachineId = 'packer' | 'press' | 'doubler' | 'splitter' | 'dial' | 'orders';
+export type MachineId = 'packer' | 'press' | 'doubler' | 'splitter' | 'dial' | 'orders' | 'socks' | 'family';
 
 export interface Machine extends Station {
   id: MachineId;
@@ -162,6 +162,58 @@ export const MACHINES: Machine[] = [
         { text: '6 lots of 4', say: 'Equal groups! That\'s 6 lots of 4.' },
         { text: '6 × 4 = 24', say: '6 times 4 is 24. We need 24 wheels.' },
         { text: '24 ÷ 6 = 4', say: 'Check it backwards: 24 shared between 6 robots is 4 each. Correct!' },
+      ] },
+    },
+  },
+  {
+    id: 'socks', name: 'The Sock Sorter', short: 'Sock Sorter', look: ['#2EC4B6', '#9EE6C9'], part: { id: 'jetpack', name: 'the robot jet-pack' },
+    R: {
+      about: 'Odd and even: pairs and a leftover',
+      story: 'The Sock Sorter pegs socks in pairs on the washing line. Is there an odd sock left over?',
+      skills: ['twr-oddeven', 'twr-pairs'], extra: ['twr-count', 'twr-double'],
+      example: { visual: { kind: 'socks', n: 7 }, steps: [
+        { say: 'Here are some socks. Let\'s count them.', count: true },
+        { visual: { kind: 'socks', n: 7, paired: true }, say: 'Now let\'s peg them in pairs. Every sock needs a partner!' },
+        { say: 'Look at the end. One sock is all alone!' },
+        { text: '7', say: '3 pairs and 1 left over. 7 is odd!' },
+      ] },
+    },
+    '3': {
+      about: 'Multiples of 2, 5 and 10; odd and even to 100',
+      story: 'The Sock Sorter only accepts socks with the right numbers. Which ones are multiples?',
+      skills: ['tw3-multiples', 'tt-2', 'tt-5', 'tt-10'], extra: ['r-multiples', 'y3-count'],
+      example: { visual: { kind: 'socks', n: 10, paired: true }, steps: [
+        { text: '2, 4, 6, 8, 10', say: 'Count the socks in pairs: 2, 4, 6, 8, 10. These are multiples of 2. They are all even.' },
+        { text: '46 is even', say: 'Big numbers work the same way. Just look at the last digit. 46 ends in 6, so it is even.' },
+        { text: '5, 10, 15, 20', visual: { kind: 'array', rows: 4, cols: 5 }, say: 'Multiples of 5 are 5, 10, 15, 20. They always end in 5 or 0.' },
+        { text: '10, 20, 30, 40', visual: { kind: 'array', rows: 4, cols: 10 }, say: 'Multiples of 10 always end in 0. So 20 is a multiple of 2, of 5 and of 10!' },
+      ] },
+    },
+  },
+  {
+    id: 'family', name: 'The Fact Family Fountain', short: 'Fountain', look: ['#7DD3FC', '#FFFFFF'], part: { id: 'heart', name: 'the robot heart lamp' },
+    R: {
+      about: 'Doubles and halves belong together',
+      story: 'The fountain splashes doubles one way and halves the other. They\'re a family!',
+      // Only Reception skills here: 'r-half' (Year 1, to 20) is typed and has no picture
+      skills: ['twr-family', 'twr-double'], extra: ['twr-share', 'twr-twice'],
+      example: { visual: { kind: 'boxes', counts: [3], item: 'cog' }, steps: [
+        { say: 'Here are 3 cogs.' },
+        { text: '3 + 3 = 6', visual: { kind: 'boxes', counts: [3, 3], item: 'cog' }, say: 'Splash! Double 3 is 6.' },
+        { say: 'Let\'s count them.', count: true },
+        { text: '6 → 3', visual: { kind: 'boxes', counts: [3], item: 'cog' }, say: 'Splash back the other way! Half of 6 is 3. Doubles and halves are a family!' },
+      ] },
+    },
+    '3': {
+      about: 'Fact families: four facts from three numbers',
+      story: 'Each fountain has four spouts. Fill them all with one fact family!',
+      skills: ['tw3-family', 'tw3-dial', 'tw3-split'], extra: ['n3-scale', 'r-divall'],
+      example: { visual: { kind: 'family', a: 3, b: 8, product: 24 }, steps: [
+        { text: '3, 8 and 24', say: 'These three numbers are a family: 3, 8 and 24. The biggest goes at the top.' },
+        { text: '3 × 8 = 24', say: 'The first spout: 3 times 8 is 24.' },
+        { text: '8 × 3 = 24', say: 'Turn it round for the second spout: 8 times 3 is 24.' },
+        { text: '24 ÷ 3 = 8', say: 'Now start at the top and divide: 24 divided by 3 is 8.' },
+        { text: '24 ÷ 8 = 3', say: 'And the last spout: 24 divided by 8 is 3. Four facts from three numbers!' },
       ] },
     },
   },

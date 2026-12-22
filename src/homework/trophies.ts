@@ -84,6 +84,8 @@ export function trophyModel(id: TrophyId, s: TrophyState, places: string[]): THR
     if (has('legs')) part(g, 'legs', (p) => { for (const k of [-1, 1]) put(p, rbox(0.12, 0.24, 0.14, 0.04, 1), mat(PAL.green), k * 0.13, 0.28, 0); });
     if (has('antenna')) part(g, 'antenna', (p) => { put(p, cyl(0.015, 0.015, 0.16, 6), mat(PAL.ink), 0, 1.22, 0); put(p, sphere(0.05, 12, 10), mat(PAL.red), 0, 1.32, 0); });
     if (has('wheels')) part(g, 'wheels', (p) => { for (const k of [-1, 1]) put(p, cyl(0.1, 0.1, 0.1, 18), mat(PAL.slate), k * 0.13, 0.1, 0).rotation.z = Math.PI / 2; });
+    if (has('jetpack')) part(g, 'jetpack', (p) => { for (const k of [-1, 1]) { put(p, cyl(0.08, 0.08, 0.36, 16), mat(PAL.silver), k * 0.13, 0.66, -0.24); put(p, cone(0.06, 0.14, 14), mat(PAL.orange, 0.3, PAL.orange), k * 0.13, 0.41, -0.24).rotation.x = Math.PI; } });
+    if (has('heart')) part(g, 'heart', (p) => { for (const k of [-1, 1]) put(p, sphere(0.04, 12, 10), mat(PAL.pink, 0.2, PAL.pink), 0.15 + k * 0.028, 0.71, 0.17); put(p, cone(0.062, 0.09, 14), mat(PAL.pink, 0.2, PAL.pink), 0.15, 0.65, 0.17).rotation.x = Math.PI; });
     // It sits down until it has something to stand on
     const drop = has('wheels') ? 0 : has('legs') ? 0.14 : 0.36;
     g.children.forEach((o) => { o.position.y -= drop; });

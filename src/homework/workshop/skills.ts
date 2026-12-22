@@ -2,8 +2,8 @@
  * The Times Tables workshop's machine skills.
  *
  * Year R (twr-) builds the foundations with pictures and no memorising: pairs,
- * equal groups, doubling, fair sharing, "twice as many" and counting in 2s,
- * 5s and 10s. Year 3 (tw3-) connects groups, repeated addition,
+ * equal groups, doubling, halving, fair sharing, "twice as many", odd and even,
+ * and counting in 2s, 5s and 10s. Year 3 (tw3-) connects groups, repeated addition,
  * multiplication and division for the 2, 3, 4, 5, 8 and 10 tables: arrays and
  * turning them round, doubling and halving, division facts, missing numbers
  * and factory orders (word problems).
@@ -57,6 +57,23 @@ const twrCount = (r: Rng): Question => {
   return { skill: 'twr-count', clue: `Count in ${step}s along the belt. What comes after ${gap - step}?`, text: '', say: `The pattern belt counts in ${step}s. Which number is missing?`, answer: String(gap), input: 'choice', choices: nearStep(r, gap, step, step, max - step), visual: { kind: 'numberline', min: 0, max, step, labels, gap }, hint: `Counting in ${step}s: ${gap - step}, ${gap}, ${gap + step}` };
 };
 
+/** Pictures of what the words mean, so nobody has to read them: one sock left over, or all in pairs. */
+const LEFT_OVER = { kind: 'socks' as const, n: 3, paired: true }, ALL_PAIRS = { kind: 'socks' as const, n: 4, paired: true };
+const twrOddEven = (r: Rng): Question => {
+  const n = int(r, 2, 10), odd = n % 2 === 1, pairs = Math.floor(n / 2), asks = r() < 0.5;
+  return {
+    skill: 'twr-oddeven', clue: 'Put the socks in twos. Does every sock get a partner?', text: '',
+    say: asks ? 'Look at the socks on the line. Is there a sock with no partner?' : `${n} socks. One left over is odd. All in pairs is even. Which is it?`,
+    answer: asks ? (odd ? 'Yes' : 'No') : odd ? 'Odd' : 'Even', input: 'choice', choices: asks ? ['Yes', 'No'] : ['Odd', 'Even'], choiceVisuals: [LEFT_OVER, ALL_PAIRS],
+    visual: { kind: 'socks', n }, hint: odd ? `${plural(pairs, 'pair')} and 1 left over. ${n} is odd` : `${plural(pairs, 'pair')} and none left over. ${n} is even`,
+  };
+};
+const twrFamily = (r: Rng): Question => {
+  const n = int(r, 1, 5), item = pick(r, ITEMS), visual = { kind: 'boxes' as const, counts: [n, n], item };
+  if (r() < 0.6) return { skill: 'twr-family', clue: 'The two boxes are the same. Count what is in just one box', text: '', say: `Double ${n} is ${n * 2}. So half of ${n * 2} is...?`, answer: String(n), input: 'choice', choices: nearStep(r, n, 1, 1, 10), visual, hint: `Half of ${n * 2} is ${n}. Double ${n} is ${n * 2}` };
+  return { skill: 'twr-family', clue: 'Put the two boxes back together. Count them all', text: '', say: `Half of ${n * 2} is ${n}. So double ${n} is...?`, answer: String(n * 2), input: 'choice', choices: nearStep(r, n * 2, 1, 1, 10), visual, hint: `Double ${n} is ${n * 2}. Half of ${n * 2} is ${n}` };
+};
+
 export const WORKSHOP_R: Skill[] = [
   { id: 'twr-pairs', stage: 1, label: 'Count in pairs', gen: twrPairs },
   { id: 'twr-groups', stage: 1, label: 'Equal groups', gen: twrGroups },
@@ -65,6 +82,8 @@ export const WORKSHOP_R: Skill[] = [
   { id: 'twr-share', stage: 1, label: 'Sharing fairly', gen: twrShare },
   { id: 'twr-twice', stage: 1, label: 'Twice as many', gen: twrTwice },
   { id: 'twr-count', stage: 1, label: 'Count in 2s, 5s and 10s', gen: twrCount },
+  { id: 'twr-oddeven', stage: 1, label: 'Odd and even', gen: twrOddEven },
+  { id: 'twr-family', stage: 1, label: 'Doubles and halves together', gen: twrFamily },
 ];
 
 // ---------------------------------------------------------------- Year 3
@@ -127,6 +146,39 @@ const ORDERS: ((r: Rng) => Question)[] = [
 ];
 const tw3Orders = (r: Rng): Question => pick(r, ORDERS)(r);
 
+const ENDS: Record<number, string> = { 2: 'Every number in the 2 times table is even', 5: 'Numbers in the 5 times table always end in 5 or 0', 10: 'Numbers in the 10 times table always end in 0' };
+const tw3Multiples = (r: Rng): Question => {
+  const k = int(r, 0, 2);
+  if (k === 0) {
+    const n = int(r, 11, 100), odd = n % 2 === 1;
+    return { skill: 'tw3-multiples', clue: 'Look at the last digit. Could that many socks all go in pairs?', text: String(n), ask: `Is ${n} odd or even?`, say: `Is ${n} odd or even?`, answer: odd ? 'Odd' : 'Even', input: 'choice', choices: ['Odd', 'Even'], hint: `${n} ends in ${n % 10}, so it is ${odd ? 'odd' : 'even'}` };
+  }
+  const four = (right: number, ok: (n: number) => boolean) => {
+    const set = new Set([right]);
+    while (set.size < 4) { const n = int(r, 11, 99); if (!ok(n)) set.add(n); }
+    return shuffle(r, [...set].map(String));
+  };
+  if (k === 1) {
+    const t = pick(r, [2, 5, 10]), right = t * int(r, Math.ceil(11 / t), 100 / t);
+    return { skill: 'tw3-multiples', clue: ENDS[t], text: '', ask: `Which number is a multiple of ${t}?`, say: `Which number is a multiple of ${t}?`, answer: String(right), input: 'choice', choices: four(right, (n) => n % t === 0), hint: `${right / t} × ${t} = ${right}` };
+  }
+  // One wrong answer is in the 5s but not the 10s, so both tables have to be checked
+  const right = 10 * int(r, 2, 10), five = 10 * int(r, 1, 9) + 5;
+  const set = new Set([right, five]);
+  while (set.size < 4) { const n = int(r, 11, 99); if (n % 10) set.add(n); }
+  return { skill: 'tw3-multiples', clue: 'Numbers in the 10 times table always end in 0. Are they in the 5 times table too?', text: '', ask: 'Which number is in the 10 times table and the 5 times table?', say: 'Which number is in the 10 times table and the 5 times table?', answer: String(right), input: 'choice', choices: shuffle(r, [...set].map(String)), hint: `${right / 10} × 10 = ${right}, and ${right / 5} × 5 = ${right}` };
+};
+const tw3Family = (r: Rng): Question => {
+  const { t, b } = fact(r), product = t * b;
+  if (r() < 0.5) {
+    const right = pick(r, [`${b} × ${t} = ${product}`, `${product} ÷ ${t} = ${b}`, `${product} ÷ ${b} = ${t}`]);
+    // Every choice is true, so it's the three numbers that decide it
+    const wrong = [`${t} + ${b} = ${t + b}`, `${b} × ${t + 1} = ${b * (t + 1)}`, `${t * (b + 1)} ÷ ${t} = ${b + 1}`];
+    return { skill: 'tw3-family', clue: `Look for the same three numbers: ${t}, ${b} and ${product}`, text: `${t} × ${b} = ${product}`, ask: 'Which fact is in the same family?', say: `${t} times ${b} is ${product}. Which fact is in the same family?`, answer: right, input: 'choice', choices: shuffle(r, [right, ...wrong]), visual: { kind: 'family', a: t, b, product }, hint: `${t}, ${b} and ${product} belong together: ${right}` };
+  }
+  return { skill: 'tw3-family', clue: `Turn it into a multiplication: ${b} times what makes ${product}?`, text: `${product} ÷ ? = ${b}`, ask: 'What is the missing number?', say: `${product} divided by what makes ${b}?`, answer: String(t), input: 'pad', visual: { kind: 'family', a: b, b: t, product, hide: 'b' }, hint: `${b} × ${t} = ${product}, so ${product} ÷ ${t} = ${b}` };
+};
+
 export const WORKSHOP_3: Skill[] = [
   { id: 'tw3-groups', stage: 3, label: 'Groups, adding and multiplying', gen: tw3Groups },
   { id: 'tw3-array', stage: 3, label: 'Arrays and turning them round', gen: tw3Array },
@@ -134,6 +186,8 @@ export const WORKSHOP_3: Skill[] = [
   { id: 'tw3-split', stage: 3, label: 'Division facts', gen: tw3Split },
   { id: 'tw3-dial', stage: 3, label: 'Missing numbers in facts', gen: tw3Dial },
   { id: 'tw3-orders', stage: 3, label: 'Multiplication and division problems', gen: tw3Orders },
+  { id: 'tw3-multiples', stage: 3, label: 'Multiples of 2, 5 and 10, odd and even', gen: tw3Multiples },
+  { id: 'tw3-family', stage: 3, label: 'Fact families', gen: tw3Family },
 ];
 
 registerSkills([...WORKSHOP_R, ...WORKSHOP_3]);

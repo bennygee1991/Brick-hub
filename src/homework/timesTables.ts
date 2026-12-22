@@ -1,6 +1,6 @@
 /**
  * The Times Tables area (both children): ten big buttons, 1 to 10, each with
- * its own picture and a star that fills bronze, silver then gold. Pick one or
+ * its own picture and up to three stars. Pick one or
  * more tables (or Mix), then Learn, Practise (10 questions, no timer) or
  * Speed run (one minute, beat your own best; Year 2 up, as little ones are
  * never timed).
@@ -9,13 +9,14 @@
  * workshop's Fact practice.
  */
 import { sfx } from '../core/audio';
-import { progressFor, settingsFor, type Child, type Ticket } from '../family/family';
+import { progressFor, settingsFor, type Child, type Progress, type Ticket } from '../family/family';
 import { button, h, htmlEl } from '../ui/dom';
 import { ACTIVITY_ICONS } from './activities';
 import { PICKER_TABLES, type Visual } from './questions';
 import { openRound } from './round';
 import { shell } from './practice';
 import { speak } from './speech';
+import { smallStars } from './stars';
 import { visualSvg } from './visuals';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
@@ -44,24 +45,24 @@ const MODE_ICONS = {
   mix: svg(`<path d="M6 20h12c8 0 12 24 22 24h12M6 44h12c8 0 12-24 22-24h12" fill="none" stroke="#7BC74D" stroke-width="6" stroke-linecap="round"/><path d="M48 12l8 8-8 8M48 36l8 8-8 8" fill="none" stroke="#7BC74D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`),
 };
 
-export type Tier = 'none' | 'bronze' | 'silver' | 'gold';
-
-/** How well a table is known: gold is mastered (90% over the last 20, answered quickly). */
-export function tableTier(c: Child, t: number): Tier {
-  const s = progressFor(c.key).skills[`tt-${t}`];
-  if (!s) return 'none';
-  if (s.mastered) return 'gold';
+/** How well a table is known, as stars: three is mastered (90% over the last 20, answered quickly). */
+export function starsOfTable(p: Progress, t: number): 0 | 1 | 2 | 3 {
+  const s = p.skills[`tt-${t}`];
+  if (!s) return 0;
+  if (s.mastered) return 3;
   const last = s.recent.slice(-20);
   const acc = last.length ? last.filter(Boolean).length / last.length : 0;
-  if (last.length >= 10 && acc >= 0.8) return 'silver';
-  if (s.seen >= 5 && acc >= 0.5) return 'bronze';
-  return 'none';
+  if (last.length >= 10 && acc >= 0.8) return 2;
+  return s.seen >= 5 && acc >= 0.5 ? 1 : 0;
 }
+export const tableStars = (c: Child, t: number) => starsOfTable(progressFor(c.key), t);
+
+export type Tier = 'none' | 'bronze' | 'silver' | 'gold';
+/** The same, by its old name. */
+export const tableTier = (c: Child, t: number): Tier => (['none', 'bronze', 'silver', 'gold'] as const)[tableStars(c, t)];
 
 /** The tables shown on a child's picker (a grown-up can hide some). */
 export const shownTables = (c: Child) => { const s = settingsFor(c.key); return s.showTables?.length ? PICKER_TABLES.filter((t) => s.showTables!.includes(t)) : PICKER_TABLES; };
-
-const STAR = (tier: Tier) => svg(`<path d="M32 6l7.6 16 17.4 2.2-12.8 12 3.4 17.4L32 45l-15.6 8.6 3.4-17.4L7 24.2l17.4-2.2z" fill="${{ none: '#CBD5E1', bronze: '#D9A066', silver: '#CBD5E1', gold: '#FFD84D' }[tier]}" stroke="${{ none: '#CBD5E1', bronze: '#A86B3C', silver: '#94A3B8', gold: '#F5A524' }[tier]}" stroke-width="4" stroke-linejoin="round"/>`);
 
 /** The picture for k lots of t: dots in rows, or crates in two rows once there would be too many dots to see. */
 export const factPicture = (k: number, t: number): Visual => (k * t <= 100 && k <= 10
@@ -81,10 +82,10 @@ export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose
     const set = settingsFor(c.key);
     const grid = h('div', { class: 'tt-grid', role: 'group', 'aria-label': 'Pick your times tables' });
     for (const t of shownTables(c)) {
-      const tier = tableTier(c, t);
+      const stars = tableStars(c, t);
       const school = set.schoolTables.includes(t);
-      const b = h('button', { class: `tt-pick ${school ? 'school' : ''} ${picked.has(t) ? 'on' : ''}`, type: 'button', 'aria-pressed': String(picked.has(t)), 'aria-label': `${t} times table${school ? ', doing this at school' : ''}, ${tier === 'none' ? 'no star yet' : `${tier} star`}`, 'data-t': String(t) },
-        htmlEl(TABLE_PICS[t]), h('b', {}, String(t)), h('i', { class: `tt-star ${tier}`, html: STAR(tier) }));
+      const b = h('button', { class: `tt-pick ${school ? 'school' : ''} ${picked.has(t) ? 'on' : ''}`, type: 'button', 'aria-pressed': String(picked.has(t)), 'aria-label': `${t} times table${school ? ', doing this at school' : ''}, ${stars ? `${stars} star${stars === 1 ? '' : 's'}` : 'no stars yet'}`, 'data-t': String(t) },
+        htmlEl(TABLE_PICS[t]), h('b', {}, String(t)), smallStars(stars));
       b.addEventListener('click', () => {
         if (picked.has(t)) picked.delete(t); else picked.add(t);
         b.classList.toggle('on', picked.has(t)); b.setAttribute('aria-pressed', String(picked.has(t)));

@@ -6,7 +6,9 @@ import { MACHINES } from '../src/homework/workshop/machines';
 import { WORKSHOP_3, WORKSHOP_R } from '../src/homework/workshop/skills';
 import { factState, machineOpen, machineRecord, partsBuilt, suggestTable, tableMood, tableTrend } from '../src/homework/workshop/world';
 import { partsMended, recordFor } from '../src/homework/rocket/world';
-import { factPicture } from '../src/homework/timesTables';
+import { factPicture, tableStars, tableTier } from '../src/homework/timesTables';
+import { catchUp, pagesFor } from '../src/homework/stickerBook';
+import { workshopEarned } from '../src/homework/workshop/stickers';
 import { visualSvg } from '../src/homework/visuals';
 import { robotSvg } from '../src/homework/workshop/art';
 
@@ -15,9 +17,9 @@ beforeEach(() => useFamilyStorage(mem()));
 const kid = (k: string) => fam().family.children.find((c) => c.key === k)!;
 
 describe('Times Tables workshop machines', () => {
-  it('has six machines, each giving a different robot part, with skills that exist and are tagged', () => {
-    expect(MACHINES).toHaveLength(6);
-    expect(new Set(MACHINES.map((m) => m.part.id)).size).toBe(6);
+  it('has eight machines, each giving a different robot part, with skills that exist and are tagged', () => {
+    expect(MACHINES).toHaveLength(8);
+    expect(new Set(MACHINES.map((m) => m.part.id)).size).toBe(8);
     for (const m of MACHINES) for (const t of ['R', '3'] as const) {
       const side = m[t];
       expect(side.skills.length, `${m.id} ${t}`).toBeGreaterThanOrEqual(2);
@@ -48,7 +50,14 @@ describe('Times Tables workshop machines', () => {
       for (const st of m[t].example.steps) if (st.visual) expect(visualSvg(st.visual)).toMatch(/^<svg/);
     }
     expect(visualSvg({ kind: 'boxes', counts: [3, 6], item: 'cog', hide: 1 })).toContain('?');
-    expect(robotSvg(new Set(['body', 'head']))).toContain('2 of 6 parts built');
+    expect(robotSvg(new Set(['body', 'head']))).toContain('2 of 8 parts built');
+    const all = robotSvg(new Set(MACHINES.map((m) => m.part.id)), 'heart');
+    expect(all).toContain('8 of 8 parts built');
+    expect(all).not.toContain('dasharray');
+    expect(robotSvg(new Set()).match(/nr-ask/g)).toHaveLength(8);
+    for (const m of MACHINES) expect(all, m.part.id).toContain(`data-part="${m.part.id}"`);
+    for (const n of [1, 7, 10]) expect(visualSvg({ kind: 'socks', n }).match(/class="it"/g)).toHaveLength(n);
+    expect(visualSvg({ kind: 'family', a: 3, b: 8, product: 24, hide: 'b' })).not.toContain('>8<');
   });
 
   it('gives clues that never give the answer away, and keeps Year R choices small', () => {
@@ -78,6 +87,67 @@ describe('Times Tables workshop machines', () => {
     expect(partsBuilt(ebony, '3').size).toBe(1);
     settingsFor('ebony').workshopOpen = true;
     expect(machineOpen(ebony, '3', 5)).toBe(true);
+  });
+});
+
+describe('The two new machines', () => {
+  it('keeps the six old parts and opens the seventh machine', () => {
+    for (const [k, t] of [['ezra', 'R'], ['ebony', '3']] as const) {
+      const c = kid(k);
+      for (const id of ['packer', 'press', 'doubler', 'splitter', 'dial', 'orders']) machineRecord(c, t, id).part = '2026-12-10';
+      expect(partsBuilt(c, t)).toEqual(new Set(['body', 'head', 'arms', 'legs', 'antenna', 'wheels']));
+      expect([machineOpen(c, t, 6), machineOpen(c, t, 7)]).toEqual([true, false]);
+    }
+  });
+
+  it('asks questions with exactly one right answer', () => {
+    const r = seeded(29);
+    const gen = (id: string) => Array.from({ length: 400 }, () => skillById(id)!.gen(r));
+    for (const id of ['twr-oddeven', 'twr-family', 'tw3-multiples', 'tw3-family']) for (const q of gen(id)) {
+      if (!q.choices) continue;
+      expect(q.choices, q.say).toContain(q.answer);
+      expect(new Set(q.choices).size, q.say).toBe(q.choices.length);
+    }
+    for (const q of gen('twr-oddeven')) {
+      const n = (q.visual as { n: number }).n;
+      expect(n).toBeGreaterThanOrEqual(2); expect(n).toBeLessThanOrEqual(10);
+      expect(['Yes', 'Odd'].includes(q.answer), q.say).toBe(n % 2 === 1);
+      expect(q.choiceVisuals).toHaveLength(2);
+    }
+    for (const q of gen('tw3-multiples')) {
+      const of = q.ask!.match(/multiple of (\d+)/);
+      if (of) expect(q.choices!.filter((n) => +n % +of[1] === 0)).toEqual([q.answer]);
+      else if (q.ask!.includes('10 times table')) { expect(q.choices!.filter((n) => +n % 10 === 0)).toEqual([q.answer]); expect(q.choices!.filter((n) => +n % 5 === 0).length).toBeGreaterThanOrEqual(2); }
+      else expect(q.answer).toBe(+q.text % 2 ? 'Odd' : 'Even');
+    }
+    const nums = (t: string) => t.match(/\d+/g)!.map(Number).sort((a, b) => a - b).join();
+    for (const q of gen('tw3-family')) {
+      if (q.choices) { expect(q.choices).toHaveLength(4); expect(q.choices.filter((x) => nums(x) === nums(q.text) && !x.includes('+'))).toEqual([q.answer]); }
+      else { const [p, b] = q.text.match(/\d+/g)!.map(Number); expect(p / +q.answer).toBe(b); }
+    }
+  });
+});
+
+describe('Table stars', () => {
+  const skill = (o: object) => ({ seen: 0, right: 0, recent: [], ...o }) as never;
+  it('are nought to three, at the same marks as none, bronze, silver and gold', () => {
+    const c = kid('ebony'), p = progressFor('ebony');
+    p.skills['tt-3'] = skill({ seen: 6, recent: [true, true, true, false, false, true] });
+    p.skills['tt-4'] = skill({ seen: 10, recent: Array.from({ length: 10 }, (_, i) => i > 1) });
+    p.skills['tt-5'] = skill({ seen: 20, recent: [], mastered: true });
+    expect([2, 3, 4, 5].map((t) => tableStars(c, t))).toEqual([0, 1, 2, 3]);
+    expect([2, 3, 4, 5].map((t) => tableTier(c, t))).toEqual(['none', 'bronze', 'silver', 'gold']);
+  });
+
+  it('give a sticker once a table has all three', () => {
+    const c = kid('ezra'), p = progressFor('ezra');
+    p.skills['tt-2'] = skill({ seen: 20, mastered: true });
+    p.skills['tt-5'] = skill({ seen: 10, recent: Array(10).fill(true) });
+    expect(workshopEarned(p).map((x) => x.id)).toEqual(['workshop:table:2']);
+    catchUp(c);
+    expect(Object.keys(p.stickers!)).toEqual(['workshop:table:2']);
+    const slots = pagesFor(c).flatMap((x) => x.stickers.map((s) => s.id));
+    expect(slots.filter((x) => x === 'workshop:table:2')).toHaveLength(1);
   });
 });
 

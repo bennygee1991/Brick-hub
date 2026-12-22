@@ -220,9 +220,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Tables M2**
 
-- [ ] **TT-05** Robot with any number of parts; palette and friendly locks
-- [ ] **TT-06** Table stars instead of medals
-- [ ] **TT-07** Two new machines
+- [x] **TT-05** Robot with any number of parts; palette and friendly locks
+  - The parts, their order and "N of M" all come from `MACHINES`; add a drawing to `PART_ART` for a new one. The jet-pack and heart lamp are on the classroom shelf robot too.
+- [x] **TT-06** Table stars instead of medals
+  - Each table has its own sticker at three stars (`workshop/stickers.ts`), so the Sticker Book has a new page. TT-18 adds the rest there. Nothing saved has changed shape.
+- [x] **TT-07** Two new machines
+  - Not as the prompt says: Ezra's Extra at the fountain has no `r-half`. It is Year 1, goes to 20 and has to be typed with no picture, and a test keeps his machines to Reception skills. He gets `twr-twice` instead. A robot that was finished with six parts now says 6 of 8.
 
 **Session Tables M3**
 

@@ -16,10 +16,11 @@ import { progressFor, settingsFor, type Child, type Progress, type Ticket } from
 import { button, h, htmlEl } from '../../ui/dom';
 import { ACTIVITY_ICONS } from '../activities';
 import { openRound } from '../round';
-import { openFactPractice, shownTables, tableTier, TABLE_PICS } from '../timesTables';
+import { openFactPractice, shownTables, tableStars, TABLE_PICS } from '../timesTables';
 import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig, type WorldCtx } from '../worlds/world';
 import { COG, machineSvg, robotSvg, TILLY } from './art';
 import { MACHINES, type Machine } from './machines';
+import { workshopEarned, workshopSpecials } from './stickers';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
 const PRACTICE_ICON = ACTIVITY_ICONS.tables.replace('class="icon"', '');
@@ -96,7 +97,7 @@ function board(ctx: WorldCtx) {
       h('td', { class: `tw-mood ${mood ?? ''}` }, ...(mood ? [htmlEl(MOODS[mood][1]), h('span', {}, MOODS[mood][0])] : [h('span', {}, 'Just starting')]))));
   }
   const next = suggestTable(c);
-  const tier = tableTier(c, next);
+  const stars = tableStars(c, next);
   const go = button({ icon: 'play', label: `Practise the ${next}s`, colour: 'green', big: true, onClick: () => { sfx('tap'); ctx.cover((done) => openRound(ctx.parent, { child: c, activity: 'tables', tables: [next], onClose: done })); } });
   const back = button({ icon: 'back', label: 'Workshop', colour: 'white', onClick: () => { sfx('tap'); ctx.map(); } });
   ctx.shell.main.className = 'hw-main tw-board-main';
@@ -104,7 +105,7 @@ function board(ctx: WorldCtx) {
     h('div', { class: 'tw-board-top' },
       h('div', { class: 'tw-chip known' }, h('b', {}, String(known)), h('span', {}, 'facts I know')),
       h('div', { class: 'tw-chip practising' }, h('b', {}, String(practising)), h('span', {}, 'facts I\'m practising')),
-      h('div', { class: 'tw-next' }, h('span', { class: 'tw-row-pic', html: TABLE_PICS[next] }), h('p', {}, `Next: the ${next} times table${tier === 'none' ? '' : ` (${tier} star so far)`}.`), go)),
+      h('div', { class: 'tw-next' }, h('span', { class: 'tw-row-pic', html: TABLE_PICS[next] }), h('p', {}, `Next: the ${next} times table${stars ? ` (${stars} star${stars === 1 ? '' : 's'} so far)` : ''}.`), go)),
     h('div', { class: 'tw-facts-wrap' }, table),
     h('p', { class: 'tw-key' }, h('i', { class: 'tw-fact known' }, '✓'), ' I know it  ', h('i', { class: 'tw-fact practising' }, '•'), ' practising  ', h('i', { class: 'tw-fact new' }), ' not tried yet'),
     back));
@@ -121,8 +122,10 @@ export const WORKSHOP: WorldConfig<Machine> = {
   roundCls: 'tw-round',
   skin: 'confetti-jar',
   activity: 'tables',
+  specials: workshopSpecials,
+  earned: workshopEarned,
   stations: MACHINES,
-  spots: [[12, 64], [28, 30], [45, 64], [61, 30], [77, 64], [90, 28]],
+  spots: [[8, 64], [20, 30], [33, 64], [46, 30], [58, 64], [70, 30], [82, 64], [93, 30]],
   art: (m, locked) => machineSvg(m, locked),
   colourOf: (m) => m.look[0],
   guide: TILLY,

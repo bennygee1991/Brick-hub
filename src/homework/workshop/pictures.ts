@@ -1,12 +1,14 @@
 /**
- * The Times Tables workshop's pictures: crates of cogs, bolts or wheels. Each
+ * The Times Tables workshop's pictures: crates of cogs, bolts or wheels, socks
+ * on a washing line, and fact families. Each
  * item has the class "it" so Cog can light them up one at a time while
  * counting in the worked examples. A crate can be a mystery, shown with "?".
  */
+import { PAL } from '../../core/palette';
 import type { Visual } from '../questions';
 import { svg } from '../rocket/pictures';
 
-const INK = '#23324A';
+const INK = PAL.ink;
 
 function cog(cx: number, cy: number, r: number, i: number): string {
   const fill = ['#F5A524', '#E5484D', '#3BA7E8', '#7BC74D'][i % 4];
@@ -23,6 +25,11 @@ function bolt(cx: number, cy: number, r: number): string {
 function wheel(cx: number, cy: number, r: number): string {
   return `<g class="it"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#66768D" stroke="${INK}" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="${r * 0.5}" fill="#FFD84D" stroke="${INK}" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="${r * 0.15}" fill="${INK}"/></g>`;
 }
+
+const SOCKS = [PAL.blue, PAL.pink, PAL.yellow, PAL.green, PAL.purple, PAL.orange];
+/** A sock hanging from (x, y), about 34 wide and 62 tall. */
+const sock = (x: number, y: number, colour: string) => `<path d="M${x - 11} ${y}h20v30l12 12c6 8-2 18-12 16h-10c-6 0-10-5-10-11z" fill="${colour}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${x - 11} ${y + 9}h20" stroke="${PAL.white}" stroke-width="5"/>`;
+const peg = (x: number, y: number) => `<rect x="${x - 4}" y="${y - 9}" width="8" height="19" rx="3" fill="${PAL.oak}" stroke="${INK}" stroke-width="2.5"/>`;
 
 export function workshopVisual(v: Visual): string | null {
   switch (v.kind) {
@@ -44,6 +51,23 @@ export function workshopVisual(v: Visual): string | null {
       });
       const label = v.counts.map((n, b) => (b === v.hide ? 'a mystery box' : `${n}`)).join(', ');
       return svg(wide * (bw + 16) + 2, rows * (bh + 10) + 8, body, `Boxes of ${v.item}s: ${label}`, 'tw-boxes');
+    }
+    case 'socks': {
+      // Partners are the same colour. In pairs they share a peg, and one left over hangs alone
+      const pairs = Math.ceil(v.n / 2), w = 16 + (v.paired ? pairs * 92 : v.n * 52), at: [number, number][] = [];
+      let body = '';
+      for (let i = 0; i < v.n; i++) {
+        const k = Math.floor(i / 2), alone = i === v.n - 1 && v.n % 2 === 1;
+        const x = v.paired ? 8 + k * 92 + 44 + (alone ? 0 : i % 2 ? 19 : -19) : 8 + i * 52 + 24;
+        body += `<g class="it">${sock(x, 26, SOCKS[k % SOCKS.length])}</g>`;
+        if (!v.paired || alone) at.push([x, 24]); else if (i % 2) at.push([x - 19, 24]);
+      }
+      return svg(w, 98, `<path d="M2 24h${w - 4}" stroke="${PAL.wood}" stroke-width="4" stroke-linecap="round"/>${body}${at.map(([x, y]) => peg(x, y)).join('')}`, `${v.n} sock${v.n === 1 ? '' : 's'} on a washing line${v.paired ? ', in pairs' : ''}`, 'tw-socks');
+    }
+    case 'family': {
+      const num = (x: number, y: number, k: 'a' | 'b' | 'product', fill: string) => `<circle cx="${x}" cy="${y}" r="32" fill="${v.hide === k ? PAL.butter : fill}" stroke="${INK}" stroke-width="4"/><text x="${x}" y="${y + 11}" font-size="30" font-weight="700" text-anchor="middle" fill="${INK}">${v.hide === k ? '?' : v[k]}</text>`;
+      const say = (k: 'a' | 'b' | 'product') => (v.hide === k ? 'a mystery number' : v[k]);
+      return svg(240, 186, `<path d="M120 40L44 146h152z" fill="${PAL.cream}" stroke="${PAL.sky}" stroke-width="10" stroke-linejoin="round"/><text x="120" y="126" font-size="34" font-weight="700" text-anchor="middle" fill="${INK}">×</text>${num(120, 38, 'product', PAL.sky)}${num(40, 146, 'a', PAL.white)}${num(200, 146, 'b', PAL.white)}`, `A fact family: ${say('product')} at the top, ${say('a')} and ${say('b')} below`, 'tw-family');
     }
     default:
       return null;

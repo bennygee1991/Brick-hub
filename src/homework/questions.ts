@@ -35,6 +35,9 @@ export type Visual =
   | { kind: 'ruler'; length: number; max: number }
   // Times Tables workshop: boxes of cogs, bolts or wheels (a box can be a mystery "?")
   | { kind: 'boxes'; counts: number[]; item: 'cog' | 'bolt' | 'wheel'; hide?: number; /** How many boxes side by side before starting a new row (all of them, if not given). */ perRow?: number }
+  // Socks on a washing line (paired: two to a peg), and three numbers that belong together (one can be a mystery "?")
+  | { kind: 'socks'; n: number; paired?: boolean }
+  | { kind: 'family'; a: number; b: number; product: number; hide?: 'a' | 'b' | 'product' }
   // Maths Quest
   | { kind: 'solid'; shape: Solid; colour: string }
   | { kind: 'angle'; deg: number }
