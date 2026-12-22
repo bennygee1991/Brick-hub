@@ -253,6 +253,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Tables M-art** (may take several sittings)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - Batch 1, T-05 to T-08: the eight machines, awake, asleep and at work (4 frames), in `art/blender/homework/sprites/`. Pictures only: no 3D screen uses them, so there is no `.glb`. The gold star for "done" stays the map's own badge. Not on the screens yet: that waits for the look to be approved.
 - [ ] **TT-19** Animated Tilly and Cog; Cog's silly moments (Should, moved up so the new art shows)
 - [ ] **TT-22** Tests (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
