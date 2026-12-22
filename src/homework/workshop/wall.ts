@@ -14,10 +14,11 @@ import { smallStars } from '../stars';
 import { award, showStickers } from '../stickers';
 import { TABLE_PICS } from '../tablePics';
 import { actor } from './actors';
-import { COG, robotSvg } from './art';
+import { COG } from './art';
 import { rowLit, rowStates, shownTables, starsOfTable, suggestTable, upToOf, type FactState } from './facts';
 import { robotFace, robotName, robotParts } from './robot';
 import { tickle } from './silly';
+import { robotFigure } from './robotArt';
 import { tableSticker, WALL_STICKER } from './stickers';
 import { trackOf } from '../worlds/world';
 
@@ -78,8 +79,9 @@ export function celebrateWall(o: Pick<WallOpts, 'child' | 'box'>, wall: HTMLElem
   window.setTimeout(() => showStickers(o.box, c), all ? 5200 : 1800);
   if (!all) return fresh.length === 1 ? `You lit up the whole ${fresh[0]} times table!` : `You lit up ${fresh.length} whole rows!`;
   // Every bulb: a light show, with their own robot dancing in front
-  const parts = robotParts(c, trackOf(c.yearGroup)), robot = parts.has('body') ? robotSvg(parts, undefined, robotFace(robotName(c))) : COG;
-  const dancer = h('div', { class: `tw-dancer${isCalm() ? ' calm' : ''}`, 'aria-hidden': 'true', html: robot });
+  const parts = robotParts(c, trackOf(c.yearGroup)), bot = parts.has('body') ? robotFigure({ parts, face: robotFace(robotName(c)) }) : null;
+  const dancer = h('div', { class: `tw-dancer${isCalm() ? ' calm' : ''}`, 'aria-hidden': 'true' }, bot?.el ?? htmlEl(COG));
+  bot?.act('dance_2', Infinity);
   wall.classList.add('show');
   o.box.append(dancer);
   tune([0, 4, 7, 12, 7, 12, 16, 19], { step: 0.22, volume: 0.08 });

@@ -125,6 +125,8 @@ export interface WorldConfig<S extends Station> {
   art(st: S, locked: boolean): string;
   /** The guide and the helper as moving characters. Left out, their drawings are used. `voice`: is the reading voice theirs on this screen? */
   actors?: Record<'guide' | 'helper', (screen: 'map' | 'games' | 'station' | 'watch', voice: boolean) => Actor>;
+  /** The reward as a moving picture, for the page where a part has just been won. Left out, `reward` is used. */
+  rewardPicture?(parts: Set<string>, won: string, child: Child): Element;
   /** A finished picture to show instead on the map and on the station's own page (`big`). */
   picture?(st: S, locked: boolean, big: boolean): HTMLElement;
   colourOf(st: S): string;
@@ -464,7 +466,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     const again = button({ icon: 'again', label: 'Again', colour: 'white', big: true, onClick: () => run(i, kind) });
     const toMap = button({ icon: 'play', label: 'Map', colour: 'green', big: true, onClick: () => map() });
     s.main.replaceChildren(h('div', { class: 'hw-end nr-end' },
-      got ? h('div', { class: 'nr-end-rocket' }, htmlEl(cfg.reward(parts, st.part.id, ST, c))) : null,
+      got ? h('div', { class: 'nr-end-rocket' }, cfg.rewardPicture?.(parts, st.part.id, c) ?? htmlEl(cfg.reward(parts, st.part.id, ST, c))) : null,
       h('div', { class: 'hw-big' }, headline), starRow(stars), h('p', { class: 'nr-end-line' }, line),
       h('div', { class: 'row' }, got ? toMap : back, again, got ? null : toMap)));
     // The whole world finished is the big one: it covers the screen until it's done, or one tap

@@ -21,6 +21,7 @@ import { crateSort } from './play/crateSort';
 import { called, nameCard, robotButton, robotFace, robotName, robotParade, robotPart, robotParts } from './robot';
 import { actor } from './actors';
 import { machineEl } from './machineArt';
+import { robotFigure } from './robotArt';
 import { sillyWhenIdle, tickle } from './silly';
 import { machineSticker, workshopEarned, workshopSpecials } from './stickers';
 import { BULB_ICON } from './wall';
@@ -54,6 +55,7 @@ export const WORKSHOP: WorldConfig<Machine> = {
   helper: COG,
   helperName: 'Cog',
   reward: (parts, glow, _all, c) => robotSvg(parts, glow, robotFace(robotName(c))),
+  rewardPicture: (parts, won, c) => { const bot = robotFigure({ parts, face: robotFace(robotName(c)), glow: won }); bot.act('happy_shake', 6); return bot.el; },
   rewardBox: robotButton,
   partName: robotPart,
   before: nameCard,

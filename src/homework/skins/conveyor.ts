@@ -7,6 +7,7 @@ import type { Question } from '../questions';
 import { sleepy } from '../worlds/locked';
 import { trackOf, type Actor } from '../worlds/world';
 import { actor, actorPicture } from '../workshop/actors';
+import { robotPicture } from '../workshop/robotArt';
 import { sillyCounter } from '../workshop/silly';
 import { COG, machineSvg, robotSvg } from '../workshop/art';
 import { MACHINES } from '../workshop/machines';
@@ -26,7 +27,7 @@ const FACTORY = () => machineSvg({ ...MACHINES.find((m) => m.id === 'press')!, l
 
 export function conveyor(): RoundSkin {
   let root: SVGSVGElement, machine: SVGGElement, cog: SVGGElement, crate: SVGGElement, inside: SVGGElement, belt: SVGGElement, ridges: SVGGElement, blank: SVGGElement | null = null;
-  let live: Actor | null = null, beSilly = () => false, cogPic = '', gone = false, sizes: ResizeObserver | null = null;
+  let live: Actor | null = null, beSilly = () => false, cogPic = '', robotPic = '', gone = false, sizes: ResizeObserver | null = null;
   let total = 0, calm = false, item: Item = 'cog', made = 0, load = 0, robot = '';
   const g = (cls: string, html = '') => { const e = document.createElementNS(NS, 'g'); e.setAttribute('class', cls); e.innerHTML = html; return e; };
   const pivot = (e: SVGElement, at = '50% 100%') => { e.style.transformBox = 'fill-box'; e.style.transformOrigin = at; };
@@ -43,7 +44,11 @@ export function conveyor(): RoundSkin {
       if (o.child) {
         const parts = robotParts(o.child, trackOf(o.child.yearGroup));
         // Until there's a body to carry with, Cog does it
-        if (parts.has('body')) robot = robotSvg(parts, undefined, robotFace(robotName(o.child)));
+        const face = robotFace(robotName(o.child));
+        if (parts.has('body')) {
+          robot = robotSvg(parts, undefined, face);
+          void robotPicture(parts, face).then((pic) => { if (pic) robotPic = `<svg viewBox="0 0 ${pic.w} ${pic.h}" class="tw-robot pic"><image href="${pic.href}" width="${pic.w}" height="${pic.h}"/></svg>`; });
+        }
       }
       strip.append(htmlEl(`<svg viewBox="0 0 800 200" class="skin-conveyor" aria-hidden="true" xmlns="${NS}">
         <defs><clipPath id="belt-clip"><rect x="14" y="${BELT}" width="772" height="24" rx="12"/></clipPath></defs>
@@ -127,7 +132,7 @@ export function conveyor(): RoundSkin {
       const lid = root.querySelector<SVGGElement>('.lid')!;
       lid.setAttribute('opacity', '1');
       play(lid, [{ transform: 'translateY(-44px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 260);
-      const who = g('carrier', robot ? place(robot, CRATE.x + CRATE.w / 2 - 53, 18, 106, 152) : cogPic ? place(cogPic, CRATE.x + CRATE.w / 2 - 62, 16, 124, 155) : place(COG, CRATE.x + CRATE.w / 2 - 45, 60, 90, 99));
+      const who = g('carrier', robotPic ? place(robotPic, CRATE.x + CRATE.w / 2 - 95, 0, 190, 198) : robot ? place(robot, CRATE.x + CRATE.w / 2 - 53, 18, 106, 152) : cogPic ? place(cogPic, CRATE.x + CRATE.w / 2 - 62, 16, 124, 155) : place(COG, CRATE.x + CRATE.w / 2 - 45, 60, 90, 99));
       // Behind the crate, so it's hugged from the back
       root.insertBefore(who, crate);
       // Cog steps aside

@@ -1678,6 +1678,12 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .nr-end-rocket .tw-robot { overflow: visible; animation: tw-dance .5s ease-in-out .9s 6; } @keyframes tw-dance { 25% { transform: translateY(-9px) rotate(-6deg); } 75% { transform: translateY(-9px) rotate(6deg); } }
 .nr-end-rocket .tw-robot .nr-glow { animation: tw-fly .8s cubic-bezier(.3, 1.4, .5, 1) backwards, nr-glow 1s ease-in-out .8s 3; } @keyframes tw-fly { from { transform: translate(-190px, -90px) rotate(-50deg); } }
 .tw-parade { position: absolute; width: clamp(56px, 11vmin, 96px); transform: translate(-50%, -80%); pointer-events: none; z-index: 3; } .tw-parade svg { width: 100%; height: auto; display: block; }
+/* As pictures: the box is as big as the robot standing still, and a hop or a dance may go outside it */
+span.tw-robot.pic { position: relative; display: block; aspect-ratio: 136 / 205; } .tw-robot.pic canvas { position: absolute; left: 50%; bottom: -6.7%; width: 191%; margin-left: -95.5%; pointer-events: none; }
+span.tw-robot.pic.head { aspect-ratio: 230 / 180; animation: none; } .tw-robot.pic.head canvas { width: 100%; margin-left: -50%; bottom: 0; }
+span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tw-robot.pic.whole:not(.drawn), .nr-end-rocket .tw-robot.pic.whole:not(.drawn) { animation: none; } .tw-parade .tw-robot.pic, .tw-dancer .tw-robot.pic { width: 100%; }
+.tw-dancer:not(.calm) .tw-robot.pic:not(.whole) { animation: tw-dance .55s ease-in-out infinite; }
 .calm .tw-robot, .calm .tw-robot .nr-glow { animation: none; }
 @media (prefers-reduced-motion: reduce) { .tw-robot, .tw-robot .nr-glow { animation: none !important; } }
 .tw-name-main { display: grid; place-items: center; }
@@ -1689,7 +1695,7 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .tw-name-card .btn:disabled { opacity: .45; }
 .tw-name.on { border-color: var(--green); background: var(--c-mint); }
 .tw-name-field { font: inherit; font-size: 24px; font-weight: 700; color: var(--ink); width: 220px; min-height: 56px; border: 4px solid var(--c-oak); border-radius: 18px; padding: 4px 16px; background: #fff; }
-@media (max-height: 520px) { .tw-name-card { padding: 6px 14px; gap: 6px; } .tw-names { grid-template-columns: repeat(4, 116px); gap: 6px; } .tw-name { padding: 0 6px 2px; } .tw-name .tw-robot { width: 52px; } .tw-name b { font-size: 16px; } }
+@media (max-height: 520px) { .tw-name-card { padding: 6px 14px; gap: 6px; } .tw-names { grid-template-columns: repeat(4, 116px); gap: 6px; } .tw-name { padding: 0 6px 2px; } .tw-name .tw-robot { width: 68px; } .tw-name b { font-size: 16px; } }
 /* Room for a two-word name beside a round button */
 .tt-area .hw-title b, .play-workshop .hw-title b { white-space: nowrap; } .tt-area .hw-title svg, .play-workshop .hw-title svg { width: 44px; height: 44px; flex: none; }
 /* The Light-up Wall: a row of bulbs for each table, and the buttons beside it */

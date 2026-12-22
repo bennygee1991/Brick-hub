@@ -7,12 +7,12 @@
 import { sfx, tune } from '../../core/audio';
 import { isCalm } from '../../core/calm';
 import { progressFor, touchProgress, type Child } from '../../family/family';
-import { button, h, htmlEl } from '../../ui/dom';
+import { button, h } from '../../ui/dom';
 import { NAME_MAX, nameAllowed, ROBOT_NAMES, tidyName } from '../names';
 import { speak } from '../speech';
 import { award, showStickers } from '../stickers';
 import { partsGot, type Station, type Track, type WorldConfig, type WorldCtx } from '../worlds/world';
-import { robotSvg } from './art';
+import { DANCES, robotFigure } from './robotArt';
 import { MACHINES } from './machines';
 import { NAMED_STICKER } from './stickers';
 
@@ -33,16 +33,20 @@ export function nameRobot(c: Child, name: string): void {
 }
 
 const beeps = () => tune([12, 19, 16, 24], { step: 0.09, type: 'square', volume: 0.035 });
+const ALL = new Set(MACHINES.map((m) => m.part.id));
+const MOVES = ['wave', DANCES[2], 'spin', DANCES[3], 'happy_shake', DANCES[5], DANCES[0], DANCES[1], DANCES[4]] as const;
+let turn = 0;
 const introduced = new Set<string>();
 
 /** The robot in the dock: tap it for a happy spin. */
 export function robotButton(ctx: WorldCtx, parts: Set<string>): HTMLElement {
   const name = robotName(ctx.child);
-  const pic = htmlEl(robotSvg(parts, undefined, robotFace(name)));
+  const bot = robotFigure({ parts, face: robotFace(name) }), pic = bot.el;
   const b = h('button', { class: 'nr-rocket-box tw-myrobot', type: 'button', 'aria-label': `${called(ctx.child, 'The robot')}, ${parts.size} of ${MACHINES.length} parts built` }, pic, h('b', {}, `${name ? `${name} ` : ''}${parts.size} / ${MACHINES.length}`));
   b.addEventListener('click', () => {
     beeps();
-    pic.animate?.(isCalm() ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }] : [{ transform: 'rotateY(0) translateY(0)' }, { transform: 'rotateY(360deg) translateY(-12px)' }, { transform: 'rotateY(720deg) translateY(0)' }], { duration: 900, easing: 'ease-in-out' });
+    // Finished, it has moves of its own: a different one each time
+    if (!bot.act(MOVES[turn++ % MOVES.length], 2)) pic.animate?.(isCalm() ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }] : [{ transform: 'rotateY(0) translateY(0)' }, { transform: 'rotateY(360deg) translateY(-12px)' }, { transform: 'rotateY(720deg) translateY(0)' }], { duration: 900, easing: 'ease-in-out' });
     if (!name) ctx.say(parts.size ? 'Our robot needs a name!' : 'Our robot will stand here. Visit the machines to build it!');
     else if (!introduced.has(ctx.child.key)) { introduced.add(ctx.child.key); ctx.say(`Hello, I'm ${name}!`); }
   });
@@ -59,7 +63,7 @@ export function nameCard(ctx: WorldCtx, parts: Set<string>): boolean {
   const ok = button({ icon: 'tick', label: 'Yes!', colour: 'green', big: true, onClick: () => { if (!picked) return; nameRobot(c, picked); beeps(); introduced.add(c.key); award(c, NAMED_STICKER.id, { art: NAMED_STICKER.art, kind: 'special' }); ctx.map(); ctx.say(`Hello, I'm ${picked}!`); showStickers(ctx.shell.box, c); } });
   ok.disabled = true;
   const cards = ROBOT_NAMES.map((name, i) => {
-    const b = h('button', { class: 'tw-name', type: 'button', 'aria-pressed': 'false', 'data-name': name }, htmlEl(robotSvg(new Set(MACHINES.map((m) => m.part.id)), undefined, i).replace('viewBox="0 -4 160 230"', 'viewBox="34 -4 92 88"').replace(/aria-label="[^"]*"/, 'aria-hidden="true"')), h('b', {}, name));
+    const b = h('button', { class: 'tw-name', type: 'button', 'aria-pressed': 'false', 'data-name': name }, robotFigure({ parts: ALL, face: i, head: true }).el, h('b', {}, name));
     b.addEventListener('click', () => { sfx('tap'); choose(name); if (field) field.value = ''; });
     return b;
   });
@@ -90,7 +94,8 @@ export function nameCard(ctx: WorldCtx, parts: Set<string>): boolean {
 /** Finished: once round the workshop map, along the belt, and a wave at the end. */
 export function robotParade(ctx: WorldCtx, area: HTMLElement, spots: [number, number][]): void {
   const name = called(ctx.child, 'The robot'), calm = isCalm();
-  const pic = htmlEl(robotSvg(new Set(MACHINES.map((m) => m.part.id)), undefined, robotFace(robotName(ctx.child))));
+  const bot = robotFigure({ parts: ALL, face: robotFace(robotName(ctx.child)) }), pic = bot.el;
+  bot.act('roll', Infinity);
   const el = h('div', { class: 'tw-parade', 'aria-hidden': 'true' }, pic);
   area.append(el);
   const at = ([x, y]: [number, number]) => ({ left: `${x}%`, top: `${y}%` });
@@ -99,7 +104,8 @@ export function robotParade(ctx: WorldCtx, area: HTMLElement, spots: [number, nu
   const roll = el.animate?.(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ left: '-6%', top: `${spots[0][1]}%` }, ...spots.map(at)], { duration: calm ? 900 : 6500, easing: 'linear', fill: 'backwards' });
   const wave = () => {
     beeps();
-    const w = pic.animate?.([0, -9, 9, -9, 9, 0].map((d) => ({ transform: `rotate(${calm ? d / 3 : d}deg)` })), { duration: 1400 });
+    bot.act('wave', 3);
+    const w = pic.animate?.([0, -9, 9, -9, 9, 0].map((d) => ({ transform: `rotate(${calm ? d / 3 : bot.el.classList.contains('drawn') ? d : 0}deg)` })), { duration: 2400 });
     const bye = () => { const f = el.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 500 }); if (f) f.onfinish = () => el.remove(); else el.remove(); };
     if (w) w.onfinish = bye; else bye();
   };
