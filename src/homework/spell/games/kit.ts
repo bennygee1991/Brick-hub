@@ -47,6 +47,8 @@ export interface Kit {
   talk(...steps: (() => unknown)[]): Promise<void>;
   /** After a wait, if the round is still going. */
   later(fn: () => void, ms: number): void;
+  /** It was right: a note, a squash and sparkles. */
+  good(el: Element | null, first?: boolean): void;
   /** Counts one answer: the learning level, today's goal and tickets. */
   note(ok: boolean, secs: number): void;
   choose(id: StationId, o: Choice): void;

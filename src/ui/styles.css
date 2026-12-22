@@ -2508,6 +2508,29 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 @keyframes ww-land { from { transform: translateY(-70px) scale(.5); opacity: 0; } 70% { transform: scale(1.1, .88); } }
 .ww-end .dt-reveal-line { color: var(--ww-ink); margin: 0; }
 .ww-end .dt-small { color: var(--ww-ink); font-size: 20px; margin: 0; }
+/* Right, not quite, and the guides */
+.ww .ww-yes { position: relative; animation: ww-yes .3s; }
+@keyframes ww-yes { 40% { transform: scale(1.15, .9); } 75% { transform: scale(.97, 1.04); } }
+.ww-sparks { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 4; }
+.ww-sparks i { position: absolute; width: 18px; height: 18px; margin: -9px; background: var(--ww-butter); filter: drop-shadow(0 0 2px #F5A524); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: ww-spark .6s ease-out both; }
+@keyframes ww-spark { 0% { transform: rotate(var(--a)) translateX(20px) scale(.3); } 60% { opacity: 1; } 100% { transform: rotate(var(--a)) translateX(105px) scale(1.1); opacity: 0; } }
+.ww .bad { outline: 5px solid var(--ww-trigraph); outline-offset: -2px; }
+.ww .dt-card::before { background: var(--ww-teal); }
+.ww-guide-pic { display: block; transform-origin: 50% 90%; }
+.talking .ww-guide .ww-guide-pic { animation: ww-talk .42s ease-in-out infinite alternate; }
+@keyframes ww-talk { from { transform: rotate(-2deg); } to { transform: rotate(2deg) translateY(-3px); } }
+.ww .ww-guide-pic.cheer { animation: ww-cheer .45s 2; } .ww .ww-guide-pic.oops { animation: ww-oops .6s; }
+@keyframes ww-cheer { 40% { transform: translateY(-14px) rotate(-7deg); } 70% { transform: translateY(-4px) rotate(7deg); } }
+@keyframes ww-oops { 40%, 70% { transform: rotate(-13deg); } }
+.ww-ending { position: absolute; inset: 0; margin: 0 !important; pointer-events: none; overflow: hidden; z-index: 5; }
+.ww-ending svg { width: 110px; height: 110px; display: block; }
+.ww-ending.cartwheel span { position: absolute; bottom: 4px; left: -120px; animation: ww-cart 2.2s linear both; }
+@keyframes ww-cart { to { transform: translateX(calc(100vw + 200px)) rotate(1080deg); } }
+.ww-ending.hat > div { position: absolute; right: 3%; bottom: 0; animation: ww-pop .4s both; }
+.ww-ending.hat i { position: absolute; left: 14px; top: -22px; animation: ww-toss 1.7s .3s ease-out both; } .ww-ending.hat i svg { width: 72px; height: 54px; }
+@keyframes ww-toss { 0%, 100% { transform: none; } 50% { transform: translateY(-190px) rotate(540deg); } }
+.calm :is(.ww-yes, .talking .ww-guide-pic, .ww-guide-pic) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .ww * { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
 /* Trace it */
 .ww-step.trace { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 24px; }
 .ww-trace-side { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 340px; }

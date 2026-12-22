@@ -35,7 +35,7 @@ function dictationItem(k: Kit, word: string, gap: string): Item {
       if (ok || tries >= 1) {
         locked = true;
         k.note(ok && tries === 0, (performance.now() - t0) / 1000);
-        if (ok) { sfx('coin'); out.classList.add('good'); void speak(pick(['Spot on!', 'Perfect spelling!', 'Yes!'], k.r)).then(() => k.later(() => done(tries === 0, word), 500)); return; }
+        if (ok) { k.good(out, tries === 0); out.classList.add('good'); void speak(pick(['Spot on!', 'Perfect spelling!', 'Yes!'], k.r)).then(() => k.later(() => done(tries === 0, word), 500)); return; }
         sfx('oops'); typed = word; draw(); out.classList.add('shown');
         void speak(`It's spelt ${[...word].join(', ')}. ${word}.`, { rate: 0.85 });
         const nx = button({ icon: 'play', label: 'Next', colour: 'green', big: true, onClick: () => done(false, word) });

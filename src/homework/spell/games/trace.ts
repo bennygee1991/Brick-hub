@@ -45,7 +45,7 @@ function traceItem(k: Kit, sd: Sound): Item {
       const rec = k.sound(sd.id); if (ok) rec.right++;
       k.note(ok, (performance.now() - t0) / 1000);
       paper.classList.add('done'); paper.replaceChildren(h('div', { class: `ww-tile ww-made ${soundKind(sd.g)}` }, sd.g));
-      sfx('block');
+      sfx('block'); k.good(paper, ok);
       void k.talk(() => playSound(c, sd.id)).then(() => k.later(() => done(ok), 700));
     };
     const check = (lifted: boolean) => { if (!busy && tracer && (tracer.part >= 0.95 || (lifted && tracer.part >= 0.85))) strokeDone(); };

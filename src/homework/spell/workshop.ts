@@ -30,6 +30,7 @@ import { hush, speak } from '../speech';
 import { openSpelling } from '../spellingLists';
 import * as A from './art';
 import { openCabinet } from './cabinet';
+import { good } from './cheer';
 import { pipkin, quill as quillPic } from './cosmetics';
 import { newShelf, openCupboard } from './cupboard';
 import { digits, pick, shake, type Choice, type Item, type Kit } from './games/kit';
@@ -115,7 +116,14 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
   let screen = 0, talking = 0;
   const live = () => { const mine = screen; return () => mine === screen && !closed; };
   const newScreen = () => { hush(); screen++; return live(); };
-  const talk = async (...steps: (() => unknown)[]) => { const on = live(), mine = ++talking; for (const st of steps) { if (!on() || mine !== talking) return; await st(); } };
+  const talk = async (...steps: (() => unknown)[]) => {
+    const on = live(), mine = ++talking;
+    s.box.classList.add('talking');
+    for (const st of steps) { if (!on() || mine !== talking) return; await st(); }
+    if (mine === talking) s.box.classList.remove('talking');
+  };
+  /** The guide jumps for joy, or tilts its head. */
+  const mood = (m: 'cheer' | 'oops') => { const g = s.main.querySelector('.ww-guide-pic'); if (!g) return; g.classList.remove('cheer', 'oops'); void (g as HTMLElement).offsetWidth; g.classList.add(m); };
   const level = () => levelFor(progressFor(c.key), settingsFor(c.key), 'spelling');
   const teach = () => teaching(level(), young);
   const nChoices = () => { const t = teach(); return t.maxChoices || (young ? (level() >= 4 ? 4 : 3) : 4); };
@@ -153,7 +161,7 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
 
   // ---------------------------------------------------------------- a round at a station
   let pips: HTMLElement = h('div');
-  let right = 0, total = 0;
+  let right = 0, total = 0, streak = 0;
   const gotWords: string[] = [];
   let used: { rule: string; ok: boolean }[] = [];
   /** Picture words already in this round. */
@@ -170,6 +178,7 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
       return out;
     },
     others: (p, k, ok = () => true) => shuffled(kit.pool().filter((q) => q.w !== p.w && ok(q)), r).slice(0, k),
+    good(el, first = true) { streak = first ? streak + 1 : 0; good(el, streak); mood('cheer'); },
     later(fn, ms) { const on = live(); setTimeout(() => { if (on()) fn(); }, ms); },
     note(ok, secs) {
       noteAnswer(progressFor(c.key), settingsFor(c.key), 'spelling', ok);
@@ -192,7 +201,7 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
   }
   function play(v: View, make: () => Item[], again: () => void) {
     const on = shop.go(v);
-    right = 0; total = 0; gotWords.length = 0; used = [];
+    right = 0; total = 0; gotWords.length = 0; used = []; streak = 0;
     const items = make();
     pips = h('div', { class: 'ww-power ww-pips', role: 'img', 'aria-label': `${items.length} to do` }, ...items.map(() => h('i')));
     let k = 0;
@@ -233,12 +242,12 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
       x.el.addEventListener('click', () => {
         if (locked || !on()) return;
         if (x.right) {
-          locked = true; x.el.classList.add('good'); sfx('coin');
+          locked = true; x.el.classList.add('good'); if (o.count === false) sfx('coin'); else kit.good(x.el, tries === 0);
           if (o.count !== false) kit.note(tries === 0, (performance.now() - t0) / 1000);
           void (o.after ? o.after(tries) : speak(pick(['Yes!', 'Well done!', 'Brilliant!', 'Spot on!'], r))).then(() => { if (on()) kit.later(() => o.done(tries === 0), 350); });
           return;
         }
-        tries++; sfx('oops'); shake(x.el);
+        tries++; sfx('oops'); shake(x.el); mood('oops');
         x.el.classList.add('bad'); x.el.setAttribute('disabled', '');
         if (tries >= (teach().earlyHint ? 1 : 2)) opts.find((y) => y.getAttribute('data-right') === 'true')?.classList.add('glow');
         o.ask();

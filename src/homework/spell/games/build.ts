@@ -28,7 +28,7 @@ export function buildItem(k: Kit, p: PWord): Item {
         boxes.children[at].textContent = g; boxes.children[at].classList.add('on', soundKind(g)); at++;
         boxes.dataset.next = p.parts[at] ?? '';
         if (at === p.parts.length) {
-          sfx('coin'); k.note(slips === 0, (performance.now() - t0) / 1000);
+          k.good(boxes, slips === 0); k.note(slips === 0, (performance.now() - t0) / 1000);
           void soundOut(c, p, true, (j) => [...boxes.children].forEach((x, m) => x.classList.toggle('lit', m === j)), on).then(() => k.later(() => done(slips === 0, p.w), 400));
         }
       });

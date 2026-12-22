@@ -1,9 +1,10 @@
 /** The end of a round: the machine shakes and dings, the new toys drop into the tray, then the stars. */
 import { sfx } from '../../core/audio';
 import { button, h } from '../../ui/dom';
-import { confettiBurst, fanfare } from '../celebrate';
+import { fanfare } from '../celebrate';
 import { speak } from '../speech';
 import * as A from './art';
+import { ending, starChimes } from './cheer';
 import { pipkin, quill } from './cosmetics';
 import { ruleCard } from './rulebook';
 import { noteRule, ruleById, tierOf, TIERS } from './rules';
@@ -55,7 +56,8 @@ export function endRound(shop: Shop, view: View, o: { right: number; total: numb
     h('p', { class: 'dt-small' }, `${o.right} of ${o.total} right first time.${fresh.length ? ` ${fresh.length} new word${fresh.length === 1 ? '' : 's'} in the jar.` : ''}${stars > old && stars > 1 ? ' A new best!' : ''}`),
     h('div', { class: 'row' }, back, again)));
   sfx('ding');
-  kit.later(() => { fanfare('part'); if (stars >= 2) confettiBurst(s.box, { amount: 40 }); }, 600);
+  kit.later(() => { fanfare('part'); ending(shop, stars >= 2); }, 600);
+  starChimes(stars);
   const say = () => void kit.talk(() => speak(line), () => toys && speak(toys), () => hint && speak(hint));
   s.setAgain(say); say();
   back.focus();

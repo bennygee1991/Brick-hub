@@ -358,13 +358,15 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Workshop M5**
 
-- [ ] **22** Celebrations and juice pass
+- [x] **22** Celebrations and juice pass
+  - `cheer.ts`. The guide jumps for joy or tilts its head.
 
 **Session Workshop M-art** (may take several sittings)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
 - [ ] **25** Sprites and sound in the game (Must, moved up so the new art shows)
-- [ ] **27** Tests and autoplay for both children (add tests with every change; tick once pass 1 is covered)
+- [x] **27** Tests and autoplay for both children (add tests with every change; tick once pass 1 is covered)
+  - `tests/wordWorkshopAutoplay.test.ts` plays every machine to the end: Ezra at 4 sets and 3 levels, Ebony-Rose at 3 levels. The Show is played through in `tests/wordWorkshop.test.ts`. The layout is checked by a browser script at phone, tablet and laptop size.
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

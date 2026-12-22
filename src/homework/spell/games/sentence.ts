@@ -21,7 +21,7 @@ function sentenceItem(k: Kit, cap: { text: string; pics: string[] }): Item {
         sfx('tap'); b.disabled = true; b.classList.add('used'); cards.forEach((x) => x.classList.remove('glow'));
         slots.children[at].textContent = w; slots.children[at].classList.add('on'); at++;
         slots.dataset.next = ws[at] ?? '';
-        if (at === ws.length) { sfx('coin'); k.note(slips === 0, (performance.now() - t0) / 1000); void speak(cap.text, { rate: 0.85 }).then(() => k.later(() => done(slips === 0), 400)); }
+        if (at === ws.length) { k.good(slots, slips === 0); k.note(slips === 0, (performance.now() - t0) / 1000); void speak(cap.text, { rate: 0.85 }).then(() => k.later(() => done(slips === 0), 400)); }
       });
       return b;
     });
