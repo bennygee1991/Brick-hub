@@ -2,7 +2,8 @@
  * The Times Tables area (both children): ten big buttons, 1 to 10, each with
  * its own picture and a star that fills bronze, silver then gold. Pick one or
  * more tables (or Mix), then Learn, Practise (10 questions, no timer) or
- * Speed run (one minute, beat your own best).
+ * Speed run (one minute, beat your own best; Year 2 up, as little ones are
+ * never timed).
  *
  * Multiplication only; division is in the workshop machines. This is the
  * workshop's Fact practice.
@@ -11,7 +12,7 @@ import { sfx } from '../core/audio';
 import { progressFor, settingsFor, type Child, type Ticket } from '../family/family';
 import { button, h, htmlEl } from '../ui/dom';
 import { ACTIVITY_ICONS } from './activities';
-import { PICKER_TABLES } from './questions';
+import { PICKER_TABLES, type Visual } from './questions';
 import { openRound } from './round';
 import { shell } from './practice';
 import { speak } from './speech';
@@ -62,6 +63,11 @@ export const shownTables = (c: Child) => { const s = settingsFor(c.key); return 
 
 const STAR = (tier: Tier) => svg(`<path d="M32 6l7.6 16 17.4 2.2-12.8 12 3.4 17.4L32 45l-15.6 8.6 3.4-17.4L7 24.2l17.4-2.2z" fill="${{ none: '#CBD5E1', bronze: '#D9A066', silver: '#CBD5E1', gold: '#FFD84D' }[tier]}" stroke="${{ none: '#CBD5E1', bronze: '#A86B3C', silver: '#94A3B8', gold: '#F5A524' }[tier]}" stroke-width="4" stroke-linejoin="round"/>`);
 
+/** The picture for k lots of t: dots in rows, or crates in two rows once there would be too many dots to see. */
+export const factPicture = (k: number, t: number): Visual => (k * t <= 100 && k <= 10
+  ? { kind: 'array', rows: k, cols: t }
+  : { kind: 'boxes', counts: Array(k).fill(t), item: 'cog', perRow: Math.ceil(k / 2) });
+
 export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   const c = o.child;
   const young = c.yearGroup === 'R' || c.yearGroup === '1';
@@ -95,23 +101,23 @@ export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose
     };
     const learn = mode('learn', 'Learn', () => learnTable(chosen()[0]));
     const practise = mode('practise', 'Practise', () => run('tables', chosen()));
-    const speed = mode('speed', 'Speed run', () => run('speed', chosen()));
+    const speed = young ? null : mode('speed', 'Speed run', () => run('speed', chosen()));
     const mix = mode('mix', 'Mix', () => { const all = picked.size ? [...picked] : shownTables(c); run('tables', all); });
     const modes = h('div', { class: 'tt-modes' }, learn, practise, speed, mix);
     function updateModes() {
       const none = picked.size === 0;
-      for (const b of [learn, practise, speed]) { b.toggleAttribute('disabled', none); b.classList.toggle('off', none); }
+      for (const b of [learn, practise, speed]) if (b) { b.toggleAttribute('disabled', none); b.classList.toggle('off', none); }
     }
     updateModes();
     s.main.replaceChildren(h('div', { class: 'tt-picker' }, grid, modes));
-    s.setAgain(() => void speak(young ? 'Tap the times tables you want, then tap the book to learn, the pencil to practise, or the clock to race.' : 'Pick one or more times tables, then choose Learn, Practise, Speed run or Mix.'));
+    s.setAgain(() => void speak(young ? 'Tap the times tables you want, then tap the book to learn, the pencil to practise, or the crossing arrows to mix them up.' : 'Pick one or more times tables, then choose Learn, Practise, Speed run or Mix.'));
     (grid.querySelector('.tt-pick') as HTMLElement | null)?.focus();
   }
   const chosen = () => [...picked].sort((a, b) => a - b);
 
   // ---------------------------------------------------------------- Practise and Speed run use the classroom round
   function run(activity: 'tables' | 'speed', tables: number[]) {
-    if (!tables.length) return;
+    if (!tables.length || (young && activity === 'speed')) return;
     s.box.hidden = true;
     sub = openRound(parent, { child: c, activity, tables, onClose: (sum) => { sub = null; if (sum.ticket) ticket = sum.ticket; if (sum.again) { run(activity, tables); return; } s.box.hidden = false; picker(); } });
   }
@@ -136,7 +142,7 @@ export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose
     }
     function go(n: number) {
       k = Math.max(1, Math.min(upTo, n));
-      pic.innerHTML = k * t <= 100 ? visualSvg({ kind: 'array', rows: k, cols: t }) : '';
+      pic.innerHTML = visualSvg(factPicture(k, t));
       sum.textContent = `${k} × ${t} = ${k * t}`;
       prev.toggleAttribute('disabled', k === 1);
       drawLine();

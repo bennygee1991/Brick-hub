@@ -33,16 +33,17 @@ export function workshopVisual(v: Visual): string | null {
       const across = Math.min(4, most), down = Math.ceil(most / across);
       const bw = across * gap + 24, bh = down * gap + 34;
       const draw = v.item === 'cog' ? cog : v.item === 'bolt' ? bolt : wheel;
+      const wide = Math.min(v.perRow ?? v.counts.length, v.counts.length), rows = Math.ceil(v.counts.length / wide);
       let body = '';
       v.counts.forEach((n, b) => {
-        const ox = 8 + b * (bw + 16), oy = 8;
+        const ox = 8 + (b % wide) * (bw + 16), oy = 8 + Math.floor(b / wide) * (bh + 10);
         body += `<g class="box"><rect x="${ox}" y="${oy + 14}" width="${bw}" height="${bh - 14}" rx="10" fill="#D9A066" stroke="#A86B3C" stroke-width="3"/><path d="M${ox} ${oy + 30}h${bw}" stroke="#A86B3C" stroke-width="3"/><rect x="${ox + bw / 2 - 18}" y="${oy + 4}" width="36" height="14" rx="5" fill="#A86B3C" stroke="#A86B3C" stroke-width="3"/>`;
         if (b === v.hide) body += `<text x="${ox + bw / 2}" y="${oy + 14 + (bh - 14) / 2 + 16}" font-size="44" font-weight="700" text-anchor="middle" fill="#FFF8EC">?</text>`;
         else for (let i = 0; i < n; i++) body += draw(ox + 12 + gap / 2 + (i % across) * gap, oy + 36 + gap / 2 + Math.floor(i / across) * gap - 4, r, i);
         body += '</g>';
       });
       const label = v.counts.map((n, b) => (b === v.hide ? 'a mystery box' : `${n}`)).join(', ');
-      return svg(v.counts.length * (bw + 16) + 2, bh + 18, body, `Boxes of ${v.item}s: ${label}`, 'tw-boxes');
+      return svg(wide * (bw + 16) + 2, rows * (bh + 10) + 8, body, `Boxes of ${v.item}s: ${label}`, 'tw-boxes');
     }
     default:
       return null;

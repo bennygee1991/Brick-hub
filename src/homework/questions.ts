@@ -34,7 +34,7 @@ export type Visual =
   | { kind: 'fractions'; list: [number, number][] }
   | { kind: 'ruler'; length: number; max: number }
   // Times Tables workshop: boxes of cogs, bolts or wheels (a box can be a mystery "?")
-  | { kind: 'boxes'; counts: number[]; item: 'cog' | 'bolt' | 'wheel'; hide?: number }
+  | { kind: 'boxes'; counts: number[]; item: 'cog' | 'bolt' | 'wheel'; hide?: number; /** How many boxes side by side before starting a new row (all of them, if not given). */ perRow?: number }
   // Maths Quest
   | { kind: 'solid'; shape: Solid; colour: string }
   | { kind: 'angle'; deg: number }

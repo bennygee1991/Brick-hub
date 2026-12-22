@@ -4,8 +4,9 @@ import { CURRICULUM } from '../src/homework/curriculum';
 import { seeded, skillById } from '../src/homework/questions';
 import { MACHINES } from '../src/homework/workshop/machines';
 import { WORKSHOP_3, WORKSHOP_R } from '../src/homework/workshop/skills';
-import { factState, machineOpen, machineRecord, partsBuilt, suggestTable, tableTrend } from '../src/homework/workshop/world';
+import { factState, machineOpen, machineRecord, partsBuilt, suggestTable, tableMood, tableTrend } from '../src/homework/workshop/world';
 import { partsMended, recordFor } from '../src/homework/rocket/world';
+import { factPicture } from '../src/homework/timesTables';
 import { visualSvg } from '../src/homework/visuals';
 import { robotSvg } from '../src/homework/workshop/art';
 
@@ -100,6 +101,13 @@ describe('My workshop board', () => {
     expect(tableTrend(p, 3)).toEqual({ acc: null, change: null });
   });
 
+  it('says how a table is going in a kind word, even when it dropped', () => {
+    const p = progressFor('ebony');
+    const last = (before: number, now: number) => { p.skills['tt-8'] = { seen: 20, right: 12, recent: [before, now].flatMap((n) => Array.from({ length: 10 }, (_, i) => i < n)) } as never; return tableMood(p, 8); };
+    expect(tableMood(p, 3)).toBeNull();
+    expect([last(4, 6), last(10, 8), last(6, 6), last(7, 6), last(9, 4)]).toEqual(['growing', 'growing', 'steady', 'steady', 'practise']);
+  });
+
   it('suggests the focus table with the most still to learn', () => {
     const ebony = kid('ebony');
     const p = progressFor('ebony');
@@ -123,6 +131,16 @@ describe('Playing with the sound off', () => {
         // Either the question is written out, or the sum on screen is the whole question
         expect(w || /^What is /.test(q.say) && q.text, `${s.id}: ${q.say}`).toBeTruthy();
       }
+    }
+  });
+});
+
+describe('Fact practice', () => {
+  it('has a picture for every fact up to 12 × 12, with the right number of things in it', () => {
+    for (let t = 1; t <= 12; t++) for (let k = 1; k <= 12; k++) {
+      const v = factPicture(k, t);
+      expect(visualSvg(v), `${k} × ${t}`).toMatch(/^<svg/);
+      expect(v.kind === 'array' ? v.rows * v.cols : v.kind === 'boxes' ? v.counts.reduce((a, b) => a + b, 0) : 0).toBe(k * t);
     }
   });
 });

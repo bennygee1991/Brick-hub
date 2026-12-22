@@ -5,6 +5,7 @@ import { calmFrom } from '../src/core/calm';
 import { fam, progressFor, settingsFor, useFamilyStorage } from '../src/family/family';
 import { speedStars, starsFor } from '../src/homework/stars';
 import { openRound, type RoundSummary } from '../src/homework/round';
+import { openFactPractice } from '../src/homework/timesTables';
 import { openTimesTables } from '../src/homework/workshop/world';
 
 const mem = () => { const d: Record<string, string> = {}; return { getItem: (k: string) => d[k] ?? null, setItem: (k: string, v: string) => { d[k] = v; } }; };
@@ -155,5 +156,51 @@ describe('Again', () => {
     close();
     vi.advanceTimersByTime(3000);
     expect(all('.hw-round')).toHaveLength(0);
+  });
+});
+
+describe('Fact practice', () => {
+  it('never times Ezra: no Speed run button, and no clock whoever asks', () => {
+    const close = openFactPractice(document.body, { child: child('ezra'), onClose: () => {} });
+    expect(all('.tt-mode')).toHaveLength(3); expect(all('.tt-mode.speed')).toHaveLength(0);
+    tap('Say it again');
+    expect(said.join(' ')).not.toMatch(/clock|race|speed/i);
+    (window as any).__tables.run('speed', [2]);
+    expect(round()).toBeUndefined();
+    close();
+    const stop = openRound(document.body, { child: child('ezra'), activity: 'speed', tables: [2], onClose: () => {} });
+    vi.advanceTimersByTime(5000);
+    expect(all('.hw-speed-clock')).toHaveLength(0);
+    play();
+    expect(progressFor('ezra').bests.speed ?? 0).toBe(0);
+    stop();
+  });
+
+  it('keeps the Speed run for Ebony-Rose', () => {
+    const close = openFactPractice(document.body, { child: child('ebony'), onClose: () => {} });
+    expect(all('.tt-mode.speed')).toHaveLength(1);
+    close();
+    const stop = openRound(document.body, { child: child('ebony'), activity: 'speed', tables: [2], onClose: () => {} });
+    expect(all('.hw-speed-clock')).toHaveLength(1);
+    stop();
+  });
+
+  it('shows a picture for every step of the 12 times table', () => {
+    settingsFor('ebony').upTo12 = true;
+    const close = openFactPractice(document.body, { child: child('ebony'), onClose: () => {} });
+    (window as any).__tables.learn(12);
+    for (let k = 1; k <= 12; k++) { expect(all('.tt-learn-sum')[0].textContent).toBe(`${k} × 12 = ${k * 12}`); expect(all('.tt-learn-pic svg'), String(k)).toHaveLength(1); if (k < 12) tap('Next'); }
+    close();
+  });
+
+  it('never shows a minus number or a percentage on the board, even after a dip', () => {
+    progressFor('ebony').skills['tt-8'] = { seen: 20, right: 14, recent: [...Array(10).fill(true), ...Array.from({ length: 10 }, (_, i) => i < 4)] } as never;
+    const close = openTimesTables(document.body, { child: child('ebony'), onClose: () => {} });
+    vi.advanceTimersByTime(500);
+    (window as any).__workshop.board();
+    const words = all('.tw-board')[0].textContent!;
+    expect(words).toContain("Let's practise"); expect(words).not.toMatch(/[-−–]\s*\d|%/);
+    expect(all('.tw-board .down')).toHaveLength(0);
+    close();
   });
 });

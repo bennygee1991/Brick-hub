@@ -1387,9 +1387,17 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .tt-mode.mix { background: #9EE6C9; }
 .tt-learn { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 760px); background: #fff; border-radius: 34px; padding: 16px 20px; box-shadow: 0 8px 0 #D6DEE8; }
 .tt-learn-head svg, .hw-end .tt-learn-head svg { width: 64px; height: 64px; }
-.tt-learn-pic { min-height: 120px; display: grid; place-items: center; }
-.tt-learn-pic svg { max-height: 28vh; width: auto; max-width: 100%; }
+.tt-learn-pic { width: 100%; height: clamp(96px, 28vh, 260px); display: grid; place-items: center; }
+/* (a picture needs a real width: with none to go on it is drawn 0 wide) */
+.tt-learn-pic svg { width: 100%; height: 100%; min-height: 0; max-height: none; overflow: hidden; }
 .tt-learn-sum { font-size: clamp(40px, 6vw, 72px); }
+@media (max-height: 500px) {
+  .tt-learn { gap: 4px; padding: 8px 20px; }
+  .tt-learn-head { display: none; } .hw-end .tt-learn-head { display: block; }
+  .tt-learn-sum { font-size: 34px; line-height: 1; }
+  .tt-learn .tt-line svg { max-height: 62px; }
+  .tt-learn .btn.big { min-height: 60px; padding-block: 8px; }
+}
 .tt-line { width: 100%; }
 .tt-line svg { width: 100%; height: auto; }
 .young .tt-pick b { font-size: 40px; }
@@ -1688,8 +1696,8 @@ td.tw-fact { display: table-cell; text-align: center; }
 .tw-fact.known { background: #9EE6C9; color: #23324A; }
 .tw-fact.practising { background: #FFF1A8; color: #A86B3C; }
 .tw-fact.new { background: #FFF8EC; }
-.tw-acc, .tw-change { text-align: center; font-weight: 700; padding: 0 6px; }
-.tw-change.up { color: #23324A; } .tw-change.down { color: #B5523B; }
+.tw-mood { font-weight: 700; color: #23324A; padding: 0 8px; white-space: nowrap; }
+.tw-mood svg { width: 28px; height: 28px; margin-right: 6px; vertical-align: middle; }
 .tw-key { margin: 0; font-size: 16px; color: #23324A; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 @media (max-height: 500px) {
   .tw-chip b { font-size: 28px; } .tw-chip { padding: 6px 12px; min-width: 100px; }

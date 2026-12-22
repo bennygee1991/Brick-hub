@@ -203,7 +203,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **T33** Tests for everything (add tests with every change; tick once pass 1 is covered)
   - `tests/turboArt.test.ts`, and `npm run turbo-smoke`: every pad in town, and a race from gate to finish and back.
 - [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
-- [ ] **STOP: the children try it**
+- [x] **STOP: the children try it** (tried 22 December 2026)
 
 ### 1.5 Times Tables Workshop
 
@@ -211,9 +211,11 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Tables M1**
 
-- [ ] **TT-01** No Speed run for Ezra
-- [ ] **TT-04** Kind progress board
-- [ ] **TT-02** Learn pictures for every fact
+- [x] **TT-01** No Speed run for Ezra
+- [x] **TT-04** Kind progress board
+  - The percentages are off the children's board. `tableTrend()` still works them out, for the grown-ups' panel (H-24).
+- [x] **TT-02** Learn pictures for every fact
+  - Every Learn picture was being drawn 0 pixels wide, small facts too. Fixed in `styles.css`; a unit test cannot see that, so look at the screen after changing it.
 
 **Session Tables M2**
 

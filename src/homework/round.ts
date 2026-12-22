@@ -68,7 +68,9 @@ export function writtenFor(q: Question, writeAll: boolean, young: boolean): stri
   return young ? '' : q.ask ?? (q.text === '' ? q.say : '');
 }
 
-export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
+export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
+  // Reception and Year 1 are never timed: whoever asks for a speed run gets the same tables with no clock
+  const o: RoundOpts = opts.activity === 'speed' && ['R', '1'].includes(opts.child.yearGroup) ? { ...opts, activity: 'tables' } : opts;
   const rng = o.rng ?? Math.random;
   const act = o.source ? { name: o.source.name, colour: o.source.colour, icon: o.source.icon } : ACTIVITIES[o.activity];
   const c = o.child;
