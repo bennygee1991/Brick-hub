@@ -28,7 +28,8 @@ import { isWet, startWeather, weatherLook } from './weatherFx';
 import { Kart, NO_INPUT } from './kart';
 import { ChaseCam, KartView, Particles } from './kartView';
 import { LapCounter, TrackSense } from './trackSense';
-import { askForTilt, createDriveControls, type Feel, type SteerMode } from './driveControls';
+import { createDriveControls } from './driveControls';
+import { steeringRows } from './driveSettings';
 import { createRaceHud, fmtTime } from './raceHud';
 import { carThumb } from './thumbs';
 import { loadRide } from '../town/ride';
@@ -439,26 +440,7 @@ function sheet(title: string, ...body: HTMLElement[]): { wrap: HTMLElement; clos
 }
 
 function settings() {
-  const p = controls.prefs;
-  const seg = <T extends string>(label: string, opts: [T, string][], cur: T, set: (v: T) => void) => {
-    const row = h('div', { class: 'row' }, h('b', {}, label));
-    for (const [v, text] of opts) {
-      const b = button({ label: text, colour: 'white' });
-      b.classList.toggle('on', v === cur); b.setAttribute('aria-pressed', String(v === cur));
-      b.addEventListener('click', async () => {
-        if (v === 'tilt' && !(await askForTilt())) { b.textContent = 'No tilt here'; return; }
-        set(v); row.querySelectorAll('.btn').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-      });
-      row.append(b);
-    }
-    return row;
-  };
-  sheet('Steering',
-    h('div', { class: 'tt-settings' },
-      seg<SteerMode>('Steer with', [['wheel', 'Wheel'], ['buttons', 'Arrows'], ['tilt', 'Tilt']], p.steer, (v) => { controls.setPrefs({ steer: v }); controls.recentre(); }),
-      seg<Feel>('Feel', [['gentle', 'Gentle'], ['normal', 'Normal'], ['quick', 'Quick']], p.feel, (v) => controls.setPrefs({ feel: v })),
-      seg<'on' | 'off'>('Auto go', [['on', 'On'], ['off', 'Off']], p.autoGo ? 'on' : 'off', (v) => controls.setPrefs({ autoGo: v === 'on' })),
-    ));
+  sheet('Steering', steeringRows(controls));
 }
 
 const thumb = (id: string) => carThumb(stage.renderer, id);

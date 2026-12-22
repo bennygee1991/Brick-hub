@@ -35,6 +35,9 @@
 .tt-btn.boost.lit { animation: tt-pulse .25s infinite alternate; }
 @keyframes tt-pulse { to { transform: scale(1.06); } }
 
+/* Little Driver: steering, Go and Brake only, and nothing small to hit by mistake */
+.tt-drive.little .tt-cell.drift, .tt-drive.little .tt-cell.boost { display: none; }
+
 @media (max-height: 460px) {
   .tt-wheel { width: 124px; height: 124px; }
   .tt-btn.go { width: 88px; height: 100px; }
@@ -44,6 +47,8 @@
   .tt-drive .cap { font-size: 13px; }
   .tt-right { gap: 6px; }
 }
+.tt-drive.little .tt-btn.go, .tt-drive.little .tt-btn.brake { width: max(96px, 13vh); height: 104px; }
+.tt-drive.little .tt-arrow { width: 96px; height: 96px; }
 
 /* Race HUD: top bar */
 .tt-race { gap: 14px; padding: 6px 18px; font-size: 24px; font-weight: 700; display: inline-flex; align-items: center; }
@@ -79,7 +84,13 @@
 .tt-settings .row > b { min-width: 110px; text-align: right; font-size: 20px; }
 .tt-settings .btn { font-size: 18px; min-height: 56px; padding: 8px 14px; }
 .tt-settings .btn.on { outline: 4px solid #23324A; outline-offset: 2px; }
-.tt-settings .btn .pic { width: 36px; height: 36px; }
+.tt-settings .btn .pic { width: 40px; height: 40px; display: inline-block; }
+/* A phone on its side: two rows of two, so it all fits above the button */
+@media (max-height: 460px) and (min-width: 700px) {
+  .tt-settings { grid-template-columns: 1fr 1fr; gap: 2px 16px; }
+  .tt-settings .row { row-gap: 6px; }
+  .tt-settings .row > b { min-width: 100%; text-align: center; font-size: 17px; line-height: 1; }
+}
 
 /* Test drive: car picker and lap times */
 .tt-cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; width: 100%; }

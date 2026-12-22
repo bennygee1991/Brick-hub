@@ -34,7 +34,8 @@ import { WORLD, WorldSense, areaName, padAt, type Pad } from '../world/worldMap'
 import { handlingFor } from '../race/handling';
 import { Kart } from '../race/kart';
 import { ChaseCam, KartView, Particles, WAVE_S } from '../race/kartView';
-import { createDriveControls, askForTilt, type Feel, type SteerMode } from '../race/driveControls';
+import { createDriveControls } from '../race/driveControls';
+import { steeringRows } from '../race/driveSettings';
 import { carThumb, trackThumb } from '../race/thumbs';
 import { fmtTime } from '../race/raceHud';
 import type { HubLink } from '../hubLink';
@@ -553,25 +554,7 @@ function pause() {
   openPauseMenu(root, { title: 'Turbo Town', extras, homeLabel: 'Back', onHome: () => o.onExit() });
 }
 function settings() {
-  const p = controls.prefs;
-  const seg = <T extends string>(label: string, opts: [T, string][], cur: T, set: (v: T) => void) => {
-    const row = h('div', { class: 'row' }, h('b', {}, label));
-    for (const [v, text] of opts) {
-      const b = button({ label: text, colour: 'white' });
-      b.classList.toggle('on', v === cur); b.setAttribute('aria-pressed', String(v === cur));
-      b.addEventListener('click', async () => {
-        if (v === 'tilt' && !(await askForTilt())) { b.textContent = 'No tilt here'; return; }
-        set(v); row.querySelectorAll('.btn').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-      });
-      row.append(b);
-    }
-    return row;
-  };
-  card('Steering', 'How the car is steered on this device.', null, [h('div', { class: 'tt-settings' },
-    seg<SteerMode>('Steer with', [['wheel', 'Wheel'], ['buttons', 'Arrows'], ['tilt', 'Tilt']], p.steer, (v) => { controls.setPrefs({ steer: v }); controls.recentre(); }),
-    seg<Feel>('Feel', [['gentle', 'Gentle'], ['normal', 'Normal'], ['quick', 'Quick']], p.feel, (v) => controls.setPrefs({ feel: v })),
-    seg<'on' | 'off'>('Auto go', [['on', 'On'], ['off', 'Off']], p.autoGo ? 'on' : 'off', (v) => controls.setPrefs({ autoGo: v === 'on' })),
-  )]);
+  card('Steering', bank.driver.name ? `How ${bank.driver.name} drives on this tablet.` : 'How the car is steered on this tablet.', null, [steeringRows(controls)]);
 }
 
 // ---- frame loop

@@ -10,7 +10,10 @@
  * and a gamepad work the same way: arrows or WASD steer, Up/W go, Down/S
  * brake, Space drift, Shift boost; gamepad stick, triggers, A drift, B boost.
  */
+import { difficultyOf, type Difficulty } from '../../../core/difficulty';
 import { input } from '../../../core/input';
+import { activePlayer } from '../../../core/state';
+import type { Profile } from '../../../core/types';
 import { h } from '../../../ui/dom';
 import { touchVisible } from '../../../ui/touchControls';
 import type { DriveInput } from './kart';
@@ -18,15 +21,34 @@ import './drive.css';
 
 export type SteerMode = 'wheel' | 'buttons' | 'tilt';
 export type Feel = 'gentle' | 'normal' | 'quick';
-export interface DrivePrefs { steer: SteerMode; feel: Feel; autoGo: boolean }
-const PREFS_KEY = 'turbo_drive_prefs';
-export const DEFAULT_PREFS: DrivePrefs = { steer: 'wheel', feel: 'normal', autoGo: false };
-
-/** Steering settings belong to the device (a tablet may tilt, a laptop won't), so they live on it. */
-export function loadPrefs(): DrivePrefs {
-  try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') }; } catch { return { ...DEFAULT_PREFS }; }
+export interface DrivePrefs {
+  steer: SteerMode; feel: Feel; autoGo: boolean;
+  /** The easiest way to drive: only steering, Go and Brake on the screen; boosts fire by themselves. */
+  littleDriver: boolean;
 }
-export function savePrefs(p: DrivePrefs) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* private mode */ } }
+/** How everyone starts, until they or a grown-up choose. Little Driver is on for Easy players. */
+export function defaultPrefs(d: Difficulty): DrivePrefs {
+  return d === 'easy' ? { steer: 'buttons', feel: 'gentle', autoGo: true, littleDriver: true } : { steer: 'wheel', feel: 'normal', autoGo: false, littleDriver: false };
+}
+/** Where they were kept when everyone on the tablet shared them. */
+const SHARED_KEY = 'turbo_drive_prefs';
+type Who = Pick<Profile, 'id' | 'difficulty' | 'assist'> | null;
+
+/** What this player has chosen themselves (the first time, whatever the tablet's shared settings were). */
+function chosen(who: Who): Partial<DrivePrefs> {
+  const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null') as Partial<DrivePrefs> | null; } catch { return null; } };
+  if (!who) return read(SHARED_KEY) ?? {};
+  const own = read(`${SHARED_KEY}_${who.id}`);
+  if (own) return own;
+  const shared = read(SHARED_KEY) ?? {};
+  savePrefs(shared, who);
+  return shared;
+}
+/** Each player's own steering settings, on this tablet (one may tilt, a laptop won't). */
+export function loadPrefs(who: Who = activePlayer()): DrivePrefs { return { ...defaultPrefs(who ? difficultyOf(who) : 'normal'), ...chosen(who) }; }
+export function savePrefs(p: Partial<DrivePrefs>, who: Who = activePlayer()) {
+  try { localStorage.setItem(who ? `${SHARED_KEY}_${who.id}` : SHARED_KEY, JSON.stringify(p)); } catch { /* private mode */ }
+}
 
 /** Thumb travel in px for full lock, and tilt in degrees for full lock. */
 const THROW: Record<Feel, number> = { gentle: 80, normal: 60, quick: 42 };
@@ -63,7 +85,8 @@ export interface DriveControls {
 }
 
 export function createDriveControls(parent: HTMLElement): DriveControls {
-  let prefs = loadPrefs();
+  const who = activePlayer();
+  let prefs = loadPrefs(who);
   const root = h('div', { class: 'tt-drive' });
   parent.append(root);
 
@@ -143,6 +166,7 @@ export function createDriveControls(parent: HTMLElement): DriveControls {
   const apply = () => {
     root.dataset.steer = prefs.steer;
     root.classList.toggle('auto-go', prefs.autoGo);
+    root.classList.toggle('little', prefs.littleDriver);
     setTilt(prefs.steer === 'tilt');
   };
   const showHide = () => root.classList.toggle('on', touchVisible());
@@ -150,10 +174,12 @@ export function createDriveControls(parent: HTMLElement): DriveControls {
   const offDev = input.onDeviceChange(showHide);
 
   let shownSteer = 0;
+  /** Little Driver's own boosts: the meter as last shown, and since when they have been driving straight. */
+  let bank = 0, boosting = false, straightSince = performance.now();
   return {
     root,
     get prefs() { return prefs; },
-    setPrefs(p) { prefs = { ...prefs, ...p }; savePrefs(prefs); apply(); },
+    setPrefs(p) { prefs = { ...prefs, ...p }; savePrefs({ ...chosen(who), ...p }, who); apply(); },
     recentre() { tiltSeen = false; },
     read() {
       const touchSteer = prefs.steer === 'wheel' ? wheelSteer : prefs.steer === 'buttons' ? arrowSteer : tiltSteer;
@@ -166,9 +192,13 @@ export function createDriveControls(parent: HTMLElement): DriveControls {
       wheelBox.setAttribute('aria-valuenow', steer.toFixed(1));
       const brakeOn = input.held('brake') || input.move.y < -0.5;
       const goOn = input.held('go') || input.move.y > 0.5 || (prefs.autoGo && !brakeOn);
-      return { steer, go: goOn ? 1 : 0, brake: brakeOn ? 1 : 0, drift: input.held('a'), boost: input.pressed('b') };
+      const now = performance.now();
+      if (!goOn || brakeOn || Math.abs(steer) > 0.15) straightSince = now;
+      const treat = prefs.littleDriver && bank >= 3 && !boosting && now - straightSince > 400;
+      return { steer, go: goOn ? 1 : 0, brake: brakeOn ? 1 : 0, drift: input.held('a'), boost: treat || input.pressed('b') };
     },
-    setMeter(n, boosting) {
+    setMeter(n, on) {
+      bank = n; boosting = on;
       bars.querySelectorAll('i').forEach((b, j) => { const f = Math.max(0, Math.min(1, n - j)); (b as HTMLElement).style.setProperty('--f', String(f)); b.classList.toggle('full', f >= 1); });
       boost.b.classList.toggle('ready', n >= 1);
       boost.b.classList.toggle('lit', boosting);

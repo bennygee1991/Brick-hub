@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { input } from '../src/core/input';
+import { addPlayer, choosePlayer } from '../src/core/profiles';
+import { activePlayer } from '../src/core/state';
+import { createDriveControls, loadPrefs, savePrefs } from '../src/games/turbo/race/driveControls';
+import { steeringRows } from '../src/games/turbo/race/driveSettings';
 import { VEHICLES } from '../src/games/turbo/art/vehicles';
 import { STARTER_TUNE, STOCK_TUNE, driftBoost, handlingFor, levelFactor, matchTune, powerRating, weatherGrip } from '../src/games/turbo/race/handling';
 import { Kart, NO_INPUT, type DriveInput } from '../src/games/turbo/race/kart';
@@ -197,5 +203,61 @@ describe('Turbo weather on the road', () => {
   it('every circuit offers at least one weather, and some offer an evening race', () => {
     for (const t of TRACKS) expect(t.weather.length).toBeGreaterThan(0);
     expect(TRACKS.filter((t) => t.weather.includes('evening')).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('driving settings for each player', () => {
+  const EASY = { steer: 'buttons', feel: 'gentle', autoGo: true, littleDriver: true };
+  const PLAIN = { steer: 'wheel', feel: 'normal', autoGo: false, littleDriver: false };
+  let a = '', b = '';
+  const as = (id: string) => { choosePlayer(id); return activePlayer()!; };
+  beforeAll(() => { a = addPlayer('One', 'robot').id; b = addPlayer('Two', 'penguin').id; });
+  beforeEach(() => { localStorage.clear(); as(a).difficulty = 'easy'; as(b).difficulty = 'normal'; });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('an Easy player starts as a Little Driver; everyone else with the wheel', () => {
+    as(a); expect(loadPrefs()).toEqual(EASY);
+    for (const d of ['normal', 'hard', 'expert'] as const) { as(b).difficulty = d; expect(loadPrefs()).toEqual(PLAIN); }
+  });
+  it('two players on one tablet keep their own', () => {
+    as(a); savePrefs({ steer: 'tilt' });
+    as(b); savePrefs({ feel: 'quick' });
+    as(a); expect(loadPrefs()).toEqual({ ...EASY, steer: 'tilt' });
+    as(b); expect(loadPrefs()).toEqual({ ...PLAIN, feel: 'quick' });
+  });
+  it('starts from what the tablet was set to before, once', () => {
+    localStorage.setItem('turbo_drive_prefs', JSON.stringify({ steer: 'wheel', feel: 'quick', autoGo: false }));
+    as(a); expect(loadPrefs()).toEqual({ steer: 'wheel', feel: 'quick', autoGo: false, littleDriver: true });
+    localStorage.setItem('turbo_drive_prefs', JSON.stringify({ feel: 'normal' }));
+    expect(loadPrefs().feel).toBe('quick');
+    expect(JSON.parse(localStorage.getItem('turbo_drive_prefs')!)).toEqual({ feel: 'normal' });
+  });
+  it('the Steering card switches Little Driver, and only keeps what was chosen', () => {
+    as(b);
+    const c = createDriveControls(document.body), card = steeringRows(c), row = card.querySelector('[aria-label="Little Driver"]')!;
+    const [on, off] = row.querySelectorAll('button');
+    expect([on, off].every((x) => x.querySelector('.pic svg'))).toBe(true);
+    expect(off.getAttribute('aria-pressed')).toBe('true');
+    on.click();
+    expect(c.root.classList.contains('little')).toBe(true);
+    expect(JSON.parse(localStorage.getItem(`turbo_drive_prefs_${b}`)!)).toEqual({ littleDriver: true });
+    c.dispose();
+  });
+  it('a Little Driver boosts by themselves: on a straight, with a full meter', () => {
+    let now = 1000; vi.spyOn(performance, 'now').mockImplementation(() => now);
+    as(a);
+    const c = createDriveControls(document.body);
+    const later = (ms: number) => { now += ms; input.update(); return c.read().boost; };
+    c.setMeter(3, false); later(0);
+    expect(later(300)).toBe(false);
+    expect(later(300)).toBe(true);
+    c.setMeter(2, true); expect(later(1000)).toBe(false);
+    c.setMeter(2.9, false); expect(later(1000)).toBe(false);
+    c.setMeter(3, false); input.setTouchButton('brake', true); expect(later(1000)).toBe(false);
+    c.dispose();
+    as(b);
+    const d = createDriveControls(document.body); d.setMeter(3, false); input.setTouchButton('go', true); input.update(); d.read(); now += 2000; input.update();
+    expect(d.read().boost).toBe(false);
+    d.dispose();
   });
 });
