@@ -196,9 +196,13 @@ Prompts: [shared/changes.md](shared/changes.md)
   - Made: V11 doughnut van, V12 police car, R05 doughnut and box, B08 Dot's Doughnuts, B09 Police Station, K05 boost pad, K01 start arch (one for each track width), K02 kerbs and fence, K03 grandstand and 16 crowd cards, K08 tyres, cones, flags, bunting and banner, R04 Turbo Cup. The gold, silver and bronze cups are shared (X-17). C02 Chief Hattie and C03 Dot, with all their movements (`_folk.py` is the skeleton they all share). C04 the three raccoons (one file; `WHO` in `char_raccoon.py` says how each wears it), C01 racing helmet (fits all 12 animals), C10 ten portraits (Hattie, Dot and the raccoons, talking and happy; the champions' come with their models). In the files, not in the game until T28.
   - U06 car pictures: nothing to make. The game already photographs each real car in the child's own paint.
   - For T28: the frog's eyes sit where the raised visor goes, so hide `visor` for the frog.
-- [ ] **T28** Load Blender models with code fallbacks (Should, moved up so the new art shows)
-- [ ] **T33** Tests for everything (add tests with every change; tick once pass 1 is covered)
-- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [x] **T28** Load Blender models with code fallbacks (Should, moved up so the new art shows)
+  - `art/toys.ts` hands out pieces and says what each place loads; `art/crowd.ts` is the crowd, `story/portraits.ts` the portraits. `?nomodels` shows the code-made art.
+  - Still code-made: the player and champion cars (V01 to V10, Should), bunting, the other town shops. The pit crew, Hattie and Dot arrive in the background, so a chase started in the first seconds may use the code-made ones.
+  - Most drawing in one place: the party, 295 draws and 526,000 triangles (budget 330 and 550,000). Add nothing to it without taking something away.
+- [x] **T33** Tests for everything (add tests with every change; tick once pass 1 is covered)
+  - `tests/turboArt.test.ts`, and `npm run turbo-smoke`: every pad in town, and a race from gate to finish and back.
+- [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 
 ### 1.5 Times Tables Workshop

@@ -10,8 +10,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { lighter, lookKey } from '../../../core/bake';
 import { cone, cyl, mat, put, rbox, sphere } from '../../../hub/toy';
 import { RUN, TRACKS, atFraction, curveLength, layoutPoints, sampleCurve, type Layout, type Sample, type Theme, type TrackDef } from '../world/tracks';
-import { TT, chequer, grandstand, lollipopTree, startGantry, tyreStack } from './kit';
+import { TT, chequer, grandstand, lollipopTree, signBoard, startGantry, tyreStack } from './kit';
 import { paint } from '../carModel';
+import { many, parts, toy } from './toys';
 
 const RAINBOW = ['#E5484D', '#F5A524', '#FFD84D', '#7BC74D', '#7DD3FC', '#3BA7E8', '#8B5CF6'];
 
@@ -87,6 +88,8 @@ function fence(g: THREE.Group, sm: Sample[], closed: boolean, d: number, look: T
   const rail = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.3, metalness: 0.4, side: THREE.DoubleSide });
   g.add(wall(sm, closed, d, 1.45, 1.6, () => '#FFFFFF', rail));
   const posts = sm.filter((_, i) => i % 3 === 0);
+  const made = many('kit_track', { node: 'fence_post', far: true }, posts.length, (i, at) => { const p = posts[i], [nx, nz] = nrm(p); at.position.set(p.x + nx * d, p.h, p.z + nz * d); at.scale.setScalar(1.12); });
+  if (made) { g.add(made); return; }
   const inst = new THREE.InstancedMesh(cyl(0.07, 0.07, 1.6, 6), rail, posts.length);
   const o = new THREE.Object3D();
   posts.forEach((p, i) => { const [nx, nz] = nrm(p); o.position.set(p.x + nx * d, p.h + 0.8, p.z + nz * d); o.updateMatrix(); inst.setMatrixAt(i, o.matrix); });
@@ -120,7 +123,69 @@ function track(g: THREE.Group, sm: Sample[], closed: boolean, w: number, look: T
   if (withFence) for (const s of [-1, 1]) fence(g, sm, closed, s * (w / 2 + RUN), look, false);
 }
 
-export interface BuiltTrack { group: THREE.Group; samples: Sample[]; total: number; grid: { pos: THREE.Vector3; heading: number }[]; /** Where the pit crew stands, by the pit fence near the start, looking at the road. */ crew: { x: number; y: number; z: number; h: number }[]; def: TrackDef }
+/** Raised kerb blocks round the inside and outside of the bends, in this circuit's two colours. The painted kerb runs all the way round. */
+function kerbs(g: THREE.Group, sm: Sample[], w: number, look: ThemeLook): void {
+  const at: { x: number; y: number; z: number; h: number; c: number }[] = [];
+  sm.forEach((p, i) => {
+    const q = sm[(i + 5) % sm.length], o = sm[(i - 5 + sm.length) % sm.length];
+    // How sharply the road turns over the next ten metres or so
+    if (Math.abs(o.tx * q.tz - o.tz * q.tx) < 0.3) return;
+    const n = sm[(i + 1) % sm.length], [nx, nz] = nrm(p);
+    for (const s of [-1, 1]) for (const k of [0, 0.5]) { const x = p.x + (n.x - p.x) * k, z = p.z + (n.z - p.z) * k; at.push({ x: x + nx * s * (w / 2 + 0.6), y: p.h + (n.h - p.h) * k + 0.05, z: z + nz * s * (w / 2 + 0.6), h: Math.atan2(p.tx, p.tz), c: Math.round(k * 2) }); }
+  });
+  if (!at.length) return;
+  const made = many('kit_track', { node: 'kerb_white', far: true }, at.length, (i, o) => { const a = at[i]; o.position.set(a.x, a.y, a.z); o.rotation.y = a.h; o.scale.set(1.1, 0.8, 3.6); });
+  if (!made) return;
+  const col = new THREE.Color();
+  for (const m of made.children as THREE.InstancedMesh[]) at.forEach((a, i) => m.setColorAt(i, col.set(look.kerb[a.c])));
+  g.add(made);
+}
+
+/** A flag on a pole whose cloth ripples. Its clock is `time.value`. */
+function flutter(o: THREE.Object3D, time: { value: number }): void {
+  o.traverse((x) => {
+    const m = x as THREE.Mesh, was = m.material as THREE.MeshStandardMaterial;
+    if (!m.isMesh || was.name !== 'fabric') return;
+    const mat = m.material = was.clone(), toyLook = mat.onBeforeCompile;
+    mat.onBeforeCompile = (s, r) => {
+      toyLook.call(mat, s, r);
+      s.uniforms.uWind = time;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWind;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z += sin(position.x * 5.0 - uWind * 6.0) * 0.12 * max(0.0, position.x);');
+    };
+    mat.customProgramCacheKey = () => 'turbo-flag';
+    m.userData.keep = true;
+  });
+}
+
+/** The Blender arch over the start, with its lamps, its key and two flags. */
+function startArch(g: THREE.Group, w: number, s0: Sample, h: number): Pick<BuiltTrack, 'lights' | 'tick'> | null {
+  const name = `prop_startarch_${Math.round(w)}`, LAMPS = ['light_1', 'light_2', 'light_3'];
+  const body = toy(name, { skip: [...LAMPS, 'key'] }), key = toy(name, { node: 'key' });
+  if (!body || !key) return null;
+  const top = new THREE.Group(); top.position.set(s0.x, s0.h, s0.z); top.rotation.y = h; g.add(top);
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(w, 2), new THREE.MeshStandardMaterial({ map: chequer(16, 2), roughness: 0.7 }));
+  line.rotation.x = -Math.PI / 2; line.position.y = 0.12; top.add(line);
+  // Its front looks back at the grid
+  const arch = new THREE.Group(); arch.rotation.y = Math.PI; top.add(arch);
+  arch.add(body);
+  for (const s of [-1, 1]) { const b = signBoard(6.6, 1.65); b.position.set(0, 11.05, s * 0.3); if (s < 0) b.rotation.y = Math.PI; arch.add(b); }
+  key.position.set(0, 8, -1.55); key.userData.keep = true; arch.add(key);
+  const lamps = LAMPS.map((n, i) => {
+    const p = parts(name, { node: n })![0], mat = (p.mat as THREE.MeshStandardMaterial).clone(), m = new THREE.Mesh(p.geo, mat);
+    mat.emissive.set('#E5484D'); mat.emissiveIntensity = 0;
+    m.position.set((i - 1) * 1.55, 8, 0); m.userData.keep = true; m.castShadow = false; arch.add(m);
+    return mat;
+  });
+  const wind = { value: 0 };
+  for (const s of [-1, 1]) { const f = toy('kit_trackside', { node: 'flag_chequer' }); if (!f) break; flutter(f, wind); f.position.set(s * (w / 2 + RUN - 1.2), 0, 0); f.scale.setScalar(1.7); arch.add(f); }
+  return {
+    lights: (n, go = false) => lamps.forEach((m, i) => { const on = go || i < n; m.color.set(on ? go ? '#7BC74D' : '#E5484D' : '#FFFFFF'); m.emissive.set(go ? '#7BC74D' : '#E5484D'); m.emissiveIntensity = on ? 1.1 : 0; }),
+    tick: (t) => { wind.value = t; key.rotation.z = t * 0.7; },
+  };
+}
+
+export interface BuiltTrack { group: THREE.Group; samples: Sample[]; total: number; grid: { pos: THREE.Vector3; heading: number }[]; /** Where the pit crew stands, by the pit fence near the start, looking at the road. */ crew: { x: number; y: number; z: number; h: number }[]; def: TrackDef; /** The arch's lamps: how many are lit, or all green. */ lights(n: number, go?: boolean): void; /** Each frame: the flags and the key. */ tick(t: number): void }
 
 export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { scenery?: boolean; merge?: boolean } = {}): BuiltTrack {
   const g = new THREE.Group();
@@ -141,10 +206,14 @@ export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { s
   const heading = (p: Sample) => Math.atan2(p.tx, p.tz);
   // Built a size up so the chase camera passes under the lights, not through them
   const GS = 1.6;
-  const gantry = startGantry(w / GS, 3, false);
-  gantry.scale.setScalar(GS);
-  gantry.position.set(s0.x, s0.h, s0.z); gantry.rotation.y = heading(s0);
-  g.add(gantry);
+  const arch = startArch(g, w, s0, heading(s0));
+  if (!arch) {
+    const gantry = startGantry(w / GS, 3, false);
+    gantry.scale.setScalar(GS);
+    gantry.position.set(s0.x, s0.h, s0.z); gantry.rotation.y = heading(s0);
+    g.add(gantry);
+  }
+  if (!space) kerbs(g, sm, w, look);
 
   // Grid: eight slots in two staggered columns behind the line, all facing forward over it
   const grid: BuiltTrack['grid'] = [];
@@ -201,6 +270,8 @@ export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { s
   const boostTex = chevronTexture();
   def.boosts.forEach((f) => {
     const p = atFraction(sm, f, total);
+    const made = toy('prop_boostpad');
+    if (made) { made.position.set(p.x, p.h + 0.08, p.z); made.rotation.y = heading(p); made.scale.set(w * 0.15, 1, 1.25); made.children.forEach((m) => { m.castShadow = false; }); g.add(made); return; }
     const pad = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.45, 5), new THREE.MeshStandardMaterial({ map: boostTex, transparent: true, emissive: '#F5A524', emissiveMap: boostTex, emissiveIntensity: 0.8 }));
     pad.rotation.order = 'YXZ'; pad.rotation.y = heading(p); pad.rotation.x = -Math.PI / 2;
     pad.position.set(p.x, p.h + 0.07, p.z);
@@ -209,7 +280,7 @@ export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { s
 
   if (opts.scenery !== false) scenery(g, def, sm);
   if (opts.merge !== false) mergeStatic(g);
-  return { group: g, samples: sm, total, grid, crew, def };
+  return { group: g, samples: sm, total, grid, crew, def, lights: arch?.lights ?? (() => {}), tick: arch?.tick ?? (() => {}) };
 }
 
 /** Size of a patch of ground: merged scenery is joined per patch, so patches off screen (or outside the shadow's box) are skipped. */

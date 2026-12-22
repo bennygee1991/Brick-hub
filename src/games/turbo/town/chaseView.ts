@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { sfx, tune } from '../../../core/audio';
 import { h } from '../../../ui/dom';
-import { lightFigure, sayHello } from '../art/characters';
+import { act, lightFigure, sayHello } from '../art/characters';
 import { onePiece } from '../art/onePiece';
 import { doughnut, patrolCar, stickyVan } from '../art/stickyVan';
 import { wayArrow } from '../art/wayArrow';
@@ -32,6 +32,8 @@ export function startChase(o: { n: number; scene: THREE.Scene; root: HTMLElement
   // Hattie follows along the way you drove
   const car = patrolCar(), police = new THREE.Group(); police.add(onePiece(car.group), ...car.lights); g.add(police);
   for (const l of car.lights) l.castShadow = false;
+  const driver = car.seat ? lightFigure('hattie') : null;
+  if (driver) { driver.scale.setScalar(0.56); driver.position.set(0, car.seat!.y, car.seat!.z); police.add(driver, ...car.seat!.glass); }
   const trail: { x: number; z: number }[] = [];
   const s0 = CHASE_START; for (let i = 14; i > 0; i--) trail.push({ x: s0.x, z: s0.z + i });
   let cop = { x: s0.x, z: s0.z + 11 }, copH = s0.h, woo = 3;
@@ -94,6 +96,7 @@ export function startChase(o: { n: number; scene: THREE.Scene; root: HTMLElement
       const to = trail[0], dx = to.x - cop.x, dz = to.z - cop.z, d = Math.hypot(dx, dz);
       if (d > 0.05) { const s = Math.min(1, dt * 5); cop = { x: cop.x + dx * s, z: cop.z + dz * s }; if (d > 0.4) copH += Math.atan2(Math.sin(Math.atan2(dx, dz) - copH), Math.cos(Math.atan2(dx, dz) - copH)) * Math.min(1, dt * 7); }
       police.position.set(cop.x, 0, cop.z); police.rotation.y = copH;
+      if (driver) sayHello(driver, t, false);
       car.lights.forEach((l, i) => { (l.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.35 + 0.95 * (0.5 + 0.5 * Math.sin(t * 5 + i * Math.PI)); });
       woo -= dt;
       if (woo <= 0 && !chase.won) { woo = 7; tune([5, 0, 5, 0], { step: 0.34, type: 'sine', volume: 0.035 }); }
@@ -112,7 +115,7 @@ export function startChase(o: { n: number; scene: THREE.Scene; root: HTMLElement
         // (your car stops to listen)
         k.vf = k.vl = 0;
         sorry.t += dt;
-        sorry.paws.forEach((p, i) => { p.position.y = Math.abs(Math.sin(sorry!.t * 5 + i)) * Math.max(0, 1.1 - sorry!.t) * 1.4; sayHello(p, sorry!.t + i, sorry!.t > 0.8); });
+        sorry.paws.forEach((p, i) => { if (sorry!.t > 0.9 + i * 0.12) act(p, 'sorry', 9); p.position.y = Math.abs(Math.sin(sorry!.t * 5 + i)) * Math.max(0, 1.1 - sorry!.t) * 1.4; sayHello(p, sorry!.t + i, sorry!.t > 0.8); });
         if (sorry.t > 3.6) { stop(); o.onDone(chase.time); }
       }
     },

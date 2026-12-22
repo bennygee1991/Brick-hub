@@ -14,13 +14,18 @@ export function onePiece(o: THREE.Object3D, skip: THREE.Object3D[] = []): THREE.
   const visit = (x: THREE.Object3D) => {
     if (skip.includes(x)) return;
     const me = x as THREE.Mesh, m = me.material as THREE.MeshStandardMaterial;
-    if (me.isMesh && !m.map) {
+    if (me.isMesh && !m.map && !(me as THREE.SkinnedMesh).isSkinnedMesh) {
       m4.multiplyMatrices(inv, me.matrixWorld);
       const src = lighter(me.geometry, m4.getMaxScaleOnAxis()), g = src.index ? src.toNonIndexed() : src.clone();
+      const had = g.attributes.color;
       for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
       g.applyMatrix4(m4);
       const n = g.attributes.position.count, c = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) m.color.toArray(c, i * 3);
+      for (let i = 0; i < n; i++) {
+        m.color.toArray(c, i * 3);
+        // (a Blender model has its own colours painted on already)
+        if (had && m.vertexColors) { c[i * 3] *= had.getX(i); c[i * 3 + 1] *= had.getY(i); c[i * 3 + 2] *= had.getZ(i); }
+      }
       g.setAttribute('color', new THREE.BufferAttribute(c, 3));
       geos.push(g);
     }

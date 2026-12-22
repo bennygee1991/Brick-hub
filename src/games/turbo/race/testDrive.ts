@@ -18,6 +18,7 @@ import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import type { RaceParams } from '../town/freeRoam';
 import { FINE, VEHICLES, driverFor, roadCar, type CarPaint } from '../art/vehicles';
 import { THEME3D, buildTrack, cullFar, trackById } from '../art/trackModel';
+import { artForCrew } from '../art/toys';
 import { rain, snowfall } from '../art/kit';
 import { TRACKS, type Layout, type Weather } from '../world/tracks';
 import { jingle, playSong, setLastLap, setMuffle } from '../audio/player';
@@ -435,11 +436,12 @@ if (hello) {
   const b = hello, done = () => { hello = null; helloCard = null; input.reset(); void bank!.act({ op: 'story', car: carId, beat: b.id }); };
   helloCard = tell({ root, lines: b.lines, portrait: (who) => castThumb(stage.renderer, who), little: loadPrefs().littleDriver, onDone: done });
 }
-const crew = bank && crewed(bank.wallet) ? PAWS.map((id, i) => {
-  const f = lightFigure(id), at = built.crew[i];
+let crew: { f: THREE.Group; at: { x: number; y: number; z: number; h: number } }[] = [], left = false;
+if (bank && crewed(bank.wallet)) void artForCrew().then(() => { if (!left) crew = PAWS.map((id, i) => {
+  const f = lightFigure(id, true), at = built.crew[i];
   f.position.set(at.x, at.y, at.z); f.rotation.y = at.h; f.scale.setScalar(1.7); scene.add(f);
   return { f, at };
-}) : [];
+}); });
 
 function rescue() {
   kart.rescue(sense);
@@ -628,7 +630,7 @@ if (o.pause) onFirst();
 const muffleTimer = window.setInterval(() => setMuffle(gamePause.on), 200);
 
 stage.onFrame((dt, t) => {
-  cullFar(built.group, camera);
+  cullFar(built.group, camera); built.tick(t);
   input.update();
   if (input.pressed('pause')) { pause(); return; }
   if (input.pressed('c')) rescue();
@@ -645,10 +647,10 @@ stage.onFrame((dt, t) => {
     else if (!lightsT) { view.wave(); for (const r of rivals) if (r.champion) rivalViews.get(r)?.wave(); counted = 0; }
     if (!hello) lightsT += dt;
     const n = Math.min(3, Math.floor(lightsT / 0.8) + 1);
-    if (hello) hud.lights(0);
-    else if (lightsT < 2.4) { hud.lights(n); if (n !== counted) { counted = n; sfx('beep'); say(COUNT[n - 1]); } }
+    if (hello) { hud.lights(0); built.lights(0); }
+    else if (lightsT < 2.4) { hud.lights(n); built.lights(n); if (n !== counted) { counted = n; sfx('beep'); say(COUNT[n - 1]); } }
     else {
-      phase = 'racing'; hud.lights(0, true); hud.big('GO!', '#7BC74D'); sfx('go'); say(GO); counted = 0; setTimeout(() => hud.lights(0), 900);
+      phase = 'racing'; hud.lights(0, true); built.lights(0, true); hud.big('GO!', '#7BC74D'); sfx('go'); say(GO); counted = 0; setTimeout(() => hud.lights(0), 900);
       // The home server starts its clock for this race, to check the finish later
       if (bank) raceToken = bank.raceStart(def.id, layout, carId, mode, cup ? cupToken : undefined);
     }
@@ -755,7 +757,7 @@ return () => {
   clearInterval(muffleTimer); setMuffle(false);
   setGamePaused(false);
   controls.dispose();
-  helloCard?.();
+  helloCard?.(); left = true;
   famView?.dispose(); offPos?.(); offRoster?.(); offEv?.();
   if (room) leavePlace(roomPlace);
   stage.dispose();

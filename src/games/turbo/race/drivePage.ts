@@ -5,10 +5,13 @@
  */
 import { input } from '../../../core/input';
 import { openRace } from './testDrive';
+import { artForRace } from '../art/toys';
+import { trackById } from '../art/trackModel';
 import { raceUrl } from '../town/raceUrl';
 
 const q = new URLSearchParams(location.search);
 input.attach();
+await artForRace(trackById(q.get('track') ?? '').width);
 openRace(document.getElementById('app')!, q, {
   fromTown: q.get('from') === 'town',
   onTown: (at) => { location.href = `/turbo-town.html?at=${at}`; },

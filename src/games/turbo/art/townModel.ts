@@ -14,6 +14,7 @@ import { TT, canvasTex, chequer, cloud, grandstand, hill, lampPost, signTex, tra
 import { THEME3D, mergeStatic } from './trackModel';
 import { FINE, roadCar } from './vehicles';
 import { doughnut } from './stickyVan';
+import { toy } from './toys';
 
 const ROAD = '#66768D';
 const PAVED = '#FFF4DC';
@@ -80,6 +81,26 @@ export const SIGN: Partial<Record<PlaceId, { pic: SignPic; word: string; bg: str
   dots: { pic: 'doughnut', word: 'DOUGHNUTS', bg: TT.pink },
 };
 
+/** The two shops that have Blender models: how much bigger to make them, and where their sign panel is (before that). */
+const SHOPS: Partial<Record<PlaceId, { file: string; k: number; sign: [y: number, z: number, w: number]; back: number }>> = {
+  dots: { file: 'bld_doughnuts', k: 2.05, sign: [5.19, 2.55, 5.9], back: 2.6 },
+  police: { file: 'bld_police', k: 1.75, sign: [5.84, 2.45, 5.9], back: 2.6 },
+};
+/** `box`: how wide and deep its plot is. Its front is set back a little, so the bench and the flowers are inside the plot too. */
+function shop(id: PlaceId, W: number, D: number): THREE.Group | null {
+  const s = SHOPS[id], at = s && { x: 0, y: 0, z: D / 2 - s.back - (id === 'dots' ? 2.4 : 2.3) * s.k };
+  const near = s && toy(s.file, { skip: ['pad'] }), far = s && toy(s.file, { skip: ['pad'], far: true }), p = PLACES.find((x) => x.id === id), sg = SIGN[id];
+  if (!s || !at || !near || !far || !p) return null;
+  const h = new THREE.Group(), lod = new THREE.LOD();
+  for (const o of [near, far]) { o.scale.setScalar(s.k); o.position.set(at.x, at.y, at.z); }
+  lod.addLevel(near, 0); lod.addLevel(far, 75); lod.userData.keep = true; h.add(lod);
+  if (sg) { const b = picPlane(signTex(sg.pic, sg.word, sg.bg), s.sign[2] * s.k, (s.sign[2] * s.k) / 4, 0.3); b.position.set(0, s.sign[0] * s.k, at.z + (s.sign[1] + 0.12) * s.k); h.add(b); }
+  // A plain store at the back fills the rest of the plot
+  const wall = at.z - (id === 'dots' ? 4 : 4.5) * s.k, deep = wall + D / 2;
+  if (deep > 1) { put(h, rbox(W - 3, 6, deep, 0.4), paint(p.colour), 0, 3, wall - deep / 2 + 0.2); put(h, rbox(W - 2.4, 0.5, deep + 0.4, 0.2), paint(p.roof), 0, 6.2, wall - deep / 2 + 0.1); }
+  return h;
+}
+
 function buildings(g: THREE.Group) {
   for (const b of WORLD.buildings) {
     const p = b.place;
@@ -90,6 +111,8 @@ function buildings(g: THREE.Group) {
     const W = door === 'e' || door === 'w' ? box.z1 - box.z0 : box.x1 - box.x0;
     const D = door === 'e' || door === 'w' ? box.x1 - box.x0 : box.z1 - box.z0;
     // The two little shops by the ring road have a narrower way in and a smaller sign
+    const made = shop(p.id, W, D);
+    if (made) { made.position.set((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2); made.rotation.y = rot; g.add(made); continue; }
     const wee = W < 20, H = wee ? 6.5 : p.id === 'club' ? 9 : 11, open = wee ? 8 : 14;
     const h = new THREE.Group();
     h.position.set((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2); h.rotation.y = rot;

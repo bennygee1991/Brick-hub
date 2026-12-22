@@ -105,6 +105,27 @@ export function loadModel(area: string, name: string): Promise<THREE.Object3D | 
   return p;
 }
 
+const lists = new Map<string, Promise<string[]>>();
+/** The names in an area's models.json (none if it cannot be read), with their fingerprints noted. */
+function listOf(area: string): Promise<string[]> {
+  let p = lists.get(area);
+  if (!p) {
+    p = fetch(`${base()}models/${area}/models.json`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((list: Record<string, { hash?: string }>) => Object.entries(list).map(([n, e]) => { if (e.hash) hashes.set(`${area}/${n}`, e.hash); return n; }))
+      .catch(() => []);
+    lists.set(area, p);
+  }
+  return p;
+}
+
+/** Load some of an area's models, for a game with several places. Resolves like preloadArea. */
+export async function loadSome(area: string, names: string[], timeoutMs = 8000): Promise<void> {
+  if (!enabled || names.every((n) => cache.has(`${area}/${n}`))) return;
+  const all = listOf(area).then((list) => Promise.all(names.filter((n) => list.includes(n)).map((n) => loadModel(area, n))));
+  await Promise.race([all, new Promise((res) => setTimeout(res, timeoutMs))]);
+}
+
 /**
  * Load every model in an area (listed in its models.json). Resolves when they are all
  * in, or after `timeoutMs` (whatever has not arrived by then is built in code instead).
@@ -113,14 +134,7 @@ export function preloadArea(area: string, timeoutMs = 8000): Promise<void> {
   if (!enabled) return Promise.resolve();
   let p = areas.get(area);
   if (!p) {
-    const all = fetch(`${base()}models/${area}/models.json`)
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((list: Record<string, { hash?: string }>) => Promise.all(Object.entries(list).map(([n, e]) => {
-        if (e.hash) hashes.set(`${area}/${n}`, e.hash);
-        return loadModel(area, n);
-      })))
-      .then(() => undefined)
-      .catch(() => undefined);
+    const all = listOf(area).then((list) => Promise.all(list.map((n) => loadModel(area, n)))).then(() => undefined);
     p = Promise.race([all, new Promise<void>((res) => setTimeout(res, timeoutMs))]);
     areas.set(area, p);
   }

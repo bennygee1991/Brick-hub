@@ -5,6 +5,8 @@
  * in a car. The head and right arm are separate parts so they can look and wave.
  */
 import * as THREE from 'three';
+import { animate, type Moves } from '../../../core/animate';
+import { clipsOf, cloneModel, named } from '../../../core/models';
 import { cone, cyl, mat, put, rbox, sphere } from '../../../hub/toy';
 import { onePiece } from './onePiece';
 import type { CastId } from '../story/cast';
@@ -127,16 +129,66 @@ export function character(id: CastId): THREE.Group {
   return g;
 }
 
+interface Folk { moves: Moves; last: number; busy: number }
+/** The Blender friends: which file, and for the raccoons how each one wears it (as in art/blender/turbo/char_raccoon.py). */
+const FOLK: Partial<Record<CastId, { file: string; cap?: number; glasses?: boolean; stretch?: [number, number, number] }>> = {
+  hattie: { file: 'char_hattie' }, dot: { file: 'char_dot' },
+  nibbles: { file: 'char_raccoon', cap: 0, stretch: [1.08, 0.97, 1.08] },
+  crumb: { file: 'char_raccoon', cap: Math.PI, stretch: [0.93, 1.08, 0.93] },
+  sprinkles: { file: 'char_raccoon', cap: -1.05, glasses: true },
+};
+/** Someone who can move, or null if they are not in. `crew`: the raccoons in their pit overalls. */
+function folk(id: CastId, crew: boolean): THREE.Group | null {
+  const f = FOLK[id], o = f && cloneModel('turbo', f.file);
+  if (!f || !o) return null;
+  const show = (name: string, on: boolean) => { for (const x of named(o, name)) x.visible = on; };
+  if (f.cap !== undefined) {
+    for (const x of named(o, 'hat_cap')) x.rotateY(f.cap);
+    show('glasses', !!f.glasses); show('box', false);
+    for (const n of ['overalls', 'overalls_l', 'overalls_r']) show(n, crew);
+  }
+  if (f.stretch) o.scale.set(...f.stretch);
+  // Only the biggest shape casts a shadow: the party has five of them at once, and every shadow is drawn again
+  for (const level of (o as THREE.LOD).isLOD ? (o as THREE.LOD).levels.map((l) => l.object) : [o]) {
+    let big: THREE.Mesh | null = null;
+    const count = (m: THREE.Mesh) => m.geometry.index?.count ?? m.geometry.attributes.position.count;
+    level.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; m.castShadow = false; if (!big || count(m) > count(big)) big = m; });
+    if (big) (big as THREE.Mesh).castShadow = true;
+  }
+  const g = new THREE.Group(), moves = animate(o, clipsOf('turbo', f.file));
+  g.add(o);
+  moves.play('idle');
+  g.userData.folk = { moves, last: NaN, busy: 0 } satisfies Folk;
+  g.userData.live = true;
+  return g;
+}
+/** Do one movement ('sorry', 'cheer'...) to the end, then go back to what they were doing. Nothing for a code-made friend. */
+export function act(g: THREE.Object3D, name: string, seconds: number): void {
+  const f = g.userData.folk as Folk | undefined;
+  if (!f || f.busy > 0 || !f.moves.has(name)) return;
+  f.moves.play(name, { loop: false }); f.busy = seconds;
+}
+
 /** A gentle hello: looks about, bobs, and waves one arm while `on`. */
 export function sayHello(g: THREE.Object3D, t: number, on: boolean): void {
+  const f = g.userData.folk as Folk | undefined;
+  if (f) {
+    const dt = Number.isFinite(f.last) ? Math.max(0, t - f.last) : 0;
+    f.last = t; f.busy -= dt;
+    if (f.busy <= 0) f.moves.play(on ? 'wave' : 'idle', { loop: true });
+    f.moves.update(dt);
+    return;
+  }
   const p = g.userData.waves as Pose | undefined;
   if (!p) return;
   for (const o of p.turns) o.rotation.y = Math.sin(t * 0.8) * 0.3;
   if (p.arm) p.arm.rotation.z = on ? 2.5 + Math.sin(t * 9) * 0.35 : 0;
 }
 
-/** The same person for a crowd: a body in one piece and an arm that waves. */
-export function lightFigure(id: CastId): THREE.Group {
+/** Someone to stand about: the Blender friend with all their movements, or the code-made one as a body in one piece and an arm that waves. */
+export function lightFigure(id: CastId, crew = false): THREE.Group {
+  const made = folk(id, crew);
+  if (made) return made;
   const full = character(id), p = full.userData.waves as Pose, g = new THREE.Group();
   g.add(onePiece(full, p.arm ? [p.arm] : []));
   let arm: THREE.Object3D | null = null;

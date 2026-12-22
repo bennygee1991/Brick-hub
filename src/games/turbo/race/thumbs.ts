@@ -4,11 +4,13 @@
  * are drawn as a 2D outline from the track data.
  */
 import * as THREE from 'three';
+import { modelReady } from '../../../core/models';
 import { buildVehicle } from '../art/vehicles';
 import { THEME3D } from '../art/trackModel';
 import { character } from '../art/characters';
 import { stickyVan } from '../art/stickyVan';
 import { CAST, type CastId } from '../story/cast';
+import { portrait } from '../story/portraits';
 import { layoutPoints, sampleCurve, type Layout, type TrackDef } from '../world/tracks';
 
 const cars = new Map<string, string>();
@@ -19,11 +21,11 @@ export function carThumb(r: THREE.WebGLRenderer, id: string, c1?: string, c2?: s
   return shot(r, `${id}|${c1 ?? ''}|${c2 ?? ''}|${bg}`, bg, 240, 150, CAR_VIEW, () => { const car = buildVehicle(id, c1, c2); car.rotation.y = 0.9; return car; });
 }
 /** Someone from Cup Week, head and shoulders. */
-export function castThumb(r: THREE.WebGLRenderer, id: CastId): string {
-  return shot(r, `cast|${id}`, CAST[id].bg, 256, 256, null, () => character(id), true);
+export function castThumb(r: THREE.WebGLRenderer, id: CastId, mood: 'talk' | 'happy' = 'talk'): string {
+  return portrait(id, mood) ?? shot(r, `cast|${id}`, CAST[id].bg, 256, 256, null, () => character(id), true);
 }
 /** A small picture of the Sticky Paws' van. */
-export const vanThumb = (r: THREE.WebGLRenderer): string => shot(r, 'van', '#FFF1A8', 240, 150, CAR_VIEW, () => { const v = stickyVan(); v.rotation.y = 0.9; return v; }, true);
+export const vanThumb = (r: THREE.WebGLRenderer): string => shot(r, modelReady('turbo', 'car_doughnutvan') ? 'van2' : 'van', '#FFF1A8', 240, 150, CAR_VIEW, () => { const v = stickyVan(); v.rotation.y = 0.9; return v; }, true);
 
 function shot(r: THREE.WebGLRenderer, key: string, bg: string, W: number, H: number, from: readonly [number, number, number] | null, make: () => THREE.Object3D, vivid = false): string {
   const got = cars.get(key); if (got) return got;

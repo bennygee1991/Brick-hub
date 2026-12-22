@@ -7,6 +7,10 @@
 import * as THREE from 'three';
 import { buildAvatar } from '../../../core/avatar3d';
 import type { Look } from '../../../core/look';
+import { ANIMALS } from '../../../core/animals';
+import { recolour } from '../../../core/models';
+import { crowdCards } from './crowd';
+import { toy } from './toys';
 import type { AnimalId } from '../../../core/types';
 import { cone, cyl, mat, put, rbox, sphere } from '../../../hub/toy';
 import { paint, tyreGeo } from '../carModel';
@@ -70,6 +74,17 @@ function plane(tex: THREE.Texture, w: number, h: number, emissive = false): THRE
 // ---------------------------------------------------------------- drivers
 
 /** A racing helmet over an animal driver's head (avatar space: head centre near y 1.42). */
+const POCKETS: Partial<Record<string, string>> = { round: 'ears_round', pointy: 'ears_pointy', long: 'ears_long' };
+/** The Blender helmet in these colours, its ear pockets shaped for this animal. The middle of the head is (0, 0, 0). */
+function toyHelmet(animal: AnimalId, colour: string, stripe: string): THREE.Group | null {
+  const shape = POCKETS[(ANIMALS.find((a) => a.id === animal)?.ears ?? 'none')];
+  // (a frog's eyes are where the raised visor goes)
+  const g = toy('char_helmet', { shape: shape ?? 'none', skip: [...(shape ? [] : ['ears']), ...(animal === 'frog' ? ['visor'] : [])] });
+  if (!g) return null;
+  recolour(g, 'accent', colour); recolour(g, 'accent2', stripe);
+  g.position.y = 1.42;
+  return g;
+}
 export function helmet(colour: string, stripe: string, number?: number, open = false): THREE.Group {
   const g = new THREE.Group();
   // Open: just the top, tipped back with its visor up, so the whole face shows
@@ -95,7 +110,7 @@ export function racer(animal: AnimalId, suit: string, helmetColour: string, stri
   const face = own?.look ? { eyes: own.look.eyes, mouth: own.look.mouth } : undefined;
   const av = own ? buildAvatar(animal, own.colour, face) : buildAvatar(animal, suit);
   if (own) { const m = paint(suit); for (const part of av.parts.suit) part.material = m; }
-  const hat = helmet(helmetColour, stripe, number, !!own);
+  const hat = toyHelmet(animal, helmetColour, stripe) ?? helmet(helmetColour, stripe, number, !!own);
   av.group.add(hat);
   av.group.userData.waves = { turns: [av.parts.head, hat], arm: av.parts.hands[1] };
   return av.group;
@@ -155,6 +170,9 @@ export function straight(len: number, width: number, wet = false): THREE.Group {
   return g;
 }
 
+/** TURBO TOWN, for over the start. */
+export const signBoard = (w: number, h: number): THREE.Mesh => plane(signTex('flag', 'TURBO TOWN', TT.red), w, h, true);
+
 /** The start: chequered line and an arch with five lights (lit = how many are on, red). */
 export function startGantry(width: number, lit: number, green = false): THREE.Group {
   const g = new THREE.Group();
@@ -175,11 +193,20 @@ export function startGantry(width: number, lit: number, green = false): THREE.Gr
   return g;
 }
 
-/** A grandstand with a cheering crowd (round heads in bright shirts) and a striped roof. */
+/** A grandstand with a cheering crowd (animals with flags, or round heads in bright shirts) and a roof. */
 /** `fill` is the share of seats with someone in (far-away stands need fewer people). */
 export function grandstand(len: number, seed = 3, fill = 1): THREE.Group {
   const g = new THREE.Group();
   let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  // The Blender stand is 10 m long and joins end to end (seats as in prop_stand.py)
+  const n10 = Math.max(1, Math.round(len / 10)), k10 = len / 10 / n10, seats: [number, number, number][] = [];
+  for (let j = 0; j < n10; j++) for (let row = 0; row < 4; row++) for (let i = 0; i < 10; i++) if (rnd() < fill * 0.85) seats.push([-len / 2 + (j * 10 + 5 - 4.62 + i + 0.25 * (row % 2)) * k10, 0.6 * (row + 1) + (rnd() > 0.6 ? 0.12 : 0), -row * 1.1 + 0.1]);
+  const piece = toy('prop_stand', { far: fill < 1 }), cards = piece && crowdCards(seats, rnd);
+  if (piece && cards) {
+    for (let j = 0; j < n10; j++) { const p = j ? piece.clone() : piece; p.scale.x = k10; p.position.x = -len / 2 + (j * 10 + 5) * k10; g.add(p); }
+    g.add(cards);
+    return g;
+  }
   for (let row = 0; row < 4; row++) put(g, new THREE.BoxGeometry(len, 0.6, 1.2), mat(row % 2 ? '#FFFFFF' : '#CBD5E1', 0.6), 0, 0.3 + row * 0.6, -row * 1.1);
   const shirts = [TT.red, TT.orange, TT.yellow, TT.lime, TT.teal, TT.blue, TT.purple, TT.pink];
   const skin = ['#F6D2B4', '#E2A97F', '#B97A55', '#8A5A3C', '#FBE2CF'];
@@ -224,11 +251,15 @@ export function bunting(a: THREE.Vector3, b: THREE.Vector3, n = 14): THREE.Group
 
 /** A stack of tyres with a red and white band (soft barrier). */
 export function tyreStack(): THREE.Group {
+  const made = toy('kit_trackside', { node: 'tyre_stack', far: true });
+  if (made) return made;
   const g = new THREE.Group();
   for (let i = 0; i < 3; i++) put(g, new THREE.TorusGeometry(0.42, 0.2, 10, 20), mat(i === 1 ? TT.red : '#23324A', 0.8), 0, 0.2 + i * 0.36, 0).rotation.x = Math.PI / 2;
   return g;
 }
 export function trafficCone(): THREE.Group {
+  const made = toy('kit_trackside', { node: 'cone' });
+  if (made) { made.scale.setScalar(1.45); return made; }
   const g = new THREE.Group();
   put(g, rbox(0.6, 0.08, 0.6, 0.03), mat(TT.orange, 0.5), 0, 0.04, 0);
   put(g, cone(0.24, 0.8, 16), paint(TT.orange), 0, 0.46, 0);
