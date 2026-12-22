@@ -42,7 +42,7 @@ import { fmtTime } from '../race/raceHud';
 import type { HubLink } from '../hubLink';
 import { createTownHud } from './townHud';
 import { Bank, allDrivers, currentDriver } from '../economy/bank';
-import { CAR_PRICES, CUPS, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
+import { CAR_PRICES, CAR_STATS, CUPS, medalTargets, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
 
 /** Which race to go to from a gate or the Cups Hall. */
 export interface RaceParams {
@@ -386,7 +386,7 @@ function gateCard(t: TrackDef) {
     b.addEventListener('click', () => {
       layout = l;
       opts.querySelectorAll('.btn').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-      prize.lastChild!.textContent = prizeText();
+      prize.lastChild!.textContent = prizeText(); showTimes();
       const nc = trackThumb(t, layout, 192); picEl.getContext('2d')!.clearRect(0, 0, 192, 192); picEl.getContext('2d')!.drawImage(nc, 0, 0);
     });
     opts.append(b);
@@ -406,6 +406,14 @@ function gateCard(t: TrackDef) {
   }
   const prizeText = () => bank.online ? `Win up to ${topPrize(t.id, layout)} coins` : 'Coins are taking a break';
   const prize = h('div', { class: 'tt-wallet' }, iconEl('coin'), h('b', {}, prizeText()));
+  // The times to beat for each medal, in the car you are driving
+  const times = h('div', { class: 'tt-medals', role: 'group', 'aria-label': 'Time trial medals for your car' });
+  const showTimes = () => {
+    const { gold, silver } = medalTargets(t.id, layout, CAR_STATS[carNow()], bank.tuneOf(carNow()));
+    times.replaceChildren(...([['gold', 'Gold', fmtTime(gold)], ['silver', 'Silver', fmtTime(silver)], ['bronze', 'Bronze', 'Finish']] as const).map(([m, word, text]) =>
+      h('span', { class: m, 'aria-label': `${word}: ${m === 'bronze' ? 'finish the race' : text}` }, iconEl('medal'), text)));
+  };
+  showTimes();
   const facts = h('div', { class: 'tt-facts' },
     h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><rect x="12" y="8" width="4" height="50" rx="2" fill="#2F3B52"/><rect x="16" y="10" width="34" height="22" fill="#23324A"/><rect x="16" y="10" width="8.5" height="11" fill="#fff"/><rect x="33" y="10" width="8.5" height="11" fill="#fff"/><rect x="24.5" y="21" width="8.5" height="11" fill="#fff"/><rect x="41.5" y="21" width="8.5" height="11" fill="#fff"/></svg>${t.laps} laps` }),
     h('span', {}, ...[1, 2, 3].map((n) => h('span', { html: `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true"><path d="M32 6l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 25l18-2z" fill="${n <= t.difficulty ? '#FFD84D' : '#CBD5E1'}" stroke="#F5A524" stroke-width="2"/></svg>` }))),
@@ -426,7 +434,7 @@ function gateCard(t: TrackDef) {
     b.setAttribute('aria-label', `Race ${p.name} (a real player)`);
     return b;
   });
-  const closeGate = card(t.name, t.blurb, picEl, [facts, opts, ...(t.weather.length > 1 ? [skies] : []), prize], [...family, go, trial]);
+  const closeGate = card(t.name, t.blurb, picEl, [h('div', { class: 'tt-gate' }, facts, opts, ...(t.weather.length > 1 ? [skies] : []), ...(controls.prefs.littleDriver ? [] : [times]), prize)], [...family, go, trial]);
 }
 
 // ---- racing the family: ask, wait for a yes, then both tablets go to the same race

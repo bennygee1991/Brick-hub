@@ -70,7 +70,7 @@ export function deviceTurbo(player: string, body: Record<string, any>, seed?: Wa
     const race = s.races.find((x) => x.token === body.token);
     if (!race) return done(400, { error: 'No such race' });
     if (race.used) return done(400, { error: 'Already paid' });
-    const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes };
+    const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes, car: race.car, tune: w.cars[race.car]?.tune };
     if (race.mode !== 'trial') { r.place = body.place; r.of = FIELD; }
     const bad = checkRace(r, clock - race.started) ?? checkPlace(race.mode, body.place);
     race.used = true;

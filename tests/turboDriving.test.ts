@@ -9,6 +9,7 @@ import { VEHICLES } from '../src/games/turbo/art/vehicles';
 import { STARTER_TUNE, STOCK_TUNE, driftBoost, handlingFor, levelFactor, matchTune, powerRating, weatherGrip } from '../src/games/turbo/race/handling';
 import { Kart, NO_INPUT, type DriveInput } from '../src/games/turbo/race/kart';
 import { LapCounter, TrackSense } from '../src/games/turbo/race/trackSense';
+import { medalFor } from '../src/games/turbo/economy/rules';
 import { TRACKS } from '../src/games/turbo/world/tracks';
 
 const car = (id: string) => VEHICLES.find((v) => v.id === id)!;
@@ -98,6 +99,23 @@ describe('Turbo kart physics on a circuit', () => {
       expect(laps.lapTimes.length, def.id).toBe(3);
       expect(worst, `${def.id} stayed inside`).toBeLessThan(0.01);
     }
+  });
+  it('a clean drive in a starter car earns gold; braking for half the lap earns bronze', () => {
+    const race = (id: string, trackId: string, brakeHalf = false) => {
+      const def = TRACKS.find((t) => t.id === trackId)!, { k, sense } = onGrid(id, trackId, STARTER_TUNE);
+      const laps = new LapCounter(sense, k.spot!.along, def.laps);
+      let t = 0;
+      while (!laps.finished && t < 600) {
+        const inp = robot(k, sense), hold = brakeHalf && laps.checkpoints % 2 === 1 && k.vf > 6;
+        k.step({ ...inp, boost: Math.abs(inp.steer) < 0.15, ...(hold ? { go: 0, brake: 1 } : {}) }, DT, sense);
+        laps.update(k.spot!.along, t); t += DT;
+      }
+      return medalFor(trackId, 'standard', laps.lapTimes.reduce((a, b) => a + b, 0), id, STARTER_TUNE);
+    };
+    expect(race('zoomer', 'sunny')).toBe('gold');
+    expect(race('zoomer', 'sunny', true)).toBe('bronze');
+    const got = TRACKS.map((t) => `${t.id} ${race('zoomer', t.id)}`);
+    expect(got.filter((g) => g.endsWith('bronze'))).toEqual([]);
   });
   it('a faster car laps quicker than a slow one', () => {
     const lap = (id: string) => {

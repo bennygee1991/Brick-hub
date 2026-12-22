@@ -391,7 +391,7 @@ export function startServer(o: ServerOptions = {}) {
         const race = bt.prepare('SELECT * FROM turbo_races WHERE token = ?').get(String(body.token ?? '')) as { token: string; player: string; track: string; layout: LayoutId; car: string; started: number; used: number; mode: RaceMode; cup: string | null } | undefined;
         if (!race || race.player !== player) { out = [400, { error: 'No such race' }]; return; }
         if (race.used) { out = [400, { error: 'Already paid' }]; return; }
-        const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes };
+        const r: RaceResult = { track: race.track, layout: race.layout, time: Number(body.time), lapTimes: body.lapTimes, car: race.car, tune: w.cars[race.car]?.tune };
         if (race.mode !== 'trial') { r.place = body.place; r.of = FIELD; }
         const bad = checkRace(r, clock - race.started) ?? checkPlace(race.mode, body.place);
         bt.prepare('UPDATE turbo_races SET used = 1 WHERE token = ?').run(race.token);

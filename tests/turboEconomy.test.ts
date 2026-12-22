@@ -9,7 +9,7 @@ import { MAX_LEVEL as H_MAX, STOCK_LEVEL as H_STOCK, handlingFor } from '../src/
 import { TRACKS, lengths } from '../src/games/turbo/world/tracks';
 import {
   CUPS, CUP_POINTS, FIELD, cupBonus, payCup, trophyFor, checkPlace,
-  CAR_PRICES, DAILY_LIMIT, MAX_LEVEL, MAX_SPEED, STOCK_LEVEL, TRACK_FACTS, UPGRADE_COST, applyOp, checkRace, medalFor, newWallet, payRace, payout, topPrize,
+  CAR_PRICES, CAR_STATS, medalTargets, topSpeed, DAILY_LIMIT, MAX_LEVEL, MAX_SPEED, STOCK_LEVEL, TRACK_FACTS, UPGRADE_COST, applyOp, checkRace, medalFor, newWallet, payRace, payout, topPrize,
   type Wallet,
 } from '../src/games/turbo/economy/rules';
 
@@ -64,6 +64,23 @@ describe('Turbo economy rules', () => {
     expect(applyOp(w, { op: 'buy', car: 'golden' })).toEqual({ error: 'Unknown car' });
   });
 
+  it("medals are measured against your own car's top speed, on every circuit", () => {
+    expect(CAR_STATS).toEqual(Object.fromEntries(VEHICLES.map((v) => [v.id, v.stats])));
+    for (const v of VEHICLES) for (let engine = 0; engine <= MAX_LEVEL; engine++) {
+      const tune = { engine, tyres: 1, steering: 3 };
+      expect(topSpeed(v.stats, tune), `${v.id} ${engine}`).toBeCloseTo(handlingFor(v.stats, tune).top, 9);
+    }
+    const starter = { engine: 0, tyres: 0, steering: 0 }, max = { engine: MAX_LEVEL, tyres: MAX_LEVEL, steering: MAX_LEVEL };
+    for (const t of TRACKS) for (const l of ['short', 'standard', 'long'] as const) for (const [id, st] of Object.entries(CAR_STATS)) {
+      const f = TRACK_FACTS[t.id], metres = f.length[l] * f.laps, now = medalTargets(t.id, l, st, starter);
+      // Gold never asks for more than the car can do, and a faster car has a faster time to beat
+      expect(metres / now.gold, `${t.id} ${id}`).toBeLessThan(topSpeed(st, starter) * 0.79);
+      expect(now.silver).toBeGreaterThan(now.gold);
+      expect(medalTargets(t.id, l, st, max).gold).toBeLessThan(now.gold);
+      expect([now.gold - 0.01, now.silver - 0.01, now.silver + 0.01, 9999].map((s) => medalFor(t.id, l, s, id, starter))).toEqual(['gold', 'silver', 'bronze', 'bronze']);
+    }
+  });
+
   it('upgrades stop at the top level', () => {
     let w = newWallet(); w = ok(applyOp(w, { op: 'starter', car: 'zoomer' })); w.coins = 99999;
     for (let i = 0; i < MAX_LEVEL; i++) w = ok(applyOp(w, { op: 'upgrade', car: 'zoomer', part: 'tyres' }));
@@ -74,7 +91,7 @@ describe('Turbo economy rules', () => {
   it('faster races earn better medals; longer and harder tracks pay more; a win pays most', () => {
     const f = TRACK_FACTS.sunny, metres = f.length.standard * f.laps;
     expect(medalFor('sunny', 'standard', metres / 30)).toBe('gold');
-    expect(medalFor('sunny', 'standard', metres / 22)).toBe('silver');
+    expect(medalFor('sunny', 'standard', metres / 16)).toBe('silver');
     expect(medalFor('sunny', 'standard', metres / 10)).toBe('bronze');
     expect(topPrize('sunny', 'long')).toBeGreaterThan(topPrize('sunny', 'short'));
     expect(topPrize('frosty', 'standard')).toBeGreaterThan(topPrize('sunny', 'standard'));

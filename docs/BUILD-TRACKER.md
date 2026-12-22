@@ -175,7 +175,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Turbo M3**
 
-- [ ] **T04** Fair medals from your own car's speed
+- [x] **T04** Fair medals from your own car's speed
 - [ ] **T10** Little Driver: speak everything, picture-first cards
 - [ ] **T11** Little Driver: helper steering, bumper lanes, kind rivals
 

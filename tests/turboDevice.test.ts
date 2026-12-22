@@ -23,6 +23,15 @@ describe('Turbo wallet kept on the device (no home computer)', () => {
     expect(CAR_PRICES.pocketgp).toBeGreaterThan(0);
   });
 
+  it("gives the medal for your own car's speed", () => {
+    // 30 seconds a lap: gold in a starter Zoomer, not in one tuned to the top
+    const trial = (p: string) => { const s = deviceTurbo(p, { op: 'raceStart', track: 'sunny', layout: 'standard', car: 'zoomer', mode: 'trial' }, undefined, T0); return deviceTurbo(p, { op: 'raceEnd', token: s.body.token, time: 90, lapTimes: lapsOf('sunny', 30) }, undefined, T0 + 97_000).body.medal; };
+    deviceTurbo('p1', { op: 'starter', car: 'zoomer' }, undefined, T0);
+    expect(trial('p1')).toBe('gold');
+    deviceTurbo('p2', { op: 'get' }, { ...newWallet(), starter: 'zoomer', current: 'zoomer', cars: { zoomer: { tune: { engine: 6, tyres: 6, steering: 6 } } } }, T0);
+    expect(trial('p2')).toBe('silver');
+  });
+
   it('pays real races, refuses impossible ones and paying twice', () => {
     deviceTurbo('p1', { op: 'starter', car: 'zoomer' }, undefined, T0);
     const lap = 40, laps = lapsOf('sunny', lap), time = lap * laps.length;

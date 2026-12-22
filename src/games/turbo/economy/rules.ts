@@ -23,6 +23,21 @@ export const CAR_PRICES: Record<string, number> = {
 };
 export const CAR_IDS = Object.keys(CAR_PRICES);
 
+export interface CarStats { speed: number; accel: number; handling: number; grip: number; offroad: number; weight: number }
+/** Each car's 1 to 5 stats (the medals depend on how fast your own car is). */
+export const CAR_STATS: Record<string, CarStats> = {
+  zoomer: { speed: 3, accel: 5, handling: 5, grip: 4, offroad: 2, weight: 1 },
+  pocketgp: { speed: 5, accel: 3, handling: 4, grip: 5, offroad: 1, weight: 2 },
+  pebble: { speed: 2, accel: 4, handling: 4, grip: 3, offroad: 3, weight: 1 },
+  dustdevil: { speed: 3, accel: 4, handling: 3, grip: 3, offroad: 5, weight: 2 },
+  stomper: { speed: 3, accel: 2, handling: 2, grip: 3, offroad: 5, weight: 5 },
+  rallyroo: { speed: 3, accel: 3, handling: 4, grip: 4, offroad: 4, weight: 3 },
+  rumblerod: { speed: 5, accel: 2, handling: 2, grip: 3, offroad: 2, weight: 4 },
+  cometjet: { speed: 5, accel: 3, handling: 3, grip: 2, offroad: 1, weight: 2 },
+  vroom: { speed: 4, accel: 4, handling: 4, grip: 4, offroad: 2, weight: 3 },
+  brickdigger: { speed: 2, accel: 3, handling: 3, grip: 4, offroad: 4, weight: 5 },
+};
+
 /** Cost to go from level n to n + 1 (a starter car is level 0 everywhere). */
 export const UPGRADE_COST = [60, 90, 140, 200, 280, 380];
 export const upgradeCost = (level: number): number | null => (level >= 0 && level < MAX_LEVEL ? UPGRADE_COST[level] : null);
@@ -51,14 +66,26 @@ export const RACE_TOKEN_MS = 30 * 60 * 1000;
 export const DAILY_LIMIT = 2500;
 
 export type Medal = 'gold' | 'silver' | 'bronze';
-/** Average speed (m/s) for a gold or silver medal, by difficulty: harder tracks are slower. */
-const MEDAL_SPEED: Record<1 | 2 | 3, [number, number]> = { 1: [26, 20], 2: [25, 19], 3: [24, 18] };
+/** The share of your car's own top speed to average for a gold or silver medal, and how that eases on harder tracks. */
+const GOLD_SHARE = 0.78, SILVER_SHARE = 0.66;
+const HARDER: Record<1 | 2 | 3, number> = { 1: 1, 2: 0.96, 3: 0.92 };
 
-export function medalFor(track: string, layout: LayoutId, time: number): Medal {
+/** A car's top speed on the road in m/s: the same sum as race/handling.ts (a test checks they match). */
+export function topSpeed(stats: CarStats, tune: Tune): number {
+  const l = Math.max(0, Math.min(MAX_LEVEL, Math.round(tune.engine)));
+  return (18 + stats.speed * 2.6) * (l <= STOCK_LEVEL ? 0.88 + 0.06 * l : 1 + 0.03 * (l - STOCK_LEVEL));
+}
+
+/** The whole-race times to beat for gold and silver in this car, in seconds. Finishing is always bronze. */
+export function medalTargets(track: string, layout: LayoutId, stats: CarStats, tune: Tune): { gold: number; silver: number } {
   const f = TRACK_FACTS[track];
-  const avg = (f.length[layout] * f.laps) / Math.max(1, time);
-  const [gold, silver] = MEDAL_SPEED[f.difficulty];
-  return avg >= gold ? 'gold' : avg >= silver ? 'silver' : 'bronze';
+  const metres = f.length[layout] * f.laps, fair = topSpeed(stats, tune) * HARDER[f.difficulty];
+  return { gold: metres / (fair * GOLD_SHARE), silver: metres / (fair * SILVER_SHARE) };
+}
+
+export function medalFor(track: string, layout: LayoutId, time: number, car = 'zoomer', tune: Tune = STARTER_TUNE): Medal {
+  const t = medalTargets(track, layout, CAR_STATS[car] ?? CAR_STATS.zoomer, tune);
+  return time <= t.gold ? 'gold' : time <= t.silver ? 'silver' : 'bronze';
 }
 
 export interface RaceResult {
@@ -70,6 +97,8 @@ export interface RaceResult {
   place?: number; of?: number;
   /** A new best lap on this circuit and layout. */
   newBest?: boolean;
+  /** The car driven and its upgrades, from the wallet: medals are fair for the car you have. */
+  car?: string; tune?: Tune;
 }
 
 const PLACE_SHARE = [1, 0.8, 0.65, 0.55, 0.5, 0.45, 0.4, 0.4];
@@ -84,7 +113,7 @@ export function topPrize(track: string, layout: LayoutId): number {
 
 /** Coins for a finished race: by place when racing others, by medal on your own. */
 export function payout(r: RaceResult): { coins: number; medal: Medal; bonus: number } {
-  const medal = medalFor(r.track, r.layout, r.time);
+  const medal = medalFor(r.track, r.layout, r.time, r.car, r.tune);
   const share = r.place && r.of && r.of > 1 ? PLACE_SHARE[Math.min(r.place, PLACE_SHARE.length) - 1] : MEDAL_SHARE[medal];
   const bonus = r.newBest ? 10 : 0;
   return { coins: Math.round(topPrize(r.track, r.layout) * share / 5) * 5 + bonus, medal, bonus };
