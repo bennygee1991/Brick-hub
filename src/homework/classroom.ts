@@ -20,7 +20,8 @@ import { touchControls } from '../ui/touchControls';
 import { PADLOCK, TICKET_ICON, progressRing } from '../family/art';
 import { activeTickets, goalProgress, goldCarriage, onFamily, ruleNow, ticketSeconds, type Child } from '../family/family';
 import { clockFace, ticketCard, trainRide } from '../family/train';
-import { ACTIVITIES, tablesFor, type ActivityId } from './activities';
+import { ACTIVITIES, type ActivityId } from './activities';
+import { CORNERS, DOOR, dwell, keepIn, layoutFor, ROOM, route, RUG, standAt, WAIT, type Dwell, type Place, type Spot } from './room';
 import { openRound } from './round';
 import { openTimesTables } from './workshop/world';
 import { openMathsQuest } from './quest/world';
@@ -31,6 +32,9 @@ import { openFrench } from './french';
 import { openDiscovery } from './discovery';
 import { testSoon } from '../family/wordLists';
 import { speak } from './speech';
+import { mix } from './worlds/locked';
+import { isCalm } from '../core/calm';
+import { PAL } from '../core/palette';
 
 export interface ClassroomOpts {
   child: Child;
@@ -39,10 +43,9 @@ export interface ClassroomOpts {
   onGrownups(): void;
 }
 
-interface TableSpot { id: ActivityId; x: number; z: number; group: THREE.Group; near: boolean }
+interface TableSpot extends Place { group: THREE.Group; sign: THREE.Sprite; signY: number; dwell: Dwell; ring: Ring }
 
-const ROOM = { w: 18, d: 12 };
-const DOOR = { x: 6.2, z: -ROOM.d / 2 + 0.6 };
+interface Ring { base: THREE.Mesh; fill: THREE.Mesh }
 
 /** The avatar: the child's Brick Town animal if a player is linked to them. */
 function avatarFor(c: Child): { animal: AnimalId; colour: string } {
@@ -56,7 +59,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const rocket = c.track === 'rocket';
   const screen = h('div', { class: 'screen classroom', 'data-child': c.key });
   root.replaceChildren(screen);
-  const stage = createStage(screen, { sky: rocket ? '#BFE6FF' : '#C9A7FF', fov: 40, hidden: () => !!screen.querySelector(':scope > .hw-round, :scope > .ft') });
+  const stage = createStage(screen, { sky: rocket ? '#BFE6FF' : '#C9A7FF', fov: 45, hidden: () => !!screen.querySelector(':scope > .hw-round, :scope > .ft') });
   const { scene, camera, sun } = stage;
   scene.fog = null;
   sun.position.set(4, 14, 8);
@@ -65,13 +68,13 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const wall = rocket ? '#7DD3FC' : '#C9A7FF';
   const trim = rocket ? '#3BA7E8' : '#8B5CF6';
   put(scene, rbox(ROOM.w, 0.4, ROOM.d, 0.1, 1), mat('#D9C9A8', 0.8), 0, -0.2, 0, false);
-  for (let i = 0; i < 9; i++) put(scene, rbox(0.04, 0.02, ROOM.d - 0.2, 0.01, 1), mat('#D9A066', 0.8), -ROOM.w / 2 + 2 * i + 1, 0.01, 0, false);
+  for (let i = 0; i < ROOM.w / 2; i++) put(scene, rbox(0.04, 0.02, ROOM.d - 0.2, 0.01, 1), mat('#D9A066', 0.8), -ROOM.w / 2 + 2 * i + 1, 0.01, 0, false);
   const back = put(scene, rbox(ROOM.w, 5, 0.4, 0.1, 1), mat(wall, 0.9), 0, 2.5, -ROOM.d / 2, false);
   back.receiveShadow = true;
   for (const s of [-1, 1]) put(scene, rbox(0.4, 3.2, ROOM.d, 0.1, 1), mat(wall, 0.9), s * ROOM.w / 2, 1.6, 0, false);
   put(scene, rbox(ROOM.w, 0.3, 0.5, 0.1, 1), mat(trim, 0.6), 0, 0.15, -ROOM.d / 2 + 0.1, false);
   // Windows with sky
-  for (const x of [-7, -3.2]) {
+  for (const x of [-9.4, -5.6]) {
     put(scene, rbox(2.6, 2, 0.2, 0.08, 1), mat('#FFFFFF', 0.5), x, 3, -ROOM.d / 2 + 0.25, false);
     put(scene, rbox(2.3, 1.7, 0.22, 0.06, 1), mat('#BFE6FF', 0.15, '#7DD3FC'), x, 3, -ROOM.d / 2 + 0.27, false);
     put(scene, rbox(0.08, 1.7, 0.25, 0.02, 1), mat('#FFFFFF', 0.5), x, 3, -ROOM.d / 2 + 0.3, false);
@@ -81,19 +84,27 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   board.width = 512; board.height = 256;
   const boardTex = new THREE.CanvasTexture(board);
   boardTex.colorSpace = THREE.SRGBColorSpace;
-  put(scene, rbox(4.4, 2.4, 0.16, 0.06, 1), mat('#94A3B8', 0.4), 1.2, 2.9, -ROOM.d / 2 + 0.26, false);
+  put(scene, rbox(4.4, 2.4, 0.16, 0.06, 1), mat('#94A3B8', 0.4), -0.6, 2.9, -ROOM.d / 2 + 0.26, false);
   const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 2.05), new THREE.MeshBasicMaterial({ map: boardTex }));
-  boardFace.position.set(1.2, 2.9, -ROOM.d / 2 + 0.36);
+  boardFace.position.set(-0.6, 2.9, -ROOM.d / 2 + 0.36);
   scene.add(boardFace);
   // Posters: planets for the rocket room, a treasure map for the quest room
   const poster = (x: number, y: number, colours: string[]) => {
     put(scene, rbox(1.3, 1.6, 0.06, 0.03, 1), mat('#FFFFFF', 0.6), x, y, -ROOM.d / 2 + 0.24, false);
     colours.forEach((col, i) => put(scene, sphere(0.2 + i * 0.05, 16, 12), mat(col, 0.5), x - 0.35 + i * 0.35, y - 0.3 + (i % 2) * 0.5, -ROOM.d / 2 + 0.3, false));
   };
-  poster(-7.9 + 0.2, 1.2, rocket ? ['#F5A524', '#E5484D', '#3BA7E8'] : ['#7BC74D', '#F2729B', '#FFD84D']);
+  poster(9.6, 2.9, rocket ? ['#F5A524', '#E5484D', '#3BA7E8'] : ['#7BC74D', '#F2729B', '#FFD84D']);
   // Rug
-  const rug = put(scene, cyl(2.4, 2.4, 0.04, 40), mat(rocket ? '#FFD84D' : '#F2729B', 0.9), 0, 0.02, 3.4, false);
-  rug.receiveShadow = true;
+  const mats = (x: number, z: number, size: number, colour: string, y = 0.05) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(size, 48), mat(colour, 0.9));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    scene.add(m);
+  };
+  mats(0, 1.6, 2.4, rocket ? PAL.yellow : PAL.pink);
+  // One rug for each corner, in its own soft colour
+  for (const [i, k] of CORNERS.entries()) mats(k.x, k.z, RUG, mix(PAL.cream, k.colour, 0.25), i < 2 ? 0.07 : 0.05);
 
   // Station door, with a train sign over it
   const doorGroup = new THREE.Group();
@@ -113,14 +124,25 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   scene.add(doorSign);
 
   // ---------------------------------------------------------------- tables
-  // The front row; the Discovery Table and the Learning Arcade stand further back
-  const ids = tablesFor(c).filter((id) => id !== 'arcade');
-  const gap = ids.length >= 5 ? 3.3 : ids.length >= 4 ? 3.9 : 4.6;
-  const spots: { id: ActivityId; x: number; z: number }[] = ids.map((id, i) => ({ id, x: (i - (ids.length - 1) / 2) * gap, z: 0.4 }));
-  // The Discovery Table stands further back, in the gap between the first two tables
-  spots.push({ id: 'discover', x: spots.length >= 2 ? (spots[0].x + spots[1].x) / 2 : -4, z: -3.3 });
-  if (tablesFor(c).includes('arcade')) { const n = spots.length - 1; spots.push({ id: 'arcade', x: n >= 5 ? (spots[3].x + spots[4].x) / 2 : n >= 2 ? (spots[n - 1].x + spots[n - 2].x) / 2 : 4, z: -3.3 }); }
-  const tables: TableSpot[] = spots.map(({ id, x, z }) => {
+  // A ring on the floor that fills while the child stands still, so they see it is about to open
+  const ringFor = (at: Spot, colour: string, inner: number): Ring => {
+    const geo = new THREE.RingGeometry(inner, inner + 0.22, 48, 1, Math.PI / 2, -Math.PI * 2);
+    const part = (col: string, opacity: number, y: number) => {
+      const m = new THREE.Mesh(geo.clone(), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(at.x, y, at.z);
+      m.visible = false;
+      scene.add(m);
+      return m;
+    };
+    return { base: part(PAL.white, 0.6, 0.1), fill: part(colour, 1, 0.12) };
+  };
+  const showRing = (r: Ring, held: number) => {
+    r.base.visible = r.fill.visible = held > 0;
+    if (held > 0) r.fill.geometry.setDrawRange(0, Math.ceil(Math.min(1, held / WAIT) * 48) * 6);
+  };
+  const tables: TableSpot[] = layoutFor(c).map((place) => {
+    const { id, x, z } = place;
     const a = ACTIVITIES[id];
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -150,44 +172,35 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     else { put(prop, cyl(0.3, 0.3, 0.12, 20), mat('#FFFFFF'), 0, 0.25, 0).rotation.x = Math.PI / 2; put(prop, cyl(0.34, 0.34, 0.1, 20), mat('#E5484D'), 0, 0.25, -0.04).rotation.x = Math.PI / 2; }
     g.add(prop);
     const sign = signSprite(a.icon.replace('class="icon"', 'width="200" height="200"'), a.name, a.colour);
-    sign.position.set(0, 3.1, 0);
-    sign.scale.set(2.3, 2.03, 1);
+    // The tables behind another have theirs a little higher, so that no sign hides the next
+    const signY = z > 0 && z < 4 ? 3.2 : 2.6;
+    sign.position.set(0, signY, 0);
+    sign.scale.set(1.85, 1.64, 1);
     sign.userData.table = id;
     g.add(sign);
     g.traverse((m) => (m.userData.table = id));
     scene.add(g);
-    return { id, x, z, group: g, near: false };
+    return { ...place, group: g, sign, signY, dwell: { near: false, held: 0 }, ring: ringFor(place, a.colour, 1.72) };
   });
+
+  const doorRing = ringFor({ x: DOOR.x, z: DOOR.z + 1 }, PAL.red, 0.7);
 
   // ---------------------------------------------------------------- the child
   const look = avatarFor(c);
   const av = buildAvatar(look.animal, look.colour);
   scene.add(av.group);
-  const pos = o.arrived ? new THREE.Vector3(DOOR.x, 0, DOOR.z + 1.6) : new THREE.Vector3(0, 0, 4.2);
+  const pos = o.arrived ? new THREE.Vector3(DOOR.x, 0, DOOR.z + 1.6) : new THREE.Vector3(0, 0, 3.4);
   const vel = new THREE.Vector3();
   let facing = o.arrived ? 0 : Math.PI;
   av.group.rotation.y = facing;
-  let path: THREE.Vector3[] = [];
+  let path: Spot[] = [];
   let pathGoal: ActivityId | 'door' | null = null;
   let busy = false;
-  let doorNear = o.arrived;
-
-  const collide = (p: THREE.Vector3) => {
-    const R = 0.42;
-    p.x = Math.max(-ROOM.w / 2 + 0.6, Math.min(ROOM.w / 2 - 0.6, p.x));
-    p.z = Math.max(-ROOM.d / 2 + 0.75, Math.min(ROOM.d / 2 - 0.6, p.z));
-    for (const t of tables) {
-      const dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz), min = 1.2 + R;
-      if (d < min && d > 1e-4) { p.x = t.x + (dx / d) * min; p.z = t.z + (dz / d) * min; }
-    }
-  };
+  const doorDwell: Dwell = { near: o.arrived, held: 0 };
 
   function walkTo(goal: ActivityId | 'door') {
     if (busy) return;
-    const target = goal === 'door' ? new THREE.Vector3(DOOR.x, 0, DOOR.z + 0.2) : (() => { const t = tables.find((x) => x.id === goal)!; return new THREE.Vector3(t.x, 0, t.z + 1.75); })();
-    // Go round the front of the tables, never through them
-    path = pos.z < 2 && goal !== 'door' ? [new THREE.Vector3(pos.x, 0, 2.9), new THREE.Vector3(target.x, 0, 2.9), target] : [new THREE.Vector3(target.x, 0, Math.max(target.z, 2.9)), target];
-    if (goal === 'door') path = [new THREE.Vector3(pos.x, 0, Math.max(pos.z, 2.9)), new THREE.Vector3(DOOR.x, 0, 2.9), target];
+    path = route(pos, goal === 'door' ? { x: DOOR.x, z: DOOR.z + 0.2 } : standAt(tables.find((x) => x.id === goal)!), tables);
     pathGoal = goal;
   }
 
@@ -266,6 +279,9 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     if (busy) return;
     busy = true;
     path = []; pathGoal = null;
+    const at = tables.find((x) => x.id === id);
+    // Not again until the child has walked away from it
+    if (at) { at.dwell.near = true; showRing(at.ring, 0); if (Math.hypot(at.x - pos.x, at.z - pos.z) < 2.2) facing = Math.atan2(at.x - pos.x, at.z - pos.z); }
     vel.set(0, 0, 0);
     input.reset();
     tune([0, 4, 7, 12], { step: 0.08 });
@@ -298,6 +314,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
 
   function atDoor() {
     if (busy) return;
+    doorDwell.near = true;
+    showRing(doorRing, 0);
     path = []; pathGoal = null;
     if (canRide()) {
       busy = true;
@@ -350,16 +368,28 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       if (o2?.userData.table) { sfx('tap'); walkTo(o2.userData.table as ActivityId); return; }
     }
     const p = new THREE.Vector3();
-    if (ray.ray.intersectPlane(floor, p)) { path = [p.setY(0)]; pathGoal = null; }
+    if (ray.ray.intersectPlane(floor, p)) { path = route(pos, p, tables); pathGoal = null; }
   }
   stage.renderer.domElement.addEventListener('pointerup', (ev) => tapAt(ev));
 
   // ---------------------------------------------------------------- frame
-  const camTarget = pos.clone();
+  const camTarget = new THREE.Vector3(), aim = new THREE.Vector3();
+  let push: Spot | null = null;
+  // Far enough back that the front tables, the nearest and widest things, fit whatever the shape of the screen
+  let fitted = 0, far = 12;
+  const EDGE = new THREE.Vector3(10.7, 0.5, 4.3);
+  const howFar = (aspect: number) => {
+    let d = 11;
+    for (; d < 30; d += 0.25) {
+      const eye = new THREE.Vector3(0, d * 0.72, 2.5 + d * 0.8), dir = new THREE.Vector3(0, 0.8, 0.4).sub(eye).normalize();
+      if (EDGE.x <= EDGE.clone().sub(eye).dot(dir) * Math.tan((camera.fov * Math.PI) / 360) * aspect) break;
+    }
+    return d;
+  };
   stage.onFrame((dt, t) => {
     input.update();
     if (!busy) {
-      let mx = input.move.x, mz = -input.move.y;
+      let mx = push?.x ?? input.move.x, mz = push?.z ?? -input.move.y;
       if (Math.hypot(mx, mz) > 0.1) { path = []; pathGoal = null; }
       else if (path.length) {
         const next = path[0];
@@ -375,18 +405,24 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       const k = Math.min(1, dt * (mag > 0.05 ? 10 : 14));
       vel.x += ((mag > 0.05 ? (mx / Math.hypot(mx, mz)) * mag * speed : 0) - vel.x) * k;
       vel.z += ((mag > 0.05 ? (mz / Math.hypot(mx, mz)) * mag * speed : 0) - vel.z) * k;
+      const was = { x: pos.x, z: pos.z };
       pos.x += vel.x * dt; pos.z += vel.z * dt;
       if (mag > 0.05) facing = Math.atan2(mx, mz);
-      collide(pos);
-      // Walking up to a table or the door
+      keepIn(pos, tables);
+      // Stopping next to a table or the door, and looking at it. How far they really went counts, so pushing against a table is standing still
+      const real = Math.hypot(pos.x - was.x, pos.z - was.z) / Math.max(dt, 1e-3);
+      const look2 = (dx: number, dz: number) => (dx * Math.sin(facing) + dz * Math.cos(facing)) / (Math.hypot(dx, dz) || 1);
       for (const tb of tables) {
-        const d = Math.hypot(tb.x - pos.x, tb.z - pos.z);
-        if (!tb.near && d < 1.95 && !pathGoal) { tb.near = true; openTable(tb.id); break; }
-        if (tb.near && d > 2.6) tb.near = false;
+        const dx = tb.x - pos.x, dz = tb.z - pos.z;
+        const open = dwell(tb.dwell, dt, { dist: Math.hypot(dx, dz), range: pathGoal ? 0 : 2, speed: real, facing: look2(dx, dz) });
+        showRing(tb.ring, tb.dwell.held);
+        if (open) { openTable(tb.id); break; }
       }
-      const dd = Math.hypot(DOOR.x - pos.x, DOOR.z - pos.z);
-      if (!doorNear && dd < 0.9 && !pathGoal) { doorNear = true; atDoor(); }
-      if (doorNear && dd > 1.8) doorNear = false;
+      if (!busy) {
+        const open = dwell(doorDwell, dt, { dist: Math.hypot(DOOR.x - pos.x, DOOR.z - pos.z), range: pathGoal ? 0 : 1.6, speed: real, facing: look2(0, -1) });
+        showRing(doorRing, doorDwell.held);
+        if (open) atDoor();
+      }
     }
     const moving = Math.hypot(vel.x, vel.z) > 0.4 && !busy;
     av.group.position.set(pos.x, 0, pos.z);
@@ -398,11 +434,12 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     // Door swings open when you are close and allowed through
     const want = Math.hypot(DOOR.x - pos.x, DOOR.z - pos.z) < 2.5 && canRide() ? -1.3 : 0;
     doorLeaf.rotation.y += (want - doorLeaf.rotation.y) * Math.min(1, dt * 6);
-    for (const tb of tables) { const s = tb.group.children.find((x) => (x as THREE.Sprite).isSprite); if (s) s.position.y = 3.1 + Math.sin(t * 2 + tb.x) * 0.08; }
+    for (const tb of tables) tb.sign.position.y = tb.signY + Math.sin(t * 2 + tb.x) * 0.08 + (tb.dwell.held > 0 && !isCalm() ? Math.abs(Math.sin(tb.dwell.held * 12)) * 0.35 : 0);
     // Camera: in front and above, following gently
-    camTarget.lerp(new THREE.Vector3(pos.x * 0.55, 0, Math.min(2.5, pos.z * 0.5)), Math.min(1, dt * 4));
-    camera.position.set(camTarget.x, 9.5, camTarget.z + 11.5);
-    camera.lookAt(camTarget.x, 1.2, camTarget.z - 1.6);
+    if (camera.aspect !== fitted) { fitted = camera.aspect; far = howFar(fitted); }
+    camTarget.lerp(aim.set(pos.x * 0.12, 0, pos.z * 0.2), Math.min(1, dt * 4));
+    camera.position.set(camTarget.x, far * 0.72, camTarget.z + 2.5 + far * 0.8);
+    camera.lookAt(camTarget.x, 0.8, camTarget.z + 0.4);
   });
   stage.start();
 
@@ -416,7 +453,9 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     (window as any).__classroom = {
       walkTo: (g: ActivityId | 'door') => walkTo(g),
       open: (id: ActivityId) => openTable(id),
-      state: () => ({ x: pos.x, z: pos.z, busy, tables: tables.map((tb) => tb.id) }),
+      push: (v: Spot | null) => { push = v; },
+      put: (x: number, z: number) => { pos.set(x, 0, z); path = []; pathGoal = null; },
+      state: () => ({ x: pos.x, z: pos.z, busy, spots: tables.map(({ id, x, z }) => ({ id, x, z })), tables: tables.map((tb) => tb.id) }),
     };
   }
 

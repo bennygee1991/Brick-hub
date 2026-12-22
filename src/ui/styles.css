@@ -916,8 +916,8 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 @keyframes printticket { from { transform: translateY(-120%); } }
 
 /* Classroom */
-.classroom .table-dock { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; }
-.table-btn { width: 76px; height: 76px; border: 0; border-radius: 24px; background: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 0 color-mix(in srgb, var(--act) 60%, #23324A), 0 8px 16px rgba(20, 40, 70, .2); outline: 4px solid var(--act); outline-offset: -4px; }
+.classroom .table-dock { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100% - 290px); display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 8px; }
+.table-btn { width: 72px; height: 72px; border: 0; border-radius: 24px; background: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 0 color-mix(in srgb, var(--act) 60%, #23324A), 0 8px 16px rgba(20, 40, 70, .2); outline: 4px solid var(--act); outline-offset: -4px; }
 .table-btn .icon { width: 52px; height: 52px; }
 .table-btn:active { transform: translateY(5px); }
 .table-btn.locked { opacity: .8; }
@@ -1022,12 +1022,6 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .pin-msg { min-height: 24px; margin: 0 0 8px; font-size: 18px; color: var(--red-dark); }
 .pin-pad { justify-content: center; margin: 0 auto; width: max-content; }
 
-/* Short landscape phones: the table buttons sit in two columns under the speaker */
-@media (max-height: 520px) {
-  .classroom .table-dock { top: 84px; transform: none; display: grid; grid-template-columns: repeat(2, 60px); gap: 10px; direction: rtl; }
-  .classroom .table-dock .table-btn { width: 60px; height: 60px; border-radius: 18px; }
-  .classroom .table-dock .table-btn .icon, .classroom .table-dock .table-btn svg { width: 40px; height: 40px; }
-}
 
 /* ---------------------------------------------------------------- Dragon's Secret */
 .ds-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #8FD3FF; }
@@ -1387,11 +1381,6 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 @media (max-width: 760px) { .tt-grid { grid-template-columns: repeat(5, minmax(64px, 1fr)); } .tricky-cards, .fr-choices { grid-template-columns: repeat(2, 1fr); } }
 
 /* ---------------------------------------------------------------- Discovery Table */
-@media (max-height: 700px) and (min-height: 521px) {
-  .classroom .table-dock { gap: 8px; }
-  .classroom .table-dock .table-btn { width: 64px; height: 64px; border-radius: 20px; }
-  .classroom .table-dock .table-btn .icon, .classroom .table-dock .table-btn svg { width: 44px; height: 44px; }
-}
 .hw-round.discovery .hw-main { overflow-y: auto; }
 .disc-room { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 980px); }
 .disc-table { position: relative; width: 100%; padding: 0 18px 70px; }
@@ -2534,11 +2523,11 @@ body:has(.cj-hub) .ticket-badge:not(.low) { left: auto; right: max(16px, env(saf
   .comet-mode-tile .pic .icon + .icon { width: 52px; height: 52px; }
   .comet-mode-tile b { font-size: 20px; }
 }
-/* Classroom on phones: the table shortcuts in three short columns, so the train button is never cut off */
+/* Classroom on phones: the table shortcuts stay in one row beside the thumb stick */
 @media (max-height: 520px) {
-  .classroom .table-dock { top: max(76px, calc(env(safe-area-inset-top) + 66px)); grid-template-columns: repeat(3, 58px); gap: 8px; right: max(12px, env(safe-area-inset-right)); }
-  .classroom .table-dock .table-btn { width: 58px; height: 58px; }
-  .classroom .table-dock .table-btn .icon, .classroom .table-dock .table-btn svg { width: 38px; height: 38px; }
+  .classroom .table-dock { gap: 6px; max-width: calc(100% - 236px); }
+  .classroom .table-dock .table-btn { width: 60px; height: 60px; border-radius: 18px; }
+  .classroom .table-dock .table-btn .icon, .classroom .table-dock .table-btn svg { width: 40px; height: 40px; }
 }
 /* Word Workshop: readable station notes on phones */
 @media (max-height: 520px) { .ww-station i { font-size: 13.5px; } }
