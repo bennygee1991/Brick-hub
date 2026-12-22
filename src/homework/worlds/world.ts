@@ -149,10 +149,10 @@ export function partsGot(cfg: WorldConfig<Station>, c: Child, track: Track): Set
 const skillsOf = (ids: string[]): Skill[] => ids.map((id) => skillById(id)).filter((s): s is Skill => !!s);
 
 export const MISSION_ICONS = {
-  watch: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32c8-14 18-20 28-20s20 6 28 20c-8 14-18 20-28 20S12 46 4 32z" fill="#fff" stroke="#2F3B52" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="#3BA7E8" stroke="#2F3B52" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#2F3B52"/></svg>`,
-  together: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="22" cy="20" r="9" fill="#F5841F" stroke="#2F3B52" stroke-width="4"/><circle cx="44" cy="22" r="8" fill="#3BA7E8" stroke="#2F3B52" stroke-width="4"/><path d="M8 56c0-12 6-20 14-20s14 8 14 20zM30 56c0-10 6-18 14-18s14 8 14 18z" fill="#fff" stroke="#2F3B52" stroke-width="4"/></svg>`,
-  own: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l8 17 18 2-13 13 4 19-17-9-17 9 4-19L6 23l18-2z" fill="#F5C211" stroke="#2F3B52" stroke-width="4" stroke-linejoin="round"/></svg>`,
-  extra: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l7 14 15 2-11 11 3 15-14-7-14 7 3-15L10 22l15-2z" fill="#C9A7FF" stroke="#2F3B52" stroke-width="4" stroke-linejoin="round"/><path d="M50 40v16M42 48h16" stroke="#7BC74D" stroke-width="6" stroke-linecap="round"/></svg>`,
+  watch: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32c8-14 18-20 28-20s20 6 28 20c-8 14-18 20-28 20S12 46 4 32z" fill="#fff" stroke="#23324A" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="#3BA7E8" stroke="#23324A" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#23324A"/></svg>`,
+  together: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="22" cy="20" r="9" fill="#F5A524" stroke="#23324A" stroke-width="4"/><circle cx="44" cy="22" r="8" fill="#3BA7E8" stroke="#23324A" stroke-width="4"/><path d="M8 56c0-12 6-20 14-20s14 8 14 20zM30 56c0-10 6-18 14-18s14 8 14 18z" fill="#fff" stroke="#23324A" stroke-width="4"/></svg>`,
+  own: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l8 17 18 2-13 13 4 19-17-9-17 9 4-19L6 23l18-2z" fill="#FFD84D" stroke="#23324A" stroke-width="4" stroke-linejoin="round"/></svg>`,
+  extra: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l7 14 15 2-11 11 3 15-14-7-14 7 3-15L10 22l15-2z" fill="#C9A7FF" stroke="#23324A" stroke-width="4" stroke-linejoin="round"/><path d="M50 40v16M42 48h16" stroke="#7BC74D" stroke-width="6" stroke-linecap="round"/></svg>`,
 };
 
 export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {

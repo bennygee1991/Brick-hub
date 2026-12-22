@@ -14,7 +14,7 @@ import { BEEP, NOVA, planetSvg, rocketSvg } from './art';
 import { PLANETS, type Planet, type PlanetRecord } from './planets';
 import './skills';
 
-const SHIP = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c10 8 14 20 12 34H20C18 24 22 12 32 4z" fill="#F2F5FA" stroke="#2F3B52" stroke-width="3"/><circle cx="32" cy="22" r="6" fill="#7CE3FF" stroke="#2F3B52" stroke-width="3"/><path d="M20 30l-9 12h10zM44 30l9 12H43z" fill="#E5484D" stroke="#2F3B52" stroke-width="3"/><path d="M25 40c0 8 3 14 7 18 4-4 7-10 7-18z" fill="#F5A524"/></svg>`;
+const SHIP = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c10 8 14 20 12 34H20C18 24 22 12 32 4z" fill="#FFFFFF" stroke="#23324A" stroke-width="3"/><circle cx="32" cy="22" r="6" fill="#7DD3FC" stroke="#23324A" stroke-width="3"/><path d="M20 30l-9 12h10zM44 30l9 12H43z" fill="#E5484D" stroke="#23324A" stroke-width="3"/><path d="M25 40c0 8 3 14 7 18 4-4 7-10 7-18z" fill="#F5A524"/></svg>`;
 
 export const ROCKET: WorldConfig<Planet> = {
   id: 'rocket',

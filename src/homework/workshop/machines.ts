@@ -19,7 +19,7 @@ export interface Machine extends Station {
 
 export const MACHINES: Machine[] = [
   {
-    id: 'packer', name: 'The Group Packer', short: 'Packer', look: ['#F5A524', '#B86E00'], part: { id: 'body', name: 'the robot body' },
+    id: 'packer', name: 'The Group Packer', short: 'Packer', look: ['#F5A524', '#A86B3C'], part: { id: 'body', name: 'the robot body' },
     R: {
       about: 'Equal groups and counting in pairs',
       story: 'The Group Packer puts things in boxes. Every box must have the same! Can you help Cog count them?',
@@ -44,7 +44,7 @@ export const MACHINES: Machine[] = [
     },
   },
   {
-    id: 'press', name: 'The Array Press', short: 'Array Press', look: ['#3BA7E8', '#1F6FA8'], part: { id: 'head', name: 'the robot head' },
+    id: 'press', name: 'The Array Press', short: 'Array Press', look: ['#3BA7E8', '#2F3B52'], part: { id: 'head', name: 'the robot head' },
     R: {
       about: 'Counting in 2s, 5s and 10s',
       story: 'The Array Press stamps things out in neat rows. The pattern belt counts in twos, fives and tens. Can you keep up?',
@@ -68,7 +68,7 @@ export const MACHINES: Machine[] = [
     },
   },
   {
-    id: 'doubler', name: 'The Doubler', short: 'Doubler', look: ['#7BC74D', '#3F8A1F'], part: { id: 'arms', name: 'the robot arms' },
+    id: 'doubler', name: 'The Doubler', short: 'Doubler', look: ['#7BC74D', '#5DB143'], part: { id: 'arms', name: 'the robot arms' },
     R: {
       about: 'Doubling, and twice as many',
       story: 'Whatever goes into the Doubler comes out twice! Put some bolts in and see how many come out.',
@@ -93,7 +93,7 @@ export const MACHINES: Machine[] = [
     },
   },
   {
-    id: 'splitter', name: 'The Splitter', short: 'Splitter', look: ['#F2729B', '#B83A66'], part: { id: 'legs', name: 'the robot legs' },
+    id: 'splitter', name: 'The Splitter', short: 'Splitter', look: ['#F2729B', '#5B3FA8'], part: { id: 'legs', name: 'the robot legs' },
     R: {
       about: 'Sharing fairly',
       story: 'The Splitter shares things out fairly, so every box gets the same. Can you share like the Splitter?',
@@ -119,7 +119,7 @@ export const MACHINES: Machine[] = [
     },
   },
   {
-    id: 'dial', name: 'The Mystery Dial', short: 'Mystery Dial', look: ['#8B5CF6', '#5B2FC0'], part: { id: 'antenna', name: 'the robot antenna' },
+    id: 'dial', name: 'The Mystery Dial', short: 'Mystery Dial', look: ['#8B5CF6', '#C9A7FF'], part: { id: 'antenna', name: 'the robot antenna' },
     R: {
       about: 'Counting patterns and doubles',
       story: 'The Mystery Dial hides a number on the pattern belt. Count along and find it!',
@@ -142,7 +142,7 @@ export const MACHINES: Machine[] = [
     },
   },
   {
-    id: 'orders', name: 'Factory Orders', short: 'Orders', look: ['#E5484D', '#A62529'], part: { id: 'wheels', name: 'the robot wheels' },
+    id: 'orders', name: 'Factory Orders', short: 'Orders', look: ['#E5484D', '#FFF8EC'], part: { id: 'wheels', name: 'the robot wheels' },
     R: {
       about: 'Groups, doubles and sharing in stories',
       story: 'Orders are coming in! Robots need wheels, and friends want to share. Let\'s fill every order.',

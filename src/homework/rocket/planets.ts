@@ -24,7 +24,7 @@ export interface Planet {
 
 export const PLANETS: Planet[] = [
   {
-    id: 'number', name: 'Number Planet', short: 'Number', look: ['#7CC6FE', '#3B82C4', '#BFE6FF'], part: { id: 'nose', name: 'the nose cone' },
+    id: 'number', name: 'Number Planet', short: 'Number', look: ['#7DD3FC', '#3BA7E8', '#FFFFFF'], part: { id: 'nose', name: 'the nose cone' },
     R: {
       about: 'Counting to 10, dice patterns, ten frames, fingers',
       story: 'Oh no! Beep dropped the moon rocks all over Number Planet. Can you help count them?',
@@ -47,7 +47,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'add', name: 'Addition Planet', short: 'Addition', look: ['#8EE07A', '#4E9A2C', '#D9F7CF'], part: { id: 'window', name: 'the window' },
+    id: 'add', name: 'Addition Planet', short: 'Addition', look: ['#86CC63', '#5DB143', '#9EE6C9'], part: { id: 'window', name: 'the window' },
     R: {
       about: 'Putting groups together, one more, filling five',
       story: 'On Addition Planet, rocks love to join together. How many are there when they meet?',
@@ -72,7 +72,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'sub', name: 'Subtraction Planet', short: 'Subtraction', look: ['#FFB27A', '#E06C2B', '#FFE3CC'], part: { id: 'fins', name: 'the fins' },
+    id: 'sub', name: 'Subtraction Planet', short: 'Subtraction', look: ['#FFC2A1', '#F5A524', '#FFF1A8'], part: { id: 'fins', name: 'the fins' },
     R: {
       about: 'Taking away, one less, missing to make 10',
       story: "Whoosh! On Subtraction Planet the wind blows rocks away. Help Beep see how many are left.",
@@ -98,7 +98,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'pattern', name: 'Pattern Planet', short: 'Pattern', look: ['#C9A7FF', '#7C4DDB', '#EBDDFF'], rings: true, part: { id: 'boosters', name: 'the boosters' },
+    id: 'pattern', name: 'Pattern Planet', short: 'Pattern', look: ['#C9A7FF', '#8B5CF6', '#FFFFFF'], rings: true, part: { id: 'boosters', name: 'the boosters' },
     R: {
       about: 'Repeating patterns, the order of numbers to 10',
       story: "Pattern Planet's lights blink in patterns. Can you work out what comes next?",
@@ -121,7 +121,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'fraction', name: 'Fraction Planet', short: 'Fraction', look: ['#FF9EC4', '#D9467E', '#FFE0EC'], part: { id: 'engine', name: 'the engine' },
+    id: 'fraction', name: 'Fraction Planet', short: 'Fraction', look: ['#F2729B', '#E5484D', '#FFC2A1'], part: { id: 'engine', name: 'the engine' },
     R: {
       about: 'Sharing fairly, doubles, equal or not',
       story: 'The aliens on Fraction Planet always share fairly. Help them make it the same for everyone!',
@@ -144,7 +144,7 @@ export const PLANETS: Planet[] = [
     },
   },
   {
-    id: 'measure', name: 'Measure Planet', short: 'Measure', look: ['#FFD95A', '#C99A00', '#FFF3BF'], rings: true, part: { id: 'flag', name: 'the flag' },
+    id: 'measure', name: 'Measure Planet', short: 'Measure', look: ['#CBD5E1', '#66768D', '#FFF1A8'], rings: true, part: { id: 'flag', name: 'the flag' },
     R: {
       about: 'Longer, taller, shorter, heavier, lighter, shapes',
       story: 'Everything on Measure Planet comes in different sizes. Help Beep compare them!',

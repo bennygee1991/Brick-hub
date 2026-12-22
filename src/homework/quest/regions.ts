@@ -21,7 +21,7 @@ const Y3 = (side: Side) => ({ '3': side });
 export const REGIONS: Region[] = [
   // ---------------------------------------------------------------- Year R: five friendly places
   {
-    id: 'meadow', name: 'Counting Meadow', short: 'Meadow', look: ['#9ED96B', '#4E9A2C'], part: { id: 'acorn', name: 'the golden acorn' },
+    id: 'meadow', name: 'Counting Meadow', short: 'Meadow', look: ['#86CC63', '#5DB143'], part: { id: 'acorn', name: 'the golden acorn' },
     ...R({
       about: 'Counting, matching amounts, more and fewer',
       story: 'Welcome to Counting Meadow! Fidget has been collecting acorns. Can you help count them?',
@@ -35,7 +35,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'village', name: 'Shape Village', short: 'Shape Village', look: ['#FFC48A', '#D9762B'], part: { id: 'key', name: 'the village key' },
+    id: 'village', name: 'Shape Village', short: 'Shape Village', look: ['#FFC2A1', '#D9774B'], part: { id: 'key', name: 'the village key' },
     ...R({
       about: 'Naming and sorting flat and solid shapes',
       story: 'Shape Village is built from shapes! Every house has squares, triangles and circles. Can you spot them?',
@@ -48,7 +48,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'pwoods', name: 'Pattern Woods', short: 'Pattern Woods', look: ['#6FBF73', '#2F7A34'], part: { id: 'feather', name: 'the bright feather' },
+    id: 'pwoods', name: 'Pattern Woods', short: 'Pattern Woods', look: ['#5DB143', '#D9A066'], part: { id: 'feather', name: 'the bright feather' },
     ...R({
       about: 'Repeating patterns and counting patterns',
       story: 'In Pattern Woods the birds sing in patterns, and the flowers grow in patterns too. What comes next?',
@@ -61,7 +61,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'sfalls', name: 'Sharing Falls', short: 'Sharing Falls', look: ['#7CC6FE', '#2F7FC1'], part: { id: 'pearl', name: 'the river pearl' },
+    id: 'sfalls', name: 'Sharing Falls', short: 'Sharing Falls', look: ['#7DD3FC', '#3BA7E8'], part: { id: 'pearl', name: 'the river pearl' },
     ...R({
       about: 'Sharing fairly and equal groups',
       story: 'At Sharing Falls the otters share their fish fairly, so everyone gets the same. Can you share like the otters?',
@@ -75,7 +75,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'mmountain', name: 'Measuring Mountain', short: 'Mountain', look: ['#C9B8A6', '#7A6450'], part: { id: 'crystal', name: 'the mountain crystal' },
+    id: 'mmountain', name: 'Measuring Mountain', short: 'Mountain', look: ['#B9AE9A', '#A86B3C'], part: { id: 'crystal', name: 'the mountain crystal' },
     ...R({
       about: 'Taller and shorter, heavier and lighter, full and empty, position words',
       story: 'Measuring Mountain is the biggest place on the map! Let\'s compare sizes and weights on the way up.',
@@ -89,7 +89,7 @@ export const REGIONS: Region[] = [
   },
   // ---------------------------------------------------------------- Year 3: seven regions
   {
-    id: 'valley', name: 'Number Valley', short: 'Number Valley', look: ['#A7D98A', '#4E8A2C'], part: { id: 'compass', name: 'the golden compass' },
+    id: 'valley', name: 'Number Valley', short: 'Number Valley', look: ['#86CC63', '#8B5CF6'], part: { id: 'compass', name: 'the golden compass' },
     ...Y3({
       about: 'Place value to 1,000, comparing, ordering, 10 and 100 more or less',
       story: 'Number Valley\'s stones are carved with three-digit numbers. Each digit has a job: hundreds, tens and ones. Let\'s read the valley!',
@@ -103,7 +103,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'harbour', name: 'Addition Harbour', short: 'Harbour', look: ['#8FD0F5', '#2577B8'], part: { id: 'bell', name: 'the ship\'s bell' },
+    id: 'harbour', name: 'Addition Harbour', short: 'Harbour', look: ['#7DD3FC', '#E5484D'], part: { id: 'bell', name: 'the ship\'s bell' },
     ...Y3({
       about: 'Adding and subtracting, column methods, estimating, checking, money',
       story: 'Boats come and go at Addition Harbour, and the harbour master needs help counting cargo. Estimate first, then work it out!',
@@ -117,7 +117,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'mwoods', name: 'Multiplication Woods', short: 'Times Woods', look: ['#5FB86B', '#22662B'], part: { id: 'lantern', name: 'the woodland lantern' },
+    id: 'mwoods', name: 'Multiplication Woods', short: 'Times Woods', look: ['#5DB143', '#2EC4B6'], part: { id: 'lantern', name: 'the woodland lantern' },
     ...Y3({
       about: '3, 4 and 8 tables, division, two-digit times one-digit',
       story: 'In Multiplication Woods the trees grow in rows. Count them quickly by multiplying, and split big numbers to make them easy.',
@@ -131,7 +131,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'ffalls', name: 'Fraction Falls', short: 'Fraction Falls', look: ['#9ADCF0', '#3A8FB7'], part: { id: 'shell', name: 'the rainbow shell' },
+    id: 'ffalls', name: 'Fraction Falls', short: 'Fraction Falls', look: ['#9EE6C9', '#3BA7E8'], part: { id: 'shell', name: 'the rainbow shell' },
     ...Y3({
       about: 'Fractions of amounts, equivalent fractions, tenths, adding fractions',
       story: 'The water at Fraction Falls splits into equal streams. Every stream is a fraction of the river!',
@@ -144,7 +144,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'mountain', name: 'Measure Mountain', short: 'Mountain', look: ['#C9B8A6', '#6E5A48'], part: { id: 'telescope', name: 'the brass telescope' },
+    id: 'mountain', name: 'Measure Mountain', short: 'Mountain', look: ['#B9AE9A', '#66768D'], part: { id: 'telescope', name: 'the brass telescope' },
     ...Y3({
       about: 'Length, mass and capacity, reading scales, time and durations',
       story: 'Climbing Measure Mountain needs supplies! Read the jugs and scales, and plan the time each part of the climb takes.',
@@ -157,7 +157,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'city', name: 'Shape City', short: 'Shape City', look: ['#D7C2F5', '#7C4DDB'], part: { id: 'crown', name: 'the city crown' },
+    id: 'city', name: 'Shape City', short: 'Shape City', look: ['#C9A7FF', '#8B5CF6'], part: { id: 'crown', name: 'the city crown' },
     ...Y3({
       about: 'Perimeter, 3-D shapes, right angles, turns, parallel and perpendicular lines',
       story: 'Shape City needs a new bridge! Its builders need to know about right angles, straight lines and the distance all the way round.',
@@ -171,7 +171,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'island', name: 'Data Island', short: 'Data Island', look: ['#F5DFA0', '#C9962B'], part: { id: 'chest', name: 'the treasure chest' },
+    id: 'island', name: 'Data Island', short: 'Data Island', look: ['#D9C9A8', '#F5A524'], part: { id: 'chest', name: 'the treasure chest' },
     ...Y3({
       about: 'Pictograms, bar charts and tables',
       story: 'On Data Island the explorers write down everything they see. Read their charts and tables to find the treasure!',

@@ -14,7 +14,7 @@ import { FIDGET, regionSvg, ROWAN, treasureMapSvg } from './art';
 import type { Question, Visual } from '../questions';
 import { REGIONS, type Region } from './regions';
 
-const EXPLORE = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#FFF8EC" stroke="#2F3B52" stroke-width="4"/><path d="M32 12l7 20-7 20-7-20z" fill="#E5484D" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/><path d="M32 32l7 0-7 20-7-20z" fill="#2F3B52"/><circle cx="32" cy="32" r="4" fill="#F5C211"/></svg>`;
+const EXPLORE = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#FFF8EC" stroke="#23324A" stroke-width="4"/><path d="M32 12l7 20-7 20-7-20z" fill="#E5484D" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M32 32l7 0-7 20-7-20z" fill="#23324A"/><circle cx="32" cy="32" r="4" fill="#FFD84D"/></svg>`;
 
 /** Number Rocket and workshop questions told the Maths Quest way: acorns, not moon rocks. */
 const SWAPS: [RegExp, string][] = [
@@ -67,7 +67,7 @@ export const QUEST: WorldConfig<Region> = {
   extra: { name: 'Quest', note: 'A real-world problem to solve', intro: 'A quest! Real problems from around the map. Take your time.' },
   backdrop(box) {
     // Soft waves and a compass rose painted on the map (decoration only)
-    box.prepend(htmlEl(`<svg class="mq-backdrop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[[70, 24], [30, 72]].map(([x, y]) => `<path d="M${x} ${y}q4 -3 8 0t8 0t8 0" fill="none" stroke="#8FC6E8" stroke-width=".6" vector-effect="non-scaling-stroke" style="stroke-width:3px"/>`).join('')}</svg>`));
+    box.prepend(htmlEl(`<svg class="mq-backdrop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[[70, 24], [30, 72]].map(([x, y]) => `<path d="M${x} ${y}q4 -3 8 0t8 0t8 0" fill="none" stroke="#7DD3FC" stroke-width=".6" vector-effect="non-scaling-stroke" style="stroke-width:3px"/>`).join('')}</svg>`));
   },
   allOpen: (c) => !!settingsFor(c.key).questOpen,
   words: {

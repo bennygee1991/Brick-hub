@@ -23,7 +23,7 @@ import { MACHINES, type Machine } from './machines';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
 const PRACTICE_ICON = ACTIVITY_ICONS.tables.replace('class="icon"', '');
-const BOARD_ICON = svg(`<rect x="6" y="8" width="52" height="48" rx="6" fill="#FFF8EC" stroke="#2F3B52" stroke-width="4"/><rect x="14" y="36" width="8" height="14" fill="#7BC74D"/><rect x="28" y="26" width="8" height="24" fill="#F5A524"/><rect x="42" y="16" width="8" height="34" fill="#3BA7E8"/>`);
+const BOARD_ICON = svg(`<rect x="6" y="8" width="52" height="48" rx="6" fill="#FFF8EC" stroke="#23324A" stroke-width="4"/><rect x="14" y="36" width="8" height="14" fill="#7BC74D"/><rect x="28" y="26" width="8" height="24" fill="#F5A524"/><rect x="42" y="16" width="8" height="34" fill="#3BA7E8"/>`);
 
 /** The tables Year 3 focuses on. */
 export const FOCUS_TABLES = [2, 3, 4, 5, 8, 10];
@@ -110,7 +110,7 @@ export const WORKSHOP: WorldConfig<Machine> = {
   stations: MACHINES,
   spots: [[12, 64], [28, 30], [45, 64], [61, 30], [77, 64], [90, 28]],
   art: (m, locked) => machineSvg(m, locked),
-  colourOf: (m) => m.look[1],
+  colourOf: (m) => m.look[0],
   guide: TILLY,
   helper: COG,
   helperName: 'Cog',
@@ -119,7 +119,7 @@ export const WORKSHOP: WorldConfig<Machine> = {
     // Big slow gears on the wall (decoration only)
     const wall = h('div', { class: 'tw-gears', 'aria-hidden': 'true' });
     for (const [x, y, s] of [[6, 12, 120], [88, 70, 160], [70, 4, 90], [30, 86, 110]]) {
-      const g = htmlEl(`<svg viewBox="0 0 100 100"><g fill="currentColor">${Array.from({ length: 10 }, (_, k) => `<rect x="44" y="2" width="12" height="16" rx="2" transform="rotate(${k * 36} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="38"/></g><circle cx="50" cy="50" r="14" fill="#5A4636"/></svg>`);
+      const g = htmlEl(`<svg viewBox="0 0 100 100"><g fill="currentColor">${Array.from({ length: 10 }, (_, k) => `<rect x="44" y="2" width="12" height="16" rx="2" transform="rotate(${k * 36} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="38"/></g><circle cx="50" cy="50" r="14" fill="#23324A"/></svg>`);
       g.style.cssText = `left:${x}%;top:${y}%;width:${s}px;height:${s}px`;
       wall.append(g);
     }

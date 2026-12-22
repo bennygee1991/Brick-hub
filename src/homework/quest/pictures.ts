@@ -7,7 +7,7 @@
 import type { Dir, Solid, Visual } from '../questions';
 import { COLOUR_HEX, svg } from '../rocket/pictures';
 
-const INK = '#2F3B52';
+const INK = '#23324A';
 const fillOf = (c: string) => COLOUR_HEX[c] ?? c;
 
 /** A 3-D shape with its hidden edges dashed, so faces and edges can be counted. */
@@ -81,7 +81,7 @@ function lines(pair: 'parallel' | 'perpendicular' | 'horizontal' | 'vertical' | 
 const PICTO: Record<string, (x: number, y: number) => string> = {
   fish: (x, y) => `<g class="it"><path d="M${x - 16} ${y}c8-12 24-12 30 0-6 12-22 12-30 0z" fill="#3BA7E8" stroke="${INK}" stroke-width="2.5"/><path d="M${x + 14} ${y}l10-8v16z" fill="#3BA7E8" stroke="${INK}" stroke-width="2.5"/><circle cx="${x - 7}" cy="${y - 2}" r="2.5" fill="${INK}"/></g>`,
   shell: (x, y) => `<g class="it"><path d="M${x} ${y - 16}l16 26h-32z" fill="#F2729B" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x} ${y - 16}v26M${x} ${y - 16}l-8 26M${x} ${y - 16}l8 26" stroke="${INK}" stroke-width="1.5"/></g>`,
-  star: (x, y) => { let d = ''; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2; const rr = i % 2 ? 7 : 16; d += `${i ? 'L' : 'M'}${(x + Math.cos(a) * rr).toFixed(1)} ${(y + Math.sin(a) * rr).toFixed(1)}`; } return `<g class="it"><path d="${d}z" fill="#F5C211" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/></g>`; },
+  star: (x, y) => { let d = ''; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2; const rr = i % 2 ? 7 : 16; d += `${i ? 'L' : 'M'}${(x + Math.cos(a) * rr).toFixed(1)} ${(y + Math.sin(a) * rr).toFixed(1)}`; } return `<g class="it"><path d="${d}z" fill="#FFD84D" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/></g>`; },
 };
 
 function pictogram(rows: { label: string; count: number }[], each: number, icon: 'fish' | 'shell' | 'star'): string {
@@ -92,7 +92,7 @@ function pictogram(rows: { label: string; count: number }[], each: number, icon:
   rows.forEach((r, i) => {
     const y = 8 + i * rh + rh / 2;
     body += `<text x="12" y="${y + 7}" font-size="20" font-weight="700" fill="${INK}">${r.label}</text>`;
-    if (i) body += `<path d="M6 ${8 + i * rh}H${w - 6}" stroke="#E2E8F0" stroke-width="2"/>`;
+    if (i) body += `<path d="M6 ${8 + i * rh}H${w - 6}" stroke="#CBD5E1" stroke-width="2"/>`;
     const full = Math.floor(r.count / each), half = r.count % each !== 0;
     for (let k = 0; k < full; k++) body += PICTO[icon](lw + k * cw + 20, y);
     if (half) {
@@ -110,8 +110,8 @@ function barchart(bars: { label: string; value: number }[], step: number): strin
   const ox = 56, H = 200, bw = 54, gap = 26;
   const w = ox + bars.length * (bw + gap) + 20, y = (v: number) => 20 + H - (v / top) * H;
   let body = '';
-  for (let v = 0; v <= top; v += step) body += `<path d="M${ox} ${y(v)}H${w - 10}" stroke="#E2E8F0" stroke-width="2"/><text x="${ox - 8}" y="${y(v) + 6}" font-size="16" text-anchor="end" fill="${INK}">${v}</text>`;
-  const cols = ['#3BA7E8', '#F5841F', '#7BC74D', '#F2729B', '#8B5CF6'];
+  for (let v = 0; v <= top; v += step) body += `<path d="M${ox} ${y(v)}H${w - 10}" stroke="#CBD5E1" stroke-width="2"/><text x="${ox - 8}" y="${y(v) + 6}" font-size="16" text-anchor="end" fill="${INK}">${v}</text>`;
+  const cols = ['#3BA7E8', '#F5A524', '#7BC74D', '#F2729B', '#8B5CF6'];
   bars.forEach((b, i) => {
     const x = ox + gap / 2 + i * (bw + gap);
     body += `<rect class="it" x="${x}" y="${y(b.value)}" width="${bw}" height="${y(0) - y(b.value)}" fill="${cols[i % cols.length]}" stroke="${INK}" stroke-width="3"/>`;
@@ -123,7 +123,7 @@ function barchart(bars: { label: string; value: number }[], step: number): strin
 
 function table(head: [string, string], rows: [string, string][]): string {
   const cw = 170, rh = 40, w = cw * 2 + 4, hgt = (rows.length + 1) * rh + 4;
-  let body = `<rect x="2" y="2" width="${w - 4}" height="${hgt - 4}" rx="8" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="2" y="2" width="${w - 4}" height="${rh}" rx="8" fill="#FFE8A3"/>`;
+  let body = `<rect x="2" y="2" width="${w - 4}" height="${hgt - 4}" rx="8" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="2" y="2" width="${w - 4}" height="${rh}" rx="8" fill="#FFF1A8"/>`;
   [head, ...rows].forEach((r, i) => {
     const y = 2 + i * rh + 27;
     body += `<text x="${2 + cw / 2}" y="${y}" font-size="19" font-weight="${i ? 600 : 800}" text-anchor="middle" fill="${INK}">${r[0]}</text><text x="${2 + cw * 1.5}" y="${y}" font-size="19" font-weight="${i ? 600 : 800}" text-anchor="middle" fill="${INK}">${r[1]}</text>`;
@@ -136,8 +136,8 @@ function table(head: [string, string], rows: [string, string][]): string {
 function jug(ml: number, max: number, step: number, plain = false): string {
   const x = 60, top = 20, H = 200, W = 110;
   const lvl = top + H - (ml / max) * H;
-  let body = `<path d="M${x} ${top}v${H}a12 12 0 0 0 12 12h${W - 24}a12 12 0 0 0 12-12V${top}" fill="#EAF6FF" stroke="${INK}" stroke-width="4"/>`;
-  if (ml > 0) body += `<path d="M${x + 2} ${lvl}H${x + W - 2}V${top + H}a10 10 0 0 1-10 10H${x + 12}a10 10 0 0 1-10-10z" fill="#5BB8F0" opacity=".85"/>`;
+  let body = `<path d="M${x} ${top}v${H}a12 12 0 0 0 12 12h${W - 24}a12 12 0 0 0 12-12V${top}" fill="#FFFFFF" stroke="${INK}" stroke-width="4"/>`;
+  if (ml > 0) body += `<path d="M${x + 2} ${lvl}H${x + W - 2}V${top + H}a10 10 0 0 1-10 10H${x + 12}a10 10 0 0 1-10-10z" fill="#3BA7E8" opacity=".85"/>`;
   body += `<path d="M${x + W} ${top + 20}c22 0 30 20 30 50s-8 50-30 50" fill="none" stroke="${INK}" stroke-width="6"/>`;
   if (!plain) for (let v = 0; v <= max; v += step) {
     const yy = top + H - (v / max) * H, big = v % (step * 2) === 0 || step * 2 > max;
@@ -166,9 +166,9 @@ function scales(g: number, max: number, step: number): string {
 /** A friendly teddy and a box (a toy box with an open top when the teddy is in it). */
 function position(where: string): string {
   const teddy = (x: number, y: number, s = 1, hide = false) => `<g class="it" transform="translate(${x} ${y}) scale(${s})"${hide ? ' opacity=".55"' : ''}>` +
-    `<circle cx="-16" cy="-44" r="9" fill="#B9774A" stroke="${INK}" stroke-width="3"/><circle cx="16" cy="-44" r="9" fill="#B9774A" stroke="${INK}" stroke-width="3"/>` +
-    `<ellipse cx="0" cy="8" rx="22" ry="24" fill="#C98A5A" stroke="${INK}" stroke-width="3"/><circle cx="0" cy="-30" r="20" fill="#C98A5A" stroke="${INK}" stroke-width="3"/>` +
-    `<circle cx="-7" cy="-33" r="3" fill="${INK}"/><circle cx="7" cy="-33" r="3" fill="${INK}"/><ellipse cx="0" cy="-23" rx="7" ry="5" fill="#F3D3B0"/><circle cx="0" cy="-25" r="2.5" fill="${INK}"/></g>`;
+    `<circle cx="-16" cy="-44" r="9" fill="#A86B3C" stroke="${INK}" stroke-width="3"/><circle cx="16" cy="-44" r="9" fill="#A86B3C" stroke="${INK}" stroke-width="3"/>` +
+    `<ellipse cx="0" cy="8" rx="22" ry="24" fill="#D9A066" stroke="${INK}" stroke-width="3"/><circle cx="0" cy="-30" r="20" fill="#D9A066" stroke="${INK}" stroke-width="3"/>` +
+    `<circle cx="-7" cy="-33" r="3" fill="${INK}"/><circle cx="7" cy="-33" r="3" fill="${INK}"/><ellipse cx="0" cy="-23" rx="7" ry="5" fill="#D9C9A8"/><circle cx="0" cy="-25" r="2.5" fill="${INK}"/></g>`;
   const box = (front = true) => `<rect x="80" y="110" width="120" height="80" rx="6" fill="#7BC74D" stroke="${INK}" stroke-width="4"${front ? '' : ' opacity="1"'}/><path d="M80 130h120" stroke="${INK}" stroke-width="3" opacity=".4"/>`;
   const ground = '<path d="M10 192h260" stroke="#CBD5E1" stroke-width="4"/>';
   const b: Record<string, string> = {

@@ -11,33 +11,33 @@ import type { Thing, Visual } from '../questions';
 export const svg = (w: number, h: number, body: string, label: string, cls = '') =>
   `<svg class="hw-visual ${cls}" viewBox="0 0 ${w} ${h}" style="--w:${Math.round(Math.max(170, Math.min(560, w * 1.35)))}px" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
-export const COLOUR_HEX: Record<string, string> = { red: '#E5484D', blue: '#3BA7E8', yellow: '#F5C211', green: '#5DB83A', purple: '#8B5CF6', orange: '#F5841F', pink: '#F2729B' };
-const INK = '#2F3B52';
+export const COLOUR_HEX: Record<string, string> = { red: '#E5484D', blue: '#3BA7E8', yellow: '#FFD84D', green: '#5DB143', purple: '#8B5CF6', orange: '#F5A524', pink: '#F2729B' };
+const INK = '#23324A';
 
 /** A lumpy moon rock (no two quite the same). */
 /** An acorn, for Maths Quest's meadow: a brown nut under a bumpy cap. */
 function acorn(cx: number, cy: number, r: number, i: number, gone = false): string {
   const tilt = [-8, 4, -3, 7, 0][i % 5];
-  if (gone) return `<g class="it gone"><g transform="rotate(${tilt} ${cx} ${cy})"><path d="M${cx - r * 0.7} ${cy - r * 0.2}Q${cx - r * 0.7} ${cy + r} ${cx} ${cy + r}Q${cx + r * 0.7} ${cy + r} ${cx + r * 0.7} ${cy - r * 0.2}z" fill="#FFFFFF" stroke="#C9B08A" stroke-width="3" stroke-dasharray="6 5"/><path d="M${cx - r * 0.85} ${cy - r * 0.2}Q${cx} ${cy - r * 1.05} ${cx + r * 0.85} ${cy - r * 0.2}z" fill="#FFFFFF" stroke="#C9B08A" stroke-width="3" stroke-dasharray="6 5"/></g></g>`;
-  return `<g class="it"><g transform="rotate(${tilt} ${cx} ${cy})"><path d="M${cx - r * 0.7} ${cy - r * 0.2}Q${cx - r * 0.7} ${cy + r} ${cx} ${cy + r}Q${cx + r * 0.7} ${cy + r} ${cx + r * 0.7} ${cy - r * 0.2}z" fill="${['#C9853F', '#B8742F', '#D39350'][i % 3]}" stroke="#6B3F17" stroke-width="3"/>` +
-    `<path d="M${cx - r * 0.85} ${cy - r * 0.15}Q${cx} ${cy - r * 1.05} ${cx + r * 0.85} ${cy - r * 0.15}z" fill="#7A5230" stroke="#4A2C10" stroke-width="3"/>` +
-    `<path d="M${cx - r * 0.45} ${cy - r * 0.35}h${r * 0.2}M${cx - r * 0.05} ${cy - r * 0.5}h${r * 0.2}M${cx + r * 0.3} ${cy - r * 0.35}h${r * 0.2}" stroke="#4A2C10" stroke-width="2.5" stroke-linecap="round"/>` +
-    `<path d="M${cx} ${cy - r * 0.6}v${-r * 0.35}" stroke="#4A2C10" stroke-width="4" stroke-linecap="round"/>` +
+  if (gone) return `<g class="it gone"><g transform="rotate(${tilt} ${cx} ${cy})"><path d="M${cx - r * 0.7} ${cy - r * 0.2}Q${cx - r * 0.7} ${cy + r} ${cx} ${cy + r}Q${cx + r * 0.7} ${cy + r} ${cx + r * 0.7} ${cy - r * 0.2}z" fill="#FFFFFF" stroke="#B9AE9A" stroke-width="3" stroke-dasharray="6 5"/><path d="M${cx - r * 0.85} ${cy - r * 0.2}Q${cx} ${cy - r * 1.05} ${cx + r * 0.85} ${cy - r * 0.2}z" fill="#FFFFFF" stroke="#B9AE9A" stroke-width="3" stroke-dasharray="6 5"/></g></g>`;
+  return `<g class="it"><g transform="rotate(${tilt} ${cx} ${cy})"><path d="M${cx - r * 0.7} ${cy - r * 0.2}Q${cx - r * 0.7} ${cy + r} ${cx} ${cy + r}Q${cx + r * 0.7} ${cy + r} ${cx + r * 0.7} ${cy - r * 0.2}z" fill="${['#D9A066', '#A86B3C', '#D9A066'][i % 3]}" stroke="#A86B3C" stroke-width="3"/>` +
+    `<path d="M${cx - r * 0.85} ${cy - r * 0.15}Q${cx} ${cy - r * 1.05} ${cx + r * 0.85} ${cy - r * 0.15}z" fill="#A86B3C" stroke="#A86B3C" stroke-width="3"/>` +
+    `<path d="M${cx - r * 0.45} ${cy - r * 0.35}h${r * 0.2}M${cx - r * 0.05} ${cy - r * 0.5}h${r * 0.2}M${cx + r * 0.3} ${cy - r * 0.35}h${r * 0.2}" stroke="#A86B3C" stroke-width="2.5" stroke-linecap="round"/>` +
+    `<path d="M${cx} ${cy - r * 0.6}v${-r * 0.35}" stroke="#A86B3C" stroke-width="4" stroke-linecap="round"/>` +
     `<ellipse cx="${cx - r * 0.3}" cy="${cy + r * 0.3}" rx="${r * 0.12}" ry="${r * 0.22}" fill="#fff" opacity=".35"/></g></g>`;
 }
 
 /** A fish, for the otters at Sharing Falls. */
 function fish(cx: number, cy: number, r: number, i: number, gone = false): string {
-  const c = gone ? '#FFFFFF' : ['#3BA7E8', '#F2994A', '#5BC08A'][i % 3], st = gone ? '#B8C2D3' : '#1F2A44', d = gone ? ' stroke-dasharray="6 5"' : '';
+  const c = gone ? '#FFFFFF' : ['#3BA7E8', '#F5A524', '#9EE6C9'][i % 3], st = gone ? '#CBD5E1' : '#23324A', d = gone ? ' stroke-dasharray="6 5"' : '';
   return `<g class="it${gone ? ' gone' : ''}"><path d="M${cx - r} ${cy}c${r * 0.5}-${r * 0.8} ${r * 1.4}-${r * 0.8} ${r * 1.7} 0-${r * 0.3} ${r * 0.8}-${r * 1.2} ${r * 0.8}-${r * 1.7} 0z" fill="${c}" stroke="${st}" stroke-width="3"${d}/><path d="M${cx + r * 0.6} ${cy}l${r * 0.45}-${r * 0.4}v${r * 0.8}z" fill="${c}" stroke="${st}" stroke-width="3" stroke-linejoin="round"${d}/>${gone ? '' : `<circle cx="${cx - r * 0.5}" cy="${cy - r * 0.1}" r="${r * 0.12}" fill="${st}"/>`}</g>`;
 }
 
 function rock(cx: number, cy: number, r: number, i: number, gone = false): string {
   const k = [0.92, 1, 0.88, 1.05, 0.95][i % 5];
   const path = `M${cx - r} ${cy + r * 0.1}C${cx - r} ${cy - r * 0.8} ${cx - r * 0.2} ${cy - r * k} ${cx + r * 0.3} ${cy - r * 0.9}C${cx + r} ${cy - r * 0.7} ${cx + r * 1.05} ${cy + r * 0.3} ${cx + r * 0.7} ${cy + r * 0.75}C${cx + r * 0.2} ${cy + r * 1.05} ${cx - r * 0.8} ${cy + r * 0.95} ${cx - r} ${cy + r * 0.1}z`;
-  const fill = gone ? '#FFFFFF' : ['#A78BDA', '#9DB4D9', '#B9A2E6', '#8FA9D6'][i % 4];
-  return `<g class="it${gone ? ' gone' : ''}"><path d="${path}" fill="${fill}" stroke="${gone ? '#B8C2D3' : '#5B4A8A'}" stroke-width="3" ${gone ? 'stroke-dasharray="6 5"' : ''}/>` +
-    (gone ? `<path d="M${cx + r * 0.6} ${cy - r * 0.9}l${r * 0.5} ${-r * 0.6}" stroke="#B8C2D3" stroke-width="3" stroke-linecap="round"/>` : `<circle cx="${cx - r * 0.3}" cy="${cy - r * 0.15}" r="${r * 0.18}" fill="#6E5BA8" opacity=".45"/><circle cx="${cx + r * 0.35}" cy="${cy + r * 0.3}" r="${r * 0.12}" fill="#6E5BA8" opacity=".45"/>`) + '</g>';
+  const fill = gone ? '#FFFFFF' : ['#C9A7FF', '#94A3B8', '#C9A7FF', '#94A3B8'][i % 4];
+  return `<g class="it${gone ? ' gone' : ''}"><path d="${path}" fill="${fill}" stroke="${gone ? '#CBD5E1' : '#5B3FA8'}" stroke-width="3" ${gone ? 'stroke-dasharray="6 5"' : ''}/>` +
+    (gone ? `<path d="M${cx + r * 0.6} ${cy - r * 0.9}l${r * 0.5} ${-r * 0.6}" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>` : `<circle cx="${cx - r * 0.3}" cy="${cy - r * 0.15}" r="${r * 0.18}" fill="#5B3FA8" opacity=".45"/><circle cx="${cx + r * 0.35}" cy="${cy + r * 0.3}" r="${r * 0.12}" fill="#5B3FA8" opacity=".45"/>`) + '</g>';
 }
 
 /** Rocks in rows of five, like a ten frame without the frame. */
@@ -69,7 +69,7 @@ const DICE: Record<number, [number, number][]> = {
  */
 const HAND_W = 170;
 function hand(ox: number, up: number, mirror: boolean): string {
-  const skin = '#FFCFA8', fold = '#F3B98C', line = 'stroke="#B9774A" stroke-width="3"';
+  const skin = '#FFC2A1', fold = '#FFC2A1', line = 'stroke="#A86B3C" stroke-width="3"';
   const thumbUp = up >= 5;
   const fingers = [
     { cx: 62, w: 20, h: 78, rot: -8 },
@@ -86,7 +86,7 @@ function hand(ox: number, up: number, mirror: boolean): string {
       ? `<g class="it"><rect x="${f.cx - f.w / 2}" y="${112 - f.h}" width="${f.w}" height="${f.h + 6}" rx="${f.w / 2}" fill="${skin}" ${line} transform="rotate(${f.rot} ${f.cx} 112)"/></g>`
       : `<rect x="${f.cx - f.w / 2}" y="76" width="${f.w}" height="34" rx="${f.w / 2}" fill="${fold}" ${line}/>`;
   });
-  body += `<rect x="44" y="86" width="96" height="86" rx="34" fill="${skin}" ${line}/><rect x="52" y="152" width="80" height="38" rx="10" fill="#F5841F"/>`;
+  body += `<rect x="44" y="86" width="96" height="86" rx="34" fill="${skin}" ${line}/><rect x="52" y="152" width="80" height="38" rx="10" fill="#F5A524"/>`;
   // A folded thumb lies across the palm
   if (!thumbUp) body += `<rect x="52" y="118" width="58" height="22" rx="11" fill="${fold}" ${line} transform="rotate(-12 81 129)"/>`;
   return `<g transform="translate(${ox} 0)${mirror ? ` translate(${HAND_W} 0) scale(-1 1)` : ''}">${body}</g>`;
@@ -127,7 +127,7 @@ function thing(item: string, colour: string, size: number): { body: string; w: n
   }
   // A rocket standing up: taller with size
   const h = 50 + size * 26;
-  const body = `<path d="M40 8c18 14 22 ${h * 0.4} 18 ${h - 10}H22C18 ${h * 0.4} 22 22 40 8z" fill="#F2F5FA" stroke="${INK}" stroke-width="4"/>` +
+  const body = `<path d="M40 8c18 14 22 ${h * 0.4} 18 ${h - 10}H22C18 ${h * 0.4} 22 22 40 8z" fill="#FFFFFF" stroke="${INK}" stroke-width="4"/>` +
     `<circle cx="40" cy="${18 + h * 0.18}" r="9" fill="#BFE6FF" stroke="${INK}" stroke-width="3"/>` +
     `<path d="M22 ${h - 30}l-14 22h16zM58 ${h - 30}l14 22H56z" fill="${fill}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
     `<path d="M30 ${h - 2}c0 8 4 14 10 18 6-4 10-10 10-18z" fill="#F5A524"/><path d="M40 8c8 6 12 12 14 20H26c2-8 6-14 14-20z" fill="${fill}" stroke="${INK}" stroke-width="3"/>`;
@@ -148,7 +148,7 @@ export function rocketVisual(v: Visual): string | null {
     }
     case 'tenframe': {
       const of = v.of ?? 10, cell = 64, cols = 5, rows = of / 5;
-      let body = `<rect x="4" y="4" width="${cols * cell + 8}" height="${rows * cell + 8}" rx="12" fill="#FFF3D6" stroke="${INK}" stroke-width="4"/>`;
+      let body = `<rect x="4" y="4" width="${cols * cell + 8}" height="${rows * cell + 8}" rx="12" fill="#FFF8EC" stroke="${INK}" stroke-width="4"/>`;
       for (let i = 0; i < of; i++) {
         const x = 8 + (i % cols) * cell, y = 8 + Math.floor(i / cols) * cell;
         body += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
@@ -168,9 +168,9 @@ export function rocketVisual(v: Visual): string | null {
     case 'groups': {
       const A = rockRows(v.a, 14, 14, 22, 0, v.item), B = rockRows(v.b, 0, 14, 22, 0, v.item);
       const wa = A.w + 28, wb = B.w + 28, h = Math.max(A.h, B.h) + 28;
-      const body = `<rect x="4" y="4" width="${wa - 8}" height="${h - 8}" rx="24" fill="#E8E1FF" stroke="#8B5CF6" stroke-width="3"/>${A.body}` +
+      const body = `<rect x="4" y="4" width="${wa - 8}" height="${h - 8}" rx="24" fill="#C9A7FF" fill-opacity=".4" stroke="#8B5CF6" stroke-width="3"/>${A.body}` +
         `<text x="${wa + 22}" y="${h / 2 + 16}" font-size="48" font-weight="700" text-anchor="middle" fill="${INK}">+</text>` +
-        `<g transform="translate(${wa + 44} 0)"><rect x="4" y="4" width="${wb - 8}" height="${h - 8}" rx="24" fill="#DFF3FF" stroke="#3BA7E8" stroke-width="3"/><g transform="translate(14 0)">${B.body}</g></g>`;
+        `<g transform="translate(${wa + 44} 0)"><rect x="4" y="4" width="${wb - 8}" height="${h - 8}" rx="24" fill="#BFE6FF" stroke="#3BA7E8" stroke-width="3"/><g transform="translate(14 0)">${B.body}</g></g>`;
       return svg(wa + wb + 44, h, body, `${v.a} and ${v.b} ${v.item ? `${v.item}${v.item === 'fish' ? '' : 's'}` : 'rocks'}`, 'nr-groups');
     }
     case 'pattern': {
@@ -192,9 +192,9 @@ export function rocketVisual(v: Visual): string | null {
     case 'balance': {
       const tilt = v.heavy === 'left' ? -12 : 12;
       const body = `<path d="M150 200l-34 30h68z" fill="#94A3B8" stroke="${INK}" stroke-width="4"/><rect x="144" y="70" width="12" height="134" fill="#94A3B8" stroke="${INK}" stroke-width="3"/>` +
-        `<g transform="rotate(${-tilt} 150 76)"><rect x="20" y="70" width="260" height="12" rx="6" fill="#64748B" stroke="${INK}" stroke-width="3"/>` +
-        `<g transform="rotate(${tilt} 50 82)"><path d="M50 82v20" stroke="${INK}" stroke-width="3"/><rect x="10" y="100" width="80" height="10" rx="4" fill="#475569"/>${crate(50, 100, v.left)}</g>` +
-        `<g transform="rotate(${tilt} 250 82)"><path d="M250 82v20" stroke="${INK}" stroke-width="3"/><rect x="210" y="100" width="80" height="10" rx="4" fill="#475569"/>${crate(250, 100, v.right)}</g></g>` +
+        `<g transform="rotate(${-tilt} 150 76)"><rect x="20" y="70" width="260" height="12" rx="6" fill="#66768D" stroke="${INK}" stroke-width="3"/>` +
+        `<g transform="rotate(${tilt} 50 82)"><path d="M50 82v20" stroke="${INK}" stroke-width="3"/><rect x="10" y="100" width="80" height="10" rx="4" fill="#66768D"/>${crate(50, 100, v.left)}</g>` +
+        `<g transform="rotate(${tilt} 250 82)"><path d="M250 82v20" stroke="${INK}" stroke-width="3"/><rect x="210" y="100" width="80" height="10" rx="4" fill="#66768D"/>${crate(250, 100, v.right)}</g></g>` +
         `<circle cx="150" cy="76" r="9" fill="${INK}"/>`;
       return svg(300, 240, body, `A balance: the ${v.heavy === 'left' ? v.left : v.right} crate is lower`, 'nr-balance');
     }
@@ -204,7 +204,7 @@ export function rocketVisual(v: Visual): string | null {
       let body = `<path d="M${x0 - 16} 70H${x1 + 16}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
       for (let n = v.min; n <= v.max + 1e-9; n += v.step) body += `<path d="M${X(n)} 58v24" stroke="${INK}" stroke-width="3"/>`;
       for (const n of v.labels) body += `<text x="${X(n)}" y="116" font-size="28" text-anchor="middle" fill="${INK}" font-weight="700">${n}</text>`;
-      if (v.gap !== undefined) body += `<rect x="${X(v.gap) - 24}" y="88" width="48" height="40" rx="8" fill="#FFF3D6" stroke="#F5A524" stroke-width="3"/><text x="${X(v.gap)}" y="118" font-size="28" text-anchor="middle" fill="#B26E12" font-weight="700">?</text>`;
+      if (v.gap !== undefined) body += `<rect x="${X(v.gap) - 24}" y="88" width="48" height="40" rx="8" fill="#FFF8EC" stroke="#F5A524" stroke-width="3"/><text x="${X(v.gap)}" y="118" font-size="28" text-anchor="middle" fill="#A86B3C" font-weight="700">?</text>`;
       if (v.arrow !== undefined) body += `<path d="M${X(v.arrow)} 50l-14 -26h28z" fill="#E5484D" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
       return svg(W, 136, body, `A number line from ${v.min} to ${v.max}`, 'nr-line');
     }
@@ -215,14 +215,14 @@ export function rocketVisual(v: Visual): string | null {
       const r = String(res).padStart(v.op === '+' && res > 999 ? 4 : 3, ' ');
       const cw = 62, ox = 70 + (r.length > 3 ? cw : 0);
       const done = v.done ?? 0;
-      let body = `<rect x="${ox - 4}" y="0" width="${cw}" height="236" rx="8" fill="#DFF3FF"/><rect x="${ox - 4 + cw}" y="0" width="${cw}" height="236" rx="8" fill="#FFF3D6"/><rect x="${ox - 4 + cw * 2}" y="0" width="${cw}" height="236" rx="8" fill="#E8F7DF"/>`;
-      body += ['H', 'T', 'O'].map((t, i) => `<text x="${ox + 27 + i * cw}" y="28" font-size="22" text-anchor="middle" fill="#64748B" font-weight="700">${t}</text>`).join('');
+      let body = `<rect x="${ox - 4}" y="0" width="${cw}" height="236" rx="8" fill="#BFE6FF"/><rect x="${ox - 4 + cw}" y="0" width="${cw}" height="236" rx="8" fill="#FFF1A8"/><rect x="${ox - 4 + cw * 2}" y="0" width="${cw}" height="236" rx="8" fill="#9EE6C9" fill-opacity=".5"/>`;
+      body += ['H', 'T', 'O'].map((t, i) => `<text x="${ox + 27 + i * cw}" y="28" font-size="22" text-anchor="middle" fill="#66768D" font-weight="700">${t}</text>`).join('');
       const row = (s: string, y: number, fill = INK) => s.split('').map((ch, i) => `<text x="${ox + 27 + (i - (s.length - 3)) * cw}" y="${y}" font-size="46" text-anchor="middle" fill="${fill}" font-weight="700">${ch.trim()}</text>`).join('');
       body += row(a, 82) + row(b, 140) + `<text x="${ox - 30}" y="140" font-size="46" text-anchor="middle" fill="${INK}" font-weight="700">${v.op}</text>`;
       body += `<path d="M${ox - 50} 158H${ox + cw * 3}" stroke="${INK}" stroke-width="4"/><path d="M${ox - 50} 228H${ox + cw * 3}" stroke="${INK}" stroke-width="4"/>`;
       // Answer digits, ones first
       const shown = r.split('').map((ch, i) => (r.length - 1 - i < done || (done >= 3 && r.length > 3) ? ch : ' ')).join('');
-      body += row(shown, 218, '#2E7D32');
+      body += row(shown, 218, '#5DB143');
       // Carries (addition, written small under the line) or exchanges (subtraction: the digit crossed out with its new value above, and a small 1 by the digit that borrowed)
       const da = String(v.a).padStart(3, '0'), db = String(v.b).padStart(3, '0');
       const X = (col: number) => ox + 27 + col * cw;
@@ -246,18 +246,18 @@ export function rocketVisual(v: Visual): string | null {
       let body = '';
       v.list.forEach(([num, den], k) => {
         const part = W / den, y = 10 + k * 76;
-        for (let i = 0; i < den; i++) body += `<rect x="${10 + i * part}" y="${y}" width="${part}" height="54" fill="${i < num ? ['#C9A7FF', '#9FE0C1', '#FFD38A'][k % 3] : '#FFFFFF'}" stroke="#6D4BC2" stroke-width="3"/>`;
+        for (let i = 0; i < den; i++) body += `<rect x="${10 + i * part}" y="${y}" width="${part}" height="54" fill="${i < num ? ['#C9A7FF', '#9EE6C9', '#FFF1A8'][k % 3] : '#FFFFFF'}" stroke="#5B3FA8" stroke-width="3"/>`;
         body += `<text x="${W + 26}" y="${y + 38}" font-size="28" fill="${INK}" font-weight="700">${num}/${den}</text>`;
       });
       return svg(W + 80, v.list.length * 76 + 10, body, v.list.map(([n, d]) => `${n} out of ${d} parts`).join(' and '), 'nr-fracs');
     }
     case 'ruler': {
       const k = 520 / v.max, ox = 20;
-      let body = `<rect x="${ox}" y="80" width="${v.max * k}" height="58" rx="6" fill="#FFE08A" stroke="${INK}" stroke-width="3"/>`;
+      let body = `<rect x="${ox}" y="80" width="${v.max * k}" height="58" rx="6" fill="#FFF1A8" stroke="${INK}" stroke-width="3"/>`;
       for (let i = 0; i <= v.max; i++) body += `<path d="M${ox + i * k} 80v${i % 5 === 0 ? 26 : 16}" stroke="${INK}" stroke-width="2.5"/><text x="${ox + i * k}" y="130" font-size="${v.max > 12 ? 15 : 20}" text-anchor="middle" fill="${INK}" font-weight="700">${i}</text>`;
       // A space pencil lying along the ruler from 0
       const L = v.length * k;
-      body += `<rect x="${ox}" y="40" width="${L - 22}" height="28" rx="6" fill="#3BA7E8" stroke="${INK}" stroke-width="3"/><path d="M${ox + L - 22} 40l22 14-22 14z" fill="#FFCFA8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${ox + L - 6} 50l6 4-6 4z" fill="${INK}"/>`;
+      body += `<rect x="${ox}" y="40" width="${L - 22}" height="28" rx="6" fill="#3BA7E8" stroke="${INK}" stroke-width="3"/><path d="M${ox + L - 22} 40l22 14-22 14z" fill="#FFC2A1" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${ox + L - 6} 50l6 4-6 4z" fill="${INK}"/>`;
       return svg(v.max * k + 40, 146, body, `A pencil on a ruler`, 'nr-ruler');
     }
     default:
