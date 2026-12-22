@@ -370,14 +370,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
   - Quill, Pipkin, the four machines, the toy cabinet and 104 toys, drawn in Blender. Left plain on purpose: letter tiles (easier to read) and the Sound Cupboard and Rulebook frames. No background hum, as it would talk over the sounds.
-  - **25**
+- [x] **25** Sprites and sound in the game (Must, moved up so the new art shows)
   - Pictures fall back to the code-made drawings if a sheet is missing. Questions keep the plain drawings.
-  - Play it as Ezra
-  - Played to the end in the browser as both children, on tablet and phone sizes, and once with every picture blocked. Not tried on a real tablet; the voice was not heard.
-- [ ] **25** Sprites and sound in the game (Must, moved up so the new art shows)
 - [x] **27** Tests and autoplay for both children (add tests with every change; tick once pass 1 is covered)
   - `tests/wordWorkshopAutoplay.test.ts` plays every machine to the end: Ezra at 4 sets and 3 levels, Ebony-Rose at 3 levels. The Show is played through in `tests/wordWorkshop.test.ts`. The layout is checked by a browser script at phone, tablet and laptop size.
-- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+  - Played to the end in the browser as both children, on tablet and phone sizes, and once with every picture blocked. Not tried on a real tablet; the voice was not heard.
 - [ ] **STOP: the children try it**
 
 ### 1.8 Pebble Hollow
@@ -386,9 +384,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hollow M1**
 
-- [ ] **1** Old Granite speaks every line
-- [ ] **3** Pinch never paints
-- [ ] **2** Preview and confirm for Build and Rooms on touch
+- [x] **1** Old Granite speaks every line
+  - Read by the shared voice (`core/speak.ts`). `ui/dismiss.ts` now lets a repeat button inside a bubble work. The voices were not heard here.
+- [x] **3** Pinch never paints
+  - `touch.ts`. Tried with two real touch points in the browser: no marks, early or late.
+- [x] **2** Preview and confirm for Build and Rooms on touch
+  - Tried by touch on tablet and phone sizes.
 
 **Session Hollow M2**
 

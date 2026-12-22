@@ -439,8 +439,9 @@ export function createView(scene: THREE.Scene): View {
       const w = t?.w ?? 1, hh = t?.h ?? 1;
       cursorG.position.set(wx(x) + (w - 1) / 2, wy(y) + (hh - 1) / 2, FRONT + 0.05);
       cursorG.scale.set(w, hh, 1);
-      const c = !ok ? '#E5484D' : tool === 'dig' ? '#F2C14E' : tool === 'tidy' ? '#E6A0C4' : tool === 'farm' ? '#7BAE4E' : '#FFFFFF';
+      const c = !ok ? '#E5484D' : tool === 'pending' ? '#86CC63' : tool === 'dig' ? '#F2C14E' : tool === 'tidy' ? '#E6A0C4' : tool === 'farm' ? '#7BAE4E' : '#FFFFFF';
       cursorMat.color.set(c);
+      cursorMat.opacity = tool === 'pending' ? 0.55 : 0.28;
       cursorLine.color.set(c);
     },
     hideCursor() { cursorG.visible = false; },

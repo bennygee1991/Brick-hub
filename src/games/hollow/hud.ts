@@ -5,6 +5,7 @@
  * Pictures first, very few words.
  */
 import { sfx } from '../../core/audio';
+import { hush, sayAgainButton, speak, type SpeakOpts } from '../../core/speak';
 import { button, h } from '../../ui/dom';
 import { BUILDINGS, IDEAS, TEMPLATES, TRADES, type BuildingKind, type Feeling, type IdeaId, type Res, type TemplateId } from './sim';
 
@@ -106,6 +107,15 @@ const COST = (cost: Partial<Record<Res, number>>) => h('span', { class: 'hollow-
 export interface InspectInfo { title: string; icon: string; lines: string[]; colour?: string }
 export interface PickerItem { id: string; icon: string; name: string; says: string; cost?: Partial<Record<Res, number>>; can: boolean; done?: boolean; costGem?: number }
 
+/** Who is talking. Each one sounds a little different. */
+export type Who = 'granite' | 'hazel' | 'grub' | 'pebbling' | 'wisp' | 'toasty' | 'lumen';
+const VOICE: Record<Who, SpeakOpts> = {
+  granite: { rate: 0.85, voice: 'big' }, hazel: { rate: 1 }, grub: { rate: 0.95 }, pebbling: { rate: 1.1, voice: 'small' },
+  wisp: { rate: 0.95, voice: 'small' }, toasty: { rate: 0.9, voice: 'big' }, lumen: { rate: 0.85 },
+};
+/** Long enough on the screen to hear it all. */
+export const sayTime = (text: string, ms: number) => Math.max(ms, 1200 + 70 * text.length);
+
 export interface HollowHud {
   root: HTMLElement;
   inv(inv: Record<Res, number>, room: number, pebblings: number, beds: number): void;
@@ -113,7 +123,12 @@ export interface HollowHud {
   goal(index: number, total: number, text: string, have: number, need: number, tool: Tool | null): void;
   tool(t: Tool, sub?: string): void;
   floors(open: boolean[], current: number): void;
-  say(face: string, text: string, ms?: number): void;
+  /** A speech bubble, spoken aloud. A new line stops the old one. */
+  say(face: string, text: string, ms?: number, who?: Who): void;
+  /** Stops talking and puts the bubble away (when the child does something else). */
+  quiet(): void;
+  /** The tick and cross beside a preview, at a point on the screen. Null puts them away. */
+  confirm(at: { x: number; y: number; ok: boolean } | null): void;
   big(text: string, colour?: string): void;
   inspect(info: InspectInfo | null): void;
   hazel(on: boolean): void;
@@ -123,7 +138,7 @@ export interface HollowHud {
 }
 
 export function createHollowHud(parent: HTMLElement, o: {
-  onHome: () => void; onTool: (t: Tool) => void; onFloor: (i: number) => void; onZoom: (k: number) => void; onHazel: () => void; onGoal: () => void;
+  onHome: () => void; onTool: (t: Tool) => void; onFloor: (i: number) => void; onZoom: (k: number) => void; onHazel: () => void; onGoal: () => void; onConfirm: (yes: boolean) => void;
 }): HollowHud {
   const top = h('div', { class: 'topbar hollow-top' });
   const pills = (Object.keys(RES_ICON) as Res[]).map((k) => {
@@ -179,8 +194,17 @@ export function createHollowHud(parent: HTMLElement, o: {
   const bubble = h('div', { class: 'turbo-bubble hollow-bubble', role: 'status' });
   const face = h('span', { class: 'face' });
   const text = h('span', {});
-  bubble.append(face, text);
+  let lastSaid = { text: '', who: 'granite' as Who };
+  const stay = (ms: number) => { clearTimeout(bubbleT); bubbleT = window.setTimeout(() => bubble.classList.remove('on'), ms); };
+  const again = sayAgainButton(() => { speak(lastSaid.text, VOICE[lastSaid.who]); stay(sayTime(lastSaid.text, 0)); });
+  bubble.append(face, text, again);
   parent.append(bubble);
+
+  const yes = button({ icon: 'tick', aria: 'Put it here', colour: 'green', round: true, onClick: () => o.onConfirm(true) });
+  const no = button({ icon: 'cross', aria: 'Not here', colour: 'red', round: true, onClick: () => o.onConfirm(false) });
+  const confirm = h('div', { class: 'hollow-confirm' }, yes, no);
+  confirm.style.display = 'none';
+  parent.append(confirm);
   let bubbleT = 0, inspT = 0;
   const bigText = h('div', { class: 'turbo-big hollow-big' });
   parent.append(bigText);
@@ -226,13 +250,26 @@ export function createHollowHud(parent: HTMLElement, o: {
     floors(open, cur) {
       floorBtns.forEach((b, i) => { b.classList.toggle('locked', !open[i]); b.classList.toggle('on', i === cur); });
     },
-    say(f, t, ms = 4200) {
+    say(f, t, ms = 4200, who = 'granite') {
+      hush();
+      lastSaid = { text: t, who };
+      speak(t, VOICE[who]);
       face.innerHTML = f;
       text.textContent = t;
       bubble.classList.add('on');
       insp.classList.remove('on');
-      clearTimeout(bubbleT);
-      bubbleT = window.setTimeout(() => bubble.classList.remove('on'), ms);
+      stay(sayTime(t, ms));
+    },
+    quiet() { hush(); clearTimeout(bubbleT); bubble.classList.remove('on'); },
+    confirm(at) {
+      confirm.style.display = at ? '' : 'none';
+      if (!at) return;
+      yes.classList.toggle('cant', !at.ok);
+      yes.setAttribute('aria-disabled', String(!at.ok));
+      // Kept inside the screen, clear of the top row and the tool tray
+      const w = parent.clientWidth || window.innerWidth, H = parent.clientHeight || window.innerHeight;
+      confirm.style.left = `${Math.min(w - 100, Math.max(100, at.x))}px`;
+      confirm.style.top = `${Math.min(H - 100, Math.max(140, at.y))}px`;
     },
     big(t, colour = '#FAF6EC') {
       bigText.textContent = t;
@@ -277,8 +314,9 @@ export function createHollowHud(parent: HTMLElement, o: {
     },
     closePicker() { if (!picker) return false; picker.remove(); picker = null; return true; },
     dispose() {
+      hush();
       clearTimeout(bubbleT); clearTimeout(inspT);
-      for (const x of [top, goalCard, tools, side, hazelBtn, bubble, bigText, insp]) x.remove();
+      for (const x of [confirm, top, goalCard, tools, side, hazelBtn, bubble, bigText, insp]) x.remove();
       picker?.remove();
     },
   };

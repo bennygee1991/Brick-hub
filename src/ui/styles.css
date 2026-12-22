@@ -3345,3 +3345,10 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .artpage { position: absolute; inset: 0; overflow: auto; background: var(--c-paper); padding: 16px 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 10px 24px; align-content: start; }
 .artpage h2 { margin: 0 0 6px; font-size: 18px; }
 .artpage-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* Pebble Hollow: "say it again" on the bubble, and the tick and cross by a preview */
+.screen.game .hollow-bubble .btn.round.say-again { width: 56px; height: 56px; min-height: 56px; }
+.hollow-bubble .btn.round.say-again .icon { width: 32px; height: 32px; }
+.hollow-confirm { position: absolute; z-index: 16; display: flex; gap: 16px; transform: translate(-50%, -50%); }
+.screen.game .hollow-confirm .btn.round { width: 80px; height: 80px; min-height: 80px; }
+.hollow-confirm .btn.round.cant { filter: grayscale(1); opacity: .6; }

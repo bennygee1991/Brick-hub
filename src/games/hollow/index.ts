@@ -20,13 +20,14 @@ import { h } from '../../ui/dom';
 import { autoStep } from './autoplay';
 import {
   BUILD_ICON, buildItems, createHollowHud, FEEL_ICON, FLOOR_NAMES, GRANITE, GRUB, HAZEL, ideaItems, PEBBLING, RES_ICON, ROOM_ICON, roomItems, SEASON_NAMES, TOOL_ICON, tradeItems,
-  type HollowHud, type Tool,
+  type HollowHud, type Tool, type Who,
 } from './hud';
 import {
-  building, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, feeling, FESTIVAL_GOAL, GOALS, hazelHere, IDEAS, isNight, loadHollow, paintDig, paintFarm, paintStore, paintTidy, placeBuilding,
+  building, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, feeling, FESTIVAL_GOAL, GOALS, hazelHere, IDEAS, isNight, loadHollow, placeBuilding,
   readyStores, saveHollow, seasonOf, shooAt, stamp, step, storeRoom, TEMPLATES, trade, TRADES,
   type BuildingKind, type HollowState, type SimEvent, type TemplateId,
 } from './sim';
+import { fits, keepIn, newStroke, onPreview, PAINT_MOVE, PAINT_WAIT, sizeOf, strokeCell, undoStroke, type PaintTool, type Pending, type Placing, type Stroke } from './touch';
 import { cellAt, createView, floorY, wx, wy, type View } from './view';
 import { DIGGABLE, FLOORS, floorOf, H, idx, inside, W } from './world';
 
@@ -41,7 +42,11 @@ interface Session {
   cam: { cx: number; cy: number; w: number };
   cur: { x: number; y: number; t: number; shown: boolean };
   paused: boolean; effects: ((dt: number) => boolean)[]; saveT: number; t: number;
-  paint: { on: boolean; last: number; tool: Tool } | null;
+  paint: Stroke | null;
+  /** A finger just down with a brush: painting, once it's clear this isn't a pinch. */
+  wait: { cell: [number, number]; timer: number } | null;
+  /** A room or building shown on the hill, waiting for the tick (touch only). */
+  pending: Pending | null; dragging: { dx: number; dy: number } | null;
   pointers: Map<number, { x: number; y: number; sx: number; sy: number; moved: boolean; button: number }>;
   pinch: { d: number; w: number; mx: number; my: number } | null;
   said: Set<string>; speed: number; auto: boolean; autoT: number;
@@ -100,9 +105,18 @@ function worldFromScreen(s: Session, px: number, py: number): THREE.Vector3 | nu
   return ray.ray.intersectPlane(plane, p) ? p : null;
 }
 
+/** Where a cell is, in pixels inside the game's own box. */
+function cellToScreen(s: Session, x: number, y: number) {
+  const v = new THREE.Vector3(wx(x), wy(y), 0.45).project(s.stage.camera);
+  const r = s.stage.renderer.domElement.getBoundingClientRect(), box = s.root.getBoundingClientRect();
+  return { x: r.left - box.left + (v.x + 1) / 2 * r.width, y: r.top - box.top + (1 - v.y) / 2 * r.height };
+}
+
 // ---------------------------------------------------------------- doing things
 
 function setTool(s: Session, t: Tool) {
+  s.hud.quiet();
+  dropPreview(s);
   if (t === 'build') {
     s.hud.picker('Build', TOOL_ICON.build, buildItems((k) => canAfford(s.s, building(k).cost)), (id) => {
       s.build = id as BuildingKind;
@@ -117,7 +131,7 @@ function setTool(s: Session, t: Tool) {
       s.template = id as TemplateId;
       s.tool = 'room';
       s.hud.tool('room', ROOM_ICON[s.template]);
-      hint(s, 'room', GRANITE, 'Tap where the bottom left of the room should go.');
+      hint(s, 'room', GRANITE, input.device === 'touch' ? 'Tap the hill to try the room. Press the tick to keep it.' : 'Pick where the bottom left of the room should go.');
     });
     return;
   }
@@ -137,21 +151,44 @@ function setTool(s: Session, t: Tool) {
 function ideaTree(s: Session) {
   s.hud.picker('The Idea Tree', TOOL_ICON.ideas, ideaItems(s.s.inv.gem, s.s.ideas), (id) => {
     const idea = IDEAS.find((i) => i.id === id)!;
-    if (buyIdea(s.s, idea.id)) { sfx('sparkle'); s.hud.say(GRANITE, `A new idea: ${idea.name}! ${idea.says}.`); saveNow(s); }
+    if (buyIdea(s.s, idea.id)) { sfx('sparkle'); s.hud.say(GRANITE, `A new idea: ${idea.name}! ${idea.says}.`, 4200, 'granite'); saveNow(s); }
   });
 }
 
 function hazelPanel(s: Session) {
   if (!hazelHere(s.s)) return;
   s.hud.picker('Swap with Hazel', HAZEL, tradeItems((i) => canAfford(s.s, TRADES[i].give)), (id) => {
-    if (trade(s.s, Number(id))) { sfx('coin'); s.hud.say(HAZEL, 'Thank you kindly! Come back for more.'); }
+    if (trade(s.s, Number(id))) { sfx('coin'); s.hud.say(HAZEL, 'Thank you kindly! Come back for more.', 4200, 'hazel'); }
   });
 }
 
+const WHO = new Map<string, Who>([[GRANITE, 'granite'], [HAZEL, 'hazel'], [GRUB, 'grub']]);
 function hint(s: Session, key: string, face: string, text: string) {
   if (s.said.has(key)) return;
   s.said.add(key);
-  s.hud.say(face, text);
+  s.hud.say(face, text, 4200, WHO.get(face) ?? 'granite');
+}
+
+const placing = (s: Session): Placing | null => (s.tool === 'build' ? { tool: 'build', id: s.build } : s.tool === 'room' ? { tool: 'room', id: s.template } : null);
+function dropPreview(s: Session) {
+  s.pending = null;
+  s.dragging = null;
+  s.hud.confirm(null);
+}
+/** Shows the room or building see-through at a cell, waiting for the tick. */
+function preview(s: Session, x: number, y: number) {
+  const p = placing(s);
+  if (!p) return;
+  const at = keepIn(p, x, y);
+  if (s.pending?.x !== at.x || s.pending?.y !== at.y) sfx('tap');
+  s.pending = at;
+  s.cur.x = at.x; s.cur.y = at.y; s.cur.shown = true;
+}
+function confirmPreview(s: Session, yes: boolean) {
+  const at = s.pending;
+  if (!at) return;
+  // A room that doesn't fit stays, so it can be moved (act says why)
+  if (!yes || act(s, at.x, at.y, true)) dropPreview(s);
 }
 
 /** Paint, place or stamp at a cell with the current tool. Returns false when nothing could happen. */
@@ -159,40 +196,16 @@ function act(s: Session, x: number, y: number, first: boolean): boolean {
   const st = s.s;
   const i = idx(x, y);
   switch (s.tool) {
-    case 'dig': {
-      if (first || !s.paint) s.paint = { on: !st.marks.has(i), last: -1, tool: 'dig' };
-      if (s.paint.last === i) return true;
-      s.paint.last = i;
-      const ok = paintDig(st, x, y, s.paint.on);
-      if (ok) sfx(s.paint.on ? 'tap' : 'pop');
-      else if (first && DIGGABLE.has(st.grid[i])) hint(s, 'hold', GRANITE, 'Something sits on top of that. Dig somewhere else!');
-      return ok;
-    }
-    case 'farm': {
-      if (first || !s.paint) s.paint = { on: !st.farms.has(i), last: -1, tool: 'farm' };
-      if (s.paint.last === i) return true;
-      s.paint.last = i;
-      const ok = paintFarm(st, x, y, s.paint.on);
-      if (ok) sfx(s.paint.on ? 'tap' : 'pop');
-      else if (first) hint(s, 'farmwhere', GRANITE, 'Farms go on the grass outside, or on a dug-out floor.');
-      return ok;
-    }
-    case 'store': {
-      if (first || !s.paint) s.paint = { on: !st.stores.has(i), last: -1, tool: 'store' };
-      if (s.paint.last === i) return true;
-      s.paint.last = i;
-      const ok = paintStore(st, x, y, s.paint.on);
-      if (ok) sfx(s.paint.on ? 'tap' : 'pop');
-      else if (first) hint(s, 'storewhere', GRANITE, 'Stores go on a dug-out floor.');
-      return ok;
-    }
-    case 'tidy': {
-      if (!s.paint) s.paint = { on: true, last: -1, tool: 'tidy' };
-      if (s.paint.last === i) return true;
-      s.paint.last = i;
-      const r = paintTidy(st, x, y);
-      if (r) sfx('whoosh');
-      return !!r;
+    case 'dig': case 'farm': case 'store': case 'tidy': {
+      const tool: PaintTool = s.tool;
+      if (first || !s.paint || s.paint.tool !== tool) s.paint = newStroke(st, tool, x, y);
+      const did = strokeCell(st, s.paint, x, y);
+      if (did === 'same') return true;
+      if (did) sfx(tool === 'tidy' ? 'whoosh' : s.paint.on ? 'tap' : 'pop');
+      else if (first && tool === 'dig' && DIGGABLE.has(st.grid[i])) hint(s, 'hold', GRANITE, 'Something sits on top of that. Dig somewhere else!');
+      else if (first && tool === 'farm') hint(s, 'farmwhere', GRANITE, 'Farms go on the grass outside, or on a dug-out floor.');
+      else if (first && tool === 'store') hint(s, 'storewhere', GRANITE, 'Stores go on a dug-out floor.');
+      return did;
     }
     case 'build': {
       if (!first) return false;
@@ -291,7 +304,7 @@ function onEvents(s: Session, events: SimEvent[]) {
       case 'arrived': {
         const p = st.pebblings[st.pebblings.length - 1];
         sfx('cheer');
-        s.hud.say(PEBBLING(p.hat), `${e.text} came by raft! Welcome home, ${e.text}!`);
+        s.hud.say(PEBBLING(p.hat), `${e.text} came by raft! Welcome home, ${e.text}!`, 4200, 'pebbling');
         town.report({ game: 'hollow', event: 'pebbling_arrived' }, s.profile);
         reportSize(s);
         break;
@@ -311,12 +324,12 @@ function onEvents(s: Session, events: SimEvent[]) {
         if (e.n === 3) hint(s, 'winter', FEEL_ICON.cold, 'Brr, winter! Build a warm stove so nobody gets chilly.');
         break;
       case 'hazel':
-        s.hud.say(HAZEL, 'Hello, hello! Hazel here, with my red bag. Want to swap?');
+        s.hud.say(HAZEL, 'Hello, hello! Hazel here, with my red bag. Want to swap?', 4200, 'hazel');
         break;
       case 'rain': hint(s, 'rain', GRANITE, 'Rain! Muddy feet make a mess. Use the Tidy broom.'); break;
       case 'grub':
         sfx('boing');
-        s.hud.say(GRUB, 'A Gobblegrub is after our snacks! Tap it to shoo it away.');
+        s.hud.say(GRUB, 'A Gobblegrub is after our snacks! Tap it to shoo it away.', 4200, 'grub');
         break;
       case 'grubBlocked': hint(s, 'grubBlocked', GRANITE, 'The door kept the Gobblegrubs out. Well done!'); break;
       case 'shoo':
@@ -335,8 +348,8 @@ function onEvents(s: Session, events: SimEvent[]) {
         town.report({ game: 'hollow', event: 'glow_party' }, s.profile);
         break;
       case 'morning':
-        if (st.inv.food <= 1 && st.pebblings.some((p) => p.hunger > 0.5)) s.hud.say(GRANITE, 'We are low on snacks! Plant some more farm patches.');
-        else if (storeRoom(st) <= 0) s.hud.say(GRANITE, 'The store is full! Paint some more store spots.');
+        if (st.inv.food <= 1 && st.pebblings.some((p) => p.hunger > 0.5)) s.hud.say(GRANITE, 'We are low on snacks! Plant some more farm patches.', 4200, 'granite');
+        else if (storeRoom(st) <= 0) s.hud.say(GRANITE, 'The store is full! Paint some more store spots.', 4200, 'granite');
         break;
       default: break;
     }
@@ -362,9 +375,9 @@ function goalDone(s: Session, n: number) {
     const resume = () => {
       s.paused = false;
       const next = GOALS[s.s.goal];
-      if (next && festival) s.hud.say(GRANITE, `What a party! There is more to do in the Hollow. ${next.text}`, 7000);
-      else if (next) s.hud.say(GRANITE, next.text, 6000);
-      else s.hud.say(GRANITE, 'The whole Hollow is having a party! Keep building, and look after everyone.', 6000);
+      if (next && festival) s.hud.say(GRANITE, `What a party! There is more to do in the Hollow. ${next.text}`, 7000, 'granite');
+      else if (next) s.hud.say(GRANITE, next.text, 6000, 'granite');
+      else s.hud.say(GRANITE, 'The whole Hollow is having a party! Keep building, and look after everyone.', 6000, 'granite');
     };
     s.ctx.finish({
       stars: 3,
@@ -385,6 +398,17 @@ function saveNow(s: Session) {
 function bindPointers(s: Session) {
   const cv = s.stage.renderer.domElement;
   cv.style.touchAction = 'none';
+  const pick = (c: [number, number]) => { s.cur.x = c[0]; s.cur.y = c[1]; s.cur.shown = true; };
+  /** It wasn't a pinch: paint the cell the finger went down on. */
+  const startPaint = () => {
+    if (!s.wait) return;
+    const { cell, timer } = s.wait;
+    clearTimeout(timer);
+    s.wait = null;
+    if (S !== s || s.paused) return;
+    act(s, cell[0], cell[1], true);
+    pick(cell);
+  };
   const down = (e: PointerEvent) => {
     if (s.paused) return;
     e.preventDefault();
@@ -392,8 +416,11 @@ function bindPointers(s: Session) {
     s.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, button: e.button });
     s.hud.closePicker();
     if (s.pointers.size === 2) {
-      // Two fingers: pinch to zoom and slide; drop any painting
-      s.paint = null;
+      // Two fingers: pinch to zoom and slide. Anything the first finger painted goes back
+      if (s.wait) { clearTimeout(s.wait.timer); s.wait = null; }
+      if (s.paint) { undoStroke(s.paint); s.paint = null; }
+      s.dragging = null;
+      for (const p of s.pointers.values()) p.moved = true;
       const [a, b] = [...s.pointers.values()];
       s.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), w: s.cam.w, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
       return;
@@ -406,14 +433,20 @@ function bindPointers(s: Session) {
     }
     if (e.button === 0 && PAINT_TOOLS.includes(s.tool)) {
       const c = cellFromScreen(s, e.clientX, e.clientY);
-      if (c) { act(s, c[0], c[1], true); s.cur.x = c[0]; s.cur.y = c[1]; }
+      if (!c) return;
+      if (e.pointerType === 'touch') s.wait = { cell: c, timer: window.setTimeout(startPaint, PAINT_WAIT) };
+      else { act(s, c[0], c[1], true); pick(c); }
+    } else if (e.pointerType === 'touch' && s.pending) {
+      // A finger on the preview slides it along, cell by cell
+      const c = cellFromScreen(s, e.clientX, e.clientY), p = placing(s);
+      if (c && p && onPreview(p, s.pending, c[0], c[1])) s.dragging = { dx: s.pending.x - c[0], dy: s.pending.y - c[1] };
     }
   };
   const move = (e: PointerEvent) => {
     const pt = s.pointers.get(e.pointerId);
     if (!pt) {
       // A mouse hovering shows where a tap would go
-      if (e.pointerType === 'mouse') { const c = cellFromScreen(s, e.clientX, e.clientY); if (c) { s.cur.x = c[0]; s.cur.y = c[1]; s.cur.shown = true; } }
+      if (e.pointerType === 'mouse') { const c = cellFromScreen(s, e.clientX, e.clientY); if (c) pick(c); }
       return;
     }
     const dx = e.clientX - pt.x, dy = e.clientY - pt.y;
@@ -431,9 +464,18 @@ function bindPointers(s: Session) {
       placeCamera(s);
       return;
     }
+    if (s.wait) {
+      if (Math.hypot(pt.x - pt.sx, pt.y - pt.sy) <= PAINT_MOVE) return;
+      startPaint();
+    }
     if (s.paint && pt.button === 0) {
       const c = cellFromScreen(s, e.clientX, e.clientY);
-      if (c) { act(s, c[0], c[1], false); s.cur.x = c[0]; s.cur.y = c[1]; }
+      if (c) { act(s, c[0], c[1], false); pick(c); }
+      return;
+    }
+    if (s.dragging) {
+      const c = cellFromScreen(s, e.clientX, e.clientY);
+      if (c) preview(s, c[0] + s.dragging.dx, c[1] + s.dragging.dy);
       return;
     }
     if (pt.moved) {
@@ -447,11 +489,14 @@ function bindPointers(s: Session) {
     s.pointers.delete(e.pointerId);
     if (s.pointers.size < 2) s.pinch = null;
     if (!pt) return;
-    const wasPaint = !!s.paint;
-    if (s.pointers.size === 0) s.paint = null;
-    if (pt.moved || wasPaint || e.type === 'pointercancel') return;
+    if (e.type === 'pointerup') startPaint();
+    else if (s.wait) { clearTimeout(s.wait.timer); s.wait = null; }
+    const wasPaint = !!s.paint, wasDrag = !!s.dragging;
+    if (s.pointers.size === 0) { s.paint = null; s.dragging = null; }
+    if (pt.moved || wasPaint || wasDrag || e.type !== 'pointerup') return;
     const c = cellFromScreen(s, e.clientX, e.clientY);
-    if (c) { s.cur.x = c[0]; s.cur.y = c[1]; }
+    if (c && placing(s) && e.pointerType === 'touch') { preview(s, c[0], c[1]); return; }
+    if (c) pick(c);
     if (s.tool === 'look' || !c) inspectAt(s, e.clientX, e.clientY, c);
     else { act(s, c[0], c[1], true); s.paint = null; }
   };
@@ -506,6 +551,8 @@ function keys(s: Session, dt: number) {
   if (input.pressed('b')) {
     const i = CYCLE.indexOf(s.tool);
     const next = CYCLE[(i + 1) % CYCLE.length];
+    s.hud.quiet();
+    dropPreview(s);
     if (next === 'build' || next === 'room') {
       // Keyboard: keep the last picked building or room, no picker needed
       s.tool = next;
@@ -539,17 +586,18 @@ const hollow: GameModule = {
       root, profile, ctx, stage, view, hud: null as unknown as HollowHud, s: st,
       tool: 'look', build: 'bed', template: 'bedroom',
       cam: { cx: 0, cy: FLOOR_CY[0], w: 24 }, cur: { x: 9, y: 3, t: 0, shown: false },
-      paused: false, effects: [], saveT: 15, t: 0, paint: null, pointers: new Map(), pinch: null,
+      paused: false, effects: [], saveT: 15, t: 0, paint: null, wait: null, pending: null, dragging: null, pointers: new Map(), pinch: null,
       said: new Set(), speed: 1, auto: false, autoT: 0, offs: [],
     };
     S = sess;
     sess.hud = createHollowHud(root, {
-      onHome: () => { saveNow(sess); ctx.menu(); },
+      onHome: () => { sess.hud.quiet(); saveNow(sess); ctx.menu(); },
+      onConfirm: (yes) => confirmPreview(sess, yes),
       onTool: (t) => setTool(sess, t),
       onFloor: (i) => goFloor(sess, i),
       onZoom: (k) => { sess.cam.w *= k > 0 ? 1.25 : 0.8; placeCamera(sess); },
       onHazel: () => hazelPanel(sess),
-      onGoal: () => { const g = GOALS[sess.s.goal]; if (g) { sess.hud.say(GRANITE, g.text, 6000); const b = root.querySelector(`.tool-${g.tool}`); b?.classList.remove('hint'); void (b as HTMLElement | null)?.offsetWidth; b?.classList.add('hint'); } },
+      onGoal: () => { const g = GOALS[sess.s.goal]; if (g) { sess.hud.say(GRANITE, g.text, 6000, 'granite'); const b = root.querySelector(`.tool-${g.tool}`); b?.classList.remove('hint'); void (b as HTMLElement | null)?.offsetWidth; b?.classList.add('hint'); } },
     });
     profile.games.hollow = saveHollow(st);
     commit();
@@ -565,7 +613,7 @@ const hollow: GameModule = {
     sess.hud.floors(floorsOpen(sess), 0);
     bindPointers(sess);
     const first = st.goal === 0 && st.stats.dug === 0;
-    sess.hud.say(GRANITE, first ? `Welcome to Pebble Hollow! I'm Old Granite. ${GOALS[0].text}` : GOALS[st.goal]?.text ?? 'Welcome back! Everyone missed you.', 7000);
+    sess.hud.say(GRANITE, first ? `Welcome to Pebble Hollow! I'm Old Granite. ${GOALS[0].text}` : GOALS[st.goal]?.text ?? 'Welcome back! Everyone missed you.', 7000, 'granite');
     if (first) root.querySelector('.tool-dig')?.classList.add('hint');
     if (first) reportSize(sess);
 
@@ -573,7 +621,7 @@ const hollow: GameModule = {
     stage.onFrame((dt, t) => {
       sess.t = t;
       input.update();
-      if (input.pressed('pause')) { if (!sess.hud.closePicker()) { saveNow(sess); ctx.menu(); } return; }
+      if (input.pressed('pause')) { if (sess.pending) dropPreview(sess); else if (!sess.hud.closePicker()) { sess.hud.quiet(); saveNow(sess); ctx.menu(); } return; }
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       if (!sess.paused) {
         keys(sess, dt);
@@ -592,13 +640,20 @@ const hollow: GameModule = {
       view.sync(st, dt, t);
       if (hemi) view.daylight(st, stage.scene.background as THREE.Color, hemi, stage.sun);
       // The cursor: shown for keyboard play, and for building and rooms under the mouse
-      const showCur = sess.cur.shown && (input.device !== 'touch' || sess.tool === 'room' || sess.tool === 'build');
+      // On touch, only a preview waiting for its tick
+      const showCur = !!sess.pending || (sess.cur.shown && input.device !== 'touch');
       if (showCur) {
         const ok = sess.tool === 'room' ? canStamp(st, sess.template, sess.cur.x, sess.cur.y)
           : sess.tool === 'build' ? canPlace(st, sess.build, sess.cur.x, sess.cur.y)
             : sess.tool === 'dig' ? DIGGABLE.has(st.grid[idx(sess.cur.x, sess.cur.y)]) || st.marks.has(idx(sess.cur.x, sess.cur.y)) : true;
-        view.cursor(sess.cur.x, sess.cur.y, sess.tool, sess.tool === 'room' ? sess.template : null, ok);
+        view.cursor(sess.cur.x, sess.cur.y, sess.pending ? 'pending' : sess.tool, sess.tool === 'room' ? sess.template : null, ok);
       } else view.hideCursor();
+      const p = placing(sess);
+      if (sess.pending && p) {
+        const { w, h: tall } = sizeOf(p);
+        const at = cellToScreen(sess, sess.pending.x + (w - 1) / 2, sess.pending.y - tall + 0.5);
+        sess.hud.confirm({ x: at.x, y: at.y - 56, ok: fits(st, p, sess.pending) });
+      }
       // Screen bits
       sess.hud.inv(st.inv, storeRoom(st), st.pebblings.length, st.buildings.filter((b) => b.kind === 'bed' && b.built).length);
       sess.hud.time(seasonOf(st), isNight(st), st.day);
@@ -616,7 +671,7 @@ const hollow: GameModule = {
 
     if (new URLSearchParams(location.search).has('test')) {
       (window as unknown as { __hollow: unknown }).__hollow = {
-        state: () => ({ goal: st.goal, inv: { ...st.inv }, pebblings: st.pebblings.length, flags: { ...st.flags }, stats: { ...st.stats }, marks: st.marks.size, tool: sess.tool, cam: { ...sess.cam }, paused: sess.paused, time: st.time, season: seasonOf(st), grubs: st.grubs.length, hazel: hazelHere(st) }),
+        state: () => ({ goal: st.goal, inv: { ...st.inv }, pebblings: st.pebblings.length, flags: { ...st.flags }, stats: { ...st.stats }, marks: st.marks.size, tool: sess.tool, pending: sess.pending, tidy: st.tidy.size, buildings: st.buildings.length, cam: { ...sess.cam }, paused: sess.paused, time: st.time, season: seasonOf(st), grubs: st.grubs.length, hazel: hazelHere(st) }),
         sim: st,
         speed: (k: number) => { sess.speed = k; },
         auto: (on = true) => { sess.auto = on; },
@@ -624,7 +679,7 @@ const hollow: GameModule = {
         zoom: (w: number) => { sess.cam.w = w; placeCamera(sess); },
         look: (cx: number, cy: number, w?: number) => { sess.cam.cx = cx; sess.cam.cy = cy; if (w) sess.cam.w = w; placeCamera(sess); },
         tool: (t: Tool) => setTool(sess, t),
-        cellToScreen: (x: number, y: number) => { const v = new THREE.Vector3(wx(x), wy(y), 0.45).project(stage.camera); const r = stage.renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; },
+        cellToScreen: (x: number, y: number) => { const p = cellToScreen(sess, x, y), box = root.getBoundingClientRect(); return { x: p.x + box.left, y: p.y + box.top }; },
         forward: (sec: number) => { const was = sess.paused; for (let t = 0; t < sec && !sess.paused; t += 0.1) { step(st, 0.1); const ev = st.events; st.events = []; onEvents(sess, ev); if (sess.auto) { sess.autoT -= 0.1; if (sess.autoT <= 0) { sess.autoT = 1; autoStep(st); } } } return { was, now: sess.paused }; },
         time: (t: number) => { st.time = t; },
         save: () => saveNow(sess),
@@ -635,6 +690,7 @@ const hollow: GameModule = {
   stop() {
     if (!S) return;
     saveNow(S);
+    if (S.wait) clearTimeout(S.wait.timer);
     for (const off of S.offs) off();
     S.view.dispose();
     S.hud.dispose();
