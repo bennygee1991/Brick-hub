@@ -73,7 +73,7 @@ describe('the Sticker Book', () => {
     all('.sb-arrow')[1].click();
     expect(all('.sticker-slot.got').map((b) => b.dataset.sticker)).toEqual(['workshop:packer:watch']);
     for (let i = 0; i < 9; i++) dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-    expect(all('.sticker-slot').map((b) => b.dataset.sticker)).toEqual(['hub:ticket']);
+    expect(all('.sticker-slot').map((b) => b.dataset.sticker)).toEqual(['hub:ticket', 'hub:plan']);
     dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closed).toBe(1);
     expect(all('.sticker-book')).toHaveLength(0);
@@ -83,8 +83,8 @@ describe('the Sticker Book', () => {
       const ids = pagesFor(child(key)).flatMap((p) => p.stickers.map((s) => s.id));
       expect(new Set(ids).size).toBe(ids.length);
     }
-    expect(pagesFor(child('ezra')).map((p) => p.stickers.length)).toEqual([18, 18, 15, 1]);
-    expect(pagesFor(child('ebony')).map((p) => p.stickers.length)).toEqual([18, 18, 21, 1]);
+    expect(pagesFor(child('ezra')).map((p) => p.stickers.length)).toEqual([18, 18, 15, 2]);
+    expect(pagesFor(child('ebony')).map((p) => p.stickers.length)).toEqual([18, 18, 21, 2]);
   });
   it('a hidden table has no page, unless there are stickers on it already', () => {
     settingsFor('ezra').roomTables = ['spell'];

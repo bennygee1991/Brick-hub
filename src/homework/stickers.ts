@@ -3,6 +3,7 @@
  * day it was won. A new one waits its turn, peels off and flies to the book.
  */
 import { isCalm } from '../core/calm';
+import { PAL } from '../core/palette';
 import { progressFor, touchProgress, type Child } from '../family/family';
 import { h, iconEl } from '../ui/dom';
 import { starPop } from './celebrate';
@@ -14,6 +15,12 @@ export type StickerKind = 'watch' | 'mission' | 'extra' | 'special';
 export function stickerEl(art: string, kind: StickerKind, badge = ''): HTMLElement {
   return h('span', { class: `hw-sticker ${kind}` }, h('span', { class: 'sticker-art', html: art }), badge ? h('i', { class: 'sticker-badge', html: badge }) : null);
 }
+
+/** The gold one, for a whole plan in one day. */
+export const PLAN_STICKER = {
+  id: 'hub:plan',
+  art: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="4"/><path d="M32 12l6 13 14 2-10 10 3 14-13-7-13 7 3-14-10-10 14-2z" fill="${PAL.butter}" stroke="${PAL.orange}" stroke-width="3" stroke-linejoin="round"/></svg>`,
+};
 
 interface Moment { child: string; art: string; kind: StickerKind; badge: string }
 let queue: Moment[] = [];

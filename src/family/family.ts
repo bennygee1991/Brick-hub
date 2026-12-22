@@ -189,6 +189,8 @@ export interface Progress {
   arcade?: { scores: Record<string, { best: number; last: number; plays: number; acc: number }>; misses: unknown[] };
   /** Sticker Book: the day each sticker was won, by sticker id. */
   stickers?: Record<string, string>;
+  /** Today's Plan: the tables chosen for that day. */
+  plan?: { day: string; ids: string[] };
   /** Trophy shelf: a finished world's once-only celebration has been seen, by world. */
   trophies?: Record<string, 'celebrated'>;
   updatedAt: string;

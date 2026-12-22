@@ -33,7 +33,9 @@ import { openDiscovery } from './discovery';
 import { testSoon } from '../family/wordLists';
 import { speak } from './speech';
 import { catchUp, openStickerBook } from './stickerBook';
-import { award, clearStickerQueue, showStickers } from './stickers';
+import { award, clearStickerQueue, PLAN_STICKER, showStickers } from './stickers';
+import { drawPlanBoard } from './planBoard';
+import { cardDone, planCards, planDone, planSays } from './plan';
 import { confettiBurst } from './celebrate';
 import { TROPHIES, trophySays, trophyShelf, type TrophyId } from './trophies';
 import { mix } from './worlds/locked';
@@ -89,7 +91,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   }
   // Whiteboard with today's goal
   const board = document.createElement('canvas');
-  board.width = 512; board.height = 256;
+  board.width = 1024; board.height = 512;
   const boardTex = new THREE.CanvasTexture(board);
   boardTex.colorSpace = THREE.SRGBColorSpace;
   put(scene, rbox(4.4, 2.4, 0.16, 0.06, 1), mat('#94A3B8', 0.4), -0.6, 2.9, -ROOM.d / 2 + 0.26, false);
@@ -233,8 +235,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     const a = ACTIVITIES[t.id];
     const b = h('button', { class: 'table-btn', type: 'button', 'aria-label': a.name, style: `--act:${a.colour}` }, htmlEl(a.icon));
     b.addEventListener('click', () => { sfx('tap'); walkTo(t.id); });
-    // A spelling test coming up: the Spellings table is today's quest
-    if (t.id === 'spell' && testSoon(c.key)) b.classList.add('quest');
+    b.dataset.table = t.id;
     tableDock.append(b);
   }
   const trainBtn = h('button', { class: 'table-btn train-btn', type: 'button', 'aria-label': 'Train to Brick Town', style: '--act:#E5484D' }, htmlEl(TICKET_ICON));
@@ -247,24 +248,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
 
   function drawBoard() {
     const g = goalProgress(c.key);
-    const x = board.getContext('2d')!;
-    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 512, 256);
-    x.fillStyle = '#23324A';
-    x.font = '700 40px Fredoka, ui-rounded, sans-serif';
-    x.textAlign = 'left'; x.textBaseline = 'middle';
-    x.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long' }), 28, 46);
-    // A row of stars that fill as today's goal is done (no reading needed)
-    const n = 10, filled = Math.min(n, Math.floor(g.frac * n + 1e-6));
-    for (let i = 0; i < n; i++) {
-      const cx = 46 + i * 46, cy = 140;
-      x.beginPath();
-      for (let k = 0; k < 10; k++) { const r = k % 2 ? 9 : 21; const ang = (k / 10) * Math.PI * 2 - Math.PI / 2; x.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); }
-      x.closePath();
-      x.fillStyle = i < filled ? '#FFD84D' : '#CBD5E1'; x.fill();
-      x.lineWidth = 3; x.strokeStyle = i < filled ? '#F5A524' : '#CBD5E1'; x.stroke();
-    }
-    x.fillStyle = '#7BC74D'; x.font = '700 38px Fredoka, ui-rounded, sans-serif';
-    x.fillText(g.frac >= 1 ? 'Ticket earned!' : young ? '' : `${g.done} / ${g.target}`, 28, 214);
+    drawPlanBoard(board, { cards: planCards(c), frac: g.frac, count: young ? '' : `${Math.min(g.done, g.target)} / ${g.target}`, young, again: drawBoard });
     boardTex.needsUpdate = true;
   }
 
@@ -278,6 +262,9 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     ticketPill.setAttribute('aria-label', `Train ticket: ${Math.ceil(left / 60)} minutes of Brick Town`);
     trainBtn.classList.toggle('locked', !canRide());
     trainBtn.replaceChildren(htmlEl(canRide() ? TICKET_ICON : PADLOCK));
+    // The plan's tables glow in the row of buttons until they're done
+    const todo = planCards(c).filter((i) => !cardDone(i)).map((i) => i.id);
+    tableDock.querySelectorAll<HTMLElement>('[data-table]').forEach((b) => b.classList.toggle('quest', todo.includes(b.dataset.table as ActivityId)));
     drawBoard();
   }
   const canRide = () => ruleNow(c.key) !== 'on' || ticketSeconds(c.key) > 0;
@@ -288,7 +275,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   function explain() {
     const g = goalProgress(c.key);
     if (g.frac >= 1 || canRide()) speak('Go to the red door to catch the train to Brick Town! Or do some more practice.');
-    else speak(young ? 'Walk to a table to practise. Fill up the stars to get a train ticket!' : `Walk to a table to practise. ${g.target - g.done} more to earn your train ticket!${testSoon(c.key) ? ' Your spelling test is coming up, so try the Spellings table!' : ''}`);
+    else if (!planDone(c)) speak(`${planSays(c)}${testSoon(c.key) && planCards(c).some((i) => i.id === 'spell' && !cardDone(i)) ? ' Your spelling test is coming up!' : ''}`);
+    else speak(young ? 'You did it all! Do a bit more to fill up the stars.' : `Today's plan is done! ${g.target - g.done} more to earn your train ticket.`);
   }
 
   // ---------------------------------------------------------------- tables and the door
@@ -296,6 +284,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   function openTable(id: ActivityId) {
     if (busy) return;
     busy = true;
+    const planned = planDone(c);
     path = []; pathGoal = null;
     const at = tables.find((x) => x.id === id);
     // Not again until the child has walked away from it
@@ -313,6 +302,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       busy = false;
       shelf.refresh();
       drawHud();
+      if (!planned && planDone(c)) finishedPlan();
       if (sum.ticket) award(c, 'hub:ticket', { art: TICKET_ICON, kind: 'special' });
       if (sum.again) openTable(id);
       else if (sum.ticket) showTicket();
@@ -327,6 +317,13 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     speak(trophySays(c, id));
     const table = TROPHIES.find((t) => t.id === id)!.table;
     if (!shelf.play(id) && tables.some((t) => t.id === table)) walkTo(table);
+  }
+  /** All three cards in one day: a gold sticker the first time, and well done every time. */
+  function finishedPlan() {
+    award(c, PLAN_STICKER.id, { art: PLAN_STICKER.art, kind: 'special' });
+    toast(screen, "Today's Plan is done!", 'star', 2600);
+    confettiBurst(screen, { amount: 40 });
+    speak("You finished today's plan! Well done!");
   }
   /** Something finished since last time: its big moment, once. */
   function celebrateTrophy(): boolean {

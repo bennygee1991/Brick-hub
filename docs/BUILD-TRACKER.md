@@ -113,7 +113,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Hub M5**
 
 - [x] **H-13** Trophy shelf
-- [ ] **H-15** Today's Plan
+- [x] **H-15** Today's Plan
 - [x] **H-11** Play games frame
 
 **Session Hub M-art** (may take several sittings)

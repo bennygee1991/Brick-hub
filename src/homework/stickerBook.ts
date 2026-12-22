@@ -12,7 +12,7 @@ import { shell } from './practice';
 import { QUEST } from './quest/world';
 import { ROCKET } from './rocket/world';
 import { hush, speak } from './speech';
-import { award, stickerEl, type StickerKind } from './stickers';
+import { award, PLAN_STICKER, stickerEl, type StickerKind } from './stickers';
 import { WORKSHOP } from './workshop/world';
 import { MISSION_ICONS, MISSION_SIZE, partsGot, PASS, stationsFor, trackOf, type Station, type StationRecord, type WorldConfig } from './worlds/world';
 
@@ -51,8 +51,9 @@ export function pagesFor(c: Child): Page[] {
       ],
     };
   }).filter((p) => seen.includes(p.table) || p.stickers.some((s) => have[s.id]));
-  pages.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: TICKET_ICON, columns: 1, stickers: [
+  pages.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: TICKET_ICON, columns: 2, stickers: [
     { id: 'hub:ticket', world: 'hub', name: 'Your first train ticket', art: TICKET_ICON, kind: 'special', how: 'Fill up the stars on the whiteboard to win a train ticket.' },
+    { id: PLAN_STICKER.id, world: 'hub', name: "Finishing Today's Plan", art: PLAN_STICKER.art, kind: 'special', how: 'Do all three cards on the whiteboard in one day.' },
   ] });
   return pages;
 }
@@ -95,7 +96,7 @@ export function openStickerBook(parent: HTMLElement, c: Child, onClose: () => vo
     const left = h('div', { class: 'sb-page left' },
       h('div', { class: 'sb-world', html: world ? world.reward(partsGot(world, c, track), undefined, stationsFor(world, track)) : pg.art }),
       h('b', { class: 'sb-name' }, pg.name), h('span', { class: 'sb-count' }, `${won} / ${pg.stickers.length}`));
-    const right = h('div', { class: `sb-page right${pg.columns === 1 ? ' one' : ''}`, style: `--cols:${pg.columns};--rows:${Math.ceil(pg.stickers.length / pg.columns)}` }, ...slots);
+    const right = h('div', { class: `sb-page right${pg.stickers.length === pg.columns ? ' one' : ''}`, style: `--cols:${pg.columns};--rows:${Math.ceil(pg.stickers.length / pg.columns)}` }, ...slots);
     const arrow = (dir: -1 | 1) => { const b = button({ icon: dir < 0 ? 'back' : 'play', aria: dir < 0 ? 'Page before' : 'Next page', colour: 'white', round: true, onClick: () => turn(dir) }); b.classList.add('sb-arrow'); b.disabled = !pages[at + dir]; return b; };
     const spread = h('div', { class: `sb-spread${d ? (d > 0 ? ' next' : ' prev') : ''}`, style: `--act:${pg.colour}` }, left, right);
     s.main.replaceChildren(arrow(-1), spread, arrow(1));
