@@ -73,7 +73,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **19** Reach test extended for the new mechanics
 - [x] **20** World 2 Cloudberry Hills: new look and re-laid levels
-- [ ] **21** World 2 boss: Gloop's Bubble Blower
+- [x] **21** World 2 boss: Gloop's Bubble Blower
 
 **Session Bolt M-art** (may take several sittings)
 

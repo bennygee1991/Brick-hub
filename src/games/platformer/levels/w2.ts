@@ -4,7 +4,7 @@
  * a fall costs nothing much, then uses it again higher up.
  */
 import { PAL } from '../../../core/palette';
-import { arc, B, line, ring, type LevelDef, type WorldDef } from './types';
+import { arc, B, line, ring, type LevelDef, type V3, type WorldDef } from './types';
 
 const BLUE = '#5AB8F0', ORANGE = '#FF9F45', PURPLE = '#B28DFF';
 
@@ -188,6 +188,39 @@ const CLOUDS: LevelDef = {
   },
 };
 
+// ---------------------------------------------------------------- Boss
+
+/** Where the machine's buttons are, on stands, and the spring that pops up beside each. */
+export const BLOWER: { buttons: V3[]; springs: V3[] } = {
+  buttons: [[0, 2.5, 5.6], [-6, 2.5, 0], [6, 2.5, 0]],
+  springs: [[0, 0, 8.7], [-6.4, 0, 3.2], [6.4, 0, 3.2]],
+};
+
+const BOSS_2: LevelDef = {
+  id: 'w2-boss',
+  name: "Gloop's Bubble Blower",
+  intro: 'Jump over the bubbles! Wait for the hiccup!',
+  start: [3.4, 0, 9.4],
+  killY: -6,
+  platforms: [
+    { at: [0, 0, 0], w: 24, round: true, h: 2.8, look: 'cloud' },
+    ...BLOWER.buttons.map((at) => ({ at, w: 2.6, round: true, h: 2.5, look: 'stone' as const })),
+  ],
+  bolts: ring([0, B, 0], 10, 14),
+  tinkerbots: [],
+  checkpoints: [],
+  enemies: [],
+  mushrooms: [],
+  signs: [],
+  deco: {
+    bushes: [[-8, 0, -6.6], [8, 0, -6.6]],
+    flowers: [[-9.6, 0, 4], [9.6, 0, 4], [-4, 0, -9.6], [4, 0, -9.6]],
+    windmills: [[-17, -2, -16, 0.6], [18, -2, -14, -0.6]],
+  },
+  boss: 'blower',
+  camera: { height: 9.5, back: 13 },
+};
+
 export const WORLD_2: WorldDef = {
   id: 'w2',
   name: 'Cloudberry Hills',
@@ -196,7 +229,7 @@ export const WORLD_2: WorldDef = {
     hills: PAL.mint, sea: PAL.glass, bouncer: 'cloudberry', music: 'bolt', light: 'day',
   },
   levels: [BRIDGES, KITES, CLOUDS],
-  boss: null,
+  boss: BOSS_2,
   bonus: null,
   hubPath: { from: [-3.1, 0, 2.5], to: [-15.8, 0, -8], colour: PAL.lilac },
 };

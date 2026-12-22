@@ -24,10 +24,10 @@ import { cloudberry, cloudFloor } from './kitModels';
 import { createKit, type Bouncer, type Platform } from './mechanics';
 import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Theme, type V3 } from './levels';
 import {
-  PAL, baronGloop, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
+  PAL, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
   grumbleGear, mat, mushroom, pip, robot, signpost, stuckTinkerbot, windmill, type Robot,
 } from './models';
-import { createBoss, type Boss } from './boss';
+import { bossOf, type Boss } from './bosses';
 import { fuse, lightRobot } from './robots';
 
 // Bolt's feel. Gravity is stronger falling than rising for a snappy, bouncy arc.
@@ -550,9 +550,10 @@ export function createWorld(o: WorldOptions): World {
 
   // ---------------------------------------------------------------- boss
   let boss: Boss | null = null;
-  if (def.boss) {
-    boss = createBoss({
-      scene, assist: o.assist, pace, model: baronGloop(),
+  const kindOf = bossOf(def);
+  if (kindOf) {
+    boss = kindOf.make({
+      scene, assist: o.assist, pace, solid,
       say: (t, ms, p) => o.say?.(t, ms, p),
       puff, shake: (s) => (shake = Math.max(shake, jolt(s))),
       spawnGloopy: (at) => { const e = makeEnemy({ type: 'gloopy', at: [at.x - 1.5, 0, at.z], to: [at.x + 1.5, 0, at.z] }); enemies.push(e); },
@@ -825,7 +826,9 @@ export function createWorld(o: WorldOptions): World {
           puff(feet.clone().setY(feet.y + 0.05), '#FFFFFF', 4, 1.2, 0.4, 0.3);
         }
       }
-      vel.y = 0; jumps = 0; pounding = 0;
+      // A boss that has just been Bonked bounces him off again
+      if (vel.y > 0) grounded = false; else { vel.y = 0; jumps = 0; }
+      pounding = 0;
       kit.stand(standing, feet);
       // Remember a safe spot well inside a still platform
       safeTimer -= dt;
@@ -1044,7 +1047,7 @@ export function createWorld(o: WorldOptions): World {
     }
 
     // Boss
-    boss?.update(dt, t, feet, vel, { pounding: pounding > 0, grounded, hurt: () => hurt(boss!.position()), bounce: (v) => { vel.y = v; jumps = 1; squash = -0.3; sfx('boing'); } });
+    boss?.update(dt, t, feet, vel, { pounding: pounding > 0, grounded, hurt: (from) => hurt(from ?? boss!.position()), bounce: (v) => { vel.y = v; jumps = 1; squash = -0.3; sfx('boing'); } });
 
     // Pads (hub)
     let inPad: string | null = null;
@@ -1127,6 +1130,8 @@ export function createWorld(o: WorldOptions): World {
       push: (x: number, y: number, z: number) => vel.set(x, y, z),
       bonk: () => { pounding = 1; poundHang = 0; },
       spots: () => platforms.map((q) => [q.pos.x, q.pos.y, q.pos.z, q.gone ? 0 : 1]),
+      boss: (n: number, ready?: boolean) => boss?.skip?.(n, ready),
+      dizzy: () => boss?.dizzy() ? boss.position().toArray() : null,
       bossDrop: () => { if (boss) { const b = boss.position(); setPlayer(new THREE.Vector3(b.x, b.y + 4, b.z)); vel.y = -1; pounding = 1; poundHang = 0; } },
       platforms: () => platforms.filter((q) => q.moving).map((q) => [q.pos.x, q.pos.y, q.pos.z]),
       state: () => ({ x: feet.x, y: feet.y, z: feet.z, grounded, bolts: boltsGot, rescued: [...runRescued], gear: gearGot, ring: landRing.visible, hearts: hearts.now, heartsLost: hearts.lost, finished, time, ghost: ghostBot?.group.visible ? ghostBot.group.position.toArray() : null }),

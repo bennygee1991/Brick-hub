@@ -47,6 +47,7 @@ export const BOARDS: BoardDef[] = [
     { game: 'bolt' as GameId, board: `${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const },
   ]),
   { game: 'bolt', board: 'w1-boss-time', name: 'Baron Gloop time', lowerIsBetter: true, format: 'time' },
+  { game: 'bolt', board: 'w2-boss-time', name: 'Bubble Blower time', lowerIsBetter: true, format: 'time' },
   { game: 'turbo', board: 'sunny-lap', name: 'Sunny Circuit best lap', lowerIsBetter: true, format: 'time' },
   { game: 'turbo', board: 'forest-lap', name: 'Forest Rally best lap', lowerIsBetter: true, format: 'time' },
   { game: 'turbo', board: 'sunny-race', name: 'Sunny Circuit fastest race', lowerIsBetter: true, format: 'time' },

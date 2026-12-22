@@ -14,6 +14,7 @@ import { gearDoor, goldArrow, levelPad, path, plaza, stall, worldGate } from './
 import { HUB, ISLAND, LEVELS, SOON, doorNumber, levelBefore, levelById, worldLevels, worldOf, WORLDS, type V3 } from './levels';
 import { PRACTICE, STALLS } from './levels/hub';
 import { mat, workshop } from './models';
+import { bossOf } from './bosses';
 import { isUnlocked, levelProgress, progress, totals, worldDone } from './progress';
 import { crowd, fuse, lightRobot } from './robots';
 import { createWorld, type World, type WorldOptions } from './world';
@@ -61,7 +62,7 @@ export function spotLine(p: Profile, spot: string): string {
     if (!w) return 'Granny Sprocket is still building this one!';
     if (isOpen(p, id)) return worldDone(p, id) ? `${w.name}! All safe now!` : `This is ${w.name}!`;
     const b = levelBefore(w.levels[0].id)!;
-    return b.boss ? 'Beat Baron Gloop to open!' : `Finish ${b.name} to open!`;
+    return b.boss ? `Beat ${bossOf(b)!.name} to open!` : `Finish ${b.name} to open!`;
   }
   if (kind === 'gear') {
     const n = gearsIn(p, id);
@@ -123,7 +124,7 @@ function island(p: Profile, goal: () => { id: string; at: V3 } | null): NonNulla
       still.add(path(from, to, colour));
       const back = 1.2, turn = Math.sign(-dx) * Math.min(1, Math.abs(dx) / len) * 0.6;
       const at: V3 = [to[0] + (dx / len) * back, 0, to[2] + (dz / len) * back];
-      put(worldGate({ colour, pic: s.id, state: !built ? 'building' : isOpen(p, s.id) ? 'open' : 'locked', beat: bossBefore(s.id) ? 'gloop' : undefined }), at, turn);
+      put(worldGate({ colour, pic: s.id, state: !built ? 'building' : isOpen(p, s.id) ? 'open' : 'locked', beat: bossBefore(s.id)?.boss }), at, turn);
       for (const k of [-1.6, 1.6]) solid(at[0] + Math.cos(turn) * k, 0, at[2] - Math.sin(turn) * k, 0.3, 1.2);
     }
 
@@ -140,7 +141,7 @@ function island(p: Profile, goal: () => { id: string; at: V3 } | null): NonNulla
     });
     for (const pad of HUB.pads ?? []) {
       const lv = levelById(pad.id)!, lp = levelProgress(p, pad.id), open = isUnlocked(p, pad.id);
-      const m = levelPad({ pic: `${open ? '' : 'shut'}${lv.boss ? 'gloop' : doorNumber(lv)}`, colour: worldOf(pad.id)!.hubPath.colour, open, done: lp.done, stars: lv.boss ? null : lp.rescued.length, big: !!lv.boss });
+      const m = levelPad({ pic: `${open ? '' : 'shut'}${lv.boss ?? doorNumber(lv)}`, colour: worldOf(pad.id)!.hubPath.colour, open, done: lp.done, stars: lv.boss ? null : lp.rescued.length, big: !!lv.boss });
       put(m.group, pad.at);
       if (next?.id !== pad.id) continue;
       // Its ring glows
@@ -193,7 +194,7 @@ function levelCard(player: Profile, id: string, openLevel: (id: string) => void)
       }
       c.append(row);
     } else {
-      c.append(h('div', { style: 'font-size:18px;font-weight:600;color:var(--c-slate)' }, lp.done ? 'You beat Baron Gloop!' : 'Jump the goo waves, then Bolt Bonk!'));
+      c.append(h('div', { style: 'font-size:18px;font-weight:600;color:var(--c-slate)' }, lp.done ? bossOf(lv)!.won : bossOf(lv)!.how));
     }
     if (lp.bestTime) c.append(h('div', { style: 'font-size:18px;color:var(--c-slate);margin-top:6px' }, `Best time ${fmtClock(lp.bestTime)}`));
     const play = button({ icon: 'play', label: 'Go!', colour: 'green', big: true, onClick: () => openLevel(id) });

@@ -60,6 +60,8 @@ export type Piece =
   /** Bonk it for something silly. */
   | { type: 'silly'; at: V3; id: string };
 
+export type BossId = 'gloop' | 'blower';
+
 export interface LevelDef {
   id: string;
   name: string;
@@ -88,7 +90,7 @@ export interface LevelDef {
   kit?: Piece[];
   /** Little secrets that only a gadget can get to. Never anything a star or a gear needs. */
   gadgetSpots?: { at: V3; gadget: 'brolly' | 'boots' }[];
-  boss?: boolean;
+  boss?: BossId;
   /** Hub only: level doors. */
   pads?: { id: string; at: V3; r?: number }[];
   /** Places where something is said: in the hub, stalls, gates and Gear Doors; in a level, a hint. */

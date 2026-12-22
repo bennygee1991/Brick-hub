@@ -5,49 +5,19 @@
  * grumpy but happy. Nobody gets hurt.
  */
 import * as THREE from 'three';
-import { sfx } from '../../core/audio';
-import type { SpeakOpts } from '../../core/speak';
-import { sparkleBurst } from '../../hub/props';
-import { gooWaves } from './fx';
-import type { baronGloop } from './models';
-
-export interface BossDeps {
-  scene: THREE.Scene;
-  assist: boolean;
-  /** Speed from difficulty (1 = Normal). */
-  pace?: number;
-  model: ReturnType<typeof baronGloop>;
-  say(text: string, ms?: number, priority?: SpeakOpts['priority']): void;
-  puff(at: THREE.Vector3, colour: string, n: number, spread: number, up: number, life?: number, size?: number): void;
-  shake(s: number): void;
-  spawnGloopy(at: THREE.Vector3): void;
-  dropBolt(at: THREE.Vector3): void;
-  onBeaten(): void;
-  effects: ((dt: number) => boolean)[];
-}
-
-export interface PlayerLink {
-  pounding: boolean;
-  grounded: boolean;
-  hurt(): void;
-  bounce(v: number): void;
-}
-
-export interface Boss {
-  update(dt: number, t: number, feet: THREE.Vector3, vel: THREE.Vector3, p: PlayerLink): void;
-  onPound(feet: THREE.Vector3): void;
-  position(): THREE.Vector3;
-  /** Now is the time to Bonk. */
-  dizzy(): boolean;
-}
+import { sfx } from '../../../core/audio';
+import { sparkleBurst } from '../../../hub/props';
+import { gooWaves } from '../fx';
+import { baronGloop } from '../models';
+import type { Boss, BossDeps, PlayerLink } from './types';
 
 type Phase = 'intro' | 'hop' | 'wait' | 'dizzy' | 'hit' | 'beaten';
 const ARENA = 9.5;
 const HITS = 3;
 const LINES_HIT = ['Ooof! My button!', 'Hey! Stop that!', 'Okay, OKAY! You win!'];
 
-export function createBoss(d: BossDeps): Boss {
-  const { model, scene } = d;
+export function createGloop(d: BossDeps): Boss {
+  const { scene } = d, model = baronGloop();
   const g = model.group;
   scene.add(g);
   const pos = new THREE.Vector3(0, 0, -2);

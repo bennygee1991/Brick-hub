@@ -33,10 +33,17 @@ const gloop = (c: string, eye: string): Draw => (x) => {
   for (const k of [48, 80]) { dot(x, k, 66, 13, PAL.white); dot(x, k, 68, 6, eye); }
   x.strokeStyle = eye; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.arc(64, 82, 13, 0.3, Math.PI - 0.3); x.stroke();
 };
+const blower = (c: string, tin: string, warm: string): Draw => (x) => {
+  slab(x, 20, 50, 60, 56, 10, c); slab(x, 14, 98, 72, 12, 5, tin); slab(x, 28, 40, 44, 14, 7, tin); slab(x, 54, 16, 12, 28, 4, tin);
+  x.fillStyle = warm; x.beginPath(); x.moveTo(78, 70); x.lineTo(102, 54); x.lineTo(102, 98); x.lineTo(78, 84); x.closePath(); x.fill();
+  for (const k of [34, 50, 66]) dot(x, k, 78, 6, warm);
+  x.strokeStyle = c; x.lineWidth = 5; for (const [a, b, r] of [[106, 34, 13], [84, 22, 8]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.stroke(); }
+};
 const PICS = {
   1: digit('1', PAL.blue), 2: digit('2', PAL.blue), 3: digit('3', PAL.blue),
   shut1: digit('1', PAL.steel), shut2: digit('2', PAL.steel), shut3: digit('3', PAL.steel),
   gloop: gloop(PAL.purple, PAL.ink), shutgloop: gloop(PAL.steel, PAL.slate),
+  blower: blower(PAL.purple, PAL.steel, PAL.orange), shutblower: blower(PAL.steel, PAL.slate, PAL.silver),
   w1: (x) => { for (let i = 0; i < 8; i++) { x.save(); x.translate(64, 64); x.rotate((i * Math.PI) / 4); slab(x, -6, -56, 12, 20, 6, PAL.orange); x.restore(); } dot(x, 64, 64, 30, PAL.yellow); },
   w2: (x) => { for (const [a, b, r] of [[40, 74, 24], [66, 58, 30], [92, 76, 22]]) dot(x, a, b, r, PAL.sky); slab(x, 24, 76, 86, 24, 12, PAL.sky); for (const k of [48, 66, 84]) dot(x, k, 82, 8, PAL.purple); },
   w3: (x) => { slab(x, 34, 40, 60, 66, 20, PAL.orange); slab(x, 30, 28, 68, 16, 8, PAL.wood); slab(x, 34, 62, 60, 22, 0, PAL.yellow); dot(x, 64, 73, 9, PAL.ink); },

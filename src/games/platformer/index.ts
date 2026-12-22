@@ -14,7 +14,8 @@ import { h } from '../../ui/dom';
 import { ACTION_ICONS, touchControls, type TouchPad } from '../../ui/touchControls';
 import { AGAIN, bonkTip, hubHud, hubWorld } from './hub';
 import { createHud, type Hud } from './hud';
-import { levelById, type LevelDef } from './levels';
+import { bossOf } from './bosses';
+import { levelById, worldOf, type LevelDef } from './levels';
 import { ghostFor, levelProgress } from './progress';
 import { createWorld, type World } from './world';
 
@@ -121,15 +122,16 @@ function openLevel(id: string, made?: LevelDef) {
       commit();
       town.report({ game: 'bolt', event: 'level_finished', data: { level: id, stars, time: t } }, p);
       if (lv.boss && firstClear) {
-        town.report({ game: 'bolt', event: 'boss_beaten', data: { world: 1 } }, p);
-        town.report({ game: 'bolt', event: 'world_finished', data: { world: 1 } }, p);
+        const n = Number(worldOf(id)?.id.slice(1) ?? 1);
+        town.report({ game: 'bolt', event: 'boss_beaten', data: { world: n } }, p);
+        town.report({ game: 'bolt', event: 'world_finished', data: { world: n } }, p);
       }
       if (!lv.boss) addScore({ game: 'bolt', board: `${id}-stars`, value: stars, assist: ctx!.assist }, p);
       const bonus = lv.boss ? 25 : stars * 5;
       ctx!.finish({
         stars,
         coins: s.bolts + bonus,
-        headline: lv.boss ? 'You beat Baron Gloop!' : stars === 3 ? 'All Tinkerbots home!' : stars > 0 ? 'Brilliant!' : 'You made it!',
+        headline: lv.boss ? bossOf(lv)!.won : stars === 3 ? 'All Tinkerbots home!' : stars > 0 ? 'Brilliant!' : 'You made it!',
         score: { board: `${id}-time`, value: t, lowerIsBetter: true, label: `Time ${fmtTime(t)}${!lv.boss && stars < 3 ? ` · ${3 - stars} Tinkerbot${3 - stars === 1 ? '' : 's'} still stuck` : ''}` },
       }, { continueLabel: 'Workshop', onContinue: () => openHub(), onAgain: () => openLevel(id) });
     },

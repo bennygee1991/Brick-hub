@@ -21,7 +21,11 @@ describe("Bolt's save, version 3", () => {
     expect(progress(p).levels).toEqual(was.levels);
     expect(progress(p).levels['w1-1'].ghost!.d.length).toBeGreaterThan(0);
     expect(progress(p)).toMatchObject({ gadgets: { built: [], on: [] }, looks: { hat: null, owned: [] }, stickers: [], seen: { worldIntro: [], bonkPractice: false } });
-    expect([totals(p).stars, gearsTotal(p), worldDone(p, 'w1'), worldDone(p, 'w2'), worldDone(p, 'w9')]).toEqual([18, 6, true, true, false]);
+    // World 2 has a boss now: its door is open to somebody who finished the levels, and nothing they won has gone
+    expect([totals(p).stars, gearsTotal(p), worldDone(p, 'w1'), worldDone(p, 'w2'), worldDone(p, 'w9')]).toEqual([18, 6, true, false, false]);
+    expect(isUnlocked(p, 'w2-boss')).toBe(true);
+    levelProgress(p, 'w2-boss').done = true;
+    expect(worldDone(p, 'w2')).toBe(true);
   });
 
   it('changes nothing the second time', () => {

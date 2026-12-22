@@ -78,12 +78,12 @@ describe("Bolt's Big Rescue levels", () => {
     }
   });
   it('worlds hold their own levels, with the ids that saves and boards use', () => {
-    expect(LEVELS.map((l) => l.id)).toEqual(['w1-1', 'w1-2', 'w1-3', 'w1-boss', 'w2-1', 'w2-2', 'w2-3']);
+    expect(LEVELS.map((l) => l.id)).toEqual(['w1-1', 'w1-2', 'w1-3', 'w1-boss', 'w2-1', 'w2-2', 'w2-3', 'w2-boss']);
     for (const w of WORLDS) {
       for (const l of worldLevels(w)) expect(l.id.startsWith(`${w.id}-`), l.id).toBe(true);
       expect(w.levels.map(doorNumber)).toEqual(w.levels.map((_, i) => i + 1));
       expect(w.levels.some((l) => l.boss)).toBe(false);
-      if (w.boss) expect([w.boss.boss, doorNumber(w.boss)]).toEqual([true, 0]);
+      if (w.boss) expect([!!w.boss.boss, doorNumber(w.boss)]).toEqual([true, 0]);
     }
   });
   it('each opens after the one before, and a world after the last of the world before', () => {

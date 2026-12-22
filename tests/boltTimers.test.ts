@@ -31,5 +31,5 @@ it('the results wait behind the pause card, and leaving from it means they never
 });
 
 it("Bolt's scenes only use timers that stop with them", () => {
-  for (const f of ['world.ts', 'boss.ts']) expect(readFileSync(resolve(__dirname, '../src/games/platformer', f), 'utf8')).not.toContain('setTimeout');
+  for (const f of ['world.ts', 'bosses/gloop.ts', 'bosses/bubbleBlower.ts']) expect(readFileSync(resolve(__dirname, '../src/games/platformer', f), 'utf8')).not.toContain('setTimeout');
 });
