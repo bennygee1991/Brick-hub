@@ -830,7 +830,8 @@ function pointTheWay(dt: number, t: number) {
     if (wayFor !== bank.wallet) { wayFor = bank.wallet; way.aim((goal ?? nextGoal(bank.wallet)).pad); }
     wayTo = way.from(kart.x, kart.z);
   }
-  arrow.root.visible = !!wayTo;
+  // (not through the big cup, while the party is on in the square)
+  arrow.root.visible = !!wayTo && !(party && Math.hypot(kart.x, kart.z) < 40);
   if (!wayTo) return;
   // It hops along the road just ahead of the car, pointing where to go
   const dx = wayTo.x - kart.x, dz = wayTo.z - kart.z, turn = Math.atan2(dx, dz) - kart.h - arrowTo;

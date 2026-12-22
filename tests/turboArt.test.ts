@@ -89,10 +89,10 @@ describe('Turbo Town art', () => {
     for (const a of ['fox', 'frog', 'rabbit', 'panda', 'robot'] as const) for (const on of [true, false]) { useModels(on); expect(size(racer(a, '#E5484D', '#3BA7E8', '#FFFFFF', 1)).y).toBeGreaterThan(1); }
   });
 
-  it('builds every circuit without a single file', () => {
+  it.each(TRACKS.map((t) => [t.id, t] as const))('builds %s without a single file', (_, t) => {
     useModels(false);
     const spy = vi.spyOn(console, 'error');
-    for (const t of TRACKS) { const b = buildTrack(t, 'standard'); b.lights(2); b.lights(0, true); b.tick(1); expect(b.samples.length).toBeGreaterThan(50); }
+    const b = buildTrack(t, 'standard'); b.lights(2); b.lights(0, true); b.tick(1); expect(b.samples.length).toBeGreaterThan(50);
     expect(spy).not.toHaveBeenCalled(); spy.mockRestore();
   });
 
