@@ -24,6 +24,8 @@ export interface FinishOptions {
   onContinue?: () => void;
   /** Replaces the default "Again!" (which restarts the whole game). */
   onAgain?: () => void;
+  /** For a building game, where "again" is carrying on: 'Keep building'. Leave onContinue out, so the other button is home. */
+  againLabel?: string;
 }
 
 export interface GameContext {

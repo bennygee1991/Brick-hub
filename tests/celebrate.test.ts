@@ -131,6 +131,10 @@ describe('the results card', () => {
     box.querySelectorAll<HTMLButtonElement>('.results .row button')[1].click();
     expect(onContinue).toHaveBeenCalledOnce();
     expect(box.querySelector('.results')).toBeNull();
+    box.replaceChildren();
+    showResults(box, view({ onAgain: vi.fn(), againLabel: 'Keep building' }));
+    expect(buttons()).toEqual(['Back to town', 'Keep building']);
+    box.replaceChildren();
     showResults(box, view({ homeLabel: 'All aboard!' }));
     expect(buttons()).toEqual(['All aboard!']);
   });

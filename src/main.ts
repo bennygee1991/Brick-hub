@@ -29,8 +29,10 @@ import { trainRide } from './family/train';
 import { toast } from './ui/dom';
 import { loadingScreen } from './ui/toyButton';
 import { installDismiss } from './ui/dismiss';
+import { perfReadout } from './core/perf';
 
 installDismiss();
+perfReadout();
 
 const root = document.getElementById('app')!;
 initState();

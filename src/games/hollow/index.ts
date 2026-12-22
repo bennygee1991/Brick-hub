@@ -371,7 +371,7 @@ function goalDone(s: Session, n: number) {
       coins: 12 + 3 * n + (party ? 20 : 0),
       headline: party ?? `Goal ${n + 1} done!`,
       score: { board: 'goals', value: n + 1, label: `${n + 1} of ${GOALS.length} goals` },
-    }, { continueLabel: 'Keep building', onContinue: resume, onAgain: resume });
+    }, { againLabel: 'Keep building', onAgain: resume });
   }, 1400);
 }
 

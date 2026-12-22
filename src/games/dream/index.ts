@@ -481,7 +481,7 @@ function finish(s: Session) {
   s.ctx.finish({
     coins: res.coins, stars: res.stars, headline: 'What a lovely home!',
     score: { board: 'dream-items', value: res.items, lowerIsBetter: false, label: `${res.items} things` },
-  }, { continueLabel: 'Keep decorating', onContinue: () => { s.paused = false; }, onAgain: () => { s.paused = false; } });
+  }, { againLabel: 'Keep decorating', onAgain: () => { s.paused = false; } });
 }
 
 // ---------------------------------------------------------------- camera and frame

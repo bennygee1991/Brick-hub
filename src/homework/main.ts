@@ -18,8 +18,10 @@ import { addSchoolLists, moveOldSpellings } from '../family/wordLists';
 import { SCHOOL_SPELL } from './spell/workshop';
 import { SCHOOL } from './detective/agency';
 import { installDismiss } from '../ui/dismiss';
+import { perfReadout } from '../core/perf';
 
 installDismiss();
+perfReadout();
 
 const root = document.getElementById('app')!;
 initState();

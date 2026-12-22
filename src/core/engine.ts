@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { getSave } from './state';
 import { gamePause, setGamePaused } from './pause';
+import { report, type Perf } from './perf';
 import { batterySaver, touchDevice } from './saver';
 import { bakeWhenSettled, type Baker } from './bake';
 
@@ -215,7 +216,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       resize();
       perf.slow = 0;
     }
-    (globalThis as { __perf?: unknown }).__perf = { fps: Math.round(perf.fps), cap: resting ? budget.restFps : budget.fps, cpuMs: Math.round(cpuMs * 10) / 10, pixelRatio, shadows: renderer.shadowMap.enabled, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, baked: baker?.stats(), rebakes };
+    report({ fps: Math.round(perf.fps), cap: resting ? budget.restFps : budget.fps, cpuMs: Math.round(cpuMs * 10) / 10, pixelRatio, shadows: renderer.shadowMap.enabled, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, baked: baker?.stats(), rebakes } as Perf);
   };
   // Frame cap: skip screen refreshes we don't need (120 Hz screens, Battery saver, menus open)
   let lastDraw = -1e9;

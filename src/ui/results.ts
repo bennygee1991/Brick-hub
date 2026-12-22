@@ -19,6 +19,7 @@ export interface ResultsView {
   newInTown: Unlock[];
   /** Left out when today's play time is used up: then only Home is offered. */
   onAgain?: () => void;
+  againLabel?: string;
   onHome(): void;
   continueLabel?: string;
   onContinue?: () => void;
@@ -59,7 +60,7 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
   // Two buttons at most: go again, and the way back. The way back is to the game's own map if it
   // has one, else to town. Town is always on the pause card as well.
   const go = (f: () => void) => () => { close(); f(); };
-  const again = v.onAgain ? button({ icon: 'again', label: 'Again', colour: v.onContinue ? 'orange' : 'green', big: true, onClick: go(v.onAgain) }) : null;
+  const again = v.onAgain ? button({ icon: v.againLabel ? 'play' : 'again', label: v.againLabel ?? 'Again', colour: v.onContinue ? 'orange' : 'green', big: true, onClick: go(v.onAgain) }) : null;
   const back = v.homeLabel ? button({ icon: 'play', label: v.homeLabel, colour: 'green', big: true, onClick: go(() => v.onHome()) })
     : v.onContinue ? button({ icon: 'play', label: v.continueLabel ?? 'Carry on', colour: 'green', big: true, onClick: go(v.onContinue) })
     : button({ icon: 'home', aria: 'Back to town', colour: 'blue', big: true, round: true, onClick: go(() => v.onHome()) });

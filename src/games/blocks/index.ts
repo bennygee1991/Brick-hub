@@ -303,7 +303,7 @@ function snap(s: Session) {
     stars: count >= 40 ? 3 : count >= 15 ? 2 : 1,
     headline: 'What a build!',
     score: { board: 'biggest-build', value: count, label: `${count} blocks` },
-  }, { continueLabel: 'Keep building', onContinue: () => { s.paused = false; }, onAgain: () => { s.paused = false; } });
+  }, { againLabel: 'Keep building', onAgain: () => { s.paused = false; } });
 }
 
 function newWorld(s: Session) {

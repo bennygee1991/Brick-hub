@@ -63,6 +63,40 @@ Neon Nova 181 → 170.
 Triangle counts move a little between runs because shadows are redrawn on
 alternate frames in Battery saver.
 
+## Smoke test numbers
+
+`npm run smoke` opens everything at both sizes and prints these beside the new ones, with a
+warning if a game is more than 10% heavier. They are for the first screen after pressing its
+main button, so they differ from the table above. After a change that is meant to be heavier:
+`npm run smoke -- --record`. Add `?perf` to any address to see the numbers live.
+
+<!-- smoke -->
+| Smoke test | Draw calls | Triangles |
+|---|---|---|
+| town tablet | 868 | 712,986 |
+| town phone | 994 | 746,122 |
+| bolt tablet | 358 | 65,094 |
+| bolt phone | 357 | 64,346 |
+| turbo tablet | 716 | 698,676 |
+| turbo phone | 730 | 712,854 |
+| tower tablet | 119 | 17,148 |
+| tower phone | 115 | 17,004 |
+| hollow tablet | 108 | 147,744 |
+| hollow phone | 108 | 147,744 |
+| comet tablet | 234 | 111,772 |
+| comet phone | 270 | 117,588 |
+| clickety tablet | 109 | 211,608 |
+| clickety phone | 119 | 226,178 |
+| blocks tablet | 50 | 281,848 |
+| blocks phone | 50 | 281,896 |
+| dream tablet | 31 | 12,744 |
+| dream phone | 31 | 2,088 |
+| bobbin tablet | 66 | 124,054 |
+| bobbin phone | 72 | 125,526 |
+| french tablet | 104 | 95,800 |
+| french phone | 265 | 154,328 |
+<!-- /smoke -->
+
 ## Not changed
 
 - Dragon Mountain is drawn in 2D and was not part of this.

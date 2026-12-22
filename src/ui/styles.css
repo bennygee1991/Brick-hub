@@ -163,6 +163,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-v
 .confetti i { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 4px; animation: fall linear forwards; }
 /* Calm mode: confetti that is just there, then gone */
 .confetti.still i { animation-name: glow; animation-timing-function: ease; }
+.perf { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 999; padding: 2px 10px; border-radius: 8px 8px 0 0; background: rgba(35, 50, 74, .8); color: var(--c-white); font: 14px/1.5 monospace; white-space: nowrap; pointer-events: none; }
 .star-pop { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; pointer-events: none; z-index: 26; animation: floatup .55s ease-out forwards; }
 .streak-sparkle { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 26; }
 .streak-sparkle i { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; animation: sparkout .5s ease-out forwards; }

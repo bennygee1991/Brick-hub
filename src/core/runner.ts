@@ -150,6 +150,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
         personalBest: pb,
         newInTown: fresh,
         onAgain: limitReached || mustGo ? undefined : fo.onAgain ?? (() => { stopGame(); void begin(); }),
+        againLabel: fo.againLabel,
         continueLabel: fo.onContinue && !limitReached && !mustGo ? (fo.continueLabel ?? 'Carry on') : undefined,
         onContinue: limitReached || mustGo ? undefined : fo.onContinue,
         homeLabel: mustGo ? 'All aboard!' : undefined,

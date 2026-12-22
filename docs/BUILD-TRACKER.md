@@ -34,7 +34,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **S-11** Timers that stop with the game
 - [x] **S-12** Safe saves and one coin purse
 - [x] **S-13** Shared stars, celebrations and results
-- [ ] **S-15** Smoke test, screenshots and speed readout
+- [x] **S-15** Smoke test, screenshots and speed readout
 - [ ] **S-08, the rest** Every other shared asset
 - [ ] **S-14** Town unlocks that never take anything back
 - [ ] **S-16** The 12 player animals from Blender (after pass 1)
