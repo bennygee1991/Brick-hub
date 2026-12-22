@@ -171,6 +171,8 @@ export function captionSet(text: string): number {
 
 /** The recording key for a sound. */
 export const soundKey = (id: string) => `sound:${id}`;
+/** And of how school says to write a letter ("round the apple, down the leaf"). */
+export const formKey = (letter: string) => `write:${letter}`;
 
 /** Plays a sound: the grown-up's recording if there is one, otherwise the tablet's voice. */
 export async function playSound(c: Child, id: string): Promise<void> {
@@ -196,6 +198,9 @@ export async function soundOut(c: Child, p: PWord, whole = true, onSound?: (i: n
 export type SoundKind = 'consonant' | 'vowel' | 'digraph' | 'trigraph';
 /** What colour a sound's block is (colour-scheme.md): vowels first, then how many letters it has. */
 export const soundKind = (g: string): SoundKind => (g.length > 2 ? 'trigraph' : g.length === 2 ? 'digraph' : VOWELS.has(g) ? 'vowel' : 'consonant');
+
+/** The sound any word starts with ("their" → th), whatever else is in it: apostrophes and capitals too. */
+export const startOf = (word: string): string => { const w = word.toLowerCase().replace(/[^a-z]/g, ''); return GRAPHEMES.find((g) => w.startsWith(g)) ?? w[0] ?? ''; };
 
 /** Sounds Pipkin could have muddled this one with: a vowel for a vowel, the same number of letters if there are any. */
 export function mixUps(good: string, taught: Sound[]): string[] {

@@ -36,7 +36,7 @@ export function pileWords(c: Child): string[] {
 
 const niceDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
-export function openSpelling(parent: HTMLElement, o: { child: Child; rng?: () => number; onClose(sum: { ticket: Ticket | null }): void }): () => void {
+export function openSpelling(parent: HTMLElement, o: { child: Child; rng?: () => number; /** A word was spelt right first time. */ onRight?: (word: string) => void; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   const c = o.child;
   const r = o.rng ?? Math.random;
   let ticket: Ticket | null = null;
@@ -99,6 +99,7 @@ export function openSpelling(parent: HTMLElement, o: { child: Child; rng?: () =>
     const plan = mode === 'test' ? shuffled(words, r).slice(0, 20) : practiseOrder(c.key, words).slice(0, ROUND);
     offKeys = spellRound(s, {
       c, mode, plan, sentences: list?.sentences ?? {}, rng: r,
+      onRight: o.onRight,
       onTicket: (t) => { ticket = t; s.toast('You earned a train ticket!'); sfx('cheer'); },
       onEnd: (right, results) => {
         offKeys = null;
@@ -118,8 +119,11 @@ export function openSpelling(parent: HTMLElement, o: { child: Child; rng?: () =>
 
 // ---------------------------------------------------------------- one game
 
-interface RoundO {
+export interface RoundO {
   c: Child; mode: SpellMode; plan: string[]; sentences: Record<string, string>; rng: () => number;
+  onRight?: (word: string) => void;
+  /** Is it still on the screen? */
+  live?: () => boolean;
   onTicket(t: Ticket): void;
   onEnd(right: number, results: { word: string; given: string; ok: boolean }[]): void;
 }
@@ -139,7 +143,7 @@ export function jumble(word: string, r: () => number): string[] {
   return [...letters].reverse();
 }
 
-function spellRound(s: Shell, o: RoundO): () => void {
+export function spellRound(s: Shell, o: RoundO): () => void {
   const { c, mode, plan } = o;
   let i = 0, right = 0, tries = 0, typed = '', locked = false, shownAt = 0, phase: 'look' | 'write' = 'write';
   let hidden: number[] = [];
@@ -160,6 +164,7 @@ function spellRound(s: Shell, o: RoundO): () => void {
   s.setAgain(() => void sayIt());
 
   function show() {
+    if (o.live && !o.live()) return;
     locked = false; tries = 0; typed = '';
     shownAt = performance.now();
     [...pips.children].forEach((p, k) => p.classList.toggle('now', k === i));
@@ -280,7 +285,7 @@ function spellRound(s: Shell, o: RoundO): () => void {
     if (mode === 'test') {
       // No marking until the end
       results.push({ word: w, given: g, ok });
-      if (ok) right++;
+      if (ok) { right++; o.onRight?.(w); }
       recordWord(c.key, w, ok);
       const t = countAnswer(c, ok, secs, 'spell');
       if (t) o.onTicket(t);
@@ -292,7 +297,7 @@ function spellRound(s: Shell, o: RoundO): () => void {
       locked = true;
       sfx('coin');
       drawSlots([...w].map(() => true));
-      if (tries === 0) right++;
+      if (tries === 0) { right++; o.onRight?.(w); }
       recordWord(c.key, w, tries === 0);
       const t = countAnswer(c, tries === 0, secs, 'spell');
       if (t) o.onTicket(t);
@@ -330,6 +335,7 @@ function spellRound(s: Shell, o: RoundO): () => void {
   }
 
   function next() {
+    if (o.live && !o.live()) return;
     i++;
     if (i >= plan.length) { off(); o.onEnd(right, results); return; }
     show();

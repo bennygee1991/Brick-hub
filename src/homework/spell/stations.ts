@@ -15,20 +15,21 @@ import { readIt } from './games/readIt';
 import { rhyme } from './games/rhyme';
 import { sentence } from './games/sentence';
 import { soundItem } from './games/soundItem';
+import { trace } from './games/trace';
 
 export type StationId = 'studio' | 'builder' | 'machine' | 'factory' | 'desk';
 export const STATIONS: { id: StationId; name: string; icon: string; young: string; old: string }[] = [
   { id: 'studio', name: 'Sound Studio', icon: A.STUDIO, young: 'Listen to the sounds', old: 'Ways to spell a sound' },
-  { id: 'builder', name: 'Letter Builder', icon: A.BUILDER, young: 'Build a word', old: 'My spelling lists' },
+  { id: 'builder', name: 'Letter Builder', icon: A.BUILDER, young: 'Build a word', old: 'The Spelling Show' },
   { id: 'machine', name: 'Word Machine', icon: A.MACHINE, young: 'Read a word', old: 'Prefixes and suffixes' },
   { id: 'factory', name: 'Sentence Factory', icon: A.FACTORY, young: 'Make a sentence', old: 'Words in sentences' },
   { id: 'desk', name: 'Proofreading Desk', icon: A.DESK, young: "Fix Pipkin's label", old: 'Find the mistakes' },
 ];
 
-/** Ebony-Rose's Letter Builder has none: it is her own spelling lists. */
+/** Ebony-Rose's Letter Builder has none: it is the Friday Spelling Show (show.ts). */
 export const STATION_GAMES: Record<StationId, { young: GameDef[]; old: GameDef[] }> = {
   studio: { young: [firstSound, rhyme, blend], old: [soundItem] },
-  builder: { young: [build], old: [] },
+  builder: { young: [build, trace], old: [] },
   machine: { young: [readIt], old: [morph] },
   factory: { young: [sentence], old: [homophone, apostrophe, dictation] },
   desk: { young: [fixLabel], old: [proofread] },

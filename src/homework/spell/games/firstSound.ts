@@ -3,7 +3,6 @@ import { h } from '../../../ui/dom';
 import { shuffled } from '../../practice';
 import { speak } from '../../speech';
 import { playSound, type PWord } from '../phonics';
-import { workshopOf } from '../save';
 import type { GameDef, Item, Kit } from './kit';
 
 export function firstSoundItem(k: Kit, p: PWord): Item {
@@ -15,7 +14,7 @@ export function firstSoundItem(k: Kit, p: PWord): Item {
       options: opts.map((q) => ({ el: k.picBtn(q.w), right: q.w === p.w })),
       ask: () => void k.talk(() => speak('Which one starts with'), () => playSound(c, sd.id)), cls: 'first',
       after: (tries) => {
-        const rec = (workshopOf(c).sounds[sd.id] ??= { right: 0, wrong: 0 });
+        const rec = k.sound(sd.id);
         if (tries === 0) rec.right++; else rec.wrong++;
         return k.talk(() => speak(p.w, { rate: 0.8 }), () => playSound(c, sd.id));
       },

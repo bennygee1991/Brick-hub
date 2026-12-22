@@ -4,7 +4,7 @@
  * the date. Each sound can be recorded in a grown-up's voice so it sounds the
  * way school says it ("mmm", not "muh"); recordings stay on the home server.
  */
-import { SETS, setByDate, soundKey } from '../homework/spell/phonics';
+import { formKey, SETS, setByDate, soundKey } from '../homework/spell/phonics';
 import { workshopOf } from '../homework/spell/workshop';
 import { button, h, toast } from '../ui/dom';
 import { settingsFor, touchFamily, type Child } from './family';
@@ -26,31 +26,34 @@ export function phonicsPanel(c: Child, rerender: () => void): HTMLElement {
   });
 
   const sounds = workshopOf(c).sounds;
-  const rows = SETS.slice(0, now + 1).flatMap((st) => st.sounds).map((sd) => {
-    const rec = sounds[sd.id];
+  /** Record, play and remove, for one thing. */
+  const recorder = (key: string, prompt: string, name: string, seconds: number) => {
     const box = h('span', { class: 'seg' });
-    const key = soundKey(sd.id);
     const draw = () => {
       const have = hasRecording(c.key, key);
       box.replaceChildren(...[
-        canRecord() ? button({ label: have ? 'Record again' : 'Record', colour: have ? 'white' : 'orange', onClick: () => void rec2() }) : h('span', { class: 'install-hint' }, 'tablet voice'),
+        canRecord() ? button({ label: have ? 'Record again' : 'Record', colour: have ? 'white' : 'orange', onClick: () => void rec() }) : h('span', { class: 'install-hint' }, 'tablet voice'),
         have ? button({ label: 'Play', colour: 'white', onClick: () => void playRecording(c.key, key) }) : null,
         have ? button({ label: 'Remove', colour: 'white', onClick: async () => { await saveRecording(c.key, key, null); draw(); } }) : null,
       ].filter((x): x is HTMLElement => !!x));
     };
-    async function rec2() {
+    async function rec() {
       try {
-        const r = await startRecording(2);
-        const stop = button({ label: 'Stop', colour: 'red', onClick: () => r.stop() });
-        box.replaceChildren(h('span', { class: 'rec-dot' }), `Say the sound "${sd.g}" (as in ${sd.key})…`, stop);
+        const r = await startRecording(seconds);
+        box.replaceChildren(h('span', { class: 'rec-dot' }), prompt, button({ label: 'Stop', colour: 'red', onClick: () => r.stop() }));
         const ok = await saveRecording(c.key, key, await r.done);
-        toast(wrap, ok ? `"${sd.g}" recorded` : 'Could not save the recording (is the home server on?)', ok ? 'tick' : 'cross');
+        toast(wrap, ok ? `${name} recorded` : 'Could not save the recording (is the home server on?)', ok ? 'tick' : 'cross');
       } catch {
         toast(wrap, 'The microphone is not available', 'cross');
       }
       draw();
     }
     draw();
+    return box;
+  };
+  const letters = [...'abcdefghijklmnopqrstuvwxyz'].map((l) => h('tr', {}, h('td', {}, h('b', {}, l)), h('td', {}, recorder(formKey(l), `Say how school writes "${l}"…`, `How we write "${l}"`, 6))));
+  const rows = SETS.slice(0, now + 1).flatMap((st) => st.sounds).map((sd) => {
+    const rec = sounds[sd.id], box = recorder(soundKey(sd.id), `Say the sound "${sd.g}" (as in ${sd.key})…`, `"${sd.g}"`, 2);
     return h('tr', {}, h('td', {}, h('b', {}, sd.g), ` as in ${sd.key}`), h('td', {}, rec ? `${rec.right} right, ${rec.wrong} not yet` : '–'), h('td', {}, box));
   });
 
@@ -61,6 +64,9 @@ export function phonicsPanel(c: Child, rerender: () => void): HTMLElement {
     h('details', { class: 'disc-admin-facts' }, h('summary', {}, 'Record the sounds in your voice'),
       h('p', { class: 'install-hint', style: 'text-align:left' }, 'The tablet voice can only get close to pure sounds. Record each one the way school says it ("mmm", not "muh") and the Workshop will play yours. Recordings stay on the home server.'),
       h('table', { class: 'word-table' }, h('tr', {}, h('th', {}, 'Sound'), h('th', {}, 'First sound games'), h('th', {}, 'Your voice')), ...rows)),
+    h('details', { class: 'disc-admin-facts' }, h('summary', {}, 'Record how school writes each letter'),
+      h('p', { class: 'install-hint', style: 'text-align:left' }, 'For Trace it. School has a little saying for each letter. Record it and Pipkin plays yours; without one he says "Start at the dot and follow the arrow."'),
+      h('table', { class: 'word-table' }, h('tr', {}, h('th', {}, 'Letter'), h('th', {}, 'Your voice')), ...letters)),
   );
   return wrap;
 }

@@ -34,6 +34,10 @@ export interface Kit {
   /** The sounds and words he can use so far. */
   sounds(): Sound[];
   pool(): PWord[];
+  /** How he is getting on with one sound, to add to. */
+  sound(id: string): { right: number; wrong: number };
+  /** Puts things to choose from in a mixed order, the ones whose rule needs more practice more likely first. */
+  byRule<T>(xs: T[], key: (x: T) => string): T[];
   /** Picture words for this round that no other game in it has. Newer ones, and ghost toys due again, come up more. */
   take(n: number): PWord[];
   others(p: PWord, k: number, ok?: (q: PWord) => boolean): PWord[];

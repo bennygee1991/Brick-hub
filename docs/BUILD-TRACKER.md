@@ -334,20 +334,27 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **4** Station engine refactor: games per station
   - One file per game in `spell/games/`, given a `Kit`; which are at each station is in `stations.ts`. A round is dealt by weight, so the games no longer come in a fixed order.
-- [ ] **5** The Workshop cabinet front page
-- [ ] **6** Machines that work: power bar, chute, output tray
+- [x] **5** The Workshop cabinet front page
+  - `cabinet.ts`; the drawing is `cabinetArt.ts` until the Blender one. Moving along with the keys says each name. The machine's wake-up squash plays in its round, so tapping never waits.
+- [x] **6** Machines that work: power bar, chute, output tray
 
 **Session Workshop M3**
 
-- [ ] **7** Word Toys and ghost toys
-- [ ] **8** Pipkin's marble jar and Jar Parties
-- [ ] **9** Ezra: Sound Cupboard and Shelf Parties
+- [x] **7** Word Toys and ghost toys
+  - `toys.ts`. The children hear "solid" and "make it again on another day", never "ghost".
+- [x] **8** Pipkin's marble jar and Jar Parties
+  - `jar.ts`, `cosmetics.ts`. A jar already past 25 gives one party each visit until they are caught up.
+- [x] **9** Ezra: Sound Cupboard and Shelf Parties
+  - `cupboard.ts`. The very first visit counts the shelves so far as seen.
 
 **Session Workshop M4**
 
-- [ ] **10** Ezra: Trace it (letter formation)
-- [ ] **15** Ebony-Rose: The Friday Spelling Show
-- [ ] **16** Ebony-Rose: Quill's Rulebook and Rule Cards
+- [x] **10** Ezra: Trace it (letter formation)
+  - `letterPaths.ts`, `games/trace.ts`. At most three in a round. A grown-up can record how school writes each letter.
+- [x] **15** Ebony-Rose: The Friday Spelling Show
+  - `show.ts`, with the Spelling Lists' own rounds. A list over 12 words gives the ten that need it most. Ezra's sign still opens the old panel.
+- [x] **16** Ebony-Rose: Quill's Rulebook and Rule Cards
+  - `rules.ts` has 48 rules, and says which questions practise each, so the question banks are untouched.
 
 **Session Workshop M5**
 

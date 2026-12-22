@@ -8,7 +8,7 @@
 import { Howl, Howler } from 'howler';
 import { commit, getSave } from './state';
 
-export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo';
+export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding';
 
 let ctx: AudioContext | null = null;
 const howls = new Map<string, Howl>();
@@ -101,6 +101,9 @@ const SFX: Record<Sfx, Note[]> = {
   gear: [1047, 1319, 1568, 2093, 1568, 2093].map((f, i) => ({ f, t: i * 0.07, d: 0.2, type: 'sine' as OscillatorType, v: 0.16 })),
   // "Ta-daa!" on a kazoo: buzzy, sliding up into each note
   kazoo: [[392, 0, 0.16], [523, 0.2, 0.7]].flatMap(([f, t, d]) => [{ f: f * 0.94, t, d, type: 'sawtooth' as OscillatorType, v: 0.09, slide: f }, { f: f * 1.89, t, d, type: 'square' as OscillatorType, v: 0.035, slide: f * 2.01 }]),
+  // A wooden block landing, and a machine's bell
+  block: [{ f: 760, t: 0, d: 0.05, type: 'triangle', v: 0.3, slide: 420 }, { f: 1140, t: 0, d: 0.03, type: 'sine', v: 0.14 }, { f: 620, t: 0.09, d: 0.05, type: 'triangle', v: 0.14, slide: 380 }],
+  ding: [{ f: 2093, t: 0, d: 0.6, type: 'sine', v: 0.2 }, { f: 4186, t: 0, d: 0.3, type: 'sine', v: 0.06 }],
   cheer: [523, 659, 784, 1047].map((f, i) => ({ f, t: i * 0.11, d: i === 3 ? 0.45 : 0.14, type: 'triangle' as OscillatorType, v: 0.25 })),
 };
 
