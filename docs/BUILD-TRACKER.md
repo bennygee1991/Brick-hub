@@ -438,7 +438,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
 - [ ] **39** Blender models in the game, with fallbacks (Must, moved up so the new art shows)
-  - Started: 13 pieces of furniture, 11 plant stages and 5 pickups (29 files) are in the game with fallbacks. Still to make: characters, earth blocks, set pieces, pool, pipes, caps, party things. Not ticked until those are in and the triangle count is under 150,000.
+  - Started: 13 pieces of furniture, 11 plant stages, 5 pickups and 8 set pieces (37 files) are in the game with fallbacks. Still to make: characters, earth blocks, dock, front door, Glow Stone, lanterns, pipes. Not ticked until those are in and the triangle count is under 150,000.
 - [x] **41** Tests and the autoplay robot for every chapter (add tests with every change; tick once pass 1 is covered)
   - `hollowRobot.test.ts`, with a real version 1 save. Not split by chapter, because the robot only follows the chalk. The pictures come from a script kept outside the project.
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge

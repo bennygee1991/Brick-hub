@@ -44,6 +44,15 @@
   "script": "plants",
   "hash": "c1d3cc9a"
  },
+ "bridge": {
+  "bytes": 44772,
+  "tris": {
+   "lod0": 552,
+   "lod1": 528
+  },
+  "script": "setpieces",
+  "hash": "cf787992"
+ },
  "broom": {
   "bytes": 51024,
   "tris": {
@@ -52,6 +61,33 @@
   },
   "script": "furniture",
   "hash": "1b7c5976"
+ },
+ "bunting": {
+  "bytes": 62408,
+  "tris": {
+   "lod0": 964,
+   "lod1": 652
+  },
+  "script": "setpieces",
+  "hash": "1966c36e"
+ },
+ "cap_stem": {
+  "bytes": 27836,
+  "tris": {
+   "lod0": 180,
+   "lod1": 76
+  },
+  "script": "setpieces",
+  "hash": "0edae8cb"
+ },
+ "cap_top": {
+  "bytes": 15132,
+  "tris": {
+   "lod0": 710,
+   "lod1": 298
+  },
+  "script": "setpieces",
+  "hash": "f96f8891"
  },
  "crystallamp": {
   "bytes": 22908,
@@ -71,6 +107,15 @@
   "script": "furniture",
   "hash": "96bd7174"
  },
+ "feast": {
+  "bytes": 66968,
+  "tris": {
+   "lod0": 1398,
+   "lod1": 812
+  },
+  "script": "setpieces",
+  "hash": "22e2ad70"
+ },
  "findshelf": {
   "bytes": 38096,
   "tris": {
@@ -79,6 +124,15 @@
   },
   "script": "furniture",
   "hash": "6318a58d"
+ },
+ "giant_0": {
+  "bytes": 30568,
+  "tris": {
+   "lod0": 300,
+   "lod1": 222
+  },
+  "script": "setpieces",
+  "hash": "e76a49ea"
  },
  "item_food": {
   "bytes": 21252,
@@ -178,6 +232,24 @@
   },
   "script": "plants",
   "hash": "72095fa0"
+ },
+ "pool": {
+  "bytes": 69116,
+  "tris": {
+   "lod0": 1426,
+   "lod1": 886
+  },
+  "script": "setpieces",
+  "hash": "f07857b3"
+ },
+ "raft": {
+  "bytes": 44360,
+  "tris": {
+   "lod0": 778,
+   "lod1": 512
+  },
+  "script": "setpieces",
+  "hash": "7186bda3"
  },
  "rug": {
   "bytes": 27560,

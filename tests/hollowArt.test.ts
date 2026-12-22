@@ -11,7 +11,8 @@ const meshes = (o: THREE.Object3D) => { let n = 0; o.traverse((q) => { if ((q as
 describe('the Hollow\'s Blender models', () => {
   it('has a file for each piece the game asks for, and each is light', () => {
     const want = ['bed', 'lamp', 'table', 'rug', 'door', 'kitchen', 'stove', 'toybox', 'broom', 'store', 'shroomlamp', 'crystallamp', 'findshelf',
-      ...['berries', 'mushrooms'].flatMap((k) => [0, 1, 2, 3].map((n) => `${k}_${n}`)), 'tree_1', 'tree_2', 'tree_3', ...['food', 'wood', 'stone', 'gem', 'mess'].map((k) => `item_${k}`)];
+      ...['berries', 'mushrooms'].flatMap((k) => [0, 1, 2, 3].map((n) => `${k}_${n}`)), 'tree_1', 'tree_2', 'tree_3', ...['food', 'wood', 'stone', 'gem', 'mess'].map((k) => `item_${k}`),
+      'bunting', 'feast', 'cap_stem', 'cap_top', 'giant_0', 'pool', 'raft', 'bridge'];
     for (const n of want) {
       expect(list[n], n).toBeTruthy();
       expect(fs.existsSync(`public/models/hollow/${n}.glb`), n).toBe(true);

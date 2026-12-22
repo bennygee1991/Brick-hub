@@ -115,7 +115,10 @@ export function createView(scene: THREE.Scene): View {
   const glints = new THREE.InstancedMesh(sphere(1, 8, 5), new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), DOTS);
   for (const m of [spots, glints]) { m.count = 0; m.frustumCulled = false; group.add(m); }
   const waterMat = new THREE.MeshStandardMaterial({ color: '#3AA6D8', transparent: true, opacity: 0.82, roughness: 0.08, emissive: '#16709A', emissiveIntensity: 0.4 });
-  const water = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.86, DEPTH), waterMat, W * H);
+  // Only the top and front of each cube of water: the sides between them showed through as dark stripes
+  const waterGeo = new THREE.BoxGeometry(1.0, 0.86, DEPTH), wi = [...waterGeo.index!.array];
+  waterGeo.setIndex([...wi.slice(12, 18), ...wi.slice(24, 30)]); waterGeo.clearGroups();
+  const water = new THREE.InstancedMesh(waterGeo, waterMat, W * H);
   group.add(water);
 
   // Fixed things around the hill
@@ -215,6 +218,9 @@ export function createView(scene: THREE.Scene): View {
   group.add(rain);
 
   // ------------------------------------------------ dynamic layers
+  // Dark earth behind everything, so no sky shows through where four round corners meet
+  const earth = new THREE.Mesh(new THREE.PlaneGeometry(W, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(PAL2.wood).lerp(new THREE.Color(PAL2.navy), 0.6) }));
+  group.add(earth);
   // One rung-and-rails shape, drawn as often as it's needed
   const ladders = new THREE.InstancedMesh(ladderGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), W * H);
   ladders.frustumCulled = false; ladders.receiveShadow = true; ladders.count = 0; group.add(ladders);
@@ -334,6 +340,8 @@ export function createView(scene: THREE.Scene): View {
 
     // Ladders up and down shafts; crystals poking out of their rock
     let ln = 0;
+    const tall = low - 3;
+    earth.scale.y = tall; earth.position.set(0, wy(3) + 0.45 - tall / 2, FRONT - DEPTH - 0.32);
     toastyM.visible = low > PLACES.toasty[1];
     lumenM.visible = haloM.visible = low > PLACES.lumen[3];
     for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {

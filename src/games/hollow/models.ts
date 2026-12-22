@@ -186,7 +186,13 @@ function bunting(): THREE.Group {
 }
 /** The Mushroom Forest's bouncy cap: a fat pink mushroom with cream spots. `userData.cap` is the part that squashes. */
 export function bouncyCap(colour = '#F2729B'): THREE.Group {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), stem = blender('cap_stem'), top = blender('cap_top');
+  if (stem && top) {
+    top.position.y = 0.36;
+    g.add(stem, top);
+    g.userData.cap = top;
+    return g;
+  }
   put(g, cyl(0.15, 0.22, 0.42, 16), mat('#FFF8EC', 0.8), 0, 0.21, 0);
   const cap = new THREE.Group();
   cap.position.y = 0.36;
@@ -215,13 +221,16 @@ function shroomLamp(): THREE.Group {
 }
 /** The warm pool: two cells wide, a ring of smooth stones, sky-blue water and puffs of steam. */
 export function warmPool(): THREE.Group {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), ready = blender('pool');
+  if (ready) g.add(ready);
+  else {
   const base = put(g, cyl(0.5, 0.52, 0.2, 28), mat('#B9AE9A', 0.9), 0.5, 0.1, 0.05); base.scale.set(1.9, 1, 1.1);
   const water = put(g, cyl(0.44, 0.44, 0.04, 28), mat('#7DD3FC', 0.12, '#3BA7E8'), 0.5, 0.21, 0.05, false); water.scale.set(1.9, 1, 1.05);
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
     const s = put(g, sphere(0.13, 10, 8), mat(i % 3 ? '#B9AE9A' : '#FFC2A1', 0.85), 0.5 + Math.cos(a) * 0.92, 0.2, 0.05 + Math.sin(a) * 0.52);
     s.scale.set(1.15, 0.75, 1);
+  }
   }
   const steam = [0, 1, 2, 3].map((i) => put(g, sphere(0.11 + (i % 2) * 0.04, 10, 8), new THREE.MeshBasicMaterial({ color: '#FFC2A1', transparent: true, opacity: 0.4, depthWrite: false }), 0.05 + i * 0.3, 0.5, 0, false));
   g.userData.steam = steam;
@@ -442,7 +451,7 @@ function squash(name: string, make: () => THREE.Group): THREE.Group {
 }
 
 export function buildingModel(kind: BuildingKind): THREE.Group {
-  const ready = blender(kind);
+  const ready = kind === 'pool' ? null : blender(kind);
   if (ready) { ready.userData.glow = kind === 'lamp' || kind === 'stove' || kind === 'shroomlamp' || kind === 'crystallamp'; return ready; }
   if (kind === 'bunting' || kind === 'lanterns' || kind === 'feast') return squash(kind, kind === 'bunting' ? bunting : kind === 'lanterns' ? lanterns : feast);
   if (kind === 'cap') return bouncyCap();
@@ -586,6 +595,16 @@ export function plantModel(kind: FarmKind, stage: 0 | 1 | 2, grow: number): THRE
   if (ready) return ready;
   const g = new THREE.Group();
   if (kind === 'giant') {
+    const mound = blender('giant_0');
+    if (mound && stage === 0) return mound;
+    if (mound) {
+      const m = bouncyCap();
+      m.scale.setScalar(stage === 2 ? 1 : 0.3 + grow * 0.6);
+      m.position.y = 0.04;
+      if (stage === 1) g.add(mound);
+      g.add(m);
+      return g;
+    }
     // A crumbly mound, a button mushroom, then a whopper
     put(g, cyl(0.34, 0.4, 0.09, 16), mat('#A86B3C', 0.95), 0, 0.045, 0);
     if (stage === 0) { for (const x of [-0.1, 0.1]) put(g, sphere(0.05, 10, 8), mat('#F2729B', 0.6), x, 0.12, 0.08); return g; }
@@ -670,6 +689,8 @@ export function storeRack(): THREE.Group {
 // ---------------------------------------------------------------- the world around
 
 export function raft(): THREE.Group {
+  const ready = blender('raft');
+  if (ready) return ready;
   const g = new THREE.Group();
   for (let i = 0; i < 5; i++) put(g, cyl(0.09, 0.09, 1.1, 10), mat(i % 2 ? PAL.wood : '#C8925C', 0.85), -0.36 + i * 0.18, 0, 0).rotation.x = Math.PI / 2;
   put(g, cyl(0.025, 0.025, 0.9, 6), mat(PAL.woodDark, 0.8), 0, 0.45, 0);
