@@ -1047,6 +1047,15 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .sticker-sheet { position: absolute; left: 50%; top: 50%; width: 150px; height: 170px; margin: -70px 0 0 -75px; border-radius: 16px; background: var(--c-cream); border: 4px dashed var(--c-silver); box-shadow: 0 10px 24px rgba(35, 50, 74, .3); }
 .sticker-book-icon { position: absolute; right: 88px; top: 14px; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: var(--c-white); box-shadow: 0 5px 0 var(--c-silver); }
 .sticker-book-icon .icon { width: 40px; height: 40px; }
+/* Play games */
+.play-main { display: block; position: relative; }
+.play-area { position: absolute; inset: 0; overflow: hidden; border-radius: 28px; touch-action: none; }
+.play-menu-main { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 14px; position: relative; z-index: 1; }
+.play-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+.play-card { position: relative; width: clamp(150px, 22vw, 230px); min-height: 150px; padding: 14px; border: 0; border-radius: 28px; background: var(--c-white); color: var(--c-ink); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 8px 0 color-mix(in srgb, var(--act) 60%, var(--c-ink)); }
+.play-card > svg:first-child { width: clamp(64px, 16vh, 120px); height: clamp(64px, 16vh, 120px); } .play-card b { font-size: 22px; } .play-card small { font-size: 18px; font-weight: 700; color: color-mix(in srgb, var(--act) 60%, var(--c-ink)); }
+.play-card.locked { background: color-mix(in srgb, var(--act) 25%, var(--c-cream)); } .play-card.locked > svg:first-child { opacity: .5; } .play-card .play-lock { width: 44px; height: 44px; }
+.play-card:active { transform: translateY(5px); }
 /* The Sticker Book */
 .hw-round.sticker-book { background: var(--c-peach); }
 .sticker-book .hw-main { display: flex; align-items: center; justify-content: center; gap: 12px; touch-action: pan-y; }
@@ -1057,9 +1066,9 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .sb-page.left { border-radius: 20px 4px 4px 20px; border-right: 3px dashed var(--c-silver); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 8px; }
 .sb-world { width: 100%; flex: 0 1 200px; min-height: 0; display: grid; place-items: center; } .sb-world svg { max-width: 100%; max-height: 100%; width: auto; height: 100%; }
 .sb-name { font-size: clamp(18px, 2.4vw, 28px); line-height: 1.1; } .sb-count { font-size: 24px; font-weight: 700; color: color-mix(in srgb, var(--act) 60%, var(--c-ink)); }
-.sb-page.right { border-radius: 4px 20px 20px 4px; padding: 12px; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px; place-items: center; container-type: size; }
+.sb-page.right { border-radius: 4px 20px 20px 4px; padding: 12px; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows, 3), 1fr); gap: 6px; place-items: center; container-type: size; }
 .sb-page.right.one { grid-template-rows: 1fr; }
-.sticker-slot { --st: min(12cqw, 27cqh, 118px); width: calc(var(--st) + 8px); height: calc(var(--st) + 8px); min-width: 56px; min-height: 56px; padding: 0; border: 3px dashed var(--c-silver); border-radius: 26%; background: none; display: grid; place-items: center; cursor: pointer; }
+.sticker-slot { --st: min(12cqw, calc(81cqh / var(--rows, 3)), 118px); width: calc(var(--st) + 8px); height: calc(var(--st) + 8px); min-width: 56px; min-height: 56px; padding: 0; border: 3px dashed var(--c-silver); border-radius: 26%; background: none; display: grid; place-items: center; cursor: pointer; }
 .sb-page.one .sticker-slot { --st: min(50cqh, 180px); }
 .sticker-slot .hw-sticker { box-shadow: none; background: none; opacity: .28; } .sticker-slot .hw-sticker::after { display: none; }
 .sticker-slot.got { border-color: transparent; } .sticker-slot.got .hw-sticker { opacity: 1; background: var(--c-white); box-shadow: 0 3px 7px rgba(35, 50, 74, .28); transform: rotate(-2deg); } .sticker-slot.got:nth-child(even) .hw-sticker { transform: rotate(3deg); } .sticker-slot.got .hw-sticker::after { display: block; }

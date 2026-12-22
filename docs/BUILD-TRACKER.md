@@ -114,7 +114,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **H-13** Trophy shelf
 - [ ] **H-15** Today's Plan
-- [ ] **H-11** Play games frame
+- [x] **H-11** Play games frame
 
 **Session Hub M-art** (may take several sittings)
 

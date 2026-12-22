@@ -182,7 +182,7 @@ export function openAgency(parent: HTMLElement, o: { child: Child; rng?: () => n
     const note = (ok: boolean, secs: number) => {
       total++; if (ok) right++;
       noteAnswer(progressFor(c.key), settingsFor(c.key), 'tricky', ok);
-      const t = countAnswer(c, ok, secs);
+      const t = countAnswer(c, ok, secs, 'tricky');
       if (t) { ticket = t; s.toast('You earned a train ticket!'); }
     };
     const wordCard = (w: string, cls = '') => h('button', { class: `dt-card ${cls}`, type: 'button', 'data-word': w }, w);

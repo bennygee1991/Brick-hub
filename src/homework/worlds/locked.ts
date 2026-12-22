@@ -20,3 +20,6 @@ export const COVER = {
   fog: `<g fill="${PAL.white}"><rect x="10" y="62" width="70" height="11" rx="5.5" opacity=".8"/><rect x="38" y="77" width="72" height="11" rx="5.5" opacity=".75"/><rect x="20" y="91" width="58" height="10" rx="5" opacity=".7"/></g>`,
   zzz: `<g fill="none" stroke="${PAL.ink}" stroke-linecap="round" stroke-linejoin="round" opacity=".75"><path d="M92 24h9l-9 10h9" stroke-width="4"/><path d="M105 9h7l-7 8h7" stroke-width="3.5"/></g>`,
 };
+
+/** A padlock on its own, for a button or a card. */
+export const COVER_LOCK = `<svg viewBox="-22 -34 44 58" class="play-lock" aria-hidden="true">${padlock(0, 0)}</svg>`;

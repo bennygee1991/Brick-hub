@@ -192,7 +192,7 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
   /** Counts one answer: the learning level, today's goal and tickets. */
   const note = (ok: boolean, secs: number) => {
     noteAnswer(progressFor(c.key), settingsFor(c.key), 'spelling', ok);
-    const t = countAnswer(c, ok, secs);
+    const t = countAnswer(c, ok, secs, 'spell');
     if (t) { ticket = t; s.toast('You earned a train ticket!'); }
   };
 

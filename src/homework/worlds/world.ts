@@ -9,6 +9,7 @@
  * Year R and Year 3 see the same stations with their own maths and stories.
  */
 import { sfx } from '../../core/audio';
+import { PAL } from '../../core/palette';
 import { progressFor, settingsFor, touchProgress, type Child, type Progress, type Ticket } from '../../family/family';
 import { button, h, htmlEl } from '../../ui/dom';
 import type { ActivityId } from '../activities';
@@ -17,6 +18,8 @@ import { celebrate, confettiBurst, fanfare } from '../celebrate';
 import { shell, type Shell } from '../practice';
 import { skillById, type Question, type Rng, type Skill, type Visual } from '../questions';
 import { openRound, type RoundOpts, type RoundSource, type RoundSummary } from '../round';
+import { openPlay, playMenu, type PlayGame } from '../play/play';
+import { COVER_LOCK } from './locked';
 import type { SkinId } from '../skins/skin';
 import { hush, speak } from '../speech';
 import { award, showStickers, type StickerKind } from '../stickers';
@@ -83,6 +86,8 @@ export interface WorldCtx {
   mixSource(total: number, name: string, intro: string): RoundSource;
   map(): void;
   stationsOpen(): number[];
+  /** Every skill of the open stations (for Play games). */
+  openSkills(): string[];
 }
 
 export interface WorldConfig<S extends Station> {
@@ -94,6 +99,8 @@ export interface WorldConfig<S extends Station> {
   /** Classes on the world and on its rounds, for the look. */
   theme: string;
   roundCls: string;
+  /** Short arcade games, each opened by winning a station's part. */
+  games?: PlayGame[];
   /** The little scene above every round's question. */
   skin?: SkinId;
   activity: ActivityId;
@@ -160,6 +167,8 @@ export function partsGot(cfg: WorldConfig<Station>, c: Child, track: Track): Set
 
 const skillsOf = (ids: string[]): Skill[] => ids.map((id) => skillById(id)).filter((s): s is Skill => !!s);
 
+/** A toy joystick. */
+const PLAY_ICON = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="38" width="48" height="18" rx="8" fill="${PAL.pink}" stroke="${PAL.ink}" stroke-width="4"/><path d="M30 38V20" stroke="${PAL.ink}" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="16" r="10" fill="${PAL.yellow}" stroke="${PAL.ink}" stroke-width="4"/><circle cx="46" cy="46" r="4" fill="${PAL.white}"/></svg>`;
 export const MISSION_ICONS = {
   watch: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32c8-14 18-20 28-20s20 6 28 20c-8 14-18 20-28 20S12 46 4 32z" fill="#fff" stroke="#23324A" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="#3BA7E8" stroke="#23324A" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#23324A"/></svg>`,
   together: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="22" cy="20" r="9" fill="#F5A524" stroke="#23324A" stroke-width="4"/><circle cx="44" cy="22" r="8" fill="#3BA7E8" stroke="#23324A" stroke-width="4"/><path d="M8 56c0-12 6-20 14-20s14 8 14 20zM30 56c0-10 6-18 14-18s14 8 14 18z" fill="#fff" stroke="#23324A" stroke-width="4"/></svg>`,
@@ -204,11 +213,13 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
         if (sum.again) { ctx.cover(open); return; }
         s.box.hidden = false;
         map();
+        showStickers(s.box, c);
       });
     },
     mixSource: (total, name, intro) => source(null, 'fly', total, name, intro),
     map: () => map(),
     stationsOpen: () => ST.map((_, i) => i).filter(isOpen),
+    openSkills: () => [...new Set(ST.filter((_, i) => isOpen(i)).flatMap((x) => sideOf(x, track).skills))],
   };
 
   // ---------------------------------------------------------------- the map
@@ -240,12 +251,36 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     }
     const parts = partsGot(cfg, c, track);
     const crew = h('div', { class: 'nr-crew' }, htmlEl(cfg.guide), htmlEl(cfg.helper), bubble);
-    const dock = h('div', { class: 'nr-dock' }, h('div', { class: 'nr-rocket-box' }, htmlEl(cfg.reward(parts, undefined, ST)), h('b', {}, `${parts.size} / ${ST.length}`)), ...cfg.dock(ctx));
+    const dock = h('div', { class: 'nr-dock' }, h('div', { class: 'nr-rocket-box' }, htmlEl(cfg.reward(parts, undefined, ST)), h('b', {}, `${parts.size} / ${ST.length}`)), ...(cfg.games?.length ? [playButton()] : []), ...cfg.dock(ctx));
     s.main.replaceChildren(area, crew, dock);
     if (parts.size === ST.length) say(cfg.words.allDone(young));
     else if (parts.size === 0) say(cfg.words.welcome(young, ST[0]));
     else say(cfg.words.next(young, ST[current], ST.length - parts.size));
     (area.querySelector('.nr-planet:not(.locked)') as HTMLElement | null)?.focus({ preventScroll: true });
+  }
+
+  // ---------------------------------------------------------------- Play games
+  const opener = (g: PlayGame) => ST.find((st) => st.id === (typeof g.unlockAfter === 'string' ? g.unlockAfter : g.unlockAfter[track]));
+  const gameOpen = (g: PlayGame) => { const st = opener(g); return !st || cfg.allOpen(c) || !!peek(c, cfg.id, track, st.id).part; };
+  function playButton() {
+    const b = h('button', { class: 'nr-fly play-open', type: 'button', 'aria-label': 'Play games' }, htmlEl(PLAY_ICON), h('span', {}, 'Play'));
+    b.addEventListener('click', () => { sfx('tap'); games(); });
+    return b;
+  }
+  function games() {
+    s.main.className = 'hw-main play-menu-main';
+    title('Play');
+    const menu = playMenu({
+      games: cfg.games!, child: c, padlock: COVER_LOCK, say, open: gameOpen, play,
+      opens: (g) => { const st = opener(g)!; return `Win ${st.part.name} at ${st.name} to open ${g.name}!`; },
+    });
+    const back = button({ icon: 'back', label: 'Map', colour: 'white', onClick: () => { sfx('tap'); map(); } });
+    s.main.replaceChildren(menu, h('div', { class: 'nr-crew' }, htmlEl(cfg.helper), bubble), back);
+    say(young ? 'Pick a game!' : 'Pick a game to play!');
+    (menu.querySelector('.play-card:not(.locked)') as HTMLElement | null ?? back).focus({ preventScroll: true });
+  }
+  function play(g: PlayGame) {
+    ctx.cover((done) => openPlay(parent, { child: c, world: cfg.id, activity: cfg.activity, game: g, ctx, onClose: done }));
   }
 
   // ---------------------------------------------------------------- a station
@@ -401,7 +436,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     (got ? toMap : kind === 'together' ? back : again).focus();
   }
 
-  if (location.search.includes('test')) (window as any)[`__${cfg.id}`] = { map, planet: station, station, example, run, done, track, ctx };
+  if (location.search.includes('test')) (window as any)[`__${cfg.id}`] = { map, planet: station, station, example, run, done, track, ctx, games, play };
   map();
   return leave;
 }

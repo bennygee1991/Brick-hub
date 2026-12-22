@@ -282,7 +282,7 @@ function spellRound(s: Shell, o: RoundO): () => void {
       results.push({ word: w, given: g, ok });
       if (ok) right++;
       recordWord(c.key, w, ok);
-      const t = countAnswer(c, ok, secs);
+      const t = countAnswer(c, ok, secs, 'spell');
       if (t) o.onTicket(t);
       pips.children[i]?.classList.add('done');
       next();
@@ -294,7 +294,7 @@ function spellRound(s: Shell, o: RoundO): () => void {
       drawSlots([...w].map(() => true));
       if (tries === 0) right++;
       recordWord(c.key, w, tries === 0);
-      const t = countAnswer(c, tries === 0, secs);
+      const t = countAnswer(c, tries === 0, secs, 'spell');
       if (t) o.onTicket(t);
       pips.children[i]?.classList.add(tries === 0 ? 'star' : 'done');
       void speak(['Brilliant!', 'Yes!', 'Spot on!', 'Great spelling!'][Math.floor(o.rng() * 4)]);
@@ -319,7 +319,7 @@ function spellRound(s: Shell, o: RoundO): () => void {
     // Second miss: show it, and it goes on the "tricky for me" pile
     locked = true;
     recordWord(c.key, w, false);
-    const t = countAnswer(c, false, secs);
+    const t = countAnswer(c, false, secs, 'spell');
     if (t) o.onTicket(t);
     shown.textContent = w; shown.classList.add('shown-answer');
     void speak(`It's spelt ${[...w].join(', ')}. ${w}.`, { rate: 0.85 });

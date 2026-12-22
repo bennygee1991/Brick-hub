@@ -187,7 +187,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
     const ctx: StageCtx = {
       s, young, r,
       say: (t) => void speak(t),
-      answered: (first, secs) => { const tk = countAnswer(c, first, secs); if (tk) { ticket = tk; s.toast('You earned a train ticket!'); sfx('cheer'); } },
+      answered: (first, secs) => { const tk = countAnswer(c, first, secs, 'discover'); if (tk) { ticket = tk; s.toast('You earned a train ticket!'); sfx('cheer'); } },
       done: (made) => stageDoneThen(p, st, made),
     };
     if (st === 'meet') return meet(p);
@@ -432,7 +432,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
       b.classList.add('bad'); b.setAttribute('disabled', '');
       if (tries >= 2 || choices.querySelectorAll('button:not([disabled])').length <= 1) {
         locked = true;
-        const tk = countAnswer(c, false, (performance.now() - shownAt) / 1000);
+        const tk = countAnswer(c, false, (performance.now() - shownAt) / 1000, 'discover');
         if (tk) ticket = tk;
         choices.querySelector('[data-right="true"]')?.classList.add('glow');
         pips.children[i]?.classList.add('done');
@@ -444,7 +444,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
       locked = true;
       sfx('coin');
       if (first) right++;
-      const tk = countAnswer(c, first, (performance.now() - shownAt) / 1000);
+      const tk = countAnswer(c, first, (performance.now() - shownAt) / 1000, 'discover');
       if (tk) { ticket = tk; s.toast('You earned a train ticket!'); sfx('cheer'); }
       pips.children[i]?.classList.add(first ? 'star' : 'done');
       void speak(cheer ?? ['Yes!', 'Well done!', 'Brilliant!', 'You got it!'][Math.floor(r() * 4)]).then(() => setTimeout(nextQ, 300));

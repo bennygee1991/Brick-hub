@@ -65,7 +65,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   function close() { if (closed) return; closed = true; offKeys?.(); window.removeEventListener('keydown', onEsc); hush(); box.remove(); host.onClose(); }
   const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); back(); } };
   window.addEventListener('keydown', onEsc);
-  const answer = (right: boolean, secs: number) => { const t = countAnswer(c, right, secs); if (t) host.onTicket(t); };
+  const answer = (right: boolean, secs: number) => { const t = countAnswer(c, right, secs, 'french'); if (t) host.onTicket(t); };
   const round = () => { const t = countRound(c); if (t) host.onTicket(t); };
 
   // ---------------------------------------------------------------- the place's own page

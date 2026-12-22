@@ -9,11 +9,12 @@ import { sceneTimers } from '../core/timers';
 import { checkTicket, progressFor, settingsFor, today, touchProgress, type Child, type Ticket } from '../family/family';
 import { button, h, htmlEl, iconEl } from '../ui/dom';
 import { ACTIVITIES, type ActivityId } from './activities';
-import { currentStage, mastered, pickSkill, record } from './adaptive';
+import { currentStage, mastered, pickSkill } from './adaptive';
 import { ROCKET, YEAR3, spellingQ, tablesQ, type Question, type Rng } from './questions';
-import { DEFAULT_LEVEL, SUBJECT_OF, fitChoices, levelFor, noteAnswer, teaching } from './learning';
+import { DEFAULT_LEVEL, SUBJECT_OF, fitChoices, levelFor, teaching } from './learning';
 import { confettiBurst, fanfare, streakSparkle } from './celebrate';
 import { FINALE_MS, seatSkin, SKINS, type SkinId } from './skins/skin';
+import { scoreAnswer } from './scoring';
 import { hush, speak } from './speech';
 import { speedStars, starRow, starsFor } from './stars';
 import { visualSvg } from './visuals';
@@ -290,12 +291,11 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     if (!q || locked) return;
     const secs = (performance.now() - shownAt) / 1000;
     const ok = q.input === 'letters' ? given.trim().toLowerCase() === q.answer.toLowerCase() : given.trim() === q.answer;
-    const day = today(c.key);
     if (ok) {
       locked = true;
       sfx('coin');
       box.classList.add('right');
-      if (tries === 0) { right++; day.correct += 1; } else wrong++;
+      if (tries === 0) right++; else wrong++;
       if (q.input === 'letters') { drawSlots(q.answer.split('').map(() => true)); bumpWord(q.answer, tries === 0); }
       else if (choiceBtn) choiceBtn.classList.add('good');
       else display.classList.add('good');
@@ -315,7 +315,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     sfx('oops');
     box.classList.remove('wrong'); void box.offsetWidth; box.classList.add('wrong');
     if (choiceBtn) { choiceBtn.setAttribute('disabled', ''); choiceBtn.classList.add('bad'); }
-    if (isSpeed) { wrong++; day.wrong += 1; learnt(false, secs); timers.after(0.25, advance); locked = true; return; }
+    if (isSpeed) { wrong++; learnt(false, secs, true); timers.after(0.25, advance); locked = true; return; }
     const choicesLeft = q.input === 'choice' ? q.choices!.length - tries : Infinity;
     if (tries < teach.tries && choicesLeft >= 2 && !(q.input === 'choice' && q.choices!.length <= 2)) {
       skin?.miss(index, true);
@@ -330,9 +330,8 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     // Second miss: show the answer, kindly, and move on
     locked = true;
     wrong++;
-    day.wrong += 1;
     skin?.miss(index, false);
-    learnt(false, secs);
+    learnt(false, secs, true);
     if (q.input === 'letters') bumpWord(q.answer, false);
     P().tricky = [...P().tricky, { q: q.text || q.say, day: new Date().toISOString().slice(0, 10) }].slice(-20);
     if (q.choiceVisuals) {
@@ -357,26 +356,14 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     if (ok) w.right++; else w.wrong++;
   }
 
-  function learnt(firstTry: boolean, secs: number) {
+  function learnt(firstTry: boolean, secs: number, miss = false) {
     if (!q) return;
-    today(c.key).seconds += Math.min(secs, 45);
-    if (q.factKey) {
-      const facts = (P().facts ??= {});
-      const f = facts[q.factKey];
-      if (!firstTry) facts[q.factKey] = { miss: (f?.miss ?? 0) + 1, due: new Date().toISOString().slice(0, 10) };
-      else if (f) { f.miss -= 1; if (f.miss <= 0) delete facts[q.factKey]; }
-      const log = ((P().factLog ??= {})[q.factKey] ??= { r: 0, w: 0, ok: false, last: '' });
-      if (firstTry) log.r++; else log.w++;
-      log.ok = firstTry; log.last = new Date().toISOString().slice(0, 10);
-    }
-    if (subject) noteAnswer(P(), set, subject, firstTry);
-    if (q.input !== 'letters' && record(P(), q, firstTry, secs, { young })) {
+    const got = scoreAnswer(c, q, { activity: o.activity, firstTry, miss, secs, young });
+    if (got.mastered) {
       const now = currentStage(P(), ROCKET, set.maxStage);
       if (o.activity === 'rocket' && now > stageAtStart) toastIn(`Blast off to ${STAGE_NAMES[now]}!`);
     }
-    touchProgress(c.key);
-    const t = checkTicket(c.key);
-    if (t) { ticket = t; toastIn('You earned a train ticket!'); sfx('cheer'); }
+    if (got.ticket) { ticket = got.ticket; toastIn('You earned a train ticket!'); sfx('cheer'); }
   }
 
   function toastIn(msg: string, ms = 2600) {

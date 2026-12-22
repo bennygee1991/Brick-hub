@@ -6,15 +6,18 @@
 import { checkTicket, today, touchProgress, type Child, type Ticket } from '../family/family';
 import { button, h, htmlEl, iconEl } from '../ui/dom';
 import { confettiBurst, fanfare } from './celebrate';
+import type { ActivityId } from './activities';
+import { countAt } from './scoring';
 import { hush, speak } from './speech';
 
 export interface PracticeSummary { right: number; wrong: number; ticket: Ticket | null }
 
 /** Counts one answer for today. Returns a new train ticket when the goal was just reached. */
-export function countAnswer(c: Child, right: boolean, seconds: number): Ticket | null {
+export function countAnswer(c: Child, right: boolean, seconds: number, activity?: ActivityId): Ticket | null {
   const d = today(c.key);
   if (right) d.correct += 1; else d.wrong += 1;
   d.seconds += Math.min(seconds, 45);
+  if (activity) countAt(c, activity);
   touchProgress(c.key);
   return checkTicket(c.key);
 }

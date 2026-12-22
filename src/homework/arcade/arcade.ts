@@ -231,7 +231,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
         if (scoreEl) scoreEl.textContent = String(right);
         pips?.children[k]?.classList.add(ok ? 'star' : 'was');
         noteAnswer(progressFor(c.key), settingsFor(c.key), q.subject, ok);
-        const tk = countAnswer(c, ok, (performance.now() - t0) / 1000);
+        const tk = countAnswer(c, ok, (performance.now() - t0) / 1000, 'arcade');
         if (tk) { ticket = tk; s.toast('You earned a train ticket!'); }
         if (ok && kind !== 'normal') clearMiss(st, q);
         if (!ok) { missed.push(q); addMiss(st, q); }
