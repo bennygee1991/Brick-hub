@@ -1,71 +1,34 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { doorNumber, HUB, levelBefore, levelById, LEVELS, themeOf, WORLDS, worldLevels, type LevelDef, type PlatformDef, type V3 } from '../src/games/platformer/levels';
+import { loadRapier } from '../src/core/physics';
+import type { Platform } from '../src/games/platformer/mechanics';
+import { box, floors, gap, lost, over, reach, standsOn } from './boltReach';
+import { doorNumber, HUB, levelBefore, levelById, LEVELS, themeOf, WORLDS, worldLevels, type LevelDef } from '../src/games/platformer/levels';
 
-/** Footprint of a platform, swept over its whole path when it moves. */
-function box(p: PlatformDef) {
-  const hw = p.w / 2, hd = (p.round ? p.w : p.d ?? p.w) / 2;
-  const a = p.at, b = p.move?.to ?? p.at;
-  return {
-    x0: Math.min(a[0], b[0]) - hw, x1: Math.max(a[0], b[0]) + hw,
-    z0: Math.min(a[2], b[2]) - hd, z1: Math.max(a[2], b[2]) + hd,
-    yLo: Math.min(a[1], b[1]), yHi: Math.max(a[1], b[1]),
-  };
-}
-const gap = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) =>
-  Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.z0 - b.z1, b.z0 - a.z1));
-const on = (pt: V3, p: PlatformDef, slack = 0.05) => {
-  const q = box(p);
-  return pt[0] >= q.x0 - slack && pt[0] <= q.x1 + slack && pt[2] >= q.z0 - slack && pt[2] <= q.z1 + slack;
+const alongLine = (a: number[], b: number[], p: number[]) => {
+  const d = a.map((v, i) => b[i] - v), k = Math.max(0, Math.min(1, d.reduce((n, v, i) => n + v * (p[i] - a[i]), 0) / d.reduce((n, v) => n + v * v, 0)));
+  return Math.hypot(...a.map((v, i) => v + d[i] * k - p[i]));
 };
-
-/** Every platform Bolt can stand on, starting from the start spot. */
-function reachable(l: LevelDef): Set<number> {
-  // A bridge is there once its button can be reached
-  const bridges = (l.kit ?? []).flatMap((k) => (k.type === 'bridge' ? [k] : []));
-  const boxes = [...l.platforms, ...bridges.map((b) => ({ at: b.at, w: b.w, d: b.d }))].map(box);
-  const opens = (j: number, on_: Set<number>) => {
-    const b = bridges[j - l.platforms.length];
-    return !b || (l.kit ?? []).some((k) => k.type === 'button' && k.id === b.listen && l.platforms.some((p, i) => on_.has(i) && on(k.at, p) && Math.abs(k.at[1] - p.at[1]) < 0.1));
-  };
-  const startI = l.platforms.findIndex((p) => on(l.start, p) && Math.abs(p.at[1] - l.start[1]) < 0.1);
-  const seen = new Set<number>([startI]);
-  const todo = [startI];
-  while (todo.length) {
-    const i = todo.pop()!;
-    const a = boxes[i];
-    const shroomHere = i < l.platforms.length && l.mushrooms.some((m) => on(m, l.platforms[i]) && Math.abs(m[1] - a.yHi) < 0.1);
-    boxes.forEach((b, j) => {
-      if (seen.has(j) || !opens(j, seen)) return;
-      const rise = b.yLo - a.yHi, g = gap(a, b);
-      // Single jump about 2 high / 4.5 long; double jump about 3.4 high. Kept a bit under.
-      const ok = rise <= 0 ? g <= 4 : (rise <= 1.8 && g <= 3.5) || (rise <= 3.2 && g <= 2.5) || (shroomHere && rise <= 4.2 && g <= 3);
-      if (ok) { seen.add(j); todo.push(j); }
-    });
-  }
-  return seen;
-}
-
-const standOn = (l: LevelDef, pt: V3) => l.platforms.some((p) => on(pt, p) && pt[1] >= box(p).yLo - 0.05 && pt[1] <= box(p).yHi + 0.05);
+const levels = WORLDS.flatMap((w) => [...w.levels, ...(w.bonus ? [w.bonus] : [])]);
 
 describe("Bolt's Big Rescue levels", () => {
-  for (const l of WORLDS.flatMap((w) => [...w.levels, ...(w.bonus ? [w.bonus] : [])])) {
+  for (const l of levels) {
     describe(l.name, () => {
-      const r = reachable(l);
-      it('every platform can be reached from the start', () => {
-        // Platforms below the ground line are far-off scenery islands.
-        const missing = l.platforms.map((p, i) => (r.has(i) || p.at[1] < 0 ? null : p.at)).filter(Boolean);
-        expect(missing).toEqual([]);
+      it('every platform, Tinkerbot, checkpoint and button, the gear and the finish can be reached, with no gadgets', () => {
+        expect(lost(l)).toEqual([]);
+        expect([l.gear, l.finish].every(Boolean)).toBe(true);
       });
-      it('Tinkerbots, checkpoints and the finish stand on a platform', () => {
-        for (const pt of [...l.tinkerbots.map((t) => t.at), ...l.checkpoints, l.finish!]) expect(standOn(l, pt), JSON.stringify(pt)).toBe(true);
-      });
-      it('the gear floats above a platform', () => {
-        const g = l.gear!;
-        expect(l.platforms.some((p) => on(g, p) && g[1] - box(p).yHi > 0.5 && g[1] - box(p).yHi < 2)).toBe(true);
+      it('its gadget secrets need the gadget', () => {
+        for (const s of l.gadgetSpots ?? []) {
+          const there = (o: Parameters<typeof reach>[1]) => [...reach(l, o).got].some((f) => standsOn(s.at, f.box));
+          expect([there({}), there({ gadget: s.gadget })], `${l.name}: the ${s.gadget} secret at ${s.at}`).toEqual([false, true]);
+        }
       });
       it('bolts float within jumping height of a platform', () => {
-        const floors: PlatformDef[] = [...l.platforms, ...(l.kit ?? []).flatMap((k) => (k.type === 'bridge' ? [{ at: k.at, w: k.w, d: k.d }] : []))];
-        const bad = l.bolts.filter((b) => !floors.some((p) => on(b, p, 1.2) && b[1] - box(p).yLo > -0.2 && b[1] - box(p).yHi < 3.6)
+        const all = floors(l).map((f) => f.box);
+        const bad = l.bolts.filter((b) => !all.some((q) => over(b, q, 1.2) && b[1] - q.yLo > -0.2 && b[1] - q.yHi < 3.6)
+          // or on the way up from something bouncy, up a fan, or along a bubble's way
+          && !(l.kit ?? []).some((k) => ((k.type === 'spring' || k.type === 'fan') && Math.hypot(b[0] - k.at[0], b[2] - k.at[2]) < 2 && b[1] - k.at[1] < 7) || (k.type === 'bubble' && alongLine(k.from, k.to, b) < 1.5))
           && !l.mushrooms.some((m) => Math.hypot(b[0] - m[0], b[2] - m[2]) < 2 && b[1] - m[1] < 6));
         expect(bad).toEqual([]);
       });
@@ -77,12 +40,42 @@ describe("Bolt's Big Rescue levels", () => {
     });
   }
   it("nobody meets Baron Gloop without a Bolt Bonk: Rolling Ridge can't be finished without its bridge", () => {
-    const l = levelById('w1-3')!, open = reachable(l), shut = reachable({ ...l, kit: l.kit!.filter((k) => k.type !== 'button') });
-    const flag = l.platforms.findIndex((p) => on(l.finish!, p));
-    expect([open.has(flag), shut.has(flag)]).toEqual([true, false]);
+    const l = levelById('w1-3')!;
+    expect(lost(l)).toEqual([]);
+    expect(lost({ ...l, kit: l.kit!.filter((k) => k.type !== 'button') }).join()).toContain("Rolling Ridge (w1-3): can't get to the finish");
     expect(l.kit).toContainEqual(expect.objectContaining({ type: 'button', mode: 'bonk' }));
     // Much further than the longest double jump (about 9)
     expect(gap(box(l.platforms.find((p) => p.at[2] === -41)!), box(l.platforms.find((p) => p.at[2] === -65)!))).toBeGreaterThan(12);
+  });
+  it('says what is wrong, where: each new piece carries Bolt only as far as it should', () => {
+    const at = (kit: LevelDef['kit'], y: number, z: number): LevelDef => ({ ...levels[0], name: 'Try', id: 'try', start: [0, 0, 0], platforms: [{ at: [0, 0, 0], w: 6 }, { at: [0, y, z], w: 4 }], kit, tinkerbots: [{ id: 'sam', colour: '#fff', tool: 'can', at: [0, y, z] }], checkpoints: [], mushrooms: [], bolts: [], gear: undefined, finish: undefined });
+    const ok = (l: LevelDef, o = {}) => !lost(l, o).some((x) => x.includes('Tinkerbot'));
+    expect(lost(at([], 5, -6))).toEqual(["Try (try): can't get to the Tinkerbot sam at 0, 5, -6", "Try (try): can't get to the platform at 0, 5, -6"]);
+    expect([ok(at([{ type: 'spring', at: [0, 0, -2] }], 6, -7)), ok(at([{ type: 'spring', at: [0, 0, -2] }], 6.5, -7))]).toEqual([true, false]);
+    expect([ok(at([{ type: 'fan', at: [0, 0, -2], dir: [0, 1, 0], reach: 9, r: 1, strength: 5 }], 6, -7)), ok(at([{ type: 'fan', at: [0, 0, -2], dir: [1, 0, 0], reach: 9, r: 1, strength: 5 }], 6, -7))]).toEqual([true, false]);
+    expect(ok(at([{ type: 'bubble', from: [0, 1.2, -3.6], to: [0, 9, -20] }], 8, -20))).toBe(true);
+    const clouds: LevelDef['kit'] = [{ type: 'cloudPuff', at: [0, 0, -7], w: 3 }, { type: 'cloudPuff', at: [0, 0, -12], w: 3 }];
+    expect([ok(at(clouds, 0, -17)), ok(at(clouds, 0, -17), { clouds: false })]).toEqual([true, false]);
+    const lift = { type: 'lift' as const, at: [0, 0, -5] as [number, number, number], to: [0, 8, -5] as [number, number, number], w: 3, d: 3, listen: 'go' };
+    expect([ok(at([lift, { type: 'button', at: [0, 0, 0], id: 'go', mode: 'step' }], 8, -9)), ok(at([lift, { type: 'button', at: [0, 8, -9], id: 'go', mode: 'step' }], 8, -9))]).toEqual([true, false]);
+    expect(lost(at([{ type: 'gate', at: [0, 0, 1], w: 3, h: 2, listen: 'g' }, { type: 'button', at: [0, 0, -1], id: 'g', mode: 'step' }], 0, -4)).join()).toContain('in front of the gate "g"');
+  });
+  it('on Easy no level relies on a cloud that fades: every one of them stays put', async () => {
+    const { createKit, CLOUD } = await import('../src/games/platformer/mechanics');
+    const R = await loadRapier();
+    for (const l of levels) {
+      const clouds = (l.kit ?? []).filter((k) => k.type === 'cloudPuff'), made: Platform[] = [];
+      const world = new R.World({ x: 0, y: 0, z: 0 });
+      const kit = createKit(clouds, { scene: new THREE.Scene(), R, world, easy: true, pace: 1, sfx: () => {}, puff: () => {}, addBouncer: () => {}, addPlatform: (def, mesh) => {
+        const body = world.createRigidBody(R.RigidBodyDesc.fixed()), pos = new THREE.Vector3(...def.at);
+        const p: Platform = { def, mesh, body, collider: world.createCollider(R.ColliderDesc.ball(1), body), pos, from: pos, to: pos, delta: new THREE.Vector3(), moving: false };
+        made.push(p);
+        return p;
+      } });
+      for (const p of made) kit.stand(p, p.pos);
+      for (let t = 0; t < CLOUD.stays * 2; t += 0.1) { kit.before(0.1); expect(made.filter((p) => p.gone), l.name).toEqual([]); }
+      expect(made).toHaveLength(clouds.length);
+    }
   });
   it('worlds hold their own levels, with the ids that saves and boards use', () => {
     expect(LEVELS.map((l) => l.id)).toEqual(['w1-1', 'w1-2', 'w1-3', 'w1-boss', 'w2-1', 'w2-2', 'w2-3']);

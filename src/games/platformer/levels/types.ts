@@ -86,6 +86,8 @@ export interface LevelDef {
     bushes?: V3[];
   };
   kit?: Piece[];
+  /** Little secrets that only a gadget can get to. Never anything a star or a gear needs. */
+  gadgetSpots?: { at: V3; gadget: 'brolly' | 'boots' }[];
   boss?: boolean;
   /** Hub only: level doors. */
   pads?: { id: string; at: V3; r?: number }[];
