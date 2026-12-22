@@ -5,6 +5,31 @@ export function canBonk(o: { grounded: boolean; bonking: boolean; airTime: numbe
   return !o.grounded && !o.bonking && (o.airTime > 0.08 || o.above > 0.6) && o.rising < 8;
 }
 
+/**
+ * Each press counts once, however many steps the game takes in a frame. A slow phone takes two
+ * or more, and one press of Jump would use up both jumps; a fast screen takes none in some
+ * frames, and the press would be lost.
+ */
+export function pressOnce<B extends string>() {
+  const waiting = new Set<B>();
+  return {
+    /** Once a frame: what was pressed in it. */
+    frame(pressed: Record<B, boolean>) { for (const b in pressed) if (pressed[b]) waiting.add(b); },
+    take: (b: B): boolean => waiting.delete(b),
+    /** After each step: a press nobody could use then isn't kept for later. */
+    done() { waiting.clear(); },
+  };
+}
+
+/**
+ * Standing on something that is going up: where Bolt's feet should be, or null if he isn't
+ * quite on it. Gravity takes a sliver off every step of the way, and without this he sinks in
+ * on a long ride until he drops through.
+ */
+export function rideUp(feet: number, top: number): number | null {
+  return feet > top + 0.05 || feet < top - 0.4 ? null : Math.max(feet, top);
+}
+
 /** A platform as it is now: its top's height and middle, its size, and how thick it is. */
 export interface Block { x: number; y: number; z: number; w: number; d: number; h: number; round: boolean }
 

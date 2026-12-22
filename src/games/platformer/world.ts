@@ -17,9 +17,10 @@ import { input } from '../../core/input';
 import { sceneTimers } from '../../core/timers';
 import type { Rapier } from '../../core/physics';
 import { bush, sparkleBurst, tree } from '../../hub/props';
-import { canBonk, glide, headSlide, ledgeNudge, type Block } from './feel';
+import { canBonk, glide, headSlide, ledgeNudge, pressOnce, rideUp, type Block } from './feel';
 import { boltDrops, PuffPool } from './fx';
 import { createHearts } from './hearts';
+import { cloudberry, cloudFloor } from './kitModels';
 import { createKit, type Bouncer, type Platform } from './mechanics';
 import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Theme, type V3 } from './levels';
 import {
@@ -123,6 +124,7 @@ function platformMesh(p: PlatformDef, theme: Theme): THREE.Group {
   const look = LOOKS[p.look ?? 'grass'] ?? { top: theme.grassTop, side: theme.grassSide };
   const h = p.h ?? 1.2;
   const d = p.d ?? p.w;
+  if (p.look === 'cloud') return cloudFloor(p.w, d, h, !!p.round);
   if (p.round) {
     const r = p.w / 2;
     const side = mesh(new THREE.CylinderGeometry(r * 0.97, r * 0.82, h - 0.12, 48), mat(look.side, 0.8));
@@ -196,20 +198,20 @@ function nearLine(a: V3, b: V3, x: number, z: number): number {
 export function createWorld(o: WorldOptions): World {
   const { def, R } = o;
   const theme = themeOf(def);
-  const stage = createStage(o.container, { sky: def.sky ?? theme.sky, action: true, saverFps: 30 });
+  const stage = createStage(o.container, { sky: def.sky ?? theme.sky, horizon: theme.horizon, action: true, saverFps: 30 });
   const { scene, camera, sun } = stage;
-  scene.fog = new THREE.Fog(def.sky ?? theme.fog, 35, 110);
+  scene.fog = new THREE.Fog(theme.horizon ?? def.sky ?? theme.fog, 35, 110);
   const updates: ((dt: number, t: number) => void)[] = [];
 
   // Distant soft hills so the diorama sits in a world
-  const hillMat = mat('#9BD67A', 0.9);
+  const hillMat = mat(theme.hills ?? '#9BD67A', 0.9);
   for (let i = 0; i < 9; i++) {
     const hill = new THREE.Mesh(new THREE.SphereGeometry(14 + (i % 3) * 5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), hillMat);
     hill.position.set(-70 + i * 18, -14, -60 - (i % 2) * 25 - 40);
     hill.scale.y = 0.7;
     scene.add(hill);
   }
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshStandardMaterial({ color: '#7FCBF0', roughness: 0.2 }));
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshStandardMaterial({ color: theme.sea ?? '#7FCBF0', roughness: 0.2 }));
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = def.killY - 2;
   sea.receiveShadow = true;
@@ -279,7 +281,7 @@ export function createWorld(o: WorldOptions): World {
       cap.scale.set(1 + s * 0.25, sy * (1 - s * 0.45), 1 + s * 0.25);
     });
   }
-  for (const at of def.mushrooms) addBouncer(at, 1, 1.25, { root: mushroom(['#F2729B', '#F5A524', '#8B5CF6'][Math.abs(Math.round(at[2])) % 3]), up: MUSHROOM_BOUNCE, sound: 'boing' });
+  for (const at of def.mushrooms) addBouncer(at, 1, 1.25, { root: theme.bouncer === 'cloudberry' ? cloudberry() : mushroom(['#F2729B', '#F5A524', '#8B5CF6'][Math.abs(Math.round(at[2])) % 3]), up: MUSHROOM_BOUNCE, sound: 'boing' });
 
   // ---------------------------------------------------------------- decoration
   for (const [x, y, z, s] of def.deco.trees ?? []) {
@@ -679,6 +681,8 @@ export function createWorld(o: WorldOptions): World {
   camera.lookAt(start);
   const tmp = new THREE.Vector3();
   let acc = 0;
+  const FEET = PLAYER.half + PLAYER.radius + 0.02;
+  const taps = pressOnce<'a' | 'b'>();
 
   function step(dt: number) {
     time += dt;
@@ -724,7 +728,7 @@ export function createWorld(o: WorldOptions): World {
     }
 
     // Jump with buffer, coyote time and a double jump
-    if (!frozen && celebrate <= 0 && input.pressed('a')) buffer = JUMP.buffer;
+    if (!frozen && celebrate <= 0 && taps.take('a')) buffer = JUMP.buffer;
     buffer = Math.max(0, buffer - dt);
     coyote = grounded ? JUMP.coyote : Math.max(0, coyote - dt);
     if (buffer > 0 && pounding <= 0) {
@@ -744,7 +748,7 @@ export function createWorld(o: WorldOptions): World {
 
     // B: spin on the ground, ground-pound in the air
     spinCd = Math.max(0, spinCd - dt);
-    if (!frozen && celebrate <= 0 && input.pressed('b')) {
+    if (!frozen && celebrate <= 0 && taps.take('b')) {
       if (canBonk({ grounded, bonking: pounding > 0, airTime, above, rising: vel.y })) {
         pounding = 1; poundHang = POUND.hang; vel.set(0, 0, 0); sfx('spin');
       } else if (grounded && spinT <= 0 && spinCd <= 0) {
@@ -769,11 +773,13 @@ export function createWorld(o: WorldOptions): World {
     const { moved, floor: onFloor } = glide(cc, playerCol, desired);
     const cur = playerBody.translation();
     const next = { x: cur.x + moved.x, y: cur.y + moved.y, z: cur.z + moved.z };
+    const up = floor.y > 0 && standing && vel.y <= 0 ? rideUp(next.y - FEET, standing.pos.y) : null;
+    if (up !== null) next.y = up + FEET;
     playerBody.setNextKinematicTranslation(next);
-    feet.set(next.x, next.y - PLAYER.half - PLAYER.radius - 0.02, next.z);
+    feet.set(next.x, next.y - FEET, next.z);
 
     wasGrounded = grounded;
-    grounded = onFloor && vel.y <= 0.01;
+    grounded = (onFloor && vel.y <= 0.01) || up !== null;
     airTime = grounded ? 0 : airTime + dt;
     // Bumped head: a clipped edge slides Bolt round it, anything more stops the jump
     if (vel.y > 0 && moved.y < desired.y * 0.5) {
@@ -836,9 +842,10 @@ export function createWorld(o: WorldOptions): World {
   stage.onFrame((dtRaw, t) => {
     input.update();
     if (input.pressed('pause')) o.onPause?.();
+    taps.frame({ a: input.pressed('a'), b: input.pressed('b') });
     acc += dtRaw;
     let steps = 0;
-    while (acc >= FIXED && steps < 4) { step(FIXED); world.step(); acc -= FIXED; steps++; }
+    while (acc >= FIXED && steps < 4) { step(FIXED); taps.done(); world.step(); acc -= FIXED; steps++; }
     if (steps === 4) acc = 0;
     const dt = dtRaw;
 

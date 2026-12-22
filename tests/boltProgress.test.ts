@@ -10,11 +10,14 @@ import { gearsTotal, isUnlocked, levelProgress, progress, totals, worldDone } fr
 const saved = () => (JSON.parse(readFileSync(resolve(__dirname, 'fixtures/saves/2026-12.json'), 'utf8')).players as Profile[])[1];
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
-describe("Bolt's save, version 2", () => {
+describe("Bolt's save, version 3", () => {
   it('keeps every rescue, gear, time, star and ghost from version 1', () => {
     const p = saved(), was = clone(p.games.bolt) as { levels: object };
+    // Cloudberry Hills was laid out afresh, so its old replays go, and nothing else does
+    const levels = (p.games.bolt as any).levels;
+    for (const id of ['w2-1', 'w2-2', 'w2-3']) { expect(levels[id].done && !levels[id].ghost).toBe(true); levels[id].ghost = clone(levels['w1-1'].ghost); }
     migratePlayers([p], null);
-    expect(p.saveV).toEqual({ bolt: 2 });
+    expect(p.saveV).toEqual({ bolt: 3 });
     expect(progress(p).levels).toEqual(was.levels);
     expect(progress(p).levels['w1-1'].ghost!.d.length).toBeGreaterThan(0);
     expect(progress(p)).toMatchObject({ gadgets: { built: [], on: [] }, looks: { hat: null, owned: [] }, stickers: [], seen: { worldIntro: [], bonkPractice: false } });
@@ -34,7 +37,7 @@ describe("Bolt's save, version 2", () => {
     const p = newProfile('Sam', 'fox'), a = progress(p);
     levelProgress(p, 'w1-1').done = true;
     expect(progress(p)).toBe(a);
-    expect(p.saveV).toEqual({ bolt: 2 });
+    expect(p.saveV).toEqual({ bolt: 3 });
     expect([isUnlocked(p, 'w1-1'), isUnlocked(p, 'w1-2'), isUnlocked(p, 'w1-3')]).toEqual([true, true, false]);
   });
 
@@ -64,7 +67,7 @@ describe("Bolt's save, version 2", () => {
     (old.games.bolt as any).levels['w1-2'].bestTime = 20;
     for (const [x, y] of [[old, now], [now, old]]) {
       const m = mergePlayer(clone(x), clone(y));
-      expect(m.saveV).toEqual({ bolt: 2 });
+      expect(m.saveV).toEqual({ bolt: 3 });
       expect(progress(m).levels['w1-2'].bestTime).toBe(20);
       expect(progress(m).gadgets.built).toEqual(['magnet']);
     }

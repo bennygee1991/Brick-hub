@@ -1,10 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { edge, headSlide, ledgeNudge, type Block, glide } from '../src/games/platformer/feel';
+import { edge, headSlide, ledgeNudge, type Block, glide, pressOnce, rideUp } from '../src/games/platformer/feel';
 import { loadRapier } from '../src/core/physics';
 
 const box: Block = { x: 0, y: 2, z: 0, w: 4, d: 4, h: 1, round: false };
 const stone: Block = { x: 0, y: 2, z: 0, w: 4, d: 4, h: 1, round: true };
 const falling = { x: -3, y: -5, z: 0 };
+
+describe('one press of a button', () => {
+  // The game takes 60 steps a second, whatever the screen does
+  const jumpsAt = (steps: number[]) => {
+    const taps = pressOnce<'a'>();
+    let jumps = 0;
+    steps.forEach((n, frame) => { taps.frame({ a: frame === 0 }); for (let i = 0; i < n; i++) { if (taps.take('a')) jumps++; taps.done(); } });
+    return jumps;
+  };
+  it('is one jump on a slow phone, a usual one and a fast screen', () => {
+    expect([jumpsAt([2, 2, 2]), jumpsAt([1, 1, 1]), jumpsAt([0, 1, 0, 1]), jumpsAt([4, 4])]).toEqual([1, 1, 1, 1]);
+  });
+  it('is not saved up for later when there was no use for it', () => {
+    const taps = pressOnce<'a'>();
+    taps.frame({ a: true }); taps.done(); taps.frame({ a: false });
+    expect(taps.take('a')).toBe(false);
+  });
+});
+
+describe('riding a lift up', () => {
+  it('keeps his feet on top all the way, however far', () => {
+    let feet = 0, top = 0;
+    for (let i = 0; i < 600; i++) { const by = 0.05; top += by; feet = rideUp(feet + by - 0.01, top)!; expect(feet).toBeCloseTo(top, 5); }
+  });
+  it('leaves him alone when he is above it, or it is well over his feet', () => {
+    expect([rideUp(1.2, 1), rideUp(0, 1)]).toEqual([null, null]);
+  });
+});
 
 describe('ledge nudge', () => {
   it('puts a jump that just missed onto the edge, a little way in', () => {

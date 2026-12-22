@@ -133,7 +133,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
     } else if (p.type === 'bridge' || p.type === 'lift') {
       const h = 0.6, to = v3(p.type === 'lift' ? p.to : p.at), from = v3(p.at);
       if (p.type === 'bridge') from.y -= 7;
-      mover(p.listen, d.addPlatform({ at: from.toArray() as V3, w: p.w, d: p.d, h }, models.deck(p.w, p.d, h), true), from, to);
+      mover(p.listen, d.addPlatform({ at: from.toArray() as V3, w: p.w, d: p.d, h }, p.type === 'bridge' && p.look === 'rainbow' ? models.rainbow(p.w, p.d, h) : models.deck(p.w, p.d, h), true), from, to);
     } else if (p.type === 'conveyor') {
       const h = 0.7, m = models.conveyor(p.w, p.d, h, p.dir), l = Math.hypot(...p.dir) || 1, x = p.dir[0] / l, z = p.dir[1] / l;
       belts.set(d.addPlatform({ at: p.at, w: p.w, d: p.d, h }, m.group), { x: x * p.speed, z: z * p.speed });
@@ -179,7 +179,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
         for (const s of m.streaks) { s.position.y += dt * (3 + p.strength); if (s.position.y > p.reach) s.position.y = 0.3; }
       });
     } else if (p.type === 'bubble') {
-      const m = models.bubble(), from = v3(p.from), to = v3(p.to);
+      const m = p.look === 'kite' ? models.kite() : models.bubble(), from = v3(p.from), to = v3(p.to);
       m.position.copy(from);
       scene.add(m);
       const b = { from, to, m, k: 0, secs: from.distanceTo(to) / BUBBLE_SPEED, rest: 0 };

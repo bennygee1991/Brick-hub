@@ -38,7 +38,7 @@ const DRAGON_LEVELS: [string, string][] = [
   ['peak', 'Ember Mountain'],
 ];
 
-const boltLevels: [string, string][] = [['w1-1', 'Windmill Walk'], ['w1-2', 'Mushroom Hops'], ['w1-3', 'Rolling Ridge'], ['w2-1', 'Bubbly Bridges'], ['w2-2', 'Bumble Woods'], ['w2-3', 'Gearworks Climb']];
+const boltLevels: [string, string][] = [['w1-1', 'Windmill Walk'], ['w1-2', 'Mushroom Hops'], ['w1-3', 'Rolling Ridge'], ['w2-1', 'Bubbly Bridges'], ['w2-2', 'Kite Cliffs'], ['w2-3', 'Cloud Hop']];
 
 /** Boards shown in the Town Hall. New games add theirs here. */
 export const BOARDS: BoardDef[] = [

@@ -64,6 +64,42 @@ export function deck(w: number, d: number, h: number): THREE.Group {
   return g;
 }
 
+/** The same, in stripes. */
+export function rainbow(w: number, d: number, h: number): THREE.Group {
+  const g = live(), colours = [PAL.pink, PAL.orange, PAL.yellow, PAL.green, PAL.blue, PAL.purple], s = w / colours.length;
+  colours.forEach((c, i) => g.add(at(mesh(new THREE.BoxGeometry(s, h, d), mat(c, 0.35)), -w / 2 + s * (i + 0.5), -h / 2, 0)));
+  return g;
+}
+
+/** A fluffy white floor to stand on, flat on top. */
+export function cloudFloor(w: number, d: number, h: number, round: boolean): THREE.Group {
+  const g = new THREE.Group(), m = mat(PAL.white, 0.9), under = mat(PAL.lilac, 0.9), deep = Math.min(h, 2);
+  if (round) g.add(at(mesh(new THREE.CylinderGeometry(w / 2, w * 0.42, 0.6, 36), m), 0, -0.3, 0));
+  else g.add(at(mesh(box(w, 0.6, d, 0.25), m), 0, -0.3, 0));
+  // Puffs all round the edge, a bit below the top so the floor stays flat
+  const n = Math.max(6, Math.round((w + d) * 0.8));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = round ? 1 : 1 / Math.max(Math.abs(c), Math.abs(s));
+    const r = 0.7 + (i % 3) * 0.18, p = mesh(new THREE.SphereGeometry(r, 14, 10), m);
+    p.scale.y = 0.62;
+    g.add(at(p, c * k * (w / 2 - 0.35), -0.05 - r * 0.62, s * k * (d / 2 - 0.35)));
+  }
+  const belly = mesh(new THREE.SphereGeometry(0.5, 20, 12), under); belly.scale.set(w * 0.86, deep, d * 0.86); g.add(at(belly, 0, -0.3 - deep * 0.5, 0));
+  return g;
+}
+
+/** A pink cloudberry bush to bounce on. `cap` is the part that squashes. */
+export function cloudberry(): THREE.Group {
+  const g = new THREE.Group(), cap = new THREE.Group(), pink = mat(PAL.pink, 0.45);
+  g.add(at(mesh(drum(0.22, 0.6, 12), mat(PAL.wood, 0.7)), 0, 0.3, 0));
+  cap.name = 'cap';
+  const top = mesh(new THREE.SphereGeometry(0.95, 24, 14), pink); top.scale.y = 0.5; cap.add(at(top, 0, 0.1, 0));
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, b = mesh(new THREE.SphereGeometry(0.36, 14, 10), pink); b.scale.y = 0.8; cap.add(at(b, Math.cos(a) * 0.72, 0.02, Math.sin(a) * 0.72)); }
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.25 + (i % 3) * 0.28; cap.add(at(mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(i % 2 ? PAL.orange : PAL.butter, 0.3)), Math.cos(a) * r, 0.52 - r * 0.22, Math.sin(a) * r)); }
+  g.add(at(cap, 0, 0.72, 0));
+  return g;
+}
+
 /** A belt with arrows that slide along it. `arrows` moves by one gap and starts again. */
 export function conveyor(w: number, d: number, h: number, dir: [number, number]): { group: THREE.Group; arrows: THREE.Group; gap: number } {
   const g = live(at(mesh(box(w, h, d), mat(PAL.slate, 0.7)), 0, -h / 2, 0));
@@ -129,6 +165,19 @@ export function bubble(): THREE.Group {
   const shine = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ color: PAL.white, transparent: true, opacity: 0.85 }));
   shine.scale.set(1.5, 0.8, 0.5);
   return live(ball, at(shine, -0.42, 0.55, 0.72));
+}
+
+/** A kite to hang from: it floats Bolt along just as a bubble does. */
+export function kite(): THREE.Group {
+  const g = live(), sail = new THREE.Group(), [t, l, r, b] = [[0, 1.05], [-0.8, 0.15], [0.8, 0.15], [0, -1.1]];
+  const part = (pts: number[][], c: string) => { const m = mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.06, bevelEnabled: false }), mat(c, 0.5)); sail.add(m); };
+  part([t, l, [0, 0.15]], PAL.red); part([t, [0, 0.15], r], PAL.yellow); part([[0, 0.15], l, b], PAL.blue); part([[0, 0.15], b, r], PAL.green);
+  sail.rotation.x = -0.5;
+  g.add(at(sail, 0, 1.75, 0));
+  g.add(at(mesh(drum(0.035, 1.3, 6), mat(PAL.sand, 0.9)), 0, 0.75, 0));
+  const bar = mesh(drum(0.07, 0.9, 10), mat(PAL.wood)); bar.rotation.z = Math.PI / 2; g.add(at(bar, 0, 0.25, 0));
+  for (let i = 0; i < 3; i++) g.add(at(mesh(box(0.3, 0.14, 0.06, 0.03), mat([PAL.pink, PAL.orange, PAL.teal][i])), 0.12 + (i % 2) * 0.1, 0.75 - i * 0.02, -0.55 - i * 0.4));
+  return g;
 }
 
 /** A round woolly sheep or a bath duck, with a friendly toy face. */

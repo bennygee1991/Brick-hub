@@ -28,8 +28,18 @@ export const boltV2 = (old: any) => ({
   seen: { worldIntro: [], bonkPractice: false, ...old.seen },
 });
 
+/** Bolt 3: Cloudberry Hills has new levels, so the replays of the old ones go. Everything won there stays. */
+export const boltV3 = (old: any) => ({
+  ...old,
+  levels: Object.fromEntries(Object.entries(old.levels ?? {}).map(([id, l]) => {
+    if (!['w2-1', 'w2-2', 'w2-3'].includes(id)) return [id, l];
+    const { ghost: _, ...kept } = l as any;
+    return [id, kept];
+  })),
+});
+
 export const STEPS: Record<string, Step[] | undefined> = {
-  bolt: [{ to: 2, run: boltV2 }],
+  bolt: [{ to: 2, run: boltV2 }, { to: 3, run: boltV3 }],
 };
 /** The version a brand-new save of this game starts at. */
 export const latestVersion = (id: string): number => Math.max(1, ...(STEPS[id] ?? []).map((s) => s.to));

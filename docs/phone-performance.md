@@ -75,8 +75,8 @@ main button, so they differ from the table above. After a change that is meant t
 |---|---|---|
 | town tablet | 868 | 712,986 |
 | town phone | 994 | 746,122 |
-| bolt tablet | 358 | 65,094 |
-| bolt phone | 357 | 64,346 |
+| bolt tablet | 104 | 121,555 |
+| bolt phone | 103 | 121,475 |
 | turbo tablet | 716 | 698,676 |
 | turbo phone | 730 | 712,854 |
 | tower tablet | 119 | 17,148 |

@@ -17,7 +17,7 @@ export interface PlatformDef {
   /** How far the platform extends below its top. */
   h?: number;
   round?: boolean;
-  look?: 'grass' | 'wood' | 'stone' | 'goo';
+  look?: 'grass' | 'wood' | 'stone' | 'goo' | 'cloud';
   /** Moving platforms go to `to` and back, `period` seconds per round trip. */
   move?: { to: V3; period: number; phase?: number };
 }
@@ -38,7 +38,7 @@ export type Piece =
   /** A wall that sinks into the ground. */
   | { type: 'gate'; at: V3; w: number; h: number; listen: string }
   /** A floor that comes up from below, to `at`, and stays. */
-  | { type: 'bridge'; at: V3; w: number; d: number; listen: string }
+  | { type: 'bridge'; at: V3; w: number; d: number; listen: string; look?: 'deck' | 'rainbow' }
   /** A floor that travels to `to`, once, and stays. */
   | { type: 'lift'; at: V3; to: V3; w: number; d: number; listen: string }
   /** A belt that carries Bolt along (`dir` is x, z). */
@@ -54,7 +54,7 @@ export type Piece =
   /** Wind from `at`, `reach` long and `r` wide. Upwards lifts Bolt; sideways pushes. */
   | { type: 'fan'; at: V3; dir: V3; reach: number; r: number; strength: number }
   /** Jump in, and it floats Bolt from one place to the other. */
-  | { type: 'bubble'; from: V3; to: V3 }
+  | { type: 'bubble'; from: V3; to: V3; look?: 'bubble' | 'kite' }
   /** A friendly toy that bounces Bolt. */
   | { type: 'animal'; at: V3; kind: 'sheep' | 'duck' }
   /** Bonk it for something silly. */
@@ -77,7 +77,7 @@ export interface LevelDef {
   enemies: EnemyDef[];
   mushrooms: V3[];
   finish?: V3;
-  signs: { at: V3; kind: 'jump' | 'double' | 'spin' | 'pound' | 'arrow'; rot?: number }[];
+  signs: { at: V3; kind: 'jump' | 'double' | 'spin' | 'pound' | 'arrow' | 'bubble' | 'kite' | 'fan' | 'cloud'; rot?: number }[];
   deco: {
     trees?: [number, number, number, number?][];
     flowers?: V3[];
@@ -106,6 +106,12 @@ export interface Theme {
   grassSide: string;
   music: MoodId;
   light: 'day' | 'golden' | 'indoor';
+  /** The sky's colour at the horizon, if it fades into another. */
+  horizon?: string;
+  hills?: string;
+  sea?: string;
+  /** What bounces Bolt here (a mushroom if it doesn't say). */
+  bouncer?: 'mushroom' | 'cloudberry';
 }
 
 export interface WorldDef {

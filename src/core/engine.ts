@@ -25,6 +25,8 @@ export interface Stage {
 
 export interface StageOptions {
   sky?: string;
+  /** The sky's colour low down, if it fades into another one. */
+  horizon?: string;
   ground?: string;
   fov?: number;
   /** A fast-moving game (racing, platforming, flying): keeps 60 fps even in Battery saver. */
@@ -88,7 +90,7 @@ if (!std.__toyRim) {
 }
 
 /** A gradient sky behind everything, from the scene's sky colour: deeper above, paler at the horizon. */
-function skyDome(): { mesh: THREE.Mesh; update(sky: THREE.Color, camera: THREE.PerspectiveCamera): void } {
+function skyDome(horizon?: string): { mesh: THREE.Mesh; update(sky: THREE.Color, camera: THREE.PerspectiveCamera): void } {
   const top = new THREE.Color(), mid = new THREE.Color(), low = new THREE.Color();
   const mat = new THREE.ShaderMaterial({
     uniforms: { top: { value: top }, mid: { value: mid }, low: { value: low } },
@@ -112,6 +114,7 @@ function skyDome(): { mesh: THREE.Mesh; update(sky: THREE.Color, camera: THREE.P
       if (!mesh.visible) return;
       top.setHSL(hsl.h + 0.015, Math.min(1, hsl.s + 0.25), Math.max(0.42, hsl.l - 0.2));
       mid.setHSL(hsl.h - 0.01, Math.min(1, hsl.s * 0.9 + 0.05), Math.min(0.95, hsl.l + 0.07));
+      if (horizon) mid.set(horizon);
       low.copy(mid);
       mesh.position.copy(camera.position);
       mesh.scale.setScalar(camera.far * 0.5);
@@ -165,7 +168,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   scene.environmentIntensity = 0.45;
 
   const camera = new THREE.PerspectiveCamera(opts.fov ?? 40, 1, 0.1, 200);
-  const dome = skyDome();
+  const dome = skyDome(opts.horizon);
   scene.add(dome.mesh);
 
   // One warm sun with soft shadows, a cool sky fill.

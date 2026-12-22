@@ -560,7 +560,7 @@ export function fence(length: number): THREE.Group {
   return g;
 }
 
-export function signpost(kind: 'jump' | 'double' | 'spin' | 'pound' | 'arrow'): THREE.Group {
+export function signpost(kind: 'jump' | 'double' | 'spin' | 'pound' | 'arrow' | 'bubble' | 'kite' | 'fan' | 'cloud'): THREE.Group {
   const g = new THREE.Group();
   const post = mesh(rbox(0.12, 1.2, 0.12, 0.04, 2), mat('#A86B3C', 0.6));
   post.position.y = 0.6;
@@ -580,6 +580,10 @@ export function signpost(kind: 'jump' | 'double' | 'spin' | 'pound' | 'arrow'): 
   if (kind === 'spin') { c.beginPath(); c.arc(64, 50, 28, 0.3, Math.PI * 1.8); c.stroke(); c.beginPath(); c.moveTo(88, 26); c.lineTo(90, 46); c.lineTo(72, 42); c.stroke(); }
   if (kind === 'pound') { c.beginPath(); c.moveTo(64, 10); c.lineTo(64, 60); c.moveTo(48, 44); c.lineTo(64, 60); c.lineTo(80, 44); c.stroke(); c.fillStyle = '#F5A524'; c.fillRect(30, 70, 68, 14); }
   if (kind === 'arrow') { c.beginPath(); c.moveTo(20, 50); c.lineTo(100, 50); c.moveTo(78, 28); c.lineTo(100, 50); c.lineTo(78, 72); c.stroke(); }
+  if (kind === 'bubble') { c.lineWidth = 6; c.beginPath(); c.arc(64, 50, 34, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(64, 50, 22, Math.PI * 1.05, Math.PI * 1.45); c.stroke(); c.beginPath(); c.roundRect(52, 48, 24, 20, 7); c.fill(); }
+  if (kind === 'kite') { c.beginPath(); c.moveTo(64, 6); c.lineTo(92, 34); c.lineTo(64, 72); c.lineTo(36, 34); c.closePath(); c.fill(); c.lineWidth = 5; c.beginPath(); c.moveTo(64, 72); c.quadraticCurveTo(80, 82, 64, 96); c.stroke(); }
+  if (kind === 'fan') { arrowUp(40, 34, 0.7); arrowUp(64, 26, 0.7); arrowUp(88, 34, 0.7); c.fillStyle = '#3B5BDB'; c.fillRect(24, 74, 80, 12); }
+  if (kind === 'cloud') { for (const [x, y, r] of [[40, 34, 14], [62, 26, 18], [86, 34, 14]]) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); } c.beginPath(); c.moveTo(20, 84); c.quadraticCurveTo(62, 48, 100, 82); c.lineWidth = 6; c.setLineDash([2, 13]); c.stroke(); }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.6), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
