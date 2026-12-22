@@ -210,6 +210,9 @@ function openHub() {
   (gi.firstElementChild as HTMLElement).style.cssText = 'width:36px;height:36px;margin-left:8px';
   extra.append(gi, `${tt.gears}/${tt.maxGears}`);
   hud.root.insertBefore(extra, hud.root.children[1]);
+  const first = !levelProgress(p, LEVELS[0].id).done;
+  const allDone = LEVELS.every((l) => levelProgress(p, l.id).done);
+  const w2new = levelProgress(p, BOSS_1.id).done && !levelProgress(p, 'w2-1').done;
   world = createWorld({
     container: root, def: HUB, R, assist: ctx.assist, tune: ctx.tune,
     say: (t, ms, p) => hud?.say(t, ms, p),
@@ -219,13 +222,9 @@ function openHub() {
     onPause: () => ctx?.menu(),
     extras: padExtras(p),
     guideTo: nextPad(p)?.at,
+    greet: { text: first ? 'Beep-bop! Walk onto door 1 to start!' : allDone ? 'Every door done! Can you find all the Tinkerbots?' : w2new ? 'World 2 is open! Try the purple doors!' : 'Pick a door, Bolt!', ms: 3200, delay: 0.7 },
   });
   offTouch = touchControls(root, [{ button: 'b', label: 'Spin', colour: 'orange', small: true }, { button: 'a', label: 'Jump', colour: 'green' }]);
-  const first = !levelProgress(p, LEVELS[0].id).done;
-  const w2 = levelProgress(p, BOSS_1.id).done;
-  const allDone = LEVELS.every((l) => levelProgress(p, l.id).done);
-  const w2new = w2 && !levelProgress(p, 'w2-1').done;
-  setTimeout(() => hud?.say(first ? 'Beep-bop! Walk onto door 1 to start!' : allDone ? 'Every door done! Can you find all the Tinkerbots?' : w2new ? 'World 2 is open! Try the purple doors!' : 'Pick a door, Bolt!', 3200), 700);
   if (location.search.includes('test')) {
     (window as any).__boltHub = { open: (id: string) => openLevel(id), done: (ids: string[]) => { for (const id of ids) levelProgress(p, id).done = true; commit(); openHub(); } };
   }
@@ -253,6 +252,7 @@ function openLevel(id: string) {
   world = createWorld({
     container: root, def: lv, R, assist: ctx.assist, tune: ctx.tune,
     ghost: ghost ?? undefined,
+    greet: { text: ghost?.who ? `${lv.intro} Race ${ghost.who}'s ghost!` : lv.intro, ms: 3200, delay: 0.6 },
     onTime: (t) => timer?.set(t),
     alreadyRescued: lp.rescued, gearAlready: lp.gear,
     say: (t, ms, p) => hud?.say(t, ms, p),
@@ -298,7 +298,6 @@ function openLevel(id: string) {
     },
   });
   offTouch = touchControls(root, [{ button: 'b', label: 'Spin', colour: 'orange', small: true }, { button: 'a', label: 'Jump', colour: 'green' }]);
-  setTimeout(() => hud?.say(ghost?.who ? `${lv.intro} Race ${ghost.who}'s ghost!` : lv.intro, 3200), 600);
 }
 
 // ---------------------------------------------------------------- module

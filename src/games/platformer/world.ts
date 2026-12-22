@@ -13,6 +13,7 @@ import { bits, cam, jolt } from '../../core/calm';
 import type { SpeakOpts } from '../../core/speak';
 import { createStage, mesh, type Stage } from '../../core/engine';
 import { input } from '../../core/input';
+import { sceneTimers } from '../../core/timers';
 import type { Rapier } from '../../core/physics';
 import { bush, sparkleBurst, tree } from '../../hub/props';
 import type { EnemyDef, LevelDef, PlatformDef, V3 } from './levels';
@@ -63,6 +64,8 @@ export interface WorldOptions {
   /** In the hub: the next door to try. Pip's dots always point to it. */
   guideTo?: [number, number, number];
   say?: (text: string, ms?: number, priority?: SpeakOpts['priority']) => void;
+  /** What Pip says as the scene opens, `delay` seconds in. */
+  greet?: { text: string; ms: number; delay: number };
   /** A fastest run to race against (drawn see-through). */
   ghost?: Ghost;
   /** Run time so far, every frame until the finish. */
@@ -336,6 +339,10 @@ export function createWorld(o: WorldOptions): World {
   cc.setMinSlopeSlideAngle((60 * Math.PI) / 180);
   cc.setSlideEnabled(true);
 
+  // Everything that happens "in a moment" waits while the game is paused, and never happens once this scene has gone
+  const timers = sceneTimers();
+  let disposed = false;
+
   const vel = new THREE.Vector3();
   const feet = new THREE.Vector3().copy(start);
   let grounded = false, wasGrounded = false, coyote = 0, buffer = 0, jumps = 0, jumpHeld = false;
@@ -548,6 +555,7 @@ export function createWorld(o: WorldOptions): World {
   }
 
   function setPlayer(p: THREE.Vector3) {
+    if (disposed) return;
     feet.copy(p);
     playerBody.setTranslation({ x: p.x, y: p.y + PLAYER.half + PLAYER.radius + 0.02, z: p.z }, true);
     playerBody.setNextKinematicTranslation({ x: p.x, y: p.y + PLAYER.half + PLAYER.radius + 0.02, z: p.z });
@@ -568,7 +576,7 @@ export function createWorld(o: WorldOptions): World {
       o.onHearts?.(hearts, maxHearts);
       if (hearts <= 0) {
         // No game over: pop back with full hearts (to the start of the level on Hard and Expert).
-        setTimeout(() => outOfHearts(), 500);
+        timers.after(0.5, outOfHearts);
       }
     }
   }
@@ -610,7 +618,7 @@ export function createWorld(o: WorldOptions): World {
     sfx('cheer');
     o.onTime?.(time);
     const ghost = rec.done(time);
-    setTimeout(() => o.onComplete?.({ bolts: boltsGot, rescued: [...runRescued], gear: gearGot, time, heartsLost, ghost }), 1400);
+    timers.after(1.4, () => o.onComplete?.({ bolts: boltsGot, rescued: [...runRescued], gear: gearGot, time, heartsLost, ghost }));
   }
 
   // ---------------------------------------------------------------- frame
@@ -1015,6 +1023,8 @@ export function createWorld(o: WorldOptions): World {
 
   o.onHearts?.(hearts, maxHearts);
   stage.start();
+  const { greet } = o;
+  if (greet) timers.after(greet.delay, () => o.say?.(greet.text, greet.ms));
 
   // Test hook for automated checks (only with ?test in the address).
   if (typeof location !== 'undefined' && location.search.includes('test')) {
@@ -1030,6 +1040,9 @@ export function createWorld(o: WorldOptions): World {
     stage,
     respawnAll() { setPlayer(start); },
     dispose() {
+      if (disposed) return;
+      disposed = true;
+      timers.close();
       stage.dispose();
       world.free();
     },

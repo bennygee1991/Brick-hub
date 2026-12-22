@@ -47,7 +47,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Bolt M1**
 
-- [ ] **1** Cancel stray timers when scenes change or pause
+- [x] **1** Cancel stray timers when scenes change or pause
 - [ ] **2** No hearts and no falling penalty in the hub
 - [ ] **3** One clean "out of hearts" path
 
