@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import type { SpeakOpts } from '../../core/speak';
 import { sparkleBurst } from '../../hub/props';
+import { gooWaves } from './fx';
 import type { baronGloop } from './models';
 
 export interface BossDeps {
@@ -61,8 +62,8 @@ export function createBoss(d: BossDeps): Boss {
   let prevFeetY = 0;
   let lastLink: { vel: THREE.Vector3; p: PlayerLink } | null = null;
 
-  const waveMat = new THREE.MeshStandardMaterial({ color: '#A78BFA', roughness: 0.1, transparent: true, opacity: 0.8 });
-  const waves: { m: THREE.Mesh; r: number; centre: THREE.Vector3; hitDone: boolean }[] = [];
+  const waves = gooWaves(scene, '#A78BFA');
+  const away = new THREE.Vector3();
 
   // Dizzy stars
   const stars = new THREE.Group();
@@ -102,11 +103,10 @@ export function createBoss(d: BossDeps): Boss {
     sfx('pound');
     d.shake(0.22);
     d.puff(pos.clone().setY(0.3), '#C4B5FD', 16, 5, 0.8, 0.6, 1.6);
-    const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.2, 10, 64), waveMat);
-    m.rotation.x = Math.PI / 2;
-    m.position.set(pos.x, 0.15, pos.z);
-    scene.add(m);
-    waves.push({ m, r: 1.6, centre: pos.clone(), hitDone: false });
+    const w = waves.take();
+    w.m.position.set(pos.x, 0.15, pos.z);
+    w.m.visible = true;
+    w.r = 1.6; w.centre.copy(pos); w.hitDone = false;
     squish = 1;
   }
 
@@ -136,14 +136,14 @@ export function createBoss(d: BossDeps): Boss {
     update(dt, t, feet, vel, p) {
       lastLink = { vel, p };
       // Waves
-      for (let i = waves.length - 1; i >= 0; i--) {
-        const w = waves[i];
+      for (let i = waves.out.length - 1; i >= 0; i--) {
+        const w = waves.out[i];
         w.r += waveSpeed() * dt;
         w.m.scale.setScalar(w.r);
-        (w.m.material as THREE.MeshStandardMaterial).opacity = Math.max(0, 0.8 - w.r / 16);
+        w.m.material.opacity = Math.max(0, 0.8 - w.r / 16);
         const dist = Math.hypot(feet.x - w.centre.x, feet.z - w.centre.z);
         if (!w.hitDone && Math.abs(dist - w.r) < 0.45 && feet.y < 0.55) { w.hitDone = true; p.hurt(); }
-        if (w.r > 13) { scene.remove(w.m); waves.splice(i, 1); }
+        if (w.r > 13) waves.give(i);
       }
 
       timer -= dt;
@@ -228,7 +228,7 @@ export function createBoss(d: BossDeps): Boss {
         else { p.bounce(11); squish = 0.6; }
       } else if (flat < 1.75 * scale && feet.y < topY - 0.6 && feet.y > pos.y - 0.5 && !p.pounding) {
         // Pushed out of the goo
-        const away = new THREE.Vector3(feet.x - pos.x, 0, feet.z - pos.z).normalize();
+        away.set(feet.x - pos.x, 0, feet.z - pos.z).normalize();
         vel.x = away.x * 7; vel.z = away.z * 7;
         if (phase === 'hop' || phase === 'wait' || phase === 'intro') p.hurt();
       }

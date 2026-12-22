@@ -54,7 +54,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Bolt M2**
 
 - [x] **4** Bolt Bonk works anywhere in the air
-- [ ] **5** Particle pool and no per-frame allocations
+- [x] **5** Particle pool and no per-frame allocations
 - [ ] **7** Progress save v2 with a migration
 
 **Session Bolt M3**

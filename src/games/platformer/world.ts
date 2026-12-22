@@ -9,7 +9,7 @@ import { tuneFor, type Tune } from '../../core/difficulty';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { sfx } from '../../core/audio';
-import { bits, cam, jolt } from '../../core/calm';
+import { cam, jolt } from '../../core/calm';
 import type { SpeakOpts } from '../../core/speak';
 import { createStage, mesh, type Stage } from '../../core/engine';
 import { input } from '../../core/input';
@@ -17,6 +17,7 @@ import { sceneTimers } from '../../core/timers';
 import type { Rapier } from '../../core/physics';
 import { bush, sparkleBurst, tree } from '../../hub/props';
 import { canBonk } from './bonk';
+import { boltDrops, PuffPool } from './fx';
 import { createHearts } from './hearts';
 import type { EnemyDef, LevelDef, PlatformDef, V3 } from './levels';
 import {
@@ -33,6 +34,9 @@ const POUND = { hang: 0.14, speed: 26, radius: 2.4 };
 const MUSHROOM_BOUNCE = 16;
 const PLAYER = { radius: 0.36, half: 0.34 };
 const FIXED = 1 / 60;
+
+// Used every frame, so nothing new is made while playing
+const was = new THREE.Vector3(), dir = new THREE.Vector3(), step3 = new THREE.Vector3(), pipTarget = new THREE.Vector3(), dotEnd = new THREE.Vector3(), dotAt = new THREE.Vector3(), lookTarget = new THREE.Vector3(), camWant = new THREE.Vector3();
 
 export interface LevelRunStats {
   bolts: number;
@@ -369,22 +373,8 @@ export function createWorld(o: WorldOptions): World {
   let celebrate = 0;
 
   // ---------------------------------------------------------------- particles
-  const puffGeo = new THREE.SphereGeometry(0.16, 10, 8);
-  const puffs: { m: THREE.Mesh; v: THREE.Vector3; life: number; max: number; grow: number }[] = [];
-  const puffMats = new Map<string, THREE.MeshBasicMaterial>();
-  function puff(at: THREE.Vector3, colour: string, n: number, spread: number, up: number, life = 0.5, size = 1) {
-    for (let i = bits(n); i > 0; i--) {
-      let pm = puffMats.get(colour);
-      if (!pm) { pm = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.9, depthWrite: false }); puffMats.set(colour, pm); }
-      const m = new THREE.Mesh(puffGeo, pm.clone());
-      m.position.copy(at);
-      m.scale.setScalar(size * (0.7 + Math.random() * 0.6));
-      const a = Math.random() * Math.PI * 2;
-      const v = new THREE.Vector3(Math.cos(a) * spread * (0.5 + Math.random()), up * (0.4 + Math.random() * 0.8), Math.sin(a) * spread * (0.5 + Math.random()));
-      scene.add(m);
-      puffs.push({ m, v, life, max: life, grow: 1.8 });
-    }
-  }
+  const puffs = new PuffPool(scene);
+  const { puff } = puffs;
   const effects: ((dt: number) => boolean)[] = [];
   let shake = 0;
 
@@ -449,12 +439,12 @@ export function createWorld(o: WorldOptions): World {
           const len = a.distanceTo(b);
           const speed = 1.3 / Math.max(0.1, len);
           const k = (Math.sin(e.t * speed * Math.PI) + 1) / 2;
-          const prev = e.pos.clone();
+          was.copy(e.pos);
           e.pos.lerpVectors(a, b, k);
           const hop = Math.abs(Math.sin(e.t * 5));
           e.group.position.set(e.pos.x, e.pos.y + hop * 0.18, e.pos.z);
           g.blob.scale.set(1 + (1 - hop) * 0.15, 0.9 - (1 - hop) * 0.15, 1 + (1 - hop) * 0.15);
-          const dx = e.pos.x - prev.x, dz = e.pos.z - prev.z;
+          const dx = e.pos.x - was.x, dz = e.pos.z - was.z;
           if (Math.abs(dx) + Math.abs(dz) > 1e-4) e.group.rotation.y = Math.atan2(dx, dz) * 0.5;
         } };
       g.group.position.copy(a);
@@ -484,12 +474,12 @@ export function createWorld(o: WorldOptions): World {
         e.t += dt * (o.assist ? 0.65 : pace);
         const len = a.distanceTo(b2);
         const k = (1 - Math.cos((e.t * 2.4 / len) * Math.PI)) / 2;
-        const prev = e.pos.clone();
+        was.copy(e.pos);
         e.pos.lerpVectors(a, b2, k);
         e.group.position.copy(e.pos);
-        const dir = new THREE.Vector3().subVectors(b2, a).normalize();
+        dir.subVectors(b2, a).normalize();
         e.group.rotation.y = Math.atan2(dir.x, dir.z);
-        const moved = new THREE.Vector3().subVectors(e.pos, prev).dot(dir);
+        const moved = step3.subVectors(e.pos, was).dot(dir);
         gg.wheel.rotation.z -= moved / 0.6;
       } };
     scene.add(gg.group);
@@ -516,13 +506,13 @@ export function createWorld(o: WorldOptions): World {
     for (let i = 0; i < 2; i++) dropBolt(e.pos.clone().add(new THREE.Vector3((i - 0.5) * 0.8, 0.9, 0)));
   }
 
-  const extraBolts: { m: THREE.Mesh; v: THREE.Vector3; settle: number }[] = [];
+  const drops = boltDrops(scene, boltGeo, boltMat);
   function dropBolt(at: THREE.Vector3) {
-    const m = new THREE.Mesh(boltGeo, boltMat);
-    m.position.copy(at);
-    m.castShadow = true;
-    scene.add(m);
-    extraBolts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 2, 5, (Math.random() - 0.5) * 2), settle: at.y - 0.3 });
+    const d = drops.take();
+    d.m.position.copy(at);
+    d.m.visible = true;
+    d.v.set((Math.random() - 0.5) * 2, 5, (Math.random() - 0.5) * 2);
+    d.settle = at.y - 0.3;
   }
 
   // ---------------------------------------------------------------- pads (hub)
@@ -842,14 +832,14 @@ export function createWorld(o: WorldOptions): World {
       boltMesh.setMatrixAt(i, dummy.matrix);
     }
     boltMesh.instanceMatrix.needsUpdate = true;
-    for (let i = extraBolts.length - 1; i >= 0; i--) {
-      const b = extraBolts[i];
+    for (let i = drops.out.length - 1; i >= 0; i--) {
+      const b = drops.out[i];
       b.v.y -= 20 * dt;
       b.m.position.addScaledVector(b.v, dt);
       if (b.m.position.y < b.settle) { b.m.position.y = b.settle; b.v.set(0, 0, 0); }
       b.m.rotation.y += dt * 4;
       if (b.m.position.distanceTo(centre) < reach + 0.2) {
-        scene.remove(b.m); extraBolts.splice(i, 1);
+        drops.give(i);
         boltsGot++; sfx('coin'); o.onBolt?.(boltsGot);
       }
     }
@@ -966,26 +956,26 @@ export function createWorld(o: WorldOptions): World {
     }
 
     // Pip: hovers by Bolt; with assist on, dots point the way
-    const pipTarget = tmp.copy(feet).add(new THREE.Vector3(Math.sin(t * 0.7) * 0.6 - 1, 2.1 + Math.sin(t * 2.2) * 0.15, 0.9));
+    pipTarget.set(feet.x + Math.sin(t * 0.7) * 0.6 - 1, feet.y + 2.1 + Math.sin(t * 2.2) * 0.15, feet.z + 0.9);
     pipModel.group.position.lerp(pipTarget, Math.min(1, dt * 3));
     pipModel.rotor.rotation.y += dt * 30;
     pipModel.group.lookAt(camera.position.x, pipModel.group.position.y, camera.position.z);
     let goal: THREE.Vector3 | null = null;
     if (o.assist && celebrate <= 0) {
-      const free = bots.filter((b) => !b.freed);
-      if (free.length) goal = free.reduce((a, b) => (a.m.group.position.distanceTo(feet) < b.m.group.position.distanceTo(feet) ? a : b)).m.group.position;
-      else if (flag) goal = flag.group.position;
+      let near = Infinity;
+      for (const b of bots) { const d = b.m.group.position.distanceTo(feet); if (!b.freed && d < near) { near = d; goal = b.m.group.position; } }
+      if (!goal && flag) goal = flag.group.position;
     }
     if (!goal && o.guideTo && celebrate <= 0) goal = tmp2.set(...o.guideTo);
     if (goal) {
       const from = pipModel.group.position;
-      const to = goal.clone().setY(goal.y + 1);
+      const to = dotEnd.copy(goal).setY(goal.y + 1);
       const dist = from.distanceTo(to);
       const len = Math.min(dist, 9);
-      const dir = to.clone().sub(from).normalize();
+      dir.copy(to).sub(from).normalize();
       for (let i = 0; i < dots.length; i++) {
         const k = ((i + ((t * 2) % 1)) / dots.length);
-        const p = from.clone().addScaledVector(dir, k * len);
+        const p = dotAt.copy(from).addScaledVector(dir, k * len);
         p.y += Math.sin(k * Math.PI) * Math.min(1.5, len * 0.15);
         dots[i].position.copy(p);
         dots[i].visible = k * len > 0.6 && dist > 2;
@@ -994,16 +984,7 @@ export function createWorld(o: WorldOptions): World {
     } else dots.forEach((d) => (d.visible = false));
 
     // Particles & effects
-    for (let i = puffs.length - 1; i >= 0; i--) {
-      const p = puffs[i];
-      p.life -= dt;
-      p.m.position.addScaledVector(p.v, dt);
-      p.v.multiplyScalar(1 - dt * 3);
-      const k = 1 - p.life / p.max;
-      p.m.scale.multiplyScalar(1 + dt * p.grow);
-      (p.m.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k);
-      if (p.life <= 0) { scene.remove(p.m); (p.m.material as THREE.Material).dispose(); puffs.splice(i, 1); }
-    }
+    puffs.update(dt);
     for (let i = effects.length - 1; i >= 0; i--) if (!effects[i](dt)) effects.splice(i, 1);
     for (const u of updates) u(dt, t);
     if (celebrate > 0 && celebrate < 99) celebrate -= dt;
@@ -1011,10 +992,10 @@ export function createWorld(o: WorldOptions): World {
     // Camera: gentle lagging follow, looking a little ahead
     // Height only follows where Bolt lands (or a big climb or fall), so jumps don't bob the view
     if (grounded || feet.y < camFloor - 0.5 || feet.y > camFloor + 3) camFloor += (feet.y - camFloor) * Math.min(1, dt * cam(grounded ? 4 : 3));
-    const lookTarget = new THREE.Vector3(feet.x * 0.9, camFloor + 1.1, feet.z - (def.pads ? 3.5 : 1.8));
+    lookTarget.set(feet.x * 0.9, camFloor + 1.1, feet.z - (def.pads ? 3.5 : 1.8));
     camLook.lerp(lookTarget, Math.min(1, dt * cam(5)));
-    const want = camLook.clone().add(camOff);
-    camera.position.lerp(want, Math.min(1, dt * cam(4)));
+    camWant.copy(camLook).add(camOff);
+    camera.position.lerp(camWant, Math.min(1, dt * cam(4)));
     shake = Math.max(0, shake - dt * 0.8);
     const sx = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
     const sy = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
@@ -1048,6 +1029,7 @@ export function createWorld(o: WorldOptions): World {
       if (disposed) return;
       disposed = true;
       timers.close();
+      puffs.dispose();
       stage.dispose();
       world.free();
     },
