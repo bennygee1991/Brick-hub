@@ -19,6 +19,7 @@ import { skillById, type Question, type Rng, type Skill, type Visual } from '../
 import { openRound, type RoundOpts, type RoundSource, type RoundSummary } from '../round';
 import type { SkinId } from '../skins/skin';
 import { hush, speak } from '../speech';
+import { award, showStickers, type StickerKind } from '../stickers';
 import { passMark, smallStars, starRow, starsFor } from '../stars';
 import { visualSvg } from '../visuals';
 
@@ -186,6 +187,8 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
   const bubble = h('div', { class: 'nr-bubble', 'aria-live': 'polite' });
   function say(text: string) { bubble.textContent = text; s.setAgain(() => speak(text)); speak(text); }
   const isOpen = (i: number) => stationOpen(cfg, c, track, i);
+  /** A sticker for a first time, with this place's own picture. */
+  const sticker = (st: Station, kind: StickerKind & ('watch' | 'mission' | 'extra')) => award(c, `${cfg.id}:${st.id}:${kind}`, { art: cfg.art(st, false), kind, badge: MISSION_ICONS[kind === 'mission' ? 'own' : kind] });
 
   const ctx: WorldCtx = {
     child: c, parent, track, young, shell: s, say,
@@ -293,7 +296,11 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
         stationRecord(c, cfg.id, track, st.id).watched = true;
         touchProgress(c.key);
         sfx('cheer');
-        return station(i);
+        const fresh = sticker(st, 'watch');
+        station(i);
+        // They know the story by now, so the sticker is what gets said
+        if (fresh) showStickers(s.box, c, true);
+        return;
       }
       step = n;
       // The picture for this step is the last one set up to here
@@ -365,6 +372,8 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     const got = kind === 'own' && passed && !rec.part;
     if (got) rec.part = new Date().toISOString().slice(0, 10);
     touchProgress(c.key);
+    if (got) sticker(st, 'mission');
+    if (kind === 'extra' && passed) sticker(st, 'extra');
 
     s.main.className = 'hw-main nr-end-main';
     const parts = partsGot(cfg, c, track);
@@ -381,8 +390,13 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       h('div', { class: 'hw-big' }, headline), starRow(stars), h('p', { class: 'nr-end-line' }, line),
       h('div', { class: 'row' }, got ? toMap : back, again, got ? null : toMap)));
     // The whole world finished is the big one: it covers the screen until it's done, or one tap
-    if (got && parts.size === ST.length) void celebrate(s.box, 'world', { words: `${cfg.words.ready.split('!')[0]}!` });
-    else { fanfare('part'); if (sum.right > 0) confettiBurst(s.box, { amount: got ? 80 : 50 }); }
+    const showNew = () => showStickers(s.box, c);
+    if (got && parts.size === ST.length) void celebrate(s.box, 'world', { words: `${cfg.words.ready.split('!')[0]}!` }).then(showNew);
+    else {
+      // Once the stars are in
+      setTimeout(showNew, 1500);
+      fanfare('part'); if (sum.right > 0) confettiBurst(s.box, { amount: got ? 80 : 50 });
+    }
     say(`${headline} ${line}`);
     (got ? toMap : kind === 'together' ? back : again).focus();
   }

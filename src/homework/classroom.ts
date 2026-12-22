@@ -21,7 +21,7 @@ import { PADLOCK, TICKET_ICON, progressRing } from '../family/art';
 import { activeTickets, goalProgress, goldCarriage, onFamily, ruleNow, ticketSeconds, type Child } from '../family/family';
 import { clockFace, ticketCard, trainRide } from '../family/train';
 import { ACTIVITIES, type ActivityId } from './activities';
-import { CORNERS, DOOR, dwell, keepIn, layoutFor, ROOM, route, RUG, standAt, WAIT, type Dwell, type Place, type Spot } from './room';
+import { CORNERS, CUPBOARD, DOOR, dwell, keepIn, layoutFor, ROOM, route, RUG, standAt, WAIT, type Dwell, type Place, type Spot } from './room';
 import { openRound } from './round';
 import { openTimesTables } from './workshop/world';
 import { openMathsQuest } from './quest/world';
@@ -32,6 +32,8 @@ import { openFrench } from './french';
 import { openDiscovery } from './discovery';
 import { testSoon } from '../family/wordLists';
 import { speak } from './speech';
+import { catchUp, openStickerBook } from './stickerBook';
+import { award, clearStickerQueue, showStickers } from './stickers';
 import { mix } from './worlds/locked';
 import { isCalm } from '../core/calm';
 import { PAL } from '../core/palette';
@@ -45,6 +47,7 @@ export interface ClassroomOpts {
 
 interface TableSpot extends Place { group: THREE.Group; sign: THREE.Sprite; signY: number; dwell: Dwell; ring: Ring }
 
+type Goal = ActivityId | 'door' | 'book';
 interface Ring { base: THREE.Mesh; fill: THREE.Mesh }
 
 /** The avatar: the child's Brick Town animal if a player is linked to them. */
@@ -55,6 +58,8 @@ function avatarFor(c: Child): { animal: AnimalId; colour: string } {
 
 export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const c = o.child;
+  clearStickerQueue();
+  catchUp(c);
   const young = c.yearGroup === 'R' || c.yearGroup === '1';
   const rocket = c.track === 'rocket';
   const screen = h('div', { class: 'screen classroom', 'data-child': c.key });
@@ -123,6 +128,18 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   doorSign.scale.set(2.2, 1.95, 1);
   scene.add(doorSign);
 
+  // The sticker cupboard: a cream door with a big sticker, and a book on top
+  const cupboard = new THREE.Group();
+  cupboard.position.set(CUPBOARD.x, 0, -ROOM.d / 2 + 0.55);
+  put(cupboard, rbox(1.3, 1.9, 0.7, 0.08, 2), mat(PAL.wood, 0.7), 0, 0.95, 0);
+  for (const k of [-1, 1]) {
+    put(cupboard, rbox(0.56, 1.6, 0.06, 0.04, 1), mat(PAL.cream, 0.6), k * 0.3, 0.95, 0.36);
+    put(cupboard, sphere(0.05, 10, 8), mat(PAL.yellow, 0.3), k * 0.08, 0.95, 0.42);
+    put(cupboard, cyl(0.17, 0.17, 0.03, 24), mat(k < 0 ? PAL.pink : PAL.teal, 0.3), k * 0.32, 1.35, 0.4).rotation.x = Math.PI / 2;
+  }
+  put(cupboard, rbox(0.7, 0.14, 0.5, 0.04, 1), mat(PAL.pink, 0.6), 0, 1.98, 0.02).rotation.y = 0.2;
+  scene.add(cupboard);
+
   // ---------------------------------------------------------------- tables
   // A ring on the floor that fills while the child stands still, so they see it is about to open
   const ringFor = (at: Spot, colour: string, inner: number): Ring => {
@@ -184,6 +201,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   });
 
   const doorRing = ringFor({ x: DOOR.x, z: DOOR.z + 1 }, PAL.red, 0.7);
+  const bookRing = ringFor({ x: CUPBOARD.x, z: CUPBOARD.z + 0.7 }, PAL.pink, 0.5);
 
   // ---------------------------------------------------------------- the child
   const look = avatarFor(c);
@@ -194,13 +212,13 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   let facing = o.arrived ? 0 : Math.PI;
   av.group.rotation.y = facing;
   let path: Spot[] = [];
-  let pathGoal: ActivityId | 'door' | null = null;
+  let pathGoal: Goal | null = null;
   let busy = false;
-  const doorDwell: Dwell = { near: o.arrived, held: 0 };
+  const doorDwell: Dwell = { near: o.arrived, held: 0 }, bookDwell: Dwell = { near: false, held: 0 };
 
-  function walkTo(goal: ActivityId | 'door') {
+  function walkTo(goal: Goal) {
     if (busy) return;
-    path = route(pos, goal === 'door' ? { x: DOOR.x, z: DOOR.z + 0.2 } : standAt(tables.find((x) => x.id === goal)!), tables);
+    path = route(pos, goal === 'door' ? { x: DOOR.x, z: DOOR.z + 0.2 } : goal === 'book' ? { x: CUPBOARD.x, z: CUPBOARD.z + 0.4 } : standAt(tables.find((x) => x.id === goal)!), tables);
     pathGoal = goal;
   }
 
@@ -209,7 +227,9 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const ticketPill = h('div', { class: 'pill ticket-pill', role: 'status' });
   const homeBtn = button({ icon: 'home', aria: 'Back to the front door', colour: 'white', round: true, onClick: () => { dispose(); o.onLeave('launcher'); } });
   const sayBtn = button({ icon: 'soundOn', aria: 'What do I do?', colour: 'white', round: true, onClick: () => explain() });
-  const topbar = h('div', { class: 'topbar' }, homeBtn, h('div', { class: 'pill' }, htmlEl(avatarIcon(look.animal, look.colour)), c.displayName), goalPill, ticketPill, h('div', { class: 'spacer' }), sayBtn);
+  const bookBtn = button({ icon: 'book', aria: 'Sticker Book', colour: 'white', round: true, onClick: () => openBook() });
+  bookBtn.classList.add('book-btn');
+  const topbar = h('div', { class: 'topbar' }, homeBtn, h('div', { class: 'pill' }, htmlEl(avatarIcon(look.animal, look.colour)), c.displayName), goalPill, ticketPill, h('div', { class: 'spacer' }), bookBtn, sayBtn);
   const tableDock = h('div', { class: 'above-touch table-dock', role: 'group', 'aria-label': 'Tables' });
   for (const t of tables) {
     const a = ACTIVITIES[t.id];
@@ -294,11 +314,25 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       closeRound = null;
       busy = false;
       drawHud();
+      if (sum.ticket) award(c, 'hub:ticket', { art: TICKET_ICON, kind: 'special' });
       if (sum.again) openTable(id);
       else if (sum.ticket) showTicket();
+      else showStickers(screen, c);
     };
     const opener = { rocket: openNumberRocket, tables: openTimesTables, maths3: openMathsQuest, tricky: openTricky, spell: openWordWorkshop, arcade: openArcade, french: openFrench, discover: openDiscovery }[id as 'tables'];
     closeRound = opener ? opener(screen, { child: c, onClose }) : openRound(screen, { child: c, activity: id, onClose });
+  }
+
+  function openBook() {
+    if (busy) return;
+    busy = true;
+    path = []; pathGoal = null;
+    vel.set(0, 0, 0);
+    bookDwell.near = true; showRing(bookRing, 0);
+    input.reset();
+    screen.classList.add('hw-busy');
+    stage.stop();
+    closeRound = openStickerBook(screen, c, () => { screen.classList.remove('hw-busy'); stage.start(); closeRound = null; busy = false; });
   }
 
   function showTicket() {
@@ -310,7 +344,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     ticketCard(screen, c, t, {
       gold: goldCarriage(c.key),
       onGo: () => ride(),
-      onLater: () => { busy = false; toast(screen, 'Your ticket will wait for you', 'tick', 2400); },
+      onLater: () => { busy = false; showStickers(screen, c); toast(screen, 'Your ticket will wait for you', 'tick', 2400); },
     });
   }
 
@@ -361,12 +395,13 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     const rect = stage.renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hits = ray.intersectObjects([...tables.map((t) => t.group), doorGroup, doorSign], true);
+    const hits = ray.intersectObjects([...tables.map((t) => t.group), doorGroup, doorSign, cupboard], true);
     const hit = hits[0]?.object;
     if (hit) {
       let o2: THREE.Object3D | null = hit;
-      while (o2 && !o2.userData.table && o2 !== doorGroup && o2 !== doorSign) o2 = o2.parent;
+      while (o2 && !o2.userData.table && o2 !== doorGroup && o2 !== doorSign && o2 !== cupboard) o2 = o2.parent;
       if (o2 === doorGroup || o2 === doorSign) { sfx('tap'); walkTo('door'); return; }
+      if (o2 === cupboard) { sfx('tap'); walkTo('book'); return; }
       if (o2?.userData.table) { sfx('tap'); walkTo(o2.userData.table as ActivityId); return; }
     }
     const p = new THREE.Vector3();
@@ -398,7 +433,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
         const dx = next.x - pos.x, dz = next.z - pos.z, d = Math.hypot(dx, dz);
         if (d < 0.3) {
           path.shift();
-          if (!path.length && pathGoal) { const g = pathGoal; pathGoal = null; if (g === 'door') atDoor(); else openTable(g); }
+          if (!path.length && pathGoal) { const g = pathGoal; pathGoal = null; if (g === 'door') atDoor(); else if (g === 'book') openBook(); else openTable(g); }
           mx = mz = 0;
         } else { mx = dx / d; mz = dz / d; }
       }
@@ -424,6 +459,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
         const open = dwell(doorDwell, dt, { dist: Math.hypot(DOOR.x - pos.x, DOOR.z - pos.z), range: pathGoal ? 0 : 1.6, speed: real, facing: look2(0, -1) });
         showRing(doorRing, doorDwell.held);
         if (open) atDoor();
+        else if (dwell(bookDwell, dt, { dist: Math.hypot(CUPBOARD.x - pos.x, CUPBOARD.z - pos.z), range: pathGoal ? 0 : 1.1, speed: real, facing: look2(0, -1) })) openBook();
+        showRing(bookRing, bookDwell.held);
       }
     }
     const moving = Math.hypot(vel.x, vel.z) > 0.4 && !busy;
@@ -453,8 +490,9 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
 
   if (location.search.includes('test')) {
     (window as any).__classroom = {
-      walkTo: (g: ActivityId | 'door') => walkTo(g),
+      walkTo: (g: Goal) => walkTo(g),
       open: (id: ActivityId) => openTable(id),
+      book: () => openBook(),
       push: (v: Spot | null) => { push = v; },
       put: (x: number, z: number) => { pos.set(x, 0, z); path = []; pathGoal = null; },
       state: () => ({ x: pos.x, z: pos.z, busy, spots: tables.map(({ id, x, z }) => ({ id, x, z })), tables: tables.map((tb) => tb.id) }),

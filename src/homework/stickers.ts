@@ -1,0 +1,72 @@
+/**
+ * Stickers for everything learnt. Each is won once and kept for good, with the
+ * day it was won. A new one waits its turn, peels off and flies to the book.
+ */
+import { isCalm } from '../core/calm';
+import { progressFor, touchProgress, type Child } from '../family/family';
+import { h, iconEl } from '../ui/dom';
+import { starPop } from './celebrate';
+import { speak } from './speech';
+
+export type StickerKind = 'watch' | 'mission' | 'extra' | 'special';
+
+/** A picture as a shiny sticker with a white edge. The corner says how it was won. */
+export function stickerEl(art: string, kind: StickerKind, badge = ''): HTMLElement {
+  return h('span', { class: `hw-sticker ${kind}` }, h('span', { class: 'sticker-art', html: art }), badge ? h('i', { class: 'sticker-badge', html: badge }) : null);
+}
+
+interface Moment { child: string; art: string; kind: StickerKind; badge: string }
+let queue: Moment[] = [];
+let busy = false;
+
+export const hasSticker = (c: Child, id: string): boolean => !!progressFor(c.key).stickers?.[id];
+
+/** Gives a sticker, once. A quiet one goes straight in the book (for things won before there were stickers). */
+export function award(c: Child, id: string, look: { art: string; kind: StickerKind; badge?: string } | null, day = new Date().toISOString().slice(0, 10)): boolean {
+  if (hasSticker(c, id)) return false;
+  (progressFor(c.key).stickers ??= {})[id] = day;
+  touchProgress(c.key);
+  if (look) queue.push({ child: c.key, badge: '', ...look });
+  return true;
+}
+
+/** Forgets the stickers waiting to be shown (they are already in the book). */
+export function clearStickerQueue(): void { queue = []; busy = false; }
+
+/**
+ * Shows the stickers that are waiting, one at a time, over `box`. It never
+ * covers a button or stops play, and it waits if `box` is not on show.
+ */
+export function showStickers(box: HTMLElement, c: Child, sayNow = false): void {
+  queue = queue.filter((m) => m.child === c.key);
+  if (busy || !queue.length || !box.isConnected || box.hidden) return;
+  busy = true;
+  const m = queue.shift()!;
+  const own = box.querySelector<HTMLElement>('.book-btn');
+  const book = own ?? h('span', { class: 'sticker-book-icon' }, iconEl('book'));
+  const st = stickerEl(m.art, m.kind, m.badge);
+  const lay = h('div', { class: 'sticker-moment', 'aria-hidden': 'true' }, own ? null : book, h('div', { class: 'sticker-sheet' }), st);
+  box.append(lay);
+  void speak('A new sticker for your book!', sayNow ? {} : { queue: true, key: 'sticker' });
+  const from = st.getBoundingClientRect(), to = book.getBoundingClientRect();
+  const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2;
+  const calm = isCalm();
+  const slow = calm ? 1.3 : 1;
+  // Peels off the sheet, waits to be admired, then flies to the book
+  st.animate?.(calm
+    ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+    : [
+      { transform: 'scale(.7) rotate(0)', opacity: 0 },
+      { transform: 'scale(.8) rotate(-6deg)', opacity: 1, offset: 0.12 },
+      { transform: 'scale(1.25) rotate(8deg)', offset: 0.35 },
+      { transform: 'scale(1.2) rotate(4deg)', offset: 0.62 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.25) rotate(-20deg)`, opacity: 1 },
+    ], { duration: 2200 * slow, easing: 'ease-in-out', fill: 'forwards' });
+  window.setTimeout(() => {
+    st.remove(); lay.querySelector('.sticker-sheet')?.remove();
+    if (!calm) book.animate?.([{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg) scale(1.15)' }, { transform: 'rotate(12deg) scale(1.15)' }, { transform: 'rotate(0)' }], 450);
+    if (box.isConnected) { const b = box.getBoundingClientRect(), k = book.getBoundingClientRect(); starPop(box, k.left + k.width / 2 - b.left, k.top + k.height / 2 - b.top); }
+  }, 2200 * slow);
+  window.setTimeout(() => { lay.remove(); busy = false; showStickers(box, c); }, 2900 * slow);
+}
+

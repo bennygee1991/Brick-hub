@@ -1032,6 +1032,41 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 @media (max-height: 520px) { .hw-answer { gap: 6px; } .hw-pad { gap: 7px; } .hw-typed { min-height: 46px; padding: 2px 18px; font-size: 34px; line-height: 1.2; } }
 @media (orientation: portrait) { .hw-main.has-skin { grid-template-rows: 18% auto auto; } }
 
+/* Stickers: shiny vinyl with a white edge */
+.hw-sticker { position: relative; flex: none; display: grid; grid-template: 100% / 100%; place-items: center; width: var(--st, 96px); height: var(--st, 96px); border-radius: 26%; background: var(--c-white); box-shadow: 0 3px 7px rgba(35, 50, 74, .28); }
+.hw-sticker::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(135deg, rgba(255, 255, 255, .55) 0 22%, transparent 34%); pointer-events: none; }
+.sticker-art { position: relative; display: block; width: 88%; height: 88%; border-radius: 22%; background: var(--c-cream); overflow: hidden; }
+.hw-sticker.watch .sticker-art { background: color-mix(in srgb, var(--c-sky) 45%, var(--c-white)); }
+.hw-sticker.mission .sticker-art { background: color-mix(in srgb, var(--c-yellow) 55%, var(--c-white)); }
+.hw-sticker.extra .sticker-art { background: color-mix(in srgb, var(--c-lilac) 55%, var(--c-white)); }
+.sticker-art > svg, .sticker-art > .icon { position: absolute; inset: 7%; width: 86%; height: 86%; }
+.sticker-badge { position: absolute; right: -5%; bottom: -5%; width: 38%; height: 38%; z-index: 1; }
+.sticker-badge svg { display: block; width: 100%; height: 100%; }
+.sticker-moment { position: absolute; inset: 0; z-index: 28; pointer-events: none; overflow: hidden; }
+.sticker-moment .hw-sticker { position: absolute; left: 50%; top: 50%; margin: -48px 0 0 -48px; animation: none !important; }
+.sticker-sheet { position: absolute; left: 50%; top: 50%; width: 150px; height: 170px; margin: -70px 0 0 -75px; border-radius: 16px; background: var(--c-cream); border: 4px dashed var(--c-silver); box-shadow: 0 10px 24px rgba(35, 50, 74, .3); }
+.sticker-book-icon { position: absolute; right: 88px; top: 14px; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: var(--c-white); box-shadow: 0 5px 0 var(--c-silver); }
+.sticker-book-icon .icon { width: 40px; height: 40px; }
+/* The Sticker Book */
+.hw-round.sticker-book { background: var(--c-peach); }
+.sticker-book .hw-main { display: flex; align-items: center; justify-content: center; gap: 12px; touch-action: pan-y; }
+.sb-spread { flex: 1; max-width: 1120px; height: 100%; max-height: 640px; display: grid; grid-template-columns: minmax(130px, 22%) 1fr; padding: 10px; border-radius: 28px; background: var(--c-pink); box-shadow: 0 10px 0 color-mix(in srgb, var(--c-pink) 75%, var(--c-ink)), 0 16px 30px rgba(35, 50, 74, .25); }
+.sb-spread.next { animation: sb-next .3s ease-out; } .sb-spread.prev { animation: sb-prev .3s ease-out; }
+@keyframes sb-next { from { transform: translateX(60px); opacity: 0; } } @keyframes sb-prev { from { transform: translateX(-60px); opacity: 0; } }
+.sb-page { background: var(--c-cream); min-width: 0; min-height: 0; }
+.sb-page.left { border-radius: 20px 4px 4px 20px; border-right: 3px dashed var(--c-silver); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 8px; }
+.sb-world { width: 100%; flex: 0 1 200px; min-height: 0; display: grid; place-items: center; } .sb-world svg { max-width: 100%; max-height: 100%; width: auto; height: 100%; }
+.sb-name { font-size: clamp(18px, 2.4vw, 28px); line-height: 1.1; } .sb-count { font-size: 24px; font-weight: 700; color: color-mix(in srgb, var(--act) 60%, var(--c-ink)); }
+.sb-page.right { border-radius: 4px 20px 20px 4px; padding: 12px; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px; place-items: center; container-type: size; }
+.sb-page.right.one { grid-template-rows: 1fr; }
+.sticker-slot { --st: min(12cqw, 27cqh, 118px); width: calc(var(--st) + 8px); height: calc(var(--st) + 8px); min-width: 56px; min-height: 56px; padding: 0; border: 3px dashed var(--c-silver); border-radius: 26%; background: none; display: grid; place-items: center; cursor: pointer; }
+.sb-page.one .sticker-slot { --st: min(50cqh, 180px); }
+.sticker-slot .hw-sticker { box-shadow: none; background: none; opacity: .28; } .sticker-slot .hw-sticker::after { display: none; }
+.sticker-slot.got { border-color: transparent; } .sticker-slot.got .hw-sticker { opacity: 1; background: var(--c-white); box-shadow: 0 3px 7px rgba(35, 50, 74, .28); transform: rotate(-2deg); } .sticker-slot.got:nth-child(even) .hw-sticker { transform: rotate(3deg); } .sticker-slot.got .hw-sticker::after { display: block; }
+.sticker-slot:active { transform: scale(.95); }
+.sb-arrow { flex: none; width: 72px !important; height: 72px !important; } .sb-arrow:disabled { opacity: .35; }
+@media (max-height: 520px) { .sb-arrow { width: 64px !important; height: 64px !important; } .sticker-book .hw-main { gap: 8px; } .sb-page.right { padding: 6px; gap: 2px; } .sb-spread { padding: 7px; } }
+
 /* Grown-ups: homework settings and the PIN */
 .family-tabs .btn { gap: 8px; }
 .text-input { font-family: inherit; font-size: 20px; padding: 10px 14px; border-radius: 14px; border: 3px solid #E6D9BF; min-height: var(--touch); width: min(280px, 50vw); }

@@ -1,0 +1,113 @@
+/**
+ * The Sticker Book: a felt scrapbook with a page for each world. Won stickers
+ * sit in their slots; empty slots show a faint picture and say how to win it.
+ */
+import { sfx } from '../core/audio';
+import { progressFor, type Child } from '../family/family';
+import { TICKET_ICON } from '../family/art';
+import { button, h, iconEl } from '../ui/dom';
+import { shownTables, type ActivityId } from './activities';
+import { shell } from './practice';
+import { QUEST } from './quest/world';
+import { ROCKET } from './rocket/world';
+import { hush, speak } from './speech';
+import { award, stickerEl, type StickerKind } from './stickers';
+import { WORKSHOP } from './workshop/world';
+import { MISSION_ICONS, MISSION_SIZE, partsGot, PASS, stationsFor, trackOf, type Station, type StationRecord, type WorldConfig } from './worlds/world';
+
+export interface Sticker {
+  id: string;
+  world: 'rocket' | 'workshop' | 'quest' | 'hub';
+  name: string;
+  art: string;
+  kind: StickerKind;
+  /** Spoken when its slot is empty. */
+  how: string;
+}
+export interface Page { id: Sticker['world']; name: string; colour: string; art: string; columns: number; stickers: Sticker[] }
+
+const WORLDS: { table: ActivityId; cfg: WorldConfig<Station> }[] = [
+  { table: 'rocket', cfg: ROCKET as unknown as WorldConfig<Station> },
+  { table: 'tables', cfg: WORKSHOP as unknown as WorldConfig<Station> },
+  { table: 'maths3', cfg: QUEST as unknown as WorldConfig<Station> },
+];
+export const BADGE: Record<StickerKind, string> = { watch: MISSION_ICONS.watch, mission: MISSION_ICONS.own, extra: MISSION_ICONS.extra, special: '' };
+
+/** The stickers this child can win, a page for each world they can see (or already have stickers from). */
+export function pagesFor(c: Child): Page[] {
+  const track = trackOf(c.yearGroup), seen = shownTables(c), have = progressFor(c.key).stickers ?? {};
+  const pages: Page[] = WORLDS.map(({ table, cfg }) => {
+    const ST = stationsFor(cfg, track), extra = cfg.extra?.name ?? 'Extra';
+    const row = (kind: 'watch' | 'mission' | 'extra', name: (s: Station) => string, how: (s: Station) => string): Sticker[] =>
+      ST.map((s) => ({ id: `${cfg.id}:${s.id}:${kind}`, world: cfg.id, name: name(s), art: cfg.art(s, false), kind, how: how(s) }));
+    return {
+      id: cfg.id, name: cfg.title, colour: cfg.colour, art: cfg.icon, columns: ST.length, table,
+      stickers: [
+        ...row('watch', (s) => `Watching ${cfg.helperName} at ${s.name}`, (s) => `Finish Watch ${cfg.helperName} at ${s.name}.`),
+        ...row('mission', (s) => `${s.name}, all on your own`, (s) => `Play On my own at ${s.name}, and win ${s.part.name}.`),
+        ...row('extra', (s) => `${extra} at ${s.name}`, (s) => `Win ${s.part.name} at ${s.name}, then play ${extra}.`),
+      ],
+    };
+  }).filter((p) => seen.includes(p.table) || p.stickers.some((s) => have[s.id]));
+  pages.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: TICKET_ICON, columns: 1, stickers: [
+    { id: 'hub:ticket', world: 'hub', name: 'Your first train ticket', art: TICKET_ICON, kind: 'special', how: 'Fill up the stars on the whiteboard to win a train ticket.' },
+  ] });
+  return pages;
+}
+
+/** Everything done before there were stickers gets its sticker, quietly. */
+export function catchUp(c: Child): void {
+  const p = progressFor(c.key), track = trackOf(c.yearGroup), today = new Date().toISOString().slice(0, 10);
+  for (const { cfg } of WORLDS) for (const st of stationsFor(cfg, track)) {
+    const rec = (p as unknown as Record<string, Record<string, StationRecord> | undefined>)[cfg.id]?.[`${track}:${st.id}`];
+    if (!rec) continue;
+    if (rec.watched) award(c, `${cfg.id}:${st.id}:watch`, null, today);
+    if (rec.part) award(c, `${cfg.id}:${st.id}:mission`, null, rec.part);
+    if ((rec.extra ?? 0) >= PASS(MISSION_SIZE.extra)) award(c, `${cfg.id}:${st.id}:extra`, null, today);
+  }
+  const first = Object.keys(p.days).filter((d) => p.days[d].ticket).sort()[0];
+  if (first) award(c, 'hub:ticket', null, first);
+}
+
+export function openStickerBook(parent: HTMLElement, c: Child, onClose: () => void): () => void {
+  catchUp(c);
+  const young = trackOf(c.yearGroup) === 'R';
+  const pages = pagesFor(c);
+  const s = shell(parent, { title: 'Sticker Book', icon: `<span class="icon">${iconEl('book').innerHTML}</span>`, colour: '#F2729B', cls: 'sticker-book', young, onClose: () => leave() });
+  let at = 0;
+  const say = (t: string) => { s.setAgain(() => void speak(t)); void speak(t); };
+  const leave = () => { removeEventListener('keydown', onKey); hush(); s.close(); onClose(); };
+  const turn = (d: number) => { const n = Math.max(0, Math.min(pages.length - 1, at + d)); if (n === at) return; at = n; sfx('whoosh'); draw(d); };
+
+  function draw(d = 0) {
+    const pg = pages[at], have = progressFor(c.key).stickers ?? {};
+    const won = pg.stickers.filter((x) => have[x.id]).length;
+    const world = WORLDS.find((w) => w.cfg.id === pg.id)?.cfg;
+    const slots = pg.stickers.map((x) => {
+      const got = !!have[x.id];
+      const b = h('button', { class: `sticker-slot${got ? ' got' : ''}`, type: 'button', 'data-sticker': x.id, 'aria-label': got ? x.name : `Empty. ${x.how}` }, stickerEl(x.art, x.kind, BADGE[x.kind]));
+      b.addEventListener('click', () => { sfx('tap'); say(got ? `${x.name}!` : x.how); });
+      return b;
+    });
+    const track = trackOf(c.yearGroup);
+    const left = h('div', { class: 'sb-page left' },
+      h('div', { class: 'sb-world', html: world ? world.reward(partsGot(world, c, track), undefined, stationsFor(world, track)) : pg.art }),
+      h('b', { class: 'sb-name' }, pg.name), h('span', { class: 'sb-count' }, `${won} / ${pg.stickers.length}`));
+    const right = h('div', { class: `sb-page right${pg.columns === 1 ? ' one' : ''}`, style: `--cols:${pg.columns}` }, ...slots);
+    const arrow = (dir: -1 | 1) => { const b = button({ icon: dir < 0 ? 'back' : 'play', aria: dir < 0 ? 'Page before' : 'Next page', colour: 'white', round: true, onClick: () => turn(dir) }); b.classList.add('sb-arrow'); b.disabled = !pages[at + dir]; return b; };
+    const spread = h('div', { class: `sb-spread${d ? (d > 0 ? ' next' : ' prev') : ''}`, style: `--act:${pg.colour}` }, left, right);
+    s.main.replaceChildren(arrow(-1), spread, arrow(1));
+    say(won === pg.stickers.length ? `${pg.name}. You have every sticker!` : won ? `${pg.name}. You have ${won} sticker${won === 1 ? '' : 's'}!` : `${pg.name}. Tap a sticker to find out how to win it.`);
+  }
+  // Swiping turns the page too
+  let from: number | null = null;
+  s.main.addEventListener('pointerdown', (e) => { from = e.clientX; });
+  s.main.addEventListener('pointerup', (e) => { if (from !== null && Math.abs(e.clientX - from) > 60) turn(e.clientX < from ? 1 : -1); from = null; });
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowRight') turn(1); else if (e.key === 'ArrowLeft') turn(-1); else if (e.key === 'Escape') leave(); else return;
+    e.preventDefault();
+  };
+  addEventListener('keydown', onKey);
+  draw();
+  return leave;
+}

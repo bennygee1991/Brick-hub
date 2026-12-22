@@ -13,6 +13,8 @@ export interface Place extends Spot { id: ActivityId; corner: Corner['id'] }
 
 export const ROOM = { w: 24, d: 15 };
 export const DOOR: Spot = { x: 4.4, z: -ROOM.d / 2 + 0.6 };
+/** The sticker cupboard, between the whiteboard and the door. */
+export const CUPBOARD: Spot = { x: 2.4, z: -ROOM.d / 2 + 0.6 };
 export const RUG = 3.2;
 /** A table top, and the child's own width. */
 export const TABLE_R = 1.2, BODY_R = 0.42;
