@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mat, put, rbox, sphere } from '../../hub/toy';
 import {
-  bubbleSprite, buildingModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, raft, storeRack,
+  bubbleSprite, buildingModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, pointer, raft, storeRack,
   type GrubModel, type PebblingModel,
 } from './models';
 import { FEEL_ICON } from './hud';
@@ -32,6 +32,8 @@ export interface View {
   rebuild(s: HollowState): void;
   cursor(x: number, y: number, tool: string, template: TemplateId | null, ok: boolean): void;
   hideCursor(): void;
+  /** Chalk marks where Old Granite suggests, and an arrow over the first. An empty list wipes them off. */
+  chalk(cells: [number, number][]): void;
   /** Something came down the river. */
   float(what: 'raft' | 'driftwood'): void;
   pebAt(id: number): THREE.Vector3 | null;
@@ -162,6 +164,22 @@ export function createView(scene: THREE.Scene): View {
   cursorG.renderOrder = 5;
   cursorG.visible = false;
   group.add(cursorG);
+
+  // Chalk marks: white dashes on the front of the hill
+  const chalkG = new THREE.Group(); group.add(chalkG);
+  const chalkMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.85, depthTest: false, depthWrite: false });
+  const chalkFill = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.16, depthWrite: false, depthTest: false });
+  // Three fat dashes along each side, as one shape
+  const dash: number[] = [];
+  for (let side = 0; side < 4; side++) for (let k = -1; k <= 1; k++) {
+    const box = [[k * 0.27 - 0.09, 0.39], [k * 0.27 + 0.09, 0.39], [k * 0.27 + 0.09, 0.45], [k * 0.27 - 0.09, 0.45]].map(([x, y]) => { const a = (side * Math.PI) / 2; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), 0]; });
+    for (const i of [0, 1, 2, 0, 2, 3]) dash.push(...box[i]);
+  }
+  const chalkGeo = new THREE.BufferGeometry();
+  chalkGeo.setAttribute('position', new THREE.Float32BufferAttribute(dash, 3));
+  const chalkBox = new THREE.PlaneGeometry(0.84, 0.84);
+  const arrow = pointer(); arrow.scale.setScalar(1.7); arrow.visible = false; group.add(arrow);
+  let arrowAt: THREE.Vector3 | null = null;
 
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
@@ -423,6 +441,7 @@ export function createView(scene: THREE.Scene): View {
       glowLight.intensity = (s.flags.lake ? 6 : 2.5) + Math.sin(t * 2) * 0.8;
       (worms.material as THREE.PointsMaterial).opacity = 0.7 + Math.sin(t * 1.7) * 0.25;
       waterMat.emissiveIntensity = 0.3 + Math.sin(t * 1.3) * 0.08;
+      if (arrowAt) { arrow.position.copy(arrowAt); arrow.position.y += Math.abs(Math.sin(t * 3.4)) * 0.28; arrow.rotation.y = t * 1.5; chalkFill.opacity = 0.14 + Math.sin(t * 3.4) * 0.07; }
       // Weather
       const raining = s.time < s.rainUntil;
       const snowy = seasonOf(s) === 3;
@@ -457,6 +476,20 @@ export function createView(scene: THREE.Scene): View {
       cursorLine.color.set(c);
     },
     hideCursor() { cursorG.visible = false; },
+    chalk(cells) {
+      chalkG.clear();
+      cells.forEach(([x, y]) => {
+        const l = new THREE.Mesh(chalkGeo, chalkMat);
+        l.position.set(wx(x), wy(y), FRONT + 0.06);
+        l.renderOrder = 6;
+        const f = new THREE.Mesh(chalkBox, chalkFill);
+        f.position.copy(l.position);
+        f.renderOrder = 6;
+        chalkG.add(f, l);
+      });
+      arrow.visible = cells.length > 0;
+      arrowAt = cells.length ? new THREE.Vector3(wx(cells[0][0]), wy(cells[0][1]) + 0.95, FRONT + 0.4) : null;
+    },
     float(what) { if (what === 'raft') raftT = 0; else driftT = 0; },
     pebAt(id) { const o = pebObjs.get(id); return o ? o.m.group.position.clone() : null; },
     daylight(s, sky, hemi, sun) {

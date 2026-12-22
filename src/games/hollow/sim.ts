@@ -65,35 +65,78 @@ export const DAY = 150;
 export const SEASON_DAYS = 3;
 /** Seconds for a sapling to become a tree, in any season. */
 export const TREE_TIME = 120;
+/** Seconds before mud dries up by itself for a Little Keeper. */
+export const MUD_DRIES = 30;
 
 const NAMES = ['Pip', 'Clover', 'Tumble', 'Fern', 'Button', 'Juniper', 'Sprout', 'Cobble', 'Dot', 'Marble', 'Bean', 'Twig', 'Poppy', 'Rolo', 'Hazelnut', 'Moss', 'Sorrel', 'Biscuit'];
 const HATS = ['#7BAE4E', '#E8A33D', '#E6A0C4', '#6C9BD2', '#C9A86A', '#B48CF2', '#F2729B', '#4CC9F0', '#E5484D'];
 
-export interface Goal { id: string; text: string; tool: 'dig' | 'store' | 'farm' | 'build' | 'room' | 'look'; need: number; have(s: HollowState): number }
+/** Little Keeper (Easy) has fewer tools and nothing to look after; Hollow Keeper has it all. */
+export type Mode = 'little' | 'keeper';
+
+type GoalTool = 'dig' | 'store' | 'farm' | 'build' | 'room' | 'look';
+export interface Goal {
+  id: string; text: string; tool: GoalTool; need: number; have(s: HollowState): number;
+  /** How a Little Keeper hears it, where that's different. */
+  little?: Partial<Pick<Goal, 'text' | 'tool' | 'need' | 'have'>>;
+}
 /**
  * Old Granite's goals. The first 10 teach the game one step at a time and end
  * in the Harvest Festival; the next 5 grow the Hollow and end in a Glow Party.
  */
 export const GOALS: Goal[] = [
-  { id: 'dig', text: 'Dig a home! Paint 6 tunnels with the shovel.', tool: 'dig', need: 6, have: (s) => s.stats.dug },
-  { id: 'store', text: 'Paint a bigger store, and keep 6 stones in it.', tool: 'store', need: 6, have: (s) => s.inv.stone },
-  { id: 'farm', text: 'Plant 3 farm patches. Berries grow outside, mushrooms underground.', tool: 'farm', need: 3, have: (s) => [...s.farms.values()].filter((f) => f.stage > 0).length },
-  { id: 'harvest', text: 'Harvest 6 snacks.', tool: 'farm', need: 6, have: (s) => s.stats.harvested },
-  { id: 'beds', text: 'Build 3 cosy beds.', tool: 'build', need: 3, have: (s) => s.buildings.filter((b) => b.kind === 'bed' && b.built).length },
-  { id: 'room', text: 'Stamp a whole room with a template.', tool: 'room', need: 1, have: (s) => s.stats.stamped },
-  { id: 'friend', text: 'A spare bed brings a new friend by raft. Welcome a 4th Pebbling!', tool: 'build', need: 4, have: (s) => s.pebblings.length },
-  { id: 'caves', text: 'Dig down to the Crystal Caves and find a gem.', tool: 'dig', need: 1, have: (s) => (s.flags.caves ? Math.min(1, s.stats.gems) : 0) },
-  { id: 'grubs', text: 'Gobblegrubs! Tap them to shoo them away, then build a door.', tool: 'build', need: 3, have: (s) => Math.min(2, s.stats.shooed) + (s.buildings.some((b) => b.kind === 'door' && b.built) ? 1 : 0) },
-  { id: 'lake', text: 'Find Glowworm Lake and build a bridge to the Glow Stone.', tool: 'build', need: 1, have: (s) => (s.flags.crossed ? 1 : 0) },
+  { id: 'dig', text: 'Dig a home! Paint 6 tunnels with the shovel.', tool: 'dig', need: 6, have: (s) => s.stats.dug,
+    little: { text: 'Dig a home! Tap the shovel, then the chalk.' } },
+  { id: 'store', text: 'Paint a bigger store, and keep 6 stones in it.', tool: 'store', need: 6, have: (s) => s.inv.stone,
+    // Stores look after themselves, so this one is just for watching
+    little: { text: 'Watch the Pebblings fill the store!', tool: 'look', have: (s) => Math.min(6, Math.floor(s.goalT)) } },
+  { id: 'farm', text: 'Plant 3 farm patches. Berries grow outside, mushrooms underground.', tool: 'farm', need: 3, have: (s) => [...s.farms.values()].filter((f) => f.stage > 0).length,
+    little: { text: 'Plant some snacks! Tap Farm, then the chalk.' } },
+  { id: 'harvest', text: 'Harvest 6 snacks.', tool: 'farm', need: 6, have: (s) => s.stats.harvested,
+    little: { text: 'Plant more, and pick 6 snacks!' } },
+  { id: 'beds', text: 'Build 3 cosy beds.', tool: 'build', need: 3, have: (s) => s.buildings.filter((b) => b.kind === 'bed' && b.built).length,
+    little: { text: 'Everyone needs a bed! Tap Build, then a bed.' } },
+  { id: 'room', text: 'Stamp a whole room with a template.', tool: 'room', need: 1, have: (s) => s.stats.stamped,
+    little: { text: 'Make a whole bedroom! Tap Rooms, then the chalk.' } },
+  { id: 'friend', text: 'A spare bed brings a new friend by raft. Welcome a 4th Pebbling!', tool: 'build', need: 4, have: (s) => s.pebblings.length,
+    little: { text: 'A spare bed brings a new friend. Watch the river!' } },
+  { id: 'caves', text: 'Dig down to the Crystal Caves and find a gem.', tool: 'dig', need: 1, have: (s) => (s.flags.caves ? Math.min(1, s.stats.gems) : 0),
+    little: { text: 'Dig down to the sparkly caves! Find a gem.' } },
+  { id: 'grubs', text: 'Gobblegrubs! Tap them to shoo them away, then build a door.', tool: 'build', need: 3, have: (s) => Math.min(2, s.stats.shooed) + (s.buildings.some((b) => b.kind === 'door' && b.built) ? 1 : 0),
+    little: { text: 'Gobblegrubs! Tap them to shoo them. Then build a door.' } },
+  { id: 'lake', text: 'Find Glowworm Lake and build a bridge to the Glow Stone.', tool: 'build', need: 1, have: (s) => (s.flags.crossed ? 1 : 0),
+    little: { text: 'Find Glowworm Lake, and build a bridge across!' } },
   // After the Harvest Festival
-  { id: 'kitchen', text: 'Stamp a Kitchen room. Cooked snacks fill everyone up for longer!', tool: 'room', need: 1, have: (s) => builtOf(s, 'kitchen').length },
-  { id: 'stove', text: 'Winter gets chilly! Build a warm stove so nobody gets cold.', tool: 'build', need: 1, have: (s) => builtOf(s, 'stove').length },
-  { id: 'gems', text: 'Dig out 5 gems. Look for the purple crystals in the caves.', tool: 'dig', need: 5, have: (s) => s.stats.gems },
-  { id: 'play', text: 'Bored faces? Stamp a Playroom with a toy box.', tool: 'room', need: 1, have: (s) => builtOf(s, 'toybox').length },
-  { id: 'six', text: 'Build more beds, and welcome 6 Pebblings for the Glow Party!', tool: 'build', need: 6, have: (s) => s.pebblings.length },
+  { id: 'kitchen', text: 'Stamp a Kitchen room. Cooked snacks fill everyone up for longer!', tool: 'room', need: 1, have: (s) => builtOf(s, 'kitchen').length,
+    little: { text: 'Make a kitchen! Tap Rooms, then the chalk.' } },
+  { id: 'stove', text: 'Winter gets chilly! Build a warm stove so nobody gets cold.', tool: 'build', need: 1, have: (s) => builtOf(s, 'stove').length,
+    little: { text: 'Build a warm stove, to keep everyone cosy.' } },
+  { id: 'gems', text: 'Dig out 5 gems. Look for the purple crystals in the caves.', tool: 'dig', need: 5, have: (s) => s.stats.gems,
+    little: { text: 'Dig out 5 sparkly gems!' } },
+  { id: 'play', text: 'Bored faces? Stamp a Playroom with a toy box.', tool: 'room', need: 1, have: (s) => builtOf(s, 'toybox').length,
+    little: { text: 'Make a playroom, with a toy box!' } },
+  { id: 'six', text: 'Build more beds, and welcome 6 Pebblings for the Glow Party!', tool: 'build', need: 6, have: (s) => s.pebblings.length,
+    little: { text: 'Build more beds, and welcome 6 Pebblings!' } },
 ];
+/** The goal to do now, in the words and rules for this play style. */
+export function goalNow(s: HollowState): Goal | undefined {
+  const g = GOALS[s.goal];
+  return g && s.mode === 'little' && g.little ? { ...g, ...g.little } : g;
+}
 /** The goal that ends in the Harvest Festival. */
 export const FESTIVAL_GOAL = 10;
+
+/** Goals come in chapters, and each chapter ends with a party. `friends` is how many Pebblings to hope for by then. */
+export interface Chapter { id: string; name: string; floor: number; first: number; last: number; party: string; friends: number; coins: number }
+export const CHAPTERS: Chapter[] = [
+  { id: 'home', name: 'A Home in the Hill', floor: 0, first: 0, last: 6, party: 'Housewarming', friends: 4, coins: 15 },
+  { id: 'caves', name: 'Sparkles Below', floor: 1, first: 7, last: 9, party: 'Harvest Festival', friends: 5, coins: 20 },
+  { id: 'cosy', name: 'The Cosy Hollow', floor: 2, first: 10, last: 14, party: 'Glow Party', friends: 6, coins: 20 },
+];
+/** Which chapter a goal belongs to (past the end counts as the last). */
+export const chapterOf = (goal: number): number => { const i = CHAPTERS.findIndex((c) => goal <= c.last); return i < 0 ? CHAPTERS.length - 1 : i; };
+/** One star for finishing, one if everyone is happy, one if the Hollow has grown enough. */
+export const chapterStarsNow = (s: HollowState, chapter: number): number => 1 + (s.pebblings.every((p) => feeling(p) === 'happy') ? 1 : 0) + (s.pebblings.length >= CHAPTERS[chapter].friends ? 1 : 0);
 
 // ---------------------------------------------------------------- the state
 
@@ -108,7 +151,8 @@ export type FarmKind = 'berries' | 'mushrooms' | 'tree';
 const FARM_KINDS: FarmKind[] = ['berries', 'mushrooms', 'tree'];
 export interface Farm { kind: FarmKind; stage: 0 | 1 | 2; grow: number }
 export interface Building { id: number; kind: BuildingKind; x: number; y: number; built: boolean; paid: boolean; progress: number }
-export interface Item { id: number; kind: Res | 'mess'; x: number; y: number }
+/** `t` is how long some mud has been there (a Little Keeper's dries up by itself). */
+export interface Item { id: number; kind: Res | 'mess'; x: number; y: number; t?: number }
 export interface Grub { id: number; x: number; y: number; path: [number, number][]; state: 'in' | 'munch' | 'out'; t: number; munched: number }
 
 type TaskKind = 'dig' | 'build' | 'fetch' | 'plant' | 'harvest' | 'haul' | 'deliver' | 'tidy' | 'eat' | 'sleep' | 'play' | 'warm' | 'wander' | 'shoo';
@@ -118,6 +162,10 @@ export interface SimEvent { type: string; x?: number; y?: number; text?: string;
 
 export interface HollowState {
   seed: number;
+  /** Set from the player's difficulty every time the Hollow opens. */
+  mode: Mode;
+  /** Seconds since this goal began (not saved). */
+  goalT: number;
   grid: Cell[];
   marks: Set<number>;
   stores: Set<number>;
@@ -150,9 +198,9 @@ function pebbling(s: HollowState, name: string, x: number, y: number, fav: Job, 
   };
 }
 
-export function newHollow(seed = (Math.random() * 2 ** 31) >>> 0): HollowState {
+export function newHollow(seed = (Math.random() * 2 ** 31) >>> 0, mode: Mode = 'keeper'): HollowState {
   const s: HollowState = {
-    seed, grid: makeGrid(seed), marks: new Set(), stores: new Set([idx(10, 3), idx(11, 3)]), tidy: new Set(), farms: new Map(),
+    seed, mode, goalT: 0, grid: makeGrid(seed), marks: new Set(), stores: new Set([idx(10, 3), idx(11, 3)]), tidy: new Set(), farms: new Map(),
     buildings: [], items: [], pebblings: [], grubs: [], inv: { food: 8, wood: 6, stone: 2, gem: 0 },
     time: DAY * 0.05, nextId: 1, goal: 0,
     stats: { dug: 0, harvested: 0, gems: 0, stamped: 0, shooed: 0, arrived: 0, stoneStored: 0 },
@@ -168,12 +216,25 @@ export function newHollow(seed = (Math.random() * 2 ** 31) >>> 0): HollowState {
   return s;
 }
 
-export function refresh(s: HollowState) { if (s.dirty) { s.walk = walkMap(s.grid); s.dirty = false; } }
+export function refresh(s: HollowState) {
+  if (!s.dirty) return;
+  s.walk = walkMap(s.grid);
+  s.dirty = false;
+}
+/** Nobody is ever left stuck: anyone who can't stand where they are is home again in the first room. */
+function helpHome(s: HollowState) {
+  for (const p of s.pebblings) {
+    if (s.walk[idx(...cell(p))]) continue;
+    const near = [PLACES.door, [PLACES.door[0], 3], [8, 3], [10, 3]].find(([x, y]) => s.walk[idx(x, y)]) ?? PLACES.dock;
+    p.x = near[0]; p.y = near[1]; p.path = []; p.task = null;
+    releaseAll(s, p.id);
+  }
+}
 
 // ---------------------------------------------------------------- saving
 
 export interface HollowSave {
-  v: 1; seed: number; grid: string; marks: number[]; stores: number[]; tidy: number[]; farms: [number, Farm][];
+  v: 1; seed: number; mode?: Mode; grid: string; marks: number[]; stores: number[]; tidy: number[]; farms: [number, Farm][];
   buildings: Building[]; items: Item[]; pebblings: Pick<Pebbling, 'id' | 'name' | 'hat' | 'fav' | 'snack' | 'x' | 'y' | 'hunger' | 'sleep' | 'fun' | 'cold'>[];
   inv: Record<Res, number>; time: number; nextId: number; goal: number; stats: HollowState['stats']; flags: HollowState['flags']; ideas: IdeaId[];
   raftT: number; grubT: number; hazelUntil: number; season: number; day: number;
@@ -181,7 +242,7 @@ export interface HollowSave {
 
 export function saveHollow(s: HollowState): HollowSave {
   return {
-    v: 1, seed: s.seed, grid: encodeGrid(s.grid), marks: [...s.marks], stores: [...s.stores], tidy: [...s.tidy], farms: [...s.farms.entries()],
+    v: 1, seed: s.seed, mode: s.mode, grid: encodeGrid(s.grid), marks: [...s.marks], stores: [...s.stores], tidy: [...s.tidy], farms: [...s.farms.entries()],
     buildings: s.buildings.map((b) => ({ ...b })), items: s.items.map((i) => ({ ...i })),
     pebblings: s.pebblings.map((p) => ({ id: p.id, name: p.name, hat: p.hat, fav: p.fav, snack: p.snack, x: Math.round(p.x), y: Math.round(p.y), hunger: p.hunger, sleep: p.sleep, fun: p.fun, cold: p.cold })),
     inv: { ...s.inv }, time: s.time, nextId: s.nextId, goal: s.goal, stats: { ...s.stats }, flags: { ...s.flags }, ideas: [...s.ideas],
@@ -189,13 +250,14 @@ export function saveHollow(s: HollowState): HollowSave {
   };
 }
 
-/** Loads a save, mending anything broken; a missing or broken hill starts fresh. */
-export function loadHollow(raw: unknown): HollowState {
+/** Loads a save, mending anything broken; a missing or broken hill starts fresh. The play style comes from the player's difficulty. */
+export function loadHollow(raw: unknown, mode?: Mode): HollowState {
   const d = raw as Partial<HollowSave> | null;
-  if (!d || d.v !== 1 || typeof d.seed !== 'number') return newHollow();
+  const style: Mode = mode ?? (d?.mode === 'little' ? 'little' : 'keeper');
+  if (!d || d.v !== 1 || typeof d.seed !== 'number') return newHollow(undefined, style);
   const grid = decodeGrid(d.grid ?? '');
-  if (!grid) return newHollow(d.seed);
-  const s = newHollow(d.seed);
+  if (!grid) return newHollow(d.seed, style);
+  const s = newHollow(d.seed, style);
   const okCell = (i: unknown): i is number => typeof i === 'number' && i >= 0 && i < W * H;
   const num = (v: unknown, def = 0) => (typeof v === 'number' && isFinite(v) ? v : def);
   s.grid = grid;
@@ -252,11 +314,12 @@ function pay(s: HollowState, cost: Partial<Record<Res, number>>) { for (const [k
 function give(s: HollowState, got: Partial<Record<Res, number>>) { for (const [k, n] of Object.entries(got) as [Res, number][]) s.inv[k] += n; }
 
 const buildingAt = (s: HollowState, x: number, y: number) => s.buildings.find((b) => b.x === x && b.y === y);
-const builtOf = (s: HollowState, k: BuildingKind) => s.buildings.filter((b) => b.built && b.kind === k);
+export const builtOf = (s: HollowState, k: BuildingKind) => s.buildings.filter((b) => b.built && b.kind === k);
 /** Store cells that are dug out and ready. */
 export const readyStores = (s: HollowState) => [...s.stores].filter((i) => standing(s.grid, i % W, (i / W) | 0) && s.grid[i] !== 'air');
 export const STORE_PER_CELL = 20;
-export const storeRoom = (s: HollowState) => readyStores(s).length * STORE_PER_CELL - (s.inv.food + s.inv.wood + s.inv.stone + s.inv.gem);
+/** Room for more finds. A Little Keeper never has to think about it. */
+export const storeRoom = (s: HollowState) => (s.mode === 'little' ? 999 : readyStores(s).length * STORE_PER_CELL - (s.inv.food + s.inv.wood + s.inv.stone + s.inv.gem));
 const flat = (s: HollowState, x: number, y: number) => standing(s.grid, x, y) && s.grid[idx(x, y)] === 'open';
 
 // ---------------------------------------------------------------- what the child paints
@@ -310,6 +373,8 @@ export function canPlace(s: HollowState, kind: BuildingKind, x: number, y: numbe
   const i = idx(x, y);
   if (kind === 'bridge') return s.grid[i] === 'water' && y === PLACES.lakeRow;
   if (s.farms.has(i) || s.stores.has(i)) return false;
+  // Its floor is about to be dug away
+  if (y < H - 1 && s.marks.has(idx(x, y + 1))) return false;
   if (planned) return DIGGABLE.has(s.grid[i]) || flat(s, x, y);
   return flat(s, x, y);
 }
@@ -345,6 +410,7 @@ export function canStamp(s: HollowState, id: TemplateId, x: number, y: number): 
     const c = s.grid[idx(cx, cy)];
     if (!(DIGGABLE.has(c) || c === 'open')) return false;
     if (dy === t.h - 1 && DIGGABLE.has(c) && holdsUp(s, cx, cy)) return false;
+    if (dy === 0 && inside(cx, cy + 1) && s.marks.has(idx(cx, cy + 1))) return false;
   }
   return true;
 }
@@ -460,6 +526,8 @@ function choose(s: HollowState, p: Pebbling) {
     const tables = builtOf(s, 'table').filter((b) => d[idx(b.x, b.y)] >= 0).sort((a, b) => d[idx(a.x, a.y)] - d[idx(b.x, b.y)]);
     const at = tables[0] ? idx(tables[0].x, tables[0].y) : nearestStore(s, d);
     if (at !== null && at !== undefined && setTask(s, p, 'eat', at % W, (at / W) | 0, tables[0] ? 1 : 0, d)) return;
+    // No table or store to go to: a snack from the pocket
+    if (s.mode === 'little' && setTask(s, p, 'eat', px, py, 0, d)) return;
   }
   if (p.hunger > 0.65 && s.inv.food <= 0) {
     const snack = s.items.filter((it) => it.kind === 'food' && !claimed(s, 'item', it.id) && d[idx(it.x, it.y)] >= 0).sort((a, b) => d[idx(a.x, a.y)] - d[idx(b.x, b.y)])[0];
@@ -494,17 +562,18 @@ function choose(s: HollowState, p: Pebbling) {
     const [gx, gy] = cell(g);
     consider('shoo', gx, gy, g.id, false, 20);
   }
+  // What the child asked for comes before tidying up and picking snacks, however far away it is
   for (const i of s.marks) {
     if (claimed(s, 'dig', i)) continue;
     const x = i % W, y = (i / W) | 0;
-    for (const [sx, sy] of digSpots(s.grid, s.walk, x, y)) consider('dig', sx, sy, i, p.fav === 'dig');
+    for (const [sx, sy] of digSpots(s.grid, s.walk, x, y)) consider('dig', sx, sy, i, p.fav === 'dig', 12);
   }
   for (const b of s.buildings) {
     if (b.built || claimed(s, 'build', b.id)) continue;
     const ready = b.kind === 'bridge' ? s.grid[idx(b.x, b.y)] === 'water' : flat(s, b.x, b.y);
     if (!ready || (!b.paid && !canAfford(s, building(b.kind).cost))) continue;
-    if (b.kind === 'bridge') { for (const [sx, sy] of digSpots(s.grid, s.walk, b.x, b.y)) consider('build', sx, sy, b.id, p.fav === 'build', 6); }
-    else consider('build', b.x, b.y, b.id, p.fav === 'build', 6);
+    if (b.kind === 'bridge') { for (const [sx, sy] of digSpots(s.grid, s.walk, b.x, b.y)) consider('build', sx, sy, b.id, p.fav === 'build', 24); }
+    else consider('build', b.x, b.y, b.id, p.fav === 'build', 24);
   }
   const loose = (k: Res) => s.items.filter((it) => it.kind === k).length;
   const looseFood = loose('food'), looseWood = loose('wood');
@@ -557,6 +626,11 @@ function dropItem(s: HollowState, kind: Res | 'mess', x: number, y: number) {
   let yy = y;
   while (yy < H - 1 && !standing(s.grid, x, yy) && s.grid[idx(x, yy + 1)] !== 'water') yy++;
   s.items.push({ id: s.nextId++, kind, x, y: yy });
+}
+
+function store(s: HollowState, kind: Res) {
+  s.inv[kind] += 1;
+  if (kind === 'stone') s.stats.stoneStored++;
 }
 
 function complete(s: HollowState, p: Pebbling) {
@@ -627,6 +701,13 @@ function complete(s: HollowState, p: Pebbling) {
     case 'haul': {
       const it = s.items.find((q) => q.id === t.target);
       if (!it) { release(s, 'item', t.target); break; }
+      if (s.mode === 'little') {
+        // Straight into the store
+        s.items.splice(s.items.indexOf(it), 1);
+        release(s, 'item', t.target);
+        if (it.kind !== 'mess') store(s, it.kind);
+        break;
+      }
       const d = distances(s.grid, s.walk, ...cell(p));
       const st = nearestStore(s, d);
       if (st === null || storeRoom(s) <= 0) { release(s, 'item', t.target); break; }
@@ -637,10 +718,7 @@ function complete(s: HollowState, p: Pebbling) {
       break;
     }
     case 'deliver': {
-      if (p.carry && p.carry !== 'mess') {
-        s.inv[p.carry] += 1;
-        if (p.carry === 'stone') s.stats.stoneStored++;
-      }
+      if (p.carry && p.carry !== 'mess') store(s, p.carry);
       p.carry = null;
       break;
     }
@@ -680,6 +758,7 @@ function complete(s: HollowState, p: Pebbling) {
 export function step(s: HollowState, dt: number) {
   refresh(s);
   s.time += dt;
+  s.goalT += dt;
   const night = isNight(s);
   const season = seasonOf(s);
   const day = Math.floor(s.time / DAY);
@@ -704,6 +783,14 @@ export function step(s: HollowState, dt: number) {
     const spots: number[] = [];
     for (let x = 0; x < W; x++) for (let y = 2; y <= 4; y++) if (s.grid[idx(x, y)] === 'open' && standing(s.grid, x, y)) spots.push(idx(x, y));
     if (spots.length && s.items.filter((i) => i.kind === 'mess').length < 8) { const i = spots[Math.floor(s.r() * spots.length)]; dropItem(s, 'mess', i % W, (i / W) | 0); }
+  }
+
+  if (s.mode === 'little') {
+    // Mud dries up by itself, and gems turn into ideas by themselves
+    for (const it of s.items) if (it.kind === 'mess') it.t = (it.t ?? 0) + dt;
+    for (const it of s.items.filter((i) => i.kind === 'mess' && i.t! >= MUD_DRIES)) { s.items.splice(s.items.indexOf(it), 1); s.events.push({ type: 'tidy', x: it.x, y: it.y }); }
+    const idea = IDEAS.filter((i) => !has(s, i.id)).sort((a, b) => a.cost - b.cost)[0];
+    if (idea && s.inv.gem >= idea.cost && buyIdea(s, idea.id)) s.events.push({ type: 'idea', text: idea.id });
   }
 
   // Farms grow (lamps help; berries sleep through winter)
@@ -731,7 +818,8 @@ export function step(s: HollowState, dt: number) {
     p.fun += dt / 140;
     const nearMess = s.items.some((i) => i.kind === 'mess' && Math.abs(i.x - p.x) + Math.abs(i.y - p.y) <= 2);
     if (nearMess) p.fun += dt / 200;
-    if (winter(s)) {
+    if (s.mode === 'little') p.cold = 0;
+    else if (winter(s)) {
       const warm = builtOf(s, 'stove').some((b) => Math.abs(b.x - p.x) + Math.abs(b.y - p.y) <= 6 && floorOf(b.y) === floorOf(Math.round(p.y)));
       p.cold = warm ? Math.max(0, p.cold - dt / 15) : p.cold + dt / (has(s, 'socks') ? 120 : 60);
     } else p.cold = Math.max(0, p.cold - dt / 20);
@@ -772,6 +860,7 @@ export function step(s: HollowState, dt: number) {
   s.assignT -= dt;
   if (s.assignT <= 0) {
     s.assignT = 0.4;
+    helpHome(s);
     for (const p of s.pebblings) if (!p.task && !p.path.length) choose(s, p);
   }
 
@@ -797,6 +886,9 @@ function updateRaft(s: HollowState, dt: number) {
   s.events.push({ type: 'arrived', text: name, n: s.pebblings.length });
 }
 
+/** For a Little Keeper, Gobblegrubs only pop in to say hello, except in their own goal. */
+const wavesOnly = (s: HollowState) => s.mode === 'little' && s.goal !== 8;
+
 function updateGrubs(s: HollowState, dt: number) {
   const doors = (x: number, y: number) => s.buildings.some((b) => b.kind === 'door' && b.built && b.x === x && b.y === y);
   const grubTime = s.goal === 8 || (s.goal > 8 && s.day >= 4);
@@ -808,8 +900,10 @@ function updateGrubs(s: HollowState, dt: number) {
     const st = readyStores(s).find((i) => d[i] >= 0);
     if (st !== undefined) {
       s.grubs.push({ id: s.nextId++, x: sx, y: sy, path: pathFrom(d, st % W, (st / W) | 0)!.slice(1), state: 'in', t: 0, munched: 0 });
-      s.events.push({ type: 'grub' });
+      s.events.push({ type: 'grub', text: wavesOnly(s) ? 'wave' : '' });
     } else if (readyStores(s).length) {
+      // Keeping one out with a door counts too, or a door built first would leave none to shoo
+      if (s.goal === 8) s.stats.shooed++;
       s.events.push({ type: 'grubBlocked' });
     }
   }
@@ -830,10 +924,11 @@ function updateGrubs(s: HollowState, dt: number) {
     }
     if (g.state === 'munch') {
       g.t += dt;
+      if (wavesOnly(s)) { if (g.t > 3) { g.state = 'out'; g.path = []; } continue; }
       if (g.t > 5) {
         g.t = 0;
         if (s.inv.food > 0) { s.inv.food--; g.munched++; s.events.push({ type: 'munch', x: g.x, y: g.y }); dropItem(s, 'mess', Math.round(g.x), Math.round(g.y)); }
-        if (g.munched >= 3 || s.inv.food <= 0) { g.state = 'out'; g.path = []; }
+        if (g.munched >= (s.mode === 'little' ? 1 : 3) || s.inv.food <= 0) { g.state = 'out'; g.path = []; }
       }
     }
   }
@@ -855,10 +950,12 @@ function checkFloors(s: HollowState) {
 
 function checkGoals(s: HollowState) {
   // One goal at a time, so each gets its own cheer
-  if (s.goal < GOALS.length && GOALS[s.goal].have(s) >= GOALS[s.goal].need) {
+  const g = goalNow(s);
+  if (g && g.have(s) >= g.need) {
     s.events.push({ type: 'goal', n: s.goal });
     s.inv.food += 3;
     s.goal++;
+    s.goalT = 0;
     if (s.goal === FESTIVAL_GOAL && !s.flags.festival) { s.flags.festival = true; s.events.push({ type: 'festival' }); }
     if (s.goal === GOALS.length && !s.flags.party) { s.flags.party = true; s.events.push({ type: 'party' }); }
   }

@@ -104,7 +104,8 @@ export function standing(g: Cell[], x: number, y: number): boolean {
 
 /**
  * Walkable cells. Pebblings climb up and down dug shafts, but only if the shaft
- * reaches the ground; they can't hang over the lake or float in the sky.
+ * reaches the ground or the water (a ladder hangs down to it). They can't cross
+ * the lake that way, or float in the sky.
  */
 export function walkMap(g: Cell[]): Uint8Array {
   const w = new Uint8Array(W * H);
@@ -113,7 +114,7 @@ export function walkMap(g: Cell[]): Uint8Array {
     for (let y = H - 1; y >= 0; y--) {
       const c = g[idx(x, y)];
       if (c === 'bridge') { w[idx(x, y)] = 1; supported = true; continue; }
-      if (!openLike(c)) { supported = SOLID.has(c); continue; }
+      if (!openLike(c)) { supported = SOLID.has(c) || c === 'water'; continue; }
       if (c === 'air') {
         // Outside you walk on the grass, or step down into a doorway
         const below = y < H - 1 ? idx(x, y + 1) : -1;

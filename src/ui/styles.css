@@ -3388,3 +3388,32 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .hollow-compact .hollow-bubble { padding: 2px 10px 2px 6px; font-size: 17px; }
 .hollow-compact .hollow-inspect { padding: 4px 14px 4px 6px; }
 .hollow-compact .hollow-inspect .pic .icon { width: 48px; height: 48px; }
+
+/* Pebble Hollow for a Little Keeper: four big tools, and only snacks to count */
+.hollow-tool[hidden] { display: none; }
+.hollow-little .hollow-res:not(.res-food), .hollow-little .hollow-time, .hollow-little .hollow-top .hollow-more { display: none; }
+.hollow-little .hollow-tools { gap: 12px; padding: 10px; }
+.hollow-little .hollow-tool { width: 96px; height: 96px; font-size: 18px; }
+.hollow-little .hollow-tool .pic .icon { width: 58px; height: 58px; }
+.hollow-little .hollow-bubble, .hollow-little .hollow-inspect, .hollow-little .hollow-hazel { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 128px); }
+.hollow-little .hollow-grid:not(.few) { grid-template-columns: repeat(3, 1fr); }
+.hollow-little .hollow-tile { font-size: 22px; min-height: 150px; }
+.hollow-little .hollow-tile .pic .icon { width: 92px; height: 92px; }
+.hollow-little .hollow-tile :is(.says, .hollow-cost) { display: none; }
+.hollow-little.hollow-compact .hollow-tools { gap: 8px; padding: 4px; }
+.hollow-little.hollow-compact .hollow-tool { width: 72px; height: 72px; }
+.hollow-little.hollow-compact .hollow-tool .pic .icon { width: 54px; height: 54px; }
+.hollow-little.hollow-compact .hollow-bubble, .hollow-little.hollow-compact .hollow-inspect, .hollow-little.hollow-compact .hollow-hazel { bottom: calc(max(6px, env(safe-area-inset-bottom)) + 86px); }
+.hollow-little.hollow-compact .hollow-grid { gap: 8px; }
+.hollow-little.hollow-compact .hollow-tile { min-height: 104px; font-size: 17px; padding: 6px; }
+.hollow-little.hollow-compact .hollow-tile .pic .icon { width: 64px; height: 64px; }
+.hollow-tile.hint { box-shadow: 0 6px 0 #D9C9A8, inset 0 0 0 5px #F5A524; animation: hollowhint 1.2s ease-in-out infinite; }
+
+/* Coins for an ordinary goal, without a results card */
+.hollow-coins { position: absolute; z-index: 18; pointer-events: none; }
+.hollow-coins .icon { position: absolute; width: 38px; height: 38px; animation: hollow-coin .9s cubic-bezier(.4, 0, .6, 1) both; }
+@keyframes hollow-coin { 0% { transform: scale(0); } 20% { transform: translate(0, -24px) scale(1.15); } 100% { transform: translate(var(--dx), var(--dy)) scale(.7); opacity: 0; } }
+.hollow-plus { position: absolute; z-index: 18; top: max(12px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + 84px); display: flex; align-items: center; gap: 6px; padding: 6px 16px 6px 8px; border-radius: 999px; background: #FFF8EC; color: #23324A; font-size: 28px; font-weight: 800; pointer-events: none; animation: hollow-plus 1.7s ease-out both; }
+.hollow-plus .icon { width: 40px; height: 40px; }
+@keyframes hollow-plus { 0%, 30% { transform: scale(0); } 45% { transform: scale(1.15); } 55%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hollow-coins { display: none; } .hollow-tile.hint { animation: none; } }

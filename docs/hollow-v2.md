@@ -16,3 +16,17 @@ What changed in each session, newest last. The design is in the pack (`games/peb
 - The raft that brings a new friend can be seen now. It was built but never shown, because its event was cleared too soon.
 - **Phone HUD** (`.hollow-compact`, screens under 500 px tall): the goal is Old Granite's face with a ring, the store is one pill with a "+", tools are pictures only, floors are one button, and pinching replaces the zoom buttons. Pictures: `docs/screenshots/hollow-v2-hud-*.png`.
 - One cell is at least 52 px on a phone and 60 px on a tablet to begin with.
+
+## M3: two play styles, chalk marks and fewer cards
+
+- **Little Keeper and Hollow Keeper.** Easy always means Little Keeper; any other difficulty is Hollow Keeper. It is set each time the Hollow opens and there is no switch in the game (Bennygee's decision, 21 December). Same Hollow either way.
+- Little Keeper: four big tools (Rooms joins in at goal 6), only snacks to count, a store that never fills, no winter chill, mud that dries by itself in 30 seconds, gems that turn into ideas by themselves, and Gobblegrubs that only wave (except in their own goal). Old Granite's words are simpler (`little` on each goal).
+- **Chalk marks** (`suggest.ts`): dashed squares and a bouncing arrow show where to act. A Little Keeper sees them always, and one tap on any of them does the whole lot. A Hollow Keeper sees them after 45 seconds without getting further, or by tapping Old Granite. If a plan is short of wood or stone, the chalk shows where to find some.
+- `autoplay.ts` now just follows the chalk, so the tests prove the chalk finishes all 15 goals in both styles.
+- **Results cards only at the end of a chapter** (goals 7, 10 and 15). Other goals give a cheer and pay their coins straight away. Stars: one for finishing, one if everyone is happy, one if enough friends have come.
+
+Faults found by those tests, and mended:
+- Jobs far away could wait for ever, because picking snacks nearby always won. What the child paints or plans now comes first.
+- Pebblings in a shaft dug over the lake were stuck. A ladder now reaches the water (they still can't cross without a bridge), and anyone who can't stand where they are is helped home.
+- A door built before any Gobblegrub was shooed left goal 9 impossible. Keeping one out now counts.
+- Things could be placed on a floor that was about to be dug away, and then never got built.

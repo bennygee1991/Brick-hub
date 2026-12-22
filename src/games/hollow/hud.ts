@@ -6,7 +6,7 @@
  */
 import { sfx } from '../../core/audio';
 import { hush, sayAgainButton, speak, type SpeakOpts } from '../../core/speak';
-import { button, h } from '../../ui/dom';
+import { button, h, iconEl } from '../../ui/dom';
 import { BUILDINGS, IDEAS, TEMPLATES, TRADES, type BuildingKind, type Feeling, type IdeaId, type Res, type TemplateId } from './sim';
 
 export const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
@@ -138,7 +138,13 @@ export interface HollowHud {
   big(text: string, colour?: string): void;
   inspect(info: InspectInfo | null): void;
   hazel(on: boolean): void;
-  picker(title: string, icon: string, items: PickerItem[], onPick: (id: string) => void): void;
+  picker(title: string, icon: string, items: PickerItem[], onPick: (id: string) => void, hint?: string): void;
+  /** Little Keeper: four big tools (five once rooms open), and only snacks to count. */
+  style(little: boolean, rooms: boolean): void;
+  /** Rings a tool, and the picture to pick inside it. */
+  point(t: Tool | null): void;
+  /** Coins fly from Old Granite's card up to the corner. */
+  coins(n: number): void;
   closePicker(): boolean;
   dispose(): void;
 }
@@ -319,7 +325,7 @@ export function createHollowHud(parent: HTMLElement, o: {
       insp.style.setProperty('--c', info.colour ?? '#7BAE4E');
     },
     hazel(on) { hazelBtn.style.display = on ? '' : 'none'; },
-    picker(title, icon, items, onPick) {
+    picker(title, icon, items, onPick, hint) {
       picker?.remove();
       const wrap = h('div', { class: 'panel hollow-pick' });
       const card = h('div', { class: 'card hollow-pick-card', role: 'dialog', 'aria-label': title });
@@ -327,7 +333,7 @@ export function createHollowHud(parent: HTMLElement, o: {
       card.append(h('div', { class: 'panel-head' }, h('div', { class: 'panel-title' }, el(icon), h('h2', {}, title)), close));
       const grid = h('div', { class: `hollow-grid${items.length < 4 ? ' few' : ''}` });
       for (const it of items) {
-        const b = h('button', { class: `hollow-tile${it.can ? '' : ' cant'}${it.done ? ' done' : ''}`, type: 'button', 'aria-label': `${it.name}: ${it.says}` },
+        const b = h('button', { class: `hollow-tile${it.can ? '' : ' cant'}${it.done ? ' done' : ''}${it.id === hint ? ' hint' : ''}`, type: 'button', 'aria-label': `${it.name}: ${it.says}` },
           h('span', { class: 'pic', html: it.icon }), h('b', {}, it.name), h('span', { class: 'says' }, it.says));
         if (it.cost) b.append(COST(it.cost));
         if (it.costGem !== undefined) b.append(it.done ? h('span', { class: 'hollow-cost done' }, 'Got it!') : COST({ gem: it.costGem }));
@@ -345,6 +351,23 @@ export function createHollowHud(parent: HTMLElement, o: {
       parent.append(wrap);
       picker = wrap;
     },
+    style(little, rooms) {
+      parent.classList.toggle('hollow-little', little);
+      for (const [t, b] of toolBtns) b.hidden = little && !(['look', 'dig', 'build', 'farm'].includes(t) || (t === 'room' && rooms));
+    },
+    point(t) { for (const [k, b] of toolBtns) b.classList.toggle('hint', k === t); },
+    coins(n) {
+      const from = goalCard.getBoundingClientRect(), box = parent.getBoundingClientRect(), to = home.getBoundingClientRect();
+      const row = h('div', { class: 'hollow-coins', 'aria-hidden': 'true' });
+      row.style.left = `${from.left - box.left + 24}px`;
+      row.style.top = `${from.top - box.top + from.height / 2}px`;
+      row.style.setProperty('--dx', `${to.left - from.left - 80}px`);
+      row.style.setProperty('--dy', `${to.top - from.top}px`);
+      for (let i = 0; i < 8; i++) { const c = iconEl('coin'); c.style.animationDelay = `${i * 0.07}s`; row.append(c); }
+      const plus = h('div', { class: 'hollow-plus' }, iconEl('coin'), `+${n}`);
+      parent.append(row, plus);
+      window.setTimeout(() => { row.remove(); plus.remove(); }, 1700);
+    },
     closePicker() { if (!picker) return false; picker.remove(); picker = null; return true; },
     dispose() {
       hush();
@@ -356,12 +379,13 @@ export function createHollowHud(parent: HTMLElement, o: {
   };
 }
 
-export const buildItems = (can: (k: BuildingKind) => boolean): PickerItem[] => BUILDINGS.map((b) => ({ id: b.id, icon: BUILD_ICON[b.id], name: b.name, says: b.says, cost: b.cost, can: can(b.id) }));
+/** All ten, or just the ones asked for, in that order. */
+export const buildItems = (can: (k: BuildingKind) => boolean, only?: BuildingKind[]): PickerItem[] => (only ?? BUILDINGS.map((b) => b.id)).map((k) => BUILDINGS.find((b) => b.id === k)!).map((b) => ({ id: b.id, icon: BUILD_ICON[b.id], name: b.name, says: b.says, cost: b.cost, can: can(b.id) }));
 export const cropItems = (): PickerItem[] => [
   { id: 'snacks', icon: CROP_ICON.snacks, name: 'Snacks', says: 'Berries outside, mushrooms underground', can: true },
   { id: 'tree', icon: CROP_ICON.tree, name: 'Trees', says: 'Acorns on the grass. They give wood', can: true },
 ];
-export const roomItems = (): PickerItem[] => TEMPLATES.map((t) => ({ id: t.id, icon: ROOM_ICON[t.id], name: t.name, says: `${t.w} by ${t.h}`, can: true }));
+export const roomItems = (only?: TemplateId[]): PickerItem[] => TEMPLATES.filter((t) => !only || only.includes(t.id)).map((t) => ({ id: t.id, icon: ROOM_ICON[t.id], name: t.name, says: `${t.w} by ${t.h}`, can: true }));
 export const ideaItems = (gems: number, got: IdeaId[]): PickerItem[] => IDEAS.map((i) => ({ id: i.id, icon: IDEA_ICON[i.id], name: i.name, says: i.says, costGem: i.cost, can: !got.includes(i.id) && gems >= i.cost, done: got.includes(i.id) }));
 export const tradeItems = (can: (i: number) => boolean): PickerItem[] => TRADES.map((t, i) => {
   const [gk, gn] = Object.entries(t.get)[0] as [Res, number];

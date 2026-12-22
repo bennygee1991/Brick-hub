@@ -11,7 +11,7 @@ import { sfx, tune } from '../../core/audio';
 import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
 import { input } from '../../core/input';
-import { addScore } from '../../core/rewards';
+import { addCoins, addScore } from '../../core/rewards';
 import { commit } from '../../core/state';
 import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
@@ -23,10 +23,11 @@ import {
   type HollowHud, type Tool, type Who,
 } from './hud';
 import {
-  building, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, feeling, FESTIVAL_GOAL, GOALS, hazelHere, IDEAS, isNight, loadHollow, placeBuilding,
+  building, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, chapterOf, CHAPTERS, chapterStarsNow, feeling, FESTIVAL_GOAL, goalNow, GOALS, hazelHere, IDEAS, isNight, loadHollow, placeBuilding,
   readyStores, saveHollow, seasonOf, shooAt, soilInReach, stamp, step, storeRoom, TEMPLATES, trade, TRADES,
   type BuildingKind, type HollowState, type SimEvent, type TemplateId,
 } from './sim';
+import { onChalk, suggest, useSuggestion, type Suggestion } from './suggest';
 import { fits, keepIn, newStroke, onPreview, PAINT_MOVE, PAINT_WAIT, sizeOf, strokeCell, undoStroke, type PaintTool, type Pending, type Placing, type Stroke } from './touch';
 import { cellAt, createView, floorY, wx, wy, type View } from './view';
 import { DIGGABLE, FLOORS, floorOf, H, idx, inside, W } from './world';
@@ -49,6 +50,10 @@ interface Session {
   pending: Pending | null; dragging: { dx: number; dy: number } | null;
   pointers: Map<number, { x: number; y: number; sx: number; sy: number; moved: boolean; button: number }>;
   pinch: { d: number; w: number; mx: number; my: number } | null;
+  /** What Old Granite suggests, and whether its chalk marks are up. */
+  sug: Suggestion | null; sugKey: string; sugT: number; stuckT: number; lastHave: number; asked: boolean;
+  /** The view gliding to somewhere new. */
+  glide: { x: number; y: number } | null;
   said: Set<string>; speed: number; auto: boolean; autoT: number;
   offs: (() => void)[];
 }
@@ -80,6 +85,7 @@ function placeCamera(s: Session) {
   s.stage.sun.target.updateMatrixWorld();
 }
 function goFloor(s: Session, i: number) {
+  s.glide = null;
   s.cam.cy = FLOOR_CY[i];
   s.cur.y = Math.min(H - 1, Math.max(0, FLOORS[i].top + (i === 0 ? 3 : 2)));
   placeCamera(s);
@@ -114,25 +120,37 @@ function cellToScreen(s: Session, x: number, y: number) {
 
 // ---------------------------------------------------------------- doing things
 
+const little = (s: Session) => s.s.mode === 'little';
+/** Rooms open for a Little Keeper with the goal that needs them. */
+const roomsOpen = (s: Session) => s.s.goal >= 5;
+/** At most six things, whatever the goal needs first. */
+function littleBuilds(s: Session): BuildingKind[] {
+  const first: BuildingKind[] = s.sug?.tool === 'build' ? [s.sug.build] : [];
+  const rest: BuildingKind[] = ['bed', 'lamp', 'rug', 'table', 'toybox', 'stove', ...(s.s.goal >= 8 ? ['door'] as const : []), ...(s.s.flags.lake ? ['bridge'] as const : [])];
+  return [...new Set([...first, ...rest])].slice(0, 6);
+}
+
 function setTool(s: Session, t: Tool) {
   s.hud.quiet();
   dropPreview(s);
   if (t === 'build') {
-    s.hud.picker('Build', TOOL_ICON.build, buildItems((k) => canAfford(s.s, building(k).cost)), (id) => {
+    // A Little Keeper can plan anything: the Pebblings build it once they have what they need
+    const items = little(s) ? buildItems(() => true, littleBuilds(s)) : buildItems((k) => canAfford(s.s, building(k).cost));
+    s.hud.picker('Build', TOOL_ICON.build, items, (id) => {
       s.build = id as BuildingKind;
       s.tool = 'build';
       s.hud.tool('build', BUILD_ICON[s.build]);
-      if (s.build === 'bridge') hint(s, 'bridge', GRANITE, 'Bridges go on the top of the water in Glowworm Lake.');
-    });
+      if (s.build === 'bridge') hint(s, 'bridge', GRANITE, little(s) ? 'Tap the chalk on the water!' : 'Bridges go on the top of the water in Glowworm Lake.');
+    }, s.sug?.tool === 'build' ? s.sug.build : undefined);
     return;
   }
   if (t === 'room') {
-    s.hud.picker('Room templates', TOOL_ICON.room, roomItems(), (id) => {
+    s.hud.picker('Room templates', TOOL_ICON.room, roomItems(little(s) ? ['bedroom', 'kitchen', 'playroom'] : undefined), (id) => {
       s.template = id as TemplateId;
       s.tool = 'room';
       s.hud.tool('room', ROOM_ICON[s.template]);
-      hint(s, 'room', GRANITE, input.device === 'touch' ? 'Tap the hill to try the room. Press the tick to keep it.' : 'Pick where the bottom left of the room should go.');
-    });
+      hint(s, 'room', GRANITE, little(s) && s.sug?.tool === 'room' ? 'Tap the chalk squares, and the Pebblings make the room!' : input.device === 'touch' ? 'Tap the hill to try the room. Press the tick to keep it.' : 'Pick where the bottom left of the room should go.');
+    }, s.sug?.tool === 'room' ? s.sug.room : undefined);
     return;
   }
   if (t === 'ideas') { ideaTree(s); return; }
@@ -142,14 +160,14 @@ function setTool(s: Session, t: Tool) {
       s.tool = 'farm';
       s.hud.tool('farm', CROP_ICON[s.crop]);
       if (s.crop === 'tree') hint(s, 'tool-tree', GRANITE, 'Plant acorns on the grass. Trees give lots of wood!');
-      else hint(s, 'tool-farm', GRANITE, 'Paint farm patches on the grass, or on a dug floor.');
-    });
+      else hint(s, 'tool-farm', GRANITE, little(s) ? 'Tap the chalk on the grass!' : 'Paint farm patches on the grass, or on a dug floor.');
+    }, s.sug?.tool === 'farm' ? s.sug.crop : undefined);
     return;
   }
   s.tool = t;
   s.hud.tool(t);
   const tips: Partial<Record<Tool, string>> = {
-    dig: 'Paint earth to dig it out. Tap again to rub it out.',
+    dig: little(s) ? 'Tap the chalk squares, and the Pebblings will dig!' : 'Paint earth to dig it out. Tap again to rub it out.',
     store: 'Paint store spots on a dug floor. Finds go there.',
     tidy: 'Sweep up mud, or rub out a plan.',
     look: 'Tap a Pebbling to see how they feel.',
@@ -178,6 +196,43 @@ function hint(s: Session, key: string, face: string, text: string) {
   s.hud.say(face, text, 4200, WHO.get(face) ?? 'granite');
 }
 
+/** Is the right thing in hand for this suggestion? */
+function rightTool(s: Session, g: Suggestion): boolean {
+  return s.tool === g.tool && (g.tool !== 'build' || g.build === s.build) && (g.tool !== 'room' || g.room === s.template) && (g.tool !== 'farm' || g.crop === s.crop);
+}
+function wipeChalk(s: Session) {
+  s.sugKey = '';
+  s.asked = false;
+  s.stuckT = 0;
+  // Give the Pebblings a moment before suggesting anything else
+  s.sugT = 1.2;
+  s.view.chalk([]);
+}
+/** Seconds without getting any further before a Hollow Keeper is shown where to go. */
+const STUCK = 45;
+/** Looks again at what to suggest, a couple of times a second. */
+function look(s: Session, dt: number) {
+  const g = goalNow(s.s);
+  const have = g ? g.have(s.s) : 0;
+  s.stuckT = have > s.lastHave ? 0 : s.stuckT + dt;
+  s.lastHave = have;
+  s.sugT -= dt;
+  if (s.sugT > 0) return;
+  s.sugT = 0.5;
+  s.sug = suggest(s.s);
+  const show = !!s.sug && (little(s) || s.asked || s.stuckT > STUCK);
+  s.hud.point(s.sug && (show || !s.s.stats.dug) ? s.sug.tool : null);
+  const key = show ? JSON.stringify(s.sug) : '';
+  if (key === s.sugKey) return;
+  s.sugKey = key;
+  s.view.chalk(show ? s.sug!.cells : []);
+  // Slide the view along if the marks can't be seen
+  if (show && !s.pointers.size) {
+    const [x, y] = s.sug!.cells[0], hw = s.cam.w / 2 - 1.5, hh = s.cam.w / aspect(s) / 2 - 1.6;
+    if (Math.abs(wx(x) - s.cam.cx) > hw || Math.abs(wy(y) - s.cam.cy) > hh) s.glide = { x: wx(x), y: wy(y) };
+  }
+}
+
 const placing = (s: Session): Placing | null => (s.tool === 'build' ? { tool: 'build', id: s.build } : s.tool === 'room' ? { tool: 'room', id: s.template } : null);
 function dropPreview(s: Session) {
   s.pending = null;
@@ -204,6 +259,19 @@ function confirmPreview(s: Session, yes: boolean) {
 function act(s: Session, x: number, y: number, first: boolean): boolean {
   const st = s.s;
   const i = idx(x, y);
+  const chalk = s.sug;
+  if (chalk && s.sugKey && rightTool(s, chalk) && onChalk(chalk, x, y)) {
+    if (first && little(s) && useSuggestion(st, chalk)) {
+      // Magic chalk: one tap does the lot
+      sfx('sparkle');
+      for (const [cx, cy] of chalk.cells.slice(0, 8)) s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(wx(cx), wy(cy), 0.7), '#FFFFFF'));
+      wipeChalk(s);
+      // The finger is still down: it carries on painting, and doesn't rub the first one out again
+      if (PAINT_TOOLS.includes(s.tool)) s.paint = { tool: s.tool as PaintTool, crop: s.crop, on: true, last: i, undo: [] };
+      return true;
+    }
+    wipeChalk(s);
+  }
   switch (s.tool) {
     case 'dig': case 'farm': case 'store': case 'tidy': {
       const tool: PaintTool = s.tool;
@@ -306,7 +374,7 @@ function onEvents(s: Session, events: SimEvent[]) {
         sfx('sparkle');
         s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(wx(e.x!), wy(e.y!), 0.6), '#C9A7FF'));
         town.report({ game: 'hollow', event: 'gem_found' }, s.profile);
-        hint(s, 'gem', GRANITE, 'A gem! Spend gems on the Idea Tree.');
+        hint(s, 'gem', GRANITE, little(s) ? 'A sparkly gem! Gems give us clever new ideas.' : 'A gem! Spend gems on the Idea Tree.');
         break;
       case 'built':
         sfx('gear');
@@ -341,10 +409,11 @@ function onEvents(s: Session, events: SimEvent[]) {
       case 'hazel':
         s.hud.say(HAZEL, 'Hello, hello! Hazel here, with my red bag. Want to swap?', 4200, 'hazel');
         break;
-      case 'rain': hint(s, 'rain', GRANITE, 'Rain! Muddy feet make a mess. Use the Tidy broom.'); break;
+      case 'rain': hint(s, 'rain', GRANITE, little(s) ? 'Rain! Splish, splosh! The mud dries up by itself.' : 'Rain! Muddy feet make a mess. Use the Tidy broom.'); break;
       case 'grub':
         sfx('boing');
-        s.hud.say(GRUB, 'A Gobblegrub is after our snacks! Tap it to shoo it away.', 4200, 'grub');
+        if (e.text === 'wave') hint(s, 'grubwave', GRUB, 'A Gobblegrub popped in to say hello!');
+        else s.hud.say(GRUB, 'A Gobblegrub is after our snacks! Tap it to shoo it away.', 4200, 'grub');
         break;
       case 'grubBlocked': hint(s, 'grubBlocked', GRANITE, 'The door kept the Gobblegrubs out. Well done!'); break;
       case 'shoo':
@@ -362,6 +431,12 @@ function onEvents(s: Session, events: SimEvent[]) {
       case 'party':
         town.report({ game: 'hollow', event: 'glow_party' }, s.profile);
         break;
+      case 'idea': {
+        const idea = IDEAS.find((i) => i.id === e.text)!;
+        sfx('sparkle');
+        s.hud.say(GRANITE, `A new idea: ${idea.name}! ${idea.says}.`, 4200, 'granite');
+        break;
+      }
       case 'driftwood':
         s.view.float('driftwood');
         hint(s, 'driftwood', GRANITE, 'Driftwood! The river brings us a little every morning.');
@@ -383,27 +458,39 @@ function reportSize(s: Session) {
 
 function goalDone(s: Session, n: number) {
   town.report({ game: 'hollow', event: 'goal_done', data: { goal: n + 1 } }, s.profile);
-  saveNow(s);
+  const last = n === GOALS.length - 1, ch = chapterOf(n), chapter = CHAPTERS[ch], party = chapter.last === n;
+  const coins = 12 + 3 * n;
   sfx('cheer');
-  const festival = n === FESTIVAL_GOAL - 1, last = n === GOALS.length - 1;
-  const party = festival ? 'Harvest Festival!' : last ? 'Glow Party!' : null;
-  s.hud.big(party ?? 'Goal done!', '#F2C14E');
+  s.hud.big(party ? `${chapter.party}!` : 'Goal done!', '#F2C14E');
   s.paused = true;
+  s.asked = false;
+  s.stuckT = 0;
+  s.hud.quiet();
+  const next = () => {
+    s.paused = false;
+    const g = goalNow(s.s);
+    if (g && n === FESTIVAL_GOAL - 1) s.hud.say(GRANITE, `What a party! There is more to do in the Hollow. ${g.text}`, 7000, 'granite');
+    else if (g) s.hud.say(GRANITE, g.text, 6000, 'granite');
+    else s.hud.say(GRANITE, 'The whole Hollow is having a party! Keep building, and look after everyone.', 6000, 'granite');
+  };
+  if (!party) {
+    // An ordinary goal: a quick cheer, coins straight away, and on with the next
+    addCoins(coins, s.profile);
+    addScore({ game: 'hollow', board: 'goals', value: n + 1, assist: s.ctx.assist, difficulty: s.ctx.difficulty }, s.profile);
+    s.hud.coins(coins);
+    saveNow(s);
+    window.setTimeout(() => { if (S === s) next(); }, 1600);
+    return;
+  }
+  saveNow(s);
   window.setTimeout(() => {
     if (S !== s) return;
-    const resume = () => {
-      s.paused = false;
-      const next = GOALS[s.s.goal];
-      if (next && festival) s.hud.say(GRANITE, `What a party! There is more to do in the Hollow. ${next.text}`, 7000, 'granite');
-      else if (next) s.hud.say(GRANITE, next.text, 6000, 'granite');
-      else s.hud.say(GRANITE, 'The whole Hollow is having a party! Keep building, and look after everyone.', 6000, 'granite');
-    };
     s.ctx.finish({
-      stars: 3,
-      coins: 12 + 3 * n + (party ? 20 : 0),
-      headline: party ?? `Goal ${n + 1} done!`,
-      score: { board: 'goals', value: n + 1, label: `${n + 1} of ${GOALS.length} goals` },
-    }, { againLabel: 'Keep building', onAgain: resume });
+      stars: chapterStarsNow(s.s, ch),
+      coins: coins + chapter.coins,
+      headline: `${chapter.party}!`,
+      score: { board: 'goals', value: n + 1, label: last ? 'Every goal done!' : `${n + 1} of ${GOALS.length} goals` },
+    }, { againLabel: 'Keep building', onAgain: next });
   }, 1400);
 }
 
@@ -431,6 +518,7 @@ function bindPointers(s: Session) {
   const down = (e: PointerEvent) => {
     if (s.paused) return;
     e.preventDefault();
+    s.glide = null;
     try { cv.setPointerCapture(e.pointerId); } catch { /* gone */ }
     s.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, button: e.button });
     s.hud.closePicker();
@@ -514,7 +602,8 @@ function bindPointers(s: Session) {
     if (s.pointers.size === 0) { s.paint = null; s.dragging = null; }
     if (pt.moved || wasPaint || wasDrag || e.type !== 'pointerup') return;
     const c = cellFromScreen(s, e.clientX, e.clientY);
-    if (c && placing(s) && e.pointerType === 'touch') { preview(s, c[0], c[1]); return; }
+    const magic = c && little(s) && s.sug && s.sugKey && rightTool(s, s.sug) && onChalk(s.sug, c[0], c[1]);
+    if (c && !magic && placing(s) && e.pointerType === 'touch') { preview(s, c[0], c[1]); return; }
     if (c) pick(c);
     if (s.tool === 'look' || !c) inspectAt(s, e.clientX, e.clientY, c);
     else { act(s, c[0], c[1], true); s.paint = null; }
@@ -568,8 +657,8 @@ function keys(s: Session, dt: number) {
   }
   if (input.released('a')) s.paint = null;
   if (input.pressed('b')) {
-    const i = CYCLE.indexOf(s.tool);
-    const next = CYCLE[(i + 1) % CYCLE.length];
+    const cycle = little(s) ? CYCLE.filter((t) => ['look', 'dig', 'build', 'farm'].includes(t) || (t === 'room' && roomsOpen(s))) : CYCLE;
+    const next = cycle[(cycle.indexOf(s.tool) + 1) % cycle.length];
     s.hud.quiet();
     dropPreview(s);
     if (next === 'farm') { s.tool = next; s.hud.tool(next, CROP_ICON[s.crop]); }
@@ -600,13 +689,15 @@ const hollow: GameModule = {
     stage.sun.shadow.camera.updateProjectionMatrix();
     let hemi: THREE.HemisphereLight | null = null;
     stage.scene.traverse((o) => { if ((o as THREE.HemisphereLight).isHemisphereLight) hemi = o as THREE.HemisphereLight; });
-    const st = loadHollow(profile.games.hollow);
+    // Easy is always Little Keeper; a grown-up changes it with the player's difficulty
+    const st = loadHollow(profile.games.hollow, ctx.difficulty === 'easy' ? 'little' : 'keeper');
     const view = createView(stage.scene);
     const sess: Session = {
       root, profile, ctx, stage, view, hud: null as unknown as HollowHud, s: st,
       tool: 'look', build: 'bed', template: 'bedroom', crop: 'snacks',
       cam: { cx: 0, cy: FLOOR_CY[0], w: 24 }, cur: { x: 9, y: 3, t: 0, shown: false },
       paused: false, effects: [], saveT: 15, t: 0, paint: null, wait: null, pending: null, dragging: null, pointers: new Map(), pinch: null,
+      sug: null, sugKey: '', sugT: 0, stuckT: 0, lastHave: 0, asked: false, glide: null,
       said: new Set(), speed: 1, auto: false, autoT: 0, offs: [],
     };
     S = sess;
@@ -617,7 +708,12 @@ const hollow: GameModule = {
       onFloor: (i) => goFloor(sess, i),
       onZoom: (k) => { sess.cam.w *= k > 0 ? 1.25 : 0.8; placeCamera(sess); },
       onHazel: () => hazelPanel(sess),
-      onGoal: () => { const g = GOALS[sess.s.goal]; if (g) { sess.hud.say(GRANITE, g.text, 6000, 'granite'); const b = root.querySelector(`.tool-${g.tool}`); b?.classList.remove('hint'); void (b as HTMLElement | null)?.offsetWidth; b?.classList.add('hint'); } },
+      onGoal: () => {
+        const g = goalNow(sess.s);
+        if (!g) return;
+        sess.hud.say(GRANITE, g.text, 6000, 'granite');
+        sess.asked = true; sess.sugT = 0; sess.sugKey = '';
+      },
     });
     profile.games.hollow = saveHollow(st);
     commit();
@@ -633,8 +729,7 @@ const hollow: GameModule = {
     sess.hud.floors(floorsOpen(sess), 0);
     bindPointers(sess);
     const first = st.goal === 0 && st.stats.dug === 0;
-    sess.hud.say(GRANITE, first ? `Welcome to Pebble Hollow! I'm Old Granite. ${GOALS[0].text}` : GOALS[st.goal]?.text ?? 'Welcome back! Everyone missed you.', 7000, 'granite');
-    if (first) root.querySelector('.tool-dig')?.classList.add('hint');
+    sess.hud.say(GRANITE, first ? `Welcome to Pebble Hollow! I'm Old Granite. ${goalNow(st)!.text}` : goalNow(st)?.text ?? 'Welcome back! Everyone missed you.', 7000, 'granite');
     if (first) reportSize(sess);
 
     let lastGoal = -1;
@@ -678,12 +773,19 @@ const hollow: GameModule = {
       sess.hud.inv(st.inv, storeRoom(st), st.pebblings.length, st.buildings.filter((b) => b.kind === 'bed' && b.built).length);
       sess.hud.time(seasonOf(st), isNight(st), st.day);
       sess.hud.hazel(hazelHere(st));
-      const g = GOALS[st.goal];
+      const g = goalNow(st);
       sess.hud.goal(st.goal, GOALS.length, g?.text ?? '', g ? g.have(st) : 1, g?.need ?? 1, g?.tool === 'look' ? null : g?.tool as Tool ?? null);
       if (st.goal !== lastGoal) {
         lastGoal = st.goal;
-        root.querySelectorAll('.hollow-tool.hint').forEach((b) => b.classList.remove('hint'));
-        if (g) root.querySelector(`.tool-${g.tool}`)?.classList.add('hint');
+        sess.lastHave = 0; sess.stuckT = 0; sess.sugT = 0;
+        sess.hud.style(little(sess), roomsOpen(sess));
+      }
+      if (!sess.paused) look(sess, dt);
+      if (sess.glide) {
+        const k = Math.min(1, dt * 3.5), before = [sess.cam.cx, sess.cam.cy];
+        sess.cam.cx += (sess.glide.x - sess.cam.cx) * k; sess.cam.cy += (sess.glide.y - sess.cam.cy) * k;
+        placeCamera(sess);
+        if (Math.hypot(sess.cam.cx - before[0], sess.cam.cy - before[1]) < 0.004) sess.glide = null;
       }
       sess.hud.floors(floorsOpen(sess), currentFloor(sess));
     });
@@ -691,7 +793,7 @@ const hollow: GameModule = {
 
     if (new URLSearchParams(location.search).has('test')) {
       (window as unknown as { __hollow: unknown }).__hollow = {
-        state: () => ({ goal: st.goal, inv: { ...st.inv }, pebblings: st.pebblings.length, flags: { ...st.flags }, stats: { ...st.stats }, marks: st.marks.size, tool: sess.tool, pending: sess.pending, tidy: st.tidy.size, buildings: st.buildings.length, cam: { ...sess.cam }, paused: sess.paused, time: st.time, season: seasonOf(st), grubs: st.grubs.length, hazel: hazelHere(st) }),
+        state: () => ({ goal: st.goal, mode: st.mode, sug: sess.sug, chalk: !!sess.sugKey, inv: { ...st.inv }, pebblings: st.pebblings.length, flags: { ...st.flags }, stats: { ...st.stats }, marks: st.marks.size, tool: sess.tool, pending: sess.pending, tidy: st.tidy.size, buildings: st.buildings.length, cam: { ...sess.cam }, paused: sess.paused, time: st.time, season: seasonOf(st), grubs: st.grubs.length, hazel: hazelHere(st) }),
         sim: st,
         speed: (k: number) => { sess.speed = k; },
         auto: (on = true) => { sess.auto = on; },

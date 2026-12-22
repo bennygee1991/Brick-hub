@@ -402,9 +402,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hollow M3**
 
-- [ ] **9** Little Keeper and Hollow Keeper
-- [ ] **10** Old Granite's pointer and chalk marks
-- [ ] **14** Results card only at chapter ends
+- [x] **9** Little Keeper and Hollow Keeper
+  - Set from the difficulty every time, no switch. Tested: the same Hollow opens in either style.
+- [x] **10** Old Granite's pointer and chalk marks
+  - `suggest.ts`. The tests follow the chalk through all 15 goals on three hills in both styles, which also turned up four faults, all mended (see docs/hollow-v2.md).
+- [x] **14** Results card only at chapter ends
+  - Played goals 1 to 13 by touch in the browser as Ezra: cards only after goals 7 and 10.
 
 **Session Hollow M4**
 
