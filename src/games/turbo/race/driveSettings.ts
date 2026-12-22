@@ -24,6 +24,8 @@ export function steeringRows(controls: DriveControls): HTMLElement {
     seg<'on' | 'off'>('Little Driver', [['on', 'On', CAR(0.72)], ['off', 'Off', CAR(1.1)]], p.littleDriver ? 'on' : 'off', (v) => controls.setPrefs({ littleDriver: v === 'on' })),
     seg<SteerMode>('Steer with', [['wheel', 'Wheel'], ['buttons', 'Arrows'], ['tilt', 'Tilt']], p.steer, (v) => { controls.setPrefs({ steer: v }); controls.recentre(); }),
     seg<Feel>('Feel', [['gentle', 'Gentle'], ['normal', 'Normal'], ['quick', 'Quick']], p.feel, (v) => controls.setPrefs({ feel: v })),
+    seg<'right' | 'left'>('Pedals', [['right', 'Right'], ['left', 'Left']], p.lefty ? 'left' : 'right', (v) => controls.setPrefs({ lefty: v === 'left' })),
+    ...('vibrate' in navigator ? [seg<'on' | 'off'>('Buzz', [['on', 'On'], ['off', 'Off']], p.buzz ? 'on' : 'off', (v) => { controls.setPrefs({ buzz: v === 'on' }); controls.buzz(); })] : []),
     seg<'on' | 'off'>('Auto go', [['on', 'On'], ['off', 'Off']], p.autoGo ? 'on' : 'off', (v) => controls.setPrefs({ autoGo: v === 'on' })),
   );
 }

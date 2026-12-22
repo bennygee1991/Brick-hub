@@ -704,10 +704,10 @@ const muffleTimer = window.setInterval(() => setMuffle(cardOpen || gamePause.on)
 
 // ---- a Little Driver's arrow: which way to the next good thing to do
 const arrow = wayArrow();
-arrow.visible = false; scene.add(arrow);
-let way: TownWay | null = null, wayT = 0, wayTo: { x: number; z: number } | null = null, wayFor: unknown = null;
+arrow.root.visible = false; scene.add(arrow.root);
+let way: TownWay | null = null, wayT = 0, wayTo: { x: number; z: number } | null = null, wayFor: unknown = null, arrowTo = 0;
 function pointTheWay(dt: number, t: number) {
-  if (!little() || cardOpen || practice || !bank.wallet.starter) { arrow.visible = false; return; }
+  if (!little() || cardOpen || practice || !bank.wallet.starter) { arrow.root.visible = false; return; }
   wayT -= dt;
   if (wayT <= 0) {
     wayT = 0.4;
@@ -715,12 +715,13 @@ function pointTheWay(dt: number, t: number) {
     if (wayFor !== bank.wallet) { wayFor = bank.wallet; way.aim(nextPlace(bank.wallet, carNow())); }
     wayTo = way.from(kart.x, kart.z);
   }
-  arrow.visible = !!wayTo;
+  arrow.root.visible = !!wayTo;
   if (!wayTo) return;
   // It hops along the road just ahead of the car, pointing where to go
-  const dx = wayTo.x - kart.x, dz = wayTo.z - kart.z, turn = Math.atan2(dx, dz) - arrow.rotation.y;
-  arrow.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 6);
-  arrow.position.set(kart.x + Math.sin(kart.h) * 9, 2.1 + Math.abs(Math.sin(t * 3.2)) * 0.9, kart.z + Math.cos(kart.h) * 9);
+  const dx = wayTo.x - kart.x, dz = wayTo.z - kart.z, turn = Math.atan2(dx, dz) - kart.h - arrowTo;
+  arrowTo += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 6);
+  arrow.root.rotation.y = kart.h; arrow.aim.rotation.z = -arrowTo;
+  arrow.root.position.set(kart.x + Math.sin(kart.h) * 9, 2.1 + Math.abs(Math.sin(t * 3.2)) * 0.9, kart.z + Math.cos(kart.h) * 9);
 }
 
 stage.onFrame((dt, t) => {
@@ -733,6 +734,7 @@ stage.onFrame((dt, t) => {
   pointTheWay(dt, t);
   if (kart.events.bump > 4) sfx('boing');
   if (kart.events.boostStart) sfx('nitro');
+  if (kart.events.bump > 4 || kart.events.boostStart) controls.buzz();
   if (practice && !practice.update(dt, t)) practice = null;
   // Driving onto a pad opens it (once, until you drive off again), but not in the middle of the slalom
   const pad = practice ? null : padAt(kart.x, kart.z);

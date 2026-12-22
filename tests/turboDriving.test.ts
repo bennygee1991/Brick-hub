@@ -225,8 +225,8 @@ describe('Turbo weather on the road', () => {
 });
 
 describe('driving settings for each player', () => {
-  const EASY = { steer: 'buttons', feel: 'gentle', autoGo: true, littleDriver: true };
-  const PLAIN = { steer: 'wheel', feel: 'normal', autoGo: false, littleDriver: false };
+  const EASY = { steer: 'buttons', feel: 'gentle', autoGo: true, littleDriver: true, lefty: false, buzz: false };
+  const PLAIN = { steer: 'wheel', feel: 'normal', autoGo: false, littleDriver: false, lefty: false, buzz: true };
   let a = '', b = '';
   const as = (id: string) => { choosePlayer(id); return activePlayer()!; };
   beforeAll(() => { a = addPlayer('One', 'robot').id; b = addPlayer('Two', 'penguin').id; });
@@ -245,7 +245,7 @@ describe('driving settings for each player', () => {
   });
   it('starts from what the tablet was set to before, once', () => {
     localStorage.setItem('turbo_drive_prefs', JSON.stringify({ steer: 'wheel', feel: 'quick', autoGo: false }));
-    as(a); expect(loadPrefs()).toEqual({ steer: 'wheel', feel: 'quick', autoGo: false, littleDriver: true });
+    as(a); expect(loadPrefs()).toEqual({ steer: 'wheel', feel: 'quick', autoGo: false, littleDriver: true, lefty: false, buzz: false });
     localStorage.setItem('turbo_drive_prefs', JSON.stringify({ feel: 'normal' }));
     expect(loadPrefs().feel).toBe('quick');
     expect(JSON.parse(localStorage.getItem('turbo_drive_prefs')!)).toEqual({ feel: 'normal' });
@@ -260,6 +260,38 @@ describe('driving settings for each player', () => {
     expect(c.root.classList.contains('little')).toBe(true);
     expect(JSON.parse(localStorage.getItem(`turbo_drive_prefs_${b}`)!)).toEqual({ littleDriver: true });
     c.dispose();
+  });
+  it('steering and Go held by two thumbs never cancel each other', () => {
+    as(b);
+    for (const steer of ['wheel', 'buttons'] as const) {
+      const c = createDriveControls(document.body); c.setPrefs({ steer });
+      const q = (s: string) => c.root.querySelector(s)!, on = (el: Element, type: string, id: number, x = 0) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, bubbles: true, cancelable: true }));
+      const now = () => { input.update(); const r = c.read(); input.update(); return { ...r, ...c.read() }; };
+      const go = q('[aria-label="Go"]'), left = steer === 'wheel' ? q('.tt-wheel') : q('[aria-label="Steer right"]');
+      on(left, 'pointerdown', 1, 100); on(left, 'pointermove', 1, 200); on(go, 'pointerdown', 2, 700);
+      expect(now()).toMatchObject({ steer: 1, go: 1 });
+      // Sliding or lifting one thumb leaves the other alone, whichever goes first
+      on(go, 'pointermove', 2, 720); expect(now()).toMatchObject({ steer: 1, go: 1 });
+      on(go, 'pointerup', 2); expect(now()).toMatchObject({ steer: 1, go: 0 });
+      on(go, 'pointerdown', 3, 700); on(left, 'pointerup', 1); expect(now()).toMatchObject({ steer: 0, go: 1 });
+      on(go, 'pointerup', 3); c.dispose();
+    }
+  });
+  it('left-handed and buzz are kept for each player; a Little Driver has no buzz unless it is chosen', () => {
+    as(b);
+    const parent = document.createElement('div'), c = createDriveControls(parent);
+    expect([c.prefs.lefty, c.prefs.buzz]).toEqual([false, true]);
+    c.setPrefs({ lefty: true });
+    expect(c.root.classList.contains('lefty') && parent.classList.contains('tt-lefty')).toBe(true);
+    c.setPrefs({ littleDriver: true }); expect(c.prefs.buzz).toBe(false);
+    c.setPrefs({ buzz: true }); expect(loadPrefs().buzz).toBe(true);
+    c.dispose();
+    as(a); expect([loadPrefs().lefty, loadPrefs().buzz]).toEqual([false, false]);
+  });
+  it('shows how to drag the wheel for the first two times only', () => {
+    as(b);
+    const seen = [0, 1, 2].map(() => { const c = createDriveControls(document.body), wheel = c.root.querySelector('.tt-wheel')!, had = !!c.root.querySelector('.tt-hand'); wheel.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 })); expect(c.root.querySelector('.tt-hand')).toBeNull(); c.dispose(); return had; });
+    expect(seen).toEqual([true, true, false]);
   });
   it('a Little Driver boosts by themselves: on a straight, with a full meter', () => {
     let now = 1000; vi.spyOn(performance, 'now').mockImplementation(() => now);

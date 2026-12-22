@@ -657,6 +657,7 @@ stage.onFrame((dt, t) => {
   const ev = kart.events;
   if (ev.bump > 4 || ev.cushion) sfx('boing');
   if (ev.boostStart) sfx('nitro');
+  if (ev.bump > 4 || ev.boostStart) controls.buzz();
   if (ev.driftLevel) sfx('whoosh');
   hud.wrongWay(kart.wrongT > 1.2 && phase === 'racing' && !kart.bumpers);
   hud.show({ little: controls.prefs.littleDriver, lap: laps.lap, laps: def.laps, time: phase === 'lights' || phase === 'wait' ? 0 : me.finish ?? raceT, best: best || undefined, ...(mode === 'trial' ? {} : family ? { place: familyPlace(), of: familyOthers().length + 1 } : { place: standings(racers()).indexOf(me) + 1, of: rivals.length + 1 }) });

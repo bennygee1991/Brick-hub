@@ -25,10 +25,14 @@ export interface DrivePrefs {
   steer: SteerMode; feel: Feel; autoGo: boolean;
   /** The easiest way to drive: only steering, Go and Brake on the screen; boosts fire by themselves. */
   littleDriver: boolean;
+  /** Left-handed: steering on the right, pedals on the left. */
+  lefty: boolean;
+  /** A tiny buzz on bumps and boosts, on devices that can. */
+  buzz: boolean;
 }
 /** How everyone starts, until they or a grown-up choose. Little Driver is on for Easy players. */
 export function defaultPrefs(d: Difficulty): DrivePrefs {
-  return d === 'easy' ? { steer: 'buttons', feel: 'gentle', autoGo: true, littleDriver: true } : { steer: 'wheel', feel: 'normal', autoGo: false, littleDriver: false };
+  return d === 'easy' ? { steer: 'buttons', feel: 'gentle', autoGo: true, littleDriver: true, lefty: false, buzz: false } : { steer: 'wheel', feel: 'normal', autoGo: false, littleDriver: false, lefty: false, buzz: true };
 }
 /** Where they were kept when everyone on the tablet shared them. */
 const SHARED_KEY = 'turbo_drive_prefs';
@@ -45,7 +49,11 @@ function chosen(who: Who): Partial<DrivePrefs> {
   return shared;
 }
 /** Each player's own steering settings, on this tablet (one may tilt, a laptop won't). */
-export function loadPrefs(who: Who = activePlayer()): DrivePrefs { return { ...defaultPrefs(who ? difficultyOf(who) : 'normal'), ...chosen(who) }; }
+export function loadPrefs(who: Who = activePlayer()): DrivePrefs {
+  const own = chosen(who), p = { ...defaultPrefs(who ? difficultyOf(who) : 'normal'), ...own };
+  // No buzzing for a Little Driver, unless somebody chose it
+  return { ...p, buzz: own.buzz ?? !p.littleDriver };
+}
 export function savePrefs(p: Partial<DrivePrefs>, who: Who = activePlayer()) {
   try { localStorage.setItem(who ? `${SHARED_KEY}_${who.id}` : SHARED_KEY, JSON.stringify(p)); } catch { /* private mode */ }
 }
@@ -72,6 +80,9 @@ const DRIFT = svg(`<path d="M10 50q6-26 34-34" fill="none" stroke="#FFD84D" stro
 /** Boost: a flame. */
 const BOOST = svg(`<path d="M32 6c4 10 14 14 14 28a14 14 0 0 1-28 0c0-6 3-10 6-13 0 6 3 9 6 9-2-8 0-16 2-24z" fill="#fff"/><path d="M32 30c2 5 7 7 7 13a7 7 0 0 1-14 0c0-4 3-7 5-9 0 3 1 4 2 4z" fill="#F5A524"/>`);
 
+/** A pointing hand. */
+const HAND = svg(`<path d="M26 56c-6-6-12-12-14-18-1-4 4-6 7-3l6 6V13c0-6 8-6 8 0v15c1-4 8-4 8 1 1-4 8-3 8 2 1-3 7-2 7 3v10c0 8-4 12-8 16H30z" fill="#FFFFFF" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/>`);
+
 export interface DriveControls {
   root: HTMLElement;
   /** Read the controls for this frame (call after input.update()). */
@@ -79,6 +90,8 @@ export interface DriveControls {
   setMeter(bars: number, boosting: boolean): void;
   prefs: DrivePrefs;
   setPrefs(p: Partial<DrivePrefs>): void;
+  /** A tiny buzz, for this player if they want it. */
+  buzz(): void;
   /** Re-centre tilt steering on how the tablet is held right now. */
   recentre(): void;
   dispose(): void;
@@ -102,6 +115,11 @@ export function createDriveControls(parent: HTMLElement): DriveControls {
   arrows.append(lBtn, rBtn);
   const tiltChip = h('div', { class: 'tt-tilt pill', html: svg(`<rect x="14" y="10" width="36" height="44" rx="6" fill="none" stroke="#23324A" stroke-width="5" transform="rotate(-18 32 32)"/><path d="M6 46q-4-10 2-20M58 18q4 10-2 20" fill="none" stroke="#23324A" stroke-width="4" stroke-linecap="round"/>`) });
   left.append(wheelBox, arrows, tiltChip);
+  // The first two times, a hand shows how the wheel is dragged (until it is)
+  const handKey = `turbo_wheel_hand_${who?.id ?? ''}`;
+  const handSeen = (() => { try { return Number(localStorage.getItem(handKey)) || 0; } catch { return 0; } })();
+  const hand = h('span', { class: 'tt-hand', 'aria-hidden': 'true', html: HAND });
+  if (handSeen < 2) wheelBox.append(hand);
   root.append(left);
 
   let wheelSteer = 0, arrowSteer = 0, tiltSteer = 0;
@@ -111,6 +129,7 @@ export function createDriveControls(parent: HTMLElement): DriveControls {
     wheelId = e.pointerId; wheelX0 = e.clientX;
     wheelBox.setPointerCapture?.(e.pointerId);
     wheelBox.classList.add('held');
+    if (hand.isConnected) { hand.remove(); try { localStorage.setItem(handKey, String(handSeen + 1)); } catch { /* private mode */ } }
   });
   wheelBox.addEventListener('pointermove', (e) => {
     if (e.pointerId !== wheelId) return;
@@ -167,6 +186,9 @@ export function createDriveControls(parent: HTMLElement): DriveControls {
     root.dataset.steer = prefs.steer;
     root.classList.toggle('auto-go', prefs.autoGo);
     root.classList.toggle('little', prefs.littleDriver);
+    root.classList.toggle('lefty', prefs.lefty);
+    // The town's map changes sides too, or it would be under the pedals
+    parent.classList.toggle('tt-lefty', prefs.lefty);
     setTilt(prefs.steer === 'tilt');
   };
   const showHide = () => root.classList.toggle('on', touchVisible());
@@ -179,7 +201,8 @@ export function createDriveControls(parent: HTMLElement): DriveControls {
   return {
     root,
     get prefs() { return prefs; },
-    setPrefs(p) { prefs = { ...prefs, ...p }; savePrefs({ ...chosen(who), ...p }, who); apply(); },
+    setPrefs(p) { const own = { ...chosen(who), ...p }; prefs = { ...prefs, ...p }; prefs.buzz = own.buzz ?? !prefs.littleDriver; savePrefs(own, who); apply(); },
+    buzz() { if (prefs.buzz) navigator.vibrate?.(15); },
     recentre() { tiltSeen = false; },
     read() {
       const touchSteer = prefs.steer === 'wheel' ? wheelSteer : prefs.steer === 'buttons' ? arrowSteer : tiltSteer;

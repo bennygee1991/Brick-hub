@@ -9,7 +9,7 @@
 .tt-map-hide { position: absolute; right: -10px; top: -6px; width: 56px; height: 56px; }
 .tt-map-hide svg, .tt-map-show svg { width: 60%; height: 60%; }
 .tt-map-show { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 84px; width: 64px; height: 64px; z-index: 11; }
-@media (max-height: 460px) { .tt-map { width: 128px; height: 128px; } .tt-mapwrap, .tt-map-show { top: 74px; } }
+@media (max-height: 460px) { .tt-map { width: 128px; height: 128px; } .tt-mapwrap, .tt-map-show { top: 84px; } .tt-map-hide { top: 0; } }
 
 /* Place cards */
 .tt-card { width: min(760px, 94vw) !important; display: grid; gap: 14px; justify-items: center; text-align: center; }
@@ -200,3 +200,7 @@
   .tt-card.little .tt-shopcar .btn { margin-top: 0; }
   .tt-card.little .tt-coinrow .icon { width: 18px; height: 18px; }
 }
+
+/* Left-handed drivers have the map on the right, above the wheel */
+.tt-lefty .tt-mapwrap, .tt-lefty .tt-map-show { left: auto; right: max(16px, env(safe-area-inset-right)); }
+.tt-lefty .tt-map-hide { right: auto; left: -10px; }
