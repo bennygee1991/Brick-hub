@@ -35,6 +35,24 @@
   "script": "car_police",
   "hash": "25b4037a"
  },
+ "kit_track": {
+  "bytes": 19312,
+  "tris": {
+   "lod0": 454,
+   "lod1": 308
+  },
+  "script": "kit_track",
+  "hash": "f4763941"
+ },
+ "kit_trackside": {
+  "bytes": 82408,
+  "tris": {
+   "lod0": 1774,
+   "lod1": 1010
+  },
+  "script": "kit_trackside",
+  "hash": "39f3ac55"
+ },
  "prop_boostpad": {
   "bytes": 16832,
   "tris": {
@@ -61,5 +79,68 @@
   },
   "script": "prop_doughnut",
   "hash": "d9bd854b"
+ },
+ "prop_stand": {
+  "bytes": 73228,
+  "tris": {
+   "lod0": 2756,
+   "lod1": 812
+  },
+  "script": "prop_stand",
+  "hash": "04ad3a66"
+ },
+ "prop_startarch_13": {
+  "bytes": 74612,
+  "tris": {
+   "lod0": 3672,
+   "lod1": 1208
+  },
+  "script": "prop_startarch",
+  "hash": "f73ae1cb"
+ },
+ "prop_startarch_14": {
+  "bytes": 74716,
+  "tris": {
+   "lod0": 3680,
+   "lod1": 1216
+  },
+  "script": "prop_startarch",
+  "hash": "388c5668"
+ },
+ "prop_startarch_15": {
+  "bytes": 75088,
+  "tris": {
+   "lod0": 3688,
+   "lod1": 1224
+  },
+  "script": "prop_startarch",
+  "hash": "79853bd4"
+ },
+ "prop_startarch_16": {
+  "bytes": 75448,
+  "tris": {
+   "lod0": 3696,
+   "lod1": 1232
+  },
+  "script": "prop_startarch",
+  "hash": "13f1e46f"
+ },
+ "prop_startarch_17": {
+  "bytes": 75392,
+  "tris": {
+   "lod0": 3720,
+   "lod1": 1248
+  },
+  "script": "prop_startarch",
+  "hash": "174f8905"
+ },
+ "prop_turbocup": {
+  "bytes": 46096,
+  "tris": {
+   "lod0": 1444,
+   "lod1": 828
+  },
+  "script": "prop_turbocup",
+  "hash": "86d0b7a2"
  }
 }

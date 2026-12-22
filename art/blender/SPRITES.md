@@ -29,6 +29,7 @@ Copy `art/blender/dragon/sprites/test_cube.py`. The parts:
     character facing right (+x). The game flips it to face left.
   - `outline=False` leaves out the soft ink line (3 px, 60%). It is drawn round the finished
     picture, not as a shell round the model, so it is the same width everywhere.
+    `outline='cream'` gives a solid 2 px edge instead, like a cut-out card.
   - `origin` is where the model's (0, 0, 0) is in the frame. It becomes the pivot: the feet
     of a character `(0.5, 0.1)`, the middle of a coin `(0.5, 0.5)`.
 - `sr.render_still(m, 'still')` makes the frame `wren_still`.

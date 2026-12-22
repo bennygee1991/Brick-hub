@@ -16,5 +16,32 @@
   },
   "script": "star",
   "hash": "3404db1d"
+ },
+ "trophy_bronze": {
+  "bytes": 29184,
+  "tris": {
+   "lod0": 1030,
+   "lod1": 626
+  },
+  "script": "trophy",
+  "hash": "06c36085"
+ },
+ "trophy_gold": {
+  "bytes": 29564,
+  "tris": {
+   "lod0": 1030,
+   "lod1": 626
+  },
+  "script": "trophy",
+  "hash": "8247857f"
+ },
+ "trophy_silver": {
+  "bytes": 30096,
+  "tris": {
+   "lod0": 1030,
+   "lod1": 626
+  },
+  "script": "trophy",
+  "hash": "ebd9e981"
  }
 }

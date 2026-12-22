@@ -92,6 +92,7 @@ def setup_sprite_scene(frame_px=None, tiles_w=1, tiles_h=1, light=None, angle='s
     frame_px: the width in pixels of a frame at @2x (128 for each tile if left out).
     tiles_w, tiles_h: how much of the world is in the frame, in units.
     origin: where the model's own (0, 0, 0) sits in the frame, from the bottom left (0..1).
+    outline: True for the ink line, False for none, or a palette colour for a solid 2 px card edge.
     It becomes the sprite's pivot: the feet for a character, the middle for a coin.
     """
     sc = bpy.context.scene
@@ -162,12 +163,14 @@ def _picture(name):
     sc = bpy.context.scene
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
-    if _g['outline']:
+    if _g['outline'] is True:
         _outline(path)
+    elif _g['outline']:
+        _outline(path, _g['outline'], 2, 1.0)
     _g['frames'][name] = {'ox': _g['pivot'][0], 'oy': _g['pivot'][1]}
 
 
-def _outline(path):
+def _outline(path, col='ink', r=OUTLINE_PX, strength=OUTLINE_ALPHA):
     """A soft ink line round the shape. Drawn on the finished picture (not as a second shell
     round the model), so it is the same width everywhere and never shows inside the shape."""
     import numpy as np
@@ -177,7 +180,6 @@ def _outline(path):
     im.pixels.foreach_get(px)
     px = px.reshape(h, w, 4)
     a = px[..., 3]
-    r = OUTLINE_PX
     grown = a.copy()
     for dy in range(-r, r + 1):
         for dx in range(-r, r + 1):
@@ -187,8 +189,8 @@ def _outline(path):
             src = a[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)] * k
             dst = grown[max(0, dy):h - max(0, -dy), max(0, dx):w - max(0, -dx)]
             np.maximum(dst, src, out=dst)
-    ink = np.array([int(tb.P['ink'][i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
-    under = grown * OUTLINE_ALPHA * (1 - a)
+    ink = np.array([int(tb.P[col][i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
+    under = grown * strength * (1 - a)
     out = a + under
     px[..., :3] = np.where(out[..., None] > 0, (px[..., :3] * a[..., None] + ink * under[..., None]) / np.maximum(out, 1e-6)[..., None], 0)
     px[..., 3] = out
