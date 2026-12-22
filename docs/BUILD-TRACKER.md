@@ -146,9 +146,9 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Rocket M4**
 
-- [ ] **NR-15** Number Rocket stickers
+- [x] **NR-15** Number Rocket stickers
 - [x] **NR-11** Play game: Star Catcher
-- [ ] **NR-14** The Big Launch finale
+- [x] **NR-14** The Big Launch finale
 
 **Session Rocket M-art** (may take several sittings)
 

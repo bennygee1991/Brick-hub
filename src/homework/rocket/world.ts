@@ -8,10 +8,13 @@ import { sfx } from '../../core/audio';
 import { settingsFor, type Child, type Ticket } from '../../family/family';
 import { h, htmlEl } from '../../ui/dom';
 import { ACTIVITY_ICONS } from '../activities';
+import { openPlay } from '../play/play';
 import { openRound } from '../round';
 import { openWorld, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
 import { BEEP, NOVA, planetSvg, rocketSvg } from './art';
+import { partsMended } from './mended';
 import { PLANETS, type Planet, type PlanetRecord } from './planets';
+import { bigLaunch, LAUNCH_ICON } from './play/bigLaunch';
 import { starCatcher } from './play/starCatcher';
 import { planetSticker, rocketEarned, rocketSpecials } from './stickers';
 import '../quest/skills';
@@ -54,7 +57,7 @@ export const ROCKET: WorldConfig<Planet> = {
   words: {
     welcome: (young, first) => (young ? `Hello! I'm Captain Nova, and this is Beep. Our rocket is broken! Tap ${first.name} to start.` : `Captain Nova here, with Beep. Our rocket is in pieces. Mend it planet by planet: start with ${first.name}!`),
     next: (young, st, left) => (young ? `Let's fly to ${st.name}!` : `Next stop: ${st.name}. ${left} parts to go!`),
-    allDone: (young) => (young ? 'The rocket is mended! Visit any planet, or try a free flight.' : 'Every part is mended! Replay any planet, try Extra missions, or go on a free flight.'),
+    allDone: (young) => (young ? 'The rocket is ready, Captain! Shall we fly?' : 'The rocket is ready, Captain! Shall we fly? Tap Big Launch, or visit any planet.'),
     locked: (young, prev) => (young ? 'That planet is locked. Mend the rocket on the planet before it first!' : `Locked! Finish "On my own" on ${prev.name} to fly here.`),
     got: 'mended',
     ready: 'The rocket is ready! Every planet is mended. Blast off!',
@@ -68,7 +71,14 @@ export const ROCKET: WorldConfig<Planet> = {
       if (ctx.young) ctx.cover((done) => openRound(ctx.parent, { child: ctx.child, activity: 'rocket', onClose: done }));
       else ctx.round({ activity: 'rocket', source: ctx.mixSource(8, 'Free flight', 'Free flight! A mix from every planet.') });
     });
-    return [fly];
+    // The finale waits here once every part is mended
+    if (partsMended(ctx.child, ctx.track).size < PLANETS.length) return [fly];
+    const launch = h('button', { class: 'nr-fly nr-launch', type: 'button', 'aria-label': 'The Big Launch' }, htmlEl(LAUNCH_ICON), h('span', {}, 'Big Launch'));
+    launch.addEventListener('click', () => {
+      sfx('tap');
+      ctx.cover((done) => openPlay(ctx.parent, { child: ctx.child, world: 'rocket', activity: 'rocket', game: bigLaunch, ctx, onClose: done }));
+    });
+    return [fly, launch];
   },
 };
 const R = ROCKET as unknown as WorldConfig<Station>;
@@ -76,7 +86,7 @@ const R = ROCKET as unknown as WorldConfig<Station>;
 export const recordFor = (c: Child, track: Track, id: string): PlanetRecord => stationRecord(c, 'rocket', track, id);
 /** A planet is open when it is the first, the one before has been mended, or a grown-up opened them all. */
 export const planetOpen = (c: Child, track: Track, i: number): boolean => stationOpen(R, c, track, i);
-export { partsMended } from './mended';
+export { partsMended };
 
 export function openNumberRocket(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   return openWorld(ROCKET, parent, o);

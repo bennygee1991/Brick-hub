@@ -6,6 +6,7 @@ import type { StickerSpec, Track } from '../worlds/world';
 import { partSvg, planetSvg } from './art';
 import { friendSvg } from './friends';
 import type { Planet } from './planets';
+import { LAUNCH_ICON } from './play/bigLaunch';
 
 const GOLD = `<path transform="translate(94 92)" d="M0 -22l6.5 13.5 14.5 2-10.5 10 2.5 14.5L0 11l-13 7 2.5-14.5-10.5-10 14.5-2z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="4" stroke-linejoin="round"/>`;
 /** Beep's eyes, looking out of the planet he has just been watching. */
@@ -33,6 +34,8 @@ export function stopsReached(p: Progress): number[] {
 }
 
 /** Everything that isn't three-to-a-planet or a Play game. Only Year R has the long journey. */
-export const rocketSpecials = (track: Track): StickerSpec[] => (track === 'R' ? STOPS.map((_, i) => stopSticker(i)) : []);
+const FLYER: StickerSpec = { id: 'rocket:play:launch', name: 'Smooth flyer', art: LAUNCH_ICON, how: 'Mend the whole rocket, then fly the Big Launch.' };
+const PERFECT: StickerSpec = { id: 'rocket:launch:perfect', name: 'Perfect flight', art: LAUNCH_ICON.replace('</svg>', `<g transform="scale(.83)">${GOLD}</g></svg>`), how: 'Fly through all eight right rings in one Big Launch.' };
+export const rocketSpecials = (track: Track): StickerSpec[] => [FLYER, PERFECT, ...(track === 'R' ? STOPS.map((_, i) => stopSticker(i)) : [])];
 /** The special ones already earned, for showing the moment they are and for catching up. */
-export const rocketEarned = (p: Progress, track: Track): StickerSpec[] => (track === 'R' ? stopsReached(p).map(stopSticker) : []);
+export const rocketEarned = (p: Progress, track: Track): StickerSpec[] => [...((p.bests['play:launch'] ?? 0) >= 8 ? [PERFECT] : []), ...(track === 'R' ? stopsReached(p).map(stopSticker) : [])];

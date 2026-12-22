@@ -1077,6 +1077,20 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .sc-rocket { position: absolute; z-index: 2; left: 0; bottom: 2px; width: 0; height: min(150px, 36%); display: flex; justify-content: center; } .sc-rocket svg { flex: none; height: 100%; width: auto; transition: rotate .15s; } .sc-rocket.lean-l svg { rotate: -9deg; } .sc-rocket.lean-r svg { rotate: 9deg; }
 .sc-rocket .nr-flame { animation: none; } .sc-rocket.puff svg { animation: sc-hop .4s ease-out; } @keyframes sc-hop { 40% { transform: translateY(-14px); } }
 .sc-spark { position: absolute; z-index: 2; width: 14px; height: 14px; border-radius: 4px; background: var(--c-butter); animation: sc-fly .55s ease-out forwards; } @keyframes sc-fly { to { transform: translate(var(--dx), var(--dy)) rotate(120deg); opacity: 0; } }
+/* The Big Launch */
+.nr-launch { background: linear-gradient(var(--c-butter), var(--c-orange)); animation: nr-ready 1.6s ease-in-out infinite; } @keyframes nr-ready { 50% { box-shadow: 0 6px 0 var(--c-oak), 0 0 0 10px rgba(255, 216, 77, .35); } }
+.calm .nr-launch { animation: none; } @media (prefers-reduced-motion: reduce) { .nr-launch, .bl-credits figure { animation: none !important; } }
+.bl-box { position: absolute; inset: 0; } .bl-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bl-card { position: absolute; z-index: 3; left: 10px; top: 10px; width: 31%; max-height: calc(100% - 50px); padding: 10px 12px; border-radius: 22px; background: var(--c-cream); color: var(--c-ink); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; box-shadow: 0 6px 0 var(--c-silver); pointer-events: none; }
+.bl-card[hidden] { display: none; } .bl-card b { font-size: clamp(22px, 3vw, 38px); } .bl-card.big b { font-size: clamp(24px, 3.4vw, 44px); padding: 8px 0; } .bl-card p { margin: 0; font-size: clamp(17px, 2vw, 24px); font-weight: 600; }
+.bl-pic { width: 100%; } .bl-pic svg { display: block; width: 100%; height: auto; max-height: 34vh; }
+.bl-start { position: absolute; z-index: 4; right: 10%; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 12px; } .bl-start .nr-beep { width: clamp(70px, 18vmin, 130px); height: auto; } .bl-start .btn { min-width: 190px; min-height: 84px; font-size: 30px; } .bl-start .btn.orange { background: var(--c-yellow); color: var(--c-ink); box-shadow: 0 8px 0 var(--c-oak); }
+.bl-count { position: absolute; z-index: 4; inset: 0 0 0 40%; display: grid; place-items: center; font-size: 34vmin; font-weight: 700; color: var(--c-yellow); -webkit-text-stroke: 6px var(--c-ink); paint-order: stroke; } .bl-count.in { animation: bl-in .8s ease-out; } @keyframes bl-in { from { scale: 1.6; opacity: 0; } 35% { scale: 1; opacity: 1; } to { opacity: .6; } } .calm .bl-count.in { animation: none; }
+.bl-credits { position: absolute; z-index: 4; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 6px; padding: 8px; background: rgba(43, 47, 107, .88); }
+.bl-roll { display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 2vmin, 22px); } .bl-name { font-size: clamp(26px, 6vmin, 56px); color: var(--c-butter); }
+.bl-friends { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; } .bl-friends figure { margin: 0; text-align: center; font-size: clamp(12px, 1.5vw, 17px); color: var(--c-white); animation: bl-wave .9s ease-in-out var(--d) infinite alternate; } .bl-friends svg { width: min(11vw, 130px); height: auto; } @keyframes bl-wave { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-8px); } } .bl-credits.still figure { animation: none; }
+@media (max-height: 520px) { .bl-friends svg { width: 9vw; } .bl-credits .btn { min-height: 60px; } .bl-pic svg { max-height: 40vh; } }
+.sc-pips i.went { background: var(--c-silver); }
 /* The Sticker Book */
 .hw-round.sticker-book { background: var(--c-peach); }
 .sticker-book .hw-main { display: flex; align-items: center; justify-content: center; gap: 12px; touch-action: pan-y; }
