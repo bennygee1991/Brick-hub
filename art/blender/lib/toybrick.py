@@ -266,6 +266,8 @@ class Model:
         self.markers = []
         self.actions, self.rigs, self.shapes = {}, {}, {}
         self._node = 'body'
+        self._bone = None
+        self.bone_of = {}       # nodes and markers that a bone carries
         self.pivots = {'body': (0, 0, 0)}
         self.parent_of = {}
         self.rng = random.Random(zlib.crc32(name.encode()))   # the same model every time it is built
@@ -295,17 +297,39 @@ class Model:
             self.m.pivots[self.name] = self.pivot
             if self.prev != 'body':
                 self.m.parent_of[self.name] = self.prev
+            self.bone, self.m._bone = self.m._bone, None
+            if self.bone:
+                self.m.bone_of[self.name] = self.bone
             return self
 
         def __exit__(self, *a):
             self.m._node = self.prev
+            self.m._bone = self.bone
 
     def node(self, name, pivot=(0, 0, 0)):
         """Parts made inside `with m.node('door', pivot):` join into one movable node with its origin at pivot."""
         return Model._NodeCtx(self, name, pivot)
 
+    class _BoneCtx:
+        def __init__(self, m, name):
+            self.m, self.name = m, name
+
+        def __enter__(self):
+            self.prev, self.m._bone = self.m._bone, self.name
+            return self
+
+        def __exit__(self, *a):
+            self.m._bone = self.prev
+
+    def bone(self, name):
+        """Parts made inside `with m.bone('head'):` follow that bone and no other, like the hard parts of a
+        jointed toy. Nodes and markers made inside are carried by it (a hat, a whisk in a hand)."""
+        return Model._BoneCtx(self, name)
+
     def marker(self, name, at):
         """An empty the game finds by name (smoke, flags, zzz...)."""
+        if self._bone:
+            self.bone_of[name] = self._bone
         self.markers.append((name, at, self._node))
 
     # Movement -----------------------------------------------------------------
@@ -322,7 +346,7 @@ class Model:
 
     def bones(self, node, bones):
         """Bend one node with a few bones: {'hip': (head, tail, parent or None), ...}. 24 at most.
-        Each corner follows the two nearest bones."""
+        Each corner follows the two nearest bones, unless its part was made inside m.bone()."""
         if len(bones) > MAX_BONES:
             raise ValueError(f'{self.name}: {len(bones)} bones, {MAX_BONES} at most')
         self.rigs[node] = bones
@@ -404,6 +428,9 @@ class Model:
         me.materials.append(material(mat))
         ob = bpy.data.objects.new('part', me)
         ob['node'] = self._node
+        if self._bone:
+            g = ob.vertex_groups.new(name=self._bone + ('' if self.hi else '_l1'))
+            g.add(range(len(me.vertices)), 1.0, 'REPLACE')
         self.coll.objects.link(ob)
         self.parts.append(ob)
         return ob
@@ -851,7 +878,10 @@ class Model:
             parent = objs.get(node, root)
             e.parent = parent
             e.location = p - pv if parent is not root else p
+            objs[f'marker {name}'] = e
         self.root = root
+        held = {n: objs[n] if n in objs else objs[f'marker {n}'] for n in self.bone_of}
+        objs = {n: ob for n, ob in objs.items() if not n.startswith('marker ')}
         self.objs = list(objs.values())
         movers = dict(objs)
         for node, shapes in self.shapes.items():
@@ -859,6 +889,13 @@ class Model:
         for node, bones in self.rigs.items():
             arm = self._add_bones(objs[node], self.pivots.get(node, (0, 0, 0)), bones, node)
             movers.update({b: (arm, b) for b in bones})
+            for n, b in self.bone_of.items():
+                if b in bones:
+                    ob = held[n]
+                    at = to_blender(self.pivots[n] if n in self.pivots else next(m[1] for m in self.markers if m[0] == n))
+                    ob.parent, ob.parent_type, ob.parent_bone = arm, 'BONE', b + ('' if self.hi else '_l1')
+                    bpy.context.view_layer.update()
+                    ob.matrix_world = Matrix.Translation(at)
         # Only the close-up version carries the movements; the game plays them on both
         if self.hi:
             for name, a in self.actions.items():
@@ -893,8 +930,10 @@ class Model:
                 ad.edit_bones[b + tail_].parent = ad.edit_bones[par + tail_]
         bpy.ops.object.mode_set(mode='OBJECT')
         ends = [(b + tail_, to_blender(h) - pv, to_blender(t) - pv) for b, (h, t, _) in bones.items()]
-        groups = {b: ob.vertex_groups.new(name=b) for b, _, _ in ends}
+        groups = {b: ob.vertex_groups.get(b) or ob.vertex_groups.new(name=b) for b, _, _ in ends}
         for v in ob.data.vertices:
+            if v.groups:
+                continue   # made inside m.bone()
             near = []
             for b, h, t in ends:
                 d = t - h
@@ -934,6 +973,7 @@ class Model:
             base = Vector() if bone else owner.location.copy()
             thing = bone or owner
             for kind, frames in tracks.items():
+                before = None
                 for f, v in frames.items():
                     at = f / a['fps'] * FPS
                     if kind.startswith('shape:'):
@@ -948,7 +988,11 @@ class Model:
                     if kind == 'rot':
                         g = Quaternion((1, 0, 0), v[0]) @ Quaternion((0, 1, 0), v[1]) @ Quaternion((0, 0, 1), v[2])
                         thing.rotation_mode = 'QUATERNION'
-                        thing.rotation_quaternion = rest.inverted() @ (T @ g @ T.inverted()) @ rest
+                        q = rest.inverted() @ (T @ g @ T.inverted()) @ rest
+                        if before and before.dot(q) < 0:
+                            q = -q   # the short way round
+                        before = q
+                        thing.rotation_quaternion = q
                         thing.keyframe_insert('rotation_quaternion', frame=at)
                         thing.rotation_quaternion = (1, 0, 0, 0)
                     elif kind == 'pos':
@@ -958,9 +1002,13 @@ class Model:
                     elif kind == 'scale':
                         if isinstance(v, (int, float)):
                             v = (v, v, v)
-                        elif bone:
-                            raise ValueError(f'{self.name}: scale bones by one number')
-                        thing.scale = (v[0], v[2], v[1])
+                        if bone:
+                            up = bone.bone.tail_local - bone.bone.head_local
+                            if len(set(v)) > 1 and (v[0] != v[2] or up.normalized().z < 0.999):
+                                raise ValueError(f'{self.name}: scale a bone by one number, or (side, up, side) if it points straight up')
+                            thing.scale = v   # a bone's own y runs along it
+                        else:
+                            thing.scale = (v[0], v[2], v[1])
                         thing.keyframe_insert('scale', frame=at)
                         thing.scale = (1, 1, 1)
                     else:

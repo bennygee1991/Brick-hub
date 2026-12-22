@@ -35,6 +35,24 @@
   "script": "car_police",
   "hash": "25b4037a"
  },
+ "char_dot": {
+  "bytes": 228520,
+  "tris": {
+   "lod0": 7094,
+   "lod1": 2721
+  },
+  "script": "char_dot",
+  "hash": "416f7a27"
+ },
+ "char_hattie": {
+  "bytes": 224468,
+  "tris": {
+   "lod0": 6390,
+   "lod1": 2466
+  },
+  "script": "char_hattie",
+  "hash": "65b30896"
+ },
  "kit_track": {
   "bytes": 19312,
   "tris": {

@@ -121,6 +121,9 @@ def setup_sprite_scene(frame_px=None, tiles_w=1, tiles_h=1, light=None, angle='s
 # ---------------------------------------------------------------- posing
 
 def rest(m):
+    for ob in m.root.children_recursive:
+        for b in ob.pose.bones if ob.type == 'ARMATURE' else ():
+            b.matrix_basis.identity()
     for name, (loc, rot, scale) in m.rest.items():
         ob = m.root if name == m.root.name else m.part[name]
         ob.rotation_mode = 'XYZ'
@@ -236,6 +239,7 @@ def render_actions(m, actions, fps=12, loop=True):
             for tr in tracks:
                 tr.mute = True
             sc.frame_set(0)
+            rest(m)
         _g['anims'][key] = {'frames': names, 'fps': a['fps'] if isinstance(a, dict) else fps, 'loop': a['loop'] if isinstance(a, dict) else loop}
 
 
