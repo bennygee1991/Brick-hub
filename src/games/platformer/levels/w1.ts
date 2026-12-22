@@ -1,4 +1,5 @@
 /** World 1: Sunny Meadows, and Baron Gloop. Adding a level here is all it takes: the doors, boards and order follow. */
+import { PAL } from '../../../core/palette';
 import { arc, B, line, ring, MEADOW, type LevelDef, type WorldDef } from './types';
 
 const SKY = '#AEE0FF';
@@ -207,5 +208,5 @@ export const WORLD_1: WorldDef = {
   levels: [LEVEL_1, LEVEL_2, LEVEL_3],
   boss: BOSS_1,
   bonus: null,
-  hubPath: { from: [-6, 0, 0], to: [-19, 0, 4], colour: '#86CC63' },
+  hubPath: { from: [-4, 0, 5.7], to: [-17.8, 0, 8], colour: PAL.leaf },
 };

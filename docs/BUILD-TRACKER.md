@@ -66,7 +66,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Bolt M4**
 
 - [ ] **13** Teach the Bolt Bonk (help card, Bonk Practice spot)
-- [ ] **14** Workshop Island hub v2: walkable island with world paths
+- [x] **14** Workshop Island hub v2: walkable island with world paths
 - [x] **18** New level mechanics kit
 
 **Session Bolt M5**

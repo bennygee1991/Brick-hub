@@ -88,7 +88,11 @@ export interface LevelDef {
   kit?: Piece[];
   boss?: boolean;
   /** Hub only: level doors. */
-  pads?: { id: string; at: V3 }[];
+  pads?: { id: string; at: V3; r?: number }[];
+  /** Hub only: places to stop at that aren't doors to a level (stalls, gates, Gear Doors). */
+  spots?: { id: string; at: V3; r?: number }[];
+  /** Hub only: walking along one of these, the camera draws back to show all of it. */
+  paths?: { from: V3; to: V3 }[];
   camera?: { height: number; back: number };
 }
 

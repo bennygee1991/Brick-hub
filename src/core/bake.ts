@@ -36,7 +36,7 @@ const HIDDEN = 31;
 /** Seconds of watching before merging. */
 const SETTLE = 1.2;
 /** Size of a patch of space, so far-away patches can still be skipped when off screen. */
-const CELL = 90;
+const CELL = 90; // patches are centred on 0, so a small island is all one patch
 /** Pieces smaller than this (radius)... */
 const SMALL = 2.6;
 /** ...are not drawn beyond this distance from the camera. */
@@ -244,7 +244,7 @@ export function bakeWhenSettled(root: THREE.Object3D, opts: BakeOptions = {}): B
       const scale = rel.getMaxScaleOnAxis();
       const small = bs.radius * scale < SMALL;
       v.copy(bs.center).applyMatrix4(rel);
-      const cell = anchor === root ? `${Math.floor(v.x / CELL)},${Math.floor(v.z / CELL)}` : '';
+      const cell = anchor === root ? `${Math.round(v.x / CELL)},${Math.round(v.z / CELL)}` : '';
       const attrs = Object.keys(m.geometry.attributes).sort().join('+') + (m.geometry.index ? 'i' : 'n');
       const mat = m.material as THREE.Material;
       const look = paintable(mat) ? 'P' + lookKey(mat, true) : lookKey(mat);

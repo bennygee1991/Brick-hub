@@ -1,12 +1,14 @@
 /** Every world and level of Bolt's Big Rescue, in order. Ids never change: saves, ghosts and boards use them. */
 import type { LevelDef, Theme, WorldDef } from './types';
+import { makeHub } from './hub';
 import { WORLD_1 } from './w1';
 import { WORLD_2 } from './w2';
 
 export * from './types';
-export { HUB } from './hub';
-
+export { ISLAND, SOON } from './hub';
 export const WORLDS: WorldDef[] = [WORLD_1, WORLD_2];
+
+export const HUB = makeHub(WORLDS);
 
 /** The levels to finish in a world, its boss last. */
 export const worldLevels = (w: WorldDef): LevelDef[] => [...w.levels, ...(w.boss ? [w.boss] : [])];

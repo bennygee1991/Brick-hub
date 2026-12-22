@@ -27,6 +27,7 @@ import {
   grumbleGear, mat, mushroom, pip, robot, signpost, stuckTinkerbot, windmill, type Robot,
 } from './models';
 import { createBoss, type Boss } from './boss';
+import { fuse, lightRobot } from './robots';
 
 // Bolt's feel. Gravity is stronger falling than rising for a snappy, bouncy arc.
 const MOVE = { speed: 6.5, accelGround: 45, accelAir: 24, friction: 40 };
@@ -38,7 +39,7 @@ const PLAYER = { radius: 0.36, half: 0.34 };
 const FIXED = 1 / 60;
 
 // Used every frame, so nothing new is made while playing
-const was = new THREE.Vector3(), dir = new THREE.Vector3(), step3 = new THREE.Vector3(), pipTarget = new THREE.Vector3(), dotEnd = new THREE.Vector3(), dotAt = new THREE.Vector3(), lookTarget = new THREE.Vector3(), camWant = new THREE.Vector3();
+const was = new THREE.Vector3(), dir = new THREE.Vector3(), step3 = new THREE.Vector3(), pipTarget = new THREE.Vector3(), dotEnd = new THREE.Vector3(), dotAt = new THREE.Vector3(), lookTarget = new THREE.Vector3(), camWant = new THREE.Vector3(), dotMx = new THREE.Matrix4();
 
 export interface LevelRunStats {
   bolts: number;
@@ -87,7 +88,7 @@ export interface WorldOptions {
   /** Called once a frame, after the update. */
   onTick?: (dt: number) => void;
   /** Decorates the scene (hub extras). */
-  extras?: (scene: THREE.Scene, add: (u: (dt: number, t: number) => void) => void) => void;
+  extras?: (scene: THREE.Scene, add: (u: (dt: number, t: number) => void) => void, solid: (x: number, y: number, z: number, r: number, half: number) => void) => void;
 }
 
 interface Enemy {
@@ -164,7 +165,7 @@ const DOTS = ['#FF7AB6', '#FFFFFF', '#FFD84D', '#B58CFF', '#FF9F5A'].map((c) => 
 function grassDetail(g: THREE.Group, w: number, d: number, round: boolean) {
   let seed = Math.floor(w * 131 + d * 17);
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const n = Math.min(60, Math.floor(w * d * 0.6));
+  const n = Math.min(w > 35 ? 180 : 60, Math.floor(w * d * 0.6));
   const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, n);
   const dots = new THREE.InstancedMesh(dotGeo, dotMat, Math.ceil(n / 3));
   const m = new THREE.Matrix4();
@@ -183,6 +184,13 @@ function grassDetail(g: THREE.Group, w: number, d: number, round: boolean) {
   }
   tufts.count = ti; dots.count = di;
   g.add(tufts, dots);
+}
+
+/** How far a spot on the floor is from a straight line between two others. */
+function nearLine(a: V3, b: V3, x: number, z: number): number {
+  const dx = b[0] - a[0], dz = b[2] - a[2];
+  const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(a[0] + dx * k - x, a[2] + dz * k - z);
 }
 
 export function createWorld(o: WorldOptions): World {
@@ -208,18 +216,22 @@ export function createWorld(o: WorldOptions): World {
   scene.add(sea);
   // Clouds
   const cloudMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.9 });
-  for (let i = 0; i < 10; i++) {
-    const c = new THREE.Group();
-    for (let k = 0; k < 4; k++) {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(1.4 + Math.random(), 14, 10), cloudMat);
-      puff.position.set(k * 1.6 - 2.4, Math.random() * 0.6, Math.random() * 0.8);
-      c.add(puff);
-    }
-    c.position.set((Math.random() - 0.5) * 90, 14 + Math.random() * 10, -Math.random() * 120 + 10);
-    scene.add(c);
-    const speed = 0.3 + Math.random() * 0.4;
-    updates.push((dt) => { c.position.x += speed * dt; if (c.position.x > 50) c.position.x = -50; });
-  }
+  const CLOUDS = 10, PUFFS = 4;
+  const sky = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), cloudMat, CLOUDS * PUFFS);
+  sky.frustumCulled = false;
+  const puffsAt = Array.from({ length: CLOUDS * PUFFS }, (_, i) => ({ x: (i % PUFFS) * 1.6 - 2.4, y: Math.random() * 0.6, z: Math.random() * 0.8, r: 1.4 + Math.random() }));
+  const cloudAt = Array.from({ length: CLOUDS }, () => ({ x: (Math.random() - 0.5) * 90, y: 14 + Math.random() * 10, z: -Math.random() * 120 + 10, speed: 0.3 + Math.random() * 0.4 }));
+  const drift = (dt: number) => {
+    cloudAt.forEach((c, i) => {
+      c.x += c.speed * dt;
+      if (c.x > 50) c.x = -50;
+      for (let k = i * PUFFS; k < (i + 1) * PUFFS; k++) { const q = puffsAt[k]; sky.setMatrixAt(k, dotMx.makeScale(q.r, q.r, q.r).setPosition(c.x + q.x, c.y + q.y, c.z + q.z)); }
+    });
+    sky.instanceMatrix.needsUpdate = true;
+  };
+  drift(0);
+  scene.add(sky);
+  updates.push(drift);
 
   // ---------------------------------------------------------------- physics
   const world = new R.World({ x: 0, y: 0, z: 0 });
@@ -279,6 +291,7 @@ export function createWorld(o: WorldOptions): World {
   }
   for (const [x, y, z, rot] of def.deco.windmills ?? []) {
     const w = windmill();
+    fuse(w.group, [w.group, w.rotor]);
     w.group.position.set(x, y, z);
     w.group.rotation.y = rot ?? 0;
     scene.add(w.group);
@@ -307,7 +320,7 @@ export function createWorld(o: WorldOptions): World {
   }
 
   // ---------------------------------------------------------------- player
-  const bolt = robot(PAL.boltBlue, 0.92);
+  const bolt = lightRobot(PAL.boltBlue, 0.92);
   scene.add(bolt.group);
   // Ghost: a see-through Bolt replaying the run to beat
   const rec = new GhostRecorder();
@@ -518,7 +531,7 @@ export function createWorld(o: WorldOptions): World {
   }
 
   // ---------------------------------------------------------------- pads (hub)
-  const pads = (def.pads ?? []).map((p) => ({ id: p.id, at: new THREE.Vector3(...p.at), inside: false }));
+  const pads = [...(def.pads ?? []), ...(def.spots ?? [])].map((p) => ({ id: p.id, at: new THREE.Vector3(...p.at), r: p.r ?? 1.3 }));
   let padInside: string | null = null;
 
   // ---------------------------------------------------------------- Pip
@@ -527,8 +540,11 @@ export function createWorld(o: WorldOptions): World {
   scene.add(pipModel.group);
   const dotMat = new THREE.MeshBasicMaterial({ color: '#FFB020', transparent: true, opacity: 0.9, depthWrite: false });
   const dotGeo = new THREE.SphereGeometry(0.13, 12, 10);
-  const dots: THREE.Mesh[] = [];
-  for (let i = 0; i < 16; i++) { const d = new THREE.Mesh(dotGeo, dotMat); d.visible = false; scene.add(d); dots.push(d); }
+  const DOTS_N = 16;
+  const dots = new THREE.InstancedMesh(dotGeo, dotMat, DOTS_N);
+  dots.frustumCulled = false;
+  dots.visible = false;
+  scene.add(dots);
 
   // ---------------------------------------------------------------- boss
   let boss: Boss | null = null;
@@ -544,7 +560,7 @@ export function createWorld(o: WorldOptions): World {
     });
   }
 
-  o.extras?.(scene, (u) => updates.push(u));
+  o.extras?.(scene, (u) => updates.push(u), solid);
 
   // ---------------------------------------------------------------- helpers
   const rayDown = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
@@ -657,6 +673,8 @@ export function createWorld(o: WorldOptions): World {
   const camLook = new THREE.Vector3().copy(start);
   const tmp2 = new THREE.Vector3();
   let camFloor = start.y;
+  let wide = 0;
+  const wideAt = new THREE.Vector3();
   camera.position.copy(start).add(camOff);
   camera.lookAt(start);
   const tmp = new THREE.Vector3();
@@ -1024,7 +1042,7 @@ export function createWorld(o: WorldOptions): World {
 
     // Pads (hub)
     let inPad: string | null = null;
-    for (const p of pads) if (Math.hypot(p.at.x - feet.x, p.at.z - feet.z) < 1.3 && feet.y < p.at.y + 0.6) inPad = p.id;
+    for (const p of pads) if (Math.hypot(p.at.x - feet.x, p.at.z - feet.z) < p.r && feet.y < p.at.y + 0.6) inPad = p.id;
     if (inPad !== padInside) {
       padInside = inPad;
       if (inPad) { sfx('pop'); o.onPad?.(inPad); } else o.onPadLeave?.();
@@ -1048,15 +1066,16 @@ export function createWorld(o: WorldOptions): World {
       const dist = from.distanceTo(to);
       const len = Math.min(dist, 9);
       dir.copy(to).sub(from).normalize();
-      for (let i = 0; i < dots.length; i++) {
-        const k = ((i + ((t * 2) % 1)) / dots.length);
+      dots.visible = true;
+      for (let i = 0; i < DOTS_N; i++) {
+        const k = ((i + ((t * 2) % 1)) / DOTS_N);
         const p = dotAt.copy(from).addScaledVector(dir, k * len);
         p.y += Math.sin(k * Math.PI) * Math.min(1.5, len * 0.15);
-        dots[i].position.copy(p);
-        dots[i].visible = k * len > 0.6 && dist > 2;
-        dots[i].scale.setScalar(1 - k * 0.5);
+        const s = k * len > 0.6 && dist > 2 ? 1 - k * 0.5 : 0;
+        dots.setMatrixAt(i, dotMx.makeScale(s, s, s).setPosition(p));
       }
-    } else dots.forEach((d) => (d.visible = false));
+      dots.instanceMatrix.needsUpdate = true;
+    } else dots.visible = false;
 
     // Particles & effects
     puffs.update(dt);
@@ -1069,8 +1088,14 @@ export function createWorld(o: WorldOptions): World {
     // Height only follows where Bolt lands (or a big climb or fall), so jumps don't bob the view
     if (grounded || feet.y < camFloor - 0.5 || feet.y > camFloor + 3) camFloor += (feet.y - camFloor) * Math.min(1, dt * cam(grounded ? 4 : 3));
     lookTarget.set(feet.x * 0.9, camFloor + 1.1, feet.z - (def.pads ? 3.5 : 1.8));
+    // On one of the hub's paths: draw back to show where it goes
+    let along: { from: V3; to: V3 } | null = null;
+    for (const p of def.paths ?? []) if (nearLine(p.from, p.to, feet.x, feet.z) < 1.5) along = p;
+    wide += ((along ? 1 : 0) - wide) * Math.min(1, dt * cam(1.6));
+    if (along) wideAt.set((along.from[0] + along.to[0]) / 2, 0, (along.from[2] + along.to[2]) / 2);
+    if (wide > 0.01) { lookTarget.x += (wideAt.x - lookTarget.x) * 0.45 * wide; lookTarget.z += (wideAt.z - 2 - lookTarget.z) * 0.45 * wide; }
     camLook.lerp(lookTarget, Math.min(1, dt * cam(5)));
-    camWant.copy(camLook).add(camOff);
+    camWant.copy(camLook).addScaledVector(camOff, 1 + wide * 0.3);
     camera.position.lerp(camWant, Math.min(1, dt * cam(4)));
     shake = Math.max(0, shake - dt * 0.8);
     const sx = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;

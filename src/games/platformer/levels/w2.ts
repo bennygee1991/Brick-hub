@@ -1,4 +1,5 @@
 /** World 2: Cloudberry Hills. Adding a level here is all it takes: the doors, boards and order follow. */
+import { PAL } from '../../../core/palette';
 import { arc, B, line, ring, MEADOW, type LevelDef, type WorldDef } from './types';
 
 const BLUE = '#5AB8F0', ORANGE = '#FF9F45', PURPLE = '#B28DFF';
@@ -179,5 +180,5 @@ export const WORLD_2: WorldDef = {
   levels: [LEVEL_4, LEVEL_5, LEVEL_6],
   boss: null,
   bonus: null,
-  hubPath: { from: [-4, 0, 5], to: [-11, 0, 16], colour: '#C9A7FF' },
+  hubPath: { from: [-3.1, 0, 2.5], to: [-15.8, 0, -8], colour: PAL.lilac },
 };
