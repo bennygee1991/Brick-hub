@@ -73,6 +73,8 @@ export interface StationRecord {
 }
 
 /** A sticker that isn't one of the three at every station. */
+/** Someone who can be asked to do something: 'wave', 'cheer', 'point', 'think', 'oops', 'count_point'. What they can't do, they leave out. */
+export interface Actor { el: Element; act(name: string): void }
 export interface StickerSpec { id: string; name: string; art: string; how: string }
 
 export interface WorldCtx {
@@ -121,6 +123,8 @@ export interface WorldConfig<S extends Station> {
   /** Retell a question borrowed from another world in this world's words and pictures. */
   retell?(q: Question): Question;
   art(st: S, locked: boolean): string;
+  /** The guide and the helper as moving characters. Left out, their drawings are used. `voice`: is the reading voice theirs on this screen? */
+  actors?: Record<'guide' | 'helper', (screen: 'map' | 'games' | 'station' | 'watch', voice: boolean) => Actor>;
   /** A finished picture to show instead on the map and on the station's own page (`big`). */
   picture?(st: S, locked: boolean, big: boolean): HTMLElement;
   colourOf(st: S): string;
@@ -216,6 +220,9 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
 
   /** The guide says something: written for readers, always spoken. */
   const bubble = h('div', { class: 'nr-bubble', 'aria-live': 'polite' });
+  const cast: (who: 'guide' | 'helper', screen: 'map' | 'games' | 'station' | 'watch', voice?: boolean) => Actor = (who, screen, voice = false) => cfg.actors?.[who](screen, voice) ?? { el: htmlEl(cfg[who]), act() {} };
+  /** The first time on the map, the guide waves. */
+  let met = false;
   function say(text: string) { bubble.textContent = text; s.setAgain(() => speak(text)); speak(text); }
   const isOpen = (i: number) => stationOpen(cfg, c, track, i);
   /** A sticker for a first time, with this place's own picture. */
@@ -252,7 +259,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     if (cfg.before?.(ctx, parts)) return;
     s.main.className = 'hw-main nr-map-main';
     title(cfg.title);
-    const area = h('div', { class: 'nr-map' });
+    const area = h('div', { class: 'nr-map' }), guide = cast('guide', 'map', true), helper = cast('helper', 'map');
     const pts = SPOTS.map(([x, y]) => `${x},${y}`).join(' ');
     area.append(htmlEl(`<svg class="nr-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-dasharray="1.5 2.2" vector-effect="non-scaling-stroke" style="stroke-width:5px"/></svg>`));
     ST.forEach((st, i) => {
@@ -262,7 +269,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
         cfg.picture?.(st, !open, false) ?? htmlEl(cfg.art(st, !open)), h('span', { class: 'nr-pname' }, st.short), done ? h('i', { class: 'nr-done', html: MISSION_ICONS.own }) : null);
       btn.addEventListener('click', () => {
         sfx('tap');
-        if (!open) { say(cfg.words.locked(young, ST[i - 1])); return; }
+        if (!open) { guide.act('oops'); say(cfg.words.locked(young, ST[i - 1])); return; }
         station(i);
       });
       area.append(btn);
@@ -275,9 +282,11 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       m.style.left = `calc(${SPOTS[current][0]}% + 46px)`; m.style.top = `calc(${SPOTS[current][1]}% - 52px)`;
       area.append(m);
     }
-    const crew = h('div', { class: 'nr-crew' }, htmlEl(cfg.guide), htmlEl(cfg.helper), bubble);
+    const crew = h('div', { class: 'nr-crew' }, guide.el, helper.el, bubble);
     const dock = h('div', { class: 'nr-dock' }, cfg.rewardBox?.(ctx, parts) ?? h('div', { class: 'nr-rocket-box' }, htmlEl(cfg.reward(parts, undefined, ST, c)), h('b', {}, `${parts.size} / ${ST.length}`)), ...(cfg.games?.length ? [playButton()] : []), ...cfg.dock(ctx));
     s.main.replaceChildren(area, crew, dock);
+    if (fresh || parts.size === ST.length) { guide.act('cheer'); helper.act('cheer'); } else guide.act(met ? 'think' : 'wave');
+    met = true;
     if (fresh && cfg.parade) cfg.parade(ctx, area, SPOTS);
     else if (parts.size === ST.length) say(cfg.words.allDone(young, c));
     else if (parts.size === 0) say(cfg.words.welcome(young, ST[0]));
@@ -302,7 +311,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       opens: (g) => { const st = opener(g)!; return `Win ${partName(cfg, c, st)} at ${st.name} to open ${g.name}!`; },
     });
     const back = button({ icon: 'back', label: 'Map', colour: 'white', onClick: () => { sfx('tap'); map(); } });
-    s.main.replaceChildren(menu, h('div', { class: 'nr-crew' }, htmlEl(cfg.helper), bubble), back);
+    s.main.replaceChildren(menu, h('div', { class: 'nr-crew' }, cast('helper', 'games', true).el, bubble), back);
     say(young ? 'Pick a game!' : 'Pick a game to play!');
     (menu.querySelector('.play-card:not(.locked)') as HTMLElement | null ?? back).focus({ preventScroll: true });
   }
@@ -331,8 +340,10 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       rec.part ? mission('extra', EXTRA.name, best(rec.extra) || EXTRA.note, () => run(i, 'extra'), rec.extra !== undefined ? 'ticked' : '') : null,
     );
     const back = button({ icon: 'back', label: 'Map', colour: 'white', onClick: () => { sfx('tap'); map(); } });
-    const art = h('div', { class: 'nr-planet-big' }, cfg.picture?.(st, false, true) ?? htmlEl(cfg.art(st, false)), h('div', { class: 'nr-crew small' }, htmlEl(cfg.guide), htmlEl(cfg.helper)));
+    const guide = cast('guide', 'station', true);
+    const art = h('div', { class: 'nr-planet-big' }, cfg.picture?.(st, false, true) ?? htmlEl(cfg.art(st, false)), h('div', { class: 'nr-crew small' }, guide.el, cast('helper', 'station').el));
     s.main.replaceChildren(h('div', { class: 'nr-planet-left' }, art, bubble, young ? null : h('p', { class: 'nr-about' }, side.about), back), missions);
+    guide.act('point');
     say(side.story);
     (missions.querySelector('.next') as HTMLElement | null ?? missions.querySelector('button'))?.focus({ preventScroll: true });
   }
@@ -346,12 +357,12 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     const pic = h('div', { class: 'nr-ex-pic' });
     const words = h('div', { class: 'nr-ex-text', 'aria-live': 'polite' });
     /** What the helper says, written under the picture too (so it works with the sound off). */
-    const said = h('p', { class: 'nr-ex-say' });
+    const said = h('p', { class: 'nr-ex-say' }), helper = cast('helper', 'watch', true);
     const next = button({ icon: 'play', label: 'Next', colour: 'green', big: true, onClick: () => go(step + 1) });
     const again = button({ icon: 'again', label: 'Again', colour: 'white', onClick: () => go(step) });
     const dots = h('div', { class: 'hw-pips' }, ...ex.steps.map(() => h('i')));
     s.main.className = 'hw-main nr-ex-main';
-    s.main.replaceChildren(h('div', { class: 'nr-ex' }, h('div', { class: 'nr-crew small' }, htmlEl(cfg.helper)), dots, pic, words, said, h('div', { class: 'row' }, again, next)));
+    s.main.replaceChildren(h('div', { class: 'nr-ex' }, h('div', { class: 'nr-crew small' }, helper.el), dots, pic, words, said, h('div', { class: 'row' }, again, next)));
     function go(n: number) {
       timers.forEach(clearTimeout); timers = [];
       if (n >= ex.steps.length) {
@@ -381,7 +392,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
         const items = [...pic.querySelectorAll<SVGElement>('.it:not(.gone)')];
         hush();
         const lead = 500;
-        items.forEach((it, k) => timers.push(window.setTimeout(() => { it.classList.add('lit'); words.hidden = false; words.textContent = String(k + 1); speak(String(k + 1)); sfx('tap'); }, lead + k * 900)));
+        items.forEach((it, k) => timers.push(window.setTimeout(() => { it.classList.add('lit'); words.hidden = false; words.textContent = String(k + 1); speak(String(k + 1)); sfx('tap'); helper.act('count_point'); }, lead + k * 900)));
         timers.push(window.setTimeout(() => next.focus(), lead + items.length * 900));
       } else if (stp.say) say(stp.say);
       next.focus({ preventScroll: true });

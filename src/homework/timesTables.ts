@@ -78,10 +78,11 @@ export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose
     const news = celebrateWall({ child: c, box: s.box }, wall);
     const next = suggestTable(c);
     const words = news ?? `Light it up! Try the ${next} times table.`;
-    const side = h('div', { class: 'tw-wall-side' });
+    const side = h('div', { class: 'tw-wall-side' }), guide = wallGuide();
     s.main.className = 'hw-main tw-wall-main';
     s.main.replaceChildren(wall, side);
     draw(words);
+    if (news) guide.cheer();
     if (news || !picked.size) say(young && !news ? `Light it up! Tap the ${next} times table.` : words);
     const at = wall.querySelector<HTMLElement>(`[data-t="${chosen()[0] ?? next}"]`) ?? wall.querySelector<HTMLElement>('.tw-lights');
     at?.focus({ preventScroll: true });
@@ -104,7 +105,8 @@ export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose
         b.addEventListener('click', () => { sfx('tap'); fn(); });
         return b;
       };
-      side.replaceChildren(wallGuide(text), h('div', { class: 'tt-modes' },
+      guide.tell(text);
+      side.replaceChildren(guide.el, h('div', { class: 'tt-modes' },
         one ? mode('learn', 'Learn', () => learnTable(ts[0])) : null,
         one ? mode('practise', 'Practise', () => run('tables', ts)) : null,
         one || young ? null : mode('mix', ts.length ? 'Mix' : 'Mix them all', () => run('tables', ts.length ? ts : shownTables(c))),

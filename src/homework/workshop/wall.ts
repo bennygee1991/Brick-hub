@@ -13,9 +13,11 @@ import { fanfare } from '../celebrate';
 import { smallStars } from '../stars';
 import { award, showStickers } from '../stickers';
 import { TABLE_PICS } from '../tablePics';
-import { COG, robotSvg, TILLY } from './art';
+import { actor } from './actors';
+import { COG, robotSvg } from './art';
 import { rowLit, rowStates, shownTables, starsOfTable, suggestTable, upToOf, type FactState } from './facts';
 import { robotFace, robotName, robotParts } from './robot';
+import { tickle } from './silly';
 import { tableSticker, WALL_STICKER } from './stickers';
 import { trackOf } from '../worlds/world';
 
@@ -47,7 +49,11 @@ export function drawWall(o: WallOpts): HTMLElement {
 }
 
 /** Tilly and Cog beside the wall, with what she says. */
-export const wallGuide = (words: string): HTMLElement => h('div', { class: 'nr-crew small tw-wall-crew' }, htmlEl(TILLY), htmlEl(COG), h('div', { class: 'nr-bubble', 'aria-live': 'polite' }, words));
+export function wallGuide(): { el: HTMLElement; tell(words: string): void; cheer(): void } {
+  const tilly = actor('tilly', { voice: true }), cog = actor('cog'), bubble = h('div', { class: 'nr-bubble', 'aria-live': 'polite' });
+  tickle(cog);
+  return { el: h('div', { class: 'nr-crew small tw-wall-crew' }, tilly.el, cog.el, bubble), tell(words) { bubble.textContent = words; }, cheer() { tilly.act('cheer'); cog.act('cheer'); } };
+}
 
 /**
  * Celebrates each row the first time it is all lit, and the whole wall the

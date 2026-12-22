@@ -254,8 +254,9 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
   - Batch 1, T-05 to T-08: the eight machines, awake, asleep and at work (4 frames), in `art/blender/homework/sprites/`. Pictures only: no 3D screen uses them, so there is no `.glb`. The gold star for "done" stays the map's own badge. On the map and the machine pages (`workshop/machineArt.ts`), where a machine runs for a second when its page opens or it is tapped. The conveyor and the stickers keep the drawings until T-10 and T-12.
-  - Batch 2, T-01 and T-02: Tilly (7 movements) and Cog (9), each in two sheets so the rare ones load only when needed. Tilly uses `turbo/_folk.py`. Not on the screens yet: that is TT-19, once the look is approved. The robot kit (T-03) is next.
-- [ ] **TT-19** Animated Tilly and Cog; Cog's silly moments (Should, moved up so the new art shows)
+  - Batch 2, T-01 and T-02: Tilly (7 movements) and Cog (9), each in two sheets so the rare ones load only when needed. Tilly uses `turbo/_folk.py`. On the screens (TT-19).
+- [x] **TT-19** Animated Tilly and Cog; Cog's silly moments (Should, moved up so the new art shows)
+  - `workshop/actors.ts` (they wait, talk while the reading voice talks, and act when asked; still in calm mode; drawings if the pictures are missing) and `workshop/silly.ts`. On the map, machine pages, Watch, the wall, the conveyor scene and Crate Sort. Stickers keep the drawing until T-12.
 - [ ] **TT-22** Tests (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**

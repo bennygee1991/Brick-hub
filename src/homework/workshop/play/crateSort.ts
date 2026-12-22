@@ -11,11 +11,12 @@ import { h, htmlEl } from '../../../ui/dom';
 import type { PlayGame } from '../../play/play';
 import { visualSvg } from '../../visuals';
 import { trackOf } from '../../worlds/world';
-import { COG } from '../art';
+import { actor } from '../actors';
 import { dueFacts, upToOf } from '../facts';
 import { MACHINES } from '../machines';
 import { itemSvg } from '../pictures';
 import { robotParts } from '../robot';
+import { sillyCounter } from '../silly';
 import { makeLoads, type Crate, type Load } from './crates';
 
 export const CRATE_ICON = `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="8" width="54" height="42" rx="6" fill="${PAL.oak}" stroke="${PAL.ink}" stroke-width="4"/>${itemSvg('cog', 41, 29, 13, 0)}<path d="M78 22v26M69 40l9 11 9-11" fill="none" stroke="${PAL.green}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 58h60l-7 34H27z" fill="${PAL.sky}" stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"/></svg>`;
@@ -48,8 +49,9 @@ export const crateSort: PlayGame = {
     const tables = [...new Set([...built.flatMap((m) => m[track].skills).filter((s) => s.startsWith('tt-')).map((s) => +s.slice(3)), ...set.schoolTables])];
     const loads: Load[] = makeLoads(Math.random, { young, tables, upTo: upToOf(child), due: dueFacts(p), doubles: has('doubler'), divides: has('splitter') });
     const total = loads.reduce((n, l) => n + l.crates.length, 0), timers = sceneTimers();
+    const cog = actor('cog'), beSilly = sillyCounter(cog);
     const belt = h('div', { class: 'cs-belt', 'aria-hidden': 'true' }), binsEl = h('div', { class: 'cs-bins' }), score = h('div', { class: 'sc-pips cs-pips', 'aria-hidden': 'true' }, ...Array.from({ length: total }, () => h('i')));
-    const floor = h('div', { class: `cs-floor${young ? ' young' : ''}${calm ? ' calm' : ''}` }, score, h('div', { class: 'cs-cog', 'aria-hidden': 'true', html: COG }), belt, binsEl);
+    const floor = h('div', { class: `cs-floor${young ? ' young' : ''}${calm ? ' calm' : ''}` }, score, h('div', { class: 'cs-cog', 'aria-hidden': 'true' }, cog.el), belt, binsEl);
     el.append(floor);
 
     let W = 800, H = 320, cw = 120, ch = 100, load = -1, boxes: Box[] = [], chosen: Box | null = null, held: { b: Box; id: number; dx: number; dy: number; x: number; y: number; moved: boolean } | null = null;
@@ -103,6 +105,7 @@ export const crateSort: PlayGame = {
       choose(null);
       if (!ok) {
         bounced++; told = null;
+        cog.act('hammer_tap');
         sfx('boing');
         b.el.firstElementChild!.animate?.(calm ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }] : [{ transform: 'translateY(40px) scale(1.06, .9)' }, { transform: 'translateY(-34px) rotate(-5deg)' }, { transform: 'translateY(0) scale(1.05, .94)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
         // For readers it goes to the back, and comes round again
@@ -118,6 +121,7 @@ export const crateSort: PlayGame = {
       b.el.style.transform = `translate(${at.left - box.left + at.width / 2 - cw / 2}px, ${at.top - box.top - ch * 0.2}px) scale(.3)`;
       bin.classList.remove('got'); void bin.offsetWidth; bin.classList.add('got');
       sfx('land'); tune([7, 12], { step: 0.08, volume: 0.1 });
+      if (!left().length) cog.act('cheer'); else beSilly();
       timers.after(0.5, () => b.el.remove());
       if (!left().length) { busy = true; timers.after(0.9, () => { if (!stopped) nextLoad(); }); return; }
       if (document.activeElement === bin) lead().el.focus({ preventScroll: true });

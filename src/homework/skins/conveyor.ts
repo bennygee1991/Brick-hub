@@ -5,7 +5,9 @@ import { PAL } from '../../core/palette';
 import { htmlEl } from '../../ui/dom';
 import type { Question } from '../questions';
 import { sleepy } from '../worlds/locked';
-import { trackOf } from '../worlds/world';
+import { trackOf, type Actor } from '../worlds/world';
+import { actor, actorPicture } from '../workshop/actors';
+import { sillyCounter } from '../workshop/silly';
 import { COG, machineSvg, robotSvg } from '../workshop/art';
 import { MACHINES } from '../workshop/machines';
 import { itemSvg, type Item } from '../workshop/pictures';
@@ -15,6 +17,8 @@ import { play, type RoundSkin } from './skin';
 const NS = 'http://www.w3.org/2000/svg';
 /** The top of the belt, where the machine works, and the crate. */
 const BELT = 158, WORK = 118, CRATE = { x: 556, y: 62, w: 214, h: 104 }, MOST = 12, RIDGE = 24;
+/** Where Cog's picture goes in the scene, once his moving pictures have come. His feet are on the belt. */
+const COG_AT = { x: 438, y: 52, w: 90 };
 const KINDS: Item[] = ['cog', 'bolt', 'wheel'];
 const place = (svg: string, x: number, y: number, w: number, h: number) => svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
 /** Fact practice has a machine of its own: a green stamping press. */
@@ -22,6 +26,7 @@ const FACTORY = () => machineSvg({ ...MACHINES.find((m) => m.id === 'press')!, l
 
 export function conveyor(): RoundSkin {
   let root: SVGSVGElement, machine: SVGGElement, cog: SVGGElement, crate: SVGGElement, inside: SVGGElement, belt: SVGGElement, ridges: SVGGElement, blank: SVGGElement | null = null;
+  let live: Actor | null = null, beSilly = () => false, cogPic = '', gone = false, sizes: ResizeObserver | null = null;
   let total = 0, calm = false, item: Item = 'cog', made = 0, load = 0, robot = '';
   const g = (cls: string, html = '') => { const e = document.createElementNS(NS, 'g'); e.setAttribute('class', cls); e.innerHTML = html; return e; };
   const pivot = (e: SVGElement, at = '50% 100%') => { e.style.transformBox = 'fill-box'; e.style.transformOrigin = at; };
@@ -52,6 +57,20 @@ export function conveyor(): RoundSkin {
       root = strip.querySelector('svg')!;
       machine = root.querySelector('.machine')!; cog = root.querySelector('.cog-man')!; crate = root.querySelector('.crate')!; inside = root.querySelector('.inside')!; belt = root.querySelector('.belt')!; ridges = root.querySelector('.ridges')!;
       pivot(machine); pivot(cog);
+      // His moving self stands over the drawing, in the same place however big the strip is
+      void actorPicture('cog', 'cog_idle_00').then((pic) => {
+        if (!pic || gone || !strip.isConnected) return;
+        cogPic = `<svg viewBox="0 0 ${pic.w} ${pic.h}" class="tw-cog"><image href="${pic.href}" width="${pic.w}" height="${pic.h}"/></svg>`;
+        live = actor('cog', { still: true });
+        beSilly = sillyCounter(live);
+        const el = live.el as HTMLElement;
+        el.classList.add('cv-cog');
+        cog.setAttribute('opacity', '0');
+        strip.append(el);
+        const fit = () => { const m = root.getScreenCTM(), box = strip.getBoundingClientRect(); if (m) el.style.cssText = `left:${m.e + m.a * COG_AT.x - box.left}px;top:${m.f + m.d * COG_AT.y - box.top}px;width:${m.a * COG_AT.w}px`; };
+        fit();
+        if (typeof ResizeObserver === 'function') { sizes = new ResizeObserver(fit); sizes.observe(strip); }
+      });
     },
     question(index, q?: Question) {
       item = q?.visual?.kind === 'boxes' ? q.visual.item : KINDS[index % KINDS.length];
@@ -90,12 +109,13 @@ export function conveyor(): RoundSkin {
       }
       sfx('land');
       tune([7 + Math.min(streak, 7)], { type: 'sine', volume: 0.08 });
-      if (streak === 3) play(cog, [{ transform: 'translateY(0)' }, { transform: 'translateY(-22px)' }, { transform: 'translateY(0)' }], 420);
+      if (live) { if (streak === 3) live.act('hop'); else beSilly(); } else if (streak === 3) play(cog, [{ transform: 'translateY(0)' }, { transform: 'translateY(-22px)' }, { transform: 'translateY(0)' }], 420);
     },
     miss() {
       play(machine, [0, -2, 2, -1, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 380);
       // Cog gives it a gentle tap
-      play(cog, [{ transform: 'rotate(0)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(0)' }], 400);
+      if (live) live.act('hammer_tap');
+      else play(cog, [{ transform: 'rotate(0)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(0)' }], 400);
       if (calm) return;
       const puff = g('puff', `<circle cx="126" cy="16" r="9" fill="${PAL.ivory}"/><circle cx="138" cy="12" r="7" fill="${PAL.ivory}"/>`);
       root.append(puff);
@@ -107,11 +127,11 @@ export function conveyor(): RoundSkin {
       const lid = root.querySelector<SVGGElement>('.lid')!;
       lid.setAttribute('opacity', '1');
       play(lid, [{ transform: 'translateY(-44px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 260);
-      const who = g('carrier', robot ? place(robot, CRATE.x + CRATE.w / 2 - 53, 18, 106, 152) : place(COG, CRATE.x + CRATE.w / 2 - 45, 60, 90, 99));
+      const who = g('carrier', robot ? place(robot, CRATE.x + CRATE.w / 2 - 53, 18, 106, 152) : cogPic ? place(cogPic, CRATE.x + CRATE.w / 2 - 62, 16, 124, 155) : place(COG, CRATE.x + CRATE.w / 2 - 45, 60, 90, 99));
       // Behind the crate, so it's hugged from the back
       root.insertBefore(who, crate);
       // Cog steps aside
-      play(cog, [{ opacity: 1 }, { opacity: 0 }], 200, { fill: 'forwards' });
+      play(live?.el ?? cog, [{ opacity: 1 }, { opacity: 0 }], 200, { fill: 'forwards' });
       pivot(who, '50% 60%');
       if (calm) {
         play(who, [{ opacity: 0 }, { opacity: 1 }], 400, { delay: 200 });
@@ -131,6 +151,6 @@ export function conveyor(): RoundSkin {
       const off = play(crate, away, 950, { delay: lift + 300, easing: 'ease-in', fill: 'forwards' });
       return off ? off.finished.then(() => {}, () => {}) : Promise.resolve();
     },
-    dispose() { root?.remove(); },
+    dispose() { gone = true; sizes?.disconnect(); live?.el.remove(); root?.remove(); },
   };
 }

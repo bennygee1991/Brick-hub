@@ -19,7 +19,9 @@ import { COG, machineSvg, robotSvg, TILLY } from './art';
 import { MACHINES, type Machine } from './machines';
 import { crateSort } from './play/crateSort';
 import { called, nameCard, robotButton, robotFace, robotName, robotParade, robotPart, robotParts } from './robot';
+import { actor } from './actors';
 import { machineEl } from './machineArt';
+import { sillyWhenIdle, tickle } from './silly';
 import { machineSticker, workshopEarned, workshopSpecials } from './stickers';
 import { BULB_ICON } from './wall';
 
@@ -43,6 +45,10 @@ export const WORKSHOP: WorldConfig<Machine> = {
   spots: [[8, 64], [20, 30], [33, 64], [46, 30], [58, 64], [70, 30], [82, 64], [93, 30]],
   art: (m, locked) => machineSvg(m, locked),
   picture: machineEl,
+  actors: {
+    guide: (_, voice) => actor('tilly', { voice }),
+    helper: (screen, voice) => { const cog = actor('cog', { voice }); tickle(cog); if (screen === 'map') sillyWhenIdle(cog); return cog; },
+  },
   colourOf: (m) => m.look[0],
   guide: TILLY,
   helper: COG,

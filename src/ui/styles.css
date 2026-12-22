@@ -1660,6 +1660,14 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .tw-shop .nr-end-line { color: #23324A; }
 .tw-shop .nr-mission { box-shadow: 0 6px 0 #D9A066; }
 .tw-shop .hw-head .btn.round { box-shadow: 0 4px 0 rgba(90, 60, 30, .3); }
+/* Tilly and Cog as moving pictures: the box is as big as they are standing still, and a jump or a wave may go outside it */
+.tw-actor { position: relative; display: block; } .tw-actor canvas { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none; }
+.tw-actor.tilly { aspect-ratio: 120 / 150; } .tw-actor.tilly canvas { width: 145%; bottom: -7.5%; }
+.tw-actor.cog { aspect-ratio: 100 / 118; cursor: pointer; } .nr-crew .tw-actor.cog::after { content: ''; position: absolute; inset: -12px; } .tw-actor.cog canvas { width: 120%; bottom: -10%; }
+.tw-actor.drawn > svg { display: block; width: 100%; height: auto; }
+.nr-crew .tw-actor.cog { animation: none; }
+.cs-cog .tw-actor { width: 100%; } .hw-skin { position: relative; }
+.cv-cog.tw-actor { position: absolute; aspect-ratio: 224 / 280; } .cv-cog.tw-actor canvas { width: 100%; bottom: 0; }
 .tw-shop .nr-crew .tw-cog { animation: tw-spin-bob 3s ease-in-out infinite; }
 @keyframes tw-spin-bob { 50% { transform: translateY(-6px) rotate(18deg); } }
 .calm .nr-crew .tw-cog { animation: none; }
@@ -1709,7 +1717,7 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 @media (max-height: 520px) {
   .hw-main.tw-wall-main { grid-template-columns: minmax(0, 1fr) 176px; gap: 10px; } .tw-wall { padding: 6px; border-width: 4px; } .tw-bulbs { height: 34px; }
   .tw-wall-side { gap: 8px; } .tw-wall-side .tt-modes { gap: 8px; } .tw-wall-side .tt-mode { min-height: 56px; flex-direction: row; gap: 8px; font-size: 18px; padding: 2px 8px; } .young .tw-wall-side .tt-mode { min-height: 72px; } .tw-wall-side .tt-mode svg { width: 38px; height: 38px; }
-  .tw-wall-crew svg { display: none; }
+  .tw-wall-crew svg, .tw-wall-crew .tw-actor { display: none; }
 }
 /* Crate Sort: a belt above three bins */
 .cs-floor { position: absolute; inset: 0; background: radial-gradient(circle, var(--c-wood) 3px, transparent 4px) 0 0 / 44px 44px, var(--c-oak); }
