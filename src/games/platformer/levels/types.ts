@@ -1,0 +1,105 @@
+/**
+ * Level data for Bolt's Big Rescue. Positions are [x, y, z]; levels run away
+ * from the camera along -z. Platform y is the TOP surface.
+ *
+ * Bolt's reach (see player constants in world.ts): single jump about 2 high
+ * and 4.5 long, double jump about 3.4 high, mushrooms bounce about 4.6.
+ */
+import type { MoodId } from '../../../core/music';
+
+export type V3 = [number, number, number];
+
+export interface PlatformDef {
+  at: V3;
+  /** Width (x) and depth (z); for round platforms w is the diameter. */
+  w: number;
+  d?: number;
+  /** How far the platform extends below its top. */
+  h?: number;
+  round?: boolean;
+  look?: 'grass' | 'wood' | 'stone' | 'goo';
+  /** Moving platforms go to `to` and back, `period` seconds per round trip. */
+  move?: { to: V3; period: number; phase?: number };
+}
+
+export type EnemyDef =
+  | { type: 'gloopy'; at: V3; to: V3 }
+  | { type: 'buzzbee'; at: V3; radius: number; speed?: number }
+  | { type: 'grumble'; at: V3; to: V3 };
+
+export interface TinkerbotDef { id: string; colour: string; tool: 'brush' | 'hammer' | 'whisk' | 'can'; at: V3 }
+
+export interface LevelDef {
+  id: string;
+  name: string;
+  /** Short spoken-style line Pip says at the start. */
+  intro: string;
+  start: V3;
+  killY: number;
+  /** Only if it isn't its world's sky. */
+  sky?: string;
+  platforms: PlatformDef[];
+  bolts: V3[];
+  tinkerbots: TinkerbotDef[];
+  gear?: V3;
+  checkpoints: V3[];
+  enemies: EnemyDef[];
+  mushrooms: V3[];
+  finish?: V3;
+  signs: { at: V3; kind: 'jump' | 'double' | 'spin' | 'pound' | 'arrow'; rot?: number }[];
+  deco: {
+    trees?: [number, number, number, number?][];
+    flowers?: V3[];
+    windmills?: [number, number, number, number?][];
+    fences?: [number, number, number, number, number?][];
+    bushes?: V3[];
+  };
+  boss?: boolean;
+  /** Hub only: level doors. */
+  pads?: { id: string; at: V3 }[];
+  camera?: { height: number; back: number };
+}
+
+/** How a world looks and sounds. */
+export interface Theme {
+  sky: string;
+  fog: string;
+  grassTop: string;
+  grassSide: string;
+  music: MoodId;
+  light: 'day' | 'golden' | 'indoor';
+}
+
+export interface WorldDef {
+  id: string;
+  name: string;
+  theme: Theme;
+  /** Its levels, in the order they open. */
+  levels: LevelDef[];
+  boss: LevelDef | null;
+  /** The level behind its Gear Door. */
+  bonus: LevelDef | null;
+  /** Its path across Workshop Island. */
+  hubPath: { from: V3; to: V3; colour: string };
+}
+
+/** Green grass on warm earth. */
+export const MEADOW = { grassTop: '#46A83E', grassSide: '#D0915A' };
+
+/** Bolts float this high above the floor. */
+export const B = 0.9;
+
+/** n bolts in a line from a to b. */
+export function line(a: V3, b: V3, n: number): V3[] {
+  return Array.from({ length: n }, (_, i) => {
+    const t = n === 1 ? 0.5 : i / (n - 1);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  });
+}
+/** n bolts in an arc (for jumps) from a to b, `lift` high in the middle. */
+export function arc(a: V3, b: V3, n: number, lift: number): V3[] {
+  return line(a, b, n).map(([x, y, z], i) => [x, y + Math.sin((i / (n - 1)) * Math.PI) * lift, z]);
+}
+export function ring(c: V3, r: number, n: number): V3[] {
+  return Array.from({ length: n }, (_, i) => [c[0] + Math.cos((i / n) * Math.PI * 2) * r, c[1], c[2] + Math.sin((i / n) * Math.PI * 2) * r]);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUB, LEVELS, type LevelDef, type PlatformDef, type V3 } from '../src/games/platformer/levels';
+import { doorNumber, HUB, levelBefore, levelById, LEVELS, themeOf, WORLDS, worldLevels, type LevelDef, type PlatformDef, type V3 } from '../src/games/platformer/levels';
 
 /** Footprint of a platform, swept over its whole path when it moves. */
 function box(p: PlatformDef) {
@@ -42,7 +42,7 @@ function reachable(l: LevelDef): Set<number> {
 const standOn = (l: LevelDef, pt: V3) => l.platforms.some((p) => on(pt, p) && pt[1] >= box(p).yLo - 0.05 && pt[1] <= box(p).yHi + 0.05);
 
 describe("Bolt's Big Rescue levels", () => {
-  for (const l of LEVELS.filter((x) => !x.boss)) {
+  for (const l of WORLDS.flatMap((w) => [...w.levels, ...(w.bonus ? [w.bonus] : [])])) {
     describe(l.name, () => {
       const r = reachable(l);
       it('every platform can be reached from the start', () => {
@@ -69,6 +69,20 @@ describe("Bolt's Big Rescue levels", () => {
       });
     });
   }
+  it('worlds hold their own levels, with the ids that saves and boards use', () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(['w1-1', 'w1-2', 'w1-3', 'w1-boss', 'w2-1', 'w2-2', 'w2-3']);
+    for (const w of WORLDS) {
+      for (const l of worldLevels(w)) expect(l.id.startsWith(`${w.id}-`), l.id).toBe(true);
+      expect(w.levels.map(doorNumber)).toEqual(w.levels.map((_, i) => i + 1));
+      expect(w.levels.some((l) => l.boss)).toBe(false);
+      if (w.boss) expect([w.boss.boss, doorNumber(w.boss)]).toEqual([true, 0]);
+    }
+  });
+  it('each opens after the one before, and a world after the last of the world before', () => {
+    expect(LEVELS.map((l) => levelBefore(l.id)?.id)).toEqual([undefined, ...LEVELS.slice(0, -1).map((l) => l.id)]);
+    expect(themeOf(HUB)).toBe(WORLDS[0].theme);
+    expect(themeOf(levelById('w2-1')!)).toBe(WORLDS[1].theme);
+  });
   it('every level has a door in the workshop', () => {
     expect(LEVELS.map((l) => l.id).sort()).toEqual((HUB.pads ?? []).map((p) => p.id).sort());
   });

@@ -59,7 +59,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Bolt M3**
 
-- [ ] **8** Worlds registry and one file per world
+- [x] **8** Worlds registry and one file per world
 - [ ] **11** Bigger, friendlier touch controls with a contextual Bonk button
 - [ ] **12** Landing ring and ledge nudge
 

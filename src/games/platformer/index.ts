@@ -14,9 +14,9 @@ import type { Profile } from '../../core/types';
 import { button, h, iconEl } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { createHud, gearIcon, lockIcon, robotHead, type Hud } from './hud';
-import { BOSS_1, HUB, LEVELS, doorNumber, levelById, type LevelDef } from './levels';
+import { HUB, LEVELS, doorNumber, levelBefore, levelById, type LevelDef } from './levels';
 import { PAL, baronGloop, mat, robot, workshop } from './models';
-import { ghostFor, isUnlocked, levelProgress, totals } from './progress';
+import { ghostFor, isUnlocked, levelProgress, totals, worldDone } from './progress';
 import { createWorld, type World } from './world';
 import { mesh } from '../../core/engine';
 
@@ -168,7 +168,7 @@ function showLevelCard(id: string) {
   if (!open) {
     const lock = h('div', { html: lockIcon });
     (lock.firstElementChild as HTMLElement).style.cssText = 'width:80px;height:80px;margin:0 auto';
-    const prev = LEVELS[LEVELS.indexOf(lv) - 1];
+    const prev = levelBefore(id)!;
     c.append(lock, h('div', { style: 'font-size:20px;font-weight:600;margin-top:8px' }, `Finish ${prev.name} first!`));
   } else {
     if (!lv.boss) {
@@ -212,7 +212,7 @@ function openHub() {
   hud.root.insertBefore(extra, hud.root.children[1]);
   const first = !levelProgress(p, LEVELS[0].id).done;
   const allDone = LEVELS.every((l) => levelProgress(p, l.id).done);
-  const w2new = levelProgress(p, BOSS_1.id).done && !levelProgress(p, 'w2-1').done;
+  const w2new = worldDone(p, 'w1') && !levelProgress(p, 'w2-1').done;
   world = createWorld({
     container: root, def: HUB, R, safe: true, assist: ctx.assist, tune: ctx.tune,
     say: (t, ms, p) => hud?.say(t, ms, p),

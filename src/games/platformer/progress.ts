@@ -3,7 +3,7 @@ import { boltV2, latestVersion } from '../../core/migrate';
 import { commit } from '../../core/state';
 import type { Ghost } from '../../core/timing';
 import type { Profile } from '../../core/types';
-import { LEVELS } from './levels';
+import { levelBefore, LEVELS, worldLevels, WORLDS } from './levels';
 
 export interface LevelProgress {
   done: boolean;
@@ -41,17 +41,16 @@ export function levelProgress(p: Profile, id: string): LevelProgress {
   return (prog.levels[id] ??= { done: false, rescued: [], gear: false, bestTime: null, bestStars: 0 });
 }
 
-/** A level is open when the one before it is done. */
+/** A level is open when the one before it is done; a world, when the world before is finished. Once played, never locked again. */
 export function isUnlocked(p: Profile, id: string): boolean {
-  const i = LEVELS.findIndex((l) => l.id === id);
-  if (i <= 0) return true;
-  return levelProgress(p, LEVELS[i - 1].id).done;
+  const before = levelBefore(id);
+  return !before || levelProgress(p, before.id).done || levelProgress(p, id).done;
 }
 
 /** A world is finished when its boss is beaten (or every level, while it has no boss yet). */
 export function worldDone(p: Profile, world: string): boolean {
-  const all = LEVELS.filter((l) => l.id.startsWith(`${world}-`)), boss = all.filter((l) => l.boss);
-  return all.length > 0 && (boss.length ? boss : all).every((l) => levelProgress(p, l.id).done);
+  const w = WORLDS.find((x) => x.id === world);
+  return !!w && (w.boss ? [w.boss] : worldLevels(w)).every((l) => levelProgress(p, l.id).done);
 }
 
 /** Golden Gears found, ever. They are never spent. */

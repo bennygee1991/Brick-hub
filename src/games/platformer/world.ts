@@ -19,7 +19,7 @@ import { bush, sparkleBurst, tree } from '../../hub/props';
 import { canBonk } from './bonk';
 import { boltDrops, PuffPool } from './fx';
 import { createHearts } from './hearts';
-import type { EnemyDef, LevelDef, PlatformDef, V3 } from './levels';
+import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Theme, type V3 } from './levels';
 import {
   PAL, baronGloop, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
   grumbleGear, mat, mushroom, pip, robot, signpost, stuckTinkerbot, windmill, type Robot,
@@ -118,15 +118,14 @@ export interface World {
 }
 
 const LOOKS: Record<string, { top: string; side: string }> = {
-  grass: { top: '#46A83E', side: '#D0915A' },
   wood: { top: '#D9A066', side: '#A86B3C' },
   stone: { top: '#E8E1D3', side: '#B9AE9A' },
   goo: { top: '#A78BFA', side: '#7C5BD9' },
 };
 
-function platformMesh(p: PlatformDef): THREE.Group {
+function platformMesh(p: PlatformDef, theme: Theme): THREE.Group {
   const g = new THREE.Group();
-  const look = LOOKS[p.look ?? 'grass'];
+  const look = LOOKS[p.look ?? 'grass'] ?? { top: theme.grassTop, side: theme.grassSide };
   const h = p.h ?? 1.2;
   const d = p.d ?? p.w;
   if (p.round) {
@@ -194,9 +193,10 @@ function grassDetail(g: THREE.Group, w: number, d: number, round: boolean) {
 
 export function createWorld(o: WorldOptions): World {
   const { def, R } = o;
-  const stage = createStage(o.container, { sky: def.sky, action: true, saverFps: 30 });
+  const theme = themeOf(def);
+  const stage = createStage(o.container, { sky: def.sky ?? theme.sky, action: true, saverFps: 30 });
   const { scene, camera, sun } = stage;
-  scene.fog = new THREE.Fog(def.sky, 35, 110);
+  scene.fog = new THREE.Fog(def.sky ?? theme.fog, 35, 110);
   const updates: ((dt: number, t: number) => void)[] = [];
 
   // Distant soft hills so the diorama sits in a world
@@ -235,7 +235,7 @@ export function createWorld(o: WorldOptions): World {
   const mushroomRoots = new Map<number, THREE.Object3D>();
 
   for (const p of def.platforms) {
-    const m = platformMesh(p);
+    const m = platformMesh(p, theme);
     const pos = new THREE.Vector3(...p.at);
     m.position.copy(pos);
     scene.add(m);
