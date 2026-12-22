@@ -1,0 +1,263 @@
+{
+ "bed": {
+  "bytes": 57636,
+  "tris": {
+   "lod0": 1110,
+   "lod1": 610
+  },
+  "script": "furniture",
+  "hash": "76d22b5d"
+ },
+ "berries_0": {
+  "bytes": 27236,
+  "tris": {
+   "lod0": 228,
+   "lod1": 126
+  },
+  "script": "plants",
+  "hash": "c5475f2d"
+ },
+ "berries_1": {
+  "bytes": 39596,
+  "tris": {
+   "lod0": 660,
+   "lod1": 402
+  },
+  "script": "plants",
+  "hash": "c1e6ff37"
+ },
+ "berries_2": {
+  "bytes": 33912,
+  "tris": {
+   "lod0": 444,
+   "lod1": 234
+  },
+  "script": "plants",
+  "hash": "213e5de4"
+ },
+ "berries_3": {
+  "bytes": 43692,
+  "tris": {
+   "lod0": 696,
+   "lod1": 486
+  },
+  "script": "plants",
+  "hash": "c1d3cc9a"
+ },
+ "broom": {
+  "bytes": 51024,
+  "tris": {
+   "lod0": 702,
+   "lod1": 474
+  },
+  "script": "furniture",
+  "hash": "1b7c5976"
+ },
+ "crystallamp": {
+  "bytes": 22908,
+  "tris": {
+   "lod0": 528,
+   "lod1": 360
+  },
+  "script": "furniture",
+  "hash": "ea7d93a0"
+ },
+ "door": {
+  "bytes": 54440,
+  "tris": {
+   "lod0": 786,
+   "lod1": 556
+  },
+  "script": "furniture",
+  "hash": "96bd7174"
+ },
+ "findshelf": {
+  "bytes": 38096,
+  "tris": {
+   "lod0": 376,
+   "lod1": 240
+  },
+  "script": "furniture",
+  "hash": "6318a58d"
+ },
+ "item_food": {
+  "bytes": 21252,
+  "tris": {
+   "lod0": 348,
+   "lod1": 270
+  },
+  "script": "plants",
+  "hash": "eebce9ca"
+ },
+ "item_gem": {
+  "bytes": 4976,
+  "tris": {
+   "lod0": 28,
+   "lod1": 24
+  },
+  "script": "plants",
+  "hash": "430c929b"
+ },
+ "item_mess": {
+  "bytes": 7936,
+  "tris": {
+   "lod0": 171,
+   "lod1": 126
+  },
+  "script": "plants",
+  "hash": "63a951dd"
+ },
+ "item_stone": {
+  "bytes": 6328,
+  "tris": {
+   "lod0": 102,
+   "lod1": 72
+  },
+  "script": "plants",
+  "hash": "c5a39966"
+ },
+ "item_wood": {
+  "bytes": 8316,
+  "tris": {
+   "lod0": 178,
+   "lod1": 136
+  },
+  "script": "plants",
+  "hash": "e0910bef"
+ },
+ "kitchen": {
+  "bytes": 67068,
+  "tris": {
+   "lod0": 1440,
+   "lod1": 854
+  },
+  "script": "furniture",
+  "hash": "84f26295"
+ },
+ "lamp": {
+  "bytes": 40928,
+  "tris": {
+   "lod0": 546,
+   "lod1": 292
+  },
+  "script": "furniture",
+  "hash": "a4aed073"
+ },
+ "mushrooms_0": {
+  "bytes": 27212,
+  "tris": {
+   "lod0": 228,
+   "lod1": 126
+  },
+  "script": "plants",
+  "hash": "54990948"
+ },
+ "mushrooms_1": {
+  "bytes": 36172,
+  "tris": {
+   "lod0": 516,
+   "lod1": 330
+  },
+  "script": "plants",
+  "hash": "c0f69a55"
+ },
+ "mushrooms_2": {
+  "bytes": 36416,
+  "tris": {
+   "lod0": 516,
+   "lod1": 330
+  },
+  "script": "plants",
+  "hash": "5d9f7b54"
+ },
+ "mushrooms_3": {
+  "bytes": 38680,
+  "tris": {
+   "lod0": 696,
+   "lod1": 330
+  },
+  "script": "plants",
+  "hash": "72095fa0"
+ },
+ "rug": {
+  "bytes": 27560,
+  "tris": {
+   "lod0": 244,
+   "lod1": 90
+  },
+  "script": "furniture",
+  "hash": "0f5f1437"
+ },
+ "shroomlamp": {
+  "bytes": 42164,
+  "tris": {
+   "lod0": 711,
+   "lod1": 264
+  },
+  "script": "furniture",
+  "hash": "59b4b1ed"
+ },
+ "store": {
+  "bytes": 20664,
+  "tris": {
+   "lod0": 452,
+   "lod1": 440
+  },
+  "script": "furniture",
+  "hash": "a5ba5992"
+ },
+ "stove": {
+  "bytes": 34648,
+  "tris": {
+   "lod0": 1106,
+   "lod1": 590
+  },
+  "script": "furniture",
+  "hash": "7608863e"
+ },
+ "table": {
+  "bytes": 45716,
+  "tris": {
+   "lod0": 774,
+   "lod1": 414
+  },
+  "script": "furniture",
+  "hash": "73a4df37"
+ },
+ "toybox": {
+  "bytes": 55664,
+  "tris": {
+   "lod0": 1286,
+   "lod1": 796
+  },
+  "script": "furniture",
+  "hash": "0e2a93db"
+ },
+ "tree_1": {
+  "bytes": 31300,
+  "tris": {
+   "lod0": 234,
+   "lod1": 142
+  },
+  "script": "plants",
+  "hash": "479dddbe"
+ },
+ "tree_2": {
+  "bytes": 33696,
+  "tris": {
+   "lod0": 316,
+   "lod1": 274
+  },
+  "script": "plants",
+  "hash": "f6311f90"
+ },
+ "tree_3": {
+  "bytes": 25024,
+  "tris": {
+   "lod0": 753,
+   "lod1": 388
+  },
+  "script": "plants",
+  "hash": "0b2ad302"
+ }
+}

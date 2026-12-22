@@ -4,7 +4,10 @@
  * finds. All built from simple shapes, cell-sized (1 unit = 1 cell).
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
+import { cloneModel } from '../../core/models';
+import { PAL as SHARED } from '../../core/palette';
 import type { BuildingKind, FarmKind, Feeling, Res } from './sim';
 
 export const PAL = {
@@ -254,9 +257,9 @@ function crystalLamp(): THREE.Group {
 }
 /** Shelves for the finds: a little jewel for each treasure, ten at most. */
 export function findShelf(found = 3): THREE.Group {
-  const g = new THREE.Group(), wood = mat('#A86B3C', 0.8);
-  for (const x of [-0.44, 0.44]) put(g, rbox(0.06, 0.98, 0.3, 0.02), wood, x, 0.49, -0.35);
-  for (const y of [0.05, 0.5, 0.95]) put(g, rbox(0.92, 0.06, 0.32, 0.02), mat('#D9A066', 0.8), 0, y, -0.35);
+  const g = new THREE.Group(), wood = mat('#A86B3C', 0.8), ready = blender('findshelf');
+  if (ready) g.add(ready); else for (const x of [-0.44, 0.44]) put(g, rbox(0.06, 0.98, 0.3, 0.02), wood, x, 0.49, -0.35);
+  if (!ready) for (const y of [0.05, 0.5, 0.95]) put(g, rbox(0.92, 0.06, 0.32, 0.02), mat('#D9A066', 0.8), 0, y, -0.35);
   const cols = ['#E5484D', '#7DD3FC', '#FFD84D', '#C9A7FF', '#7BC74D'];
   for (let i = 0; i < Math.min(10, found); i++) {
     const x = -0.32 + (i % 5) * 0.16, y = i < 5 ? 0.16 : 0.61;
@@ -369,10 +372,79 @@ export function cake(): THREE.Group {
   return g;
 }
 
+// ---------------------------------------------------------------- made in Blender (art/blender/hollow)
+
+/** Each Blender model squashed into one shape with its colours painted on, so a piece of furniture costs one draw (two if it glows). */
+const flat = new Map<string, [THREE.BufferGeometry, THREE.BufferGeometry | null]>();
+let paint: THREE.MeshStandardMaterial | null = null, glowPaint: THREE.MeshStandardMaterial | null = null;
+/** A copy of a finished Blender model, or null if it isn't there (then it's made in code instead). */
+function blender(name: string): THREE.Group | null {
+  let f = flat.get(name);
+  if (!f) {
+    const src = cloneModel('hollow', name, { lod: false });
+    if (!src) return null;
+    src.updateMatrixWorld(true);
+    const parts: { m: THREE.Mesh; glow: boolean }[] = [];
+    src.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.attributes.color) parts.push({ m, glow: (m.material as THREE.Material).name === 'glow' }); });
+    const join = (glow: boolean) => {
+      const pos: number[] = [], nor: number[] = [], col: number[] = [], ix: number[] = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
+      for (const { m } of parts.filter((p) => p.glow === glow)) {
+        const { position: P, normal: N, color: C } = m.geometry.attributes, base = pos.length / 3;
+        nm.getNormalMatrix(m.matrixWorld);
+        for (let i = 0; i < P.count; i++) {
+          v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pos.push(v.x, v.y, v.z);
+          v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
+          col.push(C.getX(i), C.getY(i), C.getZ(i));
+        }
+        const I = m.geometry.index;
+        for (let i = 0; i < (I ? I.count : P.count); i++) ix.push(base + (I ? I.getX(i) : i));
+      }
+      if (!pos.length) return null;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setIndex(ix);
+      return g;
+    };
+    const solid = join(false);
+    if (!solid) return null;
+    f = [solid, join(true)];
+    flat.set(name, f);
+  }
+  paint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+  glowPaint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: SHARED.orange, emissiveIntensity: 0.55 });
+  const g = new THREE.Group();
+  for (const [geo, m] of [[f[0], paint], [f[1], glowPaint]] as const) if (geo) { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); }
+  return g;
+}
+
+const squashed = new Map<string, [THREE.BufferGeometry, THREE.Material][]>();
+/** Joins everything in a still model that shares a material, so a string of lanterns is a few shapes and not thirty. */
+function squash(name: string, make: () => THREE.Group): THREE.Group {
+  let parts = squashed.get(name);
+  if (!parts) {
+    const src = make(), by = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    src.updateMatrixWorld(true);
+    src.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+      g.applyMatrix4(m.matrixWorld);
+      const mt = m.material as THREE.Material;
+      by.set(mt, [...(by.get(mt) ?? []), g]);
+    });
+    parts = [...by].map(([m, gs]) => [mergeGeometries(gs)!, m]);
+    squashed.set(name, parts);
+  }
+  const g = new THREE.Group();
+  for (const [geo, m] of parts) { const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true; mesh.castShadow = name === 'feast'; g.add(mesh); }
+  return g;
+}
+
 export function buildingModel(kind: BuildingKind): THREE.Group {
-  if (kind === 'bunting') return bunting();
-  if (kind === 'lanterns') return lanterns();
-  if (kind === 'feast') return feast();
+  const ready = blender(kind);
+  if (ready) { ready.userData.glow = kind === 'lamp' || kind === 'stove' || kind === 'shroomlamp' || kind === 'crystallamp'; return ready; }
+  if (kind === 'bunting' || kind === 'lanterns' || kind === 'feast') return squash(kind, kind === 'bunting' ? bunting : kind === 'lanterns' ? lanterns : feast);
   if (kind === 'cap') return bouncyCap();
   if (kind === 'shroomlamp') return shroomLamp();
   if (kind === 'crystallamp') return crystalLamp();
@@ -471,6 +543,8 @@ export function ghostOf(obj: THREE.Object3D): THREE.Object3D {
 // ---------------------------------------------------------------- finds, snacks and farms
 
 export function itemModel(kind: Res | 'mess'): THREE.Object3D {
+  const ready = blender(`item_${kind}`);
+  if (ready) { if (kind === 'gem') ready.userData.spin = ready.children[0]; return ready; }
   const g = new THREE.Group();
   switch (kind) {
     case 'stone': put(g, new THREE.DodecahedronGeometry(0.12, 0), mat('#A39A8B', 0.85), 0, 0.1, 0); break;
@@ -503,7 +577,13 @@ export function itemModel(kind: Res | 'mess'): THREE.Object3D {
 
 /** Berries (outside) or mushrooms (underground), at stage 0 bare, 1 growing, 2 ready. */
 export function plantModel(kind: FarmKind, stage: 0 | 1 | 2, grow: number): THREE.Group {
-  if (kind === 'tree') return treeModel(stage, grow);
+  if (kind === 'tree') {
+    const t = blender(stage === 0 ? 'tree_1' : stage === 1 ? 'tree_2' : 'tree_3');
+    if (t && stage === 1) t.scale.setScalar(0.65 + grow * 0.45);
+    return t ?? treeModel(stage, grow);
+  }
+  const ready = kind === 'giant' ? null : blender(`${kind}_${stage === 0 ? 0 : stage === 2 ? 3 : grow < 0.5 ? 1 : 2}`);
+  if (ready) return ready;
   const g = new THREE.Group();
   if (kind === 'giant') {
     // A crumbly mound, a button mushroom, then a whopper
@@ -578,6 +658,8 @@ export function driftwood(): THREE.Group {
 
 /** A store spot: a wooden crate rack that fills up as things are stored. */
 export function storeRack(): THREE.Group {
+  const ready = blender('store');
+  if (ready) return ready;
   const g = new THREE.Group();
   put(g, rbox(0.92, 0.06, 0.6, 0.02), mat(PAL.woodDark, 0.85), 0, 0.03, -0.1);
   for (const x of [-0.43, 0.43]) put(g, rbox(0.06, 0.8, 0.06, 0.02), mat(PAL.woodDark, 0.85), x, 0.4, -0.36);

@@ -64,12 +64,40 @@ export interface View {
   dispose(): void;
 }
 
+/** One cell of ladder: two rails and three rungs. */
+function ladderGeo(): THREE.BufferGeometry {
+  const c = new THREE.Color(), pos: number[] = [], nor: number[] = [], hue: number[] = [];
+  const bar = (w: number, h: number, x: number, y: number, colour: string) => {
+    const g = new THREE.BoxGeometry(w, h, 0.06).translate(x, y, 0).toNonIndexed(), { position: P, normal: N } = g.attributes;
+    c.set(colour);
+    for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); hue.push(c.r, c.g, c.b); }
+    g.dispose();
+  };
+  for (const x of [-0.25, 0.25]) bar(0.07, 1, x, 0, PAL2.wood);
+  for (const y of [-0.3, 0, 0.3]) bar(0.5, 0.06, 0, y, PAL2.oak);
+  const g = new THREE.BufferGeometry();
+  for (const [k, v] of [['position', pos], ['normal', nor], ['color', hue]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3));
+  return g;
+}
+
+/** A block without its back, which is always against the hill: there are up to a thousand of them. */
+function faceOnly(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = g.index ? g.toNonIndexed() : g.clone(), n = out.attributes.normal, keep: number[] = [];
+  for (let i = 0; i < n.count; i += 3) if (Math.max(n.getZ(i), n.getZ(i + 1), n.getZ(i + 2)) > -0.05) keep.push(i, i + 1, i + 2);
+  const slim = new THREE.BufferGeometry();
+  for (const k of ['position', 'normal'] as const) {
+    const from = out.attributes[k];
+    slim.setAttribute(k, new THREE.Float32BufferAttribute(keep.flatMap((i) => [from.getX(i), from.getY(i), from.getZ(i) - (k === 'position' && from.getZ(i) < 0 ? 0.3 : 0)]), 3)); // the sides reach the wall behind
+  }
+  return slim;
+}
+
 export function createView(scene: THREE.Scene): View {
   const group = new THREE.Group();
   scene.add(group);
 
   // ------------------------------------------------ blocks (instanced, one mesh per kind)
-  const blockGeo = rbox(0.99, 0.99, DEPTH, 0.12, 2);
+  const blockGeo = faceOnly(rbox(0.99, 0.99, DEPTH, 0.12, 1));
   const blocks = new Map<Cell, THREE.InstancedMesh>();
   for (const k of Object.keys(BLOCK_COL) as Cell[]) {
     const m = new THREE.InstancedMesh(blockGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, emissive: k === 'glow' ? '#4CC9F0' : '#000000', emissiveIntensity: k === 'glow' ? 0.6 : 0 }), W * H);
@@ -187,7 +215,9 @@ export function createView(scene: THREE.Scene): View {
   group.add(rain);
 
   // ------------------------------------------------ dynamic layers
-  const ladders = new THREE.Group(); group.add(ladders);
+  // One rung-and-rails shape, drawn as often as it's needed
+  const ladders = new THREE.InstancedMesh(ladderGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), W * H);
+  ladders.frustumCulled = false; ladders.receiveShadow = true; ladders.count = 0; group.add(ladders);
   const crystals = new THREE.Group(); group.add(crystals);
   const marks = new THREE.Group(); group.add(marks);
   const sites = new THREE.Group(); group.add(sites);
@@ -303,21 +333,18 @@ export function createView(scene: THREE.Scene): View {
     water.count = wa; water.instanceMatrix.needsUpdate = true;
 
     // Ladders up and down shafts; crystals poking out of their rock
-    ladders.clear();
+    let ln = 0;
     toastyM.visible = low > PLACES.toasty[1];
     lumenM.visible = haloM.visible = low > PLACES.lumen[3];
-    const rail = mat(PAL.wood, 0.85), rung = mat('#C8925C', 0.85);
     for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {
       const c = s.grid[idx(x, y)], below = s.grid[idx(x, y + 1)];
       const side = (dx: number) => !inside(x + dx, y) || SOLID.has(s.grid[idx(x + dx, y)]);
       if (c === 'open' && below === 'open' && !standing(s.grid, x, y) && (side(-1) || side(1))) {
-        const l = new THREE.Group();
-        for (const dx of [-0.25, 0.25]) put(l, new THREE.BoxGeometry(0.06, 1.0, 0.06), rail, dx, 0, 0, false);
-        for (const dy of [-0.3, 0, 0.3]) put(l, new THREE.BoxGeometry(0.5, 0.05, 0.05), rung, 0, dy, 0, false);
-        l.position.set(wx(x), wy(y) - 0.5, -0.65);
-        ladders.add(l);
+        dummy.position.set(wx(x), wy(y) - 0.5, -0.65); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        ladders.setMatrixAt(ln++, dummy.matrix);
       }
     }
+    ladders.count = ln; ladders.instanceMatrix.needsUpdate = true;
     crystals.clear();
     const cm = mat('#C9A7FF', 0.15, '#8E5BD0');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

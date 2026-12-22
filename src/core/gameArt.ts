@@ -13,7 +13,9 @@ export interface GameArt {
   sprites?: [area: string, ...groups: string[]][];
 }
 
-export const GAME_ART: Partial<Record<GameId, GameArt>> = {};
+export const GAME_ART: Partial<Record<GameId, GameArt>> = {
+  hollow: { models: ['hollow'] },
+};
 
 /** Resolves when it is all in, or after 8 seconds: then the game starts with its code-made versions. */
 export async function loadGameArt(id: GameId): Promise<void> {

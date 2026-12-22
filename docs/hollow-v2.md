@@ -72,3 +72,10 @@ The chalk finishes all 30 goals on four different hills in both play styles, in 
 - `hollow.test.ts` and `hollowTouch.test.ts`: digging, building, saving, touch and the panels.
 
 The robot and Old Granite share one set of hints (`suggest.ts`), so it wasn't split by chapter.
+
+## M-art, first sitting: furniture, plants and pickups in Blender
+
+- `art/blender/hollow/furniture.py` (13 pieces), `plants.py` (11 growing stages and 5 things to carry) and `_hollow.py` (shared shades and mushrooms). 29 files, about 1 MB in all, loaded behind the toy-box screen (`GAME_ART.hollow`).
+- In the game each model is squashed into one painted shape, so a piece of furniture is one thing to draw (two if it glows). With the files missing, or `?nomodels`, everything is still drawn in code.
+- The hill is lighter: blocks have no backs and fewer slices, ladders are one shape drawn many times, and each party decoration is joined up. A full hill, 9 Pebblings, seen on a tablet: about 317,000 triangles before and 195,000 to 210,000 now, shadows included. The pack asks for 150,000, so there is more to do. Drawing calls are 76 to 175 (the pack asks for 120).
+- Not changed yet: the characters (Pebblings, Old Granite, Hazel, Gobblegrubs, Toasty, Lumen), the earth blocks and set pieces, the pool, pipes, caps and party things. They are still code-made. Build picker pictures are still the drawn ones.

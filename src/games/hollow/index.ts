@@ -976,6 +976,8 @@ const hollow: GameModule = {
         time: (t: number) => { st.time = t; },
         save: () => saveNow(sess),
         party: () => !!sess.party,
+        scene: stage.scene,
+        info: () => ({ calls: stage.renderer.info.render.calls, triangles: stage.renderer.info.render.triangles }),
         book: () => openBook(sess),
         buildings: BUILDINGS.map((b) => b.id), templates: TEMPLATES.map((t) => t.id),
       };
