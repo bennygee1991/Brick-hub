@@ -4,6 +4,7 @@
  * Every answer counts towards today's goal and the train ticket.
  */
 import { sfx } from '../core/audio';
+import { sceneTimers } from '../core/timers';
 import { checkTicket, progressFor, settingsFor, today, touchProgress, type Child, type Ticket } from '../family/family';
 import { button, confetti, h, htmlEl, iconEl } from '../ui/dom';
 import { ACTIVITIES, type ActivityId } from './activities';
@@ -13,7 +14,7 @@ import { DEFAULT_LEVEL, SUBJECT_OF, fitChoices, levelFor, noteAnswer, teaching }
 import { hush, speak } from './speech';
 import { visualSvg } from './visuals';
 
-export interface RoundSummary { right: number; wrong: number; ticket: Ticket | null; best?: number; newBest?: boolean; total?: number; early?: boolean }
+export interface RoundSummary { right: number; wrong: number; ticket: Ticket | null; best?: number; newBest?: boolean; total?: number; early?: boolean; /** They tapped Again: whoever opened the round opens it once more. */ again?: boolean }
 
 export interface RoundOpts {
   child: Child;
@@ -90,6 +91,8 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   let speedEnd = 0, speedTimer = 0;
   let spellPhase: 'look' | 'write' = 'look';
   let closed = false;
+  /** Everything this round has planned stops with it. */
+  const timers = sceneTimers();
 
   // ---------------------------------------------------------------- layout
   const box = h('div', { class: `hw-round ${young ? 'young' : ''} ${set.access?.bigText ? 'access-big' : ''} ${set.access?.calm ? 'calm' : ''} ${o.source?.cls ?? ''}`, role: 'dialog', 'aria-label': act.name, style: `--act:${act.colour}` });
@@ -126,6 +129,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
 
   // ---------------------------------------------------------------- show a question
   function show() {
+    if (closed) return;
     locked = false; tries = 0; typed = '';
     q = fitQuestion(nextQuestion());
     shownAt = performance.now();
@@ -145,7 +149,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     if (q.visual && (teach.pictures || q.text === '')) {
       const pic = htmlEl(visualSvg(q.visual));
       picture.append(pic);
-      if (q.visual.kind === 'dots' && q.visual.flash) setTimeout(() => pic.classList.add('hidden-dots'), 1500);
+      if (q.visual.kind === 'dots' && q.visual.flash) timers.after(1.5, () => pic.classList.add('hidden-dots'));
     }
     if (q.mark !== undefined && q.text[q.mark]) {
       // Place value: the digit the question is about stands out
@@ -284,14 +288,14 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       pip?.classList.add(tries === 0 ? 'star' : 'done');
       if (!young && !isSpeed) speak(pick(['Brilliant!', 'Yes!', 'Spot on!', 'Great!']));
       else if (young) speak(pick(['Yes! Well done!', 'Brilliant!', 'You got it!']));
-      setTimeout(advance, isSpeed ? 350 : 900);
+      timers.after(isSpeed ? 0.35 : 0.9, advance);
       return;
     }
     tries++;
     sfx('oops');
     box.classList.remove('wrong'); void box.offsetWidth; box.classList.add('wrong');
     if (choiceBtn) { choiceBtn.setAttribute('disabled', ''); choiceBtn.classList.add('bad'); }
-    if (isSpeed) { wrong++; day.wrong += 1; learnt(false, secs); setTimeout(advance, 250); locked = true; return; }
+    if (isSpeed) { wrong++; day.wrong += 1; learnt(false, secs); timers.after(0.25, advance); locked = true; return; }
     const choicesLeft = q.input === 'choice' ? q.choices!.length - tries : Infinity;
     if (tries < teach.tries && choicesLeft >= 2 && !(q.input === 'choice' && q.choices!.length <= 2)) {
       const clue = teach.earlyHint && q.clue ? q.clue : '';
@@ -299,7 +303,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       help.textContent = clue || 'Try again';
       typed = '';
       if (q.input === 'pad') display.textContent = '';
-      if (q.input === 'letters') { drawSlots(markLetters(given, q.answer)); setTimeout(() => { if (!locked) { typed = ''; drawSlots(); } }, 1400); }
+      if (q.input === 'letters') { drawSlots(markLetters(given, q.answer)); timers.after(1.4, () => { if (!locked) { typed = ''; drawSlots(); } }); }
       return;
     }
     // Second miss: show the answer, kindly, and move on
@@ -371,6 +375,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   function finish(early: boolean) {
     if (closed) return;
     closed = true;
+    timers.close();
     clearInterval(speedTimer);
     window.removeEventListener('keydown', onKey);
     hush();
@@ -395,7 +400,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       isSpeed && best !== undefined ? h('div', { class: 'hw-best' }, newBest ? 'New best!' : `Best: ${Math.max(best, right)}`) : null,
     );
     const done = button({ icon: 'home', label: 'Back to class', colour: 'blue', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket, best, newBest }); } });
-    const more = button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket: null, best, newBest }); if (!ticket) openRound(parent, o); } });
+    const more = button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket: null, best, newBest, again: true }); } });
     card.append(h('div', { class: 'row' }, done, more));
     box.append(card);
     if (right > 0) confetti(box, 50);
@@ -420,7 +425,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   if (o.activity === 'spell' && !spellings.length) {
     main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, 'No spellings yet'), h('p', {}, 'A grown-up can type in this week\'s words from school in the grown-ups area.')));
     speak('No spellings yet. Ask a grown-up to type in this week\'s words.');
-    return () => { window.removeEventListener('keydown', onKey); box.remove(); };
+    return () => { window.removeEventListener('keydown', onKey); timers.close(); box.remove(); };
   }
   if (location.search.includes('test')) (window as any).__round = { q: () => q, phase: () => spellPhase, closed: () => closed };
   speak(o.source ? o.source.intro ?? '' : (act as { say: string }).say);
@@ -436,6 +441,6 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     tickClock();
     speedTimer = window.setInterval(tickClock, 250);
   }
-  setTimeout(show, young ? 1600 : 700);
-  return () => { window.removeEventListener('keydown', onKey); closed = true; clearInterval(speedTimer); hush(); box.remove(); };
+  timers.after(young ? 1.6 : 0.7, show);
+  return () => { window.removeEventListener('keydown', onKey); closed = true; timers.close(); clearInterval(speedTimer); hush(); box.remove(); };
 }

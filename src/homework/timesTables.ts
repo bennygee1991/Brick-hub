@@ -113,7 +113,7 @@ export function openFactPractice(parent: HTMLElement, o: { child: Child; onClose
   function run(activity: 'tables' | 'speed', tables: number[]) {
     if (!tables.length) return;
     s.box.hidden = true;
-    sub = openRound(parent, { child: c, activity, tables, onClose: (sum) => { sub = null; if (sum.ticket) ticket = sum.ticket; s.box.hidden = false; picker(); } });
+    sub = openRound(parent, { child: c, activity, tables, onClose: (sum) => { sub = null; if (sum.ticket) ticket = sum.ticket; if (sum.again) { run(activity, tables); return; } s.box.hidden = false; picker(); } });
   }
 
   // ---------------------------------------------------------------- Learn: count along with pictures and a number line

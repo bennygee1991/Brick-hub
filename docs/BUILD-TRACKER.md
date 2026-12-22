@@ -88,8 +88,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hub M1**
 
-- [ ] **H-01** Cancel the first question when a round closes early
-- [ ] **H-02** "Again" reopens through the caller
+- [x] **H-01** Cancel the first question when a round closes early
+- [x] **H-02** "Again" reopens through the caller
 - [ ] **H-26** Save migration for new progress fields
 
 **Session Hub M2**

@@ -70,7 +70,7 @@ export interface WorldCtx {
   /** A round of questions over the world (the world hides while it runs, then shows the map again). */
   round(o: Omit<RoundOpts, 'child' | 'onClose'>): void;
   /** Another screen over the world (e.g. the tables picker); call back when it closes. */
-  cover(open: (done: (sum: { ticket: Ticket | null }) => void) => () => void): void;
+  cover(open: (done: (sum: { ticket: Ticket | null; again?: boolean }) => void) => () => void): void;
   /** A mix of every open station's skills. */
   mixSource(total: number, name: string, intro: string): RoundSource;
   map(): void;
@@ -175,12 +175,18 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
   const ctx: WorldCtx = {
     child: c, parent, track, young, shell: s, say,
     round(ro) {
-      s.box.hidden = true;
-      sub = openRound(parent, { ...ro, child: c, onClose: (sum: RoundSummary) => { sub = null; s.box.hidden = false; if (sum.ticket) ticket = sum.ticket; map(); } } as RoundOpts);
+      ctx.cover((done) => openRound(parent, { ...ro, child: c, onClose: done } as RoundOpts));
     },
     cover(open) {
       s.box.hidden = true;
-      sub = open((sum) => { sub = null; s.box.hidden = false; if (sum.ticket) ticket = sum.ticket; map(); });
+      sub = open((sum) => {
+        sub = null;
+        if (sum.ticket) ticket = sum.ticket;
+        // Again: the same thing once more, still over the world, and still closed with it
+        if (sum.again) { ctx.cover(open); return; }
+        s.box.hidden = false;
+        map();
+      });
     },
     mixSource: (total, name, intro) => source(null, 'fly', total, name, intro),
     map: () => map(),
