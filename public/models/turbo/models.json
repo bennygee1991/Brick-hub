@@ -1,0 +1,65 @@
+{
+ "bld_doughnuts": {
+  "bytes": 330916,
+  "tris": {
+   "lod0": 15492,
+   "lod1": 6164
+  },
+  "script": "bld_doughnuts",
+  "hash": "d81449c4"
+ },
+ "bld_police": {
+  "bytes": 303208,
+  "tris": {
+   "lod0": 15392,
+   "lod1": 6964
+  },
+  "script": "bld_police",
+  "hash": "f5b8fedc"
+ },
+ "car_doughnutvan": {
+  "bytes": 188172,
+  "tris": {
+   "lod0": 6514,
+   "lod1": 2984
+  },
+  "script": "car_doughnutvan",
+  "hash": "64cdccab"
+ },
+ "car_police": {
+  "bytes": 155064,
+  "tris": {
+   "lod0": 5412,
+   "lod1": 2636
+  },
+  "script": "car_police",
+  "hash": "25b4037a"
+ },
+ "prop_boostpad": {
+  "bytes": 16832,
+  "tris": {
+   "lod0": 360,
+   "lod1": 296
+  },
+  "script": "prop_boostpad",
+  "hash": "d3503022"
+ },
+ "prop_doughnut": {
+  "bytes": 19672,
+  "tris": {
+   "lod0": 400,
+   "lod1": 220
+  },
+  "script": "prop_doughnut",
+  "hash": "2a08669a"
+ },
+ "prop_doughnutbox": {
+  "bytes": 49252,
+  "tris": {
+   "lod0": 1252,
+   "lod1": 996
+  },
+  "script": "prop_doughnut",
+  "hash": "d9bd854b"
+ }
+}

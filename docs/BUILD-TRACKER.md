@@ -27,7 +27,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **S-05** Animated models from Blender to game
 - [x] **S-06** One sprite pipeline: Blender to WebP
 - [x] **S-08, first part** Coin, star, icon buttons and loading toy box (made; Bennygee still to approve the look before any more shared models)
-- [ ] **STOP: Bennygee approves the look**
+- [x] **STOP: Bennygee approves the look** (approved 22 December 2026)
 - [x] **S-07** Art downloads that suit phones
 - [x] **S-09** One speech queue with "say it again"
 - [x] **S-10** One calm mode
@@ -193,6 +193,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Turbo M-art** (may take several sittings)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - Made: V11 doughnut van, V12 police car, R05 doughnut and box, B08 Dot's Doughnuts, B09 Police Station, K05 boost pad. In the files, not in the game until T28.
+  - Must art still to make: C01 to C04, C10, K01, K02, K03, K08, R04, U06
 - [ ] **T28** Load Blender models with code fallbacks (Should, moved up so the new art shows)
 - [ ] **T33** Tests for everything (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge

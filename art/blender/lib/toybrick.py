@@ -511,8 +511,9 @@ class Model:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         return self._finish_part(bm, col, mat, at, rot, None, None, smooth_angle=60.0)
 
-    def prism(self, pts, depth, at=(0, 0, 0), col='cream', mat='toy', rot=None, bevel=None, uvscale=None):
-        """A flat shape (points in x-y) pushed out along z, centred on z. Gables, signs, fins."""
+    def prism(self, pts, depth, at=(0, 0, 0), col='cream', mat='toy', rot=None, bevel=None, uvscale=None, segs=None):
+        """A flat shape (points in x-y) pushed out along z, centred on z. Gables, signs, fins.
+        `segs`: how many steps round its edges (more for a big soft bevel, such as a car body)."""
         bm = bmesh.new()
         front = [bm.verts.new((x, y, -depth / 2)) for x, y in pts]
         back = [bm.verts.new((x, y, depth / 2)) for x, y in pts]
@@ -523,11 +524,12 @@ class Model:
             j = (i + 1) % n
             bm.faces.new([front[i], front[j], back[j], back[i]])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bf = self._bevel(bm, BEVEL_SMALL if bevel is None else bevel)
+        bf = self._bevel(bm, BEVEL_SMALL if bevel is None else bevel, segs=segs)
         return self._finish_part(bm, col, mat, at, rot, None, bf, uvscale=uvscale)
 
-    def lathe(self, prof, at=(0, 0, 0), col='cream', mat='toy', seg=20, rot=None, sharp=35.0, scale=None, jit=0.0):
-        """Spin a profile of (radius, y) points round the y axis: posts, pots, bins, bells."""
+    def lathe(self, prof, at=(0, 0, 0), col='cream', mat='toy', seg=20, rot=None, sharp=35.0, scale=None, jit=0.0, ends=(True, True)):
+        """Spin a profile of (radius, y) points round the y axis: posts, pots, bins, bells.
+        `ends`: whether to close the first and last rings (leave open where another part fills the hole)."""
         bm = bmesh.new()
         seg = self.seg(seg)
         rings = []
@@ -545,7 +547,7 @@ class Model:
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         # Close the ends
         for i in (0, len(prof) - 1):
-            if prof[i][0] > 1e-4:
+            if prof[i][0] > 1e-4 and ends[1 if i else 0]:
                 ring = [rings[k][i] for k in range(seg)]
                 ring = [v for v in ring if v.is_valid]
                 if len(ring) >= 3:
@@ -565,6 +567,15 @@ class Model:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         return self._finish_part(bm, col, mat, at, rot, None, None, smooth_angle=smooth_angle)
 
+    def strip(self, verts, faces, col='cream', mat='toy', smooth_angle=80.0):
+        """An open skin whose back can never be seen (icing on a doughnut). The faces keep the order given,
+        so list each one anticlockwise as seen from outside."""
+        bm = bmesh.new()
+        vs = [bm.verts.new(v) for v in verts]
+        for f in faces:
+            bm.faces.new([vs[i] for i in f])
+        return self._finish_part(bm, col, mat, (0, 0, 0), None, None, None, smooth_angle=smooth_angle)
+
     def star(self, R=0.3, thick=0.15, at=(0, 0, 0), face='yellow', edge='orange', mat='toy', rot=None, inner=0.56, detail=None):
         """A chunky five-point star facing +z: rounded tips, puffed in the middle."""
         out = star_points(R, inner, detail or self.d(4, 2))
@@ -581,6 +592,26 @@ class Model:
             self.solid(v, f, at, face, mat, rot, 80.0)
         rings = [ring(0.86, h * 0.72), ring(1.0, h * 0.3), ring(1.0, -h * 0.3), ring(0.86, -h * 0.72)]
         self.solid([p for q in rings for p in q], [[a * n + i, a * n + n + i, a * n + n + (i + 1) % n, a * n + (i + 1) % n] for a in range(3) for i in range(n)], at, edge, mat, rot, 80.0)
+
+    def cut(self, part, tool):
+        """Take one part away from another: wheel arches, the inside of a van. The hole's walls keep the
+        tool's colour. Both parts must wear the same material. The tool is used up."""
+        mod = part.modifiers.new('cut', 'BOOLEAN')
+        mod.operation, mod.solver, mod.object = 'DIFFERENCE', 'EXACT', tool
+        me = bpy.data.meshes.new_from_object(part.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        part.modifiers.clear()
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=bm.edges)
+        for e in bm.edges:
+            if len(e.link_faces) == 2 and math.degrees(e.calc_face_angle(0.0)) > 40:
+                e.smooth = False
+        bm.to_mesh(me)
+        bm.free()
+        part.data = me
+        self.parts.remove(tool)
+        bpy.data.objects.remove(tool)
+        return part
 
     # Toy-brick details --------------------------------------------------------
     def studs(self, x0, z0, nx, nz, y, col='cream', mat='toy', pitch=STUD_PITCH):
