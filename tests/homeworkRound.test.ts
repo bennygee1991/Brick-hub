@@ -106,7 +106,8 @@ describe('three stars', () => {
 describe('celebrations', () => {
   it('calm mode has far less confetti at the end of a round', () => {
     const bits = (calm: boolean) => {
-      settingsFor('ebony').access = { calm }; calmFrom(() => !!settingsFor('ebony').access?.calm);
+      // Straight to the results: the scene's finale comes first otherwise
+      settingsFor('ebony').access = { calm, scenes: false }; calmFrom(() => !!settingsFor('ebony').access?.calm);
       document.body.replaceChildren();
       openRound(document.body, { child: child('ebony'), activity: 'tables', tables: [2], onClose: () => {} });
       play();

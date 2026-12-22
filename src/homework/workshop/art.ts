@@ -69,12 +69,25 @@ export function machineSvg(m: Machine, locked = false): string {
 export const ROBOT_ORDER = MACHINES.map((m) => m.part.id);
 
 type Paint = (fill: string) => string;
-interface PartArt { /** Where its question mark goes until it's built. */ ask: [number, number]; draw(p: Paint, on: boolean): string }
+interface PartArt { /** Where its question mark goes until it's built. */ ask: [number, number]; draw(p: Paint, on: boolean, face: number): string }
 const both = (f: (k: -1 | 1) => string) => f(-1) + f(1);
+/** The faces its screen can show: one for each picture name (see names.ts). */
+const eyes = (f: (x: number, k: number) => string, colour: string = PAL.sky) => `<g fill="${colour}" stroke="${colour}" stroke-width="0">${both((k) => f(80 + k * 12, k))}</g>`;
+const line = (d: string, colour: string = PAL.sky) => `<path d="${d}" fill="none" stroke="${colour}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+const FACES = [
+  eyes((x) => `<circle cx="${x}" cy="52" r="6"/>`),
+  line('M62 54q6-9 12 0M86 54q6-9 12 0', PAL.butter),
+  eyes((x) => `<rect x="${x - 6}" y="46" width="12" height="12" rx="3"/>`, PAL.mint),
+  eyes((x) => `<circle cx="${x}" cy="49" r="5"/>`, PAL.mint) + line('M72 58q8 6 16 0', PAL.mint),
+  line('M64 46l8 6-8 6M96 46l-8 6 8 6', PAL.yellow),
+  eyes((x, k) => `<circle cx="${x}" cy="51" r="${k < 0 ? 8 : 5}"/>`, PAL.butter),
+  eyes((x) => `<rect x="${x - 7}" y="49" width="14" height="6" rx="3"/>`, PAL.orange) + line('M75 61h10', PAL.orange),
+  eyes((x) => `<path d="M${x} 43l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/>`, PAL.yellow),
+];
 const PART_ART: Record<string, PartArt> = {
   jetpack: { ask: [27, 74], draw: (p, on) => both((k) => `<path d="M${80 + k * 53 - 9} 150h18l-9 26z" ${p(PAL.orange)}/>${on ? `<path d="M${80 + k * 53 - 4} 152h8l-4 12z" fill="${PAL.yellow}"/>` : ''}<rect x="${80 + k * 53 - 13}" y="64" width="26" height="88" rx="13" ${p(PAL.silver)}/>`) },
   antenna: { ask: [98, 8], draw: (p, on) => `<path d="M80 12v18" stroke="${INK}" ${on ? 'stroke-width="4"' : 'stroke-width="3" stroke-opacity=".6" stroke-dasharray="5 4"'}/><circle cx="80" cy="8" r="8" ${p(PAL.red)}/>` },
-  head: { ask: [80, 53], draw: (p, on) => `<rect x="44" y="28" width="72" height="50" rx="16" ${p(PAL.steel)}/>${on ? `<rect x="54" y="38" width="52" height="28" rx="10" fill="${INK}"/>${both((k) => `<circle cx="${80 + k * 12}" cy="52" r="6" fill="${PAL.sky}"/>`)}` : ''}` },
+  head: { ask: [80, 53], draw: (p, on, face) => `<rect x="44" y="28" width="72" height="50" rx="16" ${p(PAL.steel)}/>${on ? `<rect x="54" y="38" width="52" height="28" rx="10" fill="${INK}"/>${FACES[face]}` : ''}` },
   body: { ask: [80, 136], draw: (p, on) => `<rect x="36" y="84" width="88" height="74" rx="14" ${p(PAL.orange)}/>${on ? `<circle cx="66" cy="112" r="14" fill="${PAL.cream}" stroke="${INK}" stroke-width="3"/><circle cx="66" cy="112" r="5" fill="${PAL.red}"/><path d="M52 142h56" stroke="${INK}" stroke-width="3" opacity=".35"/>` : ''}` },
   heart: { ask: [103, 110], draw: (p, on) => `${on ? `<circle cx="103" cy="110" r="17" fill="${PAL.butter}" opacity=".8"/>` : ''}<path d="M103 122c-9-6-13-11-13-16 0-8 10-9 13-3 3-6 13-5 13 3 0 5-4 10-13 16z" ${p(PAL.pink)}/>` },
   arms: { ask: [20, 118], draw: (p) => both((k) => `<path d="M${80 + k * 44} 98l${k * 20} 26 ${k * -8} 8 ${k * -18} -20z" ${p(PAL.blue)}/>`) },
@@ -85,12 +98,12 @@ const PART_ART: Record<string, PartArt> = {
 const DRAW_ORDER = Object.keys(PART_ART);
 
 /** The robot being built. A part not built yet is a paper template with a question mark. `glow` makes a part shine (just built). */
-export function robotSvg(parts: Set<string>, glow?: string): string {
+export function robotSvg(parts: Set<string>, glow?: string, face = 0): string {
   const draw = DRAW_ORDER.filter((id) => ROBOT_ORDER.includes(id)).map((id) => {
     const art = PART_ART[id], on = parts.has(id), [x, y] = art.ask;
     const paint: Paint = (fill) => (on ? `fill="${fill}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"` : `fill="${PAL.cream}" stroke="${INK}" stroke-opacity=".6" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"`);
     const ask = on ? '' : `<g class="nr-ask" transform="translate(${x} ${y})"><circle r="8" fill="${PAL.butter}" stroke="${INK}" stroke-width="2"/><path d="M-3 -2.5a3 3 0 1 1 4.5 2.5c-1.2.8-1.5 1.2-1.5 2.2M0 5v.1" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></g>`;
-    return `<g data-part="${id}"${on && glow === id ? ' class="nr-glow"' : ''}>${art.draw(paint, on)}${ask}</g>`;
+    return `<g data-part="${id}"${on && glow === id ? ' class="nr-glow"' : ''}>${art.draw(paint, on, face)}${ask}</g>`;
   }).join('');
   const got = ROBOT_ORDER.filter((id) => parts.has(id)).length;
   return `<svg class="nr-rocket tw-robot" viewBox="0 -4 160 230" role="img" aria-label="The robot: ${got} of ${ROBOT_ORDER.length} parts built" xmlns="http://www.w3.org/2000/svg">${draw}</svg>`;

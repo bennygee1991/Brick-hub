@@ -45,6 +45,8 @@ export interface RoundSource {
   intro?: string;
   /** A little scene that plays along with the answers. */
   skin?: SkinId;
+  /** A picture of the place this round is at, for the scene. */
+  art?: string;
   /** Extra class for the round's look (e.g. Number Rocket's space). */
   cls?: string;
 }
@@ -122,11 +124,11 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
   const main = h('div', { class: 'hw-main' }, ask, pad);
   // The scene above the question, unless a grown-up has turned scenes off
   const strip = h('div', { class: 'hw-skin', 'aria-hidden': 'true' });
-  // Ezra's long counting journey has no source of its own, and fuels the rocket too
-  const skinId = o.source ? o.source.skin : o.activity === 'rocket' ? 'launch' : undefined;
+  // Rounds with no source of their own: the long counting journey fuels the rocket, and fact practice runs the conveyor
+  const skinId = o.source ? o.source.skin : o.activity === 'rocket' ? 'launch' : o.activity === 'tables' || isSpeed ? 'conveyor' : undefined;
   const useSkin = skinId && set.access?.scenes !== false ? SKINS[skinId] : undefined;
   if (useSkin) { main.classList.add('has-skin'); main.prepend(strip); }
-  const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm(), child: c }) : null;
+  const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm(), child: c, art: o.source?.art }) : null;
   let gone = false;
   box.append(head, main);
   parent.append(box);
@@ -152,7 +154,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
     locked = false; tries = 0; typed = '';
     q = fitQuestion(nextQuestion());
     shownAt = performance.now();
-    skin?.question(index);
+    skin?.question(index, q);
     picture.replaceChildren();
     // The mission's opening words (e.g. "Let's do these together...") stay written under the first question
     help.textContent = index === 0 && o.source?.intro ? o.source.intro : '';

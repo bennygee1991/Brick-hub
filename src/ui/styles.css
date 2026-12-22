@@ -1670,6 +1670,25 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .tw-shop .nr-crew .tw-cog { animation: tw-spin-bob 3s ease-in-out infinite; }
 @keyframes tw-spin-bob { 50% { transform: translateY(-6px) rotate(18deg); } }
 .calm .nr-crew .tw-cog { animation: none; }
+/* The child's robot: bobs in the dock, dances when a part goes on, and rolls round the map when it's finished */
+.tw-myrobot { border: 0; background: none; padding: 2px 6px; font-family: inherit; cursor: pointer; min-width: 72px; min-height: 72px; perspective: 400px; }
+.tw-myrobot:focus-visible { outline: 4px solid var(--c-french-blue); border-radius: 18px; }
+.tw-myrobot .tw-robot { animation: tw-bob 2.6s ease-in-out infinite; } @keyframes tw-bob { 50% { transform: translateY(-4px) rotate(1.5deg); } }
+.nr-end-rocket .tw-robot { overflow: visible; animation: tw-dance .5s ease-in-out .9s 6; } @keyframes tw-dance { 25% { transform: translateY(-9px) rotate(-6deg); } 75% { transform: translateY(-9px) rotate(6deg); } }
+.nr-end-rocket .tw-robot .nr-glow { animation: tw-fly .8s cubic-bezier(.3, 1.4, .5, 1) backwards, nr-glow 1s ease-in-out .8s 3; } @keyframes tw-fly { from { transform: translate(-190px, -90px) rotate(-50deg); } }
+.tw-parade { position: absolute; width: clamp(56px, 11vmin, 96px); transform: translate(-50%, -80%); pointer-events: none; z-index: 3; } .tw-parade svg { width: 100%; height: auto; display: block; }
+.calm .tw-robot, .calm .tw-robot .nr-glow { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tw-robot, .tw-robot .nr-glow { animation: none !important; } }
+.tw-name-main { display: grid; place-items: center; }
+.tw-name-card { display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--c-cream); border-radius: 30px; padding: 16px 22px; box-shadow: 0 7px 0 var(--c-oak); }
+.tw-name-card h2 { margin: 0; font-size: clamp(22px, 3.6vmin, 34px); } .tw-name-note { margin: 0; font-size: 18px; } .tw-name-note:empty { display: none; }
+.tw-names { display: grid; grid-template-columns: repeat(4, minmax(96px, 150px)); gap: 12px; }
+.tw-name { border: 5px solid transparent; border-radius: 22px; background: #fff; box-shadow: 0 5px 0 var(--c-sand); font-family: inherit; color: var(--ink); cursor: pointer; padding: 6px; display: flex; flex-direction: column; align-items: center; min-height: 84px; }
+.tw-name .tw-robot { width: clamp(56px, 13vmin, 110px); height: auto; } .tw-name b { font-size: 20px; }
+.tw-name-card .btn:disabled { opacity: .45; }
+.tw-name.on { border-color: var(--green); background: var(--c-mint); }
+.tw-name-field { font: inherit; font-size: 24px; font-weight: 700; color: var(--ink); width: 220px; min-height: 56px; border: 4px solid var(--c-oak); border-radius: 18px; padding: 4px 16px; background: #fff; }
+@media (max-height: 520px) { .tw-name-card { padding: 6px 14px; gap: 6px; } .tw-names { grid-template-columns: repeat(4, 116px); gap: 6px; } .tw-name { padding: 0 6px 2px; } .tw-name .tw-robot { width: 52px; } .tw-name b { font-size: 16px; } }
 .tw-dock { background: #7BC74D; box-shadow: 0 6px 0 #5DB143; }
 .tw-dock:active { box-shadow: 0 2px 0 #5DB143; }
 .tw-dock.board { background: #FFF8EC; box-shadow: 0 6px 0 #D9A066; }

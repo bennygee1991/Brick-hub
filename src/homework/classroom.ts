@@ -99,7 +99,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   boardFace.position.set(-0.6, 2.9, -ROOM.d / 2 + 0.36);
   scene.add(boardFace);
   // What they have built in the worlds, on a shelf
-  const shelf = trophyShelf(scene, c, () => confettiBurst(screen, { amount: 40, colours: ['yellow', 'orange'] }));
+  const shelf = trophyShelf(scene, c, () => confettiBurst(screen, { amount: 40, colours: ['yellow', 'orange'] }), () => pos);
   const mats = (x: number, z: number, size: number, colour: string, y = 0.05) => {
     const m = new THREE.Mesh(new THREE.CircleGeometry(size, 48), mat(colour, 0.9));
     m.rotation.x = -Math.PI / 2;

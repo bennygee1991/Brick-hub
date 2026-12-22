@@ -14,7 +14,7 @@ import { ROCKET } from './rocket/world';
 import { hush, speak } from './speech';
 import { award, PLAN_STICKER, stickerEl, type StickerKind } from './stickers';
 import { WORKSHOP } from './workshop/world';
-import { MISSION_ICONS, MISSION_SIZE, partsGot, PASS, stationsFor, trackOf, type Station, type StationRecord, type WorldConfig } from './worlds/world';
+import { MISSION_ICONS, MISSION_SIZE, partsGot, partName, PASS, stationsFor, trackOf, type Station, type StationRecord, type WorldConfig } from './worlds/world';
 
 export interface Sticker {
   id: string;
@@ -51,8 +51,8 @@ export function pagesFor(c: Child): Page[] {
       id: cfg.id, name: cfg.title, colour: cfg.colour, art: cfg.icon, columns: ST.length, table,
       stickers: [
         ...row('watch', (s) => `Watching ${cfg.helperName} at ${s.name}`, (s) => `Finish Watch ${cfg.helperName} at ${s.name}.`),
-        ...row('mission', (s) => `${s.name}, all on your own`, (s) => `Play On my own at ${s.name}, and win ${s.part.name}.`),
-        ...row('extra', (s) => `${extra} at ${s.name}`, (s) => `Win ${s.part.name} at ${s.name}, then play ${extra}.`),
+        ...row('mission', (s) => `${s.name}, all on your own`, (s) => `Play On my own at ${s.name}, and win ${partName(cfg, c, s)}.`),
+        ...row('extra', (s) => `${extra} at ${s.name}`, (s) => `Win ${partName(cfg, c, s)} at ${s.name}, then play ${extra}.`),
       ],
     };
     // A few extra go underneath; a lot of them get a page of their own, so none are too small to tap
@@ -107,7 +107,7 @@ export function openStickerBook(parent: HTMLElement, c: Child, onClose: () => vo
     });
     const track = trackOf(c.yearGroup);
     const left = h('div', { class: 'sb-page left' },
-      h('div', { class: 'sb-world', html: world ? world.reward(partsGot(world, c, track), undefined, stationsFor(world, track)) : pg.art }),
+      h('div', { class: 'sb-world', html: world ? world.reward(partsGot(world, c, track), undefined, stationsFor(world, track), c) : pg.art }),
       h('b', { class: 'sb-name' }, pg.name), h('span', { class: 'sb-count' }, `${won} / ${pg.stickers.length}`));
     const right = h('div', { class: `sb-page right${pg.stickers.length === pg.columns ? ' one' : ''}`, style: `--cols:${pg.columns};--rows:${Math.ceil(pg.stickers.length / pg.columns)}` }, ...slots);
     const arrow = (dir: -1 | 1) => { const b = button({ icon: dir < 0 ? 'back' : 'play', aria: dir < 0 ? 'Page before' : 'Next page', colour: 'white', round: true, onClick: () => turn(dir) }); b.classList.add('sb-arrow'); b.disabled = !pages[at + dir]; return b; };

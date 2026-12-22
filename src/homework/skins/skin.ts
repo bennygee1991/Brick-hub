@@ -7,13 +7,14 @@
  */
 import { isCalm } from '../../core/calm';
 import type { Child } from '../../family/family';
+import type { Question } from '../questions';
 
-export interface SkinOpts { young: boolean; total: number; calm: boolean; /** Who is playing, for a scene that shows what they have built. */ child?: Child }
+export interface SkinOpts { young: boolean; total: number; calm: boolean; /** Who is playing, for a scene that shows what they have built. */ child?: Child; /** A picture of the place the round is at (the machine, for the conveyor). */ art?: string }
 export interface RoundSkin {
   /** Called once with the strip. Draw into it. */
   mount(strip: HTMLElement, o: SkinOpts): void;
   /** A new question appears. */
-  question(index: number): void;
+  question(index: number, q?: Question): void;
   right(index: number, firstTry: boolean, streak: number): void;
   /** A soft wobble, nothing more. */
   miss(index: number, willRetry: boolean): void;
@@ -22,11 +23,12 @@ export interface RoundSkin {
   dispose(): void;
 }
 
-export type SkinId = 'confetti-jar' | 'launch';
+export type SkinId = 'confetti-jar' | 'launch' | 'conveyor';
 /** Each scene is its own file to download, fetched when a round first wants it. */
 export const SKINS: Record<SkinId, () => Promise<RoundSkin>> = {
   'confetti-jar': () => import('./confettiJar').then((m) => m.confettiJar()),
   launch: () => import('./launch').then((m) => m.launch()),
+  conveyor: () => import('./conveyor').then((m) => m.conveyor()),
 };
 
 /** The finale can never hold up the results for longer than this. */
@@ -38,7 +40,7 @@ export function play(el: Element, frames: Keyframe[], ms: number, o: KeyframeAni
 }
 
 export interface SkinSeat {
-  question(index: number): void;
+  question(index: number, q?: Question): void;
   right(index: number, firstTry: boolean, streak: number): void;
   miss(index: number, willRetry: boolean): void;
   end(stars: 0 | 1 | 2 | 3): Promise<void>;
@@ -63,7 +65,7 @@ export function seatSkin(load: () => Promise<RoundSkin>, strip: HTMLElement, o: 
     for (const f of waiting.splice(0)) { if (gone) break; safe(() => f(s)); }
   }).catch(() => drop());
   return {
-    question: (i) => tell((s) => s.question(i)),
+    question: (i, q) => tell((s) => s.question(i, q)),
     right: (i, first, streak) => tell((s) => s.right(i, first, streak)),
     miss: (i, again) => tell((s) => s.miss(i, again)),
     end: (stars) => (skin && !gone ? skin.end(stars).catch(() => {}) : Promise.resolve()),

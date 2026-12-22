@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fam, settingsFor, useFamilyStorage } from '../src/family/family';
 import { openRound, type RoundSummary } from '../src/homework/round';
 import { confettiJar, SCOOP } from '../src/homework/skins/confettiJar';
+import { conveyor } from '../src/homework/skins/conveyor';
+import { machineRecord } from '../src/homework/workshop/world';
 import { launch } from '../src/homework/skins/launch';
 import { recordFor } from '../src/homework/rocket/world';
 import { FINALE_MS, seatSkin, SKINS, type RoundSkin } from '../src/homework/skins/skin';
@@ -145,5 +147,37 @@ describe('the launch', () => {
       expect(strip.querySelectorAll('.streamer').length > 0).toBe(streamers);
       expect([...strip.querySelectorAll('.count')].map((n) => n.textContent!.trim())).toEqual(['3', '2', '1']);
     }
+  });
+});
+
+describe('the conveyor', () => {
+  const ebony = () => fam().family.children.find((c) => c.key === 'ebony')!;
+  const start = (total: number, art?: string) => { const strip = document.createElement('div'), s = conveyor(); s.mount(strip, { young: false, total, calm: false, child: ebony(), art }); return { strip, s, n: (q: string) => strip.querySelectorAll(q).length }; };
+  it('puts one part in the crate for each right answer, a wonky one for a second try, and none for a miss', async () => {
+    machineRecord(ebony(), '3', 'packer').part = '2026-12-10';
+    const { strip, s, n } = start(5, '<svg class="my-machine" viewBox="0 0 9 9"></svg>');
+    expect([n('.slot'), n('.my-machine')]).toEqual([5, 1]);
+    s.question(0); expect(n('.blank')).toBe(1); s.right(0, true, 1); expect(n('.blank')).toBe(0);
+    s.question(1); s.miss(1, true); s.right(1, false, 0);
+    s.question(2); s.miss(2, true); s.miss(2, false);
+    s.question(3); s.right(3, true, 1);
+    expect([n('.widget'), n('.widget.wonky')]).toEqual([3, 1]);
+    await s.end(3);
+    expect(n('.carrier .tw-robot')).toBe(1);
+    s.dispose();
+    expect(strip.children).toHaveLength(0);
+  });
+  it('starts another crate when one is full, and Cog carries it before there is a robot', async () => {
+    const { s, n } = start(0);
+    expect(n('.slot')).toBe(12);
+    for (let i = 0; i < 14; i++) { s.question(i); s.right(i, true, i + 1); }
+    expect(n('.widget')).toBe(2);
+    await s.end(1);
+    expect([n('.carrier .tw-robot'), n('.carrier .tw-cog')]).toEqual([0, 1]);
+  });
+  it('uses the thing the question is about', () => {
+    const { strip, s } = start(5);
+    s.question(0, { skill: 'x', text: '', say: '', answer: '4', input: 'choice', visual: { kind: 'boxes', counts: [2, 2], item: 'wheel' } }); s.right(0, true, 1);
+    expect(strip.querySelector('.widget')!.innerHTML).toContain('#66768D');
   });
 });

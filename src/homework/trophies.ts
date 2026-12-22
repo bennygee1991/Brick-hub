@@ -14,6 +14,7 @@ import { ROCKET } from './rocket/world';
 import { ROOM } from './room';
 import { pagesFor } from './stickerBook';
 import { hasSticker } from './stickers';
+import { robotName } from './workshop/robot';
 import { WORKSHOP } from './workshop/world';
 import { partsGot, stationsFor, trackOf, type Station, type WorldConfig } from './worlds/world';
 
@@ -44,7 +45,10 @@ export function trophySays(c: Child, id: TrophyId): string {
     return left2 ? `Whee! It works! ${n(left2, 'rocket sticker', 'rocket stickers')} left to find.` : 'Whee! It works! You found every rocket sticker!';
   }
   if (id === 'rocket') return k ? `Your rocket has ${n(k, 'part', 'parts')}. ${n(left, 'more planet', 'more planets')} to mend it!` : 'This is your rocket. Visit the planets to mend it!';
-  if (id === 'workshop') return done ? 'Your robot is finished! Watch it roll!' : k ? `Your robot has ${n(k, 'part', 'parts')}. ${n(left, 'more machine', 'more machines')} to finish it!` : 'Your robot will stand here. Visit the machines to build it!';
+  if (id === 'workshop') {
+    const name = robotName(c), Name = name ?? 'Your robot', it = name ?? 'it';
+    return done ? `${Name} is finished! Look at ${it} go!` : k ? `${Name} has ${n(k, 'part', 'parts')}. ${n(left, 'more machine', 'more machines')} to finish ${it}!` : 'Your robot will stand here. Visit the machines to build it!';
+  }
   return done ? 'You found every treasure! Look inside the chest!' : k ? `Your treasure map has ${n(k, 'treasure', 'treasures')}. ${n(left, 'more place', 'more places')} to explore!` : 'Your treasure map is waiting. Explore a place to find a treasure!';
 }
 
@@ -121,7 +125,12 @@ export interface Shelf {
   update(dt: number): void;
 }
 
-export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void): Shelf {
+/** The robot's day out: once round the room, then along with the child, then home. */
+const LAP = 8, OUT = 17, HOME = 20;
+/** The celebration already seen. The robot has eight parts now, so one finished with six gets its day out again. */
+const seenId = (id: TrophyId) => (id === 'workshop' ? 'workshop8' : id);
+
+export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, friendAt?: () => { x: number; z: number }): Shelf {
   const group = new THREE.Group();
   scene.add(group);
   put(group, rbox(SHELF.w, 0.14, 0.75, 0.05, 1), mat(PAL.oak, 0.7), SHELF.x, SHELF.y - 0.07, SHELF.z);
@@ -146,6 +155,25 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void): She
   const puffs = Array.from({ length: 8 }, () => { const m = put(group, sphere(1, 10, 8), mat(PAL.white), 0, 0, 0); m.visible = false; m.castShadow = false; m.userData.live = true; return m; });
   let trail = 0, at = 0;
 
+  /** The robot rolls after a spot on the floor, looking where it is going. */
+  function outing(s: (typeof seats)[number], dt: number) {
+    const friend = friendAt?.(), sec = s.t * HOME, { seat, home } = s, p = seat.position;
+    let tx = home.x, tz = home.z + (sec > HOME - 1 ? 0 : 1.6), speed = 6;
+    if (sec < LAP) { const a = -0.3 + Math.max(0, sec - 1) / (LAP - 1) * Math.PI * 2; tx = Math.cos(a) * 8; tz = Math.sin(a) * 4.6; }
+    else if (sec < OUT && friend) { const dx = p.x - friend.x, dz = p.z - friend.z, d = Math.hypot(dx, dz) || 1; tx = friend.x + (dx / d) * 1.5; tz = friend.z + (dz / d) * 1.5; speed = 4.5; }
+    else if (sec >= OUT) speed = 10;
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), step = Math.min(d, speed * dt);
+    if (d > 0.05) {
+      p.x += (dx / d) * step; p.z += (dz / d) * step;
+      const turn = Math.atan2(dx, dz) - seat.rotation.y;
+      seat.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 8);
+    }
+    // Down off the shelf, and back up in the last second
+    const down = Math.min(1, sec, Math.max(0, HOME - sec));
+    p.y = home.y + (0.05 - home.y) * down * down * (3 - 2 * down) + Math.abs(Math.sin(sec * 7)) * 0.04;
+    seat.scale.setScalar(1 + down * 0.5);
+  }
+
   return {
     group, refresh,
     hit(o) { for (; o; o = o.parent) if (o.userData.trophy) return o.userData.trophy as TrophyId; return null; },
@@ -153,16 +181,16 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void): She
       const s = seats.find((x) => x.id === id)!;
       if (s.t >= 0 || !trophyState(c, id).done) return false;
       s.t = 0;
-      // The rocket's big flight is for the day it's finished; a tap is a happy little hop
-      s.hop = tapped && id === 'rocket';
+      // The big outing is for the day it's finished; after that a tap is a happy little hop, or a dance
+      s.hop = tapped && id !== 'quest';
       if (id === 'quest') puff();
       return true;
     },
     due() {
       const p = progressFor(c.key);
-      const s = seats.find((x) => trophyState(c, x.id).done && p.trophies?.[x.id] !== 'celebrated');
+      const s = seats.find((x) => trophyState(c, x.id).done && p.trophies?.[seenId(x.id)] !== 'celebrated');
       if (!s) return null;
-      (p.trophies ??= {})[s.id] = 'celebrated';
+      (p.trophies ??= {})[seenId(s.id)] = 'celebrated';
       touchProgress(c.key);
       return s.id;
     },
@@ -171,20 +199,22 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void): She
       for (const s of seats) {
         if (s.t < 0) continue;
         const calm = isCalm();
-        s.t += dt / (s.hop ? 0.8 : calm || s.id === 'quest' ? 4 : 7);
+        s.t += dt / (s.hop ? (s.id === 'workshop' ? 2 : 0.8) : calm || s.id === 'quest' ? 4 : s.id === 'workshop' ? HOME : 7);
         const t = Math.min(1, s.t), { seat, home } = s, ease = t * t * (3 - 2 * t);
         const lid = seat.getObjectByName('lid');
         if (lid) lid.rotation.x = -1.5 * Math.min(1, Math.sin(t * Math.PI) * 2);
+        else if (s.hop && s.id === 'workshop') { seat.position.y = home.y + Math.abs(Math.sin(t * Math.PI * 6)) * (calm ? 0.06 : 0.2); if (!calm) seat.rotation.set(0, Math.sin(t * Math.PI * 4) * 0.7, Math.sin(t * Math.PI * 6) * 0.14); }
         else if (s.hop) { seat.position.y = home.y + Math.sin(t * Math.PI) * 0.45; if (!calm) seat.rotation.z = Math.sin(t * Math.PI * 4) * 0.12; }
         else if (calm) seat.position.y = home.y + Math.sin(t * Math.PI) * 0.4;
+        else if (s.id === 'workshop') outing(s, dt);
         else {
-          // Off the shelf, once round the room, and home: the rocket through the air, the robot on the floor
-          const fly = s.id === 'rocket', out = Math.min(1, Math.sin(t * Math.PI) * 3), a = -0.65 + ease * Math.PI * 2;
-          const x = Math.cos(a) * 8, z = Math.sin(a) * 4.6, y = fly ? 4.6 + Math.sin(t * Math.PI * 4) * 0.5 : 0.05;
+          // Off the shelf, once round the room, and home
+          const out = Math.min(1, Math.sin(t * Math.PI) * 3), a = -0.65 + ease * Math.PI * 2;
+          const x = Math.cos(a) * 8, z = Math.sin(a) * 4.6, y = 4.6 + Math.sin(t * Math.PI * 4) * 0.5;
           seat.position.set(home.x + (x - home.x) * out, home.y + (y - home.y) * out, home.z + (z - home.z) * out);
-          seat.rotation.set(0, fly ? 0 : -a * out, fly ? -Math.sin(a + 0.4) * 0.5 * out : 0);
+          seat.rotation.set(0, 0, -Math.sin(a + 0.4) * 0.5 * out);
           seat.scale.setScalar(1 + out * 0.5);
-          if (fly && (trail += dt) > 0.16) { trail = 0; const p = puffs[at++ % puffs.length]; p.position.copy(seat.position); p.scale.setScalar(0.12); p.visible = true; }
+          if ((trail += dt) > 0.16) { trail = 0; const p = puffs[at++ % puffs.length]; p.position.copy(seat.position); p.scale.setScalar(0.12); p.visible = true; }
         }
         if (s.t >= 1) { s.t = -1; seat.position.copy(home); seat.rotation.set(0, 0, 0); seat.scale.setScalar(1); if (lid) lid.rotation.x = 0; }
       }

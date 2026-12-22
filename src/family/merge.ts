@@ -6,7 +6,8 @@
  * Rules:
  * - Tickets: matched by id; used time only ever goes up, an ended ticket stays ended.
  * - Homework progress: the newer copy wins, but each day's counts keep the higher number, and
- *   nothing won is lost: best scores, stations, stars, stickers and trophies come from both.
+ *   nothing won is lost: best scores, stations, stars, stickers and trophies come from both,
+ *   and a robot named on one tablet keeps its name.
  * - Family settings: the newer copy wins.
  * - Word lists: matched by id, the newer copy wins (a deleted list stays as a marker).
  * - Brick Town players: the newer copy wins for name, looks and settings. Scores, play
@@ -62,6 +63,7 @@ export interface ProgressLike extends Stamped {
   bests?: Record<string, number>;
   stickers?: Record<string, string>;
   trophies?: Record<string, string>;
+  robot?: { name: string; colour: string };
 }
 
 /** The higher of each score. */
@@ -111,6 +113,8 @@ export function mergeProgress<T extends ProgressLike>(a: T | undefined, b: T | u
   const out = { ...base, days: mergeDays(a.days ?? {}, b.days ?? {}) } as T & Record<string, unknown>;
   if (a.bests || b.bests) out.bests = mostOf(a.bests, b.bests) as T['bests'];
   if (a.trophies || b.trophies) out.trophies = { ...older.trophies, ...base.trophies } as T['trophies'];
+  // Named on one tablet only: it keeps that name
+  if (!base.robot && older.robot) out.robot = older.robot;
   if (a.stickers || b.stickers) {
     // The day it was first won
     const all: Record<string, string> = { ...older.stickers, ...base.stickers };

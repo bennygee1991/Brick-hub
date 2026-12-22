@@ -1,13 +1,17 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fam, progressFor, settingsFor, useFamilyStorage } from '../src/family/family';
 import { CURRICULUM } from '../src/homework/curriculum';
 import { seeded, skillById } from '../src/homework/questions';
 import { MACHINES } from '../src/homework/workshop/machines';
 import { WORKSHOP_3, WORKSHOP_R } from '../src/homework/workshop/skills';
-import { factState, machineOpen, machineRecord, partsBuilt, suggestTable, tableMood, tableTrend } from '../src/homework/workshop/world';
+import { factState, machineOpen, machineRecord, openTimesTables, partsBuilt, suggestTable, tableMood, tableTrend } from '../src/homework/workshop/world';
 import { partsMended, recordFor } from '../src/homework/rocket/world';
 import { factPicture, tableStars, tableTier } from '../src/homework/timesTables';
 import { catchUp, pagesFor } from '../src/homework/stickerBook';
+import { nameAllowed, ROBOT_NAMES, tidyName } from '../src/homework/names';
+import { mergeProgress } from '../src/family/merge';
+import { trophySays } from '../src/homework/trophies';
 import { workshopEarned } from '../src/homework/workshop/stickers';
 import { visualSvg } from '../src/homework/visuals';
 import { robotSvg } from '../src/homework/workshop/art';
@@ -125,6 +129,61 @@ describe('The two new machines', () => {
       if (q.choices) { expect(q.choices).toHaveLength(4); expect(q.choices.filter((x) => nums(x) === nums(q.text) && !x.includes('+'))).toEqual([q.answer]); }
       else { const [p, b] = q.text.match(/\d+/g)!.map(Number); expect(p / +q.answer).toBe(b); }
     }
+  });
+});
+
+describe('The robot\'s name', () => {
+  it('offers eight picture names, and lets through typed ones that are kind', () => {
+    expect(new Set(ROBOT_NAMES).size).toBe(8);
+    for (const n of [...ROBOT_NAMES, 'Peacock', 'Classic', 'Bo']) expect(nameAllowed(n), n).toBe(true);
+    for (const n of ['', 'A', 'stupid', 'Ugly', 'shit', 'shhiitt', 'XFuckX']) expect(nameAllowed(n), n).toBe(false);
+    expect(['z4p! py', 'ALPHABETSOUP', '<b>', ''].map(tidyName)).toEqual(['Zppy', 'Alphabetso', 'B', '']);
+  });
+
+  it('is asked for once, when the first part is on, and is used everywhere after', () => {
+    const c = kid('ezra');
+    let close = openTimesTables(document.body, { child: c, onClose: () => {} });
+    expect(document.querySelector('.tw-name-card')).toBeNull();
+    close();
+    machineRecord(c, 'R', 'packer').part = '2026-12-10';
+    close = openTimesTables(document.body, { child: c, onClose: () => {} });
+    const cards = [...document.querySelectorAll<HTMLButtonElement>('.tw-name')];
+    expect(cards).toHaveLength(8);
+    expect(document.querySelector('.tw-name-field')).toBeNull();
+    const yes = () => [...document.querySelectorAll<HTMLButtonElement>('.tw-name-card .btn')].pop()!;
+    expect(yes().disabled).toBe(true);
+    cards[3].click(); yes().click();
+    expect(progressFor('ezra').robot).toEqual({ name: 'Pickle', colour: 'orange' });
+    expect(document.querySelector('.tw-name-card')).toBeNull();
+    expect(document.querySelector('.tw-myrobot')!.textContent).toContain('Pickle 1 / 8');
+    close();
+    close = openTimesTables(document.body, { child: c, onClose: () => {} });
+    expect(document.querySelector('.tw-name-card')).toBeNull();
+    close();
+    expect(trophySays(c, 'workshop')).toBe('Pickle has 1 part. 7 more machines to finish Pickle!');
+    expect(pagesFor(c).flatMap((p) => p.stickers).find((s) => s.id === 'workshop:doubler:mission')!.how).toContain("Pickle's arms");
+  });
+
+  it('can be typed by a reader, letters only, and not with an unkind word', () => {
+    const c = kid('ebony');
+    machineRecord(c, '3', 'packer').part = '2026-12-10';
+    const close = openTimesTables(document.body, { child: c, onClose: () => {} });
+    const field = document.querySelector<HTMLInputElement>('.tw-name-field')!, yes = [...document.querySelectorAll<HTMLButtonElement>('.tw-name-card .btn')].pop()!;
+    const type = (v: string) => { field.value = v; field.dispatchEvent(new Event('input')); };
+    type('stupid'); expect(yes.disabled).toBe(true);
+    type('mr cogs 7'); expect(field.value).toBe('Mrcogs'); expect(yes.disabled).toBe(false);
+    yes.click();
+    expect(progressFor('ebony').robot!.name).toBe('Mrcogs');
+    close();
+  });
+
+  it('is kept when two tablets are joined, whichever is newer', () => {
+    const at = (updatedAt: string, robot?: { name: string; colour: string }) => ({ days: {}, updatedAt, ...(robot ? { robot } : {}) });
+    const old = at('2026-12-01', { name: 'Rivet', colour: 'orange' }), late = at('2026-12-02');
+    expect(mergeProgress(old, late)!.robot!.name).toBe('Rivet');
+    expect(mergeProgress(late, old)!.robot!.name).toBe('Rivet');
+    expect(mergeProgress(old, at('2026-12-03', { name: 'Clank', colour: 'orange' }))!.robot!.name).toBe('Clank');
+    expect(mergeProgress(late, at('2026-12-03'))).not.toHaveProperty('robot');
   });
 });
 

@@ -229,9 +229,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Tables M3**
 
-- [ ] **TT-09** Conveyor skin
-- [ ] **TT-08** Name your robot; it comes alive
-- [ ] **TT-17** The robot in the classroom
+- [x] **TT-09** Conveyor skin
+  - Drawn as SVG like the other scenes (`skins/conveyor.ts`), as the sprites (T-10) are not made yet. A round says where it is with `art`; fact practice uses a green stamping press. Until the robot has a body, Cog carries the crate.
+- [x] **TT-08** Name your robot; it comes alive
+  - `workshop/robot.ts` and `names.ts` (the word list a grown-up can add to). New save field `progress.robot`, optional, so no migration; `merge.ts` keeps a name given on either tablet. The sprite (T-03) is not made, so the robot is the SVG one.
+- [x] **TT-17** The robot in the classroom
+  - Still the code-made robot until the Blender one (T-03). The outing is remembered as `trophies.workshop8`, not `workshop`, so a robot celebrated with six parts gets its day out with eight. No hats, paint or dance choices yet: they come with TT-15, so a tap is one dance.
 
 **Session Tables M4**
 

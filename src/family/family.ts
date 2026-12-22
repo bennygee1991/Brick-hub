@@ -173,6 +173,8 @@ export interface Progress {
   rocket?: Record<string, PlanetRecord>;
   /** Times Tables workshop machines, the same shape as the rocket planets. */
   workshop?: Record<string, PlanetRecord>;
+  /** The robot built there: its name, and the colour of its body. */
+  robot?: { name: string; colour: string };
   /** Maths Quest regions, the same shape again. */
   quest?: Record<string, PlanetRecord>;
   /** Bible Quest's Scripture Garden: one plant per scripture id (see bible/garden.ts). */

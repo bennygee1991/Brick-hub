@@ -31,6 +31,10 @@ const SOCKS = [PAL.blue, PAL.pink, PAL.yellow, PAL.green, PAL.purple, PAL.orange
 const sock = (x: number, y: number, colour: string) => `<path d="M${x - 11} ${y}h20v30l12 12c6 8-2 18-12 16h-10c-6 0-10-5-10-11z" fill="${colour}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${x - 11} ${y + 9}h20" stroke="${PAL.white}" stroke-width="5"/>`;
 const peg = (x: number, y: number) => `<rect x="${x - 4}" y="${y - 9}" width="8" height="19" rx="3" fill="${PAL.oak}" stroke="${INK}" stroke-width="2.5"/>`;
 
+export type Item = 'cog' | 'bolt' | 'wheel';
+/** One cog, bolt or wheel by itself. */
+export const itemSvg = (kind: Item, x: number, y: number, r: number, i: number): string => (kind === 'cog' ? cog(x, y, r, i) : kind === 'bolt' ? bolt(x, y, r) : wheel(x, y, r));
+
 export function workshopVisual(v: Visual): string | null {
   switch (v.kind) {
     case 'boxes': {

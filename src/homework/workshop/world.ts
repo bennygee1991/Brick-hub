@@ -17,9 +17,10 @@ import { button, h, htmlEl } from '../../ui/dom';
 import { ACTIVITY_ICONS } from '../activities';
 import { openRound } from '../round';
 import { openFactPractice, shownTables, tableStars, TABLE_PICS } from '../timesTables';
-import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig, type WorldCtx } from '../worlds/world';
+import { openWorld, stationOpen, stationRecord, type Station, type Track, type WorldConfig, type WorldCtx } from '../worlds/world';
 import { COG, machineSvg, robotSvg, TILLY } from './art';
 import { MACHINES, type Machine } from './machines';
+import { called, nameCard, robotButton, robotFace, robotName, robotParade, robotPart, robotParts } from './robot';
 import { workshopEarned, workshopSpecials } from './stickers';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
@@ -120,7 +121,7 @@ export const WORKSHOP: WorldConfig<Machine> = {
   colour: '#7BC74D',
   theme: 'tw-shop',
   roundCls: 'tw-round',
-  skin: 'confetti-jar',
+  skin: 'conveyor',
   activity: 'tables',
   specials: workshopSpecials,
   earned: workshopEarned,
@@ -131,7 +132,11 @@ export const WORKSHOP: WorldConfig<Machine> = {
   guide: TILLY,
   helper: COG,
   helperName: 'Cog',
-  reward: robotSvg,
+  reward: (parts, glow, _all, c) => robotSvg(parts, glow, robotFace(robotName(c))),
+  rewardBox: robotButton,
+  partName: robotPart,
+  before: nameCard,
+  parade: robotParade,
   backdrop(box) {
     // Big slow gears on the wall (decoration only)
     const wall = h('div', { class: 'tw-gears', 'aria-hidden': 'true' });
@@ -146,10 +151,10 @@ export const WORKSHOP: WorldConfig<Machine> = {
   words: {
     welcome: (young, first) => (young ? `Hello! I'm Tilly, and this is Cog. Let's build a robot! Tap ${first.short} to start.` : `Welcome to my workshop! I'm Tilly, and this is Cog. We're building a robot, one part from each machine. Start at ${first.name}!`),
     next: (young, st, left) => (young ? `Next, ${st.name}!` : `Next machine: ${st.name}. ${left} parts to go!`),
-    allDone: (young) => (young ? 'Our robot is built! Play any machine again, or practise your tables.' : 'The robot is built! Replay any machine, try Extra missions, or practise your facts.'),
+    allDone: (young, c) => (young ? `${called(c, 'Our robot')} is built! Play any machine again, or practise your tables.` : `${called(c, 'The robot')} is built! Replay any machine, try Extra missions, or practise your facts.`),
     locked: (young, prev) => (young ? 'That machine is locked. Finish the one before it first!' : `Locked! Finish "On my own" at ${prev.name} to switch it on.`),
     got: 'built',
-    ready: 'The robot is finished! It rolls around the workshop. Brilliant inventing!',
+    ready: (c) => `${called(c, 'The robot')} is finished! Brilliant inventing!`,
     ownIntro: 'Your turn, inventor! Get most of them right to build the next part.',
   },
   dock(ctx) {
@@ -165,7 +170,7 @@ const W = WORKSHOP as unknown as WorldConfig<Station>;
 
 export const machineRecord = (c: Child, track: Track, id: string) => stationRecord(c, 'workshop', track, id);
 export const machineOpen = (c: Child, track: Track, i: number) => stationOpen(W, c, track, i);
-export const partsBuilt = (c: Child, track: Track) => partsGot(W, c, track);
+export const partsBuilt = robotParts;
 
 export function openTimesTables(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   const close = openWorld(WORKSHOP, parent, o);
