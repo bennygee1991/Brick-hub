@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { canStep, decodeGrid, distances, encodeGrid, H, idx, makeGrid, PLACES, W, walkMap } from '../src/games/hollow/world';
 import {
-  BUILDINGS, canStamp, feeling, GOALS, loadHollow, newHollow, paintDig, paintFarm, paintStore, paintTidy, placeBuilding, saveHollow, shooAt, stamp, step, TEMPLATES,
+  BUILDINGS, canStamp, DAY, feeling, GOALS, loadHollow, newHollow, paintDig, paintFarm, paintStore, paintTidy, placeBuilding, saveHollow, shooAt, soilInReach, stamp, step, TEMPLATES,
   type HollowState,
 } from '../src/games/hollow/sim';
 import { autoStep } from '../src/games/hollow/autoplay';
@@ -102,6 +102,37 @@ describe('painting jobs', () => {
     expect(paintTidy(s, 7, 3)).toBe('site');
     expect(s.inv.wood).toBe(wood);
     expect(s.buildings).toHaveLength(0);
+  });
+
+  it('the broom only marks real mess, and old saves lose their stuck marks', () => {
+    const s = newHollow(3);
+    for (const [x, y] of [[8, 3], [9, 3], [14, 5], [14, 1]]) expect(paintTidy(s, x, y)).toBeNull();
+    expect(s.tidy.size).toBe(0);
+    s.items.push({ id: 900, kind: 'mess', x: 9, y: 3 }, { id: 901, kind: 'stone', x: 8, y: 3 });
+    expect([paintTidy(s, 9, 3), paintTidy(s, 8, 3)]).toEqual(['tidy', null]);
+    const save = JSON.parse(JSON.stringify(saveHollow(s)));
+    save.tidy.push(idx(8, 3), idx(20, 6));
+    expect([...loadHollow(save).tidy]).toEqual([idx(9, 3)]);
+    run(s, 60);
+    expect([s.tidy.size, s.items.filter((i) => i.kind === 'mess').length]).toEqual([0, 0]);
+  });
+
+  it('wood never runs out: acorns grow into trees that come back, and the river brings driftwood', () => {
+    const s = newHollow(3);
+    s.grid = s.grid.map((c) => (c === 'soil' ? 'rock' : c)); s.dirty = true;
+    s.inv.food = 60; s.stores.add(idx(9, 3)); s.stores.add(idx(8, 3)); s.inv.wood = 0;
+    expect(soilInReach(s)).toBe(false);
+    expect(soilInReach(newHollow(3))).toBe(true);
+    expect(paintFarm(s, 14, 1, true, 'tree') && paintFarm(s, 16, 1, true, 'tree')).toBe(true);
+    expect(paintFarm(s, 7, 3, true, 'tree')).toBe(false); // trees like to be outside
+    const stages = new Set<number>(), harvested = s.stats.harvested;
+    for (let i = 0; i < DAY * 3 * 4; i++) { stages.add(s.farms.get(idx(14, 1))!.stage); run(s, 0.25); }
+    expect([...stages]).toEqual([0, 1, 2]);
+    // Three mornings of driftwood is 6, so the trees gave the rest
+    expect(s.inv.wood + s.items.filter((i) => i.kind === 'wood').length).toBeGreaterThan(8);
+    expect(s.stats.harvested).toBe(harvested);
+    const back = loadHollow(JSON.parse(JSON.stringify(saveHollow(s))));
+    expect(back.farms.get(idx(14, 1))?.kind).toBe('tree');
   });
 
   it('has 10 buildings and 6 room templates that stamp a whole room at once', () => {

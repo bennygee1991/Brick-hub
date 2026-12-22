@@ -19,12 +19,12 @@ import { sparkleBurst } from '../../hub/props';
 import { h } from '../../ui/dom';
 import { autoStep } from './autoplay';
 import {
-  BUILD_ICON, buildItems, createHollowHud, FEEL_ICON, FLOOR_NAMES, GRANITE, GRUB, HAZEL, ideaItems, PEBBLING, RES_ICON, ROOM_ICON, roomItems, SEASON_NAMES, TOOL_ICON, tradeItems,
+  BUILD_ICON, buildItems, createHollowHud, FEEL_ICON, FLOOR_NAMES, GRANITE, GRUB, HAZEL, ideaItems, CROP_ICON, cropItems, PEBBLING, RES_ICON, ROOM_ICON, roomItems, SEASON_NAMES, TOOL_ICON, tradeItems,
   type HollowHud, type Tool, type Who,
 } from './hud';
 import {
   building, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, feeling, FESTIVAL_GOAL, GOALS, hazelHere, IDEAS, isNight, loadHollow, placeBuilding,
-  readyStores, saveHollow, seasonOf, shooAt, stamp, step, storeRoom, TEMPLATES, trade, TRADES,
+  readyStores, saveHollow, seasonOf, shooAt, soilInReach, stamp, step, storeRoom, TEMPLATES, trade, TRADES,
   type BuildingKind, type HollowState, type SimEvent, type TemplateId,
 } from './sim';
 import { fits, keepIn, newStroke, onPreview, PAINT_MOVE, PAINT_WAIT, sizeOf, strokeCell, undoStroke, type PaintTool, type Pending, type Placing, type Stroke } from './touch';
@@ -38,7 +38,7 @@ const FLOOR_CY = [-3.2, -10.5, -17.6];
 
 interface Session {
   root: HTMLElement; profile: Profile; ctx: GameContext; stage: Stage; view: View; hud: HollowHud; s: HollowState;
-  tool: Tool; build: BuildingKind; template: TemplateId;
+  tool: Tool; build: BuildingKind; template: TemplateId; crop: 'snacks' | 'tree';
   cam: { cx: number; cy: number; w: number };
   cur: { x: number; y: number; t: number; shown: boolean };
   paused: boolean; effects: ((dt: number) => boolean)[]; saveT: number; t: number;
@@ -136,11 +136,20 @@ function setTool(s: Session, t: Tool) {
     return;
   }
   if (t === 'ideas') { ideaTree(s); return; }
+  if (t === 'farm') {
+    s.hud.picker('Farm', TOOL_ICON.farm, cropItems(), (id) => {
+      s.crop = id as Session['crop'];
+      s.tool = 'farm';
+      s.hud.tool('farm', CROP_ICON[s.crop]);
+      if (s.crop === 'tree') hint(s, 'tool-tree', GRANITE, 'Plant acorns on the grass. Trees give lots of wood!');
+      else hint(s, 'tool-farm', GRANITE, 'Paint farm patches on the grass, or on a dug floor.');
+    });
+    return;
+  }
   s.tool = t;
   s.hud.tool(t);
   const tips: Partial<Record<Tool, string>> = {
     dig: 'Paint earth to dig it out. Tap again to rub it out.',
-    farm: 'Paint farm patches on the grass, or on a dug floor.',
     store: 'Paint store spots on a dug floor. Finds go there.',
     tidy: 'Sweep up mud, or rub out a plan.',
     look: 'Tap a Pebbling to see how they feel.',
@@ -198,13 +207,15 @@ function act(s: Session, x: number, y: number, first: boolean): boolean {
   switch (s.tool) {
     case 'dig': case 'farm': case 'store': case 'tidy': {
       const tool: PaintTool = s.tool;
-      if (first || !s.paint || s.paint.tool !== tool) s.paint = newStroke(st, tool, x, y);
+      if (first || !s.paint || s.paint.tool !== tool) s.paint = newStroke(st, tool, x, y, s.crop);
       const did = strokeCell(st, s.paint, x, y);
       if (did === 'same') return true;
       if (did) sfx(tool === 'tidy' ? 'whoosh' : s.paint.on ? 'tap' : 'pop');
       else if (first && tool === 'dig' && DIGGABLE.has(st.grid[i])) hint(s, 'hold', GRANITE, 'Something sits on top of that. Dig somewhere else!');
+      else if (first && tool === 'farm' && s.crop === 'tree') hint(s, 'treewhere', GRANITE, 'Trees like to be outside, on the grass.');
       else if (first && tool === 'farm') hint(s, 'farmwhere', GRANITE, 'Farms go on the grass outside, or on a dug-out floor.');
       else if (first && tool === 'store') hint(s, 'storewhere', GRANITE, 'Stores go on a dug-out floor.');
+      else if (first && tool === 'tidy') hint(s, 'nomess', GRANITE, 'Nothing to sweep there. Look for muddy puddles!');
       return did;
     }
     case 'build': {
@@ -217,7 +228,10 @@ function act(s: Session, x: number, y: number, first: boolean): boolean {
       }
       placeBuilding(st, s.build, x, y);
       sfx('pop');
-      if (!canAfford(st, b.cost)) hint(s, `need-${Object.keys(b.cost)[0]}`, GRANITE, Object.keys(b.cost)[0] === 'wood' ? 'We need more wood! Dig soil to find roots.' : 'We need more stone! Dig rock to find some.');
+      if (!canAfford(st, b.cost)) {
+        const short = Object.keys(b.cost)[0], soil = short !== 'wood' || soilInReach(st);
+        hint(s, `need-${short}${soil ? '' : '-trees'}`, GRANITE, short !== 'wood' ? 'We need more stone! Dig rock to find some.' : soil ? 'We need more wood! Dig soil to find roots.' : 'Plant acorns on the grass. Trees give lots of wood!');
+      }
       return true;
     }
     case 'room': {
@@ -263,7 +277,7 @@ function inspectAt(s: Session, px: number, py: number, cell: [number, number] | 
   }
   const f = st.farms.get(idx(x, y));
   if (f) {
-    s.hud.inspect({ title: f.kind === 'berries' ? 'Berry patch' : 'Mushroom patch', icon: TOOL_ICON.farm, lines: [f.stage === 0 ? 'Waiting to be planted' : f.stage === 1 ? `Growing: ${Math.round(f.grow * 100)}%` : 'Ready to pick!', f.kind === 'berries' ? 'Berries sleep in winter' : 'Lamps help them grow'] });
+    s.hud.inspect({ title: f.kind === 'berries' ? 'Berry patch' : f.kind === 'tree' ? 'Acorn tree' : 'Mushroom patch', icon: f.kind === 'tree' ? CROP_ICON.tree : TOOL_ICON.farm, lines: [f.stage === 0 ? 'Waiting to be planted' : f.stage === 1 ? `Growing: ${Math.round(f.grow * 100)}%` : f.kind === 'tree' ? 'Ready! It gives 3 wood' : 'Ready to pick!', f.kind === 'berries' ? 'Berries sleep in winter' : f.kind === 'tree' ? 'It always grows back' : 'Lamps help them grow'] });
     return;
   }
   if (st.stores.has(idx(x, y))) {
@@ -303,6 +317,7 @@ function onEvents(s: Session, events: SimEvent[]) {
       case 'stamp': hint(s, 'stamped', GRANITE, 'The Pebblings will dig it out and fill it up.'); break;
       case 'arrived': {
         const p = st.pebblings[st.pebblings.length - 1];
+        s.view.float('raft');
         sfx('cheer');
         s.hud.say(PEBBLING(p.hat), `${e.text} came by raft! Welcome home, ${e.text}!`, 4200, 'pebbling');
         town.report({ game: 'hollow', event: 'pebbling_arrived' }, s.profile);
@@ -346,6 +361,10 @@ function onEvents(s: Session, events: SimEvent[]) {
         break;
       case 'party':
         town.report({ game: 'hollow', event: 'glow_party' }, s.profile);
+        break;
+      case 'driftwood':
+        s.view.float('driftwood');
+        hint(s, 'driftwood', GRANITE, 'Driftwood! The river brings us a little every morning.');
         break;
       case 'morning':
         if (st.inv.food <= 1 && st.pebblings.some((p) => p.hunger > 0.5)) s.hud.say(GRANITE, 'We are low on snacks! Plant some more farm patches.', 4200, 'granite');
@@ -553,7 +572,8 @@ function keys(s: Session, dt: number) {
     const next = CYCLE[(i + 1) % CYCLE.length];
     s.hud.quiet();
     dropPreview(s);
-    if (next === 'build' || next === 'room') {
+    if (next === 'farm') { s.tool = next; s.hud.tool(next, CROP_ICON[s.crop]); }
+    else if (next === 'build' || next === 'room') {
       // Keyboard: keep the last picked building or room, no picker needed
       s.tool = next;
       s.hud.tool(next, next === 'build' ? BUILD_ICON[s.build] : ROOM_ICON[s.template]);
@@ -584,7 +604,7 @@ const hollow: GameModule = {
     const view = createView(stage.scene);
     const sess: Session = {
       root, profile, ctx, stage, view, hud: null as unknown as HollowHud, s: st,
-      tool: 'look', build: 'bed', template: 'bedroom',
+      tool: 'look', build: 'bed', template: 'bedroom', crop: 'snacks',
       cam: { cx: 0, cy: FLOOR_CY[0], w: 24 }, cur: { x: 9, y: 3, t: 0, shown: false },
       paused: false, effects: [], saveT: 15, t: 0, paint: null, wait: null, pending: null, dragging: null, pointers: new Map(), pinch: null,
       said: new Set(), speed: 1, auto: false, autoT: 0, offs: [],
@@ -601,9 +621,9 @@ const hollow: GameModule = {
     });
     profile.games.hollow = saveHollow(st);
     commit();
-    // A comfortable zoom: big enough cells for little fingers
+    // A comfortable zoom: cells big enough for little fingers, 52 px on a phone and 60 on a tablet
     const px = root.clientWidth || window.innerWidth;
-    sess.cam.w = THREE.MathUtils.clamp(px / 46, 13, W + 2);
+    sess.cam.w = THREE.MathUtils.clamp(px / ((root.clientHeight || window.innerHeight) < 500 ? 52 : 60), 13, W + 2);
     sess.cur.x = 9; sess.cur.y = 3;
     goFloor(sess, 0);
     sess.cam.cx = THREE.MathUtils.clamp(wx(9) + sess.cam.w * 0.22, -W, W);

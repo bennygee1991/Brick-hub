@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mat, put, rbox, sphere } from '../../hub/toy';
 import {
-  bubbleSprite, buildingModel, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, raft, storeRack,
+  bubbleSprite, buildingModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, raft, storeRack,
   type GrubModel, type PebblingModel,
 } from './models';
 import { FEEL_ICON } from './hud';
@@ -32,6 +32,8 @@ export interface View {
   rebuild(s: HollowState): void;
   cursor(x: number, y: number, tool: string, template: TemplateId | null, ok: boolean): void;
   hideCursor(): void;
+  /** Something came down the river. */
+  float(what: 'raft' | 'driftwood'): void;
   pebAt(id: number): THREE.Vector3 | null;
   daylight(s: HollowState, sky: THREE.Color, hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight): void;
   dispose(): void;
@@ -238,7 +240,10 @@ export function createView(scene: THREE.Scene): View {
   const feelSprites = new Map<string, THREE.Sprite>();
   const spriteFor = (k: string) => { let s = feelSprites.get(k); if (!s) { s = bubbleSprite(FEEL_ICON[k as keyof typeof FEEL_ICON], 0.8); feelSprites.set(k, s); } return s.clone(); };
   let marksKey = '', farmsKey = '', storesKey = '';
-  let raftT = -1;
+  let raftT = -1, driftT = -1;
+  const driftM = driftwood();
+  driftM.visible = false;
+  group.add(driftM);
 
   function rebuildMarks(s: HollowState) {
     marks.clear();
@@ -398,13 +403,20 @@ export function createView(scene: THREE.Scene): View {
       hazelM.position.y = floorY(1) + Math.abs(Math.sin(t * 2)) * 0.03;
       const gp = granite.userData.peb as PebblingModel;
       gp.update(dt, t, { walking: false, working: false, asleep: false, feeling: 'happy', face: 1 });
-      for (const e of s.events) if (e.type === 'arrived') raftT = 0;
       if (raftT >= 0) {
         raftT += dt;
         raftM.visible = true;
         const k = Math.min(1, raftT / 3);
         raftM.position.set(wx(-3 + k * 4.5), wy(1) - 0.45 + Math.sin(t * 3) * 0.03, 0);
         if (raftT > 9) { raftT = -1; raftM.visible = false; }
+      }
+      if (driftT >= 0) {
+        driftT += dt;
+        const k = Math.min(1, driftT / 4);
+        driftM.visible = driftT < 6;
+        driftM.position.set(wx(-3 + k * 5), wy(1) - 0.38 + Math.sin(t * 2.5) * 0.05, 0.1);
+        driftM.rotation.z = Math.sin(t * 1.8) * 0.08;
+        if (driftT > 6) driftT = -1;
       }
       const spinG = glow.userData.spin as THREE.Object3D;
       spinG.rotation.y += dt * 0.4;
@@ -445,6 +457,7 @@ export function createView(scene: THREE.Scene): View {
       cursorLine.color.set(c);
     },
     hideCursor() { cursorG.visible = false; },
+    float(what) { if (what === 'raft') raftT = 0; else driftT = 0; },
     pebAt(id) { const o = pebObjs.get(id); return o ? o.m.group.position.clone() : null; },
     daylight(s, sky, hemi, sun) {
       const day = (s.time % 150) / 150;

@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
-import type { BuildingKind, Feeling, Res } from './sim';
+import type { BuildingKind, FarmKind, Feeling, Res } from './sim';
 
 export const PAL = {
   moss: '#6FC04A', amber: '#F2A833', pebble: '#C9BBA8', earth: '#8C5A3C', cream: '#FAF6EC',
@@ -290,7 +290,8 @@ export function itemModel(kind: Res | 'mess'): THREE.Object3D {
 }
 
 /** Berries (outside) or mushrooms (underground), at stage 0 bare, 1 growing, 2 ready. */
-export function plantModel(kind: 'berries' | 'mushrooms', stage: 0 | 1 | 2, grow: number): THREE.Group {
+export function plantModel(kind: FarmKind, stage: 0 | 1 | 2, grow: number): THREE.Group {
+  if (kind === 'tree') return treeModel(stage, grow);
   const g = new THREE.Group();
   // A tilled patch
   put(g, rbox(0.9, 0.08, 0.7, 0.04), mat(kind === 'berries' ? '#6B4A33' : '#4A3A44', 0.95), 0, 0.04, 0);
@@ -315,6 +316,40 @@ export function plantModel(kind: 'berries' | 'mushrooms', stage: 0 | 1 | 2, grow
       g.add(m);
     });
   }
+  return g;
+}
+
+/** An acorn in the grass, a sapling, then a round tree big enough for wood. */
+export function treeModel(stage: 0 | 1 | 2, grow: number): THREE.Group {
+  const g = new THREE.Group();
+  put(g, cyl(0.3, 0.34, 0.07, 14), mat('#A86B3C', 0.95), 0, 0.035, 0);
+  if (stage === 0) {
+    put(g, sphere(0.1, 12, 10), mat('#B5523B', 0.6), 0, 0.15, 0).scale.y = 1.2;
+    put(g, new THREE.SphereGeometry(0.115, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(PAL.woodDark, 0.9), 0, 0.18, 0);
+    put(g, cyl(0.015, 0.015, 0.08, 6), mat(PAL.woodDark, 0.9), 0, 0.32, 0);
+    return g;
+  }
+  const t = new THREE.Group();
+  const trunk = mat('#A86B3C', 0.85), dark = mat('#5DB143', 0.9), light = mat('#86CC63', 0.9);
+  if (stage === 1) {
+    put(t, cyl(0.03, 0.045, 0.5, 8), trunk, 0, 0.25, 0);
+    put(t, sphere(0.17, 12, 10), light, 0, 0.55, 0);
+    put(t, sphere(0.11, 10, 8), dark, 0.12, 0.42, 0.04);
+    t.scale.setScalar(0.7 + grow * 0.7);
+  } else {
+    put(t, cyl(0.09, 0.13, 0.8, 10), trunk, 0, 0.4, 0);
+    put(t, sphere(0.42, 16, 12), dark, 0, 1.05, 0);
+    put(t, sphere(0.27, 14, 10), light, -0.24, 0.95, 0.14);
+    put(t, sphere(0.25, 14, 10), light, 0.22, 1.2, 0.12);
+  }
+  g.add(t);
+  return g;
+}
+
+/** Two logs bobbing down the river. */
+export function driftwood(): THREE.Group {
+  const g = new THREE.Group();
+  for (const [x, y, z] of [[0, 0, 0], [0.34, 0.04, 0.22]]) put(g, cyl(0.1, 0.1, 0.8, 12), mat('#A86B3C', 0.85), x, y, z).rotation.z = Math.PI / 2;
   return g;
 }
 

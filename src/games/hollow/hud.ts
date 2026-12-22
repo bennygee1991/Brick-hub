@@ -67,6 +67,12 @@ export const BUILD_ICON: Record<BuildingKind, string> = {
   bridge: svg(`<rect x="4" y="44" width="56" height="12" rx="3" fill="#4CC9F0" opacity=".7"/>${[6, 20, 34, 48].map((x) => `<rect x="${x}" y="30" width="11" height="14" rx="2" fill="#B98552"/>`).join('')}<path d="M4 26h56" stroke="#E8D7B8" stroke-width="3"/>`),
 };
 
+/** What the Farm tool plants. */
+export const CROP_ICON = {
+  snacks: TOOL_ICON.farm,
+  tree: svg(`<rect x="27" y="36" width="10" height="24" rx="3" fill="#A86B3C"/><circle cx="32" cy="24" r="19" fill="#5DB143"/><circle cx="20" cy="30" r="10" fill="#86CC63"/><circle cx="43" cy="18" r="9" fill="#86CC63"/><ellipse cx="50" cy="51" rx="6" ry="8" fill="#B5523B"/><path d="M42 47q8-9 16 0z" fill="#A86B3C"/><path d="M50 40v3" stroke="#A86B3C" stroke-width="3" stroke-linecap="round"/>`),
+};
+
 export const ROOM_ICON: Record<TemplateId, string> = {
   bedroom: BUILD_ICON.bed,
   kitchen: BUILD_ICON.kitchen,
@@ -145,10 +151,18 @@ export function createHollowHud(parent: HTMLElement, o: {
     const p = h('div', { class: `pill hollow-res res-${k}`, 'aria-label': k }, el(RES_ICON[k]), h('b', {}, '0'));
     return [k, p] as const;
   });
+  // On a phone, just the snacks; a tap shows the rest for a while
+  const more = h('button', { class: 'pill hollow-more', type: 'button', 'aria-label': 'Show everything in the store' }, h('b', {}, '+')) as HTMLButtonElement;
+  let moreT = 0;
+  more.addEventListener('click', () => {
+    sfx('tap');
+    clearTimeout(moreT);
+    if (top.classList.toggle('open')) moreT = window.setTimeout(() => top.classList.remove('open'), 6000);
+  });
   const pebPill = h('div', { class: 'pill hollow-res res-peb', 'aria-label': 'Pebblings' }, el(PEBBLING()), h('b', {}, '3'));
   const timePill = h('div', { class: 'pill hollow-time', 'aria-label': 'season' });
   const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
-  top.append(...pills.map(([, p]) => p), pebPill, timePill, h('div', { class: 'spacer' }), home);
+  top.append(...pills.map(([, p]) => p), pebPill, timePill, more, h('div', { class: 'spacer' }), home);
   parent.append(top);
 
   // Old Granite's goal card
@@ -158,7 +172,10 @@ export function createHollowHud(parent: HTMLElement, o: {
   const goalNum = h('span', { class: 'num' });
   const goalTool = h('span', { class: 'gtool' });
   goalCard.append(h('span', { class: 'face', html: GRANITE }), h('span', { class: 'body' }, h('span', { class: 'line' }, goalNum, goalText), h('span', { class: 'bar' }, goalBar)), goalTool);
-  goalCard.addEventListener('click', () => { sfx('tap'); o.onGoal(); });
+  // On a phone it's just Old Granite's face, with a ring for how far along; a tap opens the whole card
+  let goalT = 0;
+  const openGoal = (ms: number) => { goalCard.classList.add('open'); clearTimeout(goalT); goalT = window.setTimeout(() => goalCard.classList.remove('open'), ms); };
+  goalCard.addEventListener('click', () => { sfx('tap'); openGoal(5000); o.onGoal(); });
   parent.append(goalCard);
 
   // Tool bar
@@ -176,14 +193,17 @@ export function createHollowHud(parent: HTMLElement, o: {
   const side = h('div', { class: 'hollow-side' });
   const floorBtns = FLOOR_ICON.map((ic, i) => {
     const b = h('button', { class: 'hollow-floor', type: 'button', 'aria-label': FLOOR_NAMES[i], html: ic }) as HTMLButtonElement;
-    b.addEventListener('click', () => { if (b.classList.contains('locked')) { sfx('oops'); return; } sfx('whoosh'); o.onFloor(i); });
+    b.addEventListener('click', () => { if (b.classList.contains('locked')) { sfx('oops'); return; } sfx('whoosh'); side.classList.remove('open'); o.onFloor(i); });
     return b;
   });
+  // On a phone, one button for the floor in view opens the list
+  const floorNow = h('button', { class: 'hollow-floor hollow-floor-now', type: 'button', 'aria-label': 'Choose a floor' }) as HTMLButtonElement;
+  floorNow.addEventListener('click', () => { sfx('tap'); side.classList.toggle('open'); });
   const zin = h('button', { class: 'hollow-zoom', type: 'button', 'aria-label': 'Zoom in', html: ZOOM_IN });
   const zout = h('button', { class: 'hollow-zoom', type: 'button', 'aria-label': 'Zoom out', html: ZOOM_OUT });
   zin.addEventListener('click', () => o.onZoom(-1));
   zout.addEventListener('click', () => o.onZoom(1));
-  side.append(...floorBtns, zin, zout);
+  side.append(floorNow, ...floorBtns, zin, zout);
   parent.append(side);
 
   const hazelBtn = h('button', { class: 'hollow-hazel', type: 'button', 'aria-label': 'Trade with Hazel', html: HAZEL });
@@ -212,6 +232,15 @@ export function createHollowHud(parent: HTMLElement, o: {
   const insp = h('div', { class: 'hollow-inspect', role: 'status' });
   parent.append(insp);
 
+  // Short screens (a phone on its side) get the small set of controls
+  const fit = () => {
+    parent.classList.toggle('hollow-compact', window.innerHeight < 500);
+    parent.classList.toggle('hollow-touch', 'ontouchstart' in window || navigator.maxTouchPoints > 0);
+  };
+  fit();
+  window.addEventListener('resize', fit);
+
+  let floorShown = -1;
   let picker: HTMLElement | null = null;
   let lastInv = '';
   let lastTime = '';
@@ -239,6 +268,7 @@ export function createHollowHud(parent: HTMLElement, o: {
       goalNum.textContent = `${i + 1}`;
       goalText.textContent = t;
       goalBar.style.width = `${Math.min(1, have / need) * 100}%`;
+      goalCard.style.setProperty('--part', `${Math.min(1, have / need) * 360}deg`);
       goalTool.innerHTML = tool ? TOOL_ICON[tool] : '';
     },
     tool(t, sub) {
@@ -246,9 +276,12 @@ export function createHollowHud(parent: HTMLElement, o: {
       const b = toolBtns.get(t)!;
       const pic = b.querySelector('.pic') as HTMLElement;
       pic.innerHTML = sub ?? TOOL_ICON[t];
+      // If the tray slides sideways, keep the one in use in view
+      if (tools.scrollWidth > tools.clientWidth) tools.scrollLeft = b.offsetLeft - (tools.clientWidth - b.offsetWidth) / 2;
     },
     floors(open, cur) {
       floorBtns.forEach((b, i) => { b.classList.toggle('locked', !open[i]); b.classList.toggle('on', i === cur); });
+      if (cur !== floorShown) { floorShown = cur; floorNow.innerHTML = FLOOR_ICON[cur]; floorNow.setAttribute('aria-label', `${FLOOR_NAMES[cur]}. Choose a floor`); }
     },
     say(f, t, ms = 4200, who = 'granite') {
       hush();
@@ -292,7 +325,7 @@ export function createHollowHud(parent: HTMLElement, o: {
       const card = h('div', { class: 'card hollow-pick-card', role: 'dialog', 'aria-label': title });
       const close = button({ icon: 'cross', aria: 'Close', colour: 'grey', round: true, onClick: () => { wrap.remove(); picker = null; } });
       card.append(h('div', { class: 'panel-head' }, h('div', { class: 'panel-title' }, el(icon), h('h2', {}, title)), close));
-      const grid = h('div', { class: 'hollow-grid' });
+      const grid = h('div', { class: `hollow-grid${items.length < 4 ? ' few' : ''}` });
       for (const it of items) {
         const b = h('button', { class: `hollow-tile${it.can ? '' : ' cant'}${it.done ? ' done' : ''}`, type: 'button', 'aria-label': `${it.name}: ${it.says}` },
           h('span', { class: 'pic', html: it.icon }), h('b', {}, it.name), h('span', { class: 'says' }, it.says));
@@ -315,7 +348,8 @@ export function createHollowHud(parent: HTMLElement, o: {
     closePicker() { if (!picker) return false; picker.remove(); picker = null; return true; },
     dispose() {
       hush();
-      clearTimeout(bubbleT); clearTimeout(inspT);
+      clearTimeout(bubbleT); clearTimeout(inspT); clearTimeout(moreT); clearTimeout(goalT);
+      window.removeEventListener('resize', fit);
       for (const x of [confirm, top, goalCard, tools, side, hazelBtn, bubble, bigText, insp]) x.remove();
       picker?.remove();
     },
@@ -323,6 +357,10 @@ export function createHollowHud(parent: HTMLElement, o: {
 }
 
 export const buildItems = (can: (k: BuildingKind) => boolean): PickerItem[] => BUILDINGS.map((b) => ({ id: b.id, icon: BUILD_ICON[b.id], name: b.name, says: b.says, cost: b.cost, can: can(b.id) }));
+export const cropItems = (): PickerItem[] => [
+  { id: 'snacks', icon: CROP_ICON.snacks, name: 'Snacks', says: 'Berries outside, mushrooms underground', can: true },
+  { id: 'tree', icon: CROP_ICON.tree, name: 'Trees', says: 'Acorns on the grass. They give wood', can: true },
+];
 export const roomItems = (): PickerItem[] => TEMPLATES.map((t) => ({ id: t.id, icon: ROOM_ICON[t.id], name: t.name, says: `${t.w} by ${t.h}`, can: true }));
 export const ideaItems = (gems: number, got: IdeaId[]): PickerItem[] => IDEAS.map((i) => ({ id: i.id, icon: IDEA_ICON[i.id], name: i.name, says: i.says, costGem: i.cost, can: !got.includes(i.id) && gems >= i.cost, done: got.includes(i.id) }));
 export const tradeItems = (can: (i: number) => boolean): PickerItem[] => TRADES.map((t, i) => {

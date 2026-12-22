@@ -393,9 +393,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hollow M2**
 
-- [ ] **4** Broom only marks real mess
-- [ ] **5** Wood never runs out
-- [ ] **8** Phone-friendly HUD
+- [x] **4** Broom only marks real mess
+  - Old saves are cleaned when they load.
+- [x] **5** Wood never runs out
+  - Tested on a hill with no soil at all. The save keeps version 1: a new kind of farm loads in the same shape. Also fixed: the arriving raft was never shown.
+- [x] **8** Phone-friendly HUD
+  - Pictures at 844x390, 1180x820 and 1366x1024. No button under 56 px at any of them.
 
 **Session Hollow M3**
 

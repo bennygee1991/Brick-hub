@@ -63,6 +63,8 @@ export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
 /** One day is 2.5 minutes; a season is 3 days. */
 export const DAY = 150;
 export const SEASON_DAYS = 3;
+/** Seconds for a sapling to become a tree, in any season. */
+export const TREE_TIME = 120;
 
 const NAMES = ['Pip', 'Clover', 'Tumble', 'Fern', 'Button', 'Juniper', 'Sprout', 'Cobble', 'Dot', 'Marble', 'Bean', 'Twig', 'Poppy', 'Rolo', 'Hazelnut', 'Moss', 'Sorrel', 'Biscuit'];
 const HATS = ['#7BAE4E', '#E8A33D', '#E6A0C4', '#6C9BD2', '#C9A86A', '#B48CF2', '#F2729B', '#4CC9F0', '#E5484D'];
@@ -101,7 +103,10 @@ export interface Pebbling {
   hunger: number; sleep: number; fun: number; cold: number;
   carry: Res | 'mess' | null; bed: number; asleep: boolean; sing: number; face: number;
 }
-export interface Farm { kind: 'berries' | 'mushrooms'; stage: 0 | 1 | 2; grow: number }
+/** A tree gives wood, not snacks, and grows back from a sapling every time. */
+export type FarmKind = 'berries' | 'mushrooms' | 'tree';
+const FARM_KINDS: FarmKind[] = ['berries', 'mushrooms', 'tree'];
+export interface Farm { kind: FarmKind; stage: 0 | 1 | 2; grow: number }
 export interface Building { id: number; kind: BuildingKind; x: number; y: number; built: boolean; paid: boolean; progress: number }
 export interface Item { id: number; kind: Res | 'mess'; x: number; y: number }
 export interface Grub { id: number; x: number; y: number; path: [number, number][]; state: 'in' | 'munch' | 'out'; t: number; munched: number }
@@ -197,9 +202,11 @@ export function loadHollow(raw: unknown): HollowState {
   s.marks = new Set((d.marks ?? []).filter(okCell));
   s.stores = new Set((d.stores ?? []).filter(okCell));
   s.tidy = new Set((d.tidy ?? []).filter(okCell));
-  s.farms = new Map((d.farms ?? []).filter(([i, f]) => okCell(i) && f && (f.kind === 'berries' || f.kind === 'mushrooms')));
+  s.farms = new Map((d.farms ?? []).filter(([i, f]) => okCell(i) && f && FARM_KINDS.includes(f.kind)));
   s.buildings = (d.buildings ?? []).filter((b) => b && BUILDINGS.some((x) => x.id === b.kind) && inside(b.x, b.y)).map((b) => ({ ...b, progress: num(b.progress) }));
   s.items = (d.items ?? []).filter((i) => i && inside(i.x, i.y));
+  // Older saves kept broom marks on clean floor for ever
+  for (const i of [...s.tidy]) if (!messAt(s, i % W, (i / W) | 0)) s.tidy.delete(i);
   for (const k of RES) s.inv[k] = Math.max(0, Math.floor(num(d.inv?.[k], s.inv[k])));
   s.time = num(d.time, s.time); s.nextId = Math.max(num(d.nextId, 1), 1); s.goal = Math.min(GOALS.length, Math.max(0, Math.floor(num(d.goal))));
   s.stats = { ...s.stats, ...(d.stats ?? {}) };
@@ -277,15 +284,24 @@ export function paintStore(s: HollowState, x: number, y: number, on: boolean): b
   return true;
 }
 
-export function paintFarm(s: HollowState, x: number, y: number, on: boolean): boolean {
+/** Snacks (berries outside, mushrooms underground), or acorns, which only grow outside. */
+export function paintFarm(s: HollowState, x: number, y: number, on: boolean, crop: 'snacks' | 'tree' = 'snacks'): boolean {
   if (!inside(x, y)) return false;
   const i = idx(x, y);
   if (!on) return s.farms.delete(i);
   if (s.farms.has(i) || buildingAt(s, x, y) || s.stores.has(i) || !standing(s.grid, x, y)) return false;
   const c = s.grid[i];
-  if (c === 'air' && s.grid[idx(x, y + 1)] === 'grass') { s.farms.set(i, { kind: 'berries', stage: 0, grow: 0 }); return true; }
-  if (c === 'open') { s.farms.set(i, { kind: 'mushrooms', stage: 0, grow: 0 }); return true; }
+  if (c === 'air' && s.grid[idx(x, y + 1)] === 'grass') { s.farms.set(i, { kind: crop === 'tree' ? 'tree' : 'berries', stage: 0, grow: 0 }); return true; }
+  if (c === 'open' && crop === 'snacks') { s.farms.set(i, { kind: 'mushrooms', stage: 0, grow: 0 }); return true; }
   return false;
+}
+
+/** Is there any soil left that a Pebbling could stand beside and dig? Soil hides roots. */
+export function soilInReach(s: HollowState): boolean {
+  refresh(s);
+  const [x, y] = PLACES.door;
+  const d = distances(s.grid, s.walk, x, y);
+  return s.grid.some((c, i) => c === 'soil' && digSpots(s.grid, s.walk, i % W, (i / W) | 0).some(([sx, sy]) => d[idx(sx, sy)] >= 0));
 }
 
 /** Where a building can go (template sites may wait for digging first). */
@@ -306,6 +322,8 @@ export function placeBuilding(s: HollowState, kind: BuildingKind, x: number, y: 
   return b;
 }
 
+const messAt = (s: HollowState, x: number, y: number) => s.items.some((i) => i.kind === 'mess' && i.x === x && i.y === y);
+
 /** The broom: sweeps away plans at a cell, and asks Pebblings to clean up mess there. */
 export function paintTidy(s: HollowState, x: number, y: number): string | null {
   if (!inside(x, y)) return null;
@@ -314,6 +332,7 @@ export function paintTidy(s: HollowState, x: number, y: number): string | null {
   if (site) { if (site.paid) give(s, building(site.kind).cost); s.buildings.splice(s.buildings.indexOf(site), 1); release(s, 'build', site.id); return 'site'; }
   if (s.marks.delete(i)) { release(s, 'dig', i); return 'dig'; }
   if (s.farms.has(i) && s.farms.get(i)!.stage === 0) { s.farms.delete(i); return 'farm'; }
+  if (!messAt(s, x, y)) return null;
   s.tidy.add(i);
   return 'tidy';
 }
@@ -487,13 +506,15 @@ function choose(s: HollowState, p: Pebbling) {
     if (b.kind === 'bridge') { for (const [sx, sy] of digSpots(s.grid, s.walk, b.x, b.y)) consider('build', sx, sy, b.id, p.fav === 'build', 6); }
     else consider('build', b.x, b.y, b.id, p.fav === 'build', 6);
   }
-  const looseFood = s.items.filter((it) => it.kind === 'food').length;
+  const loose = (k: Res) => s.items.filter((it) => it.kind === k).length;
+  const looseFood = loose('food'), looseWood = loose('wood');
   for (const [i, f] of s.farms) {
     if (claimed(s, 'farm', i) || f.stage === 1) continue;
     const x = i % W, y = (i / W) | 0;
     if (!standing(s.grid, x, y)) continue;
     if (f.stage === 0 && f.kind === 'berries' && winter(s)) continue;
-    if (f.stage === 2 && (looseFood > 4 || s.inv.food >= 6 * s.pebblings.length + 6)) continue;
+    // Trees wait, full grown, until wood is wanted
+    if (f.stage === 2 && f.kind === 'tree') { if (looseWood > 4 || s.inv.wood >= 24) continue; } else if (f.stage === 2 && (looseFood > 4 || s.inv.food >= 6 * s.pebblings.length + 6)) continue;
     consider(f.stage === 0 ? 'plant' : 'harvest', x, y, i, p.fav === 'farm', f.stage === 2 ? 3 : 0);
   }
   const room = storeRoom(s);
@@ -590,9 +611,15 @@ function complete(s: HollowState, p: Pebbling) {
       release(s, 'farm', t.target);
       const f = s.farms.get(t.target);
       if (f && f.stage === 2) {
-        f.stage = 0; f.grow = 0;
-        for (let k = 0; k < 2; k++) dropItem(s, 'food', t.tx, t.ty);
-        s.stats.harvested += 2;
+        f.grow = 0;
+        if (f.kind === 'tree') {
+          f.stage = 1;
+          for (let k = 0; k < 3; k++) dropItem(s, 'wood', t.tx, t.ty);
+        } else {
+          f.stage = 0;
+          for (let k = 0; k < 2; k++) dropItem(s, 'food', t.tx, t.ty);
+          s.stats.harvested += 2;
+        }
         s.events.push({ type: 'harvest', x: t.tx, y: t.ty, text: f.kind });
       }
       break;
@@ -659,6 +686,11 @@ export function step(s: HollowState, dt: number) {
   if (day !== s.day) {
     s.day = day;
     s.events.push({ type: 'morning', n: day });
+    // The river brings a little wood every morning, so building never has to stop
+    if (s.items.filter((i) => i.kind === 'wood').length < 6) {
+      for (let k = 0; k < 2; k++) dropItem(s, 'wood', PLACES.dock[0], PLACES.dock[1]);
+      s.events.push({ type: 'driftwood', x: PLACES.dock[0], y: PLACES.dock[1] });
+    }
     if ((season === 0 || season === 2) && s.r() < 0.4) { s.rainUntil = s.time + 40; s.events.push({ type: 'rain' }); }
   }
   if (season !== s.season) {
@@ -678,6 +710,11 @@ export function step(s: HollowState, dt: number) {
   for (const [i, f] of s.farms) {
     if (f.stage !== 1) continue;
     if (f.kind === 'berries' && winter(s)) continue;
+    if (f.kind === 'tree') {
+      f.grow = Math.min(1, f.grow + dt / TREE_TIME);
+      if (f.grow >= 1) f.stage = 2;
+      continue;
+    }
     const x = i % W, y = (i / W) | 0;
     const lamp = builtOf(s, 'lamp').some((b) => Math.abs(b.x - x) + Math.abs(b.y - y) <= 3);
     const rate = (1 / 45) * (lamp ? 1.3 : 1) * (f.kind === 'mushrooms' && has(s, 'glowshrooms') ? 1.6 : 1);

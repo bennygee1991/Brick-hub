@@ -137,7 +137,8 @@ export function autoStep(s: HollowState) {
     case 'six': {
       const beds = s.buildings.filter((b) => b.kind === 'bed').length;
       if (beds < 7) placeNear(s, 'bed');
-      if (s.inv.wood < 2 && !pending(s)) digLine(s, range(3, 7).flatMap((y) => [[3, y], [4, y], [5, y], [6, y]] as [number, number][]));
+      // Acorns on the grass: trees give wood however much soil is left
+      for (let x = 17, n = [...s.farms.values()].filter((f) => f.kind === 'tree').length; x < W - 2 && n < 4; x++) if (paintFarm(s, x, 1, true, 'tree')) n++;
       break;
     }
     default: break;

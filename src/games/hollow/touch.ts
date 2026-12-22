@@ -13,12 +13,12 @@ export const PAINT_WAIT = 90;
 export const PAINT_MOVE = 6;
 
 /** One drag of a brush. The first cell decides whether it paints or rubs out. */
-export interface Stroke { tool: PaintTool; on: boolean; last: number; undo: (() => void)[] }
+export interface Stroke { tool: PaintTool; crop?: 'snacks' | 'tree'; on: boolean; last: number; undo: (() => void)[] }
 
-export function newStroke(s: HollowState, tool: PaintTool, x: number, y: number): Stroke {
+export function newStroke(s: HollowState, tool: PaintTool, x: number, y: number, crop?: 'snacks' | 'tree'): Stroke {
   const i = idx(x, y);
   const on = tool === 'dig' ? !s.marks.has(i) : tool === 'farm' ? !s.farms.has(i) : tool === 'store' ? !s.stores.has(i) : true;
-  return { tool, on, last: -1, undo: [] };
+  return { tool, crop, on, last: -1, undo: [] };
 }
 
 /** Paints one cell. 'same' means the finger hasn't left the last cell; false means nothing could happen there. */
@@ -28,7 +28,7 @@ export function strokeCell(s: HollowState, k: Stroke, x: number, y: number): boo
   if (k.last === i) return 'same';
   k.last = i;
   const back = keep(s, x, y);
-  const ok = k.tool === 'dig' ? paintDig(s, x, y, k.on) : k.tool === 'farm' ? paintFarm(s, x, y, k.on) : k.tool === 'store' ? paintStore(s, x, y, k.on) : !!paintTidy(s, x, y);
+  const ok = k.tool === 'dig' ? paintDig(s, x, y, k.on) : k.tool === 'farm' ? paintFarm(s, x, y, k.on, k.crop) : k.tool === 'store' ? paintStore(s, x, y, k.on) : !!paintTidy(s, x, y);
   if (ok) k.undo.push(back);
   return ok;
 }
