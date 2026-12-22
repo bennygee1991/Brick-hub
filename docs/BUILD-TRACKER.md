@@ -154,7 +154,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
 - [ ] **NR-18** Animated Nova and Beep (Should, moved up so the new art shows)
-- [ ] **NR-22** Tests (add tests with every change; tick once pass 1 is covered)
+- [x] **NR-22** Tests (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

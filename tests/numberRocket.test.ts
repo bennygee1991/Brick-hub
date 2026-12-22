@@ -139,6 +139,18 @@ describe('Number Rocket planets', () => {
     expect(made.size).toBe(12 + 15);
   });
 
+  it('every newer skill always has a clue, a hint and a sensible answer', () => {
+    for (const id of ['nr-teens', 'nr-to20', 'nr-story', 'n3-mental', 'n3-bonds100', 'n3-twostep']) {
+      const r = seeded(77);
+      for (let i = 0; i < 200; i++) {
+        const q = skillById(id)!.gen(r);
+        expect(q.clue, id).toBeTruthy(); expect(q.hint, id).toBeTruthy();
+        expect(+q.answer, id).toBeGreaterThanOrEqual(0); expect(+q.answer, id).toBeLessThanOrEqual(1000);
+        if (q.choices) { expect(q.choices, id).toContain(q.answer); expect(new Set(q.choices).size, id).toBe(q.choices.length); }
+      }
+    }
+  });
+
   it('a rocket with all six old parts keeps them, and flies on to Bond Belt', () => {
     const ezra = kid('ezra');
     for (const id of ['number', 'add', 'sub', 'pattern', 'fraction', 'measure']) recordFor(ezra, 'R', id).part = '2026-10-01';
