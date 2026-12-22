@@ -53,6 +53,24 @@
   "script": "char_hattie",
   "hash": "65b30896"
  },
+ "char_helmet": {
+  "bytes": 51308,
+  "tris": {
+   "lod0": 1270,
+   "lod1": 580
+  },
+  "script": "char_helmet",
+  "hash": "bba81f8b"
+ },
+ "char_raccoon": {
+  "bytes": 277800,
+  "tris": {
+   "lod0": 6135,
+   "lod1": 2379
+  },
+  "script": "char_raccoon",
+  "hash": "1dbad087"
+ },
  "kit_track": {
   "bytes": 19312,
   "tris": {

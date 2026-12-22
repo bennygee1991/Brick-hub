@@ -38,7 +38,7 @@ async function packGroup(area, dir) {
     let x0 = info.width, y0 = info.height, x1 = -1, y1 = -1;
     for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) if (data[(y * info.width + x) * 4 + 3] > 2) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (x1 < 0) throw new Error(`${area}/${list.group}: ${n} is empty`);
-    if (x0 === 0 || y0 === 0 || x1 === info.width - 1 || y1 === info.height - 1) console.warn(`  WARNING ${n} touches the edge of its frame: it may be cut off`);
+    if (!list.cropped && (x0 === 0 || y0 === 0 || x1 === info.width - 1 || y1 === info.height - 1)) console.warn(`  WARNING ${n} touches the edge of its frame: it may be cut off`);
     // Even sizes at even places, so the half-size picture lines up exactly
     const w = even(x1 - x0 + 1), h = even(y1 - y0 + 1);
     const png = await sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })

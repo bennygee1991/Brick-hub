@@ -12,6 +12,7 @@ describe('the people of Cup Week', () => {
   it.each([
     ['char_hattie', ['idle', 'talk', 'wave', 'cheer', 'oops', 'salute'], ['ear_l', 'ear_r', 'hat', 'hand_r_prop']],
     ['char_dot', ['idle', 'talk', 'wave', 'cheer', 'bake'], ['whisk', 'bowl', 'hat', 'hand_r_prop']],
+    ['char_raccoon', ['idle', 'talk', 'giggle', 'sorry', 'cheer', 'wave', 'run'], ['tail_1', 'tail_2', 'tail_3', 'cap', 'hat_cap', 'glasses', 'overalls', 'overalls_l', 'overalls_r', 'box', 'hat', 'hand_r_prop']],
   ])('%s has every movement and part', (name, moves, parts) => {
     const g = glb(name), names = g.nodes.map((n) => n.name);
     expect(g.animations.map((a) => a.name).sort()).toEqual([...moves].sort());

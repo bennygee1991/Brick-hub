@@ -203,7 +203,8 @@ m.action('wave', 24, True, {                      # name, frames a second, does 
 
 Parts made inside `with m.bone('head'):` follow that bone only, like a jointed toy's hard parts. A
 node or a marker made inside is carried by it (a hat, a whisk). A bone that points straight up can
-be squashed: `'scale': {0: (1, 1, 1), 3: (1, 0.1, 1)}` is a blink. `turbo/_folk.py` has a whole
+be squashed: `'scale': {0: (1, 1, 1), 3: (1, 0.1, 1)}` is a blink. `m.spare('overalls')` keeps an outfit in the
+file but out of the pictures. `turbo/_folk.py` has a whole
 skeleton for people the size of the children's animals.
 
 Turns are in radians and `pos` is how far from where it was built, both in game axes. Bones

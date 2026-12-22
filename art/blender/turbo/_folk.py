@@ -24,8 +24,9 @@ def side(s, p):
     return (p[0] * s, p[1], p[2])
 
 
-def bones(m, eyes, mouth, ears=None, tail=None):
-    """eyes: the middle of the left eye. mouth: where it hinges. ears: (top, tip) of the left ear. tail: (root, tip)."""
+def bones(m, eyes, mouth, ears=None, tail=None, extra=None):
+    """eyes: the middle of the left eye. mouth: where it hinges. ears: (top, tip) of the left ear. tail: (root, tip).
+    extra: more bones, as m.bones() takes them."""
     b = {
         'hips': ((0, 0.3, 0), (0, 0.42, 0), None),
         'chest': ((0, 0.42, 0), (0, 0.95, 0), 'hips'),
@@ -45,6 +46,7 @@ def bones(m, eyes, mouth, ears=None, tail=None):
             b[f'ear_{n}'] = (side(s, ears[0]), side(s, ears[1]), 'head')
     if tail:
         b['tail'] = (*tail, 'hips')
+    b.update(extra or {})
     m.bones('body', b)
 
 

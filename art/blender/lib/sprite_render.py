@@ -30,6 +30,7 @@ OUTLINE_ALPHA = 0.6
 # From the art direction, section 4. Games pick one; they never invent their own.
 LIGHTS = {
     'daytime': {},
+    'portrait': dict(sun='#FFD9A8', power=2.0, up=35, left=45),   # a golden sun in a daytime sky
     'golden': dict(sky='#FFC2A1', ground='#C9A7FF', ambient=1.05, sun='#FFD9A8', power=2.0, up=28, left=50),
     'cosy': dict(sky='#FFF1A8', ground='#FFC2A1', ambient=1.0, sun='#FFE2B0', power=1.8, up=55, left=25),
     'underground': dict(sky='#9EE6C9', ground='#C9A7FF', ambient=0.9, sun='#FFF1A8', power=1.5, up=60, left=30),
@@ -40,13 +41,14 @@ LIGHTS = {
 # Which way the camera looks from. 'side' and 'front' are the same camera: a side-on game's
 # characters are modelled facing right (+x), everything else facing the camera (+z).
 ANGLES = {'side': (0, 0, 1), 'front': (0, 0, 1), 'three_quarter': (0.47, 0.574, 0.671), 'top': (0, 1, 0),
-          'front_high': (0, 0.3, 0.95)}   # from the front, looking down a little: into a box or a basket
+          'front_high': (0, 0.3, 0.95),   # from the front, looking down a little: into a box or a basket
+          'portrait': (0.171, 0.174, 0.97)}   # 10 degrees round and 10 degrees down
 
 _g = {}
 
 
-def group(name, light='daytime'):
-    """Start a group: one packed picture. `light` is one of LIGHTS."""
+def group(name, light='daytime', cropped=False):
+    """Start a group: one packed picture. `light` is one of LIGHTS. `cropped`: pictures may run off their frame (a portrait)."""
     if light not in LIGHTS:
         raise ValueError(f'no light called {light}: {", ".join(LIGHTS)}')
     a = tb._args()
@@ -56,7 +58,7 @@ def group(name, light='daytime'):
         if f.endswith('.png') or f == 'group.json':
             os.remove(os.path.join(out, f))
     _g.clear()
-    _g.update(name=name, light=light, dir=out, frames={}, anims={})
+    _g.update(name=name, light=light, cropped=cropped, dir=out, frames={}, anims={})
 
 
 def load(path):
@@ -79,6 +81,8 @@ def model(name, build):
         bpy.data.objects.remove(tb._ground)
         tb._ground = None
     tb._link_for_render(True)
+    for ob in m.root.children_recursive:
+        ob.hide_render = ob.name in m.spares
     # What each part looked like when built, so a pose can start from it
     m.rest = {ob.name: (ob.location.copy(), ob.rotation_euler.copy(), ob.scale.copy()) for ob in [m.root, *m.root.children_recursive]}
     m.part = {ob.name: ob for ob in m.root.children_recursive}
@@ -209,6 +213,20 @@ def render_still(m, name):
     _picture(f'{m.name}_{name}')
 
 
+def render_moment(m, action, frame, name):
+    """One picture of a frame of an action the model was given with m.action(): <model>_<name>."""
+    sc, tracks = bpy.context.scene, _tracks(m, action)
+    for tr in tracks:
+        tr.mute = False
+    at = frame / m.actions[action]['fps'] * tb.FPS
+    sc.frame_set(int(at), subframe=at % 1)
+    _picture(f'{m.name}_{name}')
+    for tr in tracks:
+        tr.mute = True
+    sc.frame_set(0)
+    rest(m)
+
+
 def render_actions(m, actions, fps=12, loop=True):
     """Animations: <model>_<action>_<nn>.
 
@@ -257,5 +275,5 @@ def _tracks(m, action):
 def finish():
     """Write the group's list for scripts/sprites.mjs to pack."""
     with open(os.path.join(_g['dir'], 'group.json'), 'w') as f:
-        json.dump({'group': _g['name'], 'frames': _g['frames'], 'anims': _g['anims']}, f)
+        json.dump({'group': _g['name'], 'cropped': _g['cropped'], 'frames': _g['frames'], 'anims': _g['anims']}, f)
     print('SPRITE_GROUP ' + json.dumps({'group': _g['name'], 'frames': len(_g['frames'])}), flush=True)

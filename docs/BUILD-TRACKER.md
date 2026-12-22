@@ -192,9 +192,10 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Turbo M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-  - Made: V11 doughnut van, V12 police car, R05 doughnut and box, B08 Dot's Doughnuts, B09 Police Station, K05 boost pad, K01 start arch (one for each track width), K02 kerbs and fence, K03 grandstand and 16 crowd cards, K08 tyres, cones, flags, bunting and banner, R04 Turbo Cup. The gold, silver and bronze cups are shared (X-17). C02 Chief Hattie and C03 Dot, with all their movements (`_folk.py` is the skeleton the raccoons will share). In the files, not in the game until T28.
-  - Must art still to make: C01, C04, C10, U06
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - Made: V11 doughnut van, V12 police car, R05 doughnut and box, B08 Dot's Doughnuts, B09 Police Station, K05 boost pad, K01 start arch (one for each track width), K02 kerbs and fence, K03 grandstand and 16 crowd cards, K08 tyres, cones, flags, bunting and banner, R04 Turbo Cup. The gold, silver and bronze cups are shared (X-17). C02 Chief Hattie and C03 Dot, with all their movements (`_folk.py` is the skeleton they all share). C04 the three raccoons (one file; `WHO` in `char_raccoon.py` says how each wears it), C01 racing helmet (fits all 12 animals), C10 ten portraits (Hattie, Dot and the raccoons, talking and happy; the champions' come with their models). In the files, not in the game until T28.
+  - U06 car pictures: nothing to make. The game already photographs each real car in the child's own paint.
+  - For T28: the frog's eyes sit where the raised visor goes, so hide `visor` for the frog.
 - [ ] **T28** Load Blender models with code fallbacks (Should, moved up so the new art shows)
 - [ ] **T33** Tests for everything (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge

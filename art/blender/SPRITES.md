@@ -57,3 +57,7 @@ card.append(spriteEl('shared', 'coin', 'coin_spin', { size: 64, fallback: icon('
 
 `spriteEl` rests when it is off the screen, holds still in calm mode and shows its fallback
 SVG if the picture is missing.
+
+**Portraits.** `sr.group(name, light='portrait', cropped=True)` with `angle='portrait'` makes head-and-shoulders
+pictures that may run off their frame, and `sr.render_moment(m, 'talk', 10, 'talk')` takes one frame of a model's own
+movement. See `turbo/sprites/portraits.py`.

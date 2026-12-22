@@ -267,6 +267,7 @@ class Model:
         self.actions, self.rigs, self.shapes = {}, {}, {}
         self._node = 'body'
         self._bone = None
+        self.spares = set()     # nodes the pictures leave out
         self.bone_of = {}       # nodes and markers that a bone carries
         self.pivots = {'body': (0, 0, 0)}
         self.parent_of = {}
@@ -325,6 +326,11 @@ class Model:
         """Parts made inside `with m.bone('head'):` follow that bone and no other, like the hard parts of a
         jointed toy. Nodes and markers made inside are carried by it (a hat, a whisk in a hand)."""
         return Model._BoneCtx(self, name)
+
+    def spare(self, *names):
+        """Nodes the game shows only sometimes (an outfit, something to hold). They are in the file, but
+        pictures leave them out and they do not darken the parts they cover."""
+        self.spares.update(names)
 
     def marker(self, name, at):
         """An empty the game finds by name (smoke, flags, zzz...)."""
@@ -846,9 +852,16 @@ class Model:
     # Finishing ------------------------------------------------------------------
     def finish(self):
         """Bake occlusion, set the final colours, and join the parts into one object per node."""
-        bake_ao(self.parts)
+        for name in [None, *sorted(self.spares)]:
+            for ob in self.parts:
+                ob.hide_render = ob['node'] in self.spares and ob['node'] != name
+            mine = [ob for ob in self.parts if (ob['node'] == name if name else ob['node'] not in self.spares)]
+            if mine:
+                bake_ao(mine)
         for ob in self.parts:
             _final_colour(ob)
+        for ob in self.parts:
+            ob.hide_render = False
         root = bpy.data.objects.new(f'lod{self.lod}', None)
         self.coll.objects.link(root)
         groups = {}
@@ -1271,7 +1284,7 @@ def _one(build, name, out, pic, lods, budget):
         os.makedirs(os.path.dirname(os.path.abspath(pic)), exist_ok=True)
         for i, mo in enumerate(models):
             for ob in mo.root.children_recursive:
-                ob.hide_render = i > 0
+                ob.hide_render = i > 0 or ob.name in mo.spares
         render(pic, models[0].root)
     for mo in models:
         for ob in mo.root.children_recursive + [mo.root]:
