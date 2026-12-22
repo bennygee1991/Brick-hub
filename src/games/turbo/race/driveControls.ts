@@ -1,7 +1,7 @@
 /**
  * Turbo Town driving controls, mobile first.
  *
- * Bottom left: a small steering wheel. Put a thumb on it and slide left or
+ * Bottom left: a steering wheel, for everyone (bigger for a Little Driver). Put a thumb on it and slide left or
  * right; the wheel turns with you and springs back when you let go. A
  * grown-up can swap it for two big arrow buttons, or for tilting the tablet.
  * Bottom right: Go and Brake pedals, Drift (hold) and Boost (tap, three bars).
@@ -32,7 +32,7 @@ export interface DrivePrefs {
 }
 /** How everyone starts, until they or a grown-up choose. Little Driver is on for Easy players. */
 export function defaultPrefs(d: Difficulty): DrivePrefs {
-  return d === 'easy' ? { steer: 'buttons', feel: 'gentle', autoGo: true, littleDriver: true, lefty: false, buzz: false } : { steer: 'wheel', feel: 'normal', autoGo: false, littleDriver: false, lefty: false, buzz: true };
+  return d === 'easy' ? { steer: 'wheel', feel: 'gentle', autoGo: true, littleDriver: true, lefty: false, buzz: false } : { steer: 'wheel', feel: 'normal', autoGo: false, littleDriver: false, lefty: false, buzz: true };
 }
 /** Where they were kept when everyone on the tablet shared them. */
 const SHARED_KEY = 'turbo_drive_prefs';

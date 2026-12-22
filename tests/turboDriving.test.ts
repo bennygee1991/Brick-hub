@@ -225,7 +225,7 @@ describe('Turbo weather on the road', () => {
 });
 
 describe('driving settings for each player', () => {
-  const EASY = { steer: 'buttons', feel: 'gentle', autoGo: true, littleDriver: true, lefty: false, buzz: false };
+  const EASY = { steer: 'wheel', feel: 'gentle', autoGo: true, littleDriver: true, lefty: false, buzz: false };
   const PLAIN = { steer: 'wheel', feel: 'normal', autoGo: false, littleDriver: false, lefty: false, buzz: true };
   let a = '', b = '';
   const as = (id: string) => { choosePlayer(id); return activePlayer()!; };
@@ -233,7 +233,7 @@ describe('driving settings for each player', () => {
   beforeEach(() => { localStorage.clear(); as(a).difficulty = 'easy'; as(b).difficulty = 'normal'; });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('an Easy player starts as a Little Driver; everyone else with the wheel', () => {
+  it('everyone starts with the wheel, and an Easy player as a Little Driver', () => {
     as(a); expect(loadPrefs()).toEqual(EASY);
     for (const d of ['normal', 'hard', 'expert'] as const) { as(b).difficulty = d; expect(loadPrefs()).toEqual(PLAIN); }
   });

@@ -741,8 +741,10 @@ function openPad(p: Pad) {
 
 // ---- the welcome guide: what Turbo Town is about, one picture at a time
 const TOUCH = matchMedia('(pointer: coarse)').matches;
+/** How to turn, for the steering this player has. (A wheel is dragged sideways.) */
+const HOW_TO_STEER = { wheel: ['Slide the steering wheel to turn.', 'Drag the steering wheel to steer.'], buttons: ['Press the blue arrows to turn.', 'Press the blue arrows to steer.'], tilt: ['Tip the tablet to turn.', 'Tilt the tablet to steer.'] } as const;
 const GUIDE: { pic: SignPic; bg: string; title: string; text: string }[] = [
-  { pic: 'car', bg: TT.pink, title: 'Drive around Turbo Town', text: TOUCH ? 'Drag the steering wheel to steer. Hold the green Go pedal to drive and the red Brake pedal to slow down.' : 'The left and right arrows steer. Hold the up arrow to go and the down arrow to brake.' },
+  { pic: 'car', bg: TT.pink, title: 'Drive around Turbo Town', text: TOUCH ? '{steer} Hold the green Go pedal to drive and the red Brake pedal to slow down.' : 'The left and right arrows steer. Hold the up arrow to go and the down arrow to brake.' },
   { pic: 'helmet', bg: TT.purple, title: 'Drift and boost', text: TOUCH ? 'Hold the purple button round corners to drift. The orange button gives you a boost.' : 'Hold Space round corners to drift. Shift gives you a boost.' },
   { pic: 'flag', bg: TT.red, title: 'Race for coins', text: 'Drive onto a race gate. Race the computer drivers or try a time trial. Faster means more coins!' },
   { pic: 'wrench', bg: TT.orange, title: 'Upgrade in the Garage', text: 'Spend your coins on a stronger engine, grippier tyres and better steering.' },
@@ -752,7 +754,7 @@ const GUIDE: { pic: SignPic; bg: string; title: string; text: string }[] = [
 ];
 /** The same for a Little Driver: four pictures, and the voice does the telling. */
 const LITTLE_GUIDE: typeof GUIDE = [
-  { pic: 'car', bg: TT.pink, title: 'Drive', text: 'Your car drives by itself! Press the blue arrows to turn. Press the red button to stop.' },
+  { pic: 'car', bg: TT.pink, title: 'Drive', text: 'Your car drives by itself! {steer} Press the red button to stop.' },
   { pic: 'flag', bg: TT.red, title: 'Race', text: 'Drive onto a glowing gate to race!' },
   { pic: 'wrench', bg: TT.orange, title: 'Garage', text: 'Win coins, and make your car even better in the Garage.' },
   { pic: 'brush', bg: TT.blue, title: 'Have fun', text: 'Paint your car any colour you like. Off you go!' },
@@ -763,22 +765,23 @@ function guide() {
   try { localStorage.setItem(guideKey(), '1'); } catch { /* private mode */ }
   let i = 0;
   const pages = little() ? LITTLE_GUIDE : GUIDE;
+  const words = (g: (typeof GUIDE)[number]) => g.text.replace('{steer}', HOW_TO_STEER[controls.prefs.steer][little() ? 0 : 1]);
   const pic = document.createElement('canvas'); pic.width = pic.height = 128; pic.className = 'tt-guidepic';
   const title = h('h3', {}, ''), text = h('p', {}, '');
   const dots = h('div', { class: 'tt-dots', 'aria-hidden': 'true' }, ...pages.map(() => h('i')));
   const show = () => {
     const g = pages[i]; const x = pic.getContext('2d')!;
     x.clearRect(0, 0, 128, 128); x.fillStyle = g.bg; x.beginPath(); x.roundRect(0, 0, 128, 128, 28); x.fill(); drawSignPic(x, g.pic);
-    title.textContent = g.title; text.textContent = g.text;
+    title.textContent = g.title; text.textContent = words(g);
     dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('on', n === i));
     prev.hidden = i === 0;
     next.lastChild!.textContent = i === pages.length - 1 ? "Let's go!" : 'Next';
     next.setAttribute('aria-label', i === pages.length - 1 ? "Let's go!" : 'Next');
   };
-  const turned = () => { hush(); if (little()) say(`${pages[i].title}. ${pages[i].text}`); };
+  const turned = () => { hush(); if (little()) say(`${pages[i].title}. ${words(pages[i])}`); };
   const prev = button({ icon: 'back', label: 'Back', colour: 'white', onClick: () => { i = Math.max(0, i - 1); sfx('pop'); show(); turned(); } });
   const next = button({ icon: 'play', label: 'Next', colour: 'orange', big: true, onClick: () => { if (i === pages.length - 1) { sfx('go'); close(); return; } i++; sfx('pop'); show(); turned(); } });
-  const close = card('How Turbo Town works', 'A few quick things, then off you go!', null, [h('div', { class: 'tt-guide', 'aria-live': 'polite' }, pic, title, text), dots], [prev, next], true, () => `${pages[i].title}. ${pages[i].text}`);
+  const close = card('How Turbo Town works', 'A few quick things, then off you go!', null, [h('div', { class: 'tt-guide', 'aria-live': 'polite' }, pic, title, text), dots], [prev, next], true, () => `${pages[i].title}. ${words(pages[i])}`);
   show();
   (next as HTMLElement).focus({ preventScroll: true });
 }
