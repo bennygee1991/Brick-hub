@@ -1070,7 +1070,7 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .sb-name { font-size: clamp(18px, 2.4vw, 28px); line-height: 1.1; } .sb-count { font-size: 24px; font-weight: 700; color: color-mix(in srgb, var(--act) 60%, var(--c-ink)); }
 .sb-page.right { border-radius: 4px 20px 20px 4px; padding: 12px; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows, 3), 1fr); gap: 6px; place-items: center; container-type: size; }
 .sb-page.right.one { grid-template-rows: 1fr; }
-.sticker-slot { --st: min(12cqw, calc(81cqh / var(--rows, 3)), 118px); width: calc(var(--st) + 8px); height: calc(var(--st) + 8px); min-width: 56px; min-height: 56px; padding: 0; border: 3px dashed var(--c-silver); border-radius: 26%; background: none; display: grid; place-items: center; cursor: pointer; }
+.sticker-slot { --st: min(calc(92cqw / var(--cols) - 14px), calc(81cqh / var(--rows, 3)), 118px); width: calc(var(--st) + 8px); height: calc(var(--st) + 8px); min-width: 56px; min-height: 56px; padding: 0; border: 3px dashed var(--c-silver); border-radius: 26%; background: none; display: grid; place-items: center; cursor: pointer; }
 .sb-page.one .sticker-slot { --st: min(50cqh, 180px); }
 .sticker-slot .hw-sticker { box-shadow: none; background: none; opacity: .28; } .sticker-slot .hw-sticker::after { display: none; }
 .sticker-slot.got { border-color: transparent; } .sticker-slot.got .hw-sticker { opacity: 1; background: var(--c-white); box-shadow: 0 3px 7px rgba(35, 50, 74, .28); transform: rotate(-2deg); } .sticker-slot.got:nth-child(even) .hw-sticker { transform: rotate(3deg); } .sticker-slot.got .hw-sticker::after { display: block; }

@@ -12,6 +12,7 @@ import { openRound } from '../round';
 import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
 import { BEEP, NOVA, planetSvg, rocketSvg } from './art';
 import { PLANETS, type Planet, type PlanetRecord } from './planets';
+import { planetSticker, rocketEarned, rocketSpecials } from './stickers';
 import '../quest/skills';
 import './skills';
 
@@ -32,6 +33,9 @@ export const ROCKET: WorldConfig<Planet> = {
   stations: PLANETS,
   spots: [[8, 66], [20, 30], [33, 64], [46, 28], [58, 64], [70, 28], [82, 62], [93, 26]],
   art: (p, locked) => planetSvg(p, locked),
+  stickerArt: planetSticker,
+  specials: rocketSpecials,
+  earned: rocketEarned,
   colourOf: (p) => p.look[1],
   guide: NOVA,
   helper: BEEP,

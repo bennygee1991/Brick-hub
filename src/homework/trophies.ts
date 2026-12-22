@@ -40,7 +40,7 @@ const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many
 export function trophySays(c: Child, id: TrophyId): string {
   const { parts, total, done } = trophyState(c, id), k = parts.size, left = total - k;
   if (id === 'rocket' && done) {
-    const left2 = pagesFor(c).find((p) => p.id === 'rocket')?.stickers.filter((s) => !hasSticker(c, s.id)).length ?? 0;
+    const left2 = pagesFor(c).filter((p) => p.id === 'rocket').flatMap((p) => p.stickers).filter((s) => !hasSticker(c, s.id)).length;
     return left2 ? `Whee! It works! ${n(left2, 'rocket sticker', 'rocket stickers')} left to find.` : 'Whee! It works! You found every rocket sticker!';
   }
   if (id === 'rocket') return k ? `Your rocket has ${n(k, 'part', 'parts')}. ${n(left, 'more planet', 'more planets')} to mend it!` : 'This is your rocket. Visit the planets to mend it!';

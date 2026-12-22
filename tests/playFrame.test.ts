@@ -91,7 +91,7 @@ describe('Play games', () => {
   it('have their own row in the Sticker Book', () => {
     const cfg = ROCKET as { games?: PlayGame[] }, had = cfg.games;
     cfg.games = [dummy];
-    expect(pagesFor(kid('ezra'))[0].stickers.map((s) => s.id)).toContain('rocket:play:dummy');
+    expect(pagesFor(kid('ezra')).filter((p) => p.id === 'rocket').flatMap((p) => p.stickers).map((s) => s.id)).toContain('rocket:play:dummy');
     cfg.games = had;
   });
 });

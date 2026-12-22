@@ -93,13 +93,18 @@ const PART_ART: Record<string, PartArt> = {
   seats: { layer: 'front', ask: [80, 138], draw: (p, on) => `<path d="M58 154v-20a10 10 0 0 1 20 0v20zM82 154v-20a10 10 0 0 1 20 0v20z" ${p('#F2729B')}/>${on ? shine('M64 134v8M88 134v8') : ''}` },
 };
 
+const OWN: Paint = (fill) => `fill="${fill}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"`;
+/** One part by itself, for its sticker. */
+const PART_VIEW: Record<string, string> = { nose: '40 0 80 56', window: '52 56 56 56', fins: '14 136 132 66', boosters: '4 96 152 70', engine: '40 172 80 62', flag: '66 -32 60 50', radio: '96 48 60 52', seats: '46 114 68 50' };
+export const partSvg = (id: string): string => `<svg viewBox="${PART_VIEW[id]}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${PART_ART[id].draw(OWN, true)}</svg>`;
+
 /** The crew's rocket. A part not mended yet is a paper template with a question mark; `glow` makes a part shine (just mended). */
 export function rocketSvg(parts: Set<string>, glow?: string, order: string[] = PART_ORDER): string {
   const draw = (id: string) => {
     const art = PART_ART[id];
     if (!art) return '';
     const on = parts.has(id), [x, y] = art.ask;
-    const paint: Paint = (fill) => (on ? `fill="${fill}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"` : `fill="#FFF8EC" stroke="${INK}" stroke-opacity=".6" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"`);
+    const paint: Paint = (fill) => (on ? OWN(fill) : `fill="#FFF8EC" stroke="${INK}" stroke-opacity=".6" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"`);
     const ask = on ? '' : `<g class="nr-ask" transform="translate(${x} ${y})"><circle r="9" fill="#FFF1A8" stroke="${INK}" stroke-width="2"/><path d="M-3 -2.5a3 3 0 1 1 4.5 2.5c-1.200.8-1.500 1.200-1.500 2.200M0 5v.1" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></g>`;
     return `<g data-part="${id}"${on && glow === id ? ' class="nr-glow"' : ''}>${art.draw(paint, on)}${ask}</g>`;
   };

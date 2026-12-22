@@ -3,6 +3,8 @@ import { fam, progressFor, settingsFor, useFamilyStorage } from '../src/family/f
 import { CURRICULUM } from '../src/homework/curriculum';
 import { skillById } from '../src/homework/questions';
 import type { Question } from '../src/homework/questions';
+import { ROCKET as JOURNEY } from '../src/homework/questions';
+import { catchUp, pagesFor } from '../src/homework/stickerBook';
 import { REGIONS } from '../src/homework/quest/regions';
 import { PASS, PLANETS, trackOf } from '../src/homework/rocket/planets';
 import { PART_ORDER, rocketSvg } from '../src/homework/rocket/art';
@@ -164,6 +166,26 @@ describe('Number Rocket planets', () => {
       expect(all).not.toContain(id);
       expect([...used(REGIONS, 'R'), ...used(REGIONS, '3')]).toContain(id);
     }
+  });
+
+  it('has a sticker of its own for everything, and one for each stop on the long journey', () => {
+    const ids = (k: string) => pagesFor(kid(k)).filter((p) => p.id === 'rocket').flatMap((p) => p.stickers);
+    for (const k of ['ezra', 'ebony']) {
+      const all = ids(k);
+      expect(new Set(all.map((s) => s.id)).size).toBe(all.length);
+      expect(new Set(all.map((s) => s.art)).size, k).toBe(all.length);
+      for (const s of all) expect(s.how, s.id).toMatch(/^[A-Z].*\.$/);
+      expect(all.filter((s) => s.id.includes(':voyage:'))).toHaveLength(k === 'ezra' ? 8 : 0);
+    }
+    expect(ids('ezra').find((s) => s.id === 'rocket:bonds:watch')!.how).toBe('Finish Watch Beep at Bond Belt.');
+    // A stop is reached when every skill on the way has been learnt
+    const p = progressFor('ezra'), learn = (stage: number, leave = 0) => JOURNEY.filter((s) => s.stage === stage).slice(leave).forEach((s) => { p.skills[s.id] = { recent: [], times: [], seen: 9, mastered: true, box: 0, due: null }; });
+    learn(1); learn(2, 1);
+    catchUp(kid('ezra'));
+    expect(Object.keys(p.stickers ?? {})).toEqual(['rocket:voyage:1']);
+    learn(2);
+    catchUp(kid('ezra'));
+    expect(Object.keys(p.stickers ?? {})).toEqual(['rocket:voyage:1', 'rocket:voyage:2']);
   });
 
   it('mends a part for two thirds right on "On my own"', () => {

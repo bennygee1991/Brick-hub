@@ -72,6 +72,9 @@ export interface StationRecord {
   stars?: Partial<Record<Mission, number>>;
 }
 
+/** A sticker that isn't one of the three at every station. */
+export interface StickerSpec { id: string; name: string; art: string; how: string }
+
 export interface WorldCtx {
   child: Child;
   parent: HTMLElement;
@@ -102,6 +105,11 @@ export interface WorldConfig<S extends Station> {
   roundCls: string;
   /** Short arcade games, each opened by winning a station's part. */
   games?: PlayGame[];
+  /** A picture of its own for each station's three stickers (otherwise the station itself). */
+  stickerArt?(st: S, kind: 'watch' | 'mission' | 'extra'): string;
+  /** Its other stickers, and which of them have been earned so far. */
+  specials?(track: Track): StickerSpec[];
+  earned?(p: Progress, track: Track): StickerSpec[];
   /** The little scene above every round's question. */
   skin?: SkinId;
   activity: ActivityId;
@@ -198,7 +206,8 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
   function say(text: string) { bubble.textContent = text; s.setAgain(() => speak(text)); speak(text); }
   const isOpen = (i: number) => stationOpen(cfg, c, track, i);
   /** A sticker for a first time, with this place's own picture. */
-  const sticker = (st: Station, kind: StickerKind & ('watch' | 'mission' | 'extra')) => award(c, `${cfg.id}:${st.id}:${kind}`, { art: cfg.art(st, false), kind, badge: MISSION_ICONS[kind === 'mission' ? 'own' : kind] });
+  const sticker = (st: Station, kind: StickerKind & ('watch' | 'mission' | 'extra')) => award(c, `${cfg.id}:${st.id}:${kind}`, cfg.stickerArt ? { art: cfg.stickerArt(st, kind), kind } : { art: cfg.art(st, false), kind, badge: MISSION_ICONS[kind === 'mission' ? 'own' : kind] });
+  const specials = () => { for (const x of cfg.earned?.(progressFor(c.key), track) ?? []) award(c, x.id, { art: x.art, kind: 'special' }); };
 
   const ctx: WorldCtx = {
     child: c, parent, track, young, shell: s, say,
@@ -214,6 +223,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
         if (sum.again) { ctx.cover(open); return; }
         s.box.hidden = false;
         map();
+        specials();
         showStickers(s.box, c);
       });
     },
@@ -411,6 +421,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     touchProgress(c.key);
     if (got) sticker(st, 'mission');
     if (kind === 'extra' && passed) sticker(st, 'extra');
+    specials();
 
     s.main.className = 'hw-main nr-end-main';
     const parts = partsGot(cfg, c, track);

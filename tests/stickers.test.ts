@@ -60,7 +60,7 @@ describe('the Sticker Book', () => {
   it('opens empty for a new child, and an empty slot says how to win it', () => {
     const said = vi.spyOn(voice, 'speak');
     openStickerBook(document.body, child('ezra'), () => {});
-    expect(all('.sticker-slot')).toHaveLength(24);
+    expect(all('.sticker-slot')).toHaveLength(12);
     expect(all('.sticker-slot.got')).toHaveLength(0);
     all('[data-sticker="rocket:number:watch"]')[0].click();
     expect(all('[data-sticker="rocket:number:watch"]')[0].getAttribute('aria-label')).toBe('Empty. Finish Watch Beep at Number Planet.');
@@ -70,6 +70,9 @@ describe('the Sticker Book', () => {
     award(child('ezra'), 'workshop:packer:watch', null);
     let closed = 0;
     openStickerBook(document.body, child('ezra'), () => { closed++; });
+    // Past Number Rocket's three pages
+    all('.sb-arrow')[1].click();
+    all('.sb-arrow')[1].click();
     all('.sb-arrow')[1].click();
     expect(all('.sticker-slot.got').map((b) => b.dataset.sticker)).toEqual(['workshop:packer:watch']);
     for (let i = 0; i < 9; i++) dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -83,7 +86,7 @@ describe('the Sticker Book', () => {
       const ids = pagesFor(child(key)).flatMap((p) => p.stickers.map((s) => s.id));
       expect(new Set(ids).size).toBe(ids.length);
     }
-    expect(pagesFor(child('ezra')).map((p) => p.stickers.length)).toEqual([24, 18, 15, 2]);
+    expect(pagesFor(child('ezra')).map((p) => p.stickers.length)).toEqual([12, 12, 8, 18, 15, 2]);
     expect(pagesFor(child('ebony')).map((p) => p.stickers.length)).toEqual([24, 18, 21, 2]);
   });
   it('a hidden table has no page, unless there are stickers on it already', () => {

@@ -24,6 +24,8 @@ export interface Sticker {
   kind: StickerKind;
   /** Spoken when its slot is empty. */
   how: string;
+  /** Its picture already says how it was won, so it has no corner badge. */
+  plain?: boolean;
 }
 export interface Page { id: Sticker['world']; name: string; colour: string; art: string; columns: number; stickers: Sticker[] }
 
@@ -37,25 +39,35 @@ export const BADGE: Record<StickerKind, string> = { watch: MISSION_ICONS.watch, 
 /** The stickers this child can win, a page for each world they can see (or already have stickers from). */
 export function pagesFor(c: Child): Page[] {
   const track = trackOf(c.yearGroup), seen = shownTables(c), have = progressFor(c.key).stickers ?? {};
-  const pages: Page[] = WORLDS.map(({ table, cfg }) => {
+  const pages = WORLDS.flatMap(({ table, cfg }): (Page & { table: ActivityId })[] => {
     const ST = stationsFor(cfg, track), extra = cfg.extra?.name ?? 'Extra';
     const row = (kind: 'watch' | 'mission' | 'extra', name: (s: Station) => string, how: (s: Station) => string): Sticker[] =>
-      ST.map((s) => ({ id: `${cfg.id}:${s.id}:${kind}`, world: cfg.id, name: name(s), art: cfg.art(s, false), kind, how: how(s) }));
-    return {
+      ST.map((s) => ({ id: `${cfg.id}:${s.id}:${kind}`, world: cfg.id, name: name(s), art: cfg.stickerArt?.(s, kind) ?? cfg.art(s, false), kind, plain: !!cfg.stickerArt, how: how(s) }));
+    const more: Sticker[] = [
+      ...(cfg.games ?? []).map((g): Sticker => ({ id: playSticker(cfg.id, g.id), world: cfg.id, name: `Playing ${g.name}`, art: g.icon, kind: 'special', how: `Play ${g.name} to the end.` })),
+      ...(cfg.specials?.(track) ?? []).map((x): Sticker => ({ ...x, world: cfg.id, kind: 'special' })),
+    ];
+    const first = {
       id: cfg.id, name: cfg.title, colour: cfg.colour, art: cfg.icon, columns: ST.length, table,
       stickers: [
         ...row('watch', (s) => `Watching ${cfg.helperName} at ${s.name}`, (s) => `Finish Watch ${cfg.helperName} at ${s.name}.`),
         ...row('mission', (s) => `${s.name}, all on your own`, (s) => `Play On my own at ${s.name}, and win ${s.part.name}.`),
         ...row('extra', (s) => `${extra} at ${s.name}`, (s) => `Win ${s.part.name} at ${s.name}, then play ${extra}.`),
-        ...(cfg.games ?? []).map((g): Sticker => ({ id: playSticker(cfg.id, g.id), world: cfg.id, name: `Playing ${g.name}`, art: g.icon, kind: 'special', how: `Play ${g.name} to the end.` })),
       ],
     };
-  }).filter((p) => seen.includes(p.table) || p.stickers.some((s) => have[s.id]));
-  pages.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: TICKET_ICON, columns: 2, stickers: [
+    // A few extra go underneath; a lot of them get a page of their own, so none are too small to tap
+    if (more.length <= 2) return [{ ...first, stickers: [...first.stickers, ...more] }];
+    // Eight places across is too small for the youngest: half of them to a page
+    const half = Math.ceil(ST.length / 2), split = track === 'R' && ST.length > 6;
+    const halves = split ? [0, 1].map((k) => ({ ...first, columns: half, stickers: first.stickers.filter((_, i) => Math.floor((i % ST.length) / half) === k) })) : [first];
+    return [...halves, { ...first, name: `${cfg.title} adventures`, columns: more.length > 5 ? 4 : more.length, stickers: more }];
+  });
+  const shown: Page[] = pages.filter((p) => seen.includes(p.table) || pages.some((q) => q.table === p.table && q.stickers.some((s) => have[s.id])));
+  shown.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: TICKET_ICON, columns: 2, stickers: [
     { id: 'hub:ticket', world: 'hub', name: 'Your first train ticket', art: TICKET_ICON, kind: 'special', how: 'Fill up the stars on the whiteboard to win a train ticket.' },
     { id: PLAN_STICKER.id, world: 'hub', name: "Finishing Today's Plan", art: PLAN_STICKER.art, kind: 'special', how: 'Do all three cards on the whiteboard in one day.' },
   ] });
-  return pages;
+  return shown;
 }
 
 /** Everything done before there were stickers gets its sticker, quietly. */
@@ -68,6 +80,7 @@ export function catchUp(c: Child): void {
     if (rec.part) award(c, `${cfg.id}:${st.id}:mission`, null, rec.part);
     if ((rec.extra ?? 0) >= PASS(MISSION_SIZE.extra)) award(c, `${cfg.id}:${st.id}:extra`, null, today);
   }
+  for (const { cfg } of WORLDS) for (const x of cfg.earned?.(p, track) ?? []) award(c, x.id, null, today);
   const first = Object.keys(p.days).filter((d) => p.days[d].ticket).sort()[0];
   if (first) award(c, 'hub:ticket', null, first);
 }
@@ -88,7 +101,7 @@ export function openStickerBook(parent: HTMLElement, c: Child, onClose: () => vo
     const world = WORLDS.find((w) => w.cfg.id === pg.id)?.cfg;
     const slots = pg.stickers.map((x) => {
       const got = !!have[x.id];
-      const b = h('button', { class: `sticker-slot${got ? ' got' : ''}`, type: 'button', 'data-sticker': x.id, 'aria-label': got ? x.name : `Empty. ${x.how}` }, stickerEl(x.art, x.kind, BADGE[x.kind]));
+      const b = h('button', { class: `sticker-slot${got ? ' got' : ''}`, type: 'button', 'data-sticker': x.id, 'aria-label': got ? x.name : `Empty. ${x.how}` }, stickerEl(x.art, x.kind, x.plain ? '' : BADGE[x.kind]));
       b.addEventListener('click', () => { sfx('tap'); say(got ? `${x.name}!` : x.how); });
       return b;
     });
