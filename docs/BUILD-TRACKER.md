@@ -438,7 +438,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
 - [ ] **39** Blender models in the game, with fallbacks (Must, moved up so the new art shows)
-- [ ] **41** Tests and the autoplay robot for every chapter (add tests with every change; tick once pass 1 is covered)
+- [x] **41** Tests and the autoplay robot for every chapter (add tests with every change; tick once pass 1 is covered)
+  - `hollowRobot.test.ts`, with a real version 1 save. Not split by chapter, because the robot only follows the chalk. The pictures come from a script kept outside the project.
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

@@ -63,3 +63,12 @@ The models are code-made for now. The Blender ones come with change 39.
 - New save fields all have a safe start for older saves, with a test: `treasureAt`, `found`, `wishes`, `wishDay`, `stickers`, `stats.paths`, `flags.sung`.
 
 The chalk finishes all 30 goals on four different hills in both play styles, in about 20 to 29 minutes of game time.
+
+## What the tests prove (change 41)
+
+- `hollowRobot.test.ts`: a robot that only follows the chalk plays three hills in both styles. Every goal comes once and in order, each chapter ends once and within 20 minutes of game time, nobody is unhappy for two days running, and snacks always come back within a day. A save written by the version before the deep floors (`tests/fixtures/hollow-v1.json`, a made-up hill) loads with everything kept and can be played to the end.
+- `hollowSuggest.test.ts`: every chalk suggestion can really be done, and Little Keeper's easier rules.
+- `hollowDeep.test.ts` and `hollowGlow.test.ts`: the deep floors, treasures, Lumen and wishes.
+- `hollow.test.ts` and `hollowTouch.test.ts`: digging, building, saving, touch and the panels.
+
+The robot and Old Granite share one set of hints (`suggest.ts`), so it wasn't split by chapter.
