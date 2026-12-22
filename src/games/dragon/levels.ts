@@ -110,6 +110,18 @@ export const levelById = (id: string) => LEVELS.find((l) => l.id === id);
 export const worldLevels = (n: number) => LEVELS.filter((l) => l.world === n);
 export const PEAK = 'peak';
 
+/** The castle a bonus level hangs from. */
+export const castleOf = (def: LevelDef) => LEVELS.findIndex((l) => l.world === def.world && l.castle);
+/** The next level to stand on, on the way from one to another. */
+export function stepTowards(at: number, to: number): number {
+  if (LEVELS[at].bonus) return castleOf(LEVELS[at]);
+  const goal = LEVELS[to].bonus ? castleOf(LEVELS[to]) : to;
+  if (at === goal) return to;
+  let i = at;
+  do i += goal > at ? 1 : -1; while (LEVELS[i].bonus);
+  return i;
+}
+
 // ---------------------------------------------------------------- building a level
 
 export interface Spawn { kind: string; x: number; y: number }

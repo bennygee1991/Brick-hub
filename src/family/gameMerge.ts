@@ -89,6 +89,9 @@ const RULES: Record<string, Rules> = {
   dragon: {
     levels: { each: { of: { done: 'or', scales: 'flags', shard: 'or', bestTime: 'min', dragonTime: 'min', ghost: 'ghost' } } },
     coins: 'union', endings: 'union', gems: 'max', seenIntro: 'or',
+    // Race mode, Flicker, what is on each shelf and what Wren wears are the newer copy's
+    lair: { of: { owned: 'union', seenKeepers: 'union' } }, stamps: { each: 'union' }, stickers: 'union',
+    lanterns: { each: { of: { done: 'or', stars: 'max', best: 'min' } } },
   },
   bobbin: {
     levels: { each: { of: { done: 'or', coins: 'flags', page: 'or', secrets: 'union', bestTime: 'min' } } },

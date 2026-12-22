@@ -10,6 +10,7 @@ import { sfx, type Sfx } from '../../core/audio';
 import type { GameContext, GameModule } from '../../core/game';
 import { input } from '../../core/input';
 import { setMusic } from '../../core/music';
+import { PAL as CPAL } from '../../core/palette';
 import { commit, getSave } from '../../core/state';
 import { fmtClock, GhostRecorder, ghostAt, runTimer, type Ghost, type RunTimer } from '../../core/timing';
 import { town } from '../../core/town';
@@ -18,13 +19,13 @@ import { button, h, toast } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { hush, speak } from '../../homework/speech';
 import {
-  clearTileCache, drawBackground, drawBoss, drawClue, drawDoor, drawDragonCoin, drawEmber, drawEnemy, drawFlag, drawGate, drawItem,
+  clearTileCache, drawBackground, drawBoss, drawClue, drawDoor, drawDragonCoin, drawEmber, drawEnemy, drawFlag, drawFlower, drawGate, drawItem,
   drawParticles, drawPlatform, drawScale, drawShot, drawSpring, drawTiles, drawWren, INK, PAL, star, type Particle,
 } from './draw';
-import { buildLevel, LEVELS, levelById, ORDER, PEAK, WORLDS, type LevelDef, type Theme } from './levels';
+import { buildLevel, castleOf, LEVELS, levelById, ORDER, PEAK, stepTowards, WORLDS, type LevelDef, type Theme } from './levels';
 import { ROWS } from './physics';
 import {
-  addGems, endingFor, hasCoin, isOpen, levelProg, livesIn, loseLife, MAX_SCALES, progress, totals, type DragonProgress, type EndingId,
+  endingFor, hasCoin, isOpen, levelProg, levelPuffs, lockedText, MAX_SCALES, nextMainLevel, peekLevel, progress, spendPuff, totals, type DragonProgress, type EndingId,
 } from './progress';
 import { Sim, type SimEvent } from './sim';
 import {
@@ -89,12 +90,15 @@ const worldName = (n: number) => (n === 7 ? 'Ember Mountain' : WORLDS[n - 1].nam
 
 interface MapNode { id: string; x: number; y: number; def: LevelDef }
 
+/** The main path from left to right, with each world's bonus level on a little branch above its castle. */
 function mapNodes(): MapNode[] {
-  let x = 3;
-  return LEVELS.map((def, i) => {
-    if (i > 0 && LEVELS[i - 1].world !== def.world) x += 2.2;
-    const n = { id: def.id, x, y: 5.6 + Math.sin(i * 1.25) * 1.5 + (def.castle ? -0.4 : 0) + (def.id === PEAK ? -1.2 : 0), def };
-    x += def.castle ? 4.4 : 3.8;
+  let x = 3, i = 0, castle: MapNode | null = null;
+  return LEVELS.map((def) => {
+    if (def.bonus) return { id: def.id, x: castle!.x + 1.5, y: castle!.y - 1.75, def };
+    if (def.n === 1 && def.world > 1 || def.id === PEAK) x += 2.2;
+    const n = { id: def.id, x, y: def.castle ? 6.2 : def.id === PEAK ? 5.6 : 5.6 + Math.sin(i * 1.9 + 0.6) * 1.1, def };
+    if (def.castle) castle = n;
+    i++; x += def.castle ? 4.2 : 3.8;
     return n;
   });
 }
@@ -110,7 +114,7 @@ function openMap() {
   let pos = { x: nodes[at].x, y: nodes[at].y };
   let walking: { to: number; t: number } | null = null;
   let camX = pos.x - 6;
-  let prevX = 0;
+  let prevX = 0, prevY = 0;
   let enterAfterWalk = false;
   const t0 = performance.now();
 
@@ -119,13 +123,12 @@ function openMap() {
   const home = button({ icon: 'pause', aria: 'Pause', colour: 'white', round: true, onClick: () => s.ctx.menu() });
   s.ctx.setMenuExtras(null);
   const title = h('div', { class: 'pill ds-title' });
-  const livesP = h('div', { class: 'pill', 'aria-label': 'Lives' });
   const tt = totals(prog);
   const gemsP = h('div', { class: 'pill', 'aria-label': 'Gems' }, iconSpan(GEM_ICON, 28), String(prog.gems));
   const scalesP = h('div', { class: 'pill', 'aria-label': `Dragon Scales: ${tt.scales} of ${MAX_SCALES}` }, iconSpan(SCALE_ICON(), 28), `${tt.scales}/${MAX_SCALES}`);
   const shardsP = h('div', { class: 'pill', 'aria-label': `Star Shards: ${tt.shards} of 6` }, iconSpan(SHARD_ICON(tt.shards > 0), 28), `${tt.shards}/6`);
   const coinsP = h('div', { class: 'pill ds-coins', 'aria-label': `Dragon Coins: ${tt.coins} of 6` }, ...WORLDS.map((w) => iconSpan(COIN_ICON(hasCoin(prog, w.n)), 26)));
-  top.append(home, title, h('div', { class: 'spacer' }), livesP, gemsP, scalesP, shardsP);
+  top.append(home, title, h('div', { class: 'spacer' }), gemsP, scalesP, shardsP);
   gemsP.classList.add('ds-gems');
   const coinsDock = h('div', { class: 'ds-coin-dock' }, coinsP);
   const play = button({ icon: 'play', label: 'Play', colour: 'green', big: true, onClick: () => enter() });
@@ -146,17 +149,15 @@ function openMap() {
     const w = worldOf(n.def);
     title.replaceChildren(h('b', { class: 'ds-num' }, n.def.id === PEAK ? '7' : n.def.id), n.def.name);
     title.setAttribute('aria-label', `${worldName(w)}: ${n.def.name}`);
-    livesP.replaceChildren(iconSpan(prog.asDragon ? EMBER_ICON : WREN_ICON, 28), `× ${livesIn(prog, w, tuneOf(s))}`);
-
     play.setAttribute('aria-label', `Play ${n.def.name}`);
   };
   describe();
 
   const walkTo = (i: number) => {
     if (i < 0 || i >= nodes.length || i === at || walking) return false;
-    if (!isOpen(prog, nodes[i].id)) { sfx('oops'); toast(s.root, nodes[i].id === PEAK ? 'Ember Mountain needs all 6 Dragon Coins' : 'Finish the level before first!', 'star'); return false; }
+    if (!isOpen(prog, nodes[i].id)) { sfx('oops'); toast(s.root, lockedText(nodes[i].def), 'star'); speak(lockedText(nodes[i].def)); return false; }
     // Walk one step at a time toward the target
-    const step = i > at ? at + 1 : at - 1;
+    const step = stepTowards(at, i);
     walking = { to: step, t: 0 };
     sfx('tap');
     if (step !== i) pendingTarget = i; else pendingTarget = -1;
@@ -179,9 +180,8 @@ function openMap() {
     let best = -1, bd = 1.6;
     nodes.forEach((n, i) => { const d = Math.hypot(n.x - mx, n.y - 0.6 - my); if (d < bd) { bd = d; best = i; } });
     if (best < 0) return;
-    if (best === at) enter();
-    else if (isOpen(prog, nodes[best].id)) walkTo(best);
-    else walkTo(best);
+    if (best === at) { enter(); return; }
+    if (walkTo(best) && nodes[best].def.bonus) speak(`Bonus level! ${nodes[best].def.name}.`);
   };
   s.canvas.addEventListener('pointerdown', onDown);
   s.screen.push(() => s.canvas.removeEventListener('pointerdown', onDown));
@@ -195,14 +195,18 @@ function openMap() {
     const t = (now - t0) / 1000;
     fit(s);
     input.update();
-    const mx = input.move.x;
+    const mx = input.move.x, my = input.move.y;
     if (!walking) {
-      if (mx > 0.5 && prevX <= 0.5) walkTo(at + 1);
-      if (mx < -0.5 && prevX >= -0.5) walkTo(at - 1);
+      // Left and right along the path; up and down for a bonus level
+      const on = nodes[at].def, along = (by: number) => { let i = at; do i += by; while (nodes[i]?.def.bonus); return i; };
+      if (mx > 0.5 && prevX <= 0.5) walkTo(along(1));
+      if (mx < -0.5 && prevX >= -0.5) walkTo(on.bonus ? castleOf(on) : along(-1));
+      if (my > 0.5 && prevY <= 0.5 && on.castle) walkTo(nodes.findIndex((n) => n.def.bonus && n.def.world === on.world));
+      if (my < -0.5 && prevY >= -0.5 && on.bonus) walkTo(castleOf(on));
       if (input.pressed('a')) enter();
       if (input.pressed('pause')) { s.ctx.menu(); return; }
     }
-    prevX = mx;
+    prevX = mx; prevY = my;
     if (walking) {
       walking.t += dt * 2.4;
       const a = nodes[at], b = nodes[walking.to];
@@ -221,12 +225,23 @@ function openMap() {
     drawMap(s.c, s.W, s.H, scale, mapOffY(s, scale), camX, nodes, at, pos, walking ? 1 : 0, prog, t);
     s.raf = requestAnimationFrame(frame);
   };
+  if (location.search.includes('test')) (window as any).__dragon = { openLevel, openMap, prog, go: (id: string) => walkTo(nodes.findIndex((n) => n.id === id)) };
   s.raf = requestAnimationFrame(frame);
   setTimeout(() => play.focus({ preventScroll: true }), 50);
 }
 
 /** Room for the top bar on short screens. */
 const mapOffY = (s: Session, scale: number) => Math.max(0, 84 * (s.canvas.width / Math.max(1, s.canvas.clientWidth)) - 1.6 * scale);
+
+/** A little gold ribbon with the word on it. */
+function bonusRibbon(c: CanvasRenderingContext2D, x: number, y: number, S: number) {
+  const w = S * 0.62, hh = S * 0.2;
+  c.fillStyle = CPAL.orange;
+  for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x + k * w * 0.8, y - hh * 0.4); c.lineTo(x + k * w * 1.3, y - hh * 0.4); c.lineTo(x + k * w * 1.1, y + hh * 0.6); c.lineTo(x + k * w * 1.3, y + hh * 1.6); c.lineTo(x + k * w * 0.8, y + hh * 1.6); c.fill(); }
+  c.fillStyle = CPAL.yellow; c.beginPath(); c.roundRect(x - w, y - hh, w * 2, hh * 2, hh * 0.5); c.fill();
+  c.fillStyle = CPAL.ink; c.font = `700 ${Math.round(S * 0.29)}px Fredoka, ui-rounded, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('Bonus', x, y + S * 0.02); c.textBaseline = 'alphabetic';
+}
 
 function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, offY: number, camX: number, nodes: MapNode[], at: number, pos: { x: number; y: number }, moving: number, prog: DragonProgress, t: number) {
   const sea = c.createLinearGradient(0, 0, 0, H);
@@ -254,8 +269,8 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, o
   c.fillStyle = '#F2EAF6'; c.beginPath(); c.moveTo(X(peak.x - 0.8), Y(3)); c.lineTo(X(peak.x), Y(1.2)); c.lineTo(X(peak.x + 0.8), Y(3)); c.fill();
   // Path
   c.setLineDash([S * 0.18, S * 0.18]); c.lineWidth = S * 0.12; c.lineCap = 'round';
-  for (let i = 0; i < nodes.length - 1; i++) {
-    const a = nodes[i], b = nodes[i + 1];
+  for (let i = 1; i < nodes.length; i++) {
+    const b = nodes[i], a = nodes[stepTowards(i, 0)];
     c.strokeStyle = isOpen(prog, b.id) ? '#FFFFFF' : 'rgba(255,255,255,.45)';
     c.beginPath(); c.moveTo(X(a.x), Y(a.y)); c.quadraticCurveTo(X((a.x + b.x) / 2), Y(Math.min(a.y, b.y) - 0.8), X(b.x), Y(b.y)); c.stroke();
   }
@@ -263,7 +278,7 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, o
   // Nodes
   nodes.forEach((n) => {
     const open = isOpen(prog, n.id);
-    const lp = levelProg(prog, n.id);
+    const lp = peekLevel(prog, n.id);
     const x = X(n.x), y = Y(n.y);
     if (n.def.castle) {
       c.fillStyle = open ? '#9A9CB6' : '#CBD5E1';
@@ -280,9 +295,10 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, o
       c.fillStyle = INK; c.font = `700 ${Math.round(S * 0.32)}px Fredoka, ui-rounded, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(n.def.id, x, y + S * 0.02);
       c.textBaseline = 'alphabetic';
+      if (n.def.bonus) bonusRibbon(c, x, y + S * 1.12, S);
       // Scales found
       for (let k = 0; k < 3; k++) { if (lp.scales[k]) drawScale(c, x - S * 0.4 + k * S * 0.4, y + S * 0.75, S * 0.15, 0); else { c.beginPath(); c.arc(x - S * 0.4 + k * S * 0.4, y + S * 0.75, S * 0.1, 0, Math.PI * 2); c.fillStyle = 'rgba(47,59,82,.25)'; c.fill(); } }
-      if (lp.shard) star(c, x + S * 0.55, y - S * 0.5, S * 0.18, S * 0.08, '#FFE14D', '#C98A12');
+      if (lp.shard) star(c, x + S * 0.55, y - S * (n.def.bonus ? 0.2 : 0.5), S * 0.18, S * 0.08, '#FFE14D', '#C98A12');
     }
   });
   // The explorer
@@ -298,6 +314,9 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, S: number, o
 
 // ---------------------------------------------------------------- a level
 
+/** What a Golden Acorn is worth where there are no puffs to count. */
+const ACORN_GEMS = 10;
+
 function openLevel(id: string) {
   const s = S!;
   clearScreen(s);
@@ -305,9 +324,10 @@ function openLevel(id: string) {
   const data = buildLevel(def);
   const prog = s.prog;
   const tune = tuneOf(s);
-  const wn = worldOf(def);
   const world = def.id === PEAK ? null : WORLDS[def.world - 1];
-  const lp = levelProg(prog, id);
+  const lp = peekLevel(prog, id);
+  /** Only on Hard and Expert, and only for this go. */
+  let puffs = levelPuffs(tune), toldNoFlags = false;
   const dragon = prog.asDragon;
   const golden = prog.endings.includes('golden');
   const sim = new Sim({ data, world, tune, dragon, scalesHad: [...lp.scales], shardHad: lp.shard });
@@ -318,7 +338,7 @@ function openLevel(id: string) {
   let shardRun = false;
   let ended = false;
   let poofHandled = false;
-  let wonT = 0;
+  let wonT = 0, cheered = false;
   let camX = Math.max(0, data.start.x - 4);
   const particles: Particle[] = [];
   const rec = new GhostRecorder();
@@ -331,12 +351,12 @@ function openLevel(id: string) {
   (pauseBtn.firstElementChild as HTMLElement).style.cssText = 'width:30px;height:30px';
   pauseBtn.querySelector('rect')?.setAttribute('fill', INK); pauseBtn.querySelectorAll('rect').forEach((r) => r.setAttribute('fill', INK));
   pauseBtn.addEventListener('click', () => { sfx('tap'); pause(); });
-  const livesP = h('div', { class: 'pill', 'aria-label': 'Lives' });
+  const puffsP = h('div', { class: 'pill', 'aria-label': 'Puffs left' });
   const gemsP = h('div', { class: 'pill', 'aria-label': 'Gems' });
   const scalesP = h('div', { class: 'pill ds-scales', 'aria-label': 'Dragon Scales' });
   const shardP = h('div', { class: 'pill', 'aria-label': 'Star Shard' });
   const bossBar = h('div', { class: 'pill ds-boss', style: 'display:none' });
-  top.append(pauseBtn, livesP, gemsP);
+  top.append(pauseBtn, ...(puffs === null ? [] : [puffsP]), gemsP);
   if (!def.castle) top.append(scalesP);
   if (data.shard) top.append(shardP);
   top.append(h('div', { class: 'spacer' }), bossBar);
@@ -350,7 +370,7 @@ function openLevel(id: string) {
   s.screen.push(() => { top.remove(); timer.dispose(); bubble.remove(); offTouch(); });
 
   const drawHud = () => {
-    livesP.replaceChildren(iconSpan(dragon ? EMBER_ICON : WREN_ICON, 30), `× ${livesIn(prog, wn, tune)}`);
+    if (puffs !== null) puffsP.replaceChildren(iconSpan(dragon ? EMBER_ICON : WREN_ICON, 30), `× ${puffs}`);
     gemsP.replaceChildren(iconSpan(GEM_ICON, 26), String(sim.gemsRun));
     scalesP.replaceChildren(...[0, 1, 2].map((i) => { const sp = iconSpan(SCALE_ICON(scalesRun[i] || lp.scales[i]), 30); if (!scalesRun[i] && lp.scales[i]) sp.style.opacity = '.45'; return sp; }));
     shardP.replaceChildren(iconSpan(SHARD_ICON(shardRun || lp.shard), 30));
@@ -390,19 +410,20 @@ function openLevel(id: string) {
     switch (e.t) {
       case 'gem': {
         burst(hx, hy - 0.4, 4, '#4DD8D0');
-        if (!dragon) {
-          const gained = addGems(prog, wn, 1, tune);
-          if (gained) { toast(s.root, '100 gems: an extra life!', 'star'); sfx('cheer'); }
-        }
+        if (!dragon) prog.gems++;
         break;
       }
       case 'scale': scalesRun[e.i] = true; burst(hx, hy, 14, '#FF7A45', 'star', 5, 0.14); toast(s.root, `Dragon Scale ${scalesRun.filter(Boolean).length + lp.scales.filter((v, i) => v && !scalesRun[i]).length} of 3!`, 'star'); break;
       case 'shard': shardRun = true; burst(hx, hy, 20, '#FFE14D', 'star', 6, 0.16); say('A Star Shard! It glows like a tiny piece of the night sky.', SHARD_ICON(), 4500); break;
-      case 'acorn': prog.lives[String(wn)] = Math.min(99, livesIn(prog, wn, tune) + 1); burst(hx, hy, 12, '#F5C542', 'star'); toast(s.root, 'Golden Acorn: an extra life!', 'star'); break;
+      case 'acorn':
+        burst(hx, hy, 12, '#F5C542', 'star');
+        if (puffs !== null) { puffs++; toast(s.root, 'Golden Acorn: an extra puff!', 'star'); }
+        else { prog.gems += ACORN_GEMS; sim.gemsRun += ACORN_GEMS; toast(s.root, `Golden Acorn: ${ACORN_GEMS} gems!`, 'star'); }
+        break;
       case 'cap': burst(hx, hy, 10, '#FFD84D', 'star'); if (!dragon) say('The Feather Cap! Hold Jump in the air to glide. It saves you from one bump.', WREN_ICON, 4500); break;
       case 'capLost': burst(hx, hy, 8, '#FFD84D'); break;
       case 'stomp': burst(e.x, e.y, 8, '#FFD84D', 'star', 4, 0.12); break;
-      case 'flag': burst(hx, hy - 1, 10, '#7BC74D', 'star'); if (!tune.checkpoints) toast(s.root, 'Expert: no flags, you go back to the start!', 'star'); break;
+      case 'flag': burst(hx, hy - 1, 10, '#7BC74D', 'star'); if (!tune.checkpoints && !toldNoFlags) toast(s.root, 'Expert: no flags, you go back to the start!', 'star'); toldNoFlags = true; break;
       case 'clue': say(e.text); break;
       case 'secret': burst(hx, hy, 12, '#FFFFFF', 'star', 5, 0.12); break;
       case 'poof': for (let i = 0; i < 12; i++) burst(hx, hy, 1, '#FFFFFF', 'cloud', 2.5, 0.35); break;
@@ -423,10 +444,11 @@ function openLevel(id: string) {
   const pause = () => { if (!ended) s.ctx.menu(); };
 
   const onPoofDone = () => {
-    const r = loseLife(prog, wn, tune);
+    const r = spendPuff(puffs);
+    puffs = r.left;
     commit();
-    if (!r.gameOver) {
-      toast(s.root, r.lives === 1 ? 'Last life! Careful now.' : `${r.lives} lives left`, 'star');
+    if (!r.out) {
+      if (puffs !== null) toast(s.root, puffs === 1 ? 'Last puff! Careful now.' : `${puffs} puffs left`, 'star');
       sim.respawn();
       poofHandled = false;
       drawHud();
@@ -435,24 +457,24 @@ function openLevel(id: string) {
     ended = true;
     hush();
     const panel = h('div', { class: 'panel' });
-    const text = r.worldReset
-      ? `Back to the start of ${worldName(wn)}. Your Dragon Scales are safe, and your lives are full again.`
-      : 'Your lives are full again. Have another go!';
     panel.append(h('div', { class: 'card', style: 'text-align:center' },
       iconSpan(dragon ? EMBER_ICON : WREN_ICON, 90),
-      h('h2', {}, 'Out of lives!'), h('p', { class: 'ds-pause-sub' }, text),
-      h('div', { class: 'row' }, button({ icon: 'back', label: 'Map', colour: 'green', big: true, onClick: () => { panel.remove(); openMap(); } }))));
+      h('h2', {}, 'Out of puffs!'), h('p', { class: 'ds-pause-sub' }, 'Try this level again?'),
+      h('div', { class: 'row' },
+        button({ icon: 'back', label: 'Map', colour: 'blue', big: true, onClick: () => { panel.remove(); openMap(); } }),
+        button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: () => { panel.remove(); openLevel(id); } }))));
     s.root.append(panel);
     s.screen.push(() => panel.remove());
-    speak(`Out of lives! ${text}`);
-    (panel.querySelector('button') as HTMLButtonElement).focus({ preventScroll: true });
+    speak('Out of puffs! Try this level again?');
+    (panel.querySelector('.btn.green') as HTMLButtonElement).focus({ preventScroll: true });
   };
 
   const finish = (how: 'exit' | 'coin' | 'door') => {
     ended = true;
     const t = Math.round(sim.time * 10) / 10;
     timer.stop(t);
-    const firstClear = !lp.done;
+    const firstClear = !peekLevel(prog, id).done;
+    const lp = levelProg(prog, id);
     const newScales = scalesRun.filter((v, i) => v && !lp.scales[i]).length;
     scalesRun.forEach((v, i) => { if (v) lp.scales[i] = true; });
     if (shardRun && !lp.shard) { lp.shard = true; town.report({ game: 'dragon', event: 'star_shard', data: { level: id } }, s.player); }
@@ -465,9 +487,6 @@ function openLevel(id: string) {
     }
     for (let i = 0; i < newScales; i++) town.report({ game: 'dragon', event: 'dragon_scale', data: { level: id } }, s.player);
     town.report({ game: 'dragon', event: 'level_finished', data: { level: id, time: t } }, s.player);
-    // Move the explorer on along the map
-    const next = ORDER[ORDER.indexOf(id) + 1];
-    if (next && isOpen(prog, next)) prog.at = next;
     let cards: Card[] = [];
     if (how === 'coin') {
       if (!hasCoin(prog, def.world)) {
@@ -476,6 +495,8 @@ function openLevel(id: string) {
         cards = [coinCard(WORLDS[def.world - 1].boss, prog.coins.length, theme)];
       }
     }
+    // Move the explorer on along the map: after a castle, to the next world
+    prog.at = nextMainLevel(prog, id);
     let ending: EndingId | null = null;
     if (how === 'door') {
       ending = endingFor(prog);
@@ -521,7 +542,7 @@ function openLevel(id: string) {
       if (sim.state === 'poof' && sim.poofT <= 0 && !poofHandled) { poofHandled = true; onPoofDone(); }
       if (sim.state === 'won') {
         wonT += dt;
-        if (wonT === dt) burst(sim.hero.x, sim.hero.y, 24, '#FFD84D', 'star', 7, 0.16);
+        if (!cheered) { cheered = true; burst(sim.hero.x, sim.hero.y, 24, '#FFD84D', 'star', 7, 0.16); }
         if (wonT > 1.3) { const how = data.door ? 'door' : data.boss ? 'coin' : 'exit'; finish(how); }
       }
     }
@@ -583,6 +604,7 @@ function drawLevel(c: CanvasRenderingContext2D, W: number, H: number, S: number,
   for (const f of sim.flags) if (onScreen(f.x)) drawFlag(c, X(f.x), Y(f.y), S, f.on, t);
   for (const cl of sim.clues) if (onScreen(cl.x)) drawClue(c, X(cl.x), Y(cl.y), S, cl.near, t);
   for (const it of sim.items) if (onScreen(it.x)) drawItem(c, it, X(it.x), Y(it.y), S, t);
+  for (const e of sim.enemies) if (!e.alive && e.popT <= 0 && e.bed !== null && sim.popped.has(e.i) && onScreen(e.sx)) drawFlower(c, X(e.sx + 0.5), Y(e.bed), S, t + e.i);
   for (const e of sim.enemies) if (onScreen(e.x)) drawEnemy(c, e, theme, X(e.x), Y(e.y), S, t);
   if (sim.boss) drawBoss(c, sim.boss, X(sim.boss.x), Y(sim.boss.y), S, t);
   // The family ghost

@@ -34,12 +34,12 @@ There are six worlds of three levels each. Level 3 of every world is a castle wi
 
 The last level is **Ember Mountain** itself.
 
-- Every level has **3 Dragon Scales**, 39 in all.
+- Every level has **3 Dragon Scales**, 57 in all (19 levels, 3 in each).
   - Some are in plain sight, some behind pretend walls, some up high.
   - **Clue Stones** say where to look, and the clue is read aloud.
 - One level in each world hides a **Star Shard**, 6 in all.
-- Gems are everywhere. Every 100 gems gives an extra life.
-- A crate can hold the **Feather Cap**: hold Jump in the air to glide, and it saves you from one bump. A hidden crate in some levels holds a **Golden Acorn**, which is an extra life.
+- Gems are everywhere, and they add up on the map.
+- A crate can hold the **Feather Cap**: hold Jump in the air to glide, and it saves you from one bump. A hidden crate in some levels holds a **Golden Acorn**, which is 10 gems, or an extra puff on Hard and Expert.
 - Every level, including the jumps, springs, moving ledges and all 3 scales, is checked by a program that uses the real jump physics (`src/games/dragon/reach.ts`). A test fails if anything is out of reach.
 
 ![Meadow](screenshots/m10-10-meadow.png)
@@ -74,34 +74,32 @@ A walking map runs through all seven places.
 - The three dots under each level show its scales. A star shows a Star Shard.
 - A Dragon Coin sits above a castle once you have won it.
 - **The top bar:**
-  - lives in this world;
   - gems;
-  - scales out of 39;
+  - scales out of 57;
   - Star Shards out of 6.
 - The six coin slots are at the bottom left.
 
 ![Map](screenshots/m10-03-map.png)
 
-## Lives
+## Puffs
 
-Lives are kept for each world.
+Nothing a child has finished is ever undone.
 
-| Difficulty | Lives per world |
+| Difficulty | Puffs in each go at a level |
 | --- | --- |
-| Easy | 8 |
-| Normal | 5 |
-| Hard | 4 |
+| Easy | no limit |
+| Normal | no limit |
+| Hard | 5 |
 | Expert | 3 |
 
-- Losing a life (a pit, water, thorns, or a bump without the Feather Cap) is a puff of cloud, then back to the last flag. On Expert there are no flags, so it is back to the start of the level.
-- **Out of lives** sends you back to the start of that world's three levels, and the lives fill up again. Dragon Scales and Star Shards are kept.
-- Once a world's Dragon Coin is won, running out of lives there never resets it.
+- A bump without the Feather Cap, a pit, water or thorns is a puff of cloud, then back to the last flag. On Expert there are no flags, so it is back to the start of the level.
+- **Out of puffs** (Hard and Expert) offers the same level again, or the map. Levels, scales, shards and the place on the map all stay.
+- A Keeper keeps the hearts they have left, and Wren comes back just inside the gate.
+- Popped bugs stay flowers.
 - **Easy also:**
   - starts every level with the Feather Cap;
-  - has a bubble carry you back if you fall in a pit or water, at no cost to your lives;
+  - has a bubble carry you back if you fall in a pit or water;
   - leaves the Keepers tired for longer.
-
-![Out of lives](screenshots/m10-30-out-of-lives-phone.png)
 
 ## Three endings
 
@@ -109,7 +107,7 @@ All six coins open the mountain. Wren puts them into the round door and Ember wa
 
 1. **Ember wakes.** Ember gives Wren a ride home over all six worlds. You need all 6 coins for this one.
 2. **The secret.** Ember explains that the Star Shards were scales from the night sky and puts them back. You need all 6 Star Shards.
-3. **The golden ending.** Ember turns golden, and Wren is a Dragon Friend forever. You need all 6 Star Shards and all 39 Dragon Scales.
+3. **The golden ending.** Ember turns golden, and Wren is a Dragon Friend forever. You need all 6 Star Shards and all 57 Dragon Scales.
 
 - After any ending, a **Wren / Ember** switch appears on the map. As Ember you can fly every level again:
   - Flap up to three times in the air;
@@ -166,11 +164,11 @@ The pause card has **Keep going**, **Start again** and **Map**.
 - `npm run typecheck`: clean.
 - `npm test`: 155 tests pass.
   - New tests in `tests/dragon.test.ts`: every level can be finished and every scale reached; every Keeper can be beaten.
-  - New tests in `tests/dragonProgress.test.ts`: lives, world resets, gems, endings and registration.
+  - New tests in `tests/dragonProgress.test.ts`: puffs, the save, gems, endings and registration.
 - **Played in a browser:**
   - on a desktop with the keyboard;
   - on a phone-sized screen (844×390) with touch only, using the stick and the Jump button;
-  - the intro, map, a level, pause, out of lives, a Keeper fight, a Dragon Coin, the mountain door and endings, and Ember mode;
+  - the intro, map, a level, pause, out of puffs, a Keeper fight, a Dragon Coin, the mountain door and endings, and Ember mode;
   - no errors and no requests outside the home server.
 - **Load time:** the game opens 7 ms after the screen appears. A level is playing about 0.3 s after Play, even with the CPU slowed down 4×. It runs at 60 fps.
 
@@ -187,5 +185,5 @@ All in `src/games/dragon/`:
 | `sim.ts` | The game itself, with no screen, so it can be tested |
 | `draw.ts` | All the pictures, drawn in code |
 | `story.ts` | Story cards |
-| `progress.ts` | Lives, coins and endings |
+| `progress.ts` | Saves, puffs, coins and endings |
 | `index.ts` | Map, HUD and game flow |

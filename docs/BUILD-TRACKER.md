@@ -272,15 +272,17 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Dragon M1**
 
-- [ ] **8** Save data v2 with migration
-- [ ] **1** No lost progress: soft "Puffs" instead of per-world lives
-- [ ] **2** Keeper fights keep their hearts after a poof
+- [x] **8** Save data v2 with migration
+  - A step in `core/saveSteps.ts` (S-07), and the version is in `saveV`, not in the save. The old `lives` stay in the save, unread, so a tablet on yesterday's app still works. `gems` still merges as the most of two tablets; change 23, which spends them, needs a rule for that.
+- [x] **1** No lost progress: soft "Puffs" instead of per-world lives
+- [x] **2** Keeper fights keep their hearts after a poof
+  - On Expert too: the gate counts as a flag, though there are no others.
 
 **Session Dragon M2**
 
-- [ ] **3** Popped bugs stay popped after a respawn
-- [ ] **4** Map: next world after a castle; bonus levels on side paths
-- [ ] **5** Copy fixes
+- [x] **3** Popped bugs stay popped after a respawn
+- [x] **4** Map: next world after a castle; bonus levels on side paths
+- [x] **5** Copy fixes
 
 **Session Dragon M3**
 

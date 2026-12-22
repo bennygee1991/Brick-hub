@@ -38,8 +38,23 @@ export const boltV3 = (old: any) => ({
   })),
 });
 
+/**
+ * Dragon's Secret 2: somewhere to keep Ember's Lair, stamps, lanterns, stickers and Wren's clothes, and whether Flicker helps.
+ * The old lives stay in the save, unused: nothing counts them any more.
+ */
+export const dragonV2 = (old: any) => ({
+  ...old,
+  hints: old.hints ?? true,
+  lair: { owned: [], placed: {}, seenKeepers: [], ...old.lair },
+  stamps: old.stamps ?? {},
+  lanterns: old.lanterns ?? {},
+  stickers: old.stickers ?? [],
+  wardrobe: { hat: 'explorer', scarf: 'red', coat: 'teal', ...old.wardrobe },
+});
+
 export const STEPS: Record<string, Step[] | undefined> = {
   bolt: [{ to: 2, run: boltV2 }, { to: 3, run: boltV3 }],
+  dragon: [{ to: 2, run: dragonV2 }],
 };
 /** The version a brand-new save of this game starts at. */
 export const latestVersion = (id: string): number => Math.max(1, ...(STEPS[id] ?? []).map((s) => s.to));

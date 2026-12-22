@@ -3,7 +3,7 @@ import type { Store } from './save';
 import { migrate, STEPS, type Step } from './saveSteps';
 import type { GameId, Profile } from './types';
 
-export { boltV2, latestVersion, migrate, STEPS, type Step } from './saveSteps';
+export { boltV2, dragonV2, latestVersion, migrate, STEPS, type Step } from './saveSteps';
 
 export const versionOf = (p: Pick<Profile, 'saveV'>, id: GameId): number => p.saveV?.[id] ?? 1;
 export const backupKey = (player: string, id: GameId, version: number): string => `bricktown_v2_before_${id}_v${version}_${player}`;

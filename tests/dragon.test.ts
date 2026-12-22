@@ -122,3 +122,63 @@ describe("Dragon's Secret castle keepers", () => {
     });
   }
 });
+
+describe("Dragon's Secret after a poof", () => {
+  const sims = async (id: string) => {
+    const { Sim } = await import('../src/games/dragon/sim'), { TUNES } = await import('../src/core/difficulty');
+    const def = LEVELS.find((l) => l.id === id)!;
+    return new Sim({ data: buildLevel(def), world: WORLDS[def.world - 1], tune: { ...TUNES.normal }, dragon: false, scalesHad: [false, false, false], shardHad: false });
+  };
+  const still = { x: 0, jumpHeld: false, jumpPressed: false, puff: false };
+  type S = Awaited<ReturnType<typeof sims>>;
+  const poofAndBack = (sim: S) => {
+    sim.inv = 0; sim.cap = false; sim.poof('hit');
+    for (let i = 0; i < 72; i++) sim.update(1 / 60, still);
+    expect(sim.state).toBe('poof');
+    sim.respawn();
+  };
+
+  for (const def of LEVELS.filter((l) => l.castle)) {
+    it(`${def.name}: the keeper keeps the hearts they have left, and the hero is back inside the gate`, async () => {
+      const sim = await sims(def.id), gate = sim.d.arena!.gate;
+      sim.hero.x = gate + 4; sim.hero.y = 10;
+      for (let i = 0; i < 30; i++) { sim.inv = 1; sim.update(1 / 60, still); }
+      expect(sim.gateClosed).toBe(true);
+      // One bop, straight on top
+      const b = sim.boss!;
+      b.state = { bristle: 'dizzy', pinchy: 'rest', brrr: 'pant', croak: 'tired', spore: 'sleepy', bluster: 'land' }[b.id];
+      b.t = 0; b.y = 12 - b.h;
+      Object.assign(sim.hero, { x: b.x + b.w / 2 - sim.hero.w / 2, y: b.y - sim.hero.h + 0.1, vy: 5 });
+      for (let i = 0; i < 20 && b.hp === b.maxHp; i++) { sim.inv = 1; sim.step(1 / 120, still); }
+      expect(b.hp).toBe(b.maxHp - 1);
+      poofAndBack(sim);
+      expect([sim.boss!.hp, sim.gateClosed, sim.boss!.state, sim.state]).toEqual([b.maxHp - 1, true, 'a', 'play']);
+      expect(sim.hero.x).toBeGreaterThan(gate);
+      expect(sim.inv).toBe(2);
+      // And the hero isn't standing in the keeper or a wall
+      for (let i = 0; i < 60; i++) sim.update(1 / 60, still);
+      expect(sim.state).toBe('play');
+      expect(sim.hero.onGround).toBe(true);
+    });
+  }
+
+  it('before the gate shuts, a poof goes back to the flag', async () => {
+    const sim = await sims('1-3');
+    poofAndBack(sim);
+    expect([sim.gateClosed, sim.boss!.hp, sim.boss!.state]).toEqual([false, 3, 'wait']);
+    expect(sim.hero.x).toBeLessThan(5);
+  });
+
+  it('popped bugs stay flowers, and the others are back where they started', async () => {
+    const sim = await sims('1-1'), start = sim.d.enemies[0], e = sim.enemies[0];
+    Object.assign(sim.hero, { x: e.x, y: e.y - sim.hero.h + 0.2, vy: 4 });
+    for (let i = 0; i < 30 && e.alive; i++) sim.step(1 / 120, still);
+    expect(e.alive).toBe(false);
+    for (let i = 0; i < 120; i++) sim.update(1 / 60, still);
+    poofAndBack(sim);
+    expect(sim.enemies.some((x) => x.alive && x.sx === start.x && x.sy === start.y)).toBe(false);
+    expect(sim.enemies.filter((x) => x.alive).length).toBe(sim.d.enemies.length - 1);
+    // It grows on the ground, not in the air
+    expect(sim.enemies[0].bed).toBe(12);
+  });
+});

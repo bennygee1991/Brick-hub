@@ -3,6 +3,7 @@
  * shapes (no picture files): chunky, rounded, with soft dark outlines, in
  * the same family as the rest of Brick Town.
  */
+import { PAL as CPAL } from '../../core/palette';
 import type { EnemyKind, Theme } from './levels';
 import { T, type Grid } from './physics';
 import type { Boss, Enemy, Item, Platform, Shot } from './sim';
@@ -455,6 +456,16 @@ export function drawEnemy(c: CanvasRenderingContext2D, e: Enemy, theme: Theme, s
     }
   }
   c.restore();
+}
+
+/** The flower a popped bug has turned into. (x, y) is where it grows. */
+export function drawFlower(c: CanvasRenderingContext2D, x: number, y: number, S: number, t: number) {
+  const sway = Math.sin(t * 1.6) * S * 0.04, top = y - S * 0.42;
+  c.strokeStyle = CPAL.leaf; c.lineWidth = S * 0.07; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x, y - S * 0.2, x + sway, top); c.stroke();
+  ellipse(c, x + S * 0.1, y - S * 0.12, S * 0.1, S * 0.05, CPAL.leaf, -0.5);
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU - Math.PI / 2; circle(c, x + sway + Math.cos(a) * S * 0.13, top + Math.sin(a) * S * 0.13, S * 0.1, CPAL.yellow); }
+  circle(c, x + sway, top, S * 0.09, CPAL.white);
 }
 
 // ---------------------------------------------------------------- things

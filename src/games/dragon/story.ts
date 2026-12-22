@@ -1,7 +1,7 @@
 /**
  * Dragon's Secret story cards: a moving picture, one or two sentences, read
  * aloud, and a big Next button. Used for the start, each Dragon Coin and the
- * three endings.
+ * three endings. Wren is they/them in all copy, and Ember is she.
  */
 import { sfx } from '../../core/audio';
 import { button, h } from '../../ui/dom';

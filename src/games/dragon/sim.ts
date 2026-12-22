@@ -27,6 +27,10 @@ export interface Item { x: number; y: number; kind: 'gem' | 'scale' | 'shard' | 
 export interface Enemy {
   kind: EnemyKind; x: number; y: number; w: number; h: number; vx: number; vy: number; dir: 1 | -1;
   alive: boolean; sx: number; sy: number; t: number; onGround: boolean; popT: number;
+  /** Which of the level's bugs it is. */
+  i: number;
+  /** Where the flower grows once it is popped: the ground under where it started. None over a drop. */
+  bed: number | null;
 }
 
 export interface Shot { x: number; y: number; vx: number; vy: number; r: number; t: number; life: number; kind: 'bubble' | 'icicle' | 'spore' | 'puff'; warn?: number }
@@ -78,8 +82,12 @@ export class Sim {
   revealed = new Set<number>();
   crumbling = new Map<number, number>();
   gone = new Map<number, number>();
+  /** Bugs popped in this go at the level. They stay popped. */
+  popped = new Set<number>();
   boss: Boss | null = null;
   gateClosed = false;
+  /** The keeper's gate has shut behind the hero, so a poof goes back to just inside it. */
+  arenaReached = false;
   events: SimEvent[] = [];
   /** Last place the hero stood on solid ground (for the Easy bubble rescue). */
   safe: { x: number; y: number };
@@ -108,26 +116,41 @@ export class Sim {
     this.flags = d.flags.map((f) => ({ ...f, on: false }));
     this.clues = d.clues.map((c) => ({ ...c, near: false }));
     this.platforms = d.platforms.map((p) => ({ x0: p.x, y0: p.y, axis: p.axis, range: p.range, x: p.x, y: p.y, w: 3, dx: 0, dy: 0, t: 0 }));
-    this.resetEnemies();
+    this.resetBugs();
+    this.resetBoss();
     if (o.tune.assist) this.cap = true;
   }
 
   get pace(): number { return this.o.tune.pace * (this.o.world?.pace ?? 1.35); }
   get ice(): boolean { return !!this.o.world?.ice && this.d.theme === 'frost'; }
 
-  private resetEnemies() {
-    this.enemies = this.d.enemies.map((e) => {
+  /** Puts the bugs back where they started. The ones already popped stay flowers. */
+  private resetBugs() {
+    this.enemies = this.d.enemies.map((e, i) => {
       const size = e.kind === 'flyer' ? [0.9, 0.8] : e.kind === 'bubbler' ? [0.9, 1.1] : [0.9, 0.85];
-      return { kind: e.kind, x: e.x + 0.5 - size[0] / 2, y: e.y + 1 - size[1], w: size[0], h: size[1], vx: 0, vy: 0, dir: -1 as const, alive: true, sx: e.x, sy: e.y, t: Math.random() * 3, onGround: false, popT: 0 };
+      return { kind: e.kind, x: e.x + 0.5 - size[0] / 2, y: e.y + 1 - size[1], w: size[0], h: size[1], vx: 0, vy: 0, dir: -1 as const, alive: !this.popped.has(i), sx: e.x, sy: e.y, t: Math.random() * 3, onGround: false, popT: 0, i, bed: this.bed(e.x, e.y) };
     });
     this.shots = [];
+  }
+
+  private bed(x: number, y: number): number | null {
+    for (let r = y; r < ROWS; r++) {
+      const t = tileAt(this.grid, x, r);
+      if (isSolid(t) || t === T.OneWay) return r;
+      if (t !== T.Empty) return null;
+    }
+    return null;
+  }
+
+  private bossStart(b: { x: number; y: number; id: BossId }, h: number) { return { x: b.x + 4, y: b.id === 'bluster' ? 4 : b.y + 1 - h }; }
+
+  private resetBoss() {
     const b = this.d.boss;
     if (b) {
       const size: Record<BossId, [number, number]> = { bristle: [2.2, 1.8], pinchy: [2.6, 1.6], brrr: [2.4, 2.6], croak: [2.4, 1.8], spore: [1.8, 2.4], bluster: [3, 2] };
       const [w, h] = size[b.id];
       const hp = this.o.tune.assist ? 2 : 3;
-      this.boss = { id: b.id, x: b.x + 4, y: b.y + 1 - h, w, h, vx: 0, vy: 0, hp, maxHp: hp, state: 'wait', t: 0, dir: -1, vulnerable: false, hurtT: 0, pace: this.pace, cycle: 0, onGround: false, extra: 0, intro: 0, fired: false };
-      if (b.id === 'bluster') this.boss.y = 4;
+      this.boss = { id: b.id, ...this.bossStart(b, h), w, h, vx: 0, vy: 0, hp, maxHp: hp, state: 'wait', t: 0, dir: -1, vulnerable: false, hurtT: 0, pace: this.pace, cycle: 0, onGround: false, extra: 0, intro: 0, fired: false };
       // Open the gate again
       if (this.d.arena) for (let y = 2; y < 12; y++) if (tileAt(this.grid, this.d.arena.gate, y) === T.Brick) setTile(this.grid, this.d.arena.gate, y, T.Empty);
       this.gateClosed = false;
@@ -135,18 +158,26 @@ export class Sim {
     }
   }
 
-  /** Back to the last flag after a poof. */
+  /** The keeper catches their breath too: back to where they started, with the hearts they have left. */
+  private restBoss() {
+    const b = this.boss!, s = this.d.boss!;
+    if (b.hp <= 0) return;
+    Object.assign(b, this.bossStart(s, b.h), { state: 'a', t: 0, vx: 0, vy: 0, dir: -1, vulnerable: false, hurtT: 0, cycle: 0, onGround: false, extra: 0, fired: false });
+  }
+
+  /** Back to the last flag after a poof, or to just inside the gate once a keeper's test has begun. */
   respawn(): void {
     const c = this.checkpoint;
     const dragon = this.o.dragon;
     this.hero = newHero(c.x, c.y, dragon);
     this.safe = { x: this.hero.x, y: this.hero.y };
-    this.inv = 1.4;
+    this.inv = this.arenaReached ? 2 : 1.4;
     this.state = 'play';
     this.ride = null;
     this.wind = 0;
     if (this.o.tune.assist) this.cap = true;
-    this.resetEnemies();
+    this.resetBugs();
+    if (this.arenaReached) this.restBoss();
   }
 
   emit(e: SimEvent) { this.events.push(e); }
@@ -337,6 +368,8 @@ export class Sim {
     const a = this.d.arena;
     if (a && this.boss && !this.gateClosed && h.x > a.gate + 2.5 && this.boss.hp > 0) {
       this.gateClosed = true;
+      this.arenaReached = true;
+      this.checkpoint = { x: a.gate + 2, y: 11 };
       for (let y = 2; y < 12; y++) setTile(this.grid, a.gate, y, T.Brick);
       this.boss.state = 'intro'; this.boss.t = 0;
       this.emit({ t: 'gate' });
@@ -364,6 +397,7 @@ export class Sim {
 
   private pop(e: Enemy) {
     e.alive = false; e.popT = 0.6;
+    this.popped.add(e.i);
     this.emit({ t: 'stomp', x: e.x + e.w / 2, y: e.y + e.h / 2 });
   }
 

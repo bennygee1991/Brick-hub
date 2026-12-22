@@ -67,6 +67,7 @@ const TAP = S('<rect x="50" y="40" width="60" height="44" rx="8" fill="#C98F5E" 
 const SCALE = S('<path d="M80 12Q120 24 112 58Q104 86 80 90Q56 86 48 58Q40 24 80 12z" fill="#FF7A45" stroke="#B9461F" stroke-width="5"/><path d="M58 52Q80 72 102 52" fill="none" stroke="#FFC48A" stroke-width="6"/>');
 const MOON = S('<circle cx="80" cy="50" r="36" fill="#FFD84D" stroke="#C98A12" stroke-width="6"/><path d="M88 22a26 26 0 1 0 0 56a20 20 0 1 1 0-56z" fill="#C98A12"/>');
 const STONE = S('<rect x="56" y="14" width="48" height="72" rx="22" fill="#A7B0C0" stroke="#2F3B52" stroke-width="4"/><path d="M66 50q14-16 28 0q-14 16-28 0z" fill="none" stroke="#2BB3C0" stroke-width="5"/><circle cx="80" cy="50" r="5" fill="#2BB3C0"/>');
+const FLAG = BIG(`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 8v50" stroke="#A86B3C" stroke-width="6" stroke-linecap="round"/><path d="M24 10l30 11-30 13z" fill="#7BC74D" stroke="#5DB143" stroke-width="3" stroke-linejoin="round"/></svg>`);
 const HEARTS = S([40, 80, 120].map((x) => `<path transform="translate(${x - 26} 22) scale(.8)" d="M32 54C14 41 6 32 6 21a12 12 0 0 1 26-6 12 12 0 0 1 26 6c0 11-8 20-26 33z" fill="#F2729B" stroke="#C94F78" stroke-width="4"/>`).join(''));
 
 /** Bolt up in the air, a big arrow down, and the button he lands on. */
@@ -119,7 +120,8 @@ export const HELP: Partial<Record<GameId, HelpStep[]>> = {
     { pic: PAIR(SCALE, STONE), say: 'Help Wren find the Dragon Scales hidden in every level. Clue Stones tell you where to look.' },
     move(),
     jump(),
-    { pic: HEARTS, say: 'Jump on bugs to pop them into flowers. Reach the flag at the end of the level.' },
+    { pic: HEARTS, say: 'Jump on bugs to pop them into flowers. Reach the wooden gate at the end of the level.' },
+    { pic: FLAG, say: 'Touch a flag, and you will come back there after a poof.' },
   ],
   bobbin: [
     { pic: PAIR(MOON, BIG(icons.book)), say: 'Help Bobbin the mouse find the Dragon Coins and Story Pages, and ring the bell at the end.' },
