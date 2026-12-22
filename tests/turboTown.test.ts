@@ -3,8 +3,10 @@ import { VEHICLES } from '../src/games/turbo/art/vehicles';
 import { STARTER_TUNE } from '../src/games/turbo/race/handling';
 import { Kart, NO_INPUT } from '../src/games/turbo/race/kart';
 import { TRACKS } from '../src/games/turbo/world/tracks';
-import { PLACES } from '../src/games/turbo/world/town';
-import { TOWN_PAVED, WORLD, WORLD_RADIUS, WorldSense, areaName, distToSeg, padAt, type Box } from '../src/games/turbo/world/worldMap';
+import { DRIVE_IN, PLACES } from '../src/games/turbo/world/town';
+import { AIM, MISS_SECONDS, Slalom } from '../src/games/turbo/town/slalom';
+import { applyOp, newWallet, OPS, type Wallet } from '../src/games/turbo/economy/rules';
+import { SLALOM, TOWN_PAVED, WORLD, WORLD_RADIUS, WorldSense, areaName, distToSeg, padAt, type Box } from '../src/games/turbo/world/worldMap';
 
 const DT = 1 / 60;
 const zoomer = VEHICLES.find((v) => v.id === 'zoomer')!;
@@ -30,7 +32,7 @@ function driveThrough(k: Kart, sense: WorldSense, pts: [number, number][], secs 
 describe('Turbo Town world map', () => {
   it('every place has its building or pad, and every road circuit a compound with a gate', () => {
     for (const p of PLACES) {
-      if (p.id === 'square' || p.id === 'practice') continue;
+      if (p.id === 'square') continue;
       expect(WORLD.pads.some((d) => d.kind === 'place' && d.id === p.id), p.id).toBe(true);
     }
     const roadTracks = TRACKS.filter((t) => t.world.gate === 'road');
@@ -119,5 +121,72 @@ describe('Turbo Town world map', () => {
       // and never inside the compound's fence
       expect(inside(c.box, k.x, k.z)).toBe(false);
     }
+  });
+});
+
+describe('places you drive into', () => {
+  it('every place but the square has a pad and a card, and no pad is on the slalom', () => {
+    // openPlace() in freeRoam.ts won't compile unless each of these has its card
+    expect([...DRIVE_IN].sort()).toEqual(PLACES.map((p) => p.id).filter((id) => id !== 'square').sort());
+    for (const p of WORLD.pads.filter((x) => x.kind === 'place')) expect(DRIVE_IN).toContain(p.id);
+    const pad = WORLD.pads.find((p) => p.id === 'practice')!;
+    for (let x = SLALOM.finish; x <= SLALOM.start + 8; x++) for (const z of [-AIM, 0, AIM]) expect(padAt(x, SLALOM.z + z)?.id).toBeUndefined();
+    expect(new WorldSense().locate(pad.x, pad.z).surface).toBe('road');
+  });
+  it('no sign promises what is not there yet', () => {
+    const says = Object.fromEntries(PLACES.map((p) => [p.id, p.does.toLowerCase()]));
+    for (const word of ['boost', 'brakes']) expect(says.garage).not.toContain(word);
+    for (const word of ['sticker', 'wheel', 'helmet']) expect(says.paint).not.toContain(word);
+    for (const word of ['ramp', 'lesson']) expect(says.practice).not.toContain(word);
+  });
+});
+
+describe('the slalom', () => {
+  /** Drive it: `weave` aims for the glowing spots, otherwise straight along one side. */
+  function drive(id: string, weave: boolean, go = 1) {
+    const sense = new WorldSense(), k = new Kart(VEHICLES.find((v) => v.id === id)!.stats, STARTER_TUNE), run = new Slalom();
+    k.place(SLALOM.start + 7, SLALOM.z, -Math.PI / 2, sense);
+    let bumps = 0, last: string | null = null;
+    for (let t = 0; t < 40 && run.phase !== 'done'; t += DT) {
+      // Look a little way ahead along a smooth weave through the glowing spots
+      const tx = k.x - 3.5, along = (SLALOM.cones[0].x - tx) / (SLALOM.cones[0].x - SLALOM.cones[1].x);
+      const tz = SLALOM.z + (weave ? AIM * 1.15 * Math.cos(Math.PI * Math.max(0, Math.min(SLALOM.cones.length - 1, along))) : AIM);
+      const want = Math.atan2(tx - k.x, tz - k.z), diff = Math.atan2(Math.sin(want - k.h), Math.cos(want - k.h));
+      const slow = k.speed > 7.5 * go;
+      k.step({ ...NO_INPUT, steer: Math.max(-1, Math.min(1, -diff * 4)), go: slow ? 0 : 1 }, DT, sense);
+      if (k.events.bump > 1) bumps++;
+      const e = run.update(k.x, k.z, DT);
+      if (e) last = e.kind;
+    }
+    return { run, bumps, last };
+  }
+  it('every car can weave past every cone', () => {
+    for (const v of VEHICLES) {
+      const { run, last, bumps } = drive(v.id, true);
+      expect(last, v.id).toBe('done');
+      expect([run.misses, bumps], v.id).toEqual([0, 0]);
+      expect(run.time).toBeGreaterThan(3); expect(run.time).toBeLessThan(15);
+    }
+  });
+  it('a cone on the wrong side adds two seconds and you carry on', () => {
+    const good = drive('zoomer', true).run, straight = drive('zoomer', false);
+    expect(straight.last).toBe('done');
+    expect(straight.run.misses).toBe(2);
+    expect(straight.run.time).toBeGreaterThan(good.time - 2 + 2 * MISS_SECONDS - 1);
+  });
+  it('driving off ends it, with nothing to say', () => {
+    const run = new Slalom();
+    expect(run.update(SLALOM.start - 1, SLALOM.z, DT)).toEqual({ kind: 'go' });
+    expect(run.update(0, 34, DT)).toEqual({ kind: 'left' });
+    expect(run.update(0, 34, DT)).toBeNull();
+  });
+  it('the wallet keeps the best time, pays nothing, and checks what it is told', () => {
+    expect(OPS).toContain('practice');
+    let w = (applyOp(newWallet(), { op: 'starter', car: 'zoomer' }) as { wallet: Wallet }).wallet;
+    for (const time of [9.5, 8.25, 11]) w = (applyOp(w, { op: 'practice', car: 'zoomer', time }) as { wallet: Wallet }).wallet;
+    expect(w.best).toEqual({ practice: 8.25 });
+    expect([w.coins, w.races]).toEqual([0, 0]);
+    for (const time of [undefined, 0, NaN, 9999]) expect(applyOp(w, { op: 'practice', car: 'zoomer', time })).toHaveProperty('error');
+    expect(applyOp(w, { op: 'practice', car: 'pebble', time: 9 })).toHaveProperty('error');
   });
 });

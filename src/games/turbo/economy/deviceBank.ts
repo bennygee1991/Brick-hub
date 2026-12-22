@@ -9,7 +9,7 @@
  * knows how, so only the home server's wallet is protected. Coins won here
  * stay on this device.
  */
-import { CAR_PRICES, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from './rules';
+import { CAR_PRICES, OPS, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from './rules';
 
 interface RaceRow { token: string; track: string; layout: LayoutId; car: string; started: number; used: boolean; mode: RaceMode; cup: string | null }
 interface CupRow { token: string; cup: string; round: number; points: number; started: number }
@@ -95,8 +95,8 @@ export function deviceTurbo(player: string, body: Record<string, any>, seed?: Wa
     s.wallet = wl;
     return done(200, { wallet: wl, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited, cup });
   }
-  if (!['starter', 'buy', 'upgrade', 'paint', 'drive'].includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) return done(400, { error: 'Unknown action' });
-  const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2, helmet: body.helmet } as Op);
+  if (!OPS.includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) return done(400, { error: 'Unknown action' });
+  const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2, helmet: body.helmet, time: body.time } as Op);
   if ('error' in res) return done(400, { error: res.error, wallet: w });
   s.wallet = res.wallet;
   return done(200, { wallet: res.wallet });

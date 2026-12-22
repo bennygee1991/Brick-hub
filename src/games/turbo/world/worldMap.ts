@@ -79,6 +79,12 @@ export interface World {
   displays: (Circle & { id: string; h: number })[];
 }
 
+/** The slalom on the Practice Lot, driven from east to west: start and finish lines (x), the middle line (z) and the cones. */
+export const SLALOM = (() => {
+  const p = PLACES.find((x) => x.id === 'practice')!;
+  return { start: p.x + 17, finish: p.x - 22, z: p.z, cones: [0, 1, 2, 3].map((i): Circle => ({ x: p.x + 9 - i * 9, z: p.z, r: 0.5 })) };
+})();
+
 function buildWorld(): World {
   const buildings: Building[] = [];
   const pads: Pad[] = [];
@@ -99,8 +105,9 @@ function buildWorld(): World {
       continue;
     }
     if (p.id === 'practice') {
-      // An open lot with a slalom of cones
-      for (let i = 0; i < 6; i++) practiceCones.push({ x: p.x - 16 + i * 6.5, z: p.z + (i % 2 ? 6 : -6), r: 0.5 });
+      // An open lot with a line of cones to weave past, and its pad to one side of the way in
+      practiceCones.push(...SLALOM.cones);
+      pads.push({ kind: 'place', id: p.id, name: p.name, x: p.x + p.w / 2 - 7, z: p.z + p.d / 2 - 7, w: 10, d: 10, h: headingOf(-ddx, -ddz) });
       continue;
     }
     // The building fills the back of the lot; the front is a forecourt with the door pad
@@ -172,7 +179,10 @@ function buildWorld(): World {
     if (trees.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 49)) continue;
     trees.push({ x, z, r: 0.9 });
   }
-  return { buildings, pads, compounds, roads, circles, trees, rocket, fountain, practiceCones, lamps, displays };
+  // None on or right beside the Practice Lot
+  const lot = PLACES.find((p) => p.id === 'practice')!;
+  const clear = trees.filter((t) => Math.abs(t.x - lot.x) > lot.w / 2 + 6 || Math.abs(t.z - lot.z) > lot.d / 2 + 6);
+  return { buildings, pads, compounds, roads, circles, trees: clear, rocket, fountain, practiceCones, lamps, displays };
 }
 
 export const WORLD = buildWorld();
@@ -193,10 +203,14 @@ export function areaName(x: number, z: number): string {
   return 'The countryside';
 }
 
+/** The Practice Lot is tarmac, though it is outside the paved town. */
+const LOT = PLACES.find((p) => p.id === 'practice')!;
+const onLot = (x: number, z: number) => Math.abs(x - LOT.x) <= LOT.w / 2 && Math.abs(z - LOT.z) <= LOT.d / 2;
+
 /** The town as something to drive on: paved town, roads and grass; buildings, fences, trees and the hedge to bump. */
 export class WorldSense implements DriveGround {
   locate(x: number, z: number): Spot {
-    const paved = Math.hypot(x, z) < TOWN_PAVED || WORLD.roads.some((r) => distToSeg(x, z, r) <= r.w / 2);
+    const paved = Math.hypot(x, z) < TOWN_PAVED || WORLD.roads.some((r) => distToSeg(x, z, r) <= r.w / 2) || onLot(x, z);
     return { i: 0, lat: 0, along: 0, h: 0, slope: 0, tx: 0, tz: 0, surface: paved ? 'road' : 'runoff' };
   }
 

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from '../../../hub/toy';
 import { paint } from '../carModel';
 import { WORLD, WORLD_RADIUS, TOWN_PAVED, type Box, type Pad, type Seg } from '../world/worldMap';
-import type { PlaceId } from '../world/town';
+import { PLACES, type PlaceId } from '../world/town';
 import { TT, canvasTex, chequer, cloud, grandstand, hill, lampPost, signTex, trafficCone, type SignPic } from './kit';
 import { THEME3D, mergeStatic } from './trackModel';
 import { buildVehicle } from './vehicles';
@@ -74,6 +74,7 @@ export const SIGN: Partial<Record<PlaceId, { pic: SignPic; word: string; bg: str
   paint: { pic: 'brush', word: 'PAINT & STYLE', bg: TT.purple },
   cups: { pic: 'cup', word: 'CUPS HALL', bg: TT.blue },
   club: { pic: 'helmet', word: 'RACE CLUB', bg: TT.red },
+  practice: { pic: 'flag', word: 'PRACTICE', bg: TT.lime },
 };
 
 function buildings(g: THREE.Group) {
@@ -159,9 +160,10 @@ function launchPad(g: THREE.Group) {
 }
 
 function practiceLot(g: THREE.Group) {
-  const p = { x: -146, z: -34, w: 50, d: 40 };
+  const p = PLACES.find((q) => q.id === 'practice')!;
   const lot = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.d), flat('#CBD5E1', 4)); lot.rotation.x = -Math.PI / 2; lot.position.set(p.x, 0.09, p.z); g.add(lot);
-  for (let i = -2; i <= 2; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.4, p.d - 4), flat('#FFFFFF', 5)); l.rotation.x = -Math.PI / 2; l.position.set(p.x + i * 9, 0.1, p.z); g.add(l); }
+  // Parking bays along the north side, clear of the slalom
+  for (let i = -5; i <= 1; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 7), flat('#FFFFFF', 5)); l.rotation.x = -Math.PI / 2; l.position.set(p.x + i * 4.4, 0.1, p.z - p.d / 2 + 4.5); g.add(l); }
   for (const c of WORLD.practiceCones) { const t = trafficCone(); t.position.set(c.x, 0.1, c.z); g.add(t); }
   const sg = picPlane(signTex('flag', 'PRACTICE', TT.lime), 10, 2.5, 0.3); sg.position.set(p.x, 4.2, p.z - p.d / 2 - 0.5); g.add(sg);
   for (const x of [-4.6, 4.6]) put(g, cyl(0.15, 0.15, 4.2, 8), mat('#FFFFFF', 0.4), p.x + x, 2.1, p.z - p.d / 2 - 0.6);

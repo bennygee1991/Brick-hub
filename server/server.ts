@@ -34,7 +34,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { gzipSync } from 'node:zlib';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
 import { COMPANY_OPS as COMET_COMPANY_OPS, applyCompanyOp as cometCompanyOp, type CompanyOp as CometCompanyOp, SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, payEscort as cometEscort, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
-import { CAR_PRICES, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
+import { CAR_PRICES, OPS, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
 interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
 /** A word list as the dashboard sends it: plain words, nothing else. */
@@ -419,8 +419,8 @@ export function startServer(o: ServerOptions = {}) {
         out = [200, { wallet: wl, coins: paid.coins, medal: paid.medal, newBest: paid.newBest, limited: paid.limited, cup: cupReply }];
         return;
       }
-      if (!['starter', 'buy', 'upgrade', 'paint', 'drive'].includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) { out = [400, { error: 'Unknown action' }]; return; }
-      const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2, helmet: body.helmet } as Op);
+      if (!OPS.includes(op) || typeof body.car !== 'string' || !(body.car in CAR_PRICES)) { out = [400, { error: 'Unknown action' }]; return; }
+      const res = applyOp(w, { op, car: body.car, part: body.part, c1: body.c1, c2: body.c2, helmet: body.helmet, time: body.time } as Op);
       if ('error' in res) { out = [400, { error: res.error, wallet: w }]; return; }
       putWallet(player, res.wallet);
       out = [200, { wallet: res.wallet }];

@@ -168,12 +168,16 @@ export const STARTER_TUNE: Tune = { engine: 0, tyres: 0, steering: 0 };
 
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
 
+/** Shop, garage, paint and practice actions the wallet takes (races and cups have their own checks). */
+export const OPS: readonly string[] = ['starter', 'buy', 'upgrade', 'paint', 'drive', 'practice'];
+
 export type Op =
   | { op: 'starter'; car: string }
   | { op: 'buy'; car: string }
   | { op: 'upgrade'; car: string; part: Part }
   | { op: 'paint'; car: string; c1?: string; c2?: string; helmet?: string }
-  | { op: 'drive'; car: string };
+  | { op: 'drive'; car: string }
+  | { op: 'practice'; car: string; time?: number };
 
 /** Apply a shop or garage action. Returns the changed wallet, or why it can't be done. */
 export function applyOp(w0: Wallet, o: Op): { wallet: Wallet } | { error: string } {
@@ -219,6 +223,14 @@ export function applyOp(w0: Wallet, o: Op): { wallet: Wallet } | { error: string
       if (!w.cars[car]) return { error: 'You do not own this car' };
       w.current = car;
       return { wallet: w };
+    case 'practice': {
+      // The slalom on the Practice Lot: only the best time is kept, and it pays nothing
+      if (!w.cars[car]) return { error: 'You do not own this car' };
+      const t = o.time;
+      if (typeof t !== 'number' || !(t >= 1 && t <= 600)) return { error: 'Bad time' };
+      if (!w.best.practice || t < w.best.practice) w.best.practice = Math.round(t * 1000) / 1000;
+      return { wallet: w };
+    }
     default:
       return { error: 'Unknown action' };
   }

@@ -16,7 +16,7 @@ import { input } from '../../../core/input';
 import { sfx, startEngine, unlockAudio, type Engine } from '../../../core/audio';
 import { button, h, iconEl, toast } from '../../../ui/dom';
 import { choosePlayer } from '../../../core/profiles';
-import { activePlayer } from '../../../core/state';
+import { activePlayer, getSave } from '../../../core/state';
 import type { AnimalId } from '../../../core/types';
 import { peersInScene } from '../../../core/peers3d';
 import { here, joinPlace, leavePlace, onEvent, sendEvent, sendPos, type Peer } from '../../../core/together';
@@ -24,12 +24,13 @@ import { avatarIcon } from '../../../ui/avatarIcon';
 import { openPauseMenu, type MenuExtra } from '../../../ui/pauseMenu';
 import { VEHICLES, buildVehicle, driverFor, type Stats } from '../art/vehicles';
 import { TT, drawSignPic, type SignPic } from '../art/kit';
-import { playSong, setLastLap, setMuffle } from '../audio/player';
+import { jingle, playSong, setLastLap, setMuffle } from '../audio/player';
 import { gamePause } from '../../../core/engine';
 import { buildTown, SIGN } from '../art/townModel';
 import { cullFar } from '../art/trackModel';
 import { TRACKS, lengths, type Layout, type TrackDef, type Weather } from '../world/tracks';
-import { PLACES, type PlaceId } from '../world/town';
+import { DRIVE_IN, PLACES, type DriveIn, type PlaceId } from '../world/town';
+import { startPractice, type Practice } from './practice';
 import { WORLD, WorldSense, areaName, padAt, type Pad } from '../world/worldMap';
 import { handlingFor } from '../race/handling';
 import { Kart } from '../race/kart';
@@ -212,9 +213,9 @@ function starterCard() {
   show();
 }
 
-function openPlace(id: PlaceId) {
+function openPlace(id: DriveIn) {
   const p = PLACES.find((x) => x.id === id)!;
-  if (!bank.wallet.starter && (id === 'showroom' || id === 'garage' || id === 'paint')) { starterCard(); return; }
+  if (!bank.wallet.starter && (id === 'showroom' || id === 'garage' || id === 'paint' || id === 'practice')) { starterCard(); return; }
   if (id === 'showroom') {
     let close = () => {};
     const tiles = VEHICLES.map((v) => {
@@ -312,10 +313,46 @@ function openPlace(id: PlaceId) {
       h('span', { class: 'won' }, c.name), ...familyCupButtons(c.id)));
     card(p.name, fam.length
       ? `Race a cup with ${fam.map((x) => x.name).join(' and ')}: three races in a row, with computer drivers to fill the grid. For one race, drive to any circuit gate.`
-      : 'Nobody else is driving in town right now. When your family is here too, you can race cups together.', placePic(id), fam.length ? [h('div', { class: 'tt-cups' }, ...cups)] : []);
+      : 'Nobody else is driving in town right now.', placePic(id), fam.length ? [h('div', { class: 'tt-cups' }, ...cups)] : aloneAtTheClub(),
+    fam.length ? [] : [button({ icon: 'play', label: 'Race the computer drivers', colour: 'green', big: true, onClick: () => { setGamePaused(false); o.onRace({ track: CUPS[0].tracks[0], layout: 'standard', car: carNow(), mode: 'race' }); } })]);
   } else if (id === 'launchpad') {
     gateCard(TRACKS.find((t) => t.world.gate === 'launchpad')!);
+  } else if (id === 'practice') {
+    const best = bank.wallet.best.practice, timed = !controls.prefs.littleDriver;
+    const close = card(p.name, 'Weave past the cones, one side and then the other. Aim for the glowing spots!', placePic(id),
+      timed && best ? [h('div', { class: 'tt-wallet' }, iconEl('medal'), h('b', {}, `Your best: ${fmtTime(best)}`))] : [],
+      [button({ icon: 'play', label: timed ? 'Time trial on the cones' : 'Drive round the cones', colour: 'green', big: true, onClick: () => { close(); slalom(); } })]);
+  } else {
+    // Every drive-in place has its card above (this line stops the build if one is missing)
+    const missing: never = id;
+    return missing;
   }
+}
+
+/** The family who could race here, faded until they are driving too. */
+function aloneAtTheClub(): HTMLElement[] {
+  const me = activePlayer(), others = getSave().players.filter((q) => q.id !== me?.id);
+  if (!others.length) return [];
+  const names = others.map((q) => q.name);
+  return [h('div', { class: 'tt-away' }, ...others.map((q) => h('span', {}, h('span', { class: 'tt-face', html: avatarIcon(q.animal, q.colour) }), q.name))),
+    h('p', { class: 'sub' }, `When ${names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0]} is driving too, you can race here.`)];
+}
+
+let practice: Practice | null = null;
+function slalom() {
+  practice?.stop();
+  const timed = !controls.prefs.littleDriver;
+  practice = startPractice({ scene, root, sense, timed, kart: () => kart, onDone: (r) => {
+    practice = null;
+    const was = bank.wallet.best.practice, isBest = timed && (!was || r.time < was);
+    if (timed) void bank.act({ op: 'practice', car: carNow(), time: r.time });
+    view.wave(); sfx('checkpoint'); jingle(isBest && was ? 'win' : 'finish', 'cruise');
+    const close = card(isBest && was ? 'A new best!' : 'You did it!', timed ? (r.misses ? `${r.misses} ${r.misses === 1 ? 'cone' : 'cones'} on the wrong side: 2 seconds added for each.` : 'Every cone on the right side!') : 'What brilliant driving!', placePic('practice'),
+      timed ? [h('div', { class: 'tt-wallet' }, iconEl('medal'), h('b', {}, `Time ${fmtTime(r.time)}`), h('span', {}, `Best ${fmtTime(isBest ? r.time : was)}`))] : [],
+      [button({ icon: 'again', label: 'Again!', colour: 'green', big: true, onClick: () => { close(); slalom(); } })]);
+  } });
+  cam.snap(kart); input.reset();
+  onPad = padAt(kart.x, kart.z)?.id ?? null;
 }
 
 /** Weather names for the weather buttons. */
@@ -497,6 +534,7 @@ const offEvents = onEvent((e) => {
 /** The pad the car has just stopped on: the driver waves, then its card opens. */
 let arriving: { pad: Pad; t: number } | null = null;
 function onEnterPad(p: Pad) {
+  if (p.kind === 'place' && !DRIVE_IN.includes(p.id as DriveIn)) return; // nothing to open here: drive on
   kart.vf = 0; kart.vl = 0;
   sfx('checkpoint');
   view.wave();
@@ -504,7 +542,7 @@ function onEnterPad(p: Pad) {
 }
 function openPad(p: Pad) {
   if (p.kind === 'gate') gateCard(TRACKS.find((t) => t.id === p.id)!);
-  else openPlace(p.id as PlaceId);
+  else openPlace(p.id as DriveIn);
 }
 
 // ---- the welcome guide: what Turbo Town is about, one picture at a time
@@ -582,8 +620,9 @@ stage.onFrame((dt, t) => {
   if (!cardOpen) kart.step(ctl, dt, sense);
   if (kart.events.bump > 4) sfx('boing');
   if (kart.events.boostStart) sfx('nitro');
-  // Driving onto a pad opens it (once, until you drive off again)
-  const pad = padAt(kart.x, kart.z);
+  if (practice && !practice.update(dt, t)) practice = null;
+  // Driving onto a pad opens it (once, until you drive off again), but not in the middle of the slalom
+  const pad = practice ? null : padAt(kart.x, kart.z);
   if (pad && pad.id !== onPad && !cardOpen) { onPad = pad.id; onEnterPad(pad); }
   if (!pad) onPad = null;
   if (arriving) {
