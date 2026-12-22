@@ -14,7 +14,7 @@ export type Puff = (at: THREE.Vector3, colour: string, n: number, spread: number
 /** Soft round puffs: one shape drawn many times. When all are in use, the oldest is used again. */
 export class PuffPool {
   readonly mesh: THREE.InstancedMesh;
-  private bits = Array.from({ length: COUNT }, () => ({ at: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1, size: 0 }));
+  private bits = Array.from({ length: COUNT }, () => ({ at: new THREE.Vector3(), v: new THREE.Vector3(), colour: new THREE.Color(), life: 0, max: 1, size: 0 }));
   private next = 0;
   /** How many are showing. */
   live = 0;
@@ -23,8 +23,8 @@ export class PuffPool {
     this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false }), COUNT);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
-    dummy.scale.setScalar(0); dummy.updateMatrix();
-    for (let i = 0; i < COUNT; i++) { this.mesh.setMatrixAt(i, dummy.matrix); this.mesh.setColorAt(i, tint.set('#FFFFFF')); }
+    this.mesh.setColorAt(0, tint.set('#FFFFFF'));
+    this.mesh.count = 0;
     scene.add(this.mesh);
   }
 
@@ -37,10 +37,9 @@ export class PuffPool {
       b.v.set(Math.cos(a) * spread * (0.5 + Math.random()), up * (0.4 + Math.random() * 0.8), Math.sin(a) * spread * (0.5 + Math.random()));
       b.life = b.max = life;
       b.size = size * (0.7 + Math.random() * 0.6);
-      this.mesh.setColorAt(this.next, tint);
+      b.colour.copy(tint);
       this.next = (this.next + 1) % COUNT;
     }
-    this.mesh.instanceColor!.needsUpdate = true;
     this.mesh.visible = true;
   };
 
@@ -49,20 +48,23 @@ export class PuffPool {
     this.live = 0;
     for (let i = 0; i < COUNT; i++) {
       const b = this.bits[i];
-      if (b.life > 0) {
-        b.life -= dt;
-        b.at.addScaledVector(b.v, dt);
-        b.v.multiplyScalar(Math.max(0, 1 - dt * 3));
-        b.size *= 1 + dt * 1.8;
-        if (b.life > 0) this.live++;
-      }
+      if (b.life <= 0) continue;
+      b.life -= dt;
+      if (b.life <= 0) continue;
+      b.at.addScaledVector(b.v, dt);
+      b.v.multiplyScalar(Math.max(0, 1 - dt * 3));
+      b.size *= 1 + dt * 1.8;
       dummy.position.copy(b.at);
       // They swell as they go, then shrink away to nothing
-      dummy.scale.setScalar(b.life > 0 ? b.size * Math.sqrt(b.life / b.max) : 0);
+      dummy.scale.setScalar(b.size * Math.sqrt(b.life / b.max));
       dummy.updateMatrix();
-      this.mesh.setMatrixAt(i, dummy.matrix);
+      this.mesh.setMatrixAt(this.live, dummy.matrix);
+      this.mesh.setColorAt(this.live++, b.colour);
     }
+    // Only the ones showing are drawn
+    this.mesh.count = this.live;
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.instanceColor!.needsUpdate = true;
     this.mesh.visible = this.live > 0;
   }
 

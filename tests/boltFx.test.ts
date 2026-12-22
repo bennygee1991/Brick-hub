@@ -31,9 +31,11 @@ describe('puffs', () => {
     for (let i = 0; i < 30; i++) p.puff(at, '#FFFFFF', 14, 3, 3, 0.5);
     p.update(0.016);
     expect(scene.children).toHaveLength(1);
-    expect(p.live).toBe(160);
+    expect([p.live, p.mesh.count]).toEqual([160, 160]);
     for (let i = 0; i < 40; i++) p.update(0.016);
-    expect([p.live, p.mesh.visible]).toEqual([0, false]);
+    expect([p.live, p.mesh.count, p.mesh.visible]).toEqual([0, 0, false]);
+    p.puff(at, '#FFFFFF', 3, 3, 3, 0.5); p.update(0.016);
+    expect(p.mesh.count).toBe(3);
     p.dispose();
     expect(scene.children).toHaveLength(0);
   });
