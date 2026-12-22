@@ -56,7 +56,7 @@ describe('a preview', () => {
 
 describe('the Hollow speaks', () => {
   const none = () => {};
-  const make = (over = {}) => createHollowHud(document.body, { onHome: none, onTool: none, onFloor: none, onZoom: none, onHazel: none, onGoal: none, onConfirm: none, ...over });
+  const make = (over = {}) => createHollowHud(document.body, { onHome: none, onTool: none, onFloor: none, onZoom: none, onHazel: none, onGoal: none, onConfirm: none, onBook: none, ...over });
   beforeEach(() => { document.body.innerHTML = ''; speak.mockClear(); hush.mockClear(); vi.useFakeTimers(); });
   afterEach(() => vi.useRealTimers());
 

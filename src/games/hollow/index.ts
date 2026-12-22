@@ -10,6 +10,7 @@ import { pickRay } from '../../core/bake';
 import { sfx, tune } from '../../core/audio';
 import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
+import { isCalm } from '../../core/calm';
 import { input } from '../../core/input';
 import { addCoins, addScore } from '../../core/rewards';
 import { commit } from '../../core/state';
@@ -25,12 +26,14 @@ import {
 import {
   building, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, chapterOf, CHAPTERS, chapterStarsNow, feeling, FESTIVAL_GOAL, goalNow, GOALS, hazelHere, IDEAS, isNight, loadHollow, placeBuilding,
   readyStores, saveHollow, seasonOf, shooAt, soilInReach, stamp, step, storeRoom, TEMPLATES, trade, TRADES,
-  type BuildingKind, type HollowState, type SimEvent, type TemplateId,
+  type BuildingKind, type HollowState, type Res, type SimEvent, type TemplateId,
 } from './sim';
+import { playParty, type Party } from './party';
+import { openStorybook } from './storybook';
 import { onChalk, suggest, useSuggestion, type Suggestion } from './suggest';
 import { fits, keepIn, newStroke, onPreview, PAINT_MOVE, PAINT_WAIT, sizeOf, strokeCell, undoStroke, type PaintTool, type Pending, type Placing, type Stroke } from './touch';
 import { cellAt, createView, floorY, wx, wy, type View } from './view';
-import { DIGGABLE, FLOORS, floorOf, H, idx, inside, W } from './world';
+import { DIGGABLE, FLOORS, floorOf, H, idx, inside, W, type Cell } from './world';
 
 const PAINT_TOOLS: Tool[] = ['dig', 'farm', 'store', 'tidy'];
 const CYCLE: Tool[] = ['look', 'dig', 'build', 'farm', 'store', 'tidy', 'room'];
@@ -54,6 +57,9 @@ interface Session {
   sug: Suggestion | null; sugKey: string; sugT: number; stuckT: number; lastHave: number; asked: boolean;
   /** The view gliding to somewhere new. */
   glide: { x: number; y: number } | null;
+  party: Party | null; book: { close: () => void } | null;
+  /** For rising taps along a stroke, a marimba for lots of digging, and the knock of hammers. */
+  run: { n: number; t: number }; digs: number[]; knock: number; bump: number;
   said: Set<string>; speed: number; auto: boolean; autoT: number;
   offs: (() => void)[];
 }
@@ -278,7 +284,12 @@ function act(s: Session, x: number, y: number, first: boolean): boolean {
       if (first || !s.paint || s.paint.tool !== tool) s.paint = newStroke(st, tool, x, y, s.crop);
       const did = strokeCell(st, s.paint, x, y);
       if (did === 'same') return true;
-      if (did) sfx(tool === 'tidy' ? 'whoosh' : s.paint.on ? 'tap' : 'pop');
+      if (did) {
+        // Each cell along a stroke sounds one step higher
+        s.run.n = s.t - s.run.t < 0.6 ? Math.min(12, s.run.n + 1) : 0;
+        s.run.t = s.t;
+        sfx(tool === 'tidy' ? 'whoosh' : s.paint.on ? 'tap' : 'pop', tool === 'tidy' ? 0 : s.run.n);
+      }
       else if (first && tool === 'dig' && DIGGABLE.has(st.grid[i])) hint(s, 'hold', GRANITE, 'Something sits on top of that. Dig somewhere else!');
       else if (first && tool === 'farm' && s.crop === 'tree') hint(s, 'treewhere', GRANITE, 'Trees like to be outside, on the grass.');
       else if (first && tool === 'farm') hint(s, 'farmwhere', GRANITE, 'Farms go on the grass outside, or on a dug-out floor.');
@@ -363,13 +374,37 @@ function inspectAt(s: Session, px: number, py: number, cell: [number, number] | 
 
 // ---------------------------------------------------------------- events from the world
 
+/** Is this cell on the screen? */
+const seen = (s: Session, x: number, y: number) => Math.abs(wx(x) - s.cam.cx) < s.cam.w / 2 && Math.abs(wy(y) - s.cam.cy) < s.cam.w / aspect(s) / 2;
+
+/** Opens the Storybook. Everything waits until it's closed. */
+function openBook(s: Session, then?: () => void) {
+  if (s.book || s.party) return;
+  s.hud.quiet();
+  s.hud.closePicker();
+  dropPreview(s);
+  const was = s.paused;
+  s.paused = true;
+  s.book = openStorybook(s.root, s.s, () => { s.book = null; s.paused = was; then?.(); });
+}
+
 function onEvents(s: Session, events: SimEvent[]) {
   const st = s.s;
   for (const e of events) {
     switch (e.type) {
-      case 'dug':
-        sfx('pop');
+      case 'dug': {
+        sfx('pop', [-3, 0, 2][Math.floor(Math.random() * 3)]);
+        if (seen(s, e.x!, e.y!)) {
+          s.view.puff(e.x!, e.y!, (e.text ?? 'soil') as Cell);
+          if (!isCalm()) s.bump = 0.09;
+        }
+        // Five digs in ten seconds: a run on the marimba
+        s.digs = [...s.digs.filter((q) => st.time - q < 10), st.time];
+        if (s.digs.length >= 5) { s.digs = []; tune([0, 4, 7, 12, 16], { step: 0.08, type: 'sine', volume: 0.16 }); }
         break;
+      }
+      case 'stored': if (seen(s, e.x!, e.y!)) s.hud.fly(e.text as Res, cellToScreen(s, e.x!, e.y!)); break;
+      case 'proud': s.view.proud(e.n!); break;
       case 'gem':
         sfx('sparkle');
         s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(wx(e.x!), wy(e.y!), 0.6), '#C9A7FF'));
@@ -377,6 +412,7 @@ function onEvents(s: Session, events: SimEvent[]) {
         hint(s, 'gem', GRANITE, little(s) ? 'A sparkly gem! Gems give us clever new ideas.' : 'A gem! Spend gems on the Idea Tree.');
         break;
       case 'built':
+        sfx('block');
         sfx('gear');
         s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(wx(e.x!), floorY(e.y!) + 0.5, 0.6), '#FFE680'));
         if (e.text === 'broom') hint(s, 'broom', GRANITE, 'Now the Pebblings will shoo Gobblegrubs too!');
@@ -483,15 +519,23 @@ function goalDone(s: Session, n: number) {
     return;
   }
   saveNow(s);
-  window.setTimeout(() => {
+  s.glide = null;
+  s.view.chalk([]); s.sugKey = '';
+  dropPreview(s);
+  s.hud.closePicker();
+  const back = s.cam.w;
+  s.party = playParty(s.root, s.view, s.s, ch, { get: () => ({ ...s.cam }), set: (cx, cy, w) => { Object.assign(s.cam, { cx, cy, w }); placeCamera(s); } }, () => {
+    s.party = null;
     if (S !== s) return;
+    saveNow(s); // the bunting stays up
+    const carryOn = () => { s.cam.w = back; placeCamera(s); next(); };
     s.ctx.finish({
-      stars: chapterStarsNow(s.s, ch),
+      stars: s.s.chapterStars[ch] || chapterStarsNow(s.s, ch),
       coins: coins + chapter.coins,
       headline: `${chapter.party}!`,
       score: { board: 'goals', value: n + 1, label: last ? 'Every goal done!' : `${n + 1} of ${GOALS.length} goals` },
-    }, { againLabel: 'Keep building', onAgain: next });
-  }, 1400);
+    }, { continueLabel: 'Keep building', onContinue: carryOn, againLabel: 'Storybook', onAgain: () => openBook(s, carryOn) });
+  });
 }
 
 function saveNow(s: Session) {
@@ -698,6 +742,7 @@ const hollow: GameModule = {
       cam: { cx: 0, cy: FLOOR_CY[0], w: 24 }, cur: { x: 9, y: 3, t: 0, shown: false },
       paused: false, effects: [], saveT: 15, t: 0, paint: null, wait: null, pending: null, dragging: null, pointers: new Map(), pinch: null,
       sug: null, sugKey: '', sugT: 0, stuckT: 0, lastHave: 0, asked: false, glide: null,
+      party: null, book: null, run: { n: 0, t: 0 }, digs: [], knock: 0, bump: 0,
       said: new Set(), speed: 1, auto: false, autoT: 0, offs: [],
     };
     S = sess;
@@ -708,6 +753,7 @@ const hollow: GameModule = {
       onFloor: (i) => goFloor(sess, i),
       onZoom: (k) => { sess.cam.w *= k > 0 ? 1.25 : 0.8; placeCamera(sess); },
       onHazel: () => hazelPanel(sess),
+      onBook: () => openBook(sess),
       onGoal: () => {
         const g = goalNow(sess.s);
         if (!g) return;
@@ -736,6 +782,8 @@ const hollow: GameModule = {
     stage.onFrame((dt, t) => {
       sess.t = t;
       input.update();
+      if (sess.party) { if (input.pressed('a') || input.pressed('pause')) sess.party.tap(); sess.party?.update(dt); view.sync(st, dt, t); return; }
+      if (sess.book) { if (input.pressed('pause')) sess.book.close(); return; }
       if (input.pressed('pause')) { if (sess.pending) dropPreview(sess); else if (!sess.hud.closePicker()) { sess.hud.quiet(); saveNow(sess); ctx.menu(); } return; }
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       if (!sess.paused) {
@@ -752,6 +800,10 @@ const hollow: GameModule = {
         sess.saveT -= dt;
         if (sess.saveT <= 0) { sess.saveT = 15; saveNow(sess); }
       }
+      // Knock, knock: whoever is building where we can see them
+      sess.knock -= dt;
+      if (!sess.paused && sess.knock <= 0 && st.pebblings.some((p) => p.task?.kind === 'build' && !p.path.length && seen(sess, p.x, p.y))) { sess.knock = 0.5; sfx('block', -5); }
+      if (sess.bump > 0) { sess.bump -= dt; placeCamera(sess); if (sess.bump > 0) stage.camera.position.y -= 0.04; }
       view.sync(st, dt, t);
       if (hemi) view.daylight(st, stage.scene.background as THREE.Color, hemi, stage.sun);
       // The cursor: shown for keyboard play, and for building and rooms under the mouse
@@ -805,6 +857,8 @@ const hollow: GameModule = {
         forward: (sec: number) => { const was = sess.paused; for (let t = 0; t < sec && !sess.paused; t += 0.1) { step(st, 0.1); const ev = st.events; st.events = []; onEvents(sess, ev); if (sess.auto) { sess.autoT -= 0.1; if (sess.autoT <= 0) { sess.autoT = 1; autoStep(st); } } } return { was, now: sess.paused }; },
         time: (t: number) => { st.time = t; },
         save: () => saveNow(sess),
+        party: () => !!sess.party,
+        book: () => openBook(sess),
         buildings: BUILDINGS.map((b) => b.id), templates: TEMPLATES.map((t) => t.id),
       };
     }
@@ -813,6 +867,7 @@ const hollow: GameModule = {
     if (!S) return;
     saveNow(S);
     if (S.wait) clearTimeout(S.wait.timer);
+    S.book?.close();
     for (const off of S.offs) off();
     S.view.dispose();
     S.hud.dispose();

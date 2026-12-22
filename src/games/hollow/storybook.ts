@@ -1,0 +1,63 @@
+/**
+ * The Hollow Storybook: a felt-covered book that fills the screen. For now it has one page, the
+ * Chapters. More pages (stickers, finds, hats, the album) join as their features arrive.
+ */
+import { sfx } from '../../core/audio';
+import { hush, speak } from '../../core/speak';
+import { button, h, iconEl } from '../../ui/dom';
+import { CHAPTERS, chapterDone, chapterOf, GOALS, type HollowState } from './sim';
+
+const pic = (inner: string) => `<svg class="icon" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg>`;
+const peb = (x: number, y: number, hat: string, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-12 0a12 13 0 0 1 24 0z" fill="#B9AE9A"/><path d="M-11-9L4-26 11-9z" fill="${hat}"/><circle cx="4" cy="-27" r="4" fill="#F5A524"/><circle cx="-4" cy="-5" r="1.8" fill="#23324A"/><circle cx="4" cy="-5" r="1.8" fill="#23324A"/></g>`;
+/** A small picture for each chapter, until the painted ones are ready. */
+const CHAPTER_PIC: Record<string, string> = {
+  home: pic(`<rect width="160" height="100" fill="#BFE6FF"/><path d="M0 46Q80 4 160 46V100H0z" fill="#86CC63"/><rect y="52" width="160" height="48" fill="#A86B3C"/><rect x="34" y="58" width="92" height="32" rx="10" fill="#FFF1A8"/><path d="M36 60q44 14 88 0" stroke="#FFF8EC" stroke-width="2" fill="none"/>${['#E5484D', '#FFD84D', '#7BC74D', '#3BA7E8', '#F2729B'].map((c, i) => `<path d="M${46 + i * 16} 63h9l-4.5 9z" fill="${c}"/>`).join('')}${peb(60, 90, '#7BC74D')}${peb(82, 90, '#F2729B')}${peb(104, 90, '#F5A524')}`),
+  caves: pic(`<rect width="160" height="100" fill="#5B3FA8"/><path d="M0 0h160v16q-24 14-40 2t-44 4-40-4T0 20z" fill="#2B2F6B"/><path d="M18 100l10-46 12 46zM34 100l10-28 9 28z" fill="#C9A7FF"/><path d="M118 100l11-54 13 54zM138 100l8-30 9 30z" fill="#C9A7FF"/><path d="M28 54l3 46h-8zM129 46l3 54h-9z" fill="#FFF8EC" opacity=".45"/><path d="M66 100q0-18 14-18t14 18z" fill="#8B5CF6"/>${peb(80, 88, '#7BC74D', 1.2)}`),
+  cosy: pic(`<rect width="160" height="100" fill="#2B2F6B"/>${[14, 34, 60, 88, 112, 138, 150].map((x, i) => `<circle cx="${x}" cy="${10 + (i * 7) % 18}" r="3" fill="#FFF1A8"/>`).join('')}<path d="M0 84h160v16H0z" fill="#3BA7E8"/><path d="M8 78h60v8H8zM100 78h52v8h-52z" fill="#A86B3C"/><path d="M80 30l12 20-12 32-12-32z" fill="#7DD3FC"/><path d="M80 30l4 20-4 32-4-32z" fill="#FFF8EC"/>${peb(34, 78, '#F5A524')}${peb(116, 78, '#C9A7FF')}${peb(138, 78, '#F2729B')}`),
+};
+const LOCK = '<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30V20a12 12 0 0 1 24 0v10" fill="none" stroke="#94A3B8" stroke-width="7"/><rect x="12" y="28" width="40" height="30" rx="8" fill="#F5A524"/><circle cx="32" cy="41" r="5" fill="#23324A"/><rect x="29.5" y="41" width="5" height="10" fill="#23324A"/></svg>';
+const TICK = '<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 34l14 14 26-32" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/** The book on its button. */
+export const BOOK = '<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="6" width="48" height="52" rx="7" fill="#7BC74D"/><path d="M18 6v52" stroke="#5DB143" stroke-width="5"/><rect x="23" y="11" width="28" height="42" rx="4" fill="none" stroke="#D9A066" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M27 40a10 11 0 0 1 20 0z" fill="#B9AE9A"/><path d="M28 31l12-13 6 13z" fill="#FFF8EC"/><circle cx="40" cy="18" r="3.5" fill="#F5A524"/><path d="M8 52q0 6 7 6h41v-5H15" fill="#FFF8EC"/></svg>';
+
+const COUNT = ['one', 'two', 'three', 'four', 'five', 'six'];
+/** Opens the book. `start` starts the voice; `onClose` runs once, however it is closed. */
+export function openStorybook(parent: HTMLElement, s: HollowState, onClose: () => void): { close: () => void } {
+  let open = true;
+  const wrap = h('div', { class: 'panel hollow-book' });
+  const close = () => {
+    if (!open) return;
+    open = false;
+    hush();
+    wrap.remove();
+    onClose();
+  };
+  const now = chapterOf(s.goal);
+  const page = h('div', { class: 'hollow-chapters' });
+  CHAPTERS.forEach((c, i) => {
+    const done = chapterDone(s, i), locked = !done && i > now, stars = s.chapterStars[i] ?? 0;
+    const n = c.last - c.first + 1, got = Math.max(0, Math.min(n, s.goal - c.first));
+    const line = locked ? `Chapter ${COUNT[i]} is still a surprise. Finish the chapter before it first!`
+      : done ? `Chapter ${COUNT[i]}. ${c.name}. You have ${stars} ${stars === 1 ? 'star' : 'stars'}!`
+        : `Chapter ${COUNT[i]}. ${c.name}. ${got ? `${got} ${got === 1 ? 'goal' : 'goals'} done, and ${n - got} to go` : `${n} goals to do`}!`;
+    const b = h('button', { class: `hollow-chapter${locked ? ' locked' : done ? ' done' : ' now'}`, type: 'button', 'aria-label': line },
+      h('span', { class: 'art', html: CHAPTER_PIC[c.id] }),
+      h('span', { class: 'n' }, String(i + 1)),
+      ...(done ? [h('span', { class: 'mark', html: TICK })] : locked ? [h('span', { class: 'mark lock', html: LOCK })] : []),
+      h('b', {}, locked ? '?' : c.name),
+      done ? h('span', { class: 'got' }, ...[1, 2, 3].map((k) => { const e = iconEl('star'); if (k > stars) e.classList.add('off'); return e; }))
+        : h('span', { class: 'dots' }, ...Array.from({ length: n }, (_, k) => h('i', { class: k < got ? 'on' : '' }))));
+    b.addEventListener('click', () => { sfx(locked ? 'oops' : 'pop'); speak(line, { rate: 0.9 }); });
+    page.append(b);
+  });
+  const card = h('div', { class: 'card hollow-book-card', role: 'dialog', 'aria-label': 'The Hollow Storybook' },
+    h('div', { class: 'panel-head' }, h('div', { class: 'panel-title' }, h('span', { html: BOOK }), h('h2', {}, 'The Hollow Storybook')), button({ icon: 'cross', aria: 'Close the book', colour: 'grey', round: true, onClick: close })),
+    page);
+  wrap.append(card);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+  parent.append(wrap);
+  sfx('whoosh');
+  speak(s.goal >= GOALS.length ? 'Here is your Hollow Storybook. Every chapter is finished!' : 'Here is your Hollow Storybook. Tap a picture to hear about it.', { rate: 0.9 });
+  (page.querySelector('.now') as HTMLElement ?? page.firstElementChild as HTMLElement)?.focus();
+  return { close };
+}

@@ -21,7 +21,7 @@ export interface PebblingModel {
   eyes: THREE.Mesh[];
   carry: THREE.Group;
   /** bob: 0..1 walking, work: swinging a tool, asleep: lying down */
-  update(dt: number, t: number, o: { walking: boolean; working: boolean; asleep: boolean; feeling: Feeling; face: -1 | 1 }): void;
+  update(dt: number, t: number, o: { walking: boolean; working: boolean; asleep: boolean; feeling: Feeling; face: -1 | 1; cheer?: boolean }): void;
 }
 
 const eyeGeo = () => sphere(0.045, 10, 8);
@@ -91,6 +91,8 @@ export function pebblingModel(hat: string, scale = 1): PebblingModel {
       const happy = o.feeling === 'happy';
       mouth.rotation.z = happy ? Math.PI : 0;
       mouth.position.y = happy ? 0.12 : 0.1;
+      // Arms up: a cheer, or a proud "tada"
+      if (o.cheer) arms.forEach((a, i) => { a.rotation.set(0, 0, (i === 0 ? -1 : 1) * (2.5 + Math.sin(t * 9) * 0.25)); });
     },
   };
 }
@@ -166,7 +168,64 @@ export function gobblegrub(): GrubModel {
 // ---------------------------------------------------------------- furniture
 
 /** Each building, about one cell wide, sitting on the floor at 0. */
+/** Felt flags on a string, right across the first room. */
+function bunting(): THREE.Group {
+  const g = new THREE.Group();
+  const cols = ['#E5484D', '#FFD84D', '#7BC74D', '#3BA7E8', '#F2729B', '#F5A524'];
+  const n = 13, wide = 4.4;
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1) - 0.5) * wide, dip = 0.86 - 0.14 * (1 - Math.abs((((i / (n - 1)) * 2) % 1) * 2 - 1));
+    const tri = new THREE.Shape([new THREE.Vector2(-0.13, 0), new THREE.Vector2(0.13, 0), new THREE.Vector2(0, -0.24)]);
+    put(g, new THREE.ExtrudeGeometry(tri, { depth: 0.02, bevelEnabled: false }), mat(cols[i % cols.length], 0.95), x, dip, 0.42, false);
+    put(g, new THREE.BoxGeometry(wide / (n - 1), 0.02, 0.02), mat(PAL.cream, 0.9), x, dip, 0.42, false);
+  }
+  return g;
+}
+/** A string of round paper lanterns. */
+function lanterns(): THREE.Group {
+  const g = new THREE.Group();
+  const cols = ['#F5A524', '#F2729B', '#FFD84D', '#C9A7FF', '#7DD3FC'];
+  put(g, new THREE.BoxGeometry(3.1, 0.03, 0.03), mat(PAL.cream, 0.9), 0, 0.98, 0.3, false);
+  cols.forEach((c, i) => {
+    const x = (i - 2) * 0.62, y = i % 2 ? 0.55 : 0.68;
+    put(g, cyl(0.012, 0.012, 0.98 - y, 5), mat(PAL.woodDark, 0.9), x, (0.98 + y) / 2, 0.3, false);
+    put(g, sphere(0.17, 14, 12), mat(c, 0.7, c), x, y, 0.3, false).scale.y = 0.85;
+    for (const d of [0.14, -0.14]) put(g, cyl(0.07, 0.07, 0.03, 10), mat('#A86B3C', 0.8), x, y + d, 0.3, false);
+  });
+  return g;
+}
+/** The Harvest Festival table, piled with berries and mushrooms. */
+function feast(): THREE.Group {
+  const g = new THREE.Group();
+  put(g, rbox(1.7, 0.08, 0.6, 0.03), mat('#A86B3C', 0.8), 0, 0.42, 0);
+  put(g, rbox(1.74, 0.03, 0.36, 0.01), mat('#E5484D', 0.95), 0, 0.47, 0);
+  for (const x of [-0.7, 0.7]) put(g, rbox(0.1, 0.42, 0.44, 0.03), mat('#A86B3C', 0.8), x, 0.21, 0);
+  for (let i = 0; i < 8; i++) put(g, sphere(0.075, 10, 8), mat(i % 3 ? '#E5484D' : '#8B5CF6', 0.4), -0.55 + (i % 4) * 0.11, 0.54 + Math.floor(i / 4) * 0.1, (i % 2) * 0.12 - 0.02);
+  for (const [x, c] of [[0.05, '#F5A524'], [0.25, '#F2729B']] as const) {
+    put(g, cyl(0.035, 0.045, 0.16, 8), mat(PAL.cream, 0.8), x, 0.55, 0.05);
+    put(g, new THREE.SphereGeometry(0.11, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(c, 0.6), x, 0.61, 0.05);
+  }
+  put(g, cyl(0.17, 0.17, 0.12, 16), mat('#D9A066', 0.8), 0.58, 0.54, 0);
+  put(g, cyl(0.175, 0.175, 0.03, 16), mat(PAL.cream, 0.8), 0.58, 0.61, 0);
+  return g;
+}
+/** A big iced cake for the Housewarming, shown only at the party. */
+export function cake(): THREE.Group {
+  const g = new THREE.Group();
+  put(g, cyl(0.42, 0.42, 0.05, 24), mat('#D9A066', 0.8), 0, 0.03, 0);
+  put(g, cyl(0.36, 0.36, 0.26, 24), mat('#FFC2A1', 0.8), 0, 0.18, 0);
+  put(g, cyl(0.37, 0.37, 0.07, 24), mat(PAL.cream, 0.7), 0, 0.32, 0);
+  put(g, cyl(0.22, 0.22, 0.18, 20), mat('#FFC2A1', 0.8), 0, 0.44, 0);
+  put(g, cyl(0.23, 0.23, 0.06, 20), mat(PAL.cream, 0.7), 0, 0.54, 0);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; put(g, sphere(0.05, 10, 8), mat('#E5484D', 0.4), Math.cos(a) * 0.29, 0.38, Math.sin(a) * 0.29); }
+  put(g, sphere(0.07, 10, 8), mat('#E5484D', 0.4), 0, 0.61, 0);
+  return g;
+}
+
 export function buildingModel(kind: BuildingKind): THREE.Group {
+  if (kind === 'bunting') return bunting();
+  if (kind === 'lanterns') return lanterns();
+  if (kind === 'feast') return feast();
   const g = new THREE.Group();
   const wood = mat(PAL.wood, 0.85), dark = mat(PAL.woodDark, 0.85);
   switch (kind) {

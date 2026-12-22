@@ -7,7 +7,8 @@
 import { sfx } from '../../core/audio';
 import { hush, sayAgainButton, speak, type SpeakOpts } from '../../core/speak';
 import { button, h, iconEl } from '../../ui/dom';
-import { BUILDINGS, IDEAS, TEMPLATES, TRADES, type BuildingKind, type Feeling, type IdeaId, type Res, type TemplateId } from './sim';
+import { BOOK } from './storybook';
+import { BUILDINGS, chapterOf, CHAPTERS, IDEAS, TEMPLATES, TRADES, type BuildingKind, type Feeling, type IdeaId, type Res, type TemplateId } from './sim';
 
 export const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
 export const el = (m: string) => { const t = document.createElement('template'); t.innerHTML = m.trim(); return t.content.firstElementChild as HTMLElement; };
@@ -64,6 +65,9 @@ export const BUILD_ICON: Record<BuildingKind, string> = {
   stove: svg(`<rect x="10" y="20" width="44" height="38" rx="10" fill="#8C5A3C"/><rect x="20" y="34" width="24" height="16" rx="5" fill="#3A2A22"/><path d="M32 36q6 6 0 12q-6-6 0-12z" fill="#FFB347"/><rect x="40" y="4" width="8" height="18" fill="#5B4A40"/>`),
   toybox: svg(`<rect x="8" y="30" width="48" height="26" rx="4" fill="#F2C14E"/><rect x="6" y="26" width="52" height="7" rx="3" fill="#E5484D"/><circle cx="22" cy="18" r="9" fill="#4CC9F0"/><rect x="36" y="10" width="14" height="14" rx="3" fill="#7BAE4E" transform="rotate(15 43 17)"/>`),
   broom: svg(`<rect x="10" y="6" width="30" height="52" rx="4" fill="#B98552"/><rect x="14" y="10" width="22" height="44" rx="2" fill="#7A5233"/><path d="M50 6L46 40" stroke="#C9A86A" stroke-width="4" stroke-linecap="round"/><path d="M40 40h12l4 16H36z" fill="#E8C46A"/>`),
+  bunting: svg(`<path d="M2 16q30 16 60 0" stroke="#FFF8EC" stroke-width="4" fill="none"/>${['#E5484D', '#FFD84D', '#7BC74D', '#3BA7E8'].map((c, i) => `<path d="M${5 + i * 14} ${i % 3 ? 24 : 20}h12l-6 18z" fill="${c}"/>`).join('')}`),
+  lanterns: svg(`<path d="M2 10h60" stroke="#FFF8EC" stroke-width="4"/>${[[16, '#F5A524'], [46, '#F2729B']].map(([x, c]) => `<path d="M${x} 10v14" stroke="#A86B3C" stroke-width="3"/><circle cx="${x}" cy="37" r="13" fill="${c}"/><rect x="${Number(x) - 6}" y="22" width="12" height="5" rx="2" fill="#A86B3C"/>`).join('')}`),
+  feast: svg(`<rect x="4" y="34" width="56" height="8" rx="3" fill="#A86B3C"/><rect x="10" y="40" width="7" height="20" fill="#A86B3C"/><rect x="47" y="40" width="7" height="20" fill="#A86B3C"/>${[[14, 29], [22, 29], [18, 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#E5484D"/>`).join('')}<rect x="38" y="22" width="6" height="12" fill="#FFF8EC"/><path d="M30 24a11 11 0 0 1 22 0z" fill="#F5A524"/>`),
   bridge: svg(`<rect x="4" y="44" width="56" height="12" rx="3" fill="#4CC9F0" opacity=".7"/>${[6, 20, 34, 48].map((x) => `<rect x="${x}" y="30" width="11" height="14" rx="2" fill="#B98552"/>`).join('')}<path d="M4 26h56" stroke="#E8D7B8" stroke-width="3"/>`),
 };
 
@@ -145,12 +149,14 @@ export interface HollowHud {
   point(t: Tool | null): void;
   /** Coins fly from Old Granite's card up to the corner. */
   coins(n: number): void;
+  /** A find lands in the store: it flies up to its counter, from a point on the screen. */
+  fly(kind: Res, from: { x: number; y: number }): void;
   closePicker(): boolean;
   dispose(): void;
 }
 
 export function createHollowHud(parent: HTMLElement, o: {
-  onHome: () => void; onTool: (t: Tool) => void; onFloor: (i: number) => void; onZoom: (k: number) => void; onHazel: () => void; onGoal: () => void; onConfirm: (yes: boolean) => void;
+  onHome: () => void; onTool: (t: Tool) => void; onFloor: (i: number) => void; onZoom: (k: number) => void; onHazel: () => void; onGoal: () => void; onConfirm: (yes: boolean) => void; onBook: () => void;
 }): HollowHud {
   const top = h('div', { class: 'topbar hollow-top' });
   const pills = (Object.keys(RES_ICON) as Res[]).map((k) => {
@@ -168,16 +174,19 @@ export function createHollowHud(parent: HTMLElement, o: {
   const pebPill = h('div', { class: 'pill hollow-res res-peb', 'aria-label': 'Pebblings' }, el(PEBBLING()), h('b', {}, '3'));
   const timePill = h('div', { class: 'pill hollow-time', 'aria-label': 'season' });
   const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
-  top.append(...pills.map(([, p]) => p), pebPill, timePill, more, h('div', { class: 'spacer' }), home);
+  const book = h('button', { class: 'hollow-bookbtn', type: 'button', 'aria-label': 'Open the Hollow Storybook', html: BOOK });
+  book.addEventListener('click', () => { sfx('tap'); o.onBook(); });
+  top.append(...pills.map(([, p]) => p), pebPill, timePill, more, h('div', { class: 'spacer' }), book, home);
   parent.append(top);
 
   // Old Granite's goal card
   const goalCard = h('button', { class: 'hollow-goal', type: 'button', 'aria-label': 'Goal' });
   const goalText = h('span', { class: 'text' });
+  const chapterRow = h('span', { class: 'chapter' });
   const goalBar = h('i', {});
   const goalNum = h('span', { class: 'num' });
   const goalTool = h('span', { class: 'gtool' });
-  goalCard.append(h('span', { class: 'face', html: GRANITE }), h('span', { class: 'body' }, h('span', { class: 'line' }, goalNum, goalText), h('span', { class: 'bar' }, goalBar)), goalTool);
+  goalCard.append(h('span', { class: 'face', html: GRANITE }), h('span', { class: 'body' }, chapterRow, h('span', { class: 'line' }, goalNum, goalText), h('span', { class: 'bar' }, goalBar)), goalTool);
   // On a phone it's just Old Granite's face, with a ring for how far along; a tap opens the whole card
   let goalT = 0;
   const openGoal = (ms: number) => { goalCard.classList.add('open'); clearTimeout(goalT); goalT = window.setTimeout(() => goalCard.classList.remove('open'), ms); };
@@ -271,6 +280,10 @@ export function createHollowHud(parent: HTMLElement, o: {
     },
     goal(i, total, t, have, need, tool) {
       goalCard.style.display = i >= total ? 'none' : '';
+      if (goalNum.textContent !== `${i + 1}` && i < total) {
+        const n = chapterOf(i), c = CHAPTERS[n], many = c.last - c.first + 1;
+        chapterRow.replaceChildren(h('span', { class: 'words' }, `Chapter ${n + 1} · Goal ${i - c.first + 1} of ${many}`), h('span', { class: 'dots' }, ...Array.from({ length: many }, (_, k) => h('i', { class: c.first + k < i ? 'on' : c.first + k === i ? 'now' : '' }))));
+      }
       goalNum.textContent = `${i + 1}`;
       goalText.textContent = t;
       goalBar.style.width = `${Math.min(1, have / need) * 100}%`;
@@ -367,6 +380,17 @@ export function createHollowHud(parent: HTMLElement, o: {
       const plus = h('div', { class: 'hollow-plus' }, iconEl('coin'), `+${n}`);
       parent.append(row, plus);
       window.setTimeout(() => { row.remove(); plus.remove(); }, 1700);
+    },
+    fly(kind, from) {
+      const pill = pills.find(([k]) => k === kind)![1];
+      if (!pill.offsetParent) return;
+      const box = parent.getBoundingClientRect(), to = pill.getBoundingClientRect();
+      const e = h('span', { class: 'hollow-fly', 'aria-hidden': 'true', html: RES_ICON[kind] });
+      e.style.left = `${from.x}px`; e.style.top = `${from.y}px`;
+      e.style.setProperty('--dx', `${to.left - box.left + 22 - from.x}px`);
+      e.style.setProperty('--dy', `${to.top - box.top + to.height / 2 - from.y}px`);
+      parent.append(e);
+      window.setTimeout(() => { e.remove(); pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); }, 480);
     },
     closePicker() { if (!picker) return false; picker.remove(); picker = null; return true; },
     dispose() {

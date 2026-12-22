@@ -3417,3 +3417,65 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .hollow-plus .icon { width: 40px; height: 40px; }
 @keyframes hollow-plus { 0%, 30% { transform: scale(0); } 45% { transform: scale(1.15); } 55%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hollow-coins { display: none; } .hollow-tile.hint { animation: none; } }
+
+/* The Hollow Storybook: green felt with an oak-coloured stitch */
+.hollow-bookbtn { width: 64px; height: 64px; padding: 4px; border: 0; border-radius: 18px; background: #FFF8EC; box-shadow: 0 5px 0 #D9C9A8; cursor: pointer; }
+.hollow-bookbtn .icon { width: 100%; height: 100%; display: block; }
+.hollow-bookbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #D9C9A8; }
+.hollow-book-card { width: min(980px, 96vw) !important; max-height: 94vh; overflow: auto; padding: 22px 26px 26px !important; background: #7BC74D !important; border-radius: 30px !important; box-shadow: 0 10px 0 #5DB143, inset 0 0 0 8px #7BC74D, inset 0 0 0 11px #5DB143 !important; outline: 4px dashed #D9A066; outline-offset: -20px; }
+.hollow-book-card .panel-title { display: flex; align-items: center; gap: 12px; }
+.hollow-book-card .panel-title .icon { width: 60px; height: 60px; display: block; }
+.hollow-book-card h2 { margin: 0; color: #23324A; }
+.hollow-chapters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 12px; }
+.hollow-chapter { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 10px 10px 14px; border: 0; border-radius: 22px; background: #FFF9EE; color: #23324A; font: inherit; font-size: 21px; box-shadow: 0 6px 0 #D9C9A8; cursor: pointer; }
+.hollow-chapter:active { transform: translateY(3px); box-shadow: 0 3px 0 #D9C9A8; }
+.hollow-chapter.now { box-shadow: 0 6px 0 #D9C9A8, 0 0 0 6px #FFD84D; }
+.hollow-chapter .art { width: 100%; aspect-ratio: 1.6; border-radius: 16px; overflow: hidden; }
+.hollow-chapter .art .icon { width: 100%; height: 100%; display: block; }
+.hollow-chapter.locked .art { filter: grayscale(.9) opacity(.45); }
+.hollow-chapter .n { position: absolute; left: 18px; top: 18px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #3BA7E8; color: #FFFFFF; font-size: 24px; font-weight: 800; }
+.hollow-chapter .mark { position: absolute; right: 16px; top: 18px; width: 42px; height: 42px; padding: 7px; border-radius: 50%; background: #5DB143; }
+.hollow-chapter .mark.lock { width: 60px; height: 60px; padding: 0; right: 50%; top: 24%; transform: translateX(50%); background: none; }
+.hollow-chapter .mark .icon { width: 100%; height: 100%; display: block; }
+.hollow-chapter .got { display: flex; gap: 4px; }
+.hollow-chapter .got .icon { width: 34px; height: 34px; }
+.hollow-chapter .got .off { filter: grayscale(1) opacity(.3); }
+.hollow-chapter .dots, .hollow-goal .chapter .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.hollow-chapter .dots { min-height: 34px; align-items: center; }
+.hollow-chapter .dots i { width: 16px; height: 16px; border-radius: 50%; background: #D9C9A8; }
+.hollow-chapter .dots i.on { background: #5DB143; }
+.hollow-goal .chapter { font-size: 13px; font-weight: 700; color: #66768D; text-align: left; }
+.hollow-goal .chapter .dots { display: none; justify-content: flex-start; gap: 5px; }
+.hollow-goal .chapter .dots i { width: 11px; height: 11px; border-radius: 50%; background: #D9C9A8; }
+.hollow-goal .chapter .dots i.on { background: #5DB143; }
+.hollow-goal .chapter .dots i.now { background: #F5A524; }
+.hollow-compact .hollow-goal .chapter .words, .hollow-little .hollow-goal .chapter .words { display: none; }
+.hollow-compact .hollow-goal .chapter .dots, .hollow-little .hollow-goal .chapter .dots { display: flex; }
+.hollow-compact .hollow-goal:not(.open) .chapter { display: none; }
+.hollow-compact .hollow-book-card { padding: 14px 20px 18px !important; outline-offset: -13px; }
+.hollow-compact .hollow-book-card .panel-title .icon { width: 44px; height: 44px; }
+.hollow-compact .hollow-chapters { gap: 12px; margin-top: 4px; }
+.hollow-compact .hollow-chapter { font-size: 16px; gap: 4px; padding: 6px 6px 8px; }
+.hollow-compact .hollow-chapter .got .icon { width: 26px; height: 26px; }
+.hollow-compact .hollow-chapter .dots { min-height: 26px; gap: 4px; }
+.hollow-compact .hollow-chapter .dots i { width: 13px; height: 13px; }
+
+/* The party: bars slide in, and the controls get out of the way */
+.hollow-party { position: absolute; inset: 0; z-index: 30; }
+.hollow-party i { position: absolute; left: 0; right: 0; height: 11%; background: #1C1A4A; animation: hollow-bar .6s ease-out both; }
+.hollow-party i:first-child { top: 0; --from: -100%; }
+.hollow-party i:last-child { bottom: 0; --from: 100%; }
+@keyframes hollow-bar { from { transform: translateY(var(--from)); } to { transform: none; } }
+.hollow-party.calm { animation: hollow-fade .5s ease-out both; }
+.hollow-party.calm i { animation: none; }
+@keyframes hollow-fade { from { background: #1C1A4A; } to { background: transparent; } }
+.hollow-partying :is(.hollow-top, .hollow-goal, .hollow-tools, .hollow-side, .hollow-hazel, .hollow-bubble, .hollow-inspect) { visibility: hidden; }
+.hollow-partying .confetti { z-index: 31; }
+
+/* A find flying from the store up to its counter */
+.hollow-fly { position: absolute; z-index: 16; width: 34px; height: 34px; margin: -17px; pointer-events: none; animation: hollow-fly .48s cubic-bezier(.45, 0, .7, 1) both; }
+.hollow-fly .icon { width: 100%; height: 100%; display: block; }
+@keyframes hollow-fly { 0% { transform: scale(.4); } 25% { transform: translate(0, -18px) scale(1.15); } 100% { transform: translate(var(--dx), var(--dy)) scale(.8); } }
+.hollow-res.bump { animation: hollow-bump .25s ease-out; }
+@keyframes hollow-bump { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .hollow-fly { display: none; } .hollow-res.bump { animation: none; } }

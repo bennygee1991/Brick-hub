@@ -411,9 +411,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hollow M4**
 
-- [ ] **15** Chapters and the Hollow Storybook
-- [ ] **33** Feedback and juice pass
-- [ ] **20** Real celebrations in the Hollow
+- [x] **15** Chapters and the Hollow Storybook
+  - `storybook.ts`. Placeholder pictures until the art session. Test: an older save at goal 12 opens with a star for each finished chapter.
+- [x] **33** Feedback and juice pass
+  - Seen in the browser. The sounds were not heard, and speed on a real phone is still to check.
+- [x] **20** Real celebrations in the Hollow
+  - All three parties played in the browser (docs/screenshots/hollow-v2-party-*.png), and a tap skips.
 
 **Session Hollow M5**
 

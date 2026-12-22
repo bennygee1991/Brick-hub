@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autoStep } from '../src/games/hollow/autoplay';
 import {
-  chapterOf, CHAPTERS, chapterStarsNow, goalNow, GOALS, loadHollow, newHollow, saveHollow, step, storeRoom, type HollowState, type Mode,
+  chapterDone, chapterOf, CHAPTERS, chapterStarsNow, gather, goalNow, GOALS, loadHollow, newHollow, PARTY_AT, saveHollow, step, storeRoom, type HollowState, type Mode,
 } from '../src/games/hollow/sim';
 import { sensible, suggest, useSuggestion } from '../src/games/hollow/suggest';
 import { idx, inside } from '../src/games/hollow/world';
@@ -113,4 +113,31 @@ describe('chapters', () => {
     s.pebblings[0].hunger = 0.9;
     expect(chapterStarsNow(s, 0)).toBe(1);
   });
+  it('an older save at goal 12 opens with two chapters done, a star each and their party things', () => {
+    const save = JSON.parse(JSON.stringify(saveHollow(newHollow(4))));
+    delete save.chapterStars;
+    save.goal = 11; save.flags = { caves: true, lake: true, festival: true, party: false };
+    const s = loadHollow(save);
+    expect(s.goal).toBe(11);
+    expect(s.chapterStars).toEqual([1, 1, 0]);
+    expect([0, 1, 2].map((i) => chapterDone(s, i))).toEqual([true, true, false]);
+    expect(s.buildings.filter((b) => ['bunting', 'feast', 'lanterns'].includes(b.kind)).map((b) => b.kind)).toEqual(['bunting', 'feast', 'lanterns']);
+    // Opening it again never adds a second set, and best stars are kept
+    s.chapterStars = [3, 2, 0];
+    const again = loadHollow(JSON.parse(JSON.stringify(saveHollow(s))));
+    expect(again.chapterStars).toEqual([3, 2, 0]);
+    expect(again.buildings).toHaveLength(s.buildings.length);
+  });
+  it('everyone gets to each party, however far away', () => {
+    const { s } = follow(99, 'keeper');
+    expect(s.chapterStars.every((n) => n >= 1)).toBe(true);
+    [0, 1, 2].forEach((ch) => {
+      for (let t = 0; t < 2; t += 0.1) gather(s, ch, 0.1);
+      expect(gather(s, ch, 0.1, true)).toBe(true);
+      for (const p of s.pebblings) expect(Math.abs(p.x - PARTY_AT[ch][0]) <= 6 && p.y === PARTY_AT[ch][1]).toBe(true);
+    });
+    // And they carry on with life afterwards
+    run(s, 60);
+    expect(s.pebblings.every((p) => s.walk[idx(Math.round(p.x), Math.round(p.y))])).toBe(true);
+  }, 30000);
 });

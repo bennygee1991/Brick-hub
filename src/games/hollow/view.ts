@@ -5,6 +5,8 @@
  * furniture, finds, Pebblings, Gobblegrubs and visitors on top.
  */
 import * as THREE from 'three';
+import { bits, isCalm } from '../../core/calm';
+import { batterySaver } from '../../core/saver';
 import { mat, put, rbox, sphere } from '../../hub/toy';
 import {
   bubbleSprite, buildingModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, pointer, raft, storeRack,
@@ -34,6 +36,12 @@ export interface View {
   hideCursor(): void;
   /** Chalk marks where Old Granite suggests, and an arrow over the first. An empty list wipes them off. */
   chalk(cells: [number, number][]): void;
+  /** A freshly dug block crumbles: six little cubes in its colour. */
+  puff(x: number, y: number, was: Cell): void;
+  /** A Pebbling finished a job they love. */
+  proud(id: number): void;
+  /** Everybody dances in a wave (and the Glow Stone beats along), until it's null again. */
+  dance(on: { glow: boolean } | null): void;
   /** Something came down the river. */
   float(what: 'raft' | 'driftwood'): void;
   pebAt(id: number): THREE.Vector3 | null;
@@ -181,6 +189,19 @@ export function createView(scene: THREE.Scene): View {
   const arrow = pointer(); arrow.scale.setScalar(1.7); arrow.visible = false; group.add(arrow);
   let arrowAt: THREE.Vector3 | null = null;
 
+  // Crumbs from digging: one small pool, used round and round
+  const CRUMBS = 36;
+  const crumbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.17, 0.17), new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.95 }), CRUMBS);
+  crumbs.frustumCulled = false;
+  const crumb = Array.from({ length: CRUMBS }, () => ({ t: 9, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
+  let crumbAt = 0, crumbsOn = false;
+  crumbs.visible = false;
+  group.add(crumbs);
+  /** Squash in, a touch too big, then settle. `k` runs 0 to 1. */
+  const popIn = (k: number, from: number, over: number) => (k >= 1 ? 1 : k < 0.6 ? from + (over - from) * (k / 0.6) : over + (1 - over) * ((k - 0.6) / 0.4));
+  const markAt = new Map<number, THREE.Object3D>(), markAge = new Map<number, number>();
+  let warm = false, dancing: { glow: boolean; t: number } | null = null;
+
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
   let gridKey = '';
@@ -251,9 +272,9 @@ export function createView(scene: THREE.Scene): View {
     }
   }
 
-  const siteObjs = new Map<number, { obj: THREE.Object3D; built: boolean }>();
+  const siteObjs = new Map<number, { obj: THREE.Object3D; built: boolean; age: number }>();
   const itemObjs = new Map<number, THREE.Object3D>();
-  const pebObjs = new Map<number, { m: PebblingModel; bubble: THREE.Sprite | null; feel: string }>();
+  const pebObjs = new Map<number, { m: PebblingModel; bubble: THREE.Sprite | null; feel: string; mood: string; climbing: boolean; act: 'squash' | 'hop' | 'tada' | null; actT: number }>();
   const grubObjs = new Map<number, GrubModel>();
   const feelSprites = new Map<string, THREE.Sprite>();
   const spriteFor = (k: string) => { let s = feelSprites.get(k); if (!s) { s = bubbleSprite(FEEL_ICON[k as keyof typeof FEEL_ICON], 0.8); feelSprites.set(k, s); } return s.clone(); };
@@ -265,12 +286,16 @@ export function createView(scene: THREE.Scene): View {
 
   function rebuildMarks(s: HollowState) {
     marks.clear();
+    markAt.clear();
+    for (const i of markAge.keys()) if (!s.marks.has(i)) markAge.delete(i);
     for (const i of s.marks) {
       const x = i % W, y = (i / W) | 0;
       const m = new THREE.Mesh(markGeo, markMat);
       m.position.set(wx(x), wy(y), FRONT + 0.03);
       m.add(new THREE.LineSegments(markEdges, markEdge));
       marks.add(m);
+      markAt.set(i, m);
+      if (!markAge.has(i)) markAge.set(i, warm ? 0 : 1);
     }
     for (const i of s.tidy) {
       const x = i % W, y = (i / W) | 0;
@@ -316,12 +341,13 @@ export function createView(scene: THREE.Scene): View {
 
   return {
     group,
-    rebuild(s) { gridKey = ''; marksKey = ''; farmsKey = ''; storesKey = ''; this.sync(s, 0, 0); },
+    rebuild(s) { warm = false; gridKey = ''; marksKey = ''; farmsKey = ''; storesKey = ''; this.sync(s, 0, 0); },
     sync(s, dt, t) {
       const gk = s.grid.join('') + seasonOf(s);
       if (gk !== gridKey) { gridKey = gk; rebuildGrid(s); }
       const mk = [...s.marks].join(',') + '|' + [...s.tidy].join(',');
       if (mk !== marksKey) { marksKey = mk; rebuildMarks(s); }
+      for (const [i, m] of markAt) { const a = markAge.get(i)!; if (a < 0.2) { markAge.set(i, a + dt); m.scale.setScalar(popIn((a + dt) / 0.18, 0.8, 1.05)); } }
       const fk = [...s.farms].map(([i, f]) => `${i}:${f.kind}${f.stage}${Math.round(f.grow * 4)}`).join(',');
       if (fk !== farmsKey) { farmsKey = fk; rebuildFarms(s); }
       const sk = [...s.stores].join(',') + JSON.stringify(s.inv) + readyStores(s).length;
@@ -339,9 +365,15 @@ export function createView(scene: THREE.Scene): View {
           obj.position.set(wx(b.x), b.kind === 'bridge' ? wy(b.y) + 0.45 : floorY(b.y), b.kind === 'bridge' ? -0.4 : -0.1);
           if (b.kind === 'door') obj.position.z = 0.1;
           sites.add(obj);
-          o = { obj, built: b.built };
+          o = { obj, built: b.built, age: warm ? 0 : 1 };
           siteObjs.set(b.id, o);
         }
+        if (o.age < 0.4) { o.age += dt; o.obj.scale.setScalar(popIn(o.age / 0.35, b.built ? 0.6 : 0.8, b.built ? 1.12 : 1.05)); }
+        else if (!b.built && s.pebblings.some((p) => p.task?.kind === 'build' && p.task.target === b.id && !p.path.length)) {
+          // A little jolt with each knock of the hammer
+          const k = Math.max(0, 1 - (t % 0.5) / 0.2);
+          o.obj.scale.set(1 + k * 0.07, 1 - k * 0.1, 1);
+        } else o.obj.scale.setScalar(1);
       }
       for (const [id, o] of siteObjs) if (!seen.has(id)) { sites.remove(o.obj); siteObjs.delete(id); }
 
@@ -356,6 +388,14 @@ export function createView(scene: THREE.Scene): View {
           o.position.set(wx(it.x) - 0.25 + (n % 4) * 0.17, floorY(it.y) + Math.floor(n / 4) * 0.12, 0.15 - (n % 2) * 0.2);
           items.add(o);
           itemObjs.set(it.id, o);
+          o.userData.restY = o.position.y;
+          o.userData.hop = warm && it.kind !== 'mess' ? 0 : 1;
+        }
+        // Hops out of the hole in a little arc
+        if (o.userData.hop < 1) {
+          const k = o.userData.hop = Math.min(1, o.userData.hop + dt / 0.4);
+          o.position.y = o.userData.restY + Math.sin(k * Math.PI) * 0.45;
+          o.rotation.z = (1 - k) * 2.5;
         }
         const spin = o.userData.spin as THREE.Object3D | undefined;
         if (spin) spin.rotation.y += dt * 2;
@@ -371,18 +411,32 @@ export function createView(scene: THREE.Scene): View {
           const m = pebblingModel(p.hat, 1.1);
           m.group.userData.pid = p.id;
           group.add(m.group);
-          o = { m, bubble: null, feel: '' };
+          o = { m, bubble: null, feel: '', mood: '', climbing: false, act: null, actT: 0 };
           pebObjs.set(p.id, o);
           m.group.position.set(wx(p.x), floorY(p.y), 0.05);
         }
         const g = o.m.group;
         const tx = wx(p.x), ty = floorY(p.y);
-        const dx = tx - g.position.x;
+        const dx = tx - g.position.x, dy = ty - g.position.y;
         g.position.set(tx, ty, 0.05 + (p.id % 3) * 0.08);
         const walking = p.path.length > 0;
         const working = !walking && !!p.task && ['dig', 'build', 'plant', 'harvest', 'tidy', 'eat', 'play'].includes(p.task.kind);
         const f = feeling(p);
-        o.m.update(dt, t, { walking, working, asleep: p.asleep, feeling: f, face: dx < -0.001 ? -1 : 1 });
+        // Little moments: a squash off the ladder, a hop when they cheer up, a "tada" for a favourite job
+        const climbing = Math.abs(dy) > 0.001;
+        if (dt > 0) {
+          if (o.climbing && !climbing && !o.act) { o.act = 'squash'; o.actT = 0; }
+          if (f === 'happy' && o.mood && o.mood !== 'happy' && !p.asleep) { o.act = 'hop'; o.actT = 0; }
+          o.climbing = climbing; o.mood = f;
+        }
+        const long = o.act === 'squash' ? 0.25 : o.act === 'hop' ? 0.5 : 0.6;
+        if (o.act && (o.actT += dt) >= long) o.act = null;
+        const k = o.act ? o.actT / long : 1;
+        const beat = dancing ? Math.max(0, Math.sin((dancing.t - p.id * 0.12) * 7.4)) : 0;
+        o.m.update(dt, t, { walking: walking && !dancing, working, asleep: p.asleep, feeling: dancing ? 'happy' : f, face: dx < -0.001 ? -1 : 1, cheer: !!dancing || o.act === 'tada' });
+        const squash = o.act === 'squash' ? Math.sin(k * Math.PI) * 0.22 : 0;
+        g.scale.set(1.1 * (1 + squash * 0.6), 1.1 * (1 - squash), 1.1);
+        g.position.y += o.act === 'hop' ? Math.sin(k * Math.PI) * 0.35 : o.act === 'tada' ? Math.sin(Math.min(1, k * 2) * Math.PI) * 0.12 : beat * (isCalm() ? 0.08 : 0.3);
         // The carried thing
         const want = p.carry ?? '';
         if (o.m.carry.userData.k !== want) {
@@ -391,7 +445,7 @@ export function createView(scene: THREE.Scene): View {
           if (p.carry) o.m.carry.add(itemModel(p.carry));
         }
         // A feeling bubble when it isn't a happy one, a music note when singing
-        const fk = p.asleep ? 'sleepy' : f !== 'happy' ? f : p.sing > 0 ? 'sing' : '';
+        const fk = dancing ? 'sing' : p.asleep ? 'sleepy' : f !== 'happy' ? f : p.sing > 0 ? 'sing' : '';
         if (fk !== o.feel) {
           if (o.bubble) g.remove(o.bubble);
           o.bubble = fk ? spriteFor(fk) : null;
@@ -436,9 +490,25 @@ export function createView(scene: THREE.Scene): View {
         driftM.rotation.z = Math.sin(t * 1.8) * 0.08;
         if (driftT > 6) driftT = -1;
       }
+      if (dancing) dancing.t += dt;
+      const beatG = dancing?.glow ? Math.max(0, Math.sin(dancing.t * 3.7)) : 0;
+      glow.scale.setScalar(1.15 + beatG * 0.12);
+      if (crumbsOn) {
+        crumbsOn = false;
+        crumb.forEach((c, i) => {
+          c.t += dt;
+          const live = c.t < 0.5;
+          if (live) { crumbsOn = true; c.vy -= 9 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; }
+          dummy.position.set(c.x, c.y, c.z); dummy.rotation.set(c.t * 6, c.t * 7, 0); dummy.scale.setScalar(live ? 1 - c.t * 1.2 : 0); dummy.updateMatrix();
+          crumbs.setMatrixAt(i, dummy.matrix);
+        });
+        dummy.rotation.set(0, 0, 0);
+        crumbs.instanceMatrix.needsUpdate = true;
+        crumbs.visible = crumbsOn;
+      }
       const spinG = glow.userData.spin as THREE.Object3D;
       spinG.rotation.y += dt * 0.4;
-      glowLight.intensity = (s.flags.lake ? 6 : 2.5) + Math.sin(t * 2) * 0.8;
+      glowLight.intensity = (s.flags.lake ? 6 : 2.5) + beatG * 8 + Math.sin(t * 2) * 0.8;
       (worms.material as THREE.PointsMaterial).opacity = 0.7 + Math.sin(t * 1.7) * 0.25;
       waterMat.emissiveIntensity = 0.3 + Math.sin(t * 1.3) * 0.08;
       if (arrowAt) { arrow.position.copy(arrowAt); arrow.position.y += Math.abs(Math.sin(t * 3.4)) * 0.28; arrow.rotation.y = t * 1.5; chalkFill.opacity = 0.14 + Math.sin(t * 3.4) * 0.07; }
@@ -463,6 +533,7 @@ export function createView(scene: THREE.Scene): View {
         snow.clear();
         if (snowy) for (let x = 3; x < W; x++) if (s.grid[idx(x, 2)] === 'grass') put(snow, rbox(1.0, 0.12, DEPTH, 0.05), mat('#FFFFFF', 0.9), wx(x), wy(2) + 0.53, FRONT - DEPTH / 2, false);
       }
+      warm = true;
     },
     cursor(x, y, tool, template, ok) {
       cursorG.visible = true;
@@ -490,6 +561,20 @@ export function createView(scene: THREE.Scene): View {
       arrow.visible = cells.length > 0;
       arrowAt = cells.length ? new THREE.Vector3(wx(cells[0][0]), wy(cells[0][1]) + 0.95, FRONT + 0.4) : null;
     },
+    puff(x, y, was) {
+      if (batterySaver() && crumbsOn) return; // one puff at a time when saving power
+      const n = bits(6);
+      col.set(was === 'rock' ? ROCK[floorOf(y)] : BLOCK_COL[was] ?? BLOCK_COL.soil!).multiplyScalar(1.15);
+      for (let i = 0; i < n; i++, crumbAt = (crumbAt + 1) % CRUMBS) {
+        const a = (i / n) * Math.PI * 2;
+        Object.assign(crumb[crumbAt], { t: 0, x: wx(x) + Math.cos(a) * 0.25, y: wy(y) + Math.sin(a) * 0.2, z: FRONT + 0.1, vx: Math.cos(a) * 1.7, vy: 1.6 + Math.sin(a) * 1.4, vz: 0.6 });
+        crumbs.setColorAt(crumbAt, col);
+      }
+      if (crumbs.instanceColor) crumbs.instanceColor.needsUpdate = true;
+      crumbsOn = true;
+    },
+    proud(id) { const o = pebObjs.get(id); if (o) { o.act = 'tada'; o.actT = 0; } },
+    dance(on) { dancing = on ? { ...on, t: 0 } : null; },
     float(what) { if (what === 'raft') raftT = 0; else driftT = 0; },
     pebAt(id) { const o = pebObjs.get(id); return o ? o.m.group.position.clone() : null; },
     daylight(s, sky, hemi, sun) {

@@ -13,7 +13,9 @@ import {
 export type Res = 'stone' | 'wood' | 'food' | 'gem';
 export const RES: Res[] = ['food', 'wood', 'stone', 'gem'];
 
-export type BuildingKind = 'bed' | 'lamp' | 'table' | 'rug' | 'door' | 'kitchen' | 'stove' | 'toybox' | 'broom' | 'bridge';
+export type BuildingKind = 'bed' | 'lamp' | 'table' | 'rug' | 'door' | 'kitchen' | 'stove' | 'toybox' | 'broom' | 'bridge' | Decor;
+/** Left behind by the parties. Not in the Build picker, and nothing hanging gets in the way. */
+export type Decor = 'bunting' | 'lanterns' | 'feast';
 export const BUILDINGS: { id: BuildingKind; name: string; says: string; cost: Partial<Record<Res, number>> }[] = [
   { id: 'bed', name: 'Bed', says: 'A cosy bed. Spare beds bring new friends!', cost: { wood: 2 } },
   { id: 'lamp', name: 'Lamp', says: 'Warm light. Farms grow faster near it', cost: { stone: 1 } },
@@ -26,7 +28,13 @@ export const BUILDINGS: { id: BuildingKind; name: string; says: string; cost: Pa
   { id: 'broom', name: 'Broom cupboard', says: 'Pebblings shoo Gobblegrubs by themselves', cost: { wood: 1 } },
   { id: 'bridge', name: 'Bridge', says: 'Planks across the water', cost: { wood: 1 } },
 ];
-export const building = (k: BuildingKind) => BUILDINGS.find((b) => b.id === k)!;
+export const DECOR: typeof BUILDINGS = [
+  { id: 'bunting', name: 'Bunting', says: 'From our Housewarming party', cost: {} },
+  { id: 'lanterns', name: 'Lanterns', says: 'From one of our parties', cost: {} },
+  { id: 'feast', name: 'Feast table', says: 'From the Harvest Festival', cost: {} },
+];
+const HANGS: ReadonlySet<BuildingKind> = new Set(['bunting', 'lanterns']);
+export const building = (k: BuildingKind) => [...BUILDINGS, ...DECOR].find((b) => b.id === k)!;
 
 export type TemplateId = 'bedroom' | 'kitchen' | 'pantry' | 'farm' | 'playroom' | 'warm';
 export interface Template { id: TemplateId; name: string; w: number; h: number; build: [BuildingKind, number][]; store?: number[]; farm?: number[] }
@@ -135,8 +143,50 @@ export const CHAPTERS: Chapter[] = [
 ];
 /** Which chapter a goal belongs to (past the end counts as the last). */
 export const chapterOf = (goal: number): number => { const i = CHAPTERS.findIndex((c) => goal <= c.last); return i < 0 ? CHAPTERS.length - 1 : i; };
+/** Has every goal in this chapter been done? */
+export const chapterDone = (s: { goal: number }, chapter: number): boolean => s.goal > CHAPTERS[chapter].last;
 /** One star for finishing, one if everyone is happy, one if the Hollow has grown enough. */
 export const chapterStarsNow = (s: HollowState, chapter: number): number => 1 + (s.pebblings.every((p) => feeling(p) === 'happy') ? 1 : 0) + (s.pebblings.length >= CHAPTERS[chapter].friends ? 1 : 0);
+
+/** Where each chapter's party is held. */
+export const PARTY_AT: [number, number][] = [[9, 3], [14, 1], [21, 18]];
+/** Hangs the bunting, sets the table: things that stay after the party. Safe to call again. */
+export function partyThings(s: HollowState, chapter: number) {
+  const has = (k: Decor, x: number, y: number) => s.buildings.some((b) => b.kind === k && b.x === x && b.y === y);
+  const put = (k: Decor, x: number, y: number) => { if (!has(k, x, y)) s.buildings.push({ id: s.nextId++, kind: k, x, y, built: true, paid: true, progress: 1 }); };
+  if (chapter === 0) put('bunting', 9, 3);
+  if (chapter === 1 && !s.buildings.some((b) => b.kind === 'feast')) {
+    // On the grass, in a gap between the farm patches
+    const free = [14, 13, 15, 12, 16, 11, 17, 18, 19, 20, 21].find((x) => s.grid[idx(x, 1)] === 'air' && s.grid[idx(x, 2)] === 'grass' && !s.farms.has(idx(x, 1)) && !buildingAt(s, x, 1));
+    if (free) put('feast', free, 1);
+    put('lanterns', 14, 0);
+  }
+  if (chapter === 2) { put('lanterns', 19, 15); put('lanterns', 22, 15); }
+}
+
+/** Walks everyone quickly to the party. True once they are all there. `now` brings anyone still on the way straight in. */
+export function gather(s: HollowState, chapter: number, dt: number, now = false): boolean {
+  const [px, py] = PARTY_AT[chapter];
+  const spots = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6].map((dx) => [px + dx, py] as [number, number]).filter(([x, y]) => inside(x, y) && standing(s.grid, x, y));
+  let there = true;
+  s.pebblings.forEach((p, i) => {
+    p.asleep = false;
+    if (p.task) { releaseAll(s, p.id); p.task = null; p.path = []; if (p.carry && p.carry !== 'mess') { s.inv[p.carry]++; } p.carry = null; }
+    const [sx, ty] = spots[i % Math.max(1, spots.length)] ?? cell(p);
+    // A second row squeezes in between the first
+    const tx = i >= spots.length && spots.length ? sx - 0.45 : sx;
+    if (!p.path.length && (Math.round(p.x) !== sx || Math.round(p.y) !== ty)) p.path = pathFrom(distances(s.grid, s.walk, ...cell(p)), sx, ty)?.slice(1) ?? [];
+    else if (!p.path.length) { p.x = tx; p.y = ty; }
+    let go = 8 * dt;
+    while (p.path.length && go > 0) {
+      const [nx, ny] = p.path[0], d = Math.hypot(nx - p.x, ny - p.y);
+      if (d <= go) { p.x = nx; p.y = ny; p.path.shift(); go -= d; } else { p.x += ((nx - p.x) / d) * go; p.y += ((ny - p.y) / d) * go; go = 0; }
+    }
+    if (now) { p.path = []; p.x = tx; p.y = ty; }
+    if (Math.abs(p.x - tx) + Math.abs(p.y - ty) > 0.01) there = false;
+  });
+  return there;
+}
 
 // ---------------------------------------------------------------- the state
 
@@ -182,6 +232,8 @@ export interface HollowState {
   stats: { dug: number; harvested: number; gems: number; stamped: number; shooed: number; arrived: number; stoneStored: number };
   flags: { caves: boolean; lake: boolean; crossed: boolean; festival: boolean; party: boolean };
   ideas: IdeaId[];
+  /** The best stars for each finished chapter (0 for one still to come). */
+  chapterStars: number[];
   raftT: number; grubT: number; hazelUntil: number; season: number; rainUntil: number; day: number;
   /** Not saved: what happened this tick, for the screen. */
   events: SimEvent[];
@@ -204,7 +256,7 @@ export function newHollow(seed = (Math.random() * 2 ** 31) >>> 0, mode: Mode = '
     buildings: [], items: [], pebblings: [], grubs: [], inv: { food: 8, wood: 6, stone: 2, gem: 0 },
     time: DAY * 0.05, nextId: 1, goal: 0,
     stats: { dug: 0, harvested: 0, gems: 0, stamped: 0, shooed: 0, arrived: 0, stoneStored: 0 },
-    flags: { caves: false, lake: false, crossed: false, festival: false, party: false }, ideas: [],
+    flags: { caves: false, lake: false, crossed: false, festival: false, party: false }, ideas: [], chapterStars: CHAPTERS.map(() => 0),
     raftT: 20, grubT: 60, hazelUntil: 0, season: 0, rainUntil: 0, day: 0,
     events: [], walk: new Uint8Array(0), dirty: true, assignT: 0, r: rng(seed ^ 0x5eed),
   };
@@ -237,7 +289,7 @@ export interface HollowSave {
   v: 1; seed: number; mode?: Mode; grid: string; marks: number[]; stores: number[]; tidy: number[]; farms: [number, Farm][];
   buildings: Building[]; items: Item[]; pebblings: Pick<Pebbling, 'id' | 'name' | 'hat' | 'fav' | 'snack' | 'x' | 'y' | 'hunger' | 'sleep' | 'fun' | 'cold'>[];
   inv: Record<Res, number>; time: number; nextId: number; goal: number; stats: HollowState['stats']; flags: HollowState['flags']; ideas: IdeaId[];
-  raftT: number; grubT: number; hazelUntil: number; season: number; day: number;
+  raftT: number; grubT: number; hazelUntil: number; season: number; day: number; chapterStars?: number[];
 }
 
 export function saveHollow(s: HollowState): HollowSave {
@@ -246,7 +298,7 @@ export function saveHollow(s: HollowState): HollowSave {
     buildings: s.buildings.map((b) => ({ ...b })), items: s.items.map((i) => ({ ...i })),
     pebblings: s.pebblings.map((p) => ({ id: p.id, name: p.name, hat: p.hat, fav: p.fav, snack: p.snack, x: Math.round(p.x), y: Math.round(p.y), hunger: p.hunger, sleep: p.sleep, fun: p.fun, cold: p.cold })),
     inv: { ...s.inv }, time: s.time, nextId: s.nextId, goal: s.goal, stats: { ...s.stats }, flags: { ...s.flags }, ideas: [...s.ideas],
-    raftT: s.raftT, grubT: s.grubT, hazelUntil: s.hazelUntil, season: s.season, day: s.day,
+    raftT: s.raftT, grubT: s.grubT, hazelUntil: s.hazelUntil, season: s.season, day: s.day, chapterStars: [...s.chapterStars],
   };
 }
 
@@ -265,7 +317,7 @@ export function loadHollow(raw: unknown, mode?: Mode): HollowState {
   s.stores = new Set((d.stores ?? []).filter(okCell));
   s.tidy = new Set((d.tidy ?? []).filter(okCell));
   s.farms = new Map((d.farms ?? []).filter(([i, f]) => okCell(i) && f && FARM_KINDS.includes(f.kind)));
-  s.buildings = (d.buildings ?? []).filter((b) => b && BUILDINGS.some((x) => x.id === b.kind) && inside(b.x, b.y)).map((b) => ({ ...b, progress: num(b.progress) }));
+  s.buildings = (d.buildings ?? []).filter((b) => b && [...BUILDINGS, ...DECOR].some((x) => x.id === b.kind) && inside(b.x, b.y)).map((b) => ({ ...b, progress: num(b.progress) }));
   s.items = (d.items ?? []).filter((i) => i && inside(i.x, i.y));
   // Older saves kept broom marks on clean floor for ever
   for (const i of [...s.tidy]) if (!messAt(s, i % W, (i / W) | 0)) s.tidy.delete(i);
@@ -274,6 +326,9 @@ export function loadHollow(raw: unknown, mode?: Mode): HollowState {
   s.stats = { ...s.stats, ...(d.stats ?? {}) };
   s.flags = { ...s.flags, ...(d.flags ?? {}) };
   s.ideas = (d.ideas ?? []).filter((i) => IDEAS.some((x) => x.id === i));
+  // Chapters finished before stars were kept get one each, and their party things
+  s.chapterStars = CHAPTERS.map((c, i) => Math.max(s.goal > c.last ? 1 : 0, Math.min(3, Math.floor(num(d.chapterStars?.[i])))));
+  CHAPTERS.forEach((c, i) => { if (s.goal > c.last) partyThings(s, i); });
   s.raftT = num(d.raftT, 20); s.grubT = num(d.grubT, 60); s.hazelUntil = num(d.hazelUntil); s.season = num(d.season); s.day = num(d.day);
   const peb = (d.pebblings ?? []).filter((p) => p && typeof p.name === 'string' && inside(p.x, p.y));
   if (peb.length) {
@@ -313,7 +368,7 @@ export function canAfford(s: HollowState, cost: Partial<Record<Res, number>>): b
 function pay(s: HollowState, cost: Partial<Record<Res, number>>) { for (const [k, n] of Object.entries(cost) as [Res, number][]) s.inv[k] -= n; }
 function give(s: HollowState, got: Partial<Record<Res, number>>) { for (const [k, n] of Object.entries(got) as [Res, number][]) s.inv[k] += n; }
 
-const buildingAt = (s: HollowState, x: number, y: number) => s.buildings.find((b) => b.x === x && b.y === y);
+const buildingAt = (s: HollowState, x: number, y: number) => s.buildings.find((b) => b.x === x && b.y === y && !HANGS.has(b.kind));
 export const builtOf = (s: HollowState, k: BuildingKind) => s.buildings.filter((b) => b.built && b.kind === k);
 /** Store cells that are dug out and ready. */
 export const readyStores = (s: HollowState) => [...s.stores].filter((i) => standing(s.grid, i % W, (i / W) | 0) && s.grid[i] !== 'air');
@@ -628,7 +683,8 @@ function dropItem(s: HollowState, kind: Res | 'mess', x: number, y: number) {
   s.items.push({ id: s.nextId++, kind, x, y: yy });
 }
 
-function store(s: HollowState, kind: Res) {
+function store(s: HollowState, kind: Res, x: number, y: number) {
+  s.events.push({ type: 'stored', x, y, text: kind });
   s.inv[kind] += 1;
   if (kind === 'stone') s.stats.stoneStored++;
 }
@@ -636,6 +692,7 @@ function store(s: HollowState, kind: Res) {
 function complete(s: HollowState, p: Pebbling) {
   const t = p.task!;
   p.task = null;
+  if ((t.kind === 'dig' && p.fav === 'dig') || (t.kind === 'build' && p.fav === 'build') || (t.kind === 'harvest' && p.fav === 'farm')) s.events.push({ type: 'proud', n: p.id });
   switch (t.kind) {
     case 'dig': {
       release(s, 'dig', t.target);
@@ -652,7 +709,7 @@ function complete(s: HollowState, p: Pebbling) {
       const got: Res | null = c === 'crystal' ? 'gem' : c === 'rock' ? 'stone' : r < 0.45 ? 'stone' : r < 0.9 ? 'wood' : null;
       if (got) dropItem(s, got, x, y);
       if (got === 'gem') { s.stats.gems++; s.events.push({ type: 'gem', x, y }); }
-      s.events.push({ type: 'dug', x, y, text: got ?? '' });
+      s.events.push({ type: 'dug', x, y, text: c });
       reveal(s, y);
       break;
     }
@@ -705,7 +762,7 @@ function complete(s: HollowState, p: Pebbling) {
         // Straight into the store
         s.items.splice(s.items.indexOf(it), 1);
         release(s, 'item', t.target);
-        if (it.kind !== 'mess') store(s, it.kind);
+        if (it.kind !== 'mess') store(s, it.kind, it.x, it.y);
         break;
       }
       const d = distances(s.grid, s.walk, ...cell(p));
@@ -718,7 +775,7 @@ function complete(s: HollowState, p: Pebbling) {
       break;
     }
     case 'deliver': {
-      if (p.carry && p.carry !== 'mess') store(s, p.carry);
+      if (p.carry && p.carry !== 'mess') store(s, p.carry, t.tx, t.ty);
       p.carry = null;
       break;
     }
@@ -954,8 +1011,13 @@ function checkGoals(s: HollowState) {
   if (g && g.have(s) >= g.need) {
     s.events.push({ type: 'goal', n: s.goal });
     s.inv.food += 3;
+    const ch = CHAPTERS.findIndex((c) => c.last === s.goal);
     s.goal++;
     s.goalT = 0;
+    if (ch >= 0) {
+      s.chapterStars[ch] = Math.max(s.chapterStars[ch], chapterStarsNow(s, ch));
+      s.events.push({ type: 'chapter', n: ch });
+    }
     if (s.goal === FESTIVAL_GOAL && !s.flags.festival) { s.flags.festival = true; s.events.push({ type: 'festival' }); }
     if (s.goal === GOALS.length && !s.flags.party) { s.flags.party = true; s.events.push({ type: 'party' }); }
   }

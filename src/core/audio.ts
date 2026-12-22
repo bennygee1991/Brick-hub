@@ -109,17 +109,18 @@ const SFX: Record<Sfx, Note[]> = {
   cheer: [523, 659, 784, 1047].map((f, i) => ({ f, t: i * 0.11, d: i === 3 ? 0.45 : 0.14, type: 'triangle' as OscillatorType, v: 0.25 })),
 };
 
-export function sfx(name: Sfx): void {
+/** `up` raises it by that many semitones (a run of taps can climb). */
+export function sfx(name: Sfx, up = 0): void {
   if (isMuted()) return;
   const c = audioCtx();
   if (!c || c.state !== 'running') return;
-  const now = c.currentTime;
+  const now = c.currentTime, k = Math.pow(2, up / 12);
   for (const n of SFX[name]) {
     const osc = c.createOscillator();
     const gain = c.createGain();
     osc.type = n.type ?? 'sine';
-    osc.frequency.setValueAtTime(n.f, now + n.t);
-    if (n.slide) osc.frequency.exponentialRampToValueAtTime(n.slide, now + n.t + n.d);
+    osc.frequency.setValueAtTime(n.f * k, now + n.t);
+    if (n.slide) osc.frequency.exponentialRampToValueAtTime(n.slide * k, now + n.t + n.d);
     gain.gain.setValueAtTime(0, now + n.t);
     gain.gain.linearRampToValueAtTime(n.v ?? 0.2, now + n.t + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);

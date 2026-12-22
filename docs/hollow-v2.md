@@ -30,3 +30,12 @@ Faults found by those tests, and mended:
 - Pebblings in a shaft dug over the lake were stuck. A ladder now reaches the water (they still can't cross without a bridge), and anyone who can't stand where they are is helped home.
 - A door built before any Gobblegrub was shooed left goal 9 impossible. Keeping one out now counts.
 - Things could be placed on a floor that was about to be dug away, and then never got built.
+
+## M4: chapters, the Storybook, real parties and livelier play
+
+- **Chapters.** The 15 goals keep their order and ids and are grouped into three chapters. Old Granite's card shows how far along the chapter is (dots for Ezra and on phones).
+- **The Hollow Storybook** (`storybook.ts`): a felt book on a button beside pause, and on the results card. Each chapter has a picture, its best stars (`chapterStars` in the save), and is read aloud when tapped. Older saves get one star for each finished chapter.
+- **Parties** (`party.ts`): the view glides over, everyone hurries in, the decorations pop up and they dance for about eight seconds; a tap moves on after two. Anyone too far away is brought straight in. Bunting, lanterns and the feast table stay for good, and older saves get theirs too. With less motion on, it fades instead of gliding.
+- **Livelier play**: painting climbs a scale, dug blocks crumble, finds hop out and fly to their counter, plans jolt with each hammer knock and pop when finished, and Pebblings squash off ladders, hop when they cheer up and go "tada" after a favourite job. Five digs in ten seconds play a little marimba run.
+
+Not measured: speed on a real phone or tablet. The effects use one small shared pool of crumbs and none lasts over 0.6 seconds.
