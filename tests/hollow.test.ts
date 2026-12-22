@@ -187,7 +187,7 @@ describe('Pebblings, visitors and Gobblegrubs', () => {
 
 describe('Old Granite\'s goals', () => {
   it('teaches the game in 10 steps, then 5 more, then 5 for each deeper floor, and every one can be reached', () => {
-    expect(GOALS).toHaveLength(25);
+    expect(GOALS).toHaveLength(30);
     for (const seed of [1, 99, 2026]) {
       const s = newHollow(seed);
       let t = 0;
@@ -248,7 +248,7 @@ describe('Pebble Hollow in the village', () => {
 
   it('has Hollow size and goals boards, a trophy for each big day, and the Master Builder badge counts Pebblings', () => {
     expect(BOARDS.filter((b) => b.game === 'hollow').map((b) => b.board)).toEqual(['hollow-size', 'goals']);
-    expect(TROPHIES.filter((t) => t.game === 'hollow')).toHaveLength(7);
+    expect(TROPHIES.filter((t) => t.game === 'hollow')).toHaveLength(9);
     const p = addPlayer('Mia', 'fox');
     p.scores.push({ game: 'hollow', board: 'hollow-size', value: 7, lowerIsBetter: false, assist: true, date: new Date().toISOString() });
     expect(BADGES.find((b) => b.id === 'builder')!.score(p, new Date(Date.now() - 864e5))).toBe(7);

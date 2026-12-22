@@ -9,11 +9,11 @@ import { bits, isCalm } from '../../core/calm';
 import { batterySaver } from '../../core/saver';
 import { mat, put, rbox, sphere } from '../../hub/toy';
 import {
-  bubbleSprite, buildingModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, pointer, raft, storeRack, toasty, warmPipe,
+  bubbleSprite, buildingModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, pointer, findShelf, lumenModel, raft, storeRack, toasty, warmPipe,
   type GrubModel, type PebblingModel,
 } from './models';
-import { FEEL_ICON } from './hud';
-import { deepest, feeling, hazelHere, isNight, readyStores, seasonOf, TEMPLATES, warmPipes, wideOf, type HollowState, type TemplateId } from './sim';
+import { FEEL_ICON, WISH_ICON } from './hud';
+import { deepest, feeling, lumenGlow, hazelHere, isNight, readyStores, seasonOf, TEMPLATES, warmPipes, wideOf, type HollowState, type TemplateId } from './sim';
 import { PAL as PAL2 } from '../../core/palette';
 import { floorOf, H, idx, inside, PLACES, SOLID, standing, W, type Cell } from './world';
 
@@ -25,7 +25,7 @@ const FRONT = 0.45;
 const DEPTH = 1.7;
 
 const blend = (a: string, b: string, k: number) => `#${new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()}`;
-const BLOCK_COL: Partial<Record<Cell, string>> = { grass: '#7BAE4E', soil: '#8C5A3C', rock: '#8E8577', crystal: '#7E7488', glow: '#5FA8C8', cap: PAL2.pink, warmrock: PAL2.terracotta, vein: PAL2.butter, bedrock: PAL2.navy };
+const BLOCK_COL: Partial<Record<Cell, string>> = { grass: '#7BAE4E', soil: '#8C5A3C', rock: '#8E8577', crystal: '#7E7488', glow: '#5FA8C8', cap: PAL2.pink, warmrock: PAL2.terracotta, vein: PAL2.butter, bedrock: PAL2.navy, lumen: PAL2.butter };
 const WALL = ['#C9A27A', '#5E5A86', '#3B3F5E', blend(PAL2.mint, PAL2.lilac, 0.5), PAL2.peach, blend(PAL2.plum, PAL2.lilac, 0.3)];
 /** Rock is warm near the top, cool blue in the caves, deep blue by the lake. */
 const ROCK = ['#9A9184', '#8C8BA6', '#6F7893', blend(PAL2.lilac, PAL2.slate, 0.6), PAL2.brick, blend(PAL2.lilac, PAL2.navy, 0.5)];
@@ -51,6 +51,12 @@ export interface View {
   boing(x: number, y: number): void;
   /** Toasty has a big yawn. */
   yawn(): void;
+  /** Lumen sways and hums. */
+  hum(): void;
+  /** A faint twinkle over this cell. */
+  twinkle(x: number, y: number): void;
+  /** This Pebbling jumps for joy. */
+  jump(id: number): void;
   /** Something came down the river. */
   float(what: 'raft' | 'driftwood'): void;
   pebAt(id: number): THREE.Vector3 | null;
@@ -139,6 +145,22 @@ export function createView(scene: THREE.Scene): View {
   toastyM.position.set(wx(PLACES.toasty[0]), floorY(PLACES.toasty[1]), -0.35);
   group.add(toastyM);
   let yawnT = 0;
+  // Lumen: glows a little more with each good thing, and wakes when everyone sings
+  const lumenM = lumenModel();
+  lumenM.position.set(wx(PLACES.lumen[0] + 0.5), floorY(PLACES.lumen[3]), -0.5);
+  group.add(lumenM);
+  const halo = document.createElement('canvas'); halo.width = halo.height = 64;
+  const hc = halo.getContext('2d');
+  if (hc) { const gr = hc.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); hc.fillStyle = gr; hc.fillRect(0, 0, 64, 64); }
+  const haloM = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(halo), color: PAL2.butter, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  haloM.position.copy(lumenM.position).add(new THREE.Vector3(0, 1.1, -0.3)); haloM.scale.setScalar(9);
+  group.add(haloM);
+  /** 0 asleep, 1 awake; how long since the song; and a hum when tapped. */
+  let awake = -1, sungT = 0, humT = 0;
+  // A twinkle over a buried treasure
+  const twinkleM = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: PAL2.yellow, transparent: true, depthTest: false }));
+  twinkleM.renderOrder = 7; twinkleM.visible = false; group.add(twinkleM);
+  let twinkleT = 9;
   // The dock
   const dock = new THREE.Group();
   for (let i = 0; i < 3; i++) put(dock, rbox(0.26, 0.08, 1.2, 0.03), mat(i % 2 ? PAL.wood : '#C8925C', 0.85), -0.3 + i * 0.3, 0, 0);
@@ -247,6 +269,7 @@ export function createView(scene: THREE.Scene): View {
       const m = blocks.get(c);
       if (m) {
         if (c === 'glow') continue; // the Glow Stone model stands here
+        if (c === 'lumen') { dummy.position.set(wx(x), wy(y), FRONT - DEPTH - 0.1); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); walls.setColorAt(wc, col.set(WALL[5])); walls.setMatrixAt(wc++, dummy.matrix); continue; }
         const n = counts.get(c) ?? 0;
         counts.set(c, n + 1);
         dummy.position.set(wx(x), wy(y), FRONT - DEPTH / 2); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
@@ -282,6 +305,7 @@ export function createView(scene: THREE.Scene): View {
     // Ladders up and down shafts; crystals poking out of their rock
     ladders.clear();
     toastyM.visible = low > PLACES.toasty[1];
+    lumenM.visible = haloM.visible = low > PLACES.lumen[3];
     const rail = mat(PAL.wood, 0.85), rung = mat('#C8925C', 0.85);
     for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {
       const c = s.grid[idx(x, y)], below = s.grid[idx(x, y + 1)];
@@ -311,7 +335,7 @@ export function createView(scene: THREE.Scene): View {
   const pebObjs = new Map<number, { m: PebblingModel; bubble: THREE.Sprite | null; feel: string; mood: string; climbing: boolean; act: 'squash' | 'hop' | 'tada' | null; actT: number }>();
   const grubObjs = new Map<number, GrubModel>();
   const feelSprites = new Map<string, THREE.Sprite>();
-  const spriteFor = (k: string) => { let s = feelSprites.get(k); if (!s) { s = bubbleSprite(FEEL_ICON[k as keyof typeof FEEL_ICON], 0.8); feelSprites.set(k, s); } return s.clone(); };
+  const spriteFor = (k: string) => { let s = feelSprites.get(k); if (!s) { s = bubbleSprite(k.startsWith('wish:') ? WISH_ICON[k.slice(5)] : FEEL_ICON[k as keyof typeof FEEL_ICON], k.startsWith('wish:') ? 1 : 0.8); feelSprites.set(k, s); } return s.clone(); };
   /** Seconds since each cap last went boing. */
   const boings = new Map<number, number>();
   let pipesKey = '';
@@ -409,15 +433,16 @@ export function createView(scene: THREE.Scene): View {
       for (const b of s.buildings) {
         seen.add(b.id);
         let o = siteObjs.get(b.id);
-        if (o && o.built !== b.built) { sites.remove(o.obj); o = undefined; }
+        if (o && (o.built !== b.built || (b.kind === 'findshelf' && o.obj.userData.n !== s.found.length))) { sites.remove(o.obj); o = undefined; }
         if (!o) {
           const look = pipeLook.get(b.id) ?? 0;
-          const real = b.kind === 'pipe' ? warmPipe(look & 15, look > 15) : buildingModel(b.kind);
+          const real = b.kind === 'pipe' ? warmPipe(look & 15, look > 15) : b.kind === 'findshelf' ? findShelf(s.found.length) : buildingModel(b.kind);
           const obj = b.built ? real : ghostOf(real);
           obj.position.set(wx(b.x), b.kind === 'bridge' ? wy(b.y) + 0.45 : floorY(b.y), b.kind === 'bridge' ? -0.4 : -0.1);
           if (b.kind === 'door') obj.position.z = 0.1;
           sites.add(obj);
           o = { obj, built: b.built, age: warm && b.kind !== 'pipe' ? 0 : 1 };
+          obj.userData.n = s.found.length;
           siteObjs.set(b.id, o);
         }
         if (o.age < 0.4) { o.age += dt; o.obj.scale.setScalar(popIn(o.age / 0.35, b.built ? 0.6 : 0.8, b.built ? 1.12 : 1.05)); }
@@ -457,6 +482,8 @@ export function createView(scene: THREE.Scene): View {
       // Pebblings
       const seenP = new Set<number>();
       const press = new Map<number, number>();
+      // A wish shows as a thought, a few seconds at a time
+      const wishing = (id: number) => { const w = s.wishes.find((q) => q.who === id); return w && (t + id * 2.3) % 9 < 5 ? `wish:${w.id}` : ''; };
       for (const p of s.pebblings) {
         seenP.add(p.id);
         let o = pebObjs.get(p.id);
@@ -508,7 +535,7 @@ export function createView(scene: THREE.Scene): View {
           if (p.carry) o.m.carry.add(itemModel(p.carry));
         }
         // A feeling bubble when it isn't a happy one, a music note when singing
-        const fk = dancing ? 'sing' : p.asleep ? 'sleepy' : f !== 'happy' ? f : p.sing > 0 ? 'sing' : '';
+        const fk = dancing ? 'sing' : p.asleep ? 'sleepy' : f !== 'happy' ? f : p.sing > 0 ? 'sing' : wishing(p.id);
         if (fk !== o.feel) {
           if (o.bubble) g.remove(o.bubble);
           o.bubble = fk ? spriteFor(fk) : null;
@@ -540,6 +567,28 @@ export function createView(scene: THREE.Scene): View {
         const wide = yawnT > 0.2 && yawnT < 1.8;
         toastyM.userData.yawn.visible = wide; toastyM.userData.mouth.visible = !wide;
         toastyM.userData.body.scale.y = 1 + Math.sin(t * 1.4) * 0.03 + (wide ? 0.06 : 0);
+      }
+
+      if (awake < 0) awake = s.flags.sung ? 1 : 0;
+      if (s.flags.sung) { sungT += dt; if (dancing || sungT > 4) awake = Math.min(1, awake + dt / 1.2); }
+      const wallM = walls.material as THREE.MeshStandardMaterial;
+      // The whole hill keeps a soft golden glow once Lumen is awake
+      if (wallM.emissiveIntensity !== awake * 0.15) { wallM.emissive.set(PAL2.butter); wallM.emissiveIntensity = awake * 0.15; }
+      if (lumenM.visible) {
+        humT = Math.max(0, humT - dt);
+        const lit = lumenGlow(s) / 5, up = awake > 0.5, { shell, heart, shut, wide, face } = lumenM.userData, beat2 = dancing?.glow ? Math.max(0, Math.sin(dancing.t * 3.7)) * 0.4 : 0;
+        (shell as THREE.MeshStandardMaterial).emissiveIntensity = 0.06 + lit * 0.3 + awake * 0.25 + beat2 + Math.sin(t * 1.2) * 0.03;
+        (heart.material as THREE.MeshBasicMaterial).opacity = 0.15 + lit * 0.5;
+        (haloM.material as THREE.SpriteMaterial).opacity = lit * 0.35 + awake * 0.2 + beat2 * 0.4;
+        for (const o of shut) o.visible = !up;
+        for (const o of wide) o.visible = up;
+        face.rotation.z = humT ? Math.sin(t * 6) * 0.12 : 0;
+        lumenM.scale.y = 1 + Math.sin(t * (up ? 2 : 1.1)) * 0.012 + (humT ? Math.abs(Math.sin(t * 6)) * 0.03 : 0);
+      }
+      if (twinkleT < 1.4) {
+        twinkleT += dt;
+        const k = Math.sin(Math.min(1, twinkleT / 1.4) * Math.PI);
+        twinkleM.visible = twinkleT < 1.4; twinkleM.scale.set(k, k * 1.6, k); twinkleM.rotation.y = twinkleT * 4; (twinkleM.material as THREE.MeshBasicMaterial).opacity = k;
       }
 
       // Gobblegrubs
@@ -661,6 +710,9 @@ export function createView(scene: THREE.Scene): View {
     },
     boing(x, y) { for (const [id, o] of siteObjs) if (o.obj.userData.cap && Math.abs(o.obj.position.x - wx(x)) < 0.1 && Math.abs(o.obj.position.y - floorY(y)) < 0.1) boings.set(id, 0); },
     yawn() { yawnT = 2; },
+    hum() { humT = 2.5; },
+    twinkle(x, y) { twinkleM.position.set(wx(x) + 0.18, wy(y) + 0.2, FRONT + 0.1); twinkleT = 0; },
+    jump(id) { const o = pebObjs.get(id); if (o) { o.act = 'hop'; o.actT = 0; } },
     proud(id) { const o = pebObjs.get(id); if (o) { o.act = 'tada'; o.actT = 0; } },
     dance(on) { dancing = on ? { ...on, t: 0 } : null; },
     float(what) { if (what === 'raft') raftT = 0; else driftT = 0; },

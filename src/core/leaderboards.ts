@@ -104,6 +104,8 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'hollow_party', game: 'hollow', name: 'Threw the Glow Party', when: (p) => count(p, 'hollow', 'glow_party') >= 1 },
   { id: 'hollow_bounce', game: 'hollow', name: 'Bounced in the Mushroom Forest', when: (p) => count(p, 'hollow', 'bounce_day') >= 1 },
   { id: 'hollow_splash', game: 'hollow', name: 'Splash Day', when: (p) => count(p, 'hollow', 'splash_day') >= 1 },
+  { id: 'hollow_lumen', game: 'hollow', name: 'Woke the Deep Glow', when: (p) => count(p, 'hollow', 'lumen_woken') >= 1 },
+  { id: 'hollow_treasures', game: 'hollow', name: 'Found 30 treasures', when: (p) => count(p, 'hollow', 'treasure_found') >= 30 },
   { id: 'comet_first', game: 'comet', name: 'First parcel delivered', when: (p) => count(p, 'comet', 'delivery_done') >= 1 },
   { id: 'comet_planets', game: 'comet', name: 'Visited all 3 planets', when: (p) => count(p, 'comet', 'planet_visited') >= 3 },
   { id: 'comet_nest', game: 'comet', name: 'Found the Magpie nest', when: (p) => count(p, 'comet', 'magpie_nest_found') >= 1 },

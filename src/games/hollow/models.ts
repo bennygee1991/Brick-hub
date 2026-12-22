@@ -240,6 +240,62 @@ export function warmPipe(arms: number, warm: boolean): THREE.Group {
   return g;
 }
 
+/** Three little crystals in a stone cup, lit from inside. */
+function crystalLamp(): THREE.Group {
+  const g = new THREE.Group();
+  put(g, cyl(0.2, 0.15, 0.16, 12), mat('#66768D', 0.7), 0, 0.08, 0);
+  put(g, cyl(0.23, 0.23, 0.05, 12), mat('#94A3B8', 0.6), 0, 0.17, 0);
+  for (const [x, h, c, tilt] of [[0, 0.5, '#FFF1A8', 0], [-0.11, 0.32, '#C9A7FF', 0.35], [0.12, 0.36, '#FFD84D', -0.3]] as const) {
+    const m = put(g, new THREE.OctahedronGeometry(0.5, 0), mat(c, 0.2, c === '#C9A7FF' ? '#8B5CF6' : '#F5A524'), x, 0.17 + h / 2, 0, false);
+    m.scale.set(0.2, h, 0.2); m.rotation.z = tilt;
+  }
+  g.userData.glow = true;
+  return g;
+}
+/** Shelves for the finds: a little jewel for each treasure, ten at most. */
+export function findShelf(found = 3): THREE.Group {
+  const g = new THREE.Group(), wood = mat('#A86B3C', 0.8);
+  for (const x of [-0.44, 0.44]) put(g, rbox(0.06, 0.98, 0.3, 0.02), wood, x, 0.49, -0.35);
+  for (const y of [0.05, 0.5, 0.95]) put(g, rbox(0.92, 0.06, 0.32, 0.02), mat('#D9A066', 0.8), 0, y, -0.35);
+  const cols = ['#E5484D', '#7DD3FC', '#FFD84D', '#C9A7FF', '#7BC74D'];
+  for (let i = 0; i < Math.min(10, found); i++) {
+    const x = -0.32 + (i % 5) * 0.16, y = i < 5 ? 0.16 : 0.61;
+    put(g, i % 3 === 0 ? sphere(0.07, 12, 10) : i % 3 === 1 ? new THREE.OctahedronGeometry(0.085, 0) : cyl(0.06, 0.07, 0.12, 10), mat(cols[i % 5], 0.35), x, y, -0.27);
+  }
+  return g;
+}
+
+/** Lumen, the giant crystal at the bottom of the hill, with a calm face inside. Two cells wide and three tall. */
+export function lumenModel(): THREE.Group {
+  const g = new THREE.Group();
+  const shell = new THREE.MeshStandardMaterial({ color: '#FFF1A8', emissive: '#F5A524', emissiveIntensity: 0.1, roughness: 0.18, flatShading: true });
+  const spike = (x: number, h: number, r: number, tilt: number, z = 0) => {
+    const c = new THREE.Group();
+    put(c, new THREE.CylinderGeometry(r, r * 0.82, h, 6), shell, 0, h / 2, 0);
+    put(c, new THREE.ConeGeometry(r, r * 1.5, 6), shell, 0, h + r * 0.75, 0);
+    c.position.set(x, 0, z); c.rotation.z = tilt; c.rotation.y = 0.5;
+    g.add(c);
+  };
+  spike(0, 1.55, 0.62, 0);
+  spike(-0.72, 0.8, 0.3, 0.35, 0.1); spike(0.74, 0.95, 0.32, -0.32, 0.05);
+  spike(-0.42, 0.4, 0.22, 0.2, 0.42); spike(0.46, 0.34, 0.2, -0.25, 0.45);
+  const heart = put(g, sphere(0.34, 16, 12), new THREE.MeshBasicMaterial({ color: '#FFD84D', transparent: true, opacity: 0.25 }), 0, 0.78, 0.36, false);
+  heart.scale.z = 0.5;
+  const face = new THREE.Group(), ink = mat('#23324A', 0.5);
+  face.position.set(0, 1.12, 0.63);
+  g.add(face);
+  const shut: THREE.Object3D[] = [], wide: THREE.Object3D[] = [];
+  for (const x of [-0.19, 0.19]) {
+    const e = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 6, 14, Math.PI), ink); e.position.set(x, 0.02, 0); e.rotation.z = Math.PI; face.add(e); shut.push(e);
+    const o = put(face, sphere(0.075, 14, 10), ink, x, 0, -0.01, false); o.scale.set(1, 1.2, 0.4); wide.push(o);
+    const shine = put(face, sphere(0.026, 8, 6), mat('#FFFFFF', 0.2), x + 0.025, 0.035, 0.03, false); wide.push(shine);
+    put(face, sphere(0.06, 10, 8), mat('#F2729B', 0.9), x * 1.7, -0.13, -0.03, false).scale.set(1, 0.6, 0.3);
+  }
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 6, 14, Math.PI), ink); smile.position.set(0, -0.11, 0.005); smile.rotation.z = Math.PI; face.add(smile);
+  Object.assign(g.userData, { shell, heart, shut, wide, face });
+  return g;
+}
+
 /** Toasty: a big warm stone, always fast asleep. */
 export function toasty(): THREE.Group {
   const g = new THREE.Group(), body = new THREE.Group();
@@ -319,6 +375,8 @@ export function buildingModel(kind: BuildingKind): THREE.Group {
   if (kind === 'feast') return feast();
   if (kind === 'cap') return bouncyCap();
   if (kind === 'shroomlamp') return shroomLamp();
+  if (kind === 'crystallamp') return crystalLamp();
+  if (kind === 'findshelf') return findShelf();
   if (kind === 'pool') return warmPool();
   if (kind === 'pipe') return warmPipe(3, false);
   const g = new THREE.Group();

@@ -429,8 +429,10 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hollow M6**
 
-- [ ] **19** Chapter 6: the Deep Glow finale
-- [ ] **24** Pebbling Wishes
+- [x] **19** Chapter 6: the Deep Glow finale
+  - Chalk finishes all 30 goals on four hills in both styles. The ending was watched in the browser.
+- [x] **24** Pebbling Wishes
+  - `wishes.ts`, 26 kinds. The card at the door replaces nothing: it only shows when somebody has a wish.
 
 **Session Hollow M-art** (may take several sittings)
 
@@ -631,7 +633,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
 - [ ] **23** Sprites, sound and the classroom prop (Must, moved up so the new art shows)
-- [ ] **25** Tests and autoplay for both children (add tests with every change; tick once pass 1 is covered)
+- [x] **25** Tests and autoplay for both children (add tests with every change; tick once pass 1 is covered)
+  - `finds.ts`. Done with change 19, which needs it.
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

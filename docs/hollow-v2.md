@@ -52,3 +52,14 @@ Not measured: speed on a real phone or tablet. The effects use one small shared 
 A fault found by the tests, and mended: in a room two or more squares tall, a Pebbling could plan a walk through thin air, stop, and drop what it was carrying, over and over (`pathFrom` in `world.ts`). It was there before this session.
 
 The models are code-made for now. The Blender ones come with change 39.
+
+## M6: the Deep Glow, buried treasures and wishes
+
+- **Chapter 6, "Wake the Glow"** (goals 26 to 30). Dig to Lumen, a big sleeping crystal; light three glow paths (three crystal lamps side by side make one); find five deep treasures; make everyone happy at once; then press the big Sing button. Lumen wakes at the Deep Glow Party, and the whole hill keeps a soft golden glow for good.
+- **Buried treasures** (`finds.ts`, change 25). Thirty, five to a floor, hidden in places worked out from the hill's seed and kept in the save (`treasureAt`, `found`). An older hill gets them on opening, never in a square already dug. Every 8 seconds the nearest one on the screen twinkles. A finds shelf can be built once one is found, and shows a jewel for each.
+- **Wishes** (`wishes.ts`, change 24). 26 kinds. From chapter 2, each new calendar day tops the wishes up to three, one to a Pebbling. They never run out of time. A card at the door shows them as pictures, the Pebbling thinks of it now and then, and tapping them says it and points at the tool. Each pays 2 to 4 coins and a sticker, once.
+- **The Storybook** has three pages now: Chapters, Finds and Stickers. Ones not found yet are pale outlines.
+- Two trophies ("Woke the Deep Glow", "Found 30 treasures") and golden crystals on the burrow hill in town, which shine at night.
+- New save fields all have a safe start for older saves, with a test: `treasureAt`, `found`, `wishes`, `wishDay`, `stickers`, `stats.paths`, `flags.sung`.
+
+The chalk finishes all 30 goals on four different hills in both play styles, in about 20 to 29 minutes of game time.

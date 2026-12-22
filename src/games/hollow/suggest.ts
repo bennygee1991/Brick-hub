@@ -4,7 +4,7 @@
  * `useSuggestion`). Null means there is nothing to do but wait and watch.
  */
 import {
-  boing, building, buildingAt, builtOf, canAfford, canPlace, canStamp, cosyRooms, goalNow, holdsUp, paintDig, paintFarm, paintStore, placeBuilding, readyStores, soilInReach, stamp, storeRoom, TEMPLATES,
+  boing, building, buildingAt, builtOf, canAfford, canPlace, canStamp, cosyRooms, feeling, goalNow, holdsUp, paintDig, paintFarm, paintStore, placeBuilding, readyStores, soilInReach, stamp, storeRoom, TEMPLATES,
   type BuildingKind, type Crop, type HollowState, type TemplateId,
 } from './sim';
 import { DIGGABLE, digSpots, distances, FLOORS, floorOf, H, idx, inside, pathFrom, PLACES, SOLID, standing, W } from './world';
@@ -111,15 +111,25 @@ export function roomSpot(s: HollowState, id: TemplateId): Spot[] | null {
 }
 
 /** Plans that can't be built until there is more wood or stone. */
-function needs(s: HollowState): 'wood' | 'stone' | 'food' | null {
-  for (const b of s.buildings) if (!b.built && !b.paid && !canAfford(s, building(b.kind).cost)) return (['wood', 'stone', 'food'] as const).find((k) => s.inv[k] < (building(b.kind).cost[k] ?? 0)) ?? null;
+function needs(s: HollowState): 'wood' | 'stone' | 'food' | 'gem' | null {
+  for (const b of s.buildings) if (!b.built && !b.paid && !canAfford(s, building(b.kind).cost)) return (['gem', 'wood', 'stone', 'food'] as const).find((k) => s.inv[k] < (building(b.kind).cost[k] ?? 0)) ?? null;
   return null;
 }
-function gather(s: HollowState, what: 'wood' | 'stone' | 'food'): Suggestion | null {
+function gather(s: HollowState, what: 'wood' | 'stone' | 'food' | 'gem'): Suggestion | null {
   // It may be on its way already
   if (waiting(s) || s.items.some((i) => i.kind === what)) return null;
   if (storeRoom(s) <= 0) return moreStores(s);
   if (what === 'food') return s.farms.size < 4 ? { tool: 'farm', crop: 'snacks', cells: freeGrass(s, 4) } : null;
+  if (what === 'gem') {
+    // The way to the nearest gems, and the ones touching them
+    const gem = (x: number, y: number) => inside(x, y) && (s.grid[idx(x, y)] === 'vein' || s.grid[idx(x, y)] === 'crystal') && canDig(s, x, y);
+    const way = tunnel(s, gem);
+    for (let i = (way?.length ?? 0) - 1; way && i >= 0 && i < way.length && way.length < 12; i++) {
+      const [x, y] = way[i];
+      if (gem(x, y)) for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1]]) if (gem(nx, ny) && !s.marks.has(idx(nx, ny)) && !way.some(([a, b]) => a === nx && b === ny)) way.push([nx, ny]);
+    }
+    return dig(way);
+  }
   const low = s.flags.mushrooms ? FLOORS[s.flags.warm ? 4 : 3].bottom : 13;
   if (what === 'wood' && !soilInReach(s)) {
     if ([...s.farms.values()].filter((f) => f.kind === 'tree').length >= 4) return null;
@@ -177,6 +187,48 @@ function pipesUp(s: HollowState): Spot[] {
   const out = path.reverse().filter(([x, y]) => buildingAt(s, x, y) !== pool && s.grid[idx(x, y)] === 'open');
   return out.slice(0, 3).filter(([x, y]) => canPlace(s, 'pipe', x, y));
 }
+/** Three places side by side for crystal lamps, finishing a row already begun; or somewhere to dig for a new row. */
+function lampRow(s: HollowState): Suggestion | null {
+  const way = downTo(s, PLACES.chamber);
+  if (way) return way;
+  if (waiting(s) || s.buildings.some((b) => !b.built)) return null;
+  const d = reach(s), y = PLACES.chamber[3];
+  const lamp = (x: number, yy: number) => buildingAt(s, x, yy)?.kind === 'crystallamp';
+  let best: Spot[] | null = null;
+  for (let yy = FLOORS[5].top + 1; yy <= y; yy++) for (let x = 0, run = 0; x < W; x++) {
+    // Lamps already in full rows of three don't count again
+    run = lamp(x, yy) ? run + 1 : 0;
+    if (run === 3) { run = 0; continue; }
+    if (run && lamp(x + 1, yy)) continue;
+    const from = x - run + (run ? 1 : 0), cells = [0, 1, 2].map((k) => [from + k, yy] as Spot).filter(([q]) => !lamp(q, yy));
+    if (cells.every(([q]) => inside(q, yy) && canPlace(s, 'crystallamp', q, yy) && d[idx(q, yy)] >= 0) && (!best || cells.length < best.length)) best = cells;
+  }
+  if (best) return { tool: 'build', build: 'crystallamp', cells: best };
+  // Longer along the bottom, away from Lumen
+  for (const from of [PLACES.chamber[1] + 1, PLACES.chamber[0] - 1]) {
+    const step = from > PLACES.lumen[1] ? 1 : -1;
+    let x = from;
+    while (inside(x, y) && !SOLID.has(s.grid[idx(x, y)])) x += step;
+    const cells = [0, 1, 2].map((k) => [x + k * step, y] as Spot).filter(([q]) => inside(q, y) && canDig(s, q, y));
+    if (cells.length) return { tool: 'dig', cells };
+  }
+  return null;
+}
+/** What would help whoever isn't happy just now. */
+function cheerUp(s: HollowState): Suggestion | null {
+  if (waiting(s) || s.buildings.some((b) => !b.built)) return null;
+  const n = s.pebblings.length, sad = new Set(s.pebblings.map(feeling)), some = (k: BuildingKind, most: number) => {
+    if (planned0(s, k) >= most) return null;
+    const cells = freeFloor(s, k, 1);
+    return cells.length ? { tool: 'build', build: k, cells } as Suggestion : null;
+  };
+  return (sad.has('hungry') && s.inv.food < n ? gather(s, 'food') : null)
+    ?? (sad.has('sleepy') ? some('bed', n) : null)
+    ?? (sad.has('bored') ? some('toybox', Math.ceil(n / 3)) : null)
+    ?? (sad.has('cold') ? some('stove', 4) : null);
+}
+const planned0 = (s: HollowState, k: BuildingKind) => s.buildings.filter((b) => b.kind === k).length;
+
 /** Something that would make a nearly cosy room cosy, or a whole new Warm room. */
 function cosier(s: HollowState): Suggestion | null {
   if (s.buildings.some((b) => !b.built) || waiting(s)) return null;
@@ -271,6 +323,11 @@ export function suggest(s: HollowState): Suggestion | null {
       return cells.length ? { tool: 'build', build: 'pipe', cells } : null;
     }
     case 'cosy3': return cosier(s);
+    // The Deep Glow
+    case 'deep': return downTo(s, PLACES.chamber);
+    case 'paths': return lampRow(s);
+    case 'treasures5': return waiting(s) ? null : dig(tunnel(s, (x, y) => floorOf(y) >= 3 && s.treasureAt.has(idx(x, y))));
+    case 'happyhill': return cheerUp(s);
     default: return null;
   }
 }

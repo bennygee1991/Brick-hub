@@ -4,7 +4,7 @@
  * finishes every goal, in both play styles) and by the screenshot script.
  * Never used during normal play.
  */
-import { buyIdea, canAfford, goalNow, hazelHere, shooAt, trade, TRADES, type HollowState } from './sim';
+import { buyIdea, canAfford, goalNow, hazelHere, shooAt, sing, trade, TRADES, type HollowState } from './sim';
 import { suggest, useSuggestion } from './suggest';
 
 export function autoStep(s: HollowState) {
@@ -14,7 +14,8 @@ export function autoStep(s: HollowState) {
   if (hazelHere(s) && s.inv.wood < 6) {
     for (let i = 0; i < TRADES.length; i++) if (TRADES[i].get.wood && canAfford(s, TRADES[i].give) && (TRADES[i].give.food ? s.inv.food > 10 : true) && !(TRADES[i].give.gem && goalNow(s)?.id === 'gems')) trade(s, i);
   }
-  if (s.inv.gem >= 3) buyIdea(s, 'shovels') || buyIdea(s, 'barrows');
+  sing(s);
+  if (s.inv.gem >= 3 && goalNow(s)?.id !== 'paths') buyIdea(s, 'shovels') || buyIdea(s, 'barrows');
   const g = suggest(s);
   if (g) useSuggestion(s, g);
 }

@@ -195,6 +195,7 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
     case 'harvest_festival': return harvestFestival();
     case 'bouncy_mushroom': return bouncyMushroom();
     case 'steamy_pool': return steamyPool();
+    case 'hill_crystal': return hillCrystal();
     case 'quarry_build': return quarryBuild(player);
     case 'gem_heap': return gemHeap();
     case 'cottage_windows': return cottageWindows(player);
@@ -596,6 +597,22 @@ function bouncyMushroom(): Decor {
   small.scale.setScalar(1.2); small.position.set(1.25, 0, 0.7);
   g.add(big, small);
   return { obj: g, anim: (_dt, t) => { for (const [m, off] of [[big, 0], [small, 1.6]] as const) { const j = (t + off) % 5, k = j < 1 ? 1 - Math.sin(j * Math.PI * 3) * 0.14 * (1 - j) : 1; (m.userData.cap as THREE.Object3D).scale.set(1 + (1 - k) * 0.5, k, 1 + (1 - k) * 0.5); } } };
+}
+
+/** Lumen's light: a big golden crystal on top of the burrow hill, brighter at night. */
+function hillCrystal(): Decor {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: PAL.butter, emissive: PAL.orange, emissiveIntensity: 0.35, roughness: 0.2, flatShading: true });
+  for (const [x, z, h, r, tilt] of [[0, 0, 1.5, 0.42, 0], [-0.55, 0.1, 0.8, 0.24, 0.35], [0.55, 0.05, 0.95, 0.26, -0.32], [0.1, 0.5, 0.55, 0.2, 0.1]]) {
+    const c = new THREE.Group();
+    put(c, new THREE.CylinderGeometry(r, r * 0.8, h, 6), m, 0, h / 2, 0); put(c, new THREE.ConeGeometry(r, r * 1.6, 6), m, 0, h + r * 0.8, 0);
+    c.position.set(x - 1.5, 1.75, z + 1.1); c.rotation.z = tilt; g.add(c);
+  }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: PAL.butter, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, map: haloTex() }));
+  halo.scale.setScalar(6); halo.position.set(-1.5, 2.8, 1);
+  g.add(halo);
+  g.userData.nightMats = [[halo.material, 0.55]];
+  return { obj: g, anim: (_dt, t) => { m.emissiveIntensity = 0.4 + Math.sin(t * 1.6) * 0.15; } };
 }
 
 /** A steamy pool with two Pebblings having a soak. */

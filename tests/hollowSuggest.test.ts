@@ -8,7 +8,7 @@ import { idx, inside } from '../src/games/hollow/world';
 
 const run = (s: HollowState, sec: number) => { for (let t = 0; t < sec; t += 0.1) { step(s, 0.1); s.events = []; } };
 /** Follows the chalk all the way, checking each new suggestion as it comes. */
-function follow(seed: number, mode: Mode, limit = 2000) {
+function follow(seed: number, mode: Mode, limit = 2600) {
   const s = newHollow(seed, mode), seen = new Set<string>();
   let t = 0;
   for (let k = 0; t < limit && s.goal < GOALS.length; t += 0.1, k++) {
@@ -37,7 +37,7 @@ describe('the chalk marks', () => {
       const { s, seen } = follow(seed, mode);
       expect(s.goal, `seed ${seed} stuck on ${goalNow(s)?.id}`).toBe(GOALS.length);
       // Every goal is shown the way, except the ones that are only for watching
-      for (const g of GOALS) if (!(g.id === 'store' && mode === 'little') && !['friend', 'six', 'eight', 'baths'].includes(g.id)) expect(seen.has(g.id), `${mode} ${seed} ${g.id}`).toBe(true);
+      for (const g of GOALS) if (!(g.id === 'store' && mode === 'little') && !['friend', 'six', 'eight', 'baths', 'happyhill', 'sing'].includes(g.id)) expect(seen.has(g.id), `${mode} ${seed} ${g.id}`).toBe(true);
       expect(s.pebblings.every((p) => s.walk[idx(Math.round(p.x), Math.round(p.y))])).toBe(true);
     }
   }, 60000);
@@ -105,7 +105,7 @@ describe('looking after everyone', () => {
 describe('chapters', () => {
   it('cover every goal in order', () => {
     expect(CHAPTERS.flatMap((c) => Array.from({ length: c.last - c.first + 1 }, (_, i) => c.first + i))).toEqual(GOALS.map((_, i) => i));
-    expect([0, 6, 7, 9, 10, 14, 15, 19, 20, 24].map(chapterOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+    expect([0, 6, 7, 9, 10, 14, 15, 19, 20, 24, 25, 29].map(chapterOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
   });
   it('finishing is always a star, with more for happy friends', () => {
     const s = newHollow(4);
@@ -119,13 +119,13 @@ describe('chapters', () => {
     save.goal = 11; save.flags = { caves: true, lake: true, festival: true, party: false };
     const s = loadHollow(save);
     expect(s.goal).toBe(11);
-    expect(s.chapterStars).toEqual([1, 1, 0, 0, 0]);
+    expect(s.chapterStars).toEqual([1, 1, 0, 0, 0, 0]);
     expect([0, 1, 2].map((i) => chapterDone(s, i))).toEqual([true, true, false]);
     expect(s.buildings.filter((b) => ['bunting', 'feast', 'lanterns'].includes(b.kind)).map((b) => b.kind)).toEqual(['bunting', 'feast', 'lanterns']);
     // Opening it again never adds a second set, and best stars are kept
-    s.chapterStars = [3, 2, 0, 0, 0];
+    s.chapterStars = [3, 2, 0, 0, 0, 0];
     const again = loadHollow(JSON.parse(JSON.stringify(saveHollow(s))));
-    expect(again.chapterStars).toEqual([3, 2, 0, 0, 0]);
+    expect(again.chapterStars).toEqual([3, 2, 0, 0, 0, 0]);
     expect(again.buildings).toHaveLength(s.buildings.length);
   });
   it('everyone gets to each party, however far away', () => {

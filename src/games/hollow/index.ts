@@ -3,7 +3,8 @@
  * The child paints jobs (Dig, Build, Farm, Store, Tidy, room templates) and
  * the Pebblings choose what to do, fetch things, eat snacks, nap and play on
  * their own. Old Granite's goals teach the game, floor by floor: Topsoil, the
- * Crystal Caves, Glowworm Lake, the Mushroom Forest and the Warm Rocks. Nobody is ever hurt, leaves or dies.
+ * Crystal Caves, Glowworm Lake, the Mushroom Forest, the Warm Rocks and the
+ * Deep Glow. After that, Pebblings always have wishes. Nobody is ever hurt, leaves or dies.
  */
 import * as THREE from 'three';
 import { pickRay } from '../../core/bake';
@@ -21,14 +22,17 @@ import { sparkleBurst } from '../../hub/props';
 import { h } from '../../ui/dom';
 import { autoStep } from './autoplay';
 import {
-  BUILD_ICON, buildItems, createHollowHud, FEEL_ICON, FLOOR_NAMES, GRANITE, GRUB, HAZEL, ideaItems, CROP_ICON, cropItems, PEBBLING, RES_ICON, ROOM_ICON, roomItems, SEASON_NAMES, TOOL_ICON, tradeItems,
+  BUILD_ICON, buildItems, createHollowHud, FEEL_ICON, FLOOR_NAMES, GRANITE, GRUB, HAZEL, ideaItems, LUMEN, WISH_ICON, CROP_ICON, cropItems, PEBBLING, RES_ICON, ROOM_ICON, roomItems, SEASON_NAMES, TOOL_ICON, tradeItems,
   type HollowHud, type Tool, type Who,
 } from './hud';
 import {
-  boing, buildable, building, buildingAt, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, chapterOf, CHAPTERS, chapterStarsNow, deepest, feeling, FESTIVAL_GOAL, goalNow, GOALS, hazelHere, IDEAS, ideasOpen, floorOpen, meetToasty, wideOf, isNight, loadHollow, placeBuilding,
+  boing, buildable, building, buildingAt, BUILDINGS, buyIdea, canAfford, canPlace, canStamp, chapterOf, CHAPTERS, chapterStarsNow, deepest, feeling, FESTIVAL_GOAL, goalNow, GOALS, hazelHere, IDEAS, ideasOpen, floorOpen, meetToasty, sing, wideOf, isNight, loadHollow, placeBuilding,
   readyStores, saveHollow, seasonOf, shooAt, soilInReach, stamp, step, storeRoom, TEMPLATES, trade, TRADES,
   type BuildingKind, type Crop, type HollowState, type Res, type SimEvent, type TemplateId,
 } from './sim';
+import { openArrival } from './arrival';
+import { treasure } from './finds';
+import { newWishes, wish, wishDone, WISHES_FROM, type WishTool } from './wishes';
 import { playParty, type Party } from './party';
 import { openStorybook } from './storybook';
 import { onChalk, suggest, useSuggestion, type Suggestion } from './suggest';
@@ -45,11 +49,14 @@ const FLOOR_TUNE = [[], [0, 4, 7, 11, 14], [0, 7, 12, 16, 19], [0, 12, 4, 16, 7,
 const FLOOR_COL = ['', PAL.lilac, PAL.sky, PAL.pink, PAL.peach, PAL.butter];
 const FLOOR_EVENT = ['', 'crystal_caves_reached', 'glowworm_lake_reached', 'mushroom_forest_reached', 'warm_rocks_reached', 'deep_glow_reached'];
 const SNORES = ['Mmm. So warm. So cosy.', 'Five more minutes, please.', 'Is it morning? No? Night night, then.', 'Snuggle up. There is room for everyone.'];
+const HUMS = ['Hmm hmm hmm. What a lovely song.', 'Thank you for waking me, little ones.', 'I can feel the whole hill smiling.'];
 const TOASTY = `<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 56a26 38 0 0 1 52 0z" fill="${PAL.brick}"/><path d="M18 28l7 6 5-7 8 6M46 34l5 7" stroke="${PAL.orange}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 42q4 4 8 0M37 42q4 4 8 0M28 49q4 3 8 0" stroke="${PAL.ink}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 
 interface Session {
   root: HTMLElement; profile: Profile; ctx: GameContext; stage: Stage; view: View; hud: HollowHud; s: HollowState;
   tool: Tool; build: BuildingKind; template: TemplateId; crop: Crop; snore: number;
+  /** Seconds until the next twinkle over a treasure, and a tool to point at for a wish just tapped. */
+  twinkle: number; nudge: { tool: WishTool; t: number };
   cam: { cx: number; cy: number; w: number };
   cur: { x: number; y: number; t: number; shown: boolean };
   paused: boolean; effects: ((dt: number) => boolean)[]; saveT: number; t: number;
@@ -139,6 +146,7 @@ const roomsOpen = (s: Session) => s.s.goal >= 5;
 /** At most six things, whatever the goal needs first. */
 function littleBuilds(s: Session): BuildingKind[] {
   const first: BuildingKind[] = s.sug?.tool === 'build' ? [s.sug.build] : [];
+  for (const w of s.s.wishes) { const t = wish(w.id); if (t?.tool === 'build') first.push(t.pick as BuildingKind); }
   const rest: BuildingKind[] = ['bed', ...(s.s.flags.mushrooms ? ['shroomlamp'] as const : ['lamp'] as const), 'rug', 'table', 'toybox', 'stove', ...(s.s.goal >= 8 ? ['door'] as const : []), ...(s.s.flags.lake ? ['bridge'] as const : [])];
   return [...new Set([...first, ...rest])].slice(0, 6);
 }
@@ -237,7 +245,7 @@ function look(s: Session, dt: number) {
   s.sugT = 0.5;
   s.sug = suggest(s.s);
   const show = !!s.sug && (little(s) || s.asked || s.stuckT > STUCK);
-  s.hud.point(s.sug && (show || !s.s.stats.dug) ? s.sug.tool : null);
+  s.hud.point(s.nudge.t > s.t ? s.nudge.tool : s.sug && (show || !s.s.stats.dug) ? s.sug.tool : null);
   const key = show ? JSON.stringify(s.sug) : '';
   if (key === s.sugKey) return;
   s.sugKey = key;
@@ -352,10 +360,16 @@ function tapToy(s: Session, x: number, y: number): boolean {
   if (floorOf(y) === 4 && Math.abs(x - tx) <= 1 && (y === ty || y === ty - 1) && !buildingAt(st, x, y) && st.grid[idx(x, y)] === 'open' && deepest(st) >= ty) {
     s.view.yawn();
     if (!st.flags.warm) return true;
+    wishDone(st, 'tap:toasty');
     if (!st.flags.toasty) meetToasty(st);
     else s.hud.say(TOASTY, SNORES[s.snore++ % SNORES.length], 4200, 'toasty');
     return true;
   }
+  const c = st.grid[idx(x, y)];
+  if (c === 'lumen') {
+    if (st.flags.sung) { s.view.hum(); tune([0, 7, 12, 16, 12], { step: 0.22, type: 'sine', volume: 0.14 }); s.hud.say(LUMEN, HUMS[s.snore++ % HUMS.length], 4200, 'lumen'); return true; }
+  }
+  if (c === 'glow') wishDone(st, 'tap:glow');
   return false;
 }
 
@@ -372,6 +386,10 @@ function inspectAt(s: Session, px: number, py: number, cell: [number, number] | 
     if (best) {
       const peb = st.pebblings.find((q) => q.id === best!.id)!;
       const f = feeling(peb);
+      // A wish is said out loud, and the tool that helps is shown
+      const w = st.wishes.find((q) => q.who === peb.id), t = w && wish(w.id);
+      wishDone(st, 'tap:pebbling', peb);
+      if (t && t.key !== 'tap:pebbling') { s.hud.say(PEBBLING(peb.hat), t.say(peb.name), 5000, 'pebbling'); s.nudge = { tool: t.tool, t: s.t + 9 }; sfx('pop'); return; }
       const doing = peb.asleep ? 'Having a nap' : peb.task ? ({ dig: 'Digging', build: 'Building', fetch: 'Fetching things', plant: 'Planting', harvest: 'Picking snacks', haul: 'Carrying a find', deliver: 'Carrying a find', tidy: 'Tidying up', eat: 'Having a snack', sleep: 'Off to bed', play: 'Playing', warm: 'Getting cosy', wander: 'Going for a stroll', shoo: 'Shooing a Gobblegrub', bounce: 'Bouncing! Boing!', bathe: 'Having a splash' } as const)[peb.task.kind] : 'Looking for a job';
       const feelText = { happy: 'Happy! Works faster and sings', hungry: 'Hungry. Needs a snack', sleepy: 'Sleepy. Needs a bed', bored: 'Bored. Needs a toy box', cold: 'Chilly. Needs a warm stove' }[f];
       s.hud.inspect({ title: peb.name, icon: PEBBLING(peb.hat, f), lines: [feelText, doing, `Loves ${JOB_NAME[peb.fav]}`], colour: peb.hat });
@@ -511,6 +529,33 @@ function onEvents(s: Session, events: SimEvent[]) {
         s.view.boing(e.x!, e.y!);
         hint(s, 'grown', GRANITE, 'A bouncy cap! Tap it with Look, and see what happens.');
         break;
+      case 'treasure': {
+        const f = treasure(e.text!);
+        sfx('rescue');
+        s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(wx(e.x!), wy(e.y!), 0.7), PAL.yellow));
+        s.hud.found(f.pic, f.name);
+        s.hud.say(GRANITE, `You found ${f.name}!`, 4200, 'granite');
+        town.report({ game: 'hollow', event: 'treasure_found' }, s.profile);
+        break;
+      }
+      case 'path':
+        tune([0, 7, 12, 16], { step: 0.12, type: 'sine', volume: 0.16 });
+        hint(s, `path${st.stats.paths}`, GRANITE, ['A glow path! Did you see Lumen shine?', 'Two paths! Lumen is dreaming of light.', 'So bright! Lumen is smiling, fast asleep.'][Math.min(2, st.stats.paths - 1)]);
+        break;
+      case 'wish': {
+        const w = wish(e.text!)!, p = st.pebblings.find((q) => q.id === e.n);
+        addCoins(w.coins, s.profile);
+        sfx('sparkle');
+        town.report({ game: 'hollow', event: 'wish_granted' }, s.profile);
+        if (p) {
+          s.view.jump(p.id);
+          const on = seen(s, p.x, p.y);
+          s.hud.sticker(WISH_ICON[w.id], on ? cellToScreen(s, p.x, p.y) : { x: s.root.clientWidth / 2, y: s.root.clientHeight / 2 });
+          s.hud.say(PEBBLING(p.hat), `${p.name}'s wish came true. Thank you!`, 4200, 'pebbling');
+        }
+        saveNow(s);
+        break;
+      }
       case 'goal': goalDone(s, e.n!); break;
       case 'festival':
         town.report({ game: 'hollow', event: 'festival' }, s.profile);
@@ -548,7 +593,7 @@ function goalDone(s: Session, n: number) {
   const last = n === GOALS.length - 1, ch = chapterOf(n), chapter = CHAPTERS[ch], party = chapter.last === n;
   const coins = 12 + 3 * n;
   if (party) town.report({ game: 'hollow', event: 'chapter_done', data: { chapter: ch + 1 } }, s.profile);
-  const day = ({ forest: 'bounce_day', warm: 'splash_day' } as Record<string, string>)[chapter.id];
+  const day = ({ forest: 'bounce_day', warm: 'splash_day', deep: 'lumen_woken' } as Record<string, string>)[chapter.id];
   if (day) town.report({ game: 'hollow', event: day }, s.profile);
   sfx('cheer');
   s.hud.big(party ? `${chapter.party}!` : 'Goal done!', '#F2C14E');
@@ -561,7 +606,7 @@ function goalDone(s: Session, n: number) {
     const g = goalNow(s.s);
     if (g && n === FESTIVAL_GOAL - 1) s.hud.say(GRANITE, `What a party! There is more to do in the Hollow. ${g.text}`, 7000, 'granite');
     else if (g) s.hud.say(GRANITE, g.text, 6000, 'granite');
-    else s.hud.say(GRANITE, 'The whole Hollow is having a party! Keep building, and look after everyone.', 6000, 'granite');
+    else s.hud.say(GRANITE, 'The Hollow is complete. But Pebblings always have wishes!', 7000, 'granite');
   };
   if (!party) {
     // An ordinary goal: a quick cheer, coins straight away, and on with the next
@@ -581,6 +626,7 @@ function goalDone(s: Session, n: number) {
   s.party = playParty(s.root, s.view, s.s, ch, { get: () => ({ ...s.cam }), set: (cx, cy, w) => { Object.assign(s.cam, { cx, cy, w }); placeCamera(s); } }, () => {
     s.party = null;
     if (S !== s) return;
+    newWishes(s.s, today());
     saveNow(s); // the bunting stays up
     const carryOn = () => { s.cam.w = back; placeCamera(s); next(); };
     s.ctx.finish({
@@ -592,6 +638,8 @@ function goalDone(s: Session, n: number) {
   });
 }
 
+/** The real date where the child is, such as 2026-12-22. */
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function saveNow(s: Session) {
   s.profile.games.hollow = saveHollow(s.s);
   commit();
@@ -792,7 +840,7 @@ const hollow: GameModule = {
     const view = createView(stage.scene);
     const sess: Session = {
       root, profile, ctx, stage, view, hud: null as unknown as HollowHud, s: st,
-      tool: 'look', build: 'bed', template: 'bedroom', crop: 'snacks', snore: 0,
+      tool: 'look', build: 'bed', template: 'bedroom', crop: 'snacks', snore: 0, twinkle: 8, nudge: { tool: null, t: 0 },
       cam: { cx: 0, cy: FLOOR_CY[0], w: 24 }, cur: { x: 9, y: 3, t: 0, shown: false },
       paused: false, effects: [], saveT: 15, t: 0, paint: null, wait: null, pending: null, dragging: null, pointers: new Map(), pinch: null,
       sug: null, sugKey: '', sugT: 0, stuckT: 0, lastHave: 0, asked: false, glide: null,
@@ -808,6 +856,7 @@ const hollow: GameModule = {
       onZoom: (k) => { sess.cam.w *= k > 0 ? 1.25 : 0.8; placeCamera(sess); },
       onHazel: () => hazelPanel(sess),
       onBook: () => openBook(sess),
+      onSing: () => { if (sing(sess.s)) { sfx('sparkle'); sess.hud.sing(false); } },
       onGoal: () => {
         const g = goalNow(sess.s);
         if (!g) return;
@@ -815,6 +864,7 @@ const hollow: GameModule = {
         sess.asked = true; sess.sugT = 0; sess.sugKey = '';
       },
     });
+    newWishes(st, today());
     profile.games.hollow = saveHollow(st);
     commit();
     // A comfortable zoom: cells big enough for little fingers, 52 px on a phone and 60 on a tablet
@@ -829,7 +879,13 @@ const hollow: GameModule = {
     sess.hud.floors(floorsOpen(sess), 0);
     bindPointers(sess);
     const first = st.goal === 0 && st.stats.dug === 0;
-    sess.hud.say(GRANITE, first ? `Welcome to Pebble Hollow! I'm Old Granite. ${goalNow(st)!.text}` : goalNow(st)?.text ?? 'Welcome back! Everyone missed you.', 7000, 'granite');
+    if (st.goal >= WISHES_FROM && st.wishes.length) {
+      // Today's wishes first. Nothing moves until they go in
+      sess.paused = true;
+      sess.hud.inv(st.inv, storeRoom(st), st.pebblings.length, st.buildings.filter((b) => b.kind === 'bed' && b.built).length);
+      const hello = () => { sess.book = null; sess.paused = false; sess.hud.say(GRANITE, goalNow(st)?.text ?? 'Everyone is happy to see you. Who has a wish?', 6000, 'granite'); };
+      sess.book = openArrival(root, st, { go: hello, book: () => { sess.book = null; openBook(sess, hello); } });
+    } else sess.hud.say(GRANITE, first ? `Welcome to Pebble Hollow! I'm Old Granite. ${goalNow(st)!.text}` : goalNow(st)?.text ?? 'Welcome back! Everyone missed you.', 7000, 'granite');
     if (first) reportSize(sess);
 
     let lastGoal = -1;
@@ -880,6 +936,7 @@ const hollow: GameModule = {
       sess.hud.time(seasonOf(st), isNight(st), st.day);
       sess.hud.hazel(hazelHere(st));
       const g = goalNow(st);
+      sess.hud.sing(g?.id === 'sing' && !sess.paused);
       sess.hud.goal(st.goal, GOALS.length, g?.text ?? '', g ? g.have(st) : 1, g?.need ?? 1, g?.tool as Tool ?? null);
       if (st.goal !== lastGoal) {
         lastGoal = st.goal;
@@ -887,6 +944,13 @@ const hollow: GameModule = {
         sess.hud.style(little(sess), roomsOpen(sess));
       }
       if (!sess.paused) look(sess, dt);
+      // Now and then, the nearest buried treasure on this floor twinkles
+      sess.twinkle -= dt;
+      if (!sess.paused && sess.twinkle <= 0) {
+        sess.twinkle = 8;
+        const f = currentFloor(sess), near = st.goal >= 7 ? [...st.treasureAt.keys()].map((i) => [i % W, (i / W) | 0] as const).filter(([x, y]) => floorOf(y) === f && seen(sess, x, y)).sort((a, b) => Math.hypot(wx(a[0]) - sess.cam.cx, wy(a[1]) - sess.cam.cy) - Math.hypot(wx(b[0]) - sess.cam.cx, wy(b[1]) - sess.cam.cy))[0] : undefined;
+        if (near) view.twinkle(...near);
+      }
       if (sess.glide) {
         const k = Math.min(1, dt * 3.5), before = [sess.cam.cx, sess.cam.cy];
         sess.cam.cx += (sess.glide.x - sess.cam.cx) * k; sess.cam.cy += (sess.glide.y - sess.cam.cy) * k;

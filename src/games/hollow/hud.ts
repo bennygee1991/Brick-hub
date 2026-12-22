@@ -12,6 +12,7 @@ import { FLOORS } from './world';
 import { BUILDINGS, chapterOf, CHAPTERS, IDEAS, TEMPLATES, TRADES, type BuildingKind, type Feeling, type IdeaId, type Res, type TemplateId } from './sim';
 
 export const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+const HEART = `<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 56L8 32a14 14 0 0 1 24-16 14 14 0 0 1 24 16z" fill="#F2729B"/></svg>`;
 export const el = (m: string) => { const t = document.createElement('template'); t.innerHTML = m.trim(); return t.content.firstElementChild as HTMLElement; };
 const eyes = (y = 32, gap = 8, x = 32) => `<circle cx="${x - gap}" cy="${y}" r="3.6" fill="#2B2320"/><circle cx="${x + gap}" cy="${y}" r="3.6" fill="#2B2320"/>`;
 
@@ -73,14 +74,35 @@ export const BUILD_ICON: Record<BuildingKind, string> = {
   shroomlamp: svg(`<circle cx="32" cy="26" r="25" fill="#FFF1A8" opacity=".55"/><path d="M28 34h8l3 22H25z" fill="#FFF8EC"/><path d="M12 34a20 22 0 0 1 40 0z" fill="#F2729B"/><path d="M14 34h36l-8 6H22z" fill="#F5A524"/><rect x="18" y="54" width="28" height="6" rx="3" fill="#86CC63"/>`),
   pool: svg(`<ellipse cx="32" cy="44" rx="30" ry="15" fill="#B9AE9A"/><ellipse cx="32" cy="42" rx="24" ry="10" fill="#7DD3FC"/><path d="M14 42q5-4 10 0t10 0 10 0 6 0" stroke="#FFF8EC" stroke-width="3" fill="none" stroke-linecap="round"/>${[18, 32, 46].map((x) => `<path d="M${x} 28q-6-6 0-11t0-11" stroke="#FFC2A1" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}`),
   pipe: svg(`<path d="M4 46h26a10 10 0 0 0 10-10V4" stroke="#D9774B" stroke-width="16" fill="none"/><path d="M4 41h24a8 8 0 0 0 8-8V4" stroke="#FFC2A1" stroke-width="4" fill="none"/><path d="M16 34v24M28 16h24" stroke="#F5A524" stroke-width="8" stroke-linecap="round"/>`),
+  crystallamp: svg(`<circle cx="32" cy="26" r="25" fill="#FFF1A8" opacity=".5"/><path d="M32 4l9 14-5 26h-8l-5-26z" fill="#FFD84D"/><path d="M32 4l3 14-3 26-4-26z" fill="#FFF8EC"/><path d="M16 20l8 8 2 16h-7zM48 20l-8 8-2 16h7z" fill="#C9A7FF"/><path d="M14 44h36l-5 14H19z" fill="#66768D"/><rect x="11" y="41" width="42" height="7" rx="3" fill="#94A3B8"/>`),
+  findshelf: svg(`<path d="M8 4v56M56 4v56" stroke="#A86B3C" stroke-width="6"/><path d="M6 32h52M6 57h52M6 7h52" stroke="#D9A066" stroke-width="6"/><circle cx="20" cy="23" r="6" fill="#E5484D"/><path d="M34 14l7 8-7 8-6-8z" fill="#C9A7FF"/><rect x="44" y="19" width="8" height="10" rx="2" fill="#FFD84D"/><circle cx="26" cy="48" r="6" fill="#7DD3FC"/><path d="M42 40l8 14H34z" fill="#7BC74D"/>`),
   bridge: svg(`<rect x="4" y="44" width="56" height="12" rx="3" fill="#4CC9F0" opacity=".7"/>${[6, 20, 34, 48].map((x) => `<rect x="${x}" y="30" width="11" height="14" rx="2" fill="#B98552"/>`).join('')}<path d="M4 26h56" stroke="#E8D7B8" stroke-width="3"/>`),
 };
+
 
 /** What the Farm tool plants. */
 export const CROP_ICON = {
   snacks: TOOL_ICON.farm,
   giant: svg(`<path d="M26 34h14l4 20H22z" fill="#FFF8EC"/><path d="M8 36a25 26 0 0 1 50 0q-25 7-50 0z" fill="#F2729B"/><circle cx="25" cy="22" r="5" fill="#FFF8EC"/><circle cx="42" cy="20" r="6" fill="#FFF8EC"/><path d="M8 60q24-14 50 0z" fill="#A86B3C"/><path d="M50 58V42M50 50q-8 0-8-8 8 0 8 8zM50 46q8 0 8-8-8 0-8 8z" stroke="#5DB143" stroke-width="3" fill="#86CC63"/>`),
   tree: svg(`<rect x="27" y="36" width="10" height="24" rx="3" fill="#A86B3C"/><circle cx="32" cy="24" r="19" fill="#5DB143"/><circle cx="20" cy="30" r="10" fill="#86CC63"/><circle cx="43" cy="18" r="9" fill="#86CC63"/><ellipse cx="50" cy="51" rx="6" ry="8" fill="#B5523B"/><path d="M42 47q8-9 16 0z" fill="#A86B3C"/><path d="M50 40v3" stroke="#A86B3C" stroke-width="3" stroke-linecap="round"/>`),
+};
+
+/** Lumen's face, for the bubble. */
+export const LUMEN = svg(`<path d="M32 2l17 18v38H15V20z" fill="#FFF1A8"/><path d="M32 2v56h17V20z" fill="#FFD84D" opacity=".45"/><path d="M4 58l5-22 9 22zM60 58l-5-22-9 22z" fill="#F5A524"/><circle cx="25" cy="33" r="3.5" fill="#23324A"/><circle cx="40" cy="33" r="3.5" fill="#23324A"/><path d="M27 42q5 5 11 0" stroke="#23324A" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+/** A picture for each Pebbling wish (they are its sticker too). */
+export const WISH_ICON: Record<string, string> = {
+  lamp: BUILD_ICON.lamp, rug: BUILD_ICON.rug, table: BUILD_ICON.table, toybox: BUILD_ICON.toybox, bed: BUILD_ICON.bed, kitchen: BUILD_ICON.kitchen, stove: BUILD_ICON.stove,
+  shroomlamp: BUILD_ICON.shroomlamp, pipe: BUILD_ICON.pipe, crystallamp: BUILD_ICON.crystallamp, berries: RES_ICON.food,
+  snack: svg(`<ellipse cx="32" cy="46" rx="28" ry="11" fill="#BFE6FF"/><ellipse cx="32" cy="43" rx="21" ry="7" fill="#FFFFFF"/><circle cx="23" cy="36" r="8" fill="#E5484D"/><circle cx="37" cy="33" r="9" fill="#8B5CF6"/><circle cx="46" cy="40" r="6" fill="#E5484D"/><path d="M23 28q2-8 8-10M37 24q-1-6 2-10" stroke="#5DB143" stroke-width="3.5" fill="none" stroke-linecap="round"/>`),
+  nap: FEEL_ICON.sleepy, play: svg(`<circle cx="24" cy="38" r="19" fill="#3BA7E8"/><path d="M6 34q18-10 36 0M12 24q12 16 8 32" stroke="#FFF8EC" stroke-width="4" fill="none"/><rect x="38" y="8" width="20" height="20" rx="4" fill="#E5484D" transform="rotate(14 48 18)"/><circle cx="48" cy="18" r="4" fill="#FFD84D"/>`),
+  bounce: BUILD_ICON.cap, bath: BUILD_ICON.pool, dig: TOOL_ICON.dig, plant: TOOL_ICON.farm, tidy: TOOL_ICON.tidy,
+  friend: svg(`<g transform="translate(-9 6) scale(.72)">${PEBBLING('#F2729B').replace(/<\/?svg[^>]*>/g, '')}</g><g transform="translate(24 6) scale(.72)">${PEBBLING('#3BA7E8').replace(/<\/?svg[^>]*>/g, '')}</g>`),
+  tree: CROP_ICON.tree,
+  treasure: svg(`<path d="M8 30a24 18 0 0 1 48 0z" fill="#A86B3C"/><rect x="8" y="30" width="48" height="26" rx="4" fill="#D9A066"/><rect x="26" y="26" width="12" height="14" rx="3" fill="#FFD84D"/><circle cx="32" cy="33" r="2.5" fill="#A86B3C"/><path d="M52 4l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#FFD84D"/>`),
+  gem: RES_ICON.gem,
+  hello: svg(`<path d="M20 60q-10-12-8-24l3-14q2-5 6-2l2 14 1-22q2-6 7-1l1 21 4-20q4-5 7 0l-2 22 6-15q4-4 7 1-2 20-9 32-9 14-25 8z" fill="#B9AE9A"/><path d="M50 8q6 3 7 9M8 14q1-6 6-9" stroke="#F5A524" stroke-width="4" fill="none" stroke-linecap="round"/>`),
+  glow: svg(`<circle cx="32" cy="32" r="29" fill="#BFE6FF" opacity=".7"/><path d="M32 6l16 14-4 30-12 8-12-8-4-30z" fill="#7DD3FC"/><path d="M32 6l5 16-5 36-6-36z" fill="#FFFFFF" opacity=".7"/>`),
+  toasty: svg(`<path d="M6 56a26 38 0 0 1 52 0z" fill="#D9774B"/><path d="M18 28l7 6 5-7 8 6M46 34l5 7" stroke="#F5A524" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 42q4 4 8 0M37 42q4 4 8 0" stroke="#23324A" stroke-width="3" fill="none" stroke-linecap="round"/>`),
 };
 
 export const ROOM_ICON: Record<TemplateId, string> = {
@@ -155,6 +177,12 @@ export interface HollowHud {
   big(text: string, colour?: string): void;
   inspect(info: InspectInfo | null): void;
   hazel(on: boolean): void;
+  /** The big Sing button, right in the middle. */
+  sing(on: boolean): void;
+  /** A treasure's picture slides in, then goes off to the Storybook. */
+  found(pic: string, name: string): void;
+  /** A sticker and hearts fly up to the Storybook button. */
+  sticker(pic: string, from: { x: number; y: number }): void;
   picker(title: string, icon: string, items: PickerItem[], onPick: (id: string) => void, hint?: string): void;
   /** Little Keeper: four big tools (five once rooms open), and only snacks to count. */
   style(little: boolean, rooms: boolean): void;
@@ -169,7 +197,7 @@ export interface HollowHud {
 }
 
 export function createHollowHud(parent: HTMLElement, o: {
-  onHome: () => void; onTool: (t: Tool) => void; onFloor: (i: number) => void; onZoom: (k: number) => void; onHazel: () => void; onGoal: () => void; onConfirm: (yes: boolean) => void; onBook: () => void;
+  onHome: () => void; onTool: (t: Tool) => void; onFloor: (i: number) => void; onZoom: (k: number) => void; onHazel: () => void; onGoal: () => void; onConfirm: (yes: boolean) => void; onBook: () => void; onSing: () => void;
 }): HollowHud {
   const top = h('div', { class: 'topbar hollow-top' });
   const pills = (Object.keys(RES_ICON) as Res[]).map((k) => {
@@ -238,6 +266,11 @@ export function createHollowHud(parent: HTMLElement, o: {
   hazelBtn.addEventListener('click', () => { sfx('tap'); o.onHazel(); });
   hazelBtn.style.display = 'none';
   parent.append(hazelBtn);
+
+  const singBtn = h('button', { class: 'hollow-sing', type: 'button' }, el(FEEL_ICON.sing), h('span', {}, 'Sing!'));
+  singBtn.addEventListener('click', () => o.onSing());
+  singBtn.style.display = 'none';
+  parent.append(singBtn);
 
   const bubble = h('div', { class: 'turbo-bubble hollow-bubble', role: 'status' });
   const face = h('span', { class: 'face' });
@@ -350,6 +383,25 @@ export function createHollowHud(parent: HTMLElement, o: {
       insp.replaceChildren(h('span', { class: 'pic', html: info.icon }), h('span', { class: 'body' }, h('b', {}, info.title), ...info.lines.map((l) => h('span', {}, l))));
       insp.style.setProperty('--c', info.colour ?? '#7BAE4E');
     },
+    sing(on) { singBtn.style.display = on ? '' : 'none'; },
+    found(pic, name) {
+      const card = h('div', { class: 'hollow-find', role: 'status' }, h('span', { class: 'pic', html: pic }), h('b', {}, `${name[0].toUpperCase()}${name.slice(1)}!`));
+      parent.append(card);
+      window.setTimeout(() => card.remove(), 3600);
+    },
+    sticker(pic, from) {
+      const box = parent.getBoundingClientRect(), to = book.getBoundingClientRect();
+      const put1 = (html: string, cls: string, dx: number, wait: number) => {
+        const e = h('span', { class: `hollow-fly ${cls}`, 'aria-hidden': 'true', html });
+        e.style.left = `${from.x + dx}px`; e.style.top = `${from.y}px`; e.style.animationDelay = `${wait}s`;
+        e.style.setProperty('--dx', `${to.left - box.left + to.width / 2 - from.x - dx}px`); e.style.setProperty('--dy', `${to.top - box.top + to.height / 2 - from.y}px`);
+        parent.append(e);
+        window.setTimeout(() => e.remove(), 1500 + wait * 1000);
+      };
+      put1(pic, 'sticker', 0, 0);
+      for (let i = 0; i < 4; i++) put1(HEART, 'heart', (i - 1.5) * 26, 0.1 + i * 0.08);
+      window.setTimeout(() => { book.classList.remove('bump'); void book.offsetWidth; book.classList.add('bump'); }, 1300);
+    },
     hazel(on) { hazelBtn.style.display = on ? '' : 'none'; },
     picker(title, icon, items, onPick, hint) {
       picker?.remove();
@@ -410,7 +462,7 @@ export function createHollowHud(parent: HTMLElement, o: {
       hush();
       clearTimeout(bubbleT); clearTimeout(inspT); clearTimeout(moreT); clearTimeout(goalT);
       window.removeEventListener('resize', fit);
-      for (const x of [confirm, top, goalCard, tools, side, hazelBtn, bubble, bigText, insp]) x.remove();
+      for (const x of [confirm, top, goalCard, tools, side, hazelBtn, singBtn, bubble, bigText, insp]) x.remove();
       picker?.remove();
     },
   };
