@@ -7,7 +7,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'lib')]
 import sprite_render as sr  # noqa: E402
-from _bits import FLAT, curve, tube  # noqa: E402
+from _bits import FLAT, curve, tube as fine_tube  # noqa: E402
 
 FOOT, HIP, SHOULDER, NECK, TOP = 0.27, 0.56, 0.95, 1.09, 1.56
 HATS = ('party', 'top', 'crown', 'propeller', 'chef', 'cowhand', 'flowerpot', 'cone')
@@ -17,6 +17,33 @@ PARTS = {'jetpack': ('jetpack', 'flame'), 'legs': ('leg_r', 'leg_l'), 'wheels': 
          'body': ('trunk',), 'head': ('head',), 'arms': ('arm_r', 'arm_l'), 'heart': ('heart',)}
 # Where the face and the hat go: (node, place). Each picture says where they are in it
 POINTS = {'face': ('head', (0, 1.325, 0.262)), 'hat': ('head', (-0.07, TOP - 0.01, 0)), 'crate': ('trunk', (0, 0.72, 0.62))}
+
+
+def tube(m, pts, r, col, mat='shiny', seg=14):
+    """A pipe, with fewer steps in the light version for the 3D room."""
+    if getattr(m, 'light', False):
+        pts = [*pts[:-1][::2], pts[-1]]
+        seg = 6 if r > 0.03 else 5 if r > 0.015 else 4
+    fine_tube(m, pts, r, col, mat, seg)
+
+
+def lighten(m):
+    """The same robot with far fewer corners, all of one material, to stand in a 3D room."""
+    m.light = True
+    for name, least in (('cyl', 10), ('sphere', 8), ('torus', 14), ('lathe', 10), ('cone', 8)):
+        def wrap(plain, name=name, least=least):
+            def made(*a, **k):
+                small = name == 'sphere' and a[0] < 0.045
+                k['seg'] = 6 if small else max(least, round(k.get('seg', 20) * 0.39))
+                if 'rseg' in k:
+                    k['rseg'] = 4 if a[1] < 0.025 else 5
+                return plain(*a, **k)
+            return made
+        setattr(m, name, wrap(getattr(m, name)))
+    prism, bevel, part = m.prism, m._bevel, m._finish_part
+    m.prism = lambda pts, *a, **k: prism(pts[::3] if len(pts) > 20 else pts, *a, **{**k, 'segs': 1})
+    m._bevel = lambda bm, width, segs=None, angle=30.0: bevel(bm, width, 1, angle)
+    m._finish_part = lambda bm, col, mat, *a, **k: part(bm, col, 'toy', *a, **k)
 
 
 def round_rect(w, h, r, n=6):
@@ -34,7 +61,8 @@ def on_barrel(a, r=0.335):
     return r * math.sin(a), r * math.cos(a)
 
 
-def build(m, paint='orange', arms='blue', paper=False):
+def build(m, paint='orange', arms='blue', paper=False, hats=True):
+    hats, light = hats and not paper, getattr(m, 'light', False)
     if paper:
         plain = m._finish_part
         m._finish_part = lambda bm, col, mat, *a, **k: plain(bm, 'cream', 'matte', *a, **k)
@@ -87,7 +115,8 @@ def build(m, paint='orange', arms='blue', paper=False):
             with m.node('flame', (0, 0.57, -0.27)):
                 for s in (-1, 1):
                     m.lathe([(0, 0.4), (0.03, 0.43), (0.062, 0.5), (0.07, 0.55), (0.055, 0.585), (0, 0.585)], (0.39 * s, 0, -0.27), 'orange', 'jelly', seg=20)
-                    m.lathe([(0, 0.455), (0.02, 0.47), (0.04, 0.52), (0.035, 0.57), (0, 0.575)], (0.39 * s, 0, -0.225), 'yellow', 'jelly', seg=16)
+                    if not light:
+                        m.lathe([(0, 0.455), (0.02, 0.47), (0.04, 0.52), (0.035, 0.57), (0, 0.575)], (0.39 * s, 0, -0.225), 'yellow', 'jelly', seg=16)
         # Bendy arms, with clamps for hands
         for s, n in ((-1, 'r'), (1, 'l')):
             hand = (0.55 * s, 0.68, 0.12)
@@ -105,17 +134,18 @@ def build(m, paint='orange', arms='blue', paper=False):
             m.prism(round_rect(0.56, 0.29, 0.08), 0.05, (0, 1.325, 0.232), 'ink', 'shiny', bevel=0.01, segs=2)
             for s in (-1, 1):
                 m.cyl(0.085, 0.085, 0.06, (0.385 * s, 1.32, 0), 'yellow', seg=26, rot=(0, 0, math.pi / 2), bevel=0.018)
-                m.sphere(0.03, (0.418 * s, 1.32, 0), 'slate', 'tin', seg=14, scale=(0.6, 1, 1))
+                if not light:
+                    m.sphere(0.03, (0.418 * s, 1.32, 0), 'slate', 'tin', seg=14, scale=(0.6, 1, 1))
             with m.node('antenna', (0.22, TOP, -0.06)):
                 m.cyl(0.05, 0.065, 0.045, (0.22, TOP + 0.01, -0.06), 'slate', 'tin', seg=20, bevel=0.012)
                 tube(m, [(0.22 + 0.028 * math.cos(math.tau * 4 * i / 56), TOP + 0.03 + 0.15 * i / 56, -0.06 + 0.028 * math.sin(math.tau * 4 * i / 56)) for i in range(57)], 0.0105, 'silver', 'tin', seg=8)
                 with m.node('ball', (0.22, TOP + 0.24, -0.06)):
                     m.sphere(0.075, (0.22, TOP + 0.24, -0.06), 'red', 'shiny', seg=24)
-            if not paper:
+            if hats:
                 for h in HATS:
                     with m.node(f'hat_{h}', (-0.07, TOP - 0.01, 0)):
                         hat(m, h, -0.07, TOP - 0.015)
-    for h in () if paper else HATS:
+    for h in HATS if hats else ():
         m.spare(f'hat_{h}')
 
 

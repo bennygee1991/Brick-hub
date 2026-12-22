@@ -1,0 +1,11 @@
+{
+ "workshop_robot": {
+  "bytes": 184332,
+  "tris": {
+   "lod0": 5842,
+   "lod1": 4596
+  },
+  "script": "workshop_robot",
+  "hash": "df7e08aa"
+ }
+}

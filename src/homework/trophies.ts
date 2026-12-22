@@ -14,7 +14,8 @@ import { ROCKET } from './rocket/world';
 import { ROOM } from './room';
 import { pagesFor } from './stickerBook';
 import { hasSticker } from './stickers';
-import { robotName } from './workshop/robot';
+import { robotFace, robotName } from './workshop/robot';
+import { loadRobot3d, poseRobot, robot3d } from './workshop/robot3d';
 import { WORKSHOP } from './workshop/world';
 import { partsGot, stationsFor, trackOf, type Station, type WorldConfig } from './worlds/world';
 
@@ -148,9 +149,15 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, frie
     return { id: t.id, seat, home: seat.position.clone(), places: stationsFor(t.cfg, track).map((s) => s.part.id), t: -1, hop: false };
   });
   const refresh = () => {
-    for (const s of seats) { s.seat.clear(); s.seat.add(trophyModel(s.id, trophyState(c, s.id), s.places)); }
+    for (const s of seats) { s.seat.clear(); s.seat.add(trophyOf(s.id, s.places)); }
+  };
+  /** The robot is the Blender one once it is in; the others are still simple shapes. */
+  const trophyOf = (id: TrophyId, places: string[]) => {
+    const s = trophyState(c, id);
+    return (id === 'workshop' && robot3d(s.parts, robotFace(robotName(c)), template())) || trophyModel(id, s, places);
   };
   refresh();
+  void loadRobot3d().then(refresh);
   // Puffs of white behind the rocket, used again and again
   const puffs = Array.from({ length: 8 }, () => { const m = put(group, sphere(1, 10, 8), mat(PAL.white), 0, 0, 0); m.visible = false; m.castShadow = false; m.userData.live = true; return m; });
   let trail = 0, at = 0;
@@ -203,10 +210,10 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, frie
         const t = Math.min(1, s.t), { seat, home } = s, ease = t * t * (3 - 2 * t);
         const lid = seat.getObjectByName('lid');
         if (lid) lid.rotation.x = -1.5 * Math.min(1, Math.sin(t * Math.PI) * 2);
-        else if (s.hop && s.id === 'workshop') { seat.position.y = home.y + Math.abs(Math.sin(t * Math.PI * 6)) * (calm ? 0.06 : 0.2); if (!calm) seat.rotation.set(0, Math.sin(t * Math.PI * 4) * 0.7, Math.sin(t * Math.PI * 6) * 0.14); }
+        else if (s.hop && s.id === 'workshop') { if (!calm) poseRobot(seat, 'dance', t * 2); seat.position.y = home.y + Math.abs(Math.sin(t * Math.PI * 6)) * (calm ? 0.06 : 0.2); if (!calm) seat.rotation.set(0, Math.sin(t * Math.PI * 4) * 0.7, Math.sin(t * Math.PI * 6) * 0.14); }
         else if (s.hop) { seat.position.y = home.y + Math.sin(t * Math.PI) * 0.45; if (!calm) seat.rotation.z = Math.sin(t * Math.PI * 4) * 0.12; }
         else if (calm) seat.position.y = home.y + Math.sin(t * Math.PI) * 0.4;
-        else if (s.id === 'workshop') outing(s, dt);
+        else if (s.id === 'workshop') { outing(s, dt); poseRobot(seat, 'roll', s.t * HOME); }
         else {
           // Off the shelf, once round the room, and home
           const out = Math.min(1, Math.sin(t * Math.PI) * 3), a = -0.65 + ease * Math.PI * 2;
@@ -216,7 +223,7 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, frie
           seat.scale.setScalar(1 + out * 0.5);
           if ((trail += dt) > 0.16) { trail = 0; const p = puffs[at++ % puffs.length]; p.position.copy(seat.position); p.scale.setScalar(0.12); p.visible = true; }
         }
-        if (s.t >= 1) { s.t = -1; seat.position.copy(home); seat.rotation.set(0, 0, 0); seat.scale.setScalar(1); if (lid) lid.rotation.x = 0; }
+        if (s.t >= 1) { s.t = -1; seat.position.copy(home); seat.rotation.set(0, 0, 0); seat.scale.setScalar(1); if (s.id === 'workshop') poseRobot(seat, 'still', 0); if (lid) lid.rotation.x = 0; }
       }
     },
   };

@@ -154,6 +154,15 @@ export function robotFigure(o: RobotOpts): RobotFigure {
   return { el, whole, act };
 }
 
+/** Its face by itself, clear all round, for the screen of the 3D robot. Null if the pictures did not load. */
+export async function robotFaceCanvas(face: number): Promise<HTMLCanvasElement | null> {
+  const faces = await loadAtlas('homework', FACES), f = faces?.frames[`face_own_${face}`];
+  const c = canvas('', 320, 180), g = faces && f && c.getContext('2d');
+  if (!g) return null;
+  drawSprite(g, faces, `face_own_${face}`, 0, 160, 90, TILE_PX * 2);
+  return c;
+}
+
 /** One still picture of it as a data address, to put inside a scene drawn as SVG. Null if the pictures did not load. */
 export async function robotPicture(parts: Set<string>, face: number): Promise<{ href: string; w: number; h: number } | null> {
   const [kit, faces] = await Promise.all([loadAtlas('homework', KIT), loadAtlas('homework', FACES)]);
