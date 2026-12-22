@@ -7,5 +7,14 @@
   },
   "script": "workshop_robot",
   "hash": "df7e08aa"
+ },
+ "workshop_table_set": {
+  "bytes": 89604,
+  "tris": {
+   "lod0": 2918,
+   "lod1": 2472
+  },
+  "script": "workshop_table_set",
+  "hash": "df44852c"
  }
 }

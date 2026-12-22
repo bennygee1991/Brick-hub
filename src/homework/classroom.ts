@@ -23,6 +23,7 @@ import { clockFace, ticketCard, trainRide } from '../family/train';
 import { ACTIVITIES, type ActivityId } from './activities';
 import { CORNERS, CUPBOARD, DOOR, dwell, keepIn, layoutFor, ROOM, route, RUG, standAt, WAIT, type Dwell, type Place, type Spot } from './room';
 import { openRound } from './round';
+import { loadTable3d, table3d, waveTable } from './workshop/table3d';
 import { openTimesTables } from './workshop/world';
 import { openMathsQuest } from './quest/world';
 import { openAgency as openTricky } from './detective/agency';
@@ -158,14 +159,14 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     r.base.visible = r.fill.visible = held > 0;
     if (held > 0) r.fill.geometry.setDrawRange(0, Math.ceil(Math.min(1, held / WAIT) * 48) * 6);
   };
+  let bench: THREE.Object3D | null = null;
   const tables: TableSpot[] = layoutFor(c).map((place) => {
     const { id, x, z } = place;
     const a = ACTIVITIES[id];
     const g = new THREE.Group();
     g.position.set(x, 0, z);
-    put(g, cyl(1.15, 1.15, 0.16, 32), mat(a.colour, 0.45), 0, 0.82, 0);
-    put(g, cyl(0.12, 0.18, 0.8, 12), mat('#23324A', 0.5), 0, 0.4, 0);
-    put(g, cyl(0.5, 0.6, 0.06, 20), mat('#23324A', 0.5), 0, 0.03, 0);
+    const top = [put(g, cyl(1.15, 1.15, 0.16, 32), mat(a.colour, 0.45), 0, 0.82, 0), put(g, cyl(0.12, 0.18, 0.8, 12), mat('#23324A', 0.5), 0, 0.4, 0),
+      put(g, cyl(0.5, 0.6, 0.06, 20), mat('#23324A', 0.5), 0, 0.03, 0)];
     for (let k = 0; k < 3; k++) {
       const ang = (k / 3) * Math.PI * 2 + 0.5;
       put(g, cyl(0.32, 0.3, 0.42, 16), mat('#FFFFFF', 0.5), Math.cos(ang) * 1.55, 0.21, Math.sin(ang) * 1.55);
@@ -197,7 +198,18 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     g.add(sign);
     g.traverse((m) => (m.userData.table = id));
     scene.add(g);
-    return { ...place, group: g, sign, signY, dwell: { near: false, held: 0 }, ring: ringFor(place, a.colour, 1.72) };
+    // The times tables have a workbench of their own. The plain table stands in until it is here
+    if (id === 'tables') void loadTable3d().then(() => {
+      const made = disposed ? null : table3d();
+      if (!made) return;
+      g.remove(prop, ...top);
+      made.traverse((m) => (m.userData.table = id));
+      g.add(made);
+      bench = made;
+      spot.signY = signY + 0.55; // clear of the bench's back
+    });
+    const spot: TableSpot = { ...place, group: g, sign, signY, dwell: { near: false, held: 0 }, ring: ringFor(place, a.colour, 1.72) };
+    return spot;
   });
 
   const doorRing = ringFor({ x: DOOR.x, z: DOOR.z + 1 }, PAL.red, 0.7);
@@ -488,6 +500,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     // Door swings open when you are close and allowed through
     const want = Math.hypot(DOOR.x - pos.x, DOOR.z - pos.z) < 2.5 && canRide() ? -1.3 : 0;
     doorLeaf.rotation.y += (want - doorLeaf.rotation.y) * Math.min(1, dt * 6);
+    if (bench) waveTable(bench, !isCalm() && tables.some((tb) => tb.id === 'tables' && Math.hypot(tb.x - pos.x, tb.z - pos.z) < 3), t);
     for (const tb of tables) tb.sign.position.y = tb.signY + Math.sin(t * 2 + tb.x) * 0.08 + (tb.dwell.held > 0 && !isCalm() ? Math.abs(Math.sin(tb.dwell.held * 12)) * 0.35 : 0);
     // Camera: in front and above, following gently
     if (camera.aspect !== fitted) { fitted = camera.aspect; far = howFar(fitted); }

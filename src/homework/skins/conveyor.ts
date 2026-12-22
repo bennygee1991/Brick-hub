@@ -13,6 +13,7 @@ import { COG, machineSvg, robotSvg } from '../workshop/art';
 import { MACHINES } from '../workshop/machines';
 import { itemSvg, type Item } from '../workshop/pictures';
 import { robotFace, robotName, robotParts } from '../workshop/robot';
+import { skinArt, type SkinArt } from './conveyorArt';
 import { play, type RoundSkin } from './skin';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -20,6 +21,10 @@ const NS = 'http://www.w3.org/2000/svg';
 const BELT = 158, WORK = 118, CRATE = { x: 556, y: 62, w: 214, h: 104 }, MOST = 12, RIDGE = 24;
 /** Where Cog's picture goes in the scene, once his moving pictures have come. His feet are on the belt. */
 const COG_AT = { x: 438, y: 52, w: 90 };
+/** How big a place in the crate, and a part, are as made. */
+const SLOT = 20, THING = 20;
+/** The middle of the machine. */
+const MACHINE_X = 126;
 const KINDS: Item[] = ['cog', 'bolt', 'wheel'];
 const place = (svg: string, x: number, y: number, w: number, h: number) => svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
 /** Fact practice has a machine of its own: a green stamping press. */
@@ -28,6 +33,7 @@ const FACTORY = () => machineSvg({ ...MACHINES.find((m) => m.id === 'press')!, l
 export function conveyor(): RoundSkin {
   let root: SVGSVGElement, machine: SVGGElement, cog: SVGGElement, crate: SVGGElement, inside: SVGGElement, belt: SVGGElement, ridges: SVGGElement, blank: SVGGElement | null = null;
   let live: Actor | null = null, beSilly = () => false, cogPic = '', robotPic = '', gone = false, sizes: ResizeObserver | null = null;
+  let art: SkinArt | null = null, poses: SVGGElement[] = [], timers: number[] = [];
   let total = 0, calm = false, item: Item = 'cog', made = 0, load = 0, robot = '';
   const g = (cls: string, html = '') => { const e = document.createElementNS(NS, 'g'); e.setAttribute('class', cls); e.innerHTML = html; return e; };
   const pivot = (e: SVGElement, at = '50% 100%') => { e.style.transformBox = 'fill-box'; e.style.transformOrigin = at; };
@@ -36,7 +42,34 @@ export function conveyor(): RoundSkin {
   const slotAt = (k: number): [number, number] => { const w = CRATE.w - 24, n = across(); return [CRATE.x + 12 + (w / n) * ((k % n) + 0.5), CRATE.y + 25 + Math.floor(k / n) * 41]; };
   const size = () => Math.min(17, (CRATE.w - 24) / across() / 2 - 2);
   const turnBelt = (by: number, ms: number) => { if (!calm) play(ridges, [{ transform: 'translateX(0)' }, { transform: `translateX(${by * RIDGE}px)` }], ms, { easing: 'linear' }); };
-  const holes = () => Array.from({ length: slots() }, (_, k) => { const [x, y] = slotAt(k); return `<circle class="slot" cx="${x}" cy="${y}" r="${size() + 1}" fill="${PAL.wood}" opacity=".45"/>`; }).join('');
+  const holes = () => Array.from({ length: slots() }, (_, k) => { const [x, y] = slotAt(k); return art ? `<g class="slot">${art.put('slot', x, y, (size() + 1) / SLOT)}</g>` : `<circle class="slot" cx="${x}" cy="${y}" r="${size() + 1}" fill="${PAL.wood}" opacity=".45"/>`; }).join('');
+  /** A cog, bolt or wheel: plain and pale before the machine has had it, shiny after. */
+  const thing = (kind: Item, x: number, y: number, r: number, i: number, plain: boolean) => (art
+    ? art.put(plain ? `${kind}_blank` : kind === 'cog' ? `cog_${i % 3}` : kind, x, y, r / THING)
+    : plain ? sleepy(itemSvg(kind, x, y, r, i)) : itemSvg(kind, x, y, r, i));
+  /** The machine's own moving part goes once round its pictures, and rests. */
+  const work = () => {
+    if (poses.length < 2 || calm) return;
+    timers.forEach(clearTimeout);
+    const showPose = (k: number) => poses.forEach((p, i) => p.setAttribute('opacity', i === k ? '1' : '0'));
+    timers = poses.map((_, i) => window.setTimeout(() => showPose((i + 1) % poses.length), i * 80));
+  };
+  /** The Blender pictures take the drawings' places, wherever the round has got to. */
+  const dress = (a: SkinArt) => {
+    art = a;
+    const set = (q: string, html: string) => { root.querySelector(q)!.innerHTML = html; };
+    set('.back', a.put('board', 400, 100));
+    set('.machine', a.machine(MACHINE_X, BELT + 2).map((p, i) => `<g class="pose" opacity="${i ? 0 : 1}">${p}</g>`).join(''));
+    poses = [...machine.querySelectorAll<SVGGElement>('.pose')];
+    set('.belt', `${a.put('belt', 400, BELT + 13)}<g clip-path="url(#belt-clip)"><g class="ridges">${Array.from({ length: 40 }, (_, i) => a.put('ridge', i * RIDGE - 80, BELT + 13)).join('')}</g></g>`);
+    ridges = root.querySelector('.ridges')!;
+    set('.crate-box', a.put('crate', CRATE.x + CRATE.w / 2, CRATE.y + CRATE.h / 2));
+    set('.lid', a.put('lid', CRATE.x + CRATE.w / 2, CRATE.y - 4));
+    // Parts already in the crate stay as they are, on top of the new places for them
+    inside.querySelectorAll('.slot').forEach((e) => e.remove());
+    inside.insertAdjacentHTML('afterbegin', holes());
+    if (blank) blank.innerHTML = thing(item, WORK, BELT - 21, 19, 0, true);
+  };
 
   return {
     mount(strip, o) {
@@ -52,16 +85,18 @@ export function conveyor(): RoundSkin {
       }
       strip.append(htmlEl(`<svg viewBox="0 0 800 200" class="skin-conveyor" aria-hidden="true" xmlns="${NS}">
         <defs><clipPath id="belt-clip"><rect x="14" y="${BELT}" width="772" height="24" rx="12"/></clipPath></defs>
-        <rect width="800" height="200" rx="24" fill="${PAL.oak}"/>
-        <g fill="${PAL.wood}" opacity=".35">${Array.from({ length: 60 }, (_, i) => `<circle cx="${26 + (i % 20) * 39.4}" cy="${24 + Math.floor(i / 20) * 46}" r="4"/>`).join('')}</g>
+        <clipPath id="board-clip"><rect width="800" height="200" rx="24"/></clipPath>
+        <g class="back" clip-path="url(#board-clip)"><rect width="800" height="200" rx="24" fill="${PAL.oak}"/>
+        <g fill="${PAL.wood}" opacity=".35">${Array.from({ length: 60 }, (_, i) => `<circle cx="${26 + (i % 20) * 39.4}" cy="${24 + Math.floor(i / 20) * 46}" r="4"/>`).join('')}</g></g>
         <g class="cog-man">${place(COG, 452, 92, 62, 68)}</g>
         <g class="machine">${place(o.art ?? FACTORY(), 52, 10, 148, 148)}</g>
         <g class="belt"><rect x="14" y="${BELT}" width="772" height="24" rx="12" fill="${PAL.slate}"/><g clip-path="url(#belt-clip)"><g class="ridges"><path d="${Array.from({ length: 40 }, (_, i) => `M${i * RIDGE - 80} ${BELT}v24`).join('')}" stroke="${PAL.navy}" stroke-width="5"/></g></g><rect x="14" y="${BELT}" width="772" height="24" rx="12" fill="none" stroke="${PAL.ink}" stroke-width="4"/></g>
-        <g class="crate"><rect x="${CRATE.x}" y="${CRATE.y}" width="${CRATE.w}" height="${CRATE.h - 8}" rx="10" fill="${PAL.sand}" stroke="${PAL.wood}" stroke-width="5"/><path d="M${CRATE.x} ${CRATE.y + CRATE.h - 22}h${CRATE.w}" stroke="${PAL.wood}" stroke-width="4" opacity=".4"/><g class="inside">${holes()}</g><g class="lid" opacity="0"><rect x="${CRATE.x - 6}" y="${CRATE.y - 14}" width="${CRATE.w + 12}" height="20" rx="7" fill="${PAL.oak}" stroke="${PAL.wood}" stroke-width="5"/></g></g>
+        <g class="crate"><g class="crate-box"><rect x="${CRATE.x}" y="${CRATE.y}" width="${CRATE.w}" height="${CRATE.h - 8}" rx="10" fill="${PAL.sand}" stroke="${PAL.wood}" stroke-width="5"/><path d="M${CRATE.x} ${CRATE.y + CRATE.h - 22}h${CRATE.w}" stroke="${PAL.wood}" stroke-width="4" opacity=".4"/></g><g class="inside">${holes()}</g><g class="lid" opacity="0"><rect x="${CRATE.x - 6}" y="${CRATE.y - 14}" width="${CRATE.w + 12}" height="20" rx="7" fill="${PAL.oak}" stroke="${PAL.wood}" stroke-width="5"/></g></g>
       </svg>`));
       root = strip.querySelector('svg')!;
       machine = root.querySelector('.machine')!; cog = root.querySelector('.cog-man')!; crate = root.querySelector('.crate')!; inside = root.querySelector('.inside')!; belt = root.querySelector('.belt')!; ridges = root.querySelector('.ridges')!;
       pivot(machine); pivot(cog);
+      void skinArt(o.place).then((a) => { if (a && !gone && root.isConnected) dress(a); });
       // His moving self stands over the drawing, in the same place however big the strip is
       void actorPicture('cog', 'cog_idle_00').then((pic) => {
         if (!pic || gone || !strip.isConnected) return;
@@ -80,7 +115,7 @@ export function conveyor(): RoundSkin {
     question(index, q?: Question) {
       item = q?.visual?.kind === 'boxes' ? q.visual.item : KINDS[index % KINDS.length];
       blank?.remove();
-      blank = g('blank', sleepy(itemSvg(item, WORK, BELT - 21, 19, 0)));
+      blank = g('blank', thing(item, WORK, BELT - 21, 19, 0, true));
       root.append(blank);
       play(blank, calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateX(${-WORK - 30}px)` }, { transform: 'translateX(0)' }], 420);
       turnBelt(4, 420);
@@ -96,10 +131,11 @@ export function conveyor(): RoundSkin {
       }
       blank?.remove(); blank = null;
       const [x, y] = slotAt(slot), wonky = firstTry ? '' : ` transform="rotate(16 ${x} ${y}) translate(0 3)"`;
-      const part = g(`widget${firstTry ? '' : ' wonky'}`, `<circle cx="${x}" cy="${y}" r="${size() + 1}" fill="${PAL.butter}"/><g${wonky}>${itemSvg(item, x, y, size() - 1, at)}</g>`);
+      const part = g(`widget${firstTry ? '' : ' wonky'}`, `${art ? art.put('slot_on', x, y, (size() + 1) / SLOT) : `<circle cx="${x}" cy="${y}" r="${size() + 1}" fill="${PAL.butter}"/>`}<g${wonky}>${thing(item, x, y, size() - 1, at, false)}</g>`);
       inside.append(part);
       if (calm) play(part, [{ opacity: 0 }, { opacity: 1 }], 300);
       else {
+        work();
         play(machine, [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.1, .82)' }, { transform: 'scale(.97, 1.04)' }, { transform: 'scale(1, 1)' }], 260);
         // Out of the machine, along the belt, and up into its place
         const from = `translate(${WORK - x}px, ${BELT - 21 - y}px)`, edge = `translate(${CRATE.x - 34 - x}px, ${BELT - 21 - y}px)`;
@@ -122,7 +158,7 @@ export function conveyor(): RoundSkin {
       if (live) live.act('hammer_tap');
       else play(cog, [{ transform: 'rotate(0)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(0)' }], 400);
       if (calm) return;
-      const puff = g('puff', `<circle cx="126" cy="16" r="9" fill="${PAL.ivory}"/><circle cx="138" cy="12" r="7" fill="${PAL.ivory}"/>`);
+      const puff = g('puff', art ? art.put('puff', 132, 14, 0.8) : `<circle cx="126" cy="16" r="9" fill="${PAL.ivory}"/><circle cx="138" cy="12" r="7" fill="${PAL.ivory}"/>`);
       root.append(puff);
       const a = play(puff, [{ transform: 'translate(0, 12px)', opacity: 1 }, { transform: 'translate(14px, -10px)', opacity: 0 }], 500, { fill: 'both' });
       if (a) a.finished.then(() => puff.remove(), () => puff.remove()); else puff.remove();
@@ -156,6 +192,6 @@ export function conveyor(): RoundSkin {
       const off = play(crate, away, 950, { delay: lift + 300, easing: 'ease-in', fill: 'forwards' });
       return off ? off.finished.then(() => {}, () => {}) : Promise.resolve();
     },
-    dispose() { gone = true; sizes?.disconnect(); live?.el.remove(); root?.remove(); },
+    dispose() { gone = true; timers.forEach(clearTimeout); sizes?.disconnect(); live?.el.remove(); root?.remove(); },
   };
 }

@@ -9,7 +9,7 @@ import { isCalm } from '../../core/calm';
 import type { Child } from '../../family/family';
 import type { Question } from '../questions';
 
-export interface SkinOpts { young: boolean; total: number; calm: boolean; /** Who is playing, for a scene that shows what they have built. */ child?: Child; /** A picture of the place the round is at (the machine, for the conveyor). */ art?: string }
+export interface SkinOpts { young: boolean; total: number; calm: boolean; /** Who is playing, for a scene that shows what they have built. */ child?: Child; /** A picture of the place the round is at (the machine, for the conveyor). */ art?: string; /** And which place that is. */ place?: string }
 export interface RoundSkin {
   /** Called once with the strip. Draw into it. */
   mount(strip: HTMLElement, o: SkinOpts): void;

@@ -48,6 +48,8 @@ export interface RoundSource {
   skin?: SkinId;
   /** A picture of the place this round is at, for the scene. */
   art?: string;
+  /** Which place that is: a machine, for the conveyor. */
+  place?: string;
   /** Extra class for the round's look (e.g. Number Rocket's space). */
   cls?: string;
 }
@@ -129,7 +131,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
   const skinId = o.source ? o.source.skin : o.activity === 'rocket' ? 'launch' : o.activity === 'tables' || isSpeed ? 'conveyor' : undefined;
   const useSkin = skinId && set.access?.scenes !== false ? SKINS[skinId] : undefined;
   if (useSkin) { main.classList.add('has-skin'); main.prepend(strip); }
-  const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm(), child: c, art: o.source?.art }) : null;
+  const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm(), child: c, art: o.source?.art, place: o.source?.place }) : null;
   let gone = false;
   box.append(head, main);
   parent.append(box);

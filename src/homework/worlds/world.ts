@@ -418,6 +418,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       cls: cfg.roundCls,
       skin: cfg.skin,
       art: st ? cfg.art(st, false) : undefined,
+      place: st?.id,
       intro: kind === 'together' ? `Let's do these together. If you get stuck, ${cfg.helperName} will give you a clue.` : kind === 'own' ? cfg.words.ownIntro : kind === 'extra' ? EXTRA.intro : flyIntro,
       next: (index: number, rng: Rng): Question => (cfg.retell ?? ((q: Question) => q))(pickNext(index, rng)),
     };

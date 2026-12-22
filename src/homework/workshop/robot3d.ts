@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { loadSome, cloneModel } from '../../core/models';
 import { robotFaceCanvas } from './robotArt';
 
-export const loadRobot3d = (): Promise<void> => loadSome('homework', ['workshop_robot']);
+export const loadRobot3d = (): Promise<void> => loadSome('homework', ['workshop_robot'], 60_000);
 
 /** The model is made 1.9 high, so that its small parts are easy to work on. */
 const SIZE = 0.72;
