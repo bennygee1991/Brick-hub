@@ -1,6 +1,6 @@
 /**
  * How each game's saved progress is joined when two tablets have both played it. Used by the
- * apps and the home server, so it imports nothing.
+ * apps and the home server, so it imports only plain functions.
  *
  * The newer copy is the starting point (it has the right world, room and place on the map).
  * Then, by these rules, stars, bests, finds and unlocks take the best of both copies, and
@@ -9,6 +9,8 @@
  *
  * A game's own save change adds its new fields here.
  */
+import { latestVersion, migrate } from '../core/saveSteps.ts';
+
 type Json = any;
 type Rule =
   | 'max' | 'min'      // best numbers (an empty one never wins)
@@ -75,7 +77,15 @@ const total = (o: unknown) => (isObj(o) ? Object.values(o).reduce((n: number, v)
 const count = (l: unknown) => (Array.isArray(l) ? l.length : 0);
 
 const RULES: Record<string, Rules> = {
-  bolt: { levels: { each: { of: { done: 'or', rescued: 'union', gear: 'or', bestTime: 'min', bestStars: 'max', ghost: 'ghost' } } } },
+  bolt: {
+    levels: { each: { of: {
+      done: 'or', rescued: 'union', gear: 'or', bestTime: 'min', bestStars: 'max', ghost: 'ghost',
+      badges: { of: { bolts: 'or', speedy: 'or', nobump: 'or' } }, bestBolts: 'max',
+    } } },
+    // What is switched on, and the paint and hat worn, are the newer copy's
+    gadgets: { of: { built: 'union' } }, looks: { of: { owned: 'union' } },
+    stickers: 'union', seen: { of: { worldIntro: 'union', bonkPractice: 'or' } },
+  },
   dragon: {
     levels: { each: { of: { done: 'or', scales: 'flags', shard: 'or', bestTime: 'min', dragonTime: 'min', ghost: 'ghost' } } },
     coins: 'union', endings: 'union', gems: 'max', seenIntro: 'or',
@@ -123,9 +133,14 @@ export function mergeGame(id: string, newer: unknown, older: unknown): unknown {
 export function mergeGames(newer: Games, older: Games): Games {
   const games: Record<string, unknown> = {}, saveV: Record<string, number> = {};
   for (const id of new Set([...Object.keys(newer.games ?? {}), ...Object.keys(older.games ?? {})])) {
-    const a = newer.games?.[id], b = older.games?.[id];
-    const va = newer.saveV?.[id] ?? 1, vb = older.saveV?.[id] ?? 1;
-    // A copy from a later version of the app is whole as it is: an older one can't be mixed into it
+    let a = newer.games?.[id], b = older.games?.[id];
+    let va = newer.saveV?.[id] ?? 1, vb = older.saveV?.[id] ?? 1;
+    // A tablet still on yesterday's app sends yesterday's save: bring it up to date, so nothing in it is lost
+    if (isObj(a) && isObj(b) && va !== vb && Math.max(va, vb) <= latestVersion(id)) {
+      ({ saved: a, version: va } = migrate(id, a, va));
+      ({ saved: b, version: vb } = migrate(id, b, vb));
+    }
+    // A copy from a later version than this app knows is whole as it is: an older one can't be mixed into it
     games[id] = !isObj(a) || !isObj(b) || va === vb ? mergeGame(id, a, b) : va > vb ? a : b;
     const v = !isObj(a) ? vb : !isObj(b) ? va : Math.max(va, vb);
     if (v > 1) saveV[id] = v;

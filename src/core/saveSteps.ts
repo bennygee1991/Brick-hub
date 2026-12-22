@@ -1,0 +1,48 @@
+/**
+ * Changing the shape of a game's save without losing anything.
+ *
+ * Each game's save has a version, kept beside it in `profile.saveV` (none means 1, how every
+ * game was when this was written). To change a shape, add a numbered step to STEPS:
+ *
+ *   bolt: [{ to: 2, run: (old) => ({ ...old, hats: [] }) }],
+ *
+ * with a test that loads tests/fixtures/saves/ and finds nothing lost. Steps live here, not in
+ * the game's own folder, because every save is brought up to date when the app opens.
+ *
+ * - The save as it was is kept once, under its own key, before the first step runs.
+ * - A step that fails leaves the save exactly as it was.
+ * - A save from a later version than this app knows is left alone.
+ */
+
+/* Used by the home server too when it joins two copies, so this file imports nothing. */
+
+export interface Step { to: number; run: (old: any) => unknown }
+
+/** Bolt 2: somewhere to keep gadgets, paint and hats, stickers and what Pip has already explained. */
+export const boltV2 = (old: any) => ({
+  ...old,
+  levels: old.levels ?? {},
+  gadgets: { built: [], on: [], ...old.gadgets },
+  looks: { paint: 'blue', hat: null, owned: [], ...old.looks },
+  stickers: old.stickers ?? [],
+  seen: { worldIntro: [], bonkPractice: false, ...old.seen },
+});
+
+export const STEPS: Record<string, Step[] | undefined> = {
+  bolt: [{ to: 2, run: boltV2 }],
+};
+/** The version a brand-new save of this game starts at. */
+export const latestVersion = (id: string): number => Math.max(1, ...(STEPS[id] ?? []).map((s) => s.to));
+
+/** Brings one game's save up to date. Pure: the save passed in is never changed. */
+export function migrate(id: string, saved: unknown, version = 1, steps: Step[] = STEPS[id] ?? []): { saved: unknown; version: number } {
+  const todo = steps.filter((s) => s.to > version).sort((a, b) => a.to - b.to);
+  if (!todo.length || saved === undefined || saved === null) return { saved, version };
+  let next: unknown = structuredClone(saved);
+  try { for (const s of todo) next = s.run(next); } catch (e) {
+    console.warn(`The ${id} save could not be brought up to date, so it was left as it was`, e);
+    return { saved, version };
+  }
+  if (next === undefined || next === null) return { saved, version };
+  return { saved: next, version: todo[todo.length - 1].to };
+}

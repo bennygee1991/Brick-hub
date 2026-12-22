@@ -1,4 +1,5 @@
 /** Bolt's Big Rescue progress, saved per player in profile.games.bolt. */
+import { boltV2, latestVersion } from '../../core/migrate';
 import { commit } from '../../core/state';
 import type { Ghost } from '../../core/timing';
 import type { Profile } from '../../core/types';
@@ -13,17 +14,26 @@ export interface LevelProgress {
   bestStars: number;
   /** Replay of this player's fastest run (see core/timing.ts). */
   ghost?: Ghost;
+  /** Extra things to go for: every bolt, a quick run, no bumps. */
+  badges?: { bolts?: boolean; speedy?: boolean; nobump?: boolean };
+  bestBolts?: number;
 }
 
 export interface BoltProgress {
   levels: Record<string, LevelProgress>;
+  /** Made at Granny Sprocket's bench, and the ones switched on. */
+  gadgets: { built: string[]; on: string[] };
+  looks: { paint: string; hat: string | null; owned: string[] };
+  /** Tinkerbots looked at in the Bot Book. */
+  stickers: string[];
+  seen: { worldIntro: string[]; bonkPractice: boolean };
 }
 
 export function progress(p: Profile): BoltProgress {
   const raw = p.games.bolt as Partial<BoltProgress> | undefined;
-  const prog: BoltProgress = { levels: { ...(raw?.levels ?? {}) } };
-  p.games.bolt = prog;
-  return prog;
+  if (raw?.levels && raw.gadgets && raw.looks && raw.stickers && raw.seen) return raw as BoltProgress;
+  if (!raw) p.saveV = { ...p.saveV, bolt: latestVersion('bolt') };
+  return (p.games.bolt = boltV2(raw ?? {})) as BoltProgress;
 }
 
 export function levelProgress(p: Profile, id: string): LevelProgress {
@@ -37,6 +47,15 @@ export function isUnlocked(p: Profile, id: string): boolean {
   if (i <= 0) return true;
   return levelProgress(p, LEVELS[i - 1].id).done;
 }
+
+/** A world is finished when its boss is beaten (or every level, while it has no boss yet). */
+export function worldDone(p: Profile, world: string): boolean {
+  const all = LEVELS.filter((l) => l.id.startsWith(`${world}-`)), boss = all.filter((l) => l.boss);
+  return all.length > 0 && (boss.length ? boss : all).every((l) => levelProgress(p, l.id).done);
+}
+
+/** Golden Gears found, ever. They are never spent. */
+export const gearsTotal = (p: Profile): number => Object.values(progress(p).levels).filter((l) => l.gear).length;
 
 export function totals(p: Profile): { stars: number; maxStars: number; gears: number; maxGears: number; rescued: string[] } {
   let stars = 0, gears = 0, maxStars = 0, maxGears = 0;

@@ -20,17 +20,23 @@ import { freshProgress, loadProgress, memoryStore } from '../src/games/clickety-
 const file = readFileSync(resolve(__dirname, 'fixtures/saves/2026-12.json'), 'utf8');
 const mem = (d: Record<string, string> = {}): Store & { d: Record<string, string> } => ({ d, getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = v; } });
 const fixture = () => loadSave(mem({ [SAVE_KEY]: file }));
+/** The file as it is, before anything is brought up to date. */
+const asSaved = () => JSON.parse(file).players as Profile[];
 const GAMES_PLAYED: GameId[] = ['bolt', 'tower', 'comet', 'turbo', 'hollow', 'blocks', 'dream', 'dragon', 'bobbin', 'clickety'];
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 describe('the December 2026 saves', () => {
-  it('hold every game, and load with nothing changed', () => {
+  it('hold every game, and load with nothing lost', () => {
     const raw = JSON.parse(file);
     const save = fixture();
     expect(save.players.map((p) => p.name)).toEqual(['Robin', 'Sam']);
     save.players.forEach((p, i) => {
       expect(Object.keys(p.games).sort()).toEqual([...GAMES_PLAYED].sort());
-      for (const [k, v] of Object.entries(raw.players[i])) expect(clone((p as any)[k]), `${p.name} ${k}`).toEqual(v);
+      for (const [k, v] of Object.entries(raw.players[i])) {
+        // Games may have gained places to keep new things, but everything saved is still there
+        if (k === 'games') expect(clone(p.games), `${p.name} games`).toMatchObject(v as object);
+        else expect(clone((p as any)[k]), `${p.name} ${k}`).toEqual(v);
+      }
     });
   });
 
@@ -66,7 +72,7 @@ describe('bringing a save up to date', () => {
     { to: 2, run: (o) => ({ ...o, hats: [] }) },
   ];
   let player: Profile;
-  beforeEach(() => { player = fixture().players[1]; });
+  beforeEach(() => { player = asSaved()[1]; });
 
   it('runs the steps in order, once, and keeps everything else', () => {
     const was = clone(player.games.bolt);
@@ -114,6 +120,7 @@ describe('bringing a save up to date', () => {
   });
 
   it('happens when the app opens, and is written down', () => {
+    const was = STEPS.bolt;
     STEPS.bolt = steps;
     try {
       const store = mem({ [SAVE_KEY]: file });
@@ -122,7 +129,7 @@ describe('bringing a save up to date', () => {
       expect(JSON.parse(store.d[SAVE_KEY]).players[0].saveV).toEqual({ bolt: 3 });
       writeSave(save, store);
       expect((loadSave(store).players[0].games.bolt as any).hats).toEqual(['crown']);
-    } finally { delete STEPS.bolt; }
+    } finally { STEPS.bolt = was; }
   });
 });
 
@@ -210,11 +217,11 @@ describe('joining two tablets that both played', () => {
     expect(m.shop).toEqual([...b.shop, { id: 'fountain', spot: null }, { id: 'balloons', spot: 'd9' }]);
   });
 
-  it('takes the later version of a save whole', () => {
+  it('takes a save from a later version than this app knows whole', () => {
     const { a, b } = apart();
-    a.saveV = { bolt: 2 }; a.games.bolt = { levels: {}, hats: ['cap'] };
+    a.saveV = { bolt: 99 }; a.games.bolt = { levels: {}, hats: ['cap'] };
     const m = both(a, b);
     expect(m.games.bolt).toEqual({ levels: {}, hats: ['cap'] });
-    expect(m.saveV).toEqual({ bolt: 2 });
+    expect(m.saveV).toEqual({ bolt: 99 });
   });
 });
