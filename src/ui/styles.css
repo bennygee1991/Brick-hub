@@ -1651,6 +1651,8 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .calm .tw-gears svg { animation: none; }
 .tw-shop .nr-planet { color: var(--ink); }
 .tw-shop .nr-planet .nr-planet-art { filter: drop-shadow(0 6px 0 rgba(90, 60, 30, .25)); }
+.nr-planet-art.tw-pic { display: block; margin-bottom: 7px; } .tw-pic > * { display: block; width: 100%; height: auto; }
+.tw-shop .nr-planet .nr-planet-art.tw-pic, .tw-shop .nr-planet-big .nr-planet-art.tw-pic { filter: none; opacity: 1; }
 .tw-shop .nr-pname { background: #FFF8EC; color: var(--ink); border: 3px solid #A86B3C; }
 .tw-shop .nr-rocket-box { color: var(--ink); font-weight: 700; }
 .tw-shop .nr-about { color: #23324A; }

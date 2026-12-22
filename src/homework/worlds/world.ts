@@ -121,6 +121,8 @@ export interface WorldConfig<S extends Station> {
   /** Retell a question borrowed from another world in this world's words and pictures. */
   retell?(q: Question): Question;
   art(st: S, locked: boolean): string;
+  /** A finished picture to show instead on the map and on the station's own page (`big`). */
+  picture?(st: S, locked: boolean, big: boolean): HTMLElement;
   colourOf(st: S): string;
   guide: string;
   helper: string;
@@ -257,7 +259,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       const open = isOpen(i);
       const done = !!peek(c, cfg.id, track, st.id).part;
       const btn = h('button', { class: `nr-planet ${open ? '' : 'locked'} ${done ? 'done' : ''}`, type: 'button', style: `left:${SPOTS[i][0]}%;top:${SPOTS[i][1]}%`, 'aria-label': `${st.name}${open ? '' : ', locked'}${done ? `, ${cfg.words.got}` : ''}`, 'data-planet': st.id },
-        htmlEl(cfg.art(st, !open)), h('span', { class: 'nr-pname' }, st.short), done ? h('i', { class: 'nr-done', html: MISSION_ICONS.own }) : null);
+        cfg.picture?.(st, !open, false) ?? htmlEl(cfg.art(st, !open)), h('span', { class: 'nr-pname' }, st.short), done ? h('i', { class: 'nr-done', html: MISSION_ICONS.own }) : null);
       btn.addEventListener('click', () => {
         sfx('tap');
         if (!open) { say(cfg.words.locked(young, ST[i - 1])); return; }
@@ -329,7 +331,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       rec.part ? mission('extra', EXTRA.name, best(rec.extra) || EXTRA.note, () => run(i, 'extra'), rec.extra !== undefined ? 'ticked' : '') : null,
     );
     const back = button({ icon: 'back', label: 'Map', colour: 'white', onClick: () => { sfx('tap'); map(); } });
-    const art = h('div', { class: 'nr-planet-big' }, htmlEl(cfg.art(st, false)), h('div', { class: 'nr-crew small' }, htmlEl(cfg.guide), htmlEl(cfg.helper)));
+    const art = h('div', { class: 'nr-planet-big' }, cfg.picture?.(st, false, true) ?? htmlEl(cfg.art(st, false)), h('div', { class: 'nr-crew small' }, htmlEl(cfg.guide), htmlEl(cfg.helper)));
     s.main.replaceChildren(h('div', { class: 'nr-planet-left' }, art, bubble, young ? null : h('p', { class: 'nr-about' }, side.about), back), missions);
     say(side.story);
     (missions.querySelector('.next') as HTMLElement | null ?? missions.querySelector('button'))?.focus({ preventScroll: true });
