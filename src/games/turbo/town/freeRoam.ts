@@ -41,6 +41,8 @@ import { carThumb, trackThumb } from '../race/thumbs';
 import { fmtTime } from '../race/raceHud';
 import type { HubLink } from '../hubLink';
 import { createTownHud } from './townHud';
+import { cardLine, hush, say, speaker, type Spoken } from '../ui/say';
+import { ONE_CAR, PART_PICTURE, coinPile, coinRow, roadPicture } from '../ui/pictures';
 import { Bank, allDrivers, currentDriver } from '../economy/bank';
 import { CAR_PRICES, CAR_STATS, CUPS, medalTargets, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
 
@@ -140,14 +142,25 @@ hud.setCoins(bank.wallet.coins);
 let onPad: string | null = padAt(kart.x, kart.z)?.id ?? null;
 let cardOpen = false;
 
-function card(title: string, sub: string, pic: HTMLElement | null, body: HTMLElement[], actions: HTMLElement[] = [], withBack = true): () => void {
+/** A Little Driver plays by pictures and sound: every card speaks, and shows no small print. */
+const little = () => controls.prefs.littleDriver;
+/** Set while a card is only being drawn again, so it doesn't introduce itself twice. */
+let quietly = false;
+/** A small message; a Little Driver hears it too (after any card it closes). */
+function note(text: string, icon: Parameters<typeof toast>[2], ms: number) {
+  toast(root, text, icon, ms);
+  if (little()) setTimeout(() => say(text), 0);
+}
+
+function card(title: string, sub: string, pic: HTMLElement | null, body: HTMLElement[], actions: HTMLElement[] = [], withBack = true, spoken: Spoken = cardLine(title, sub)): () => void {
   setGamePaused(true); cardOpen = true;
   const wrap = h('div', { class: 'panel tt-place', role: 'dialog', 'aria-label': title });
-  const close = () => { wrap.remove(); setGamePaused(false); input.reset(); cardOpen = false; };
+  const close = () => { wrap.remove(); hush(); setGamePaused(false); input.reset(); cardOpen = false; };
   const back = button({ icon: 'back', label: 'Back to driving', colour: actions.length ? 'blue' : 'green', big: actions.length === 0, onClick: close });
-  wrap.append(h('div', { class: 'card tt-card' }, h('div', { class: 'head' }, ...(pic ? [pic] : []), h('div', {}, h('h2', {}, title), h('p', { class: 'sub' }, sub))), ...body, ...(actions.length || withBack ? [h('div', { class: 'actions' }, ...actions, ...(withBack ? [back] : []))] : [])));
+  wrap.append(h('div', { class: `card tt-card ${little() ? 'little' : ''}` }, h('div', { class: 'head' }, ...(pic ? [pic] : []), h('div', { class: 'words' }, h('h2', {}, title), h('p', { class: 'sub' }, sub)), speaker(spoken)), ...body, ...(actions.length || withBack ? [h('div', { class: 'actions' }, ...actions, ...(withBack ? [back] : []))] : [])));
   root.append(wrap);
   if (withBack) (back as HTMLElement).focus({ preventScroll: true });
+  if (little() && !quietly) say(typeof spoken === 'function' ? spoken() : spoken);
   return close;
 }
 
@@ -168,9 +181,9 @@ const coinLine = () => h('div', { class: 'tt-wallet' }, iconEl('coin'), h('b', {
 /** Ask the home server to do something with the wallet; says why not if it can't. */
 async function doAct(o: Parameters<Bank['act']>[0], done?: string): Promise<boolean> {
   const err = await bank.act(o);
-  if (err === 'offline') { sfx('bonk'); toast(root, 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return false; }
-  if (err) { sfx('bonk'); toast(root, err, 'cross', 2200); return false; }
-  if (done) { sfx('coin'); toast(root, done, 'star', 1800); }
+  if (err === 'offline') { sfx('bonk'); note('Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return false; }
+  if (err) { sfx('bonk'); note(err, 'cross', 2200); return false; }
+  if (done) { sfx('coin'); note(done, 'star', 1800); }
   return true;
 }
 
@@ -178,7 +191,7 @@ async function doAct(o: Parameters<Bank['act']>[0], done?: string): Promise<bool
 async function startCup(id: string) {
   if (!bank.wallet.starter) { document.querySelector('.tt-place')?.remove(); setGamePaused(false); cardOpen = false; starterCard(); return; }
   const tok = await bank.cupStart(id);
-  if (!tok) { sfx('bonk'); toast(root, bank.online ? 'That cup cannot start right now.' : 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return; }
+  if (!tok) { sfx('bonk'); note(bank.online ? 'That cup cannot start right now.' : 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return; }
   const c = CUPS.find((x) => x.id === id)!;
   sfx('go');
   o.onRace({ track: c.tracks[0], layout: 'standard', car: carNow(), mode: 'cup', cup: c.id, ct: tok });
@@ -195,24 +208,27 @@ function starterCard() {
     const v = VEHICLES.find((x) => x.id === pick)!;
     (preview as HTMLImageElement).src = carThumb(stage.renderer, v.id);
     name.textContent = `${v.name}: ${v.blurb}`;
-    bars.replaceChildren(statBars(v.stats));
+    if (!little()) bars.replaceChildren(statBars(v.stats));
     grid.querySelectorAll('.tt-car').forEach((x) => { const on = x.getAttribute('data-car') === pick; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
     yes.lastChild!.textContent = `Choose ${v.name}`; yes.setAttribute('aria-label', `Choose ${v.name}`);
   };
   const grid = h('div', { class: 'tt-cars' });
   for (const v of VEHICLES) {
     const b = h('button', { class: 'btn white tt-car', type: 'button', 'aria-label': v.name, 'data-car': v.id }, img(carThumb(stage.renderer, v.id)), h('span', {}, v.name));
-    b.addEventListener('click', () => { pick = v.id; sfx('pop'); show(); });
+    b.addEventListener('click', () => { pick = v.id; sfx('pop'); show(); if (little()) say(`${v.name}. ${v.blurb}`); });
     grid.append(b);
   }
   const yes = button({ icon: 'tick', label: 'Choose', colour: 'orange', big: true, onClick: () => {
     void doAct({ op: 'starter', car: pick }, 'Your first car! Win races to upgrade it.').then((ok) => { if (ok) { o.hub?.carChosen(); close(); makeCar(); setTimeout(() => guide(), 900); } });
   } });
   const top = h('div', { class: 'tt-starter' }, preview, h('div', {}, name, bars, yes));
-  const close = card('Choose your first car', 'Any car you like, free! It starts with a small engine. Win races for coins and upgrade it in the Garage.', null, [top, grid], [], false);
+  const close = card('Choose your first car', 'Any car you like, free! It starts with a small engine. Win races for coins and upgrade it in the Garage.', null, [top, grid], [], false,
+    little() ? 'Choose your first car! Tap a car to hear about it. Then press the orange button.' : undefined);
   show();
 }
 
+/** Open a place's card again after something in it changed, without the welcome. */
+function redraw(id: DriveIn) { quietly = true; openPlace(id); quietly = false; }
 function openPlace(id: DriveIn) {
   const p = PLACES.find((x) => x.id === id)!;
   if (!bank.wallet.starter && (id === 'showroom' || id === 'garage' || id === 'paint' || id === 'practice')) { starterCard(); return; }
@@ -222,15 +238,22 @@ function openPlace(id: DriveIn) {
       const owned = bank.owns(v.id), price = CAR_PRICES[v.id], afford = bank.wallet.coins >= price;
       const buy = owned ? h('span', { class: 'tt-owned' }, iconEl('tick'), 'Yours')
         : button({ icon: 'coin', label: `Buy ${price.toLocaleString('en-GB')}`, colour: afford ? 'orange' : 'white', onClick: () => {
-          if (!afford) { sfx('bonk'); toast(root, `${(price - bank.wallet.coins).toLocaleString('en-GB')} more coins to go. Win races to earn them!`, 'coin', 2400); return; }
-          void doAct({ op: 'buy', car: v.id }, `The ${v.name} is yours!`).then((ok) => { if (ok) { o.hub?.carChosen(); close(); openPlace('showroom'); } });
+          if (!afford) { sfx('bonk'); note(`${(price - bank.wallet.coins).toLocaleString('en-GB')} more coins to go. Win races to earn them!`, 'coin', 2400); return; }
+          void doAct({ op: 'buy', car: v.id }, `The ${v.name} is yours!`).then((ok) => { if (ok) { o.hub?.carChosen(); close(); redraw('showroom'); } });
         } });
+      if (little()) {
+        // Tap the car to hear about it; the row of coins shows how close it is
+        const face = h('button', { class: 'tt-hearcar', type: 'button', 'aria-label': `Hear about ${v.name}` }, img(carThumb(stage.renderer, v.id)), h('span', { class: 'name' }, v.name));
+        face.addEventListener('click', () => { sfx('pop'); say(`${v.name}. ${v.blurb}`); });
+        if (!owned) { buy.lastChild!.remove(); buy.prepend(coinPile(price)); buy.setAttribute('aria-label', `Buy ${v.name}`); }
+        return h('div', { class: `tt-shopcar ${owned ? 'mine' : ''}` }, face, ...(owned || afford ? [buy] : [h('span', { class: 'tt-saving' }, coinPile(price), coinRow(bank.wallet.coins, price))]));
+      }
       if (!owned && !afford) buy.classList.add('dim');
       return h('div', { class: `tt-shopcar ${owned ? 'mine' : ''}` }, img(carThumb(stage.renderer, v.id)), h('span', { class: 'name' }, v.name), statBars(v.stats), buy);
     });
     close = card(p.name, 'Every car in Turbo Town. New cars come with their stock engine, tyres and steering.', placePic(id), [
-      coinLine(), h('div', { class: 'tt-shop' }, ...tiles),
-    ]);
+      ...(little() ? [] : [coinLine()]), h('div', { class: 'tt-shop' }, ...tiles),
+    ], [], true, little() ? 'Here are all the cars! Tap a car to hear about it. Win races to fill up the coins.' : undefined);
   } else if (id === 'garage') {
     let close = () => {};
     const cur = VEHICLES.find((v) => v.id === carNow())!;
@@ -246,10 +269,17 @@ function openPlace(id: DriveIn) {
       const pips = h('i', { class: 'tt-pips', 'aria-label': `${label} level ${lv} of ${MAX_LEVEL}` }, ...Array.from({ length: MAX_LEVEL }, (_, n) => h('b', { class: n < lv ? 'on' : '' })));
       const act = cost === null ? h('span', { class: 'tt-owned' }, iconEl('star'), 'Top level')
         : button({ icon: 'plus', label: `${cost}`, colour: bank.wallet.coins >= cost ? 'green' : 'white', onClick: () => {
-          if (bank.wallet.coins < cost) { sfx('bonk'); toast(root, `${cost - bank.wallet.coins} more coins to go. Win races to earn them!`, 'coin', 2400); return; }
-          void doAct({ op: 'upgrade', car: cur.id, part }, `${label} upgraded!`).then((ok) => { if (ok) { close(); openPlace('garage'); } });
+          if (bank.wallet.coins < cost) { sfx('bonk'); note(`${cost - bank.wallet.coins} more coins to go. Win races to earn them!`, 'coin', 2400); return; }
+          void doAct({ op: 'upgrade', car: cur.id, part }, `${label} upgraded!`).then((ok) => { if (ok) { close(); redraw('garage'); } });
         } });
       if (cost !== null) act.setAttribute('aria-label', `Upgrade ${label} for ${cost} coins`);
+      if (little()) {
+        const hear = h('button', { class: 'tt-hearpart', type: 'button', 'aria-label': `Hear about the ${label.toLowerCase()}`, html: PART_PICTURE[part] });
+        hear.addEventListener('click', () => { sfx('pop'); say(`${label}. ${help}.`); });
+        const ready = cost !== null && bank.wallet.coins >= cost;
+        if (ready) { act.lastChild!.remove(); act.append(coinPile(cost)); }
+        return h('div', { class: 'tt-part', style: `--c:${col}` }, hear, pips, cost === null || ready ? act : coinRow(bank.wallet.coins, cost, 5));
+      }
       return h('div', { class: 'tt-part', style: `--c:${col}` }, h('div', {}, h('b', {}, label), h('small', {}, help)), pips, act);
     });
     const hd = handlingFor(cur.stats, tune);
@@ -257,14 +287,14 @@ function openPlace(id: DriveIn) {
     const grid = h('div', { class: 'tt-cars' });
     for (const v of mine) {
       const b = h('button', { class: `btn white tt-car ${v.id === cur.id ? 'on' : ''}`, type: 'button', 'aria-label': `Drive the ${v.name}`, 'aria-pressed': String(v.id === cur.id) }, img(carThumb(stage.renderer, v.id, bank.paintOf(v.id).c1, bank.paintOf(v.id).c2)), h('span', {}, v.name));
-      b.addEventListener('click', () => { if (v.id === cur.id) return; void doAct({ op: 'drive', car: v.id }).then((ok) => { if (ok) { sfx('gear'); close(); openPlace('garage'); } }); });
+      b.addEventListener('click', () => { if (v.id === cur.id) return; void doAct({ op: 'drive', car: v.id }).then((ok) => { if (ok) { sfx('gear'); close(); redraw('garage'); if (little()) say(`${v.name}!`); } }); });
       grid.append(b);
     }
     const preview = img(carThumb(stage.renderer, cur.id, bank.paintOf(cur.id).c1, bank.paintOf(cur.id).c2)); preview.className = 'tt-preview';
     close = card(p.name, 'Upgrade your car with your winnings.', placePic(id), [
-      coinLine(), preview, h('b', {}, `${cur.name}: top speed ${Math.round(hd.top * 3.6)} km/h`), h('div', { class: 'tt-parts' }, ...rows),
+      ...(little() ? [preview] : [coinLine(), preview, h('b', {}, `${cur.name}: top speed ${Math.round(hd.top * 3.6)} km/h`)]), h('div', { class: 'tt-parts' }, ...rows),
       ...(mine.length > 1 ? [h('b', {}, 'Your cars'), grid] : [h('p', { class: 'sub' }, 'Buy more cars in the Showroom.')]),
-    ]);
+    ], [], true, little() ? `This is the Garage. Make your ${cur.name} even better! A green button means you have enough coins.` : undefined);
   } else if (id === 'paint') {
     const cur = VEHICLES.find((v) => v.id === carNow())!;
     const paint = { ...bank.paintOf(cur.id) };
@@ -279,7 +309,7 @@ function openPlace(id: DriveIn) {
         const b = h('button', { class: 'tt-swatch', type: 'button', style: `background:${col}`, 'aria-label': `${label} ${name}` });
         b.classList.toggle('on', col === chosen);
         b.addEventListener('click', () => {
-          paint[which] = col; sfx('pop');
+          paint[which] = col; sfx('pop'); if (little()) say(`${name}!`);
           sw.querySelectorAll('.tt-swatch').forEach((x) => x.classList.toggle('on', x === b));
           (preview as HTMLImageElement).src = carThumb(stage.renderer, cur.id, paint.c1, paint.c2);
           void doAct({ op: 'paint', car: cur.id, [which]: col });
@@ -301,10 +331,11 @@ function openPlace(id: DriveIn) {
       b.setAttribute('aria-label', `Start the ${c.name}`);
       return h('div', { class: `tt-cup ${got ?? ''}` },
         h('div', { class: 'pics' }, ...c.tracks.map((tid) => trackThumb(TRACKS.find((x) => x.id === tid)!, 'standard', 96))),
-        h('span', { class: 'won' }, got ? `${got[0].toUpperCase()}${got.slice(1)} trophy` : `Up to ${c.prize} coins`), b, ...familyCupButtons(c.id));
+        ...(got || !little() ? [h('span', { class: 'won' }, got ? `${got[0].toUpperCase()}${got.slice(1)} trophy` : `Up to ${c.prize} coins`)] : []), b, ...familyCupButtons(c.id));
     });
     card(p.name, `Cups are three races in a row against five computer drivers: 10 points for a win. ${bank.wallet.wins ?? 0} win${bank.wallet.wins === 1 ? '' : 's'} so far.`, placePic(id), [
-      h('div', { class: 'tt-cups' }, ...cups), h('b', {}, 'Your best laps'), h('div', { class: 'tt-bests' }, ...rows)]);
+      h('div', { class: 'tt-cups' }, ...cups), ...(little() ? [] : [h('b', {}, 'Your best laps'), h('div', { class: 'tt-bests' }, ...rows)])],
+    [], true, little() ? 'This is the Cups Hall! Pick a cup, and race three times to win a trophy.' : undefined);
   } else if (id === 'club') {
     // The family's place: race a cup together with whoever is driving in town
     const fam = here();
@@ -371,8 +402,48 @@ const WEATHER_ICON: Record<Weather, string> = {
   space: '<circle cx="30" cy="34" r="14" fill="#8B5CF6"/><ellipse cx="30" cy="34" rx="24" ry="6" fill="none" stroke="#FFD84D" stroke-width="3"/><circle cx="52" cy="12" r="3" fill="#fff"/><circle cx="10" cy="14" r="2" fill="#fff"/>',
 };
 
+/** The gate for a Little Driver: a picture of the track, one big button, and no numbers. */
+function littleGate(t: TrackDef) {
+  let layout: Layout = 'standard', weather: Weather = t.weather[0];
+  const pic = trackThumb(t, layout, 256); pic.className = 'tt-bigtrack';
+  const pick = <T extends string>(label: string, all: readonly T[], first: T, picture: (x: T) => string, name: (x: T) => string, on: (x: T) => void) => {
+    const row = h('div', { class: 'tt-picks', role: 'group', 'aria-label': label });
+    for (const x of all) {
+      const b = h('button', { class: `btn white tt-pick ${x === first ? 'on' : ''}`, type: 'button', 'aria-label': name(x), 'aria-pressed': String(x === first), html: picture(x) });
+      b.addEventListener('click', () => {
+        on(x); sfx('pop'); say(name(x));
+        row.querySelectorAll('.btn').forEach((y) => { y.classList.toggle('on', y === b); y.setAttribute('aria-pressed', String(y === b)); });
+      });
+      row.append(b);
+    }
+    return row;
+  };
+  const roads = pick('Track length', ['short', 'standard', 'long'] as const, layout, roadPicture, (l) => ({ short: 'A short road', standard: 'A middle road', long: 'A long road' })[l], (l) => {
+    layout = l; const x = pic.getContext('2d')!; x.clearRect(0, 0, 256, 256); x.drawImage(trackThumb(t, l, 256), 0, 0);
+  });
+  const skies = pick('Weather', t.weather, weather, (w) => `<svg viewBox="0 0 64 64" class="icon" aria-hidden="true">${WEATHER_ICON[w]}</svg>`, (w) => WEATHER_WORD[w], (w) => { weather = w; });
+  const start = (mode: 'race' | 'trial') => {
+    if (bank.online && !bank.wallet.starter) { close(); starterCard(); return; }
+    sfx('go'); hush();
+    o.onRace({ track: t.id, layout, car: carNow(), mode, weather });
+  };
+  const race = button({ icon: 'play', label: 'Race!', colour: 'orange', big: true, onClick: () => start('race') });
+  race.classList.add('tt-racebig');
+  const alone = button({ label: 'On my own', colour: 'pink', onClick: () => start('trial') });
+  alone.prepend(h('span', { class: 'wx', html: ONE_CAR })); alone.setAttribute('aria-label', 'Practise on my own');
+  const family = here().map((p) => {
+    const b = button({ label: `Race ${p.name}`, colour: 'green', onClick: () => { close(); askToRace(p, t, layout, weather); } });
+    b.prepend(h('span', { class: 'tt-face', html: avatarIcon(p.animal as AnimalId, p.colour) }));
+    b.setAttribute('aria-label', `Race ${p.name} (a real player)`);
+    return b;
+  });
+  const close = card(t.name, t.blurb, null, [h('div', { class: 'tt-littlegate' }, pic, h('div', { class: 'side' }, race, roads, ...(t.weather.length > 1 ? [skies] : [])))], [...family, alone], true,
+    `${t.name}! Press the big orange button to race.`);
+}
+
 function gateCard(t: TrackDef) {
   if (cardOpen) return;
+  if (little()) { littleGate(t); return; }
   let layout: Layout = 'standard';
   const len = lengths(t);
   const pic = trackThumb(t, layout, 192);
@@ -434,7 +505,7 @@ function gateCard(t: TrackDef) {
     b.setAttribute('aria-label', `Race ${p.name} (a real player)`);
     return b;
   });
-  const closeGate = card(t.name, t.blurb, picEl, [h('div', { class: 'tt-gate' }, facts, opts, ...(t.weather.length > 1 ? [skies] : []), ...(controls.prefs.littleDriver ? [] : [times]), prize)], [...family, go, trial]);
+  const closeGate = card(t.name, t.blurb, picEl, [h('div', { class: 'tt-gate' }, facts, opts, ...(t.weather.length > 1 ? [skies] : []), times, prize)], [...family, go, trial]);
 }
 
 // ---- racing the family: ask, wait for a yes, then both tablets go to the same race
@@ -452,19 +523,19 @@ async function askToCup(p: Peer, cupId: string) {
   if (!c) return;
   if (!bank.wallet.starter) { closeCards(); starterCard(); return; }
   const ct = await bank.cupStart(cupId);
-  if (!ct) { sfx('bonk'); toast(root, bank.online ? 'That cup cannot start right now.' : 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return; }
+  if (!ct) { sfx('bonk'); note(bank.online ? 'That cup cannot start right now.' : 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return; }
   closeCards();
   const room = RID();
   const t = TRACKS.find((x) => x.id === c.tracks[0])!;
   sendEvent('race-ask', { r: room, cup: cupId }, p.sid);
   waitForYes(p, { room, t, layout: 'standard', weather: t.weather[0], cup: { id: cupId, ct } }, `To race the ${c.name} together.`);
 }
-function closeCards() { document.querySelector('.tt-place')?.remove(); setGamePaused(false); cardOpen = false; }
+function closeCards() { document.querySelector('.tt-place')?.remove(); hush(); setGamePaused(false); cardOpen = false; }
 function waitForYes(p: Peer, a: { room: string; t: TrackDef; layout: Layout; weather: Weather; cup?: { id: string; ct: string } }, what: string) {
   sfx('pop');
   const cancel = button({ icon: 'cross', label: 'Stop asking', colour: 'white', onClick: () => stopAsking(true) });
   const close = card(`Asking ${p.name}...`, `${what} Waiting for ${p.name} to say yes.`, h('span', { class: 'tt-face big', html: avatarIcon(p.animal as AnimalId, p.colour) }), [], [cancel], false);
-  asking = { ...a, to: p.sid, close, timer: window.setTimeout(() => { stopAsking(true); toast(root, `${p.name} can't race right now.`, 'helper', 2600); }, 30_000) };
+  asking = { ...a, to: p.sid, close, timer: window.setTimeout(() => { stopAsking(true); note(`${p.name} can't race right now.`, 'helper', 2600); }, 30_000) };
 }
 /** "Race [name]" and "Cup with [name]" buttons for each family member driving in town. */
 function familyCupButtons(cupId: string): HTMLElement[] {
@@ -492,7 +563,7 @@ function cupInvite(who: Peer, room: string, cupId: string) {
   const yes = button({ icon: 'trophy', label: 'Race the cup!', colour: 'orange', big: true, onClick: async () => {
     const ct = await bank.cupStart(cupId);
     invite?.close(); invite = null;
-    if (!ct) { sendEvent('race-no', { r: room }, who.sid); sfx('bonk'); toast(root, bank.online ? 'That cup cannot start right now.' : 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return; }
+    if (!ct) { sendEvent('race-no', { r: room }, who.sid); sfx('bonk'); note(bank.online ? 'That cup cannot start right now.' : 'Lost touch with the home computer. Try again in a moment.', 'grownups', 2600); return; }
     sendEvent('race-yes', { r: room }, who.sid);
     sfx('go');
     o.onRace({ track: c.tracks[0], layout: 'standard', car: carNow(), mode: 'cup', cup: cupId, ct, room });
@@ -528,9 +599,9 @@ const offEvents = onEvent((e) => {
     (yes as HTMLElement).focus({ preventScroll: true });
     return;
   }
-  if (e.k === 'race-stop' && invite && invite.room === e.d.r) { invite.close(); invite = null; toast(root, `${who.name} stopped asking.`, 'helper', 2200); return; }
+  if (e.k === 'race-stop' && invite && invite.room === e.d.r) { invite.close(); invite = null; note(`${who.name} stopped asking.`, 'helper', 2200); return; }
   if (!asking || asking.to !== e.from || asking.room !== e.d.r) return;
-  if (e.k === 'race-no') { stopAsking(false); sfx('bonk'); toast(root, `${who.name} can't race right now.`, 'helper', 2600); }
+  if (e.k === 'race-no') { stopAsking(false); sfx('bonk'); note(`${who.name} can't race right now.`, 'helper', 2600); }
   if (e.k === 'race-yes') {
     const a = asking; stopAsking(false);
     sfx('go');
@@ -564,26 +635,35 @@ const GUIDE: { pic: SignPic; bg: string; title: string; text: string }[] = [
   { pic: 'brush', bg: TT.blue, title: 'Paint your car', text: 'Pick your colours at Paint & Style. It is free!' },
   { pic: 'cup', bg: TT.orange, title: 'Win cups', text: 'In the Cups Hall, race three times in a row to win a trophy and bonus coins.' },
 ];
+/** The same for a Little Driver: four pictures, and the voice does the telling. */
+const LITTLE_GUIDE: typeof GUIDE = [
+  { pic: 'car', bg: TT.pink, title: 'Drive', text: 'Your car drives by itself! Press the blue arrows to turn. Press the red button to stop.' },
+  { pic: 'flag', bg: TT.red, title: 'Race', text: 'Drive onto a glowing gate to race!' },
+  { pic: 'wrench', bg: TT.orange, title: 'Garage', text: 'Win coins, and make your car even better in the Garage.' },
+  { pic: 'brush', bg: TT.blue, title: 'Have fun', text: 'Paint your car any colour you like. Off you go!' },
+];
 const guideKey = () => `turbo_guide_${bank.driver.id}`;
 function guide() {
   if (cardOpen) return;
   try { localStorage.setItem(guideKey(), '1'); } catch { /* private mode */ }
   let i = 0;
+  const pages = little() ? LITTLE_GUIDE : GUIDE;
   const pic = document.createElement('canvas'); pic.width = pic.height = 128; pic.className = 'tt-guidepic';
   const title = h('h3', {}, ''), text = h('p', {}, '');
-  const dots = h('div', { class: 'tt-dots', 'aria-hidden': 'true' }, ...GUIDE.map(() => h('i')));
+  const dots = h('div', { class: 'tt-dots', 'aria-hidden': 'true' }, ...pages.map(() => h('i')));
   const show = () => {
-    const g = GUIDE[i]; const x = pic.getContext('2d')!;
+    const g = pages[i]; const x = pic.getContext('2d')!;
     x.clearRect(0, 0, 128, 128); x.fillStyle = g.bg; x.beginPath(); x.roundRect(0, 0, 128, 128, 28); x.fill(); drawSignPic(x, g.pic);
     title.textContent = g.title; text.textContent = g.text;
     dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('on', n === i));
     prev.hidden = i === 0;
-    next.lastChild!.textContent = i === GUIDE.length - 1 ? "Let's go!" : 'Next';
-    next.setAttribute('aria-label', i === GUIDE.length - 1 ? "Let's go!" : 'Next');
+    next.lastChild!.textContent = i === pages.length - 1 ? "Let's go!" : 'Next';
+    next.setAttribute('aria-label', i === pages.length - 1 ? "Let's go!" : 'Next');
   };
-  const prev = button({ icon: 'back', label: 'Back', colour: 'white', onClick: () => { i = Math.max(0, i - 1); sfx('pop'); show(); } });
-  const next = button({ icon: 'play', label: 'Next', colour: 'orange', big: true, onClick: () => { if (i === GUIDE.length - 1) { sfx('go'); close(); return; } i++; sfx('pop'); show(); } });
-  const close = card('How Turbo Town works', 'A few quick things, then off you go!', null, [h('div', { class: 'tt-guide', 'aria-live': 'polite' }, pic, title, text), dots], [prev, next]);
+  const turned = () => { hush(); if (little()) say(`${pages[i].title}. ${pages[i].text}`); };
+  const prev = button({ icon: 'back', label: 'Back', colour: 'white', onClick: () => { i = Math.max(0, i - 1); sfx('pop'); show(); turned(); } });
+  const next = button({ icon: 'play', label: 'Next', colour: 'orange', big: true, onClick: () => { if (i === pages.length - 1) { sfx('go'); close(); return; } i++; sfx('pop'); show(); turned(); } });
+  const close = card('How Turbo Town works', 'A few quick things, then off you go!', null, [h('div', { class: 'tt-guide', 'aria-live': 'polite' }, pic, title, text), dots], [prev, next], true, () => `${pages[i].title}. ${pages[i].text}`);
   show();
   (next as HTMLElement).focus({ preventScroll: true });
 }

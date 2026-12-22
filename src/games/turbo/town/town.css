@@ -142,3 +142,61 @@
   .tt-medals > span { font-size: 15px; padding: 2px 10px 2px 4px; }
   .tt-medals .icon { width: 26px; height: 26px; }
 }
+
+/* The speaker on every card, and the picture cards of a Little Driver (ui/say.ts, ui/pictures.ts) */
+.tt-card .head { width: 100%; }
+.tt-card .head .words { flex: 1; }
+.tt-card.little .sub, .tt-card.little .tt-guide p { display: none; }
+.tt-card.little .btn.round.say-again.tt-say { width: 72px; height: 72px; min-height: 72px; }
+.tt-card.little .actions .btn { min-height: 72px; }
+.tt-card.little .tt-guide canvas { width: min(200px, 34vh); height: min(200px, 34vh); animation: tt-hop 1s ease-in-out infinite alternate; }
+@keyframes tt-hop { from { transform: translateY(5px); } to { transform: translateY(-7px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .tt-card.little .tt-guide canvas { animation: none; } }
+.tt-littlegate { display: flex; gap: 18px; align-items: center; justify-content: center; width: 100%; }
+.tt-littlegate .side { display: grid; gap: 12px; justify-items: center; }
+.tt-littlegate .tt-bigtrack { width: min(300px, 40vw, 48vh); height: min(300px, 40vw, 48vh); border-radius: 28px; }
+.tt-card.little .tt-littlegate .tt-racebig { min-height: 104px; width: 100%; font-size: 40px; }
+.tt-littlegate .tt-racebig .icon { width: 52px; height: 52px; }
+.tt-picks { display: flex; gap: 10px; justify-content: center; }
+.tt-pick { width: 92px; height: 72px; min-height: 72px; padding: 6px; justify-content: center; }
+.tt-pick .icon { width: 46px; height: 46px; }
+.tt-pick .icon.road { width: 78px; height: 34px; }
+.tt-pick.on { outline: 4px solid #23324A; outline-offset: 2px; }
+.tt-card.little .actions .wx .icon { width: 40px; height: 40px; }
+.tt-hearcar { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; display: grid; gap: 4px; touch-action: manipulation; }
+.tt-hearpart { width: 72px; height: 72px; border: 0; border-radius: 20px; background: #FFF4DC; padding: 8px; cursor: pointer; touch-action: manipulation; }
+.tt-hearpart .icon { width: 100%; height: 100%; }
+.tt-coinrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.tt-coinrow .icon { width: 26px; height: 26px; }
+.tt-coinrow .empty { opacity: .25; filter: grayscale(1); }
+.tt-saving { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 72px; }
+.tt-pile .icon { width: 44px; height: 50px; }
+.tt-card.little .tt-shopcar .btn { min-height: 72px; }
+.tt-card [hidden] { display: none !important; }
+.tt-card.little .tt-parts { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tt-card.little .tt-part { grid-template-columns: 1fr; padding: 10px; justify-items: center; align-content: space-between; gap: 8px; }
+.tt-card.little .tt-part .tt-coinrow { min-height: 72px; align-items: center; }
+/* Nothing peeps out under the row of buttons */
+.tt-card .actions { box-shadow: 0 24px 0 var(--paper); }
+@media (max-height: 520px) {
+  .tt-card.little .tt-littlegate .tt-racebig { font-size: 30px; }
+  .tt-card.little .tt-littlegate { gap: 12px; }
+  .tt-card.little .tt-littlegate .side { grid-template-columns: auto auto; gap: 8px 12px; align-items: center; }
+  .tt-card.little .tt-racebig { grid-row: 1 / span 2; height: 140px; }
+  .tt-card.little .tt-littlegate .tt-bigtrack { width: 40vh; height: 40vh; }
+  .tt-card.little .tt-pick { width: 72px; }
+  .tt-card.little .tt-pick .icon.road { width: 60px; }
+  .tt-card.little .tt-picks { gap: 8px; }
+  .tt-card.little .actions .btn { min-height: 64px; }
+  .tt-card.little > .tt-preview { height: 20vh; }
+  .tt-card.little .tt-parts ~ .sub, .tt-card.little:has(.tt-parts) > .tt-preview { display: none; }
+  .tt-card.little .tt-hearpart { width: 60px; height: 60px; }
+  .tt-card.little .tt-part { grid-template-columns: auto 1fr; padding: 6px 8px; gap: 4px 8px; align-items: center; }
+  .tt-card.little .tt-part > :last-child { grid-column: 1 / -1; }
+  .tt-card.little .tt-pips b { width: 12px; }
+  .tt-card.little .tt-shop { display: flex; overflow-x: auto; padding: 4px; }
+  .tt-card.little .tt-shopcar { flex: 0 0 170px; padding: 8px; gap: 2px; }
+  .tt-card.little .tt-shopcar img { aspect-ratio: auto; height: 70px; object-fit: cover; }
+  .tt-card.little .tt-shopcar .btn { margin-top: 0; }
+  .tt-card.little .tt-coinrow .icon { width: 18px; height: 18px; }
+}

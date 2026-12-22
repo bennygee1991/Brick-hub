@@ -32,6 +32,7 @@ import { createDriveControls } from './driveControls';
 import { steeringRows } from './driveSettings';
 import { createRaceHud, fmtTime } from './raceHud';
 import { carThumb } from './thumbs';
+import { COUNT, GO, LAST_LAP, finishLine, hush, readyCalls, say, speaker } from '../ui/say';
 import { loadRide } from '../town/ride';
 import { Bank, currentDriver, type RaceReply } from '../economy/bank';
 import { CUP_POINTS, cupById, topPrize, type RaceMode } from '../economy/rules';
@@ -429,13 +430,18 @@ function pause() {
   });
 }
 
+/** How many start lights have been called out. */
+let counted = 0;
+readyCalls();
+
 function sheet(title: string, ...body: HTMLElement[]): { wrap: HTMLElement; close: () => void } {
   setGamePaused(true);
   const wrap = h('div', { class: 'panel tt-panel', role: 'dialog', 'aria-label': title });
-  const close = () => { wrap.remove(); setGamePaused(false); input.reset(); };
+  const close = () => { wrap.remove(); hush(); setGamePaused(false); input.reset(); };
   const done = button({ icon: 'tick', label: 'Done', colour: 'green', big: true, onClick: close });
-  wrap.append(h('div', { class: 'card pause-card' }, h('h2', {}, title), ...body, done));
+  wrap.append(h('div', { class: 'card pause-card' }, h('div', { class: 'tt-sheethead' }, h('h2', {}, title), speaker(title)), ...body, done));
   root.append(wrap);
+  if (controls.prefs.littleDriver) say(title);
   return { wrap, close };
 }
 
@@ -469,10 +475,12 @@ function results() {
   // A fanfare for the finish (first, podium, or well done), then the town song while you look at the results
   jingle(mode === 'trial' ? 'finish' : place === 1 ? 'win' : place <= 3 ? 'podium' : 'finish', 'cruise');
   const total = times.reduce((a, b) => a + b, 0);
+  const little = controls.prefs.littleDriver, call = finishLine(mode === 'trial' ? undefined : place);
+  say(call);
   const body: HTMLElement[] = [];
   let title = 'Finished!';
   if (mode === 'trial') {
-    body.push(h('div', { class: 'tt-laps' }, ...times.map((t, i) => h('div', { class: `tt-lapline ${t === fastest ? 'fast' : ''}` }, h('b', {}, `Lap ${i + 1}`), h('span', {}, fmtTime(t))))));
+    if (!little) body.push(h('div', { class: 'tt-laps' }, ...times.map((t, i) => h('div', { class: `tt-lapline ${t === fastest ? 'fast' : ''}` }, h('b', {}, `Lap ${i + 1}`), h('span', {}, fmtTime(t))))));
   } else {
     title = place === 1 ? 'You won!' : `${ORD[place - 1]} place!`;
     // The finishing order (computer cars still driving are placed by how far round they are)
@@ -480,7 +488,7 @@ function results() {
     else if (!cup) body.push(h('div', { class: 'tt-order' }, ...order.map((r, i) => h('div', { class: `tt-orderline ${r === me ? 'me' : ''}` },
       h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
       h('span', { class: 'who' }, r.computer ? h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }) : null, r.name),
-      h('span', { class: 't' }, r.finish !== null ? fmtTime(r === me ? total : r.finish) : 'still racing')))));
+      little ? null : h('span', { class: 't' }, r.finish !== null ? fmtTime(r === me ? total : r.finish) : 'still racing')))));
     if (cup && family) {
       // A family cup: points for everyone, kept on this tablet (the server keeps each child's own)
       const sheet = loadSheet() ?? { cars: [], points: {}, me: 0 };
@@ -526,7 +534,7 @@ function results() {
       jingle('trophy', 'cruise');
     }
   });
-  const again = button({ icon: 'again', label: mode === 'trial' ? 'Drive again' : 'Race again', colour: 'green', big: true, onClick: () => { wrap.remove(); reset(); } });
+  const again = button({ icon: 'again', label: mode === 'trial' ? 'Drive again' : 'Race again', colour: 'green', big: true, onClick: () => { wrap.remove(); hush(); reset(); } });
   const other = button({ icon: 'star', label: 'Another car', colour: 'pink', onClick: () => { wrap.remove(); carPicker(); } });
   const actions: HTMLElement[] = [];
   if (cup && cupRound < cup.tracks.length - 1) {
@@ -537,7 +545,7 @@ function results() {
   } else if (!cup && !family) actions.push(again);
   if (!bank && mode === 'trial') actions.push(other);
   if (fromTown) actions.push(button({ icon: 'home', label: 'Back to town', colour: 'blue', onClick: () => o.onTown(def.id) }));
-  wrap.append(h('div', { class: 'card pause-card tt-resultcard' }, h('h2', {}, title), h('p', { class: 'pause-sub' }, `Time ${fmtTime(total)}${isBest ? ' · new best lap' : ''}`), ...(bank ? [winnings, trophyLine] : []), ...body, h('div', { class: 'tt-resactions' }, ...actions)));
+  wrap.append(h('div', { class: 'card pause-card tt-resultcard' }, h('div', { class: 'tt-sheethead' }, h('h2', {}, title), speaker(call)), ...(little ? [] : [h('p', { class: 'pause-sub' }, `Time ${fmtTime(total)}${isBest ? ' · new best lap' : ''}`)]), ...(bank ? [winnings, trophyLine] : []), ...body, h('div', { class: 'tt-resactions' }, ...actions)));
   root.append(wrap);
   sfx('cheer');
 }
@@ -593,12 +601,12 @@ stage.onFrame((dt, t) => {
     // The other tablet never came: race the computer drivers instead
     if (waitT > 25) raceAlone();
   } else if (phase === 'lights') {
-    if (!lightsT) view.wave();
+    if (!lightsT) { view.wave(); counted = 0; }
     lightsT += dt;
     const n = Math.min(3, Math.floor(lightsT / 0.8) + 1);
-    if (lightsT < 2.4) { hud.lights(n); if (Math.floor((lightsT - dt) / 0.8) !== Math.floor(lightsT / 0.8)) sfx('beep'); }
+    if (lightsT < 2.4) { hud.lights(n); if (n !== counted) { counted = n; sfx('beep'); say(COUNT[n - 1]); } }
     else {
-      phase = 'racing'; hud.lights(0, true); hud.big('GO!', '#7BC74D'); sfx('go'); setTimeout(() => hud.lights(0), 900);
+      phase = 'racing'; hud.lights(0, true); hud.big('GO!', '#7BC74D'); sfx('go'); say(GO); counted = 0; setTimeout(() => hud.lights(0), 900);
       // The home server starts its clock for this race, to check the finish later
       if (bank) raceToken = bank.raceStart(def.id, layout, carId, mode, cup ? cupToken : undefined);
     }
@@ -623,7 +631,7 @@ stage.onFrame((dt, t) => {
       else {
         hud.big(laps.lap === def.laps ? 'Final lap!' : `Lap ${laps.lap}`, laps.lap === def.laps ? '#FFD84D' : '#fff'); sfx('checkpoint');
         // Last lap: a quick call, then the song comes back up a key
-        if (laps.lap === def.laps && def.laps > 1) { setLastLap(true); jingle('lastlap', raceSong); }
+        if (laps.lap === def.laps && def.laps > 1) { setLastLap(true); jingle('lastlap', raceSong); say(LAST_LAP); }
       }
     }
     // Stuck, lost or facing the wrong way: offer the "back on track" button
