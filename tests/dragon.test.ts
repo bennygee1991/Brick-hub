@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CHUNKS } from '../src/games/dragon/chunks';
 import { buildLevel, LEVELS, WORLDS } from '../src/games/dragon/levels';
 import { isSolid, newHero, stepHero, tileAt, WREN_FEEL, type Grid } from '../src/games/dragon/physics';
@@ -119,6 +119,75 @@ describe("Dragon's Secret castle keepers", () => {
       }
       expect(hits).toBe(3);
       expect(sim.state).toBe('won');
+    });
+  }
+});
+
+describe("Dragon's Secret keepers, played fairly", () => {
+  /** A careful player: keeps away, jumps over what is coming, and goes in when the Keeper is tired. */
+  let flip = 0;
+  const careful = (sim: import('../src/games/dragon/sim').Sim) => {
+    const b = sim.boss!, h = sim.hero, { x0, x1 } = sim.d.arena!, mid = h.x + h.w / 2, bx = b.x + b.w / 2, gap = bx - mid;
+    const inp = { x: 0, jumpHeld: false, jumpPressed: false, puff: false };
+    const danger = sim.shots.some((q) => Math.abs(q.x - mid) < 1.8 && Math.abs(q.y - h.y) < 2.2 && q.warn === undefined);
+    // Asleep with spores still about: let them come, step back from them, and go in as they fade
+    const thick = b.id === 'spore' && sim.shots.some((q) => q.life - q.t > 0.35 && Math.hypot(q.x - mid, q.y - h.y) < 5);
+    if (b.vulnerable && !thick) {
+      if (Math.abs(gap) > 0.3) inp.x = Math.sign(gap);
+      inp.jumpHeld = Math.abs(gap) < 3.2 && (h.onGround || h.vy < 0);
+      return inp;
+    }
+    if (b.id === 'spore') {
+      // Spores are slow: walk away from the nearest, and hop over it when there is no more room
+      const near = sim.shots.map((q) => ({ q, d: Math.hypot(q.x - mid, q.y - h.y - h.h / 2) })).sort((p, q) => p.d - q.d)[0];
+      if (near && near.d < 4) {
+        inp.x = near.q.x > mid ? -1 : 1;
+        if ((mid < x0 + 1.5 && inp.x < 0) || (mid > x1 - 1.5 && inp.x > 0)) flip = 40;
+        if (flip > 0) { flip--; inp.x = mid < (x0 + x1) / 2 && flip > 20 ? 1 : mid > (x0 + x1) / 2 && flip > 20 ? -1 : inp.x; inp.jumpHeld = h.onGround || h.vy < 0; }
+      } else if (Math.abs(gap) < 2.6) inp.x = -Math.sign(gap) || 1;
+      return inp;
+    }
+    if (b.id === 'pinchy' && b.state === 'bubbles') {
+      // Hop each bubble on the spot, near enough to get there when she rests
+      const q = sim.shots.find((z) => Math.abs(z.x - mid) < 2.6 && Math.sign(z.x - mid) === -Math.sign(z.vx));
+      inp.x = Math.abs(gap) > 4.5 ? Math.sign(gap) : Math.abs(gap) < 3.5 ? -Math.sign(gap) : 0;
+      inp.jumpHeld = !!q && (h.onGround || h.vy < 0);
+      return inp;
+    }
+    const icicle = sim.shots.find((q) => q.kind === 'icicle' && Math.abs(q.x - mid) < 1.1);
+    if (icicle) inp.x = icicle.x > mid ? -1 : 1;
+    else if (Math.abs(gap) < 5.5) inp.x = -Math.sign(gap);
+    // In a corner: turn round and hop over
+    const cornered = (mid < x0 + 1.2 && inp.x < 0) || (mid > x1 - 1.2 && inp.x > 0);
+    const low = b.state === 'roll' || b.state === 'tongue' || b.state === 'a';
+    if (cornered) inp.x = 0;
+    inp.jumpHeld = danger || (low && Math.abs(gap) < (b.state === 'tongue' ? 9 : 4.2) && (h.onGround || h.vy < 0));
+    if (b.state === 'roll' && Math.abs(gap) < 4) inp.x = Math.sign(gap);
+    return inp;
+  };
+
+  for (const def of LEVELS.filter((l) => l.castle)) {
+    it(`${def.name}: can be won on Easy, bumps and poofs and all, inside three minutes`, async () => {
+      const { Sim } = await import('../src/games/dragon/sim'), { TUNES } = await import('../src/core/difficulty');
+      let seed = 7;
+      const luck = vi.spyOn(Math, 'random').mockImplementation(() => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; });
+      const sim = new Sim({ data: buildLevel(def), world: WORLDS[def.world - 1], tune: { ...TUNES.easy }, dragon: false, scalesHad: [false, false, false], shardHad: false });
+      sim.hero.x = sim.d.arena!.gate + 4; sim.hero.y = 10;
+      let t = 0, poofs = 0;
+      for (; t < 180 && sim.state !== 'won'; t += 1 / 60) {
+        const inp = sim.boss!.hp > 0 ? careful(sim) : { x: 0, jumpHeld: false, jumpPressed: false, puff: false };
+        if (sim.boss!.hp <= 0) {
+          // The coin floats in the middle of the room
+          const coin = sim.items.find((i) => i.kind === 'coin')!, d = coin.x + 0.5 - sim.hero.x - sim.hero.w / 2;
+          inp.x = Math.abs(d) > 0.3 ? Math.sign(d) : 0; inp.jumpHeld = Math.abs(d) < 1 && (sim.hero.onGround || sim.hero.vy < 0);
+        }
+        if (sim.state === 'poof' && sim.poofT <= 0) { poofs++; sim.respawn(); }
+        sim.update(1 / 60, inp);
+        sim.events.length = 0;
+      }
+      luck.mockRestore();
+      expect([def.name, sim.state]).toEqual([def.name, 'won']);
+      expect(poofs, `${def.name}: ${poofs} poofs in ${Math.round(t)} s`).toBeLessThan(12);
     });
   }
 });

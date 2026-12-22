@@ -311,11 +311,16 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Dragon M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **10** Wren, Ember, Flicker and collectables as sprites (Must, moved up so the new art shows)
-- [ ] **11** Painted-wood tilesets and parallax backgrounds (Must, moved up so the new art shows)
-- [ ] **36** Tests and docs (add tests with every change; tick once pass 1 is covered)
-- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - All the Must pieces, and the bugs and creatures from the Should list too: hero, Ember, Flicker, finds, 8 tile sheets, 8 backgrounds, castles, six Keepers. Each sheet was looked at. Looking found black patches on the inside corners of every tile sheet; they are now one shape each, and all eight were made again.
+  - Castle rooms are paled a little behind the play (`VEIL` in `look.ts`), or the Keepers got lost against the walls.
+- [x] **10** Wren, Ember, Flicker and collectables as sprites (Must, moved up so the new art shows)
+  - With pictures blocked the old drawings still show.
+- [x] **11** Painted-wood tilesets and parallax backgrounds (Must, moved up so the new art shows)
+- [x] **36** Tests and docs (add tests with every change; tick once pass 1 is covered)
+  - `docs/milestone-13.md`, and `tests/dragonLook.test.ts`. On Easy, Spore's puffs were too quick to dodge; they are slower now.
+- [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+  - In a browser here, at phone and tablet size, not on the family's tablet.
 - [ ] **STOP: the children try it**
 
 ### 1.7 Word Workshop

@@ -55,8 +55,8 @@ async function packGroup(area, dir) {
   fs.mkdirSync(out, { recursive: true });
   const big = await sharp({ create: { width: sheet.w, height: sheet.h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(layers).png().toBuffer();
   const file = (s) => path.join(out, `${list.group}${s}`);
-  await sharp(big).webp({ quality: 82, alphaQuality: 95, effort: 6 }).toFile(file('@2x.webp'));
-  await sharp(big).resize(sheet.w / 2, sheet.h / 2, { kernel: 'lanczos3' }).webp({ quality: 82, alphaQuality: 95, effort: 6 }).toFile(file('@1x.webp'));
+  await sharp(big).webp({ quality: 84, alphaQuality: 95, effort: 6, smartSubsample: true }).toFile(file('@2x.webp'));
+  await sharp(big).resize(sheet.w / 2, sheet.h / 2, { kernel: 'lanczos3' }).webp({ quality: 84, alphaQuality: 95, effort: 6, smartSubsample: true }).toFile(file('@1x.webp'));
   fs.writeFileSync(file('.json'), JSON.stringify({ frames, anims: list.anims, hash: { '1x': hashOf(file('@1x.webp')), '2x': hashOf(file('@2x.webp')) } }) + '\n');
   const kb = (s) => (fs.statSync(file(s)).size / 1024).toFixed(0);
   console.log(`  ${area}/${list.group.padEnd(14)} ${String(names.length).padStart(3)} frames  ${sheet.w} x ${sheet.h}  ${kb('@2x.webp')} KB (@1x ${kb('@1x.webp')} KB)`);

@@ -91,7 +91,7 @@ shared engine, so every 3D game and the town get them:
 | Pebble Hollow (`hollow`) | 2,970 | Tap and drag on the canvas | Yes | Needs pinch to zoom and camera drag checked |
 | Block Builder (`blocks`) | 1,430 | Shared stick + dig/build | Yes | Needs rotate, undo, two-finger camera |
 | Dream House (`dream`) | 1,110 | Tap and drag furniture tray | Yes | Needs rotate and undo checked on phone |
-| Dragon's Secret (`dragon`) | 3,710 | Shared stick + jump | Yes | |
+| Dragon's Secret (`dragon`) | 3,900 | Shared stick + jump, tap the right half to jump | Yes | Blender look and kinder rules: `milestone-13.md` |
 | Bobbin and the Moonscale Door (`bobbin`) | 3,990 | Shared stick + jump, glide, action | Yes | |
 | Clickety Junction (`clickety-junction`) | 4,800 | Its own cab pad (Go/Stop, lever, brake, horn, doors, points) | Yes | HUD brief: smaller job card and speed dial, points only near junctions, Toot smaller |
 | Demo (test only) | 150 | Shared stick | Yes | Not shown to the children |

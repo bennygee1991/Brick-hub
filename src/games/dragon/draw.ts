@@ -1,9 +1,11 @@
 /**
- * Dragon's Secret: drawing with the 2D canvas. Everything is drawn from
- * shapes (no picture files): chunky, rounded, with soft dark outlines, in
- * the same family as the rest of Brick Town.
+ * Dragon's Secret: drawing with the 2D canvas. The painted toys come from look.ts.
+ * Everything can also be drawn from shapes (no picture files), which is what shows
+ * while the pictures are on their way, or if they never come.
  */
 import { PAL as CPAL } from '../../core/palette';
+import { backdrop, blobMask, bug, groundFrame, hero, keeper, paint, sheet } from './look';
+import { drawSprite } from '../../core/sprites';
 import type { EnemyKind, Theme } from './levels';
 import { T, type Grid } from './physics';
 import type { Boss, Enemy, Item, Platform, Shot } from './sim';
@@ -44,11 +46,26 @@ const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return
 
 // ---------------------------------------------------------------- backgrounds
 
+/** The sky is one thin strip, made once for each height and stretched across. */
+let skyMade: { key: string; cv: HTMLCanvasElement } | null = null;
+function skyOf(theme: Theme, p: Pal, H: number): HTMLCanvasElement {
+  const key = `${theme}:${H}`;
+  if (skyMade?.key === key) return skyMade.cv;
+  const cv = document.createElement('canvas');
+  cv.width = 4; cv.height = Math.max(1, Math.round(H));
+  const c = cv.getContext('2d')!, g = c.createLinearGradient(0, 0, 0, cv.height);
+  g.addColorStop(0, p.sky[0]); g.addColorStop(1, p.sky[1]);
+  c.fillStyle = g; c.fillRect(0, 0, 4, cv.height);
+  skyMade = { key, cv };
+  return cv;
+}
+
+export const drawSky = (c: CanvasRenderingContext2D, theme: Theme, W: number, H: number): void => { c.drawImage(skyOf(theme, PAL[theme], H), 0, 0, W, H); };
+
 export function drawBackground(c: CanvasRenderingContext2D, theme: Theme, camX: number, W: number, H: number, S: number, t: number) {
   const p = PAL[theme];
-  const g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, p.sky[0]); g.addColorStop(1, p.sky[1]);
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  drawSky(c, theme, W, H);
+  if (backdrop(c, theme, camX, W, H, S)) return;
   const layer = (factor: number, fn: (x: number, i: number) => void, spacing: number) => {
     const off = camX * S * factor;
     const first = Math.floor(off / spacing) - 1;
@@ -218,17 +235,72 @@ function makeTile(theme: Theme, kind: string, S: number): HTMLCanvasElement {
   return cv;
 }
 
+/** A tile from the painted set, at the size it is shown, so joins stay sharp. Null if the set is not here. */
+function artTile(theme: Theme, name: string, S: number): HTMLCanvasElement | null {
+  const a = sheet(`tiles-${theme}`), f = a?.frames[name];
+  if (!a || !f) return null;
+  const k = `${theme}:art:${name}:${S}`;
+  let cv = tileCache.get(k);
+  if (!cv) {
+    cv = document.createElement('canvas');
+    const s = cv.width = cv.height = Math.ceil(S);
+    const c = cv.getContext('2d')!;
+    c.imageSmoothingQuality = 'high';
+    drawSprite(c, a, name, 0, s / 2, s / 2, s);
+    tileCache.set(k, cv);
+  }
+  return cv;
+}
+
 export function clearTileCache() { tileCache.clear(); }
+
+const solidish = (tt: number) => tt === T.Ground || tt === T.Fake || tt === T.Brick;
+/** Which of its neighbours each piece of ground touches. Ground never changes shape, so once is enough. */
+const masks = new WeakMap<Grid, Uint8Array>();
+function maskOf(g: Grid): Uint8Array {
+  let m = masks.get(g);
+  if (!m) {
+    m = new Uint8Array(g.w * g.h);
+    const on = (x: number, y: number) => x < 0 || x >= g.w || y >= g.h || (y >= 0 && solidish(g.t[y * g.w + x]));
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (solidish(g.t[y * g.w + x])) m[y * g.w + x] = blobMask((dx, dy) => on(x + dx, y + dy));
+    masks.set(g, m);
+  }
+  return m;
+}
+const CRATE: Partial<Record<number, string>> = { [T.Prize]: 'crate_gem_still', [T.PrizeCap]: 'crate_cap_still', [T.Used]: 'crate_used_still' };
+/** What a tile is called in the painted set. */
+function artName(g: Grid, m: Uint8Array, tt: number, x: number, y: number, t: number, crumbling: number | undefined): string {
+  const beside = (dx: number) => g.t[y * g.w + x + dx] === T.OneWay && x + dx >= 0 && x + dx < g.w;
+  switch (tt) {
+    case T.Ground: case T.Fake: return groundFrame(m[y * g.w + x], x, y);
+    case T.Brick: return 'brick_still';
+    case T.OneWay: return `ledge_${beside(-1) ? (beside(1) ? 'mid' : 'right') : beside(1) ? 'left' : 'one'}`;
+    case T.Thorn: return `thorn_sway_0${Math.floor(t * 3 + x) % 4}`;
+    case T.Crumble: return `crumble_${crumbling === undefined ? 0 : crumbling > 0.22 ? 1 : 2}`;
+    case T.Water: return y > 0 && g.t[(y - 1) * g.w + x] === T.Water ? 'water_body' : `water_top_0${Math.floor(t * 3) % 4}`;
+    default: return '';
+  }
+}
 
 export function drawTiles(c: CanvasRenderingContext2D, g: Grid, theme: Theme, camX: number, camY: number, S: number, W: number, revealed: Set<number>, crumbling: Map<number, number>, t: number) {
   const x0 = Math.max(0, Math.floor(camX) - 1), x1 = Math.min(g.w - 1, Math.ceil(camX + W / S) + 1);
   const p = PAL[theme];
-  const solidish = (tt: number) => tt === T.Ground || tt === T.Fake || tt === T.Brick;
+  const crates = !!sheet('props'), m = maskOf(g);
   for (let y = 0; y < g.h; y++) for (let x = x0; x <= x1; x++) {
     const tt = g.t[y * g.w + x];
     if (tt === T.Empty || tt === T.Hidden) continue;
     const sx = Math.round((x - camX) * S), sy = Math.round((y - camY) * S);
     const tw = Math.round((x + 1 - camX) * S) - sx, th = Math.round((y + 1 - camY) * S) - sy;
+    const spot = y * 10000 + x;
+    if (crates && CRATE[tt]) { paint(c, 'props', CRATE[tt]!, 0, sx + tw / 2, sy + th, S); continue; }
+    const art = artTile(theme, artName(g, m, tt, x, y, t, crumbling.get(spot)), S);
+    if (art) {
+      if (tt === T.Fake && revealed.has(spot)) c.globalAlpha = 0.32;
+      if (tt === T.Water) c.globalAlpha = 0.9;
+      c.drawImage(art, sx + (tt === T.Crumble && crumbling.has(spot) ? Math.sin(t * 60) * S * 0.04 : 0), sy, tw, th);
+      c.globalAlpha = 1;
+      continue;
+    }
     if (tt === T.Water) {
       const top = y === 0 || g.t[(y - 1) * g.w + x] !== T.Water;
       c.fillStyle = p.water; c.globalAlpha = 0.88;
@@ -252,7 +324,7 @@ export function drawTiles(c: CanvasRenderingContext2D, g: Grid, theme: Theme, ca
       case T.Thorn: kind = 'thorn'; break;
       case T.Crumble: kind = 'crumble'; break;
     }
-    const k = y * 10000 + x;
+    const k = spot;
     if (tt === T.Fake && revealed.has(k)) c.globalAlpha = 0.32;
     let dx = 0;
     if (tt === T.Crumble && crumbling.has(k)) dx = Math.sin(t * 60) * S * 0.05;
@@ -263,10 +335,11 @@ export function drawTiles(c: CanvasRenderingContext2D, g: Grid, theme: Theme, ca
 
 // ---------------------------------------------------------------- the explorer and the dragon
 
-export interface HeroLook { facing: 1 | -1; t: number; speed: number; air: boolean; cap: boolean; glide: boolean; golden?: boolean; alpha?: number; flash?: boolean; vy?: number }
+export interface HeroLook { facing: 1 | -1; t: number; speed: number; air: boolean; cap: boolean; glide: boolean; golden?: boolean; alpha?: number; flash?: boolean; vy?: number; /** Seconds since leaving the ground. */ airT?: number; /** Something special to do instead: 'cheer', 'poof'. */ act?: string; actT?: number }
 
 /** Wren the explorer. (x, y) is the middle of the feet in pixels; s is one tile. */
 export function drawWren(c: CanvasRenderingContext2D, x: number, y: number, s: number, o: HeroLook) {
+  if (hero(c, 'wren', x, y, s, o)) return;
   c.save();
   c.globalAlpha = o.alpha ?? 1;
   if (o.flash) c.globalAlpha *= 0.45;
@@ -342,6 +415,7 @@ export function drawWren(c: CanvasRenderingContext2D, x: number, y: number, s: n
 
 /** Ember the dragon. */
 export function drawEmber(c: CanvasRenderingContext2D, x: number, y: number, s: number, o: HeroLook & { puff?: number; sleepy?: boolean; big?: number }) {
+  if (hero(c, 'ember', x, y, s, o)) return;
   c.save();
   c.globalAlpha = o.alpha ?? 1;
   if (o.flash) c.globalAlpha *= 0.45;
@@ -406,6 +480,7 @@ export function drawEnemy(c: CanvasRenderingContext2D, e: Enemy, theme: Theme, s
   const cx = sx + (e.w * S) / 2, by = sy + e.h * S;
   if (!e.alive) {
     if (e.popT <= 0) return;
+    if (paint(c, 'fx', 'fx_poof_burst', 0.6 - e.popT, cx, by - S * 0.45, S * 0.8)) return;
     // A flower pops up where the bug was
     const k = 1 - e.popT / 0.6;
     c.globalAlpha = Math.min(1, e.popT * 3);
@@ -414,6 +489,7 @@ export function drawEnemy(c: CanvasRenderingContext2D, e: Enemy, theme: Theme, s
     c.globalAlpha = 1;
     return;
   }
+  if (bug(c, e, theme, cx, by, S, t)) return;
   const col = BUG_COLOURS[theme];
   c.save();
   c.translate(cx, by);
@@ -462,7 +538,9 @@ export function drawEnemy(c: CanvasRenderingContext2D, e: Enemy, theme: Theme, s
 }
 
 /** The flower a popped bug has turned into. (x, y) is where it grows. */
-export function drawFlower(c: CanvasRenderingContext2D, x: number, y: number, S: number, t: number) {
+export function drawFlower(c: CanvasRenderingContext2D, x: number, y: number, S: number, t: number, theme: Theme = 'meadow', age = 9) {
+  if (paint(c, 'fx', `flower_${theme}_${age < 0.33 ? 'pop' : 'wave'}`, age < 0.33 ? age : t, x, y, S)) return;
+  if (age < 0.6) return;
   const sway = Math.sin(t * 1.6) * S * 0.04, top = y - S * 0.42;
   c.strokeStyle = CPAL.leaf; c.lineWidth = S * 0.07; c.lineCap = 'round';
   c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x, y - S * 0.2, x + sway, top); c.stroke();
@@ -473,11 +551,20 @@ export function drawFlower(c: CanvasRenderingContext2D, x: number, y: number, S:
 
 // ---------------------------------------------------------------- things
 
+const ITEM_ART: Record<Item['kind'], [string, number]> = { gem: ['gem_spin', 1], scale: ['dragon_scale_shine', 1.25], shard: ['star_shard_twinkle', 1.15], acorn: ['golden_acorn_wobble', 1.25], cap: ['feather_cap_float', 1.05], coin: ['dragon_coin_spin', 1.75] };
+
 export function drawItem(c: CanvasRenderingContext2D, it: Item, sx: number, sy: number, S: number, t: number) {
   if (it.taken && it.kind !== 'coin') return;
   const cx = sx + S / 2, cy = sy + S / 2 + Math.sin(t * 3 + it.x) * S * 0.06 + (it.rise ?? 0) * S;
   c.save();
   if (it.had) c.globalAlpha = 0.4;
+  if (sheet('things') && !(it.kind === 'coin' && it.taken)) {
+    if (it.kind === 'shard' || it.kind === 'coin') { const a = c.globalAlpha; c.globalAlpha *= 0.3 + 0.1 * Math.sin(t * 4); circle(c, cx, cy, S * (it.kind === 'coin' ? 1.1 : 0.7), CPAL.butter); c.globalAlpha = a; }
+    const [name, k] = ITEM_ART[it.kind];
+    paint(c, 'things', name, t + it.x * 0.37, cx, it.kind === 'cap' ? cy + S * 0.36 : cy, S * k);
+    c.restore();
+    return;
+  }
   switch (it.kind) {
     case 'gem': {
       const w = S * 0.26 * (0.75 + 0.25 * Math.abs(Math.cos(t * 3 + it.x)));
@@ -516,6 +603,7 @@ export function drawItem(c: CanvasRenderingContext2D, it: Item, sx: number, sy: 
 }
 
 export function drawScale(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number) {
+  if (paint(c, 'things', t ? 'dragon_scale_shine' : 'dragon_scale_still', t, x, y, r * 2.8)) return;
   c.save();
   c.translate(x, y);
   c.scale(Math.cos(t * 2.4) * 0.25 + 0.75, 1);
@@ -529,6 +617,7 @@ export function drawScale(c: CanvasRenderingContext2D, x: number, y: number, r: 
 }
 
 export function drawDragonCoin(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number) {
+  if (paint(c, 'things', 'dragon_coin_spin', t, x, y, r * 2.45)) return;
   c.save();
   c.translate(x, y);
   c.globalAlpha *= 0.3; circle(c, 0, 0, r * 1.5, CPAL.butter); c.globalAlpha = 1;
@@ -554,6 +643,7 @@ export function star(c: CanvasRenderingContext2D, x: number, y: number, R: numbe
 }
 
 export function drawSpring(c: CanvasRenderingContext2D, sx: number, sy: number, S: number, squash: number) {
+  if (paint(c, 'props', squash > 0 ? 'spring_squash' : 'spring_still', (1 - squash) * 0.25, sx + S / 2, sy + S, S)) return;
   const h = S * (0.5 - squash * 0.2);
   c.strokeStyle = CPAL.steel; c.lineWidth = S * 0.08;
   c.beginPath();
@@ -563,7 +653,8 @@ export function drawSpring(c: CanvasRenderingContext2D, sx: number, sy: number, 
   c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(sx + S * 0.2, sy + S - h - S * 0.13, S * 0.4, S * 0.05);
 }
 
-export function drawFlag(c: CanvasRenderingContext2D, sx: number, sy: number, S: number, on: boolean, t: number) {
+export function drawFlag(c: CanvasRenderingContext2D, sx: number, sy: number, S: number, on: boolean, t: number, since = 9) {
+  if (paint(c, 'props', !on ? 'flag_down' : since < 0.5 ? 'flag_unfurl' : 'flag_wave', since < 0.5 ? since : t, sx + S / 2, sy + S, S * 1.1)) return;
   c.fillStyle = CPAL.wood; c.fillRect(sx + S * 0.45, sy - S * 1.2, S * 0.1, S * 2.2);
   circle(c, sx + S * 0.5, sy - S * 1.25, S * 0.1, CPAL.yellow);
   const wv = Math.sin(t * 5) * S * 0.06;
@@ -573,6 +664,7 @@ export function drawFlag(c: CanvasRenderingContext2D, sx: number, sy: number, S:
 }
 
 export function drawClue(c: CanvasRenderingContext2D, sx: number, sy: number, S: number, near: boolean, t: number) {
+  if (paint(c, 'props', near ? 'clue_stone_glow' : 'clue_stone_idle', t, sx + S / 2, sy + S * 1.03, S * 0.95)) return;
   if (near) { c.globalAlpha = 0.35 + 0.15 * Math.sin(t * 4); circle(c, sx + S * 0.5, sy + S * 0.4, S * 0.9, CPAL.glass); c.globalAlpha = 1; }
   c.fillStyle = CPAL.steel; rr(c, sx + S * 0.08, sy - S * 0.05, S * 0.84, S * 1.05, S * 0.35); c.fill();
   c.strokeStyle = LINE; c.lineWidth = S * 0.05; c.stroke();
@@ -584,6 +676,7 @@ export function drawClue(c: CanvasRenderingContext2D, sx: number, sy: number, S:
 
 /** The first level's signpost: an arrow on a post. */
 export function drawSign(c: CanvasRenderingContext2D, sx: number, sy: number, S: number) {
+  if (paint(c, 'props', 'signpost_still', 0, sx + S / 2, sy + S, S * 1.15)) return;
   c.fillStyle = CPAL.wood; c.fillRect(sx + S * 0.43, sy + S * 0.3, S * 0.14, S * 0.7);
   c.fillStyle = CPAL.oak; c.strokeStyle = LINE; c.lineWidth = S * 0.05; c.lineJoin = 'round';
   c.beginPath(); c.moveTo(sx + S * 0.02, sy - S * 0.15); c.lineTo(sx + S * 0.75, sy - S * 0.15); c.lineTo(sx + S * 1.05, sy + S * 0.12); c.lineTo(sx + S * 0.75, sy + S * 0.4); c.lineTo(sx + S * 0.02, sy + S * 0.4); c.closePath(); c.fill(); c.stroke();
@@ -592,10 +685,12 @@ export function drawSign(c: CanvasRenderingContext2D, sx: number, sy: number, S:
 }
 
 /** Flicker the firefly: a warm glow, two quick wings and a smile. (x, y) is the middle. */
-export function drawFlicker(c: CanvasRenderingContext2D, x: number, y: number, S: number, t: number) {
+export function drawFlicker(c: CanvasRenderingContext2D, x: number, y: number, S: number, t: number, doing: 'fly' | 'point' | 'knock' | 'happy' = 'fly', flip = false) {
   const r = S * 0.17, bob = Math.sin(t * 3) * S * 0.05, beat = 0.55 + 0.45 * Math.abs(Math.sin(t * 14));
   y += bob;
   c.globalAlpha = 0.28 + 0.08 * Math.sin(t * 2); circle(c, x, y, r * 3, CPAL.butter); c.globalAlpha = 0.5; circle(c, x, y, r * 1.9, CPAL.butter);
+  c.globalAlpha = 1;
+  if (paint(c, 'things', `flicker_${doing}`, t, x, y, S, flip)) return;
   c.globalAlpha = 0.85; for (const k of [-1, 1]) ellipse(c, x + k * r * 0.9 * beat, y - r * 1.05, r * 0.75 * beat, r * 0.55, CPAL.white, k * -0.5);
   c.globalAlpha = 1; circle(c, x, y, r, CPAL.yellow);
   c.strokeStyle = LINE; c.lineWidth = Math.max(1, S * 0.03); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
@@ -628,7 +723,8 @@ export function drawSpeech(c: CanvasRenderingContext2D, text: string, x: number,
   return { x: bx, y: by, w, h: hh };
 }
 
-export function drawGate(c: CanvasRenderingContext2D, sx: number, sy: number, S: number, t: number) {
+export function drawGate(c: CanvasRenderingContext2D, sx: number, sy: number, S: number, t: number, ring = false) {
+  if (paint(c, 'props', ring ? 'exit_gate_ring' : 'exit_gate_idle', t, sx + S, sy + S, S * 1.15)) return;
   // A wooden arch with a waving banner
   c.fillStyle = CPAL.wood;
   c.fillRect(sx, sy - S * 2, S * 0.35, S * 3); c.fillRect(sx + S * 1.65, sy - S * 2, S * 0.35, S * 3);
@@ -642,6 +738,12 @@ export function drawGate(c: CanvasRenderingContext2D, sx: number, sy: number, S:
 
 /** The great round door into Ember Mountain, with six coin slots. */
 export function drawDoor(c: CanvasRenderingContext2D, x: number, y: number, S: number, filled: number, open: number, t: number) {
+  const art = sheet('door');
+  if (art) {
+    // The sprite is five and a bit units wide in 480 pixels
+    drawSprite(c, art, open > 0 ? 'dragon_door_open' : `dragon_door_sockets_${Math.min(6, filled)}`, open * 0.8, x, y + S * 0.1, S * 1.4);
+    return;
+  }
   const r = S * 2.2;
   c.save();
   c.fillStyle = CPAL.plum; c.beginPath(); c.arc(x, y - r, r + S * 0.4, 0, TAU); c.fill();
@@ -660,6 +762,7 @@ export function drawDoor(c: CanvasRenderingContext2D, x: number, y: number, S: n
 }
 
 export function drawPlatform(c: CanvasRenderingContext2D, p: Platform, theme: Theme, sx: number, sy: number, S: number) {
+  if (paint(c, 'props', `ledge_${theme}_still`, 0, sx + (S * p.w) / 2, sy, (S * p.w) / 3)) return;
   if (theme === 'sky' || theme === 'peak') {
     for (let i = 0; i < 3; i++) ellipse(c, sx + S * (0.5 + i), sy + S * 0.22, S * 0.62, S * 0.26, CPAL.white);
     return;
@@ -672,6 +775,15 @@ export function drawPlatform(c: CanvasRenderingContext2D, p: Platform, theme: Th
 
 export function drawShot(c: CanvasRenderingContext2D, s: Shot, sx: number, sy: number, S: number, t: number) {
   const r = s.r * S;
+  if (sheet('shots')) {
+    if (s.warn !== undefined && s.warn > 0) {
+      paint(c, 'shots', 'shot_icicle_shadow', 0, sx, sy + (12 - s.y) * S - S * 0.05, S * (0.85 + 0.1 * Math.sin(t * 9)), false, 0.3);
+      paint(c, 'shots', 'shot_icicle_fall', t, sx + Math.sin(t * 40) * S * 0.03, sy + r, S);
+    } else if (s.kind === 'bubble') paint(c, 'fx', 'fx_bubble_wobble', t, sx, sy, r * 2.35);
+    else if (s.kind === 'icicle') paint(c, 'shots', 'shot_icicle_fall', t, sx, sy - r * 0.2, S);
+    else paint(c, 'shots', s.kind === 'spore' ? 'shot_spore_drift' : 'shot_puff_drift', t + s.x, sx, sy, r * (s.kind === 'spore' ? 3.3 : 2.6));
+    return;
+  }
   if (s.warn !== undefined && s.warn > 0) {
     // Shadow on the floor: an icicle is coming
     c.globalAlpha = 0.5; ellipse(c, sx, (12 - 0.05) * S - (sy - s.y * S) * 0 + (sy - s.y * S), r * 1.4, r * 0.4, 'rgba(35,50,74,.5)'); c.globalAlpha = 1;
@@ -700,6 +812,7 @@ export function drawShot(c: CanvasRenderingContext2D, s: Shot, sx: number, sy: n
 export function drawBoss(c: CanvasRenderingContext2D, b: Boss, sx: number, sy: number, S: number, t: number) {
   const k = S / 64;
   const cx = sx + (b.w * S) / 2, by = sy + b.h * S;
+  if (keeper(c, b, cx, by, S, t)) return;
   c.save();
   if (b.hurtT > 0 && Math.floor(b.hurtT * 12) % 2 === 0) c.globalAlpha = 0.5;
   if (b.id === 'spore' && b.state === 'a') c.globalAlpha = b.extra;

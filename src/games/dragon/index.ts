@@ -20,8 +20,9 @@ import type { Profile } from '../../core/types';
 import { button, h, toast } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { hush, speak } from '../../homework/speech';
+import { load as loadArt, loadLevel, loadShared, paint } from './look';
 import {
-  clearTileCache, drawBackground, drawBoss, drawClue, drawDoor, drawDragonCoin, drawEmber, drawEnemy, drawFlag, drawFlicker, drawFlower, drawSign, drawSpeech, type Box, drawGate, drawItem,
+  clearTileCache, drawBackground, drawBoss, drawClue, drawDoor, drawDragonCoin, drawEmber, drawEnemy, drawFlag, drawFlicker, drawFlower, drawSign, drawSky, drawSpeech, type Box, drawGate, drawItem,
   drawParticles, drawPlatform, drawScale, drawShot, drawSpring, drawTiles, drawWren, INK, PAL, star, type Particle,
 } from './draw';
 import { buildLevel, castleOf, LEVELS, levelById, ORDER, PEAK, stepTowards, WORLDS, type LevelDef, type Theme } from './levels';
@@ -364,6 +365,10 @@ function openLevel(id: string) {
   const drop = new DropDown();
   const t0 = performance.now();
 
+  // Only the sky until the pictures are here, for a second at most
+  let ready = false;
+  void loadLevel(theme, [...(dragon ? [golden ? 'ember_golden' : 'ember'] : golden ? ['wren_golden'] : []), ...(data.boss ? [`keeper-${data.boss.id}`, 'shots'] : []), ...(data.door ? ['door'] : [])]).then(() => { ready = true; });
+
   // HUD
   const top = h('div', { class: 'topbar ds-top' });
   const pauseBtn = h('button', { class: 'btn white round', type: 'button', 'aria-label': 'Pause' }); pauseBtn.innerHTML = PAUSE_ICON;
@@ -576,6 +581,7 @@ function openLevel(id: string) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = (now - t0) / 1000;
     fit(s);
+    if (!ready) { drawSky(s.c, theme, s.W, s.H); s.raf = requestAnimationFrame(frame); return; }
     input.update();
     if (input.pressed('pause') && !ended) pause();
     if (!ended && !gamePause.on) {
@@ -612,7 +618,7 @@ function openLevel(id: string) {
     // One small dip when a Keeper lands. The ground is always in view.
     const camY = ROWS - viewRows - jolt(0.08) * Math.sin(Math.PI * Math.min(1, sim.shake / SHAKE));
     drawLevel(s.c, s.W, s.H, TS, camX, camY, sim, theme, t, particles, ghost, dragon, golden);
-    if (flicker && sim.state !== 'poof') drawFlicker(s.c, (flicker.x - camX) * TS, (flicker.y - camY) * TS, TS, t);
+    if (flicker && sim.state !== 'poof') drawFlicker(s.c, (flicker.x - camX) * TS, (flicker.y - camY) * TS, TS, t, flicker.job?.t === 'show' ? 'point' : flicker.job?.t === 'knock' ? 'knock' : 'fly', flicker.x > hero.x + hero.w);
     talkBox = null;
     if (talk) {
       const at = talk.at(), px = s.W / s.canvas.clientWidth;
@@ -646,20 +652,26 @@ function bestGhost(s: Session, id: string): Ghost | null {
   return best;
 }
 
+/** When each flag went up, so it can unfurl. */
+const raised = new WeakMap<object, number>();
+
+/** When the hero last had their feet on the ground. */
+let airSince = 0;
+
 function drawLevel(c: CanvasRenderingContext2D, W: number, H: number, S: number, camX: number, camY: number, sim: Sim, theme: Theme, t: number, particles: Particle[], ghost: Ghost | null, dragon: boolean, golden: boolean) {
   const d = sim.d;
   drawBackground(c, theme, camX, W, H, S, t);
   const X = (x: number) => (x - camX) * S, Y = (y: number) => (y - camY) * S;
   const onScreen = (x: number, w = 2) => x + w > camX - 1 && x < camX + W / S + 1;
-  if (d.exit && onScreen(d.exit.x, 3)) drawGate(c, X(d.exit.x), Y(d.exit.y), S, t);
+  if (d.exit && onScreen(d.exit.x, 3)) drawGate(c, X(d.exit.x), Y(d.exit.y), S, t, sim.state === 'won');
   if (d.door) drawDoor(c, X(d.door.x + 0.5), Y(d.door.y + 1), S, sim.state === 'won' ? 6 : 0, 0, t);
   drawTiles(c, sim.grid, theme, camX, camY, S, W, sim.revealed, sim.crumbling, t);
   for (const p of sim.platforms) if (onScreen(p.x, 3)) drawPlatform(c, p, theme, X(p.x), Y(p.y), S);
   for (const sp of sim.springs) if (onScreen(sp.x)) drawSpring(c, X(sp.x), Y(sp.y), S, sp.squash);
-  for (const f of sim.flags) if (onScreen(f.x)) drawFlag(c, X(f.x), Y(f.y), S, f.on, t);
+  for (const f of sim.flags) if (onScreen(f.x)) { if (f.on && !raised.has(f)) raised.set(f, t); drawFlag(c, X(f.x), Y(f.y), S, f.on, t, t - (raised.get(f) ?? 0)); }
   for (const cl of sim.clues) if (onScreen(cl.x)) { if (cl.sign) drawSign(c, X(cl.x), Y(cl.y), S); else drawClue(c, X(cl.x), Y(cl.y), S, cl.near, t); }
   for (const it of sim.items) if (onScreen(it.x)) drawItem(c, it, X(it.x), Y(it.y), S, t);
-  for (const e of sim.enemies) if (!e.alive && e.popT <= 0 && e.bed !== null && sim.popped.has(e.i) && onScreen(e.sx)) drawFlower(c, X(e.sx + 0.5), Y(e.bed), S, t + e.i);
+  for (const e of sim.enemies) if (!e.alive && e.bed !== null && sim.popped.has(e.i) && onScreen(e.sx)) drawFlower(c, X(e.sx + 0.5), Y(e.bed), S, t + e.i, theme, 0.6 - e.popT);
   for (const e of sim.enemies) if (onScreen(e.x)) drawEnemy(c, e, theme, X(e.x), Y(e.y), S, t);
   if (sim.boss) drawBoss(c, sim.boss, X(sim.boss.x), Y(sim.boss.y), S, t);
   // The family ghost
@@ -672,8 +684,10 @@ function drawLevel(c: CanvasRenderingContext2D, W: number, H: number, S: number,
   }
   // The hero
   const hero = sim.hero;
-  if (sim.state !== 'poof') {
-    const look = { facing: hero.facing, t, speed: hero.vx, air: !hero.onGround, cap: sim.cap, glide: hero.gliding, golden, flash: sim.inv > 0 && Math.floor(sim.inv * 10) % 2 === 0 };
+  if (hero.onGround || airSince > t) airSince = t;
+  if (sim.state === 'poof') paint(c, dragon ? 'fx' : golden ? 'wren_golden' : 'wren', dragon ? 'fx_poof_burst' : `wren${golden ? '_golden' : ''}_poof`, 1.1 - sim.poofT, X(hero.x + hero.w / 2), Y(hero.y + (dragon ? hero.h / 2 : hero.h)), S, hero.facing < 0);
+  else {
+    const look = { vy: hero.vy, airT: t - airSince, act: sim.state === 'won' ? 'cheer' : undefined, facing: hero.facing, t, speed: hero.vx, air: !hero.onGround, cap: sim.cap, glide: hero.gliding, golden, flash: sim.inv > 0 && Math.floor(sim.inv * 10) % 2 === 0 };
     const fx = X(hero.x + hero.w / 2), fy = Y(hero.y + hero.h);
     if (dragon) drawEmber(c, fx, fy, S, { ...look, puff: sim.puffShow });
     else drawWren(c, fx, fy, S, look);
@@ -710,6 +724,8 @@ const game: GameModule = {
     container.append(canvas);
     const s: Session = { root: container, player: profile, ctx, prog: progress(profile), canvas, c: canvas.getContext('2d')!, raf: 0, offs: [], screen: [], W: 1, H: 1 };
     S = s;
+    void loadShared();
+    if (s.prog.asDragon) void loadArt('ember');
     fit(s);
     const onResize = () => fit(s);
     window.addEventListener('resize', onResize);

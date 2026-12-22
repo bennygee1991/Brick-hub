@@ -625,7 +625,12 @@ export class Sim {
             b.fired = true;
             for (let i = 0; i < 2 + Math.round(p - 0.6); i++) this.shots.push({ x: b.x + b.w / 2, y: b.y + 0.6, vx: (i - 1) * 1.5, vy: -1.5, r: 0.38, t: 0, life: 4.2, kind: 'spore' });
           }
-          if (b.t > 2.2) go(b.cycle % 3 === 0 ? 'sleepy' : 'a');
+          if (b.t > 2.2) {
+            const nap = b.cycle % 3 === 0;
+            go(nap ? 'sleepy' : 'a');
+            // On Easy his spores fade as he nods off. Otherwise they are still in the way for most of his nap.
+            if (nap && this.o.tune.pace < 1) for (const s of this.shots) s.life = Math.min(s.life, s.t + 1);
+          }
         } else if (b.state === 'sleepy') {
           b.extra = 1;
           if (b.y + b.h < floorY) b.y = Math.min(floorY - b.h, b.y + dt * 5);

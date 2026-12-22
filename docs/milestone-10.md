@@ -1,6 +1,6 @@
 # Milestone 10 – Dragon's Secret
 
-Built in December 2026. This is the family's own dragon game, made into a
+Built in December 2026, and redrawn since: see [milestone 13](milestone-13.md). This is the family's own dragon game, made into a
 2D side-scroller. In Brick Town it is **Dragon Mountain**, over the river,
 where the "Fairy Castle" coming-soon sign used to be.
 
@@ -21,7 +21,7 @@ ever hurt: bugs pop into flowers when you jump on them, and each Keeper is
 
 ## Worlds and levels
 
-There are six worlds of three levels each. Level 3 of every world is a castle with its Keeper.
+There are six worlds. Each has two levels, a castle with its Keeper as the third, and a bonus level that opens once the castle is done. The bonus levels are never needed to go on.
 
 | World | Theme | Keeper | Something new |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ There are six worlds of three levels each. Level 3 of every world is a castle wi
 
 The last level is **Ember Mountain** itself.
 
-- Every level has **3 Dragon Scales**, 57 in all (19 levels, 3 in each).
+- Every level but the castles has **3 Dragon Scales**, 57 in all: 12 levels, 6 bonus levels and Ember Mountain.
   - Some are in plain sight, some behind pretend walls, some up high.
   - **Clue Stones** say where to look, and the clue is read aloud.
 - One level in each world hides a **Star Shard**, 6 in all.
