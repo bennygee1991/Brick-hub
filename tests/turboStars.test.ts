@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deviceTurbo, deviceKey } from '../src/games/turbo/economy/deviceBank';
-import { ALL_STARS, LITTLE_FINISHES, STAR, TRACK_FACTS, WIN_CHALLENGES, newWallet, payRace, starTotal, starsFrom, starsOn, upToDate, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules';
+import { ALL_STARS, CHASES, chaseDone, chaseOpen, LITTLE_FINISHES, STAR, TRACK_FACTS, WIN_CHALLENGES, newWallet, payRace, starTotal, starsFrom, starsOn, upToDate, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules';
 import { TRACKS, type Weather } from '../src/games/turbo/world/tracks';
 import { ChallengeWatch, PUDDLES } from '../src/games/turbo/race/challenge';
 import { Kart } from '../src/games/turbo/race/kart';
@@ -130,24 +130,26 @@ describe('the next good thing to do', () => {
       const g = nextGoal(w); seen.push(g.kind);
       expect(WORLD.pads.some((p) => p.id === g.pad), g.pad).toBe(true);
       if (g.kind === 'cup') { if (w.cups?.[g.cup!] === 'gold') break; w = { ...w, cups: { ...w.cups, [g.cup!]: 'gold' } }; }
+      else if (g.kind === 'chase') w = { ...w, chases: { ...w.chases, [CHASES.find((c) => chaseOpen(w, c.n) && !chaseDone(w, c.n))!.n]: 0 } };
       else if (g.track) { w = payRace(w, race(g.track, { layout: g.layout, place: 1, of: 6, challenge: true }), '2026-12-01').wallet; w.coins = 0; }
       if (starTotal(w) === 90 && Object.keys(w.cups ?? {}).length === 4) break;
     }
     expect(seen[0]).toBe('race'); expect(seen).toContain('cup'); expect(seen).toContain('star');
+    expect(seen.filter((k) => k === 'chase')).toHaveLength(3);
     expect(starTotal(w)).toBe(90); expect(Object.keys(w.cups!)).toHaveLength(4);
   });
   it('mentions a car once it is nearly affordable', () => {
     let w = owner(); for (const t of TRACKS) w = payRace(w, race(t.id), '2026-12-01').wallet;
-    w.cars.zoomer.tune = { engine: 6, tyres: 6, steering: 6 }; w.cups = { sunshine: 'gold', wild: 'gold', bigcity: 'gold', star: 'gold' };
+    w.cars.zoomer.tune = { engine: 6, tyres: 6, steering: 6 }; w.cups = { sunshine: 'gold', wild: 'gold', bigcity: 'gold', star: 'gold' }; w.chases = { 1: 0, 2: 0, 3: 0 };
     w.coins = 0; expect(nextGoal(w).kind).toBe('star');
     w.coins = 5000; expect(nextGoal(w)).toMatchObject({ kind: 'car', pad: 'showroom' });
   });
 });
 
 describe('the Licence book', () => {
-  it('has a cover, a page for each circuit and the trophies, and each one speaks', () => {
-    const pages = licencePages({ wallet: owner(), driver: 'Test Driver', little: true, carPic: document.createElement('i') });
-    expect(pages).toHaveLength(TRACKS.length + 2);
+  it('has a cover, a page for each circuit, the trophies and the chase stickers, and each one speaks', () => {
+    const pages = licencePages({ wallet: owner(), driver: 'Test Driver', little: true, carPic: document.createElement('i'), portrait: () => '' });
+    expect(pages).toHaveLength(TRACKS.length + 3);
     for (const p of pages) expect(p.say.length).toBeGreaterThan(10);
   });
 });

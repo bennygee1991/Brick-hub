@@ -39,6 +39,12 @@ import { starRow } from '../ui/pictures';
 import { loadRide } from '../town/ride';
 import { Bank, currentDriver, type RaceReply } from '../economy/bank';
 import { CUP_POINTS, countStars, cupById, topPrize, type RaceMode } from '../economy/rules';
+import { CHAMPIONS } from './champions';
+import { castThumb } from './thumbs';
+import { lightFigure, sayHello } from '../art/characters';
+import { crewed, gridBeat } from '../story/beats';
+import { PAWS } from '../story/cast';
+import { tell } from '../story/card';
 import { makeRivals, mulberry, standings, type Racer, type Rival, type RivalLevel } from './rivals';
 import { activePlayer } from '../../../core/state';
 import { difficultyOf } from '../../../core/difficulty';
@@ -163,15 +169,24 @@ const stuck = new Map<Rival, number>();
 function nameTag(name: string): THREE.Sprite {
   const c = document.createElement('canvas'); c.width = 256; c.height = 72;
   const x = c.getContext('2d')!;
+  x.font = '700 34px system-ui, sans-serif';
+  // A champion's name is longer
+  const fit = Math.min(1, 172 / x.measureText(name).width);
   x.fillStyle = 'rgba(255,255,255,0.92)'; x.beginPath(); x.roundRect(4, 6, 248, 60, 30); x.fill();
   x.fillStyle = '#94A3B8'; x.beginPath(); x.roundRect(18, 18, 40, 34, 8); x.fill();
   x.fillStyle = '#fff'; x.beginPath(); x.arc(30, 34, 5, 0, 7); x.arc(46, 34, 5, 0, 7); x.fill();
   x.fillStyle = '#94A3B8'; x.fillRect(36, 8, 4, 10);
-  x.fillStyle = '#23324A'; x.font = '700 34px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(name, 70, 38);
+  x.fillStyle = '#23324A'; x.font = `700 ${Math.floor(34 * fit)}px system-ui, sans-serif`; x.textBaseline = 'middle'; x.fillText(name, 70, 38);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   sp.scale.set(2.8, 0.8, 1);
   return sp;
+}
+/** A computer driver's car: a champion's own, or the car as it comes. (Found by name, so the other tablet in a family race shows them too.) */
+const championOf = (name: string) => Object.values(CHAMPIONS).find((c) => c.name === name);
+function computerCar(car: string, name: string): THREE.Group {
+  const c = championOf(name);
+  return c ? buildVehicle(car, c.c1, c.c2, { ...VEHICLES.find((x) => x.id === car)!.driver, cast: c.id, waves: true }) : buildVehicle(car);
 }
 /** In a family race the computer drivers are made when the lights start (by the tablet that asked), once it knows who came. */
 let fieldNow = false;
@@ -182,12 +197,12 @@ function makeField() {
   const sheet = cup ? loadSheet() : null;
   // Six cars on the grid: the family first, then computer drivers
   const count = family ? Math.max(0, 5 - famRacers.size) : 5;
-  rivals = makeRivals(carId, tune, level, mulberry(Date.now() & 0xffff), count, sheet?.cars, loadPrefs().littleDriver);
+  rivals = makeRivals(carId, tune, level, mulberry(Date.now() & 0xffff), count, sheet?.cars, loadPrefs().littleDriver, cup?.champions);
   if (cup && !sheet) saveSheet({ cars: rivals.map((r) => r.car), points: {}, me: 0 });
   for (const r of rivals) {
     r.kart.weatherGrip = weatherGrip(weather);
     r.kart.weatherBrake = weatherBrake(weather);
-    const v = new KartView(buildVehicle(r.car), DUST[def.theme] ?? '#CBD5E1');
+    const v = new KartView(computerCar(r.car, r.name), DUST[def.theme] ?? '#CBD5E1');
     const tag = nameTag(r.name); tag.position.y = v.size.y + 1.1; v.root.add(tag);
     rivalViews.set(r, v); scene.add(v.root);
   }
@@ -344,7 +359,7 @@ function showBots(d: Record<string, unknown>) {
     const car = d[`c${i}`], name = d[`n${i}`];
     if (typeof car !== 'string' || !VEHICLES.some((v) => v.id === car)) break;
     const g = new THREE.Group();
-    const body = buildVehicle(car); g.add(body);
+    const body = computerCar(car, typeof name === 'string' ? name : ''); g.add(body);
     const tag = nameTag(typeof name === 'string' ? name : 'Computer');
     tag.position.y = new THREE.Box3().setFromObject(body).max.y + 1.1; g.add(tag);
     g.visible = false;
@@ -399,7 +414,7 @@ const whoCell = (r: { peer: Peer | null; name: string }) => h('span', { class: '
   r.peer ? h('span', { class: 'tt-face', title: 'Real player', html: avatarIcon(r.peer.animal as AnimalId, r.peer.colour) }) : r.name === me.name ? null : h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }), r.name);
 function familyOrder(): HTMLElement {
   return h('div', { class: 'tt-order' }, ...familyRows().map((r, i) => h('div', { class: `tt-orderline ${r.me ? 'me' : ''}` },
-    h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }), whoCell(r),
+    h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car, r.name), alt: '' }), whoCell(r),
     h('span', { class: 't' }, r.t !== null ? fmtTime(r.t) : 'still racing'))));
 }
 if (room) {
@@ -411,6 +426,20 @@ if (room) {
 
 reset();
 sayReady();
+
+// ---- Cup Week: the champion says hello on the first grid of their cup, and the pit crew waves once the Sticky Paws have joined
+/** The lights wait while a champion is talking. */
+let hello = !cup || family || !bank ? null : gridBeat(bank.wallet, cup.id);
+let helloCard: (() => void) | null = null;
+if (hello) {
+  const b = hello, done = () => { hello = null; helloCard = null; input.reset(); void bank!.act({ op: 'story', car: carId, beat: b.id }); };
+  helloCard = tell({ root, lines: b.lines, portrait: (who) => castThumb(stage.renderer, who), little: loadPrefs().littleDriver, onDone: done });
+}
+const crew = bank && crewed(bank.wallet) ? PAWS.map((id, i) => {
+  const f = lightFigure(id), at = built.crew[i];
+  f.position.set(at.x, at.y, at.z); f.rotation.y = at.h; f.scale.setScalar(1.7); scene.add(f);
+  return { f, at };
+}) : [];
 
 function rescue() {
   kart.rescue(sense);
@@ -456,7 +485,7 @@ function settings() {
   sheet('Steering', steeringRows(controls));
 }
 
-const thumb = (id: string) => carThumb(stage.renderer, id);
+const thumb = (id: string, who = '') => { const c = championOf(who); return c?.car === id ? carThumb(stage.renderer, id, c.c1, c.c2) : carThumb(stage.renderer, id); };
 
 function carPicker() {
   const grid = h('div', { class: 'tt-cars' });
@@ -493,7 +522,7 @@ function results() {
     // The finishing order (computer cars still driving are placed by how far round they are)
     if (family && !cup) body.push(familyOrder());
     else if (!cup) body.push(h('div', { class: 'tt-order' }, ...order.map((r, i) => h('div', { class: `tt-orderline ${r === me ? 'me' : ''}` },
-      h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
+      h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car, r.name), alt: '' }),
       h('span', { class: 'who' }, r.computer ? h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }) : null, r.name),
       little ? null : h('span', { class: 't' }, r.finish !== null ? fmtTime(r === me ? total : r.finish) : 'still racing')))));
     if (cup && family) {
@@ -505,7 +534,7 @@ function results() {
       saveSheet(sheet);
       const table = rows.map((r) => ({ ...r, pts: r.me ? sheet.me : sheet.points[r.key] ?? 0, add: add.get(r.key) ?? 0 })).sort((a, b) => b.pts - a.pts);
       body.push(h('b', { class: 'tt-cuphead' }, `Family ${cup.name}: race ${cupRound + 1} of 3`),
-        h('div', { class: 'tt-order tt-points' }, ...table.map((r, i) => h('div', { class: `tt-orderline ${r.me ? 'me' : ''}` }, h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
+        h('div', { class: 'tt-order tt-points' }, ...table.map((r, i) => h('div', { class: `tt-orderline ${r.me ? 'me' : ''}` }, h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car, r.name), alt: '' }),
           whoCell(r), h('span', { class: 't' }, h('small', { class: 'add' }, `+${r.add}`), ` ${r.pts} pts`)))));
     } else if (cup) {
       // Cup points so far, kept on this tablet (the server keeps your own)
@@ -516,7 +545,7 @@ function results() {
       // One table for cups, so the Next race button stays on screen: this race's points and the running total
       const table = [...rivals.map((r) => ({ name: r.name, car: r.car, pts: sheet.points[r.car] ?? 0, add: gained.get(r) ?? 0, cpu: true })), { name: me.name, car: carId, pts: sheet.me, add: gained.get(me) ?? 0, cpu: false }].sort((a, b) => b.pts - a.pts);
       body.push(h('b', { class: 'tt-cuphead' }, `${cup.name}: race ${cupRound + 1} of 3`),
-        h('div', { class: 'tt-order tt-points' }, ...table.map((r, i) => h('div', { class: `tt-orderline ${r.cpu ? '' : 'me'}` }, h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car), alt: '' }),
+        h('div', { class: 'tt-order tt-points' }, ...table.map((r, i) => h('div', { class: `tt-orderline ${r.cpu ? '' : 'me'}` }, h('b', { class: 'pos' }, String(i + 1)), h('img', { src: thumb(r.car, r.name), alt: '' }),
           h('span', { class: 'who' }, r.cpu ? h('i', { class: 'cpu', title: 'Computer driver', 'aria-label': 'Computer driver' }) : null, r.name), h('span', { class: 't' }, h('small', { class: 'add' }, `+${r.add}`), ` ${r.pts} pts`)))));
     }
   }
@@ -611,10 +640,13 @@ stage.onFrame((dt, t) => {
     // The other tablet never came: race the computer drivers instead
     if (waitT > 25) raceAlone();
   } else if (phase === 'lights') {
-    if (!lightsT) { view.wave(); counted = 0; }
-    lightsT += dt;
+    // (the cup's champion can't help striking a pose)
+    if (hello) { if (Math.floor(t / 2.2) !== Math.floor((t - dt) / 2.2)) for (const r of rivals) if (r.champion) rivalViews.get(r)?.wave(); }
+    else if (!lightsT) { view.wave(); for (const r of rivals) if (r.champion) rivalViews.get(r)?.wave(); counted = 0; }
+    if (!hello) lightsT += dt;
     const n = Math.min(3, Math.floor(lightsT / 0.8) + 1);
-    if (lightsT < 2.4) { hud.lights(n); if (n !== counted) { counted = n; sfx('beep'); say(COUNT[n - 1]); } }
+    if (hello) hud.lights(0);
+    else if (lightsT < 2.4) { hud.lights(n); if (n !== counted) { counted = n; sfx('beep'); say(COUNT[n - 1]); } }
     else {
       phase = 'racing'; hud.lights(0, true); hud.big('GO!', '#7BC74D'); sfx('go'); say(GO); counted = 0; setTimeout(() => hud.lights(0), 900);
       // The home server starts its clock for this race, to check the finish later
@@ -666,6 +698,8 @@ stage.onFrame((dt, t) => {
   // (in a family race only the tablet that asked runs the computer drivers, so they pass through your car, as the family's do)
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) { if (family && (all[a] === me || all[b] === me)) continue; const hit = Kart.bump(all[a].kart, all[b].kart); if (hit > 4 && (all[a] === me || all[b] === me)) sfx('boing'); }
   for (const r of rivals) rivalViews.get(r)!.sync(r.kart, dt, t, fx);
+  // The crew hops and waves when you are near
+  crew.forEach((c, i) => { const near = Math.hypot(kart.x - c.at.x, kart.z - c.at.z) < 70; c.f.visible = near || Math.hypot(camera.position.x - c.at.x, camera.position.z - c.at.z) < 160; if (c.f.visible) { sayHello(c.f, t + i, near); c.f.position.y = c.at.y + (near ? Math.abs(Math.sin(t * 5 + i)) * 0.4 : 0); } });
   const ev = kart.events;
   if (ev.bump > 4 || ev.cushion) sfx('boing');
   if (ev.boostStart) sfx('nitro');
@@ -712,7 +746,7 @@ stage.start();
 // For the browser tests
 const w = window as unknown as { __ready?: boolean; __drive?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
-w.__drive = { scene, bank, get watch() { return watch; }, mode, track: def.id, weather, puddles: wx.puddles, get rivals() { return rivals; }, get place() { return family ? familyPlace() : standings(racers()).indexOf(me) + 1; }, get family() { return family ? { phase, others: [...famRacers.values()].map((r) => ({ name: r.peer.name, car: r.car, best: r.best, finish: r.finish, place: r.place })), bots: host ? rivals.map((r) => r.name) : bots.map((b) => ({ name: b.name, seen: b.seen, place: b.place })), myPlace } : null; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
+w.__drive = { scene, bank, crew: built.crew, get watch() { return watch; }, mode, track: def.id, weather, puddles: wx.puddles, get rivals() { return rivals; }, get place() { return family ? familyPlace() : standings(racers()).indexOf(me) + 1; }, get family() { return family ? { phase, others: [...famRacers.values()].map((r) => ({ name: r.peer.name, car: r.car, best: r.best, finish: r.finish, place: r.place })), bots: host ? rivals.map((r) => r.name) : bots.map((b) => ({ name: b.name, seen: b.seen, place: b.place })), myPlace } : null; }, prize: topPrize(def.id, layout), get kart() { return kart; }, get laps() { return laps; }, get phase() { return phase; }, sense, controls, tracks: TRACKS.map((x) => x.id) };
 
 return () => {
   window.removeEventListener('pointerdown', onFirst);
@@ -722,6 +756,7 @@ return () => {
   clearInterval(muffleTimer); setMuffle(false);
   setGamePaused(false);
   controls.dispose();
+  helloCard?.();
   famView?.dispose(); offPos?.(); offRoster?.(); offEv?.();
   if (room) leavePlace(roomPlace);
   stage.dispose();

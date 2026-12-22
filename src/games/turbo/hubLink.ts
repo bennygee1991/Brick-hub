@@ -34,7 +34,10 @@ export interface HubLink {
   alreadyHasCar(): void;
   raceFinished(r: RaceDone): void;
   cupWon(cupId: string, trophy: Trophy): void;
-  chaseWon(): void;
+  /** A chase won; `time` only when it was timed. */
+  chaseWon(time?: number): void;
+  /** A chase played again, for the best-time board. */
+  chaseTime(time: number): void;
   starsEarned(n: number): void;
   /** What this visit was worth, once. Null when nothing was finished, or it has been given out. */
   trip(): GameResult | null;
@@ -56,7 +59,11 @@ export function hubLink(profile: Profile, assist = false): HubLink {
       report('cup_won', { cup: cupId, trophy });
       addScore({ game: 'turbo', board: 'turbo-cup-wins', value: town.count('turbo', 'cup_won', profile), lowerIsBetter: false, assist }, profile);
     },
-    chaseWon: () => report('chase_won'),
+    chaseWon(time) {
+      report('chase_won');
+      if (time) link.chaseTime(time);
+    },
+    chaseTime(time) { addScore({ game: 'turbo', board: 'turbo-chase', value: Math.round(time * 1000) / 1000, lowerIsBetter: true, assist }, profile); },
     starsEarned(n) { stars += Math.max(0, n); },
     trip() {
       if (!stars) return null;

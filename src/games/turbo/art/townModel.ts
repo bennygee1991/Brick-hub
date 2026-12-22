@@ -13,6 +13,7 @@ import { PLACES, type PlaceId } from '../world/town';
 import { TT, canvasTex, chequer, cloud, grandstand, hill, lampPost, signTex, trafficCone, type SignPic } from './kit';
 import { THEME3D, mergeStatic } from './trackModel';
 import { buildVehicle } from './vehicles';
+import { doughnut } from './stickyVan';
 
 const ROAD = '#66768D';
 const PAVED = '#FFF4DC';
@@ -75,6 +76,8 @@ export const SIGN: Partial<Record<PlaceId, { pic: SignPic; word: string; bg: str
   cups: { pic: 'cup', word: 'CUPS HALL', bg: TT.blue },
   club: { pic: 'helmet', word: 'RACE CLUB', bg: TT.red },
   practice: { pic: 'flag', word: 'PRACTICE', bg: TT.lime },
+  police: { pic: 'badge', word: 'POLICE', bg: TT.blue },
+  dots: { pic: 'doughnut', word: 'DOUGHNUTS', bg: TT.pink },
 };
 
 function buildings(g: THREE.Group) {
@@ -86,27 +89,30 @@ function buildings(g: THREE.Group) {
     const rot = door === 's' ? 0 : door === 'n' ? Math.PI : door === 'e' ? Math.PI / 2 : -Math.PI / 2;
     const W = door === 'e' || door === 'w' ? box.z1 - box.z0 : box.x1 - box.x0;
     const D = door === 'e' || door === 'w' ? box.x1 - box.x0 : box.z1 - box.z0;
-    const H = p.id === 'club' ? 9 : 11;
+    // The two little shops by the ring road have a narrower way in and a smaller sign
+    const wee = W < 20, H = wee ? 6.5 : p.id === 'club' ? 9 : 11, open = wee ? 8 : 14;
     const h = new THREE.Group();
     h.position.set((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2); h.rotation.y = rot;
     put(h, rbox(W, H, D, 0.8), paint(p.colour), 0, H / 2, 0);
     put(h, rbox(W + 1, 0.9, D + 1, 0.4), paint(p.roof), 0, H + 0.3, 0);
     const front = D / 2 + 0.05;
     // A wide drive-in opening, lit inside
-    put(h, rbox(14, 6.4, 0.3, 0.3), mat('#23324A', 0.6), 0, 3.2, front);
-    put(h, rbox(13, 5.6, 0.1, 0.2), new THREE.MeshStandardMaterial({ color: '#FFF4DC', emissive: '#FFF1A8', emissiveIntensity: 0.55, roughness: 0.6 }), 0, 3.0, front + 0.12);
-    put(h, rbox(15.2, 0.8, 0.6, 0.3), paint(p.roof), 0, 6.8, front + 0.1);
+    put(h, rbox(open, wee ? 5 : 6.4, 0.3, 0.3), mat('#23324A', 0.6), 0, wee ? 2.5 : 3.2, front);
+    put(h, rbox(open - 1, wee ? 4.3 : 5.6, 0.1, 0.2), new THREE.MeshStandardMaterial({ color: '#FFF4DC', emissive: '#FFF1A8', emissiveIntensity: 0.55, roughness: 0.6 }), 0, wee ? 2.3 : 3.0, front + 0.12);
+    put(h, rbox(open + 1.2, 0.8, 0.6, 0.3), paint(p.roof), 0, wee ? 5.2 : 6.8, front + 0.1);
     // Windows along the front, either side of the opening
     const glass = new THREE.MeshPhysicalMaterial({ color: '#BFE6FF', roughness: 0.05, clearcoat: 1, emissive: '#3BA7E8', emissiveIntensity: 0.15 });
     for (let x = -W / 2 + 3; x <= W / 2 - 3; x += 4) {
-      if (Math.abs(x) < 9.5) continue;
+      if (Math.abs(x) < (wee ? 4.8 : 9.5)) continue;
       put(h, rbox(2.6, 3.2, 0.2, 0.4), glass, x, 4.2, front);
       put(h, rbox(3.0, 0.3, 0.5, 0.1), mat('#FFFFFF', 0.4), x, 2.45, front + 0.1);
     }
     // Giant picture sign on the roof edge
     const sg = SIGN[p.id];
-    if (sg) { const s = picPlane(signTex(sg.pic, sg.word, sg.bg), 18, 4.5, 0.3); s.position.set(0, H + 3.0, front - 1.2); h.add(s); put(h, rbox(18.6, 0.4, 0.6, 0.15), mat('#FFFFFF', 0.4), 0, H + 0.75, front - 1.2); }
+    if (sg) { const sw = wee ? 13 : 18, s = picPlane(signTex(sg.pic, sg.word, sg.bg), sw, sw / 4, 0.3); s.position.set(0, H + 0.75 + sw / 8, front - 1.2); h.add(s); put(h, rbox(sw + 0.6, 0.4, 0.6, 0.15), mat('#FFFFFF', 0.4), 0, H + 0.75, front - 1.2); }
     // A bit of personality for each
+    if (p.id === 'dots') { const d = doughnut(1.9); d.position.set(0, H + 5.4, -1); d.rotation.x = Math.PI / 2 - 0.15; h.add(d); put(h, cyl(0.25, 0.3, 2, 10), mat('#FFFFFF', 0.4), 0, H + 1.4, -1.4); for (let i = 0; i < 8; i++) put(h, rbox(1.05, 0.22, 1.6, 0.08), mat(i % 2 ? '#FFFFFF' : TT.pink, 0.5), -3.7 + i * 1.05, 5.0, front + 0.8).rotation.x = 0.25; }
+    if (p.id === 'police') { for (const x of [-6, 6]) { put(h, cyl(0.7, 0.8, 0.5, 18), mat('#FFFFFF', 0.4), x, H + 1, 0); put(h, sphere(0.75, 18, 12), new THREE.MeshStandardMaterial({ color: '#3BA7E8', emissive: '#3BA7E8', emissiveIntensity: 0.6, roughness: 0.2 }), x, H + 1.5, 0); } put(h, rbox(W + 0.1, 0.8, D + 0.1, 0.1), mat('#3BA7E8', 0.5), 0, 1.1, 0); }
     if (p.id === 'garage') for (const x of [-10, 10]) for (let k = 0; k < 3; k++) put(h, new THREE.TorusGeometry(0.55, 0.28, 10, 20), mat('#23324A', 0.7), x, 0.3 + k * 0.55, front + 1.6).rotation.x = Math.PI / 2;
     if (p.id === 'cups') { put(h, cyl(1.4, 0.6, 2.6, 24), paint(TT.yellow), 0, H + 6.6, -2); put(h, cyl(0.4, 0.4, 1.2, 12), paint(TT.yellow), 0, H + 4.8, -2); put(h, cyl(1.2, 1.4, 0.6, 20), paint(TT.orange), 0, H + 4.0, -2); }
     if (p.id === 'paint') for (const [x, c] of [[-11, TT.red], [-9.6, TT.sky], [9.6, TT.teal], [11, TT.purple]] as const) { put(h, cyl(0.7, 0.7, 1.3, 18), mat('#FFFFFF', 0.3), x, 0.65, front + 1.4); put(h, cyl(0.68, 0.68, 0.1, 18), mat(c, 0.4), x, 1.32, front + 1.4); }

@@ -44,11 +44,18 @@ import { steeringRows } from '../race/driveSettings';
 import { carThumb, trackThumb } from '../race/thumbs';
 import { fmtTime } from '../race/raceHud';
 import type { HubLink } from '../hubLink';
+import { castThumb, vanThumb } from '../race/thumbs';
+import { startChase, DOUGHNUT, type ChaseShow } from './chaseView';
+import { startParty, type Party } from './party';
+import { lightFigure, sayHello } from '../art/characters';
+import { crewed, townBeat } from '../story/beats';
+import { CAST, PAWS } from '../story/cast';
+import { sayAs, tell } from '../story/card';
 import { createTownHud } from './townHud';
 import { cardLine, hush, say, speaker, type Spoken } from '../ui/say';
 import { ONE_CAR, PART_PICTURE, coinPile, coinRow, roadPicture, starRow } from '../ui/pictures';
 import { Bank, allDrivers, currentDriver } from '../economy/bank';
-import { CAR_PRICES, CAR_STATS, CUPS, starsOn, medalTargets, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
+import { CAR_PRICES, CAR_STATS, CHASES, CUPS, chaseDone, chaseOpen, cupById, starsOn, medalTargets, MAX_LEVEL, PARTS, topPrize, upgradeCost, type Part } from '../economy/rules';
 
 /** Which race to go to from a gate or the Cups Hall. */
 export interface RaceParams {
@@ -223,7 +230,7 @@ function starterCard() {
     grid.append(b);
   }
   const yes = button({ icon: 'tick', label: 'Choose', colour: 'orange', big: true, onClick: () => {
-    void doAct({ op: 'starter', car: pick }, 'Your first car! Win races to upgrade it.').then((ok) => { if (ok) { o.hub?.carChosen(); close(); makeCar(); setTimeout(() => guide(), 900); } });
+    void doAct({ op: 'starter', car: pick }, 'Your first car! Win races to upgrade it.').then((ok) => { if (ok) { o.hub?.carChosen(); close(); makeCar(); } });
   } });
   const top = h('div', { class: 'tt-starter' }, preview, h('div', {}, name, bars, yes));
   const close = card('Choose your first car', 'Any car you like, free! It starts with a small engine. Win races for coins and upgrade it in the Garage.', null, [top, grid], [], false,
@@ -238,19 +245,19 @@ function showGoal() {
   goal = bank.wallet.starter ? nextGoal(bank.wallet) : null;
   if (!goal) { hud.setGoal(null); return; }
   const g = goal, t = TRACKS.find((x) => x.id === g.track);
-  const pic = t ? trackThumb(t, g.layout ?? 'standard', 96) : g.car ? img(carThumb(stage.renderer, g.car)) : placePic(g.pad as PlaceId);
+  const pic = t ? trackThumb(t, g.layout ?? 'standard', 96) : g.car ? img(carThumb(stage.renderer, g.car)) : g.kind === 'chase' ? img(vanThumb(stage.renderer)) : placePic(g.pad as PlaceId);
   hud.setGoal(h('span', { class: 'pic' }, pic, iconEl(g.kind === 'race' ? 'play' : g.kind === 'star' ? 'star' : g.kind === 'cup' ? 'trophy' : 'coin')), g.words);
 }
 function licence() {
   if (cardOpen || document.querySelector('.pause-sheet, .panel')) return;
-  openLicence({ card, wallet: bank.wallet, driver: bank.driver.name, little: little(), carPic: img(carThumb(stage.renderer, carNow())) });
+  openLicence({ card, wallet: bank.wallet, driver: bank.driver.name, little: little(), carPic: img(carThumb(stage.renderer, carNow())), portrait: (who) => castThumb(stage.renderer, who) });
 }
 
 /** Open a place's card again after something in it changed, without the welcome. */
 function redraw(id: DriveIn) { quietly = true; openPlace(id); quietly = false; }
 function openPlace(id: DriveIn) {
   const p = PLACES.find((x) => x.id === id)!;
-  if (!bank.wallet.starter && (id === 'showroom' || id === 'garage' || id === 'paint' || id === 'practice')) { starterCard(); return; }
+  if (!bank.wallet.starter && (id === 'showroom' || id === 'garage' || id === 'paint' || id === 'practice' || id === 'police')) { starterCard(); return; }
   if (id === 'showroom') {
     let close = () => {};
     const tiles = VEHICLES.map((v) => {
@@ -372,6 +379,25 @@ function openPlace(id: DriveIn) {
     const close = card(p.name, 'Weave past the cones, one side and then the other. Aim for the glowing spots!', placePic(id),
       timed && best ? [h('div', { class: 'tt-wallet' }, iconEl('medal'), h('b', {}, `Your best: ${fmtTime(best)}`))] : [],
       [button({ icon: 'play', label: timed ? 'Time trial on the cones' : 'Drive round the cones', colour: 'green', big: true, onClick: () => { close(); slalom(); } })]);
+  } else if (id === 'police') {
+    const done = CHASES.filter((c) => chaseDone(bank.wallet, c.n)).length, open = CHASES.some((c) => chaseOpen(bank.wallet, c.n));
+    const tiles = CHASES.map((c, i) => {
+      const won = chaseDone(bank.wallet, c.n), ready = chaseOpen(bank.wallet, c.n), best = bank.wallet.chases?.[String(c.n)], cup = c.after ? cupById(c.after) : null;
+      const b = ready ? button({ icon: won ? 'again' : 'play', label: won ? 'Again!' : 'Chase!', colour: won ? 'blue' : 'orange', onClick: () => { close(); chase(c.n); } })
+        : h('span', { class: 'tt-owned' }, iconEl(cup ? 'trophy' : 'play'), cup ? little() ? cup.name : `After the ${cup.name}` : 'After your first race');
+      if (ready) b.setAttribute('aria-label', `${won ? 'Play' : 'Start'} chase ${c.n}${won ? ' again' : ''}`);
+      return h('div', { class: `tt-cup tt-chasecard ${won ? 'gold' : ''} ${ready ? '' : 'wait'}` }, img(won ? castThumb(stage.renderer, PAWS[i]) : vanThumb(stage.renderer)),
+        ...(little() ? [] : [h('span', { class: 'won' }, won ? (best ? `Best ${fmtTime(best)}` : `${CAST[PAWS[i]].name} said sorry`) : `${c.prize} coins`)]), b);
+    });
+    const close = card(p.name, done === 3 ? 'All the doughnuts are safe, and the Sticky Paws are your pit crew now.' : 'The Sticky Paws have taken the doughnuts! Bump their van to win them back.', img(castThumb(stage.renderer, 'hattie')),
+      [h('div', { class: 'tt-cups tt-chases' }, ...tiles)], [], true, done === 3 ? 'All the doughnuts are safe! You can chase again, just for fun.' : open ? 'The Sticky Paws have taken the doughnuts! Press an orange button to chase their van.' : 'Hello! I am Chief Hattie. Go and have a race, then come back and help me!');
+  } else if (id === 'dots') {
+    const back = CHASES.filter((c) => chaseDone(bank.wallet, c.n)).length, chasing = CHASES.some((c) => chaseOpen(bank.wallet, c.n) && !chaseDone(bank.wallet, c.n));
+    const words = back === 3 ? 'All my doughnuts are back. Thank you! Have a warm one.' : !bank.wallet.races ? 'Hello! I am baking doughnuts for Cup Week.' : back ? 'You found some of my doughnuts! There are more to find.' : 'My shelves are empty! The Sticky Paws took my doughnuts.';
+    // Three trays: one comes back with each chase
+    const full = bank.wallet.races ? back : 3;
+    const close = card(p.name, words, img(castThumb(stage.renderer, 'dot')), [h('div', { class: 'tt-trays', role: 'img', 'aria-label': `${full} of 3 trays full` }, ...[0, 1, 2].map((n) => h('span', { class: n < full ? 'full' : '' }, ...[0, 1, 2].map(() => h('i', { html: DOUGHNUT })))))],
+      chasing ? [button({ icon: 'play', label: 'Help find them', colour: 'orange', big: true, onClick: () => { close(); chase(CHASES.find((c) => chaseOpen(bank.wallet, c.n) && !chaseDone(bank.wallet, c.n))!.n); } })] : [], true, words);
   } else {
     // Every drive-in place has its card above (this line stops the build if one is missing)
     const missing: never = id;
@@ -386,6 +412,68 @@ function aloneAtTheClub(): HTMLElement[] {
   const names = others.map((q) => q.name);
   return [h('div', { class: 'tt-away' }, ...others.map((q) => h('span', {}, h('span', { class: 'tt-face', html: avatarIcon(q.animal, q.colour) }), q.name))),
     h('p', { class: 'sub' }, `When ${names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0]} is driving too, you can race here.`)];
+}
+
+// ---- Cup Week: the story, the Sticky Paws chase, the pit crew and the Finale Party
+/** Told already this visit, in case the home server could not be asked to remember. */
+const told = new Set<string>();
+let storyT = 0, telling: (() => void) | null = null, running: ChaseShow | null = null, party: Party | null = null;
+/** Tells the next bit of the story, once nothing else is going on. */
+function story(dt: number) {
+  storyT += dt;
+  if (storyT < 1.2 || cardOpen || arriving || practice || running || asking || invite || !bank.wallet.starter || document.querySelector('.pause-sheet, .panel')) return;
+  storyT = 0;
+  const b = townBeat({ ...bank.wallet, story: [...(bank.wallet.story ?? []), ...told] });
+  if (!b) return;
+  // Time to drive about before the next bit, for someone who has several waiting
+  storyT = -20;
+  told.add(b.id);
+  setGamePaused(true); cardOpen = true;
+  const done = () => {
+    telling = null; setGamePaused(false); input.reset(); cardOpen = false;
+    void bank.act({ op: 'story', car: carNow(), beat: b.id });
+    if (b.then === 'party') { party ??= startParty(scene, sun, fx); kart.place(0, 27, Math.PI, sense); cam.snap(kart); jingle('win', 'cruise'); }
+    // The how-to guide comes after the very first hello
+    if (b.id === 'welcome' && !localStorage.getItem(guideKey())) guide();
+  };
+  const n = typeof b.then === 'object' && !chaseDone(bank.wallet, b.then.chase) ? b.then.chase : 0;
+  if (b.id === 'crew') showCrew();
+  telling = tell({ root, lines: b.lines, portrait: (who) => castThumb(stage.renderer, who), little: little(), onDone: done, ...(n ? { extra: { label: 'Chase them!', icon: 'play' as const, onClick: () => { done(); chase(n); } } } : {}) });
+}
+function chase(n: number) {
+  running?.stop(); practice?.stop(); practice = null;
+  arriving = null; arrow.root.visible = false;
+  sfx('go');
+  running = startChase({ n, scene, root, sense, fx, little: little(), kart: () => kart, onDone: (time) => {
+    running = null; onPad = padAt(kart.x, kart.z)?.id ?? null;
+    storyT = -Infinity; // (the story waits for the result card)
+    const c = CHASES.find((x) => x.n === n)!, first = !chaseDone(bank.wallet, n), timed = !little(), was = bank.wallet.chases?.[String(n)] ?? 0;
+    void bank.act({ op: 'chase', car: carNow(), chase: n, ...(timed ? { time } : {}) }).then((err) => {
+      storyT = 0;
+      if (err) { note(err === 'offline' ? 'Lost touch with the home computer. Try again in a moment.' : err, 'grownups', 2600); return; }
+      if (first) o.hub?.chaseWon(timed ? time : undefined);
+      else if (timed) o.hub?.chaseTime(time);
+      jingle('win', 'cruise');
+      const paw = PAWS[n - 1], pic = img(castThumb(stage.renderer, paw)); pic.className = 'tt-sticker';
+      const best = timed && (!was || time < was);
+      const close = card('You caught them!', first ? `The doughnuts are safe. ${CAST[paw].name} is a sticker in your Licence book.` : 'The doughnuts are safe again!', null, [h('div', { class: 'tt-chasewon' }, pic, h('div', {},
+        ...(first ? [h('div', { class: 'tt-wallet' }, iconEl('coin'), h('b', {}, `+${c.prize}`))] : []),
+        ...(timed ? [h('div', { class: 'tt-wallet' }, iconEl('medal'), h('b', {}, `Time ${fmtTime(time)}`), h('span', {}, best && was ? 'New best!' : `Best ${fmtTime(best ? time : was)}`))] : [])))],
+      [button({ icon: 'again', label: 'Again!', colour: 'orange', onClick: () => { close(); chase(n); } })], true, first ? 'You caught them! The doughnuts are safe, and you won a sticker!' : 'You caught them again! Hooray!');
+    });
+  } });
+  cam.snap(kart); input.reset();
+  onPad = padAt(kart.x, kart.z)?.id ?? null;
+  if (little()) sayAs('hattie', 'Follow that van! Bump it to get the doughnuts back.');
+  else toast(root, 'Bump the purple van!', 'star', 2400);
+}
+function stopChase() { running?.stop(); running = null; input.reset(); }
+/** Your pit crew waits outside the Garage and waves when you come by. */
+let crew: THREE.Group[] = [];
+function showCrew() {
+  if (crew.length) return;
+  const door = WORLD.pads.find((x) => x.id === 'garage')!;
+  crew = PAWS.map((who, i) => { const f = lightFigure(who); f.position.set(door.x - 9.5 - i * 1.9, 0, door.z - 1); f.rotation.y = 0.5; f.scale.setScalar(1.2); scene.add(f); return f; });
 }
 
 let practice: Practice | null = null;
@@ -694,7 +782,8 @@ function guide() {
 function pause() {
   if (document.querySelector('.pause-sheet, .panel')) return;
   const extras: MenuExtra[] = [
-    { label: 'Back to the square', icon: 'home', colour: 'orange', onClick: () => { kart.place(0, 34, Math.PI, sense); cam.snap(kart); onPad = null; } },
+    ...(running ? [{ label: 'Stop the chase', icon: 'cross' as const, colour: 'orange' as const, onClick: () => stopChase() }] : []),
+    { label: 'Back to the square', icon: 'home', colour: 'orange', onClick: () => { stopChase(); kart.place(0, 34, Math.PI, sense); cam.snap(kart); onPad = null; } },
     { label: 'Licence book', icon: 'star', colour: 'white', onClick: () => licence() },
     { label: 'How Turbo Town works', icon: 'book', colour: 'white', onClick: () => guide() },
     { label: 'Steering', icon: 'grownups', colour: 'white', onClick: () => settings() },
@@ -728,7 +817,7 @@ const arrow = wayArrow();
 arrow.root.visible = false; scene.add(arrow.root);
 let way: TownWay | null = null, wayT = 0, wayTo: { x: number; z: number } | null = null, wayFor: unknown = null, arrowTo = 0;
 function pointTheWay(dt: number, t: number) {
-  if (!little() || cardOpen || practice || !bank.wallet.starter) { arrow.root.visible = false; return; }
+  if (!little() || cardOpen || practice || running || !bank.wallet.starter) { arrow.root.visible = false; return; }
   wayT -= dt;
   if (wayT <= 0) {
     wayT = 0.4;
@@ -751,14 +840,18 @@ stage.onFrame((dt, t) => {
   if (input.pressed('pause')) { pause(); return; }
   const ctl = controls.read();
   kart.bumpers = little();
-  if (!cardOpen) kart.step(ctl, dt, sense);
+  if (!cardOpen) kart.step(running && little() ? { ...ctl, steer: running.chase.help(kart, ctl.steer, dt) } : ctl, dt, sense);
+  running?.update(dt, t);
+  party?.update(dt, t, kart);
+  crew.forEach((f, i) => { const near = Math.hypot(kart.x - f.position.x, kart.z - f.position.z) < 45; sayHello(f, t + i, near); f.position.y = near ? Math.abs(Math.sin(t * 5 + i)) * 0.3 : 0; });
+  story(dt);
   pointTheWay(dt, t);
   if (kart.events.bump > 4) sfx('boing');
   if (kart.events.boostStart) sfx('nitro');
   if (kart.events.bump > 4 || kart.events.boostStart) controls.buzz();
   if (practice && !practice.update(dt, t)) practice = null;
   // Driving onto a pad opens it (once, until you drive off again), but not in the middle of the slalom
-  const pad = practice ? null : padAt(kart.x, kart.z);
+  const pad = practice || running ? null : padAt(kart.x, kart.z);
   if (pad && pad.id !== onPad && !cardOpen) { onPad = pad.id; onEnterPad(pad); }
   if (!pad) onPad = null;
   if (arriving) {
@@ -772,7 +865,7 @@ stage.onFrame((dt, t) => {
   beSeen();
   sendPos({ x: kart.x, y: kart.y, z: kart.z, h: kart.h, s: Math.min(1, Math.abs(kart.vf) / kart.hd.top) });
   peers.update(dt, t);
-  hud.drawMap(kart.x, kart.z, kart.h, peers.list().map((q) => ({ x: q.x, z: q.z, colour: q.peer.colour })));
+  hud.drawMap(kart.x, kart.z, kart.h, [...peers.list().map((q) => ({ x: q.x, z: q.z, colour: q.peer.colour })), ...(running?.dots() ?? [])]);
   view.sync(kart, dt, t, fx);
   view.bake(dt, camera);
   fx.update(dt);
@@ -803,8 +896,9 @@ async function startWallet() {
   // The home server if it answers, otherwise a wallet on this device: either way you can play
   await bank.load();
   if (bank.wallet.starter) o.hub?.alreadyHasCar();
+  if (crewed(bank.wallet)) showCrew();
   if (!bank.wallet.starter) starterCard();
-  else if (!localStorage.getItem(guideKey())) guide();
+  else if (!localStorage.getItem(guideKey()) && bank.wallet.story?.includes('welcome')) guide();
 }
 void startWallet();
 
@@ -812,7 +906,7 @@ stage.start();
 const w = window as unknown as { __ready?: boolean; __town?: unknown };
 requestAnimationFrame(() => requestAnimationFrame(() => { w.__ready = true; }));
 let gone = false;
-w.__town = { peers: () => peers.list().map((q) => ({ name: q.peer.name, x: q.x, z: q.z })), scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!), askToCup: (sid: string, cup: string) => { const p = here().find((x) => x.sid === sid); if (p) void askToCup(p, cup); }, askToRace: (sid: string, track: string) => { const p = here().find((x) => x.sid === sid); if (p) askToRace(p, TRACKS.find((t) => t.id === track)!, 'short', TRACKS.find((t) => t.id === track)!.weather[0]); } };
+w.__town = { peers: () => peers.list().map((q) => ({ name: q.peer.name, x: q.x, z: q.z })), scene, camera, holdCam(on: boolean) { camHold = on; }, get kart() { return kart; }, sense, controls, world: WORLD, chase, get chasing() { return running; }, get party() { return party; }, licence, openPlace, get bank() { return bank; }, gateCard: (id: string) => gateCard(TRACKS.find((t) => t.id === id)!), askToCup: (sid: string, cup: string) => { const p = here().find((x) => x.sid === sid); if (p) void askToCup(p, cup); }, askToRace: (sid: string, track: string) => { const p = here().find((x) => x.sid === sid); if (p) askToRace(p, TRACKS.find((t) => t.id === track)!, 'short', TRACKS.find((t) => t.id === track)!.weather[0]); } };
 
 return () => {
   if (gone) return;
@@ -821,6 +915,7 @@ return () => {
   window.removeEventListener('pointerdown', onFirst);
   window.removeEventListener('keydown', onFirst);
   engine?.stop();
+  telling?.(); running?.stop(); party?.dispose();
   peers.dispose();
   offEvents();
   if (asking) clearTimeout(asking.timer);

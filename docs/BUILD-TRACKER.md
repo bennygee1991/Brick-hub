@@ -186,8 +186,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Turbo M5**
 
-- [ ] **T15** Cup Week story
-- [ ] **T16** Sticky Paws Chase
+- [x] **T15** Cup Week story
+- [x] **T16** Sticky Paws Chase
 - [ ] **T29** Phone performance budget and checks
 
 **Session Turbo M-art** (may take several sittings)

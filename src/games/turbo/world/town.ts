@@ -4,7 +4,7 @@
  * Metres from the town centre; x east, z south.
  */
 
-export type PlaceId = 'showroom' | 'garage' | 'paint' | 'cups' | 'club' | 'launchpad' | 'practice' | 'square';
+export type PlaceId = 'showroom' | 'garage' | 'paint' | 'cups' | 'club' | 'launchpad' | 'practice' | 'police' | 'dots' | 'square';
 
 export interface Place {
   id: PlaceId; name: string; does: string; colour: string; roof: string;
@@ -19,12 +19,14 @@ export const PLACES: Place[] = [
   { id: 'club', name: 'Race Club', does: 'Race a cup with your family when they are here.', colour: '#2EC4B6', roof: '#3BA7E8', x: 0, z: -118, w: 46, d: 26, door: 's' },
   { id: 'launchpad', name: 'Launch Pad', does: 'Blast off to the Starlight Ribbon in space.', colour: '#2F3B52', roof: '#C9A7FF', x: 138, z: -38, w: 34, d: 34, door: 'w' },
   { id: 'practice', name: 'Practice Lot', does: 'Weave through the cones as fast as you can.', colour: '#7BC74D', roof: '#FFFFFF', x: -146, z: -34, w: 50, d: 40, door: 'e' },
+  { id: 'police', name: 'Police Station', does: 'Help Chief Hattie catch the Sticky Paws.', colour: '#FFFFFF', roof: '#3BA7E8', x: 101, z: 40, w: 22, d: 22, door: 'w' },
+  { id: 'dots', name: "Dot's Doughnuts", does: 'Dot bakes the best doughnuts in town.', colour: '#FFC2A1', roof: '#F2729B', x: -101, z: 40, w: 22, d: 22, door: 'e' },
   { id: 'square', name: 'Town Square', does: 'The fountain roundabout. Everyone meets here.', colour: '#FFF8EC', roof: '#7DD3FC', x: 0, z: 0, w: 30, d: 30, door: 'n' },
 ];
 
 /** The places you can drive into: each has a pad outside, and a card in freeRoam.ts openPlace(). The square is just for driving round. */
 export type DriveIn = Exclude<PlaceId, 'square'>;
-export const DRIVE_IN: DriveIn[] = ['showroom', 'garage', 'paint', 'cups', 'club', 'launchpad', 'practice'];
+export const DRIVE_IN: DriveIn[] = ['showroom', 'garage', 'paint', 'cups', 'club', 'launchpad', 'practice', 'police', 'dots'];
 
 /** Town roads: a ring, two avenues crossing at the square, and spurs to the club, pad and lot. */
 export const ROADS: { a: [number, number]; b: [number, number]; w: number }[] = [

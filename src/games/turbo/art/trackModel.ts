@@ -120,7 +120,7 @@ function track(g: THREE.Group, sm: Sample[], closed: boolean, w: number, look: T
   if (withFence) for (const s of [-1, 1]) fence(g, sm, closed, s * (w / 2 + RUN), look, false);
 }
 
-export interface BuiltTrack { group: THREE.Group; samples: Sample[]; total: number; grid: { pos: THREE.Vector3; heading: number }[]; def: TrackDef }
+export interface BuiltTrack { group: THREE.Group; samples: Sample[]; total: number; grid: { pos: THREE.Vector3; heading: number }[]; /** Where the pit crew stands, by the pit fence near the start, looking at the road. */ crew: { x: number; y: number; z: number; h: number }[]; def: TrackDef }
 
 export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { scenery?: boolean; merge?: boolean } = {}): BuiltTrack {
   const g = new THREE.Group();
@@ -160,6 +160,9 @@ export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { s
     for (const sx of [-1, 1]) put(box, new THREE.BoxGeometry(0.2, 0.02, 1.2), slot, sx * 1.3, 0.06, 2.0, false);
     g.add(box);
   }
+
+  // The pit crew's place: in front of the pit fence, just up from the line
+  const crew = [7, 10, 13].map((d) => { const p = atFraction(sm, d / total, total), [nx, nz] = nrm(p), out = pitSide * (w / 2 + RUN - 1.1); return { x: p.x + nx * out, y: p.h, z: p.z + nz * out, h: Math.atan2(-nx * pitSide, -nz * pitSide) }; });
 
   // Pit lane with garages, inside the fence
   if (!space || true) {
@@ -206,7 +209,7 @@ export function buildTrack(def: TrackDef, layout: Layout = 'standard', opts: { s
 
   if (opts.scenery !== false) scenery(g, def, sm);
   if (opts.merge !== false) mergeStatic(g);
-  return { group: g, samples: sm, total, grid, def };
+  return { group: g, samples: sm, total, grid, crew, def };
 }
 
 /** Size of a patch of ground: merged scenery is joined per patch, so patches off screen (or outside the shadow's box) are skipped. */

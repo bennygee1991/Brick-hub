@@ -4,6 +4,8 @@
  * rounded at the edges), with deep tyres, spoked rims, chrome, glass and
  * decals. Every design here is our own; nothing is copied from another game.
  */
+import { character } from './characters';
+import type { CastId } from '../story/cast';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Look } from '../../../core/look';
@@ -217,7 +219,7 @@ function seatShell(parent: THREE.Object3D, z: number, y: number, colour: string,
 
 /** Seat a helmeted animal driver. */
 function seatDriver(parent: THREE.Object3D, d: DriverLook, y: number, z: number, scale = 0.5): THREE.Group {
-  const r = racer(d.animal, d.suit, d.helmet, d.stripe, d.number, d.own);
+  const r = d.cast ? character(d.cast) : racer(d.animal, d.suit, d.helmet, d.stripe, d.number, d.own);
   if (d.waves) for (const o of [...r.userData.waves.turns, r.userData.waves.arm] as THREE.Object3D[]) o.userData.anchor = true;
   else delete r.userData.waves;
   r.scale.setScalar(scale); r.position.set(0, y, z);
@@ -237,7 +239,7 @@ function cabin(parent: THREE.Object3D, glassPts: P2[], roofPts: P2[], width: num
 
 // ---------------------------------------------------------------- the ten vehicles
 
-export interface DriverLook { animal: AnimalId; suit: string; helmet: string; stripe: string; number?: number; /** Can wave (its head and arm are kept as separate parts, so only the child's own driver does). */ waves?: boolean; /** A real player's animal: its own fur and face. */ own?: { colour?: string; look?: Partial<Look> } }
+export interface DriverLook { animal: AnimalId; suit: string; helmet: string; stripe: string; number?: number; /** Can wave (its head and arm are kept as separate parts, so only the child's own driver does). */ waves?: boolean; /** A real player's animal: its own fur and face. */ own?: { colour?: string; look?: Partial<Look> }; /** Someone from Cup Week instead of an animal in a helmet. */ cast?: CastId }
 /** A car's paint. The helmet matches the car until it has its own colour. */
 export interface CarPaint { c1?: string; c2?: string; helmet?: string }
 export interface Stats { speed: number; accel: number; handling: number; grip: number; offroad: number; weight: number }

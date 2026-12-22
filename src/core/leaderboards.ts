@@ -54,6 +54,7 @@ export const BOARDS: BoardDef[] = [
   // One lap board for each circuit, on its standard layout. (Scores from the old game stay in the saves.)
   ...TURBO_CIRCUITS.map(([id, name]) => ({ game: 'turbo' as GameId, board: `turbo-${id}-lap`, name: `${name} best lap`, lowerIsBetter: true, format: 'time' as const })),
   { game: 'turbo', board: 'turbo-cup-wins', name: 'Turbo Cups won', lowerIsBetter: false, format: 'number' },
+  { game: 'turbo', board: 'turbo-chase', name: 'Sticky Paws chase', lowerIsBetter: true, format: 'time' },
   { game: 'turbo', board: 'turbo-spanners', name: 'Golden Spanners found', lowerIsBetter: false, format: 'number' },
   { game: 'tower', board: 'highest-floor', name: 'Highest floor climbed', lowerIsBetter: false, format: 'number' },
   { game: 'tower', board: 'daily', name: "Today's Daily Tower", lowerIsBetter: false, format: 'number', today: true },

@@ -10,6 +10,7 @@ import { VEHICLES } from '../art/vehicles';
 import { MAX_LEVEL, matchTune, powerRating, type Tune } from './handling';
 import { Kart, NO_INPUT, type DriveInput } from './kart';
 import { LapCounter, type TrackSense } from './trackSense';
+import { CHAMPIONS, CHAMPION_PACE, type Champion } from './champions';
 
 /** Original names for the computer drivers, one per car. */
 export const RIVAL_NAMES: Record<string, string> = {
@@ -65,6 +66,8 @@ export class Rival implements Racer {
   leader = false;
   /** Takes one corner a lap far too wide, for fun. */
   silly = false;
+  /** One of Cup Week's champions, in their own car. */
+  champion?: Champion;
   /** Is it out wide being silly right now? */
   whoopsie = false;
   private wide: { lap: number; i: number; out: number } | null = null;
@@ -144,22 +147,28 @@ export class Rival implements Racer {
   }
 }
 
-/** Five rival cars (not the player's), tuned to match the player's power. */
-export function makeRivals(playerCar: string, playerTune: Tune, level: RivalLevel, rnd: () => number, count = 5, cars?: string[], kind = false): Rival[] {
+/** Five rival cars (not the player's), tuned to match the player's power. A cup's champions take the last places in the list. */
+export function makeRivals(playerCar: string, playerTune: Tune, level: RivalLevel, rnd: () => number, count = 5, cars?: string[], kind = false, champions: string[] = []): Rival[] {
   const me = VEHICLES.find((v) => v.id === playerCar)!;
   const target = powerRating(me.stats, playerTune);
-  const pool = VEHICLES.filter((v) => v.id !== playerCar).map((v) => v.id);
+  // (A champion always brings their own car, even if it is the same model as yours)
+  const stars = champions.map((c) => CHAMPIONS[c]).filter(Boolean).slice(0, count), plain = count - stars.length;
+  const free = (c: string) => c !== playerCar && !stars.some((s) => s.car === c);
+  const pool = VEHICLES.filter((v) => free(v.id)).map((v) => v.id);
   // Shuffle so each race has a different line-up
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   // A cup keeps the same line-up from race to race
-  const pick = cars && cars.length === count && cars.every((c) => c !== playerCar && VEHICLES.some((v) => v.id === c)) ? cars : pool.slice(0, count);
+  const same = cars?.slice(0, plain);
+  const pick = [...(same && cars!.length === count && same.every((c) => free(c) && VEHICLES.some((v) => v.id === c)) ? same : pool.slice(0, plain)), ...stars.map((s) => s.car)];
   return pick.map((id, n) => {
     const v = VEHICLES.find((x) => x.id === id)!;
     const t = matchTune(v.stats, target);
     // Never better than fully upgraded
     const tune = { engine: Math.min(MAX_LEVEL, t.engine), tyres: Math.min(MAX_LEVEL, t.tyres), steering: Math.min(MAX_LEVEL, t.steering) };
-    const r = new Rival(RIVAL_NAMES[id], id, tune, kind ? (n === count - 1 ? LEADER[0] + rnd() * (LEADER[1] - LEADER[0]) : KIND_PACE) : RIVAL_PACE[level], rnd);
-    r.kind = kind; r.silly = kind && n < SILLY; r.leader = kind && n === count - 1;
+    const champion = stars[n - plain];
+    const r = new Rival(champion?.name ?? RIVAL_NAMES[id], id, tune, (champion ? CHAMPION_PACE : 1) * (kind ? (n === count - 1 ? LEADER[0] + rnd() * (LEADER[1] - LEADER[0]) : KIND_PACE) : RIVAL_PACE[level]), rnd);
+    r.champion = champion;
+    r.kind = kind; r.silly = kind && !champion && n < SILLY; r.leader = kind && n === count - 1;
     return r;
   });
 }

@@ -147,13 +147,13 @@ export const FIELD = 6;
 export const CUP_POINTS = [10, 8, 6, 5, 4, 3];
 export type Trophy = 'gold' | 'silver' | 'bronze';
 
-export interface CupDef { id: string; name: string; tracks: [string, string, string]; prize: number }
+export interface CupDef { id: string; name: string; tracks: [string, string, string]; prize: number; /** The show-offs who race in this cup (race/champions.ts). */ champions: string[] }
 /** Three circuits each, on the normal layout. Bigger cups pay more. */
 export const CUPS: CupDef[] = [
-  { id: 'sunshine', name: 'Sunshine Cup', tracks: ['sunny', 'meadows', 'harbour'], prize: 200 },
-  { id: 'wild', name: 'Wild Cup', tracks: ['pinewood', 'dunes', 'jungle'], prize: 280 },
-  { id: 'bigcity', name: 'Big City Cup', tracks: ['brickcity', 'frosty', 'volcano'], prize: 340 },
-  { id: 'star', name: 'Star Cup', tracks: ['jungle', 'volcano', 'starlight'], prize: 400 },
+  { id: 'sunshine', name: 'Sunshine Cup', tracks: ['sunny', 'meadows', 'harbour'], prize: 200, champions: ['zebra'] },
+  { id: 'wild', name: 'Wild Cup', tracks: ['pinewood', 'dunes', 'jungle'], prize: 280, champions: ['rhino'] },
+  { id: 'bigcity', name: 'Big City Cup', tracks: ['brickcity', 'frosty', 'volcano'], prize: 340, champions: ['toad'] },
+  { id: 'star', name: 'Star Cup', tracks: ['jungle', 'volcano', 'starlight'], prize: 400, champions: ['zebra', 'rhino', 'toad'] },
 ];
 export const cupById = (id: string) => CUPS.find((c) => c.id === id);
 
@@ -196,15 +196,19 @@ export interface Wallet {
   stars?: Record<string, number>;
   /** Times each circuit has been finished, any layout. */
   finishes?: Record<string, number>;
+  /** Cup Week story cards already seen (story/beats.ts). */
+  story?: string[];
+  /** Sticky Paws chases won: the best time in seconds, or 0 when it wasn't timed. */
+  chases?: Record<string, number>;
 }
 
-export const newWallet = (): Wallet => ({ coins: 0, starter: null, current: null, cars: {}, best: {}, today: 0, day: '', races: 0, cups: {}, wins: 0, stars: {}, finishes: {} });
+export const newWallet = (): Wallet => ({ coins: 0, starter: null, current: null, cars: {}, best: {}, today: 0, day: '', races: 0, cups: {}, wins: 0, stars: {}, finishes: {}, story: [], chases: {} });
 export const STARTER_TUNE: Tune = { engine: 0, tyres: 0, steering: 0 };
 
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
 
 /** Shop, garage, paint and practice actions the wallet takes (races and cups have their own checks). */
-export const OPS: readonly string[] = ['starter', 'buy', 'upgrade', 'paint', 'drive', 'practice'];
+export const OPS: readonly string[] = ['starter', 'buy', 'upgrade', 'paint', 'drive', 'practice', 'story', 'chase'];
 
 export type Op =
   | { op: 'starter'; car: string }
@@ -212,7 +216,22 @@ export type Op =
   | { op: 'upgrade'; car: string; part: Part }
   | { op: 'paint'; car: string; c1?: string; c2?: string; helmet?: string }
   | { op: 'drive'; car: string }
+  | { op: 'story'; car: string; beat: string }
+  | { op: 'chase'; car: string; chase: number; time?: number }
   | { op: 'practice'; car: string; time?: number };
+
+// ---------------------------------------------------------------- Cup Week
+
+/** Every story card there is, in order (what they say is in story/beats.ts). */
+export const STORY_BEATS: readonly string[] = ['welcome', 'doughnuts', 'meet_zebra', 'zebra_beaten', 'meet_rhino', 'rhino_beaten', 'meet_toad', 'toad_beaten', 'crew', 'champions', 'finale'];
+/** The three Sticky Paws chases: what each pays the first time, and the cup that opens it (the first opens after any race). */
+export const CHASES: { n: number; prize: number; after: string | null }[] = [{ n: 1, prize: 60, after: null }, { n: 2, prize: 80, after: 'wild' }, { n: 3, prize: 100, after: 'bigcity' }];
+export function chaseOpen(w: Pick<Wallet, 'races' | 'cups'>, n: number): boolean {
+  const c = CHASES.find((x) => x.n === n);
+  return !!c && (c.after ? !!w.cups?.[c.after] : w.races > 0);
+}
+export const chaseDone = (w: Pick<Wallet, 'chases'>, n: number) => w.chases?.[String(n)] !== undefined;
+export const allChases = (w: Pick<Wallet, 'chases'>) => CHASES.every((c) => chaseDone(w, c.n));
 
 /** Apply a shop or garage action. Returns the changed wallet, or why it can't be done. */
 export function applyOp(w0: Wallet, o: Op): { wallet: Wallet } | { error: string } {
@@ -264,6 +283,24 @@ export function applyOp(w0: Wallet, o: Op): { wallet: Wallet } | { error: string
       const t = o.time;
       if (typeof t !== 'number' || !(t >= 1 && t <= 600)) return { error: 'Bad time' };
       if (!w.best.practice || t < w.best.practice) w.best.practice = Math.round(t * 1000) / 1000;
+      return { wallet: w };
+    }
+    case 'story': {
+      if (!w.cars[car]) return { error: 'You do not own this car' };
+      if (!STORY_BEATS.includes(o.beat)) return { error: 'Unknown story' };
+      w.story = [...new Set([...(w.story ?? []), o.beat])];
+      return { wallet: w };
+    }
+    case 'chase': {
+      // Each chase pays once, whatever today's limit is: it can't be won again to make up for it
+      if (!w.cars[car]) return { error: 'You do not own this car' };
+      const c = CHASES.find((x) => x.n === o.chase);
+      if (!c || !chaseOpen(w, c.n)) return { error: 'That chase is not open yet' };
+      const t = o.time;
+      if (t !== undefined && !(typeof t === 'number' && t >= 3 && t <= 3600)) return { error: 'Bad time' };
+      const key = String(c.n), had = w.chases?.[key];
+      if (had === undefined) w.coins += c.prize;
+      w.chases = { ...w.chases, [key]: t && had ? Math.min(had, Math.round(t * 1000) / 1000) : t ? Math.round(t * 1000) / 1000 : had ?? 0 };
       return { wallet: w };
     }
     default:
@@ -332,7 +369,7 @@ export function payCup(w0: Wallet, cup: CupDef, points: number, day: string): { 
 /** Is this a wallet the server wrote? (Used when reading it back.) */
 /** Bring a wallet from before the stars up to date. A lap time on a circuit proves it was finished, so that star is already theirs. */
 export function upToDate(w: Wallet): Wallet {
-  if (w.stars && w.finishes) return w;
+  if (w.stars && w.finishes && w.story && w.chases) return w;
   const stars: Record<string, number> = { ...w.stars }, finishes: Record<string, number> = { ...w.finishes };
   for (const [key, lap] of Object.entries(w.best)) {
     const track = key.split(':')[0];
@@ -340,7 +377,7 @@ export function upToDate(w: Wallet): Wallet {
     stars[key] = (stars[key] ?? 0) | STAR.finish;
     finishes[track] ??= 1;
   }
-  return { ...w, stars, finishes };
+  return { ...w, stars, finishes, story: w.story ?? [], chases: w.chases ?? {} };
 }
 
 export function isWallet(w: unknown): w is Wallet {

@@ -3,12 +3,12 @@
  * a picture, and a Little Driver's arrow leads there. No Three.js.
  * (Driving School's first lesson goes at the front when the school opens.)
  */
-import { ALL_STARS, CAR_PRICES, CUPS, LONG_CHALLENGE, PARTS, STAR, UPGRADE_COST, starsOn, type Wallet } from '../economy/rules';
+import { ALL_STARS, CAR_PRICES, CHASES, CUPS, LONG_CHALLENGE, PARTS, STAR, UPGRADE_COST, chaseDone, chaseOpen, starsOn, type Wallet } from '../economy/rules';
 import { TRACKS, type Layout, type TrackDef } from '../world/tracks';
 import { WORLD } from '../world/worldMap';
 
 export interface Goal {
-  kind: 'race' | 'star' | 'cup' | 'upgrade' | 'car';
+  kind: 'race' | 'star' | 'cup' | 'upgrade' | 'car' | 'chase';
   /** The drive-in place or gate to head for. */
   pad: string;
   track?: string; layout?: Layout; cup?: string; car?: string;
@@ -30,6 +30,7 @@ export function nextGoal(w: Wallet): Goal {
   if (!circuits.some((t) => raced(w, t.id))) return race(circuits[0]);
   const tune = w.current ? w.cars[w.current]?.tune : undefined;
   if (tune && PARTS.some((p) => (UPGRADE_COST[tune[p]] ?? Infinity) <= w.coins)) return { kind: 'upgrade', pad: 'garage', words: 'Upgrade your car', say: 'You have enough coins to make your car better! Go to the Garage.' };
+  if (CHASES.some((c) => chaseOpen(w, c.n) && !chaseDone(w, c.n))) return { kind: 'chase', pad: 'police', words: 'Catch the Sticky Paws', say: 'The Sticky Paws have the doughnuts! Go to the Police Station to help Chief Hattie.' };
   const cup = (id: string, name: string): Goal => ({ kind: 'cup', pad: 'cups', cup: id, words: `Win the ${name}`, say: `You're ready for the ${name}! Go to the Cups Hall.` });
   const ready = CUPS.find((c) => !w.cups?.[c.id] && c.tracks.every((t) => raced(w, t)));
   if (ready) return cup(ready.id, ready.name);

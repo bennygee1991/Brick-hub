@@ -105,7 +105,7 @@ describe('Turbo Town in the village', () => {
   });
 
   it('has its boards and trophies', () => {
-    expect(BOARDS.filter((b) => b.game === 'turbo').map((b) => b.board)).toEqual([...TRACKS.map((t) => `turbo-${t.id}-lap`), 'turbo-cup-wins', 'turbo-spanners']);
+    expect(BOARDS.filter((b) => b.game === 'turbo').map((b) => b.board)).toEqual([...TRACKS.map((t) => `turbo-${t.id}-lap`), 'turbo-cup-wins', 'turbo-chase', 'turbo-spanners']);
     expect(TURBO_CIRCUITS).toEqual(TRACKS.map((t) => [t.id, t.name]));
     const p = activePlayer()!;
     p.town.stats.turbo = { car_built: 1, race_won: 1 };
