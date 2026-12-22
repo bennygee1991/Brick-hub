@@ -1018,6 +1018,8 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 /* A round's little scene: across the top on a tablet, over the question only on a phone, so the answer buttons keep their size */
 .hw-main.has-skin { grid-template-rows: minmax(90px, 28%) minmax(0, 1fr); row-gap: 4px; }
 .has-skin .hw-skin { grid-column: 1 / -1; width: 100%; height: 100%; min-height: 0; overflow: hidden; pointer-events: none; }
+/* The rocket's own flame waits for the countdown, so nothing moves while a question does */
+.skin-launch .nr-flame { display: none; } .skin-launch .nr-beep-light { animation: none; }
 .has-skin .hw-skin > svg { display: block; width: 100%; height: 100%; }
 .has-skin .hw-ask { margin: 4px 0 14px; }
 .has-skin .hw-visual { max-height: 26vh; }
@@ -1330,6 +1332,8 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 /* ---------------------------------------------------------------- Homework Hub Phase 2: practice screens */
 .hw-main > :only-child { grid-column: 1 / -1; justify-self: center; }
 .table-btn.quest { animation: glowPulse 1.6s infinite; outline-color: #FFD84D; }
+/* Nothing moves behind an open table */
+.hw-busy .table-btn.quest { animation: none; }
 @keyframes glowPulse { 0%, 100% { box-shadow: 0 6px 0 #F5A524, 0 0 0 0 rgba(255, 216, 77, .8); } 50% { box-shadow: 0 6px 0 #F5A524, 0 0 0 14px rgba(255, 216, 77, 0); } }
 
 /* Times Tables picker */

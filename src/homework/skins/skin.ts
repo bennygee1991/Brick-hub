@@ -6,10 +6,12 @@
  * and stop, so a waiting round draws nothing and the tablet stays cool.
  */
 import { isCalm } from '../../core/calm';
+import type { Child } from '../../family/family';
 
+export interface SkinOpts { young: boolean; total: number; calm: boolean; /** Who is playing, for a scene that shows what they have built. */ child?: Child }
 export interface RoundSkin {
   /** Called once with the strip. Draw into it. */
-  mount(strip: HTMLElement, o: { young: boolean; total: number; calm: boolean }): void;
+  mount(strip: HTMLElement, o: SkinOpts): void;
   /** A new question appears. */
   question(index: number): void;
   right(index: number, firstTry: boolean, streak: number): void;
@@ -20,10 +22,11 @@ export interface RoundSkin {
   dispose(): void;
 }
 
-export type SkinId = 'confetti-jar';
+export type SkinId = 'confetti-jar' | 'launch';
 /** Each scene is its own file to download, fetched when a round first wants it. */
 export const SKINS: Record<SkinId, () => Promise<RoundSkin>> = {
   'confetti-jar': () => import('./confettiJar').then((m) => m.confettiJar()),
+  launch: () => import('./launch').then((m) => m.launch()),
 };
 
 /** The finale can never hold up the results for longer than this. */
@@ -47,7 +50,7 @@ export interface SkinSeat {
  * happens before it is ready is played to it when it arrives, and if it cannot
  * load the strip goes away and the round carries on without it.
  */
-export function seatSkin(load: () => Promise<RoundSkin>, strip: HTMLElement, o: { young: boolean; total: number; calm: boolean }): SkinSeat {
+export function seatSkin(load: () => Promise<RoundSkin>, strip: HTMLElement, o: SkinOpts): SkinSeat {
   let skin: RoundSkin | null = null, gone = false;
   let waiting: ((s: RoundSkin) => void)[] = [];
   const safe = (f: () => void) => { try { f(); } catch (e) { console.warn('Round scene:', e); drop(); } };

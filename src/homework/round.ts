@@ -120,9 +120,11 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const main = h('div', { class: 'hw-main' }, ask, pad);
   // The scene above the question, unless a grown-up has turned scenes off
   const strip = h('div', { class: 'hw-skin', 'aria-hidden': 'true' });
-  const useSkin = o.source?.skin && set.access?.scenes !== false ? SKINS[o.source.skin] : undefined;
+  // Ezra's long counting journey has no source of its own, and fuels the rocket too
+  const skinId = o.source ? o.source.skin : o.activity === 'rocket' ? 'launch' : undefined;
+  const useSkin = skinId && set.access?.scenes !== false ? SKINS[skinId] : undefined;
   if (useSkin) { main.classList.add('has-skin'); main.prepend(strip); }
-  const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm() }) : null;
+  const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm(), child: c }) : null;
   let gone = false;
   box.append(head, main);
   parent.append(box);

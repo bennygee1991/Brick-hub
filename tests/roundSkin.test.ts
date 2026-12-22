@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fam, settingsFor, useFamilyStorage } from '../src/family/family';
 import { openRound, type RoundSummary } from '../src/homework/round';
 import { confettiJar, SCOOP } from '../src/homework/skins/confettiJar';
+import { launch } from '../src/homework/skins/launch';
+import { recordFor } from '../src/homework/rocket/world';
 import { FINALE_MS, seatSkin, SKINS, type RoundSkin } from '../src/homework/skins/skin';
 
 const all = (q: string) => [...document.querySelectorAll<HTMLElement>(q)];
@@ -111,5 +113,37 @@ describe('the confetti jar', () => {
     for (const [x, y] of bits) { expect(x).toBeGreaterThan(350); expect(x).toBeLessThan(440); expect(y).toBeGreaterThan(50); expect(y).toBeLessThan(186); }
     await seat.end(3);
     seat.dispose();
+  });
+});
+
+describe('the launch', () => {
+  const kid = () => fam().family.children.find((c) => c.key === 'ezra')!;
+  it("shows the child's own rocket, and fuels one notch for each right answer without ever emptying", async () => {
+    recordFor(kid(), 'R', 'number').part = '2026-10-01';
+    recordFor(kid(), 'R', 'add').part = '2026-10-01';
+    const strip = document.createElement('div'), s = launch();
+    s.mount(strip, { young: true, total: 5, calm: false, child: kid() });
+    expect(strip.querySelectorAll('.nr-ask')).toHaveLength(6);
+    const notches = () => [...strip.querySelectorAll('.notch')].map((n) => `${Math.round(+n.firstElementChild!.getAttribute('x')! - 440)}${n.classList.contains('half') ? ' half' : ''}`);
+    s.question(0); s.right(0, true, 1);
+    s.question(1); s.miss(1, true); s.right(1, false, 0);
+    s.question(2); s.miss(2, true); s.miss(2, false);
+    s.question(3); s.right(3, true, 1);
+    expect(notches()).toEqual(['0', '64 half', '192']);
+    await s.end(3);
+    expect(notches()).toHaveLength(3);
+    expect(strip.querySelectorAll('.moon, .streamer').length).toBeGreaterThan(5);
+    s.dispose();
+    expect(strip.children).toHaveLength(0);
+  });
+  it('flies further for more stars', async () => {
+    for (const [stars, moon, streamers] of [[1, 0, false], [2, 1, false], [3, 1, true]] as const) {
+      const strip = document.createElement('div'), s = launch();
+      s.mount(strip, { young: false, total: 8, calm: false });
+      await s.end(stars);
+      expect(strip.querySelectorAll('.moon')).toHaveLength(moon);
+      expect(strip.querySelectorAll('.streamer').length > 0).toBe(streamers);
+      expect([...strip.querySelectorAll('.count')].map((n) => n.textContent!.trim())).toEqual(['3', '2', '1']);
+    }
   });
 });
