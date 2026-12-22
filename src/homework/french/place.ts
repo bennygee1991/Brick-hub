@@ -481,8 +481,8 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
   parc: (x) => {
     const kinds = ['chien', 'chat', 'canard', 'oiseau', 'lapin', 'poisson'] as const;
     const COL: Record<string, [string, string, string]> = {
-      noir: ['#22232B', 'noir', 'black'], blanc: ['#FFFFFF', 'blanc', 'white'], marron: ['#8A5A2B', 'marron', 'brown'], gris: ['#94A3B8', 'gris', 'grey'],
-      jaune: ['#FFD84D', 'jaune', 'yellow'], bleu: ['#3B5BDB', 'bleu', 'blue'], rouge: ['#E5484D', 'rouge', 'red'], vert: ['#4E9A2A', 'vert', 'green'], orange: ['#F28C28', 'orange', 'orange'],
+      noir: ['#23324A', 'noir', 'black'], blanc: ['#FFFFFF', 'blanc', 'white'], marron: ['#A86B3C', 'marron', 'brown'], gris: ['#94A3B8', 'gris', 'grey'],
+      jaune: ['#FFD84D', 'jaune', 'yellow'], bleu: ['#3B5BDB', 'bleu', 'blue'], rouge: ['#E5484D', 'rouge', 'red'], vert: ['#4E9A2A', 'vert', 'green'], orange: ['#F5A524', 'orange', 'orange'],
     };
     const pairs: Record<string, [string, string]> = { chien: ['noir', 'marron'], chat: ['noir', 'orange'], canard: ['jaune', 'blanc'], oiseau: ['bleu', 'rouge'], lapin: ['blanc', 'gris'], poisson: ['orange', 'vert'] };
     const SPOTS = [[8, 58], [30, 66], [54, 60], [76, 64], [18, 26], [44, 30], [70, 24], [86, 40], [62, 44], [36, 46], [6, 40], [90, 70]];
@@ -525,11 +525,11 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
       const [cx, cy] = xy[xy.length - 1];
       const vb = `0 0 ${W * S + P * 2} ${H * S + P * 2}`;
       return `<svg viewBox="${vb}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">`
-        + `<rect x="0" y="0" width="${W * S + P * 2}" height="${H * S + P * 2}" rx="10" fill="#CDEBB0"/>`
-        + `<polyline points="${all.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#E8DCC2" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`
+        + `<rect x="0" y="0" width="${W * S + P * 2}" height="${H * S + P * 2}" rx="10" fill="#9EE6C9"/>`
+        + `<polyline points="${all.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#D9C9A8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`
         + `<polyline points="${xy.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#3B5BDB" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>`
         + `<g transform="translate(${ex - 12} ${ey - 14}) scale(.38)">${A.GARE.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`
-        + `<circle cx="${cx}" cy="${cy}" r="7" fill="#E5484D" stroke="#2F3B52" stroke-width="2.5"/></svg>`;
+        + `<circle cx="${cx}" cy="${cy}" r="7" fill="#E5484D" stroke="#23324A" stroke-width="2.5"/></svg>`;
     };
     const arrows = [
       { d: 'gauche', it: A.LEFT, label: x.young ? '' : 'à gauche', en: 'left' },
@@ -571,8 +571,8 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
 
 // ---------------------------------------------------------------- icons for the activities
 const W = '#FFFFFF';
-export const LISTEN_ICON = A.svg(`<path d="M18 22c0-10 6-16 14-16s14 6 14 16c0 8-6 10-8 16-2 6-4 10-10 10" fill="none" stroke="#2F3B52" stroke-width="5" stroke-linecap="round"/><path d="M26 22c0-4 2-6 6-6s6 2 6 6c0 3-3 4-4 6" fill="none" stroke="#2F3B52" stroke-width="4" stroke-linecap="round"/><path d="M50 18q6 8 0 16M56 12q10 14 0 28" fill="none" stroke="#3BA7E8" stroke-width="4" stroke-linecap="round"/>`);
-export const READ_ICON = A.svg(`<path d="M6 14c10-4 18-2 26 4v36c-8-6-16-8-26-4z" fill="${W}" stroke="#2F3B52" stroke-width="3.5" stroke-linejoin="round"/><path d="M58 14c-10-4-18-2-26 4v36c8-6 16-8 26-4z" fill="#DFF3FF" stroke="#2F3B52" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 24h12M12 32h12M40 24h12M40 32h12" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>`);
-export const BUILD_ICON = A.svg(`<rect x="4" y="22" width="18" height="20" rx="4" fill="#FFD84D" stroke="#2F3B52" stroke-width="3"/><rect x="24" y="22" width="18" height="20" rx="4" fill="#7BC74D" stroke="#2F3B52" stroke-width="3"/><rect x="44" y="22" width="16" height="20" rx="4" fill="#3BA7E8" stroke="#2F3B52" stroke-width="3"/><path d="M10 32h6M30 32h6M49 32h6" stroke="#2F3B52" stroke-width="3" stroke-linecap="round"/>`);
-export const JOB_ICON = A.svg(`<rect x="8" y="12" width="48" height="40" rx="8" fill="#FFF1D6" stroke="#2F3B52" stroke-width="3.5"/><circle cx="32" cy="32" r="13" fill="none" stroke="#E5484D" stroke-width="3.5" stroke-dasharray="5 3"/><path d="M26 32l4 4 8-8" fill="none" stroke="#E5484D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
-export const MOUTH_ICON = A.svg(`<circle cx="32" cy="32" r="26" fill="#FFD84D" stroke="#2F3B52" stroke-width="3.5"/><path d="M18 34q14 16 28 0z" fill="#C8203A" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/><path d="M24 42q8 4 16 0" fill="#F28C9B"/><circle cx="23" cy="24" r="3.5" fill="#2F3B52"/><circle cx="41" cy="24" r="3.5" fill="#2F3B52"/><path d="M54 14q6 6 0 12M58 8q10 10 0 24" fill="none" stroke="#3BA7E8" stroke-width="3" stroke-linecap="round"/>`);
+export const LISTEN_ICON = A.svg(`<path d="M18 22c0-10 6-16 14-16s14 6 14 16c0 8-6 10-8 16-2 6-4 10-10 10" fill="none" stroke="#23324A" stroke-width="5" stroke-linecap="round"/><path d="M26 22c0-4 2-6 6-6s6 2 6 6c0 3-3 4-4 6" fill="none" stroke="#23324A" stroke-width="4" stroke-linecap="round"/><path d="M50 18q6 8 0 16M56 12q10 14 0 28" fill="none" stroke="#3BA7E8" stroke-width="4" stroke-linecap="round"/>`);
+export const READ_ICON = A.svg(`<path d="M6 14c10-4 18-2 26 4v36c-8-6-16-8-26-4z" fill="${W}" stroke="#23324A" stroke-width="3.5" stroke-linejoin="round"/><path d="M58 14c-10-4-18-2-26 4v36c8-6 16-8 26-4z" fill="#BFE6FF" stroke="#23324A" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 24h12M12 32h12M40 24h12M40 32h12" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>`);
+export const BUILD_ICON = A.svg(`<rect x="4" y="22" width="18" height="20" rx="4" fill="#FFD84D" stroke="#23324A" stroke-width="3"/><rect x="24" y="22" width="18" height="20" rx="4" fill="#7BC74D" stroke="#23324A" stroke-width="3"/><rect x="44" y="22" width="16" height="20" rx="4" fill="#3BA7E8" stroke="#23324A" stroke-width="3"/><path d="M10 32h6M30 32h6M49 32h6" stroke="#23324A" stroke-width="3" stroke-linecap="round"/>`);
+export const JOB_ICON = A.svg(`<rect x="8" y="12" width="48" height="40" rx="8" fill="#FFF1D6" stroke="#23324A" stroke-width="3.5"/><circle cx="32" cy="32" r="13" fill="none" stroke="#E5484D" stroke-width="3.5" stroke-dasharray="5 3"/><path d="M26 32l4 4 8-8" fill="none" stroke="#E5484D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
+export const MOUTH_ICON = A.svg(`<circle cx="32" cy="32" r="26" fill="#FFD84D" stroke="#23324A" stroke-width="3.5"/><path d="M18 34q14 16 28 0z" fill="#E5484D" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M24 42q8 4 16 0" fill="#F2729B"/><circle cx="23" cy="24" r="3.5" fill="#23324A"/><circle cx="41" cy="24" r="3.5" fill="#23324A"/><path d="M54 14q6 6 0 12M58 8q10 10 0 24" fill="none" stroke="#3BA7E8" stroke-width="3" stroke-linecap="round"/>`);

@@ -51,14 +51,14 @@ export const ANIMALS: FrenchItem[] = [
   w('le poisson', 'the fish', 'luh pwah-son', A.animalPic('poisson')),
 ];
 
-const SKIN = ['#F2C29B', '#C68B5E', '#8D5A3B', '#F7D7BE'];
+const SKIN = ['#FFC2A1', '#D9A066', '#A86B3C', '#FFC2A1'];
 export const FAMILY: FrenchItem[] = [
-  w('maman', 'mum', 'ma-mon', A.personPic({ skin: SKIN[1], hair: '#2E1F16', top: '#F2729B', long: true })),
-  w('papa', 'dad', 'pa-pa', A.personPic({ skin: SKIN[1], hair: '#2E1F16', top: '#3BA7E8', beard: true })),
-  w('le bébé', 'the baby', 'luh bay-bay', A.personPic({ skin: SKIN[1], hair: '#2E1F16', top: '#FFD84D', baby: true })),
-  w('le frère', 'the brother', 'luh frair', A.personPic({ skin: SKIN[1], hair: '#2E1F16', top: '#7BC74D', small: true })),
-  w('la sœur', 'the sister', 'la sur', A.personPic({ skin: SKIN[1], hair: '#2E1F16', top: '#8B5CF6', long: true, small: true })),
-  w('grand-mère', 'grandma', 'gron-mair', A.personPic({ skin: SKIN[0], hair: '#E2E8F0', top: '#14A39A', old: true })),
+  w('maman', 'mum', 'ma-mon', A.personPic({ skin: SKIN[1], hair: '#23324A', top: '#F2729B', long: true })),
+  w('papa', 'dad', 'pa-pa', A.personPic({ skin: SKIN[1], hair: '#23324A', top: '#3BA7E8', beard: true })),
+  w('le bébé', 'the baby', 'luh bay-bay', A.personPic({ skin: SKIN[1], hair: '#23324A', top: '#FFD84D', baby: true })),
+  w('le frère', 'the brother', 'luh frair', A.personPic({ skin: SKIN[1], hair: '#23324A', top: '#7BC74D', small: true })),
+  w('la sœur', 'the sister', 'la sur', A.personPic({ skin: SKIN[1], hair: '#23324A', top: '#8B5CF6', long: true, small: true })),
+  w('grand-mère', 'grandma', 'gron-mair', A.personPic({ skin: SKIN[0], hair: '#CBD5E1', top: '#2EC4B6', old: true })),
   w('grand-père', 'grandad', 'gron-pair', A.personPic({ skin: SKIN[0], hair: '#CBD5E1', top: '#F5A524', old: true, beard: true })),
 ];
 
@@ -128,7 +128,7 @@ export const PLACES: Place[] = [
     job: { young: 'Help the baker', older: 'Buy what each customer wants' },
   },
   {
-    id: 'marche', name: 'Le marché', fr: 'le marché', en: 'the market', colour: '#4E9A2C', sign: A.SIGN.marche,
+    id: 'marche', name: 'Le marché', fr: 'le marché', en: 'the market', colour: '#7BC74D', sign: A.SIGN.marche,
     hello: { young: 'The market! Let\'s count some fruit.', older: 'At the market, learn the fruit, then buy the right number of each.' },
     sets: [{ id: 'fruit', name: 'Fruit', fr: 'Les fruits', items: () => FRUIT, young: true, youngCount: 4 }],
     sentences: () => [
@@ -139,7 +139,7 @@ export const PLACES: Place[] = [
     job: { young: 'Fill the basket', older: 'Do the shopping' },
   },
   {
-    id: 'parc', name: 'Le parc', fr: 'le parc', en: 'the park', colour: '#14A39A', sign: A.SIGN.parc,
+    id: 'parc', name: 'Le parc', fr: 'le parc', en: 'the park', colour: '#2EC4B6', sign: A.SIGN.parc,
     hello: { young: 'The park! Can you find the animals?', older: 'In the park, learn the animals and the colours. In French, the colour comes after the animal: un chat noir.' },
     sets: [
       { id: 'animals', name: 'Animals', fr: 'Les animaux', items: () => ANIMALS, young: true, youngCount: 4 },

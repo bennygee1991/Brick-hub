@@ -34,7 +34,7 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   let ticket: Ticket | null = null;
   const root = h('div', { class: 'ft', role: 'dialog', 'aria-label': 'French Town', tabindex: '-1' });
   parent.append(root);
-  const stage3 = createStage(root, { sky: '#BDE3FF', fov: 42, rest: () => !!root.querySelector('.hw-round, .ft-passport') });
+  const stage3 = createStage(root, { sky: '#BFE6FF', fov: 42, rest: () => !!root.querySelector('.hw-round, .ft-passport') });
   const { scene, camera, sun } = stage3;
   scene.fog = new THREE.Fog('#D6EEFF', 30, 70);
   sun.position.set(-6, 14, 10);
@@ -43,39 +43,39 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   // ---------------------------------------------------------------- the square
   const world = new THREE.Group();
   scene.add(world);
-  put(world, rbox(60, 0.4, 40, 0.1, 1), mat('#9BCB6A', 0.95), 0, -0.2, -6, false);
+  put(world, rbox(60, 0.4, 40, 0.1, 1), mat('#86CC63', 0.95), 0, -0.2, -6, false);
   // Cobbles: a warm stone square with a pattern of slabs
-  put(world, rbox(28, 0.06, 15, 0.03, 1), mat('#E2D3B5', 0.9), 0, 0.02, 0.2, false);
+  put(world, rbox(28, 0.06, 15, 0.03, 1), mat('#D9C9A8', 0.9), 0, 0.02, 0.2, false);
   for (let x = -13; x <= 13; x += 1.3) for (let z = -6.3; z <= 6.6; z += 1.3) {
-    if ((Math.round(x * 3) + Math.round(z * 3)) % 4 === 0) put(world, rbox(1.2, 0.02, 1.2, 0.02, 1), mat('#D6C5A3', 0.9), x, 0.06, z, false);
+    if ((Math.round(x * 3) + Math.round(z * 3)) % 4 === 0) put(world, rbox(1.2, 0.02, 1.2, 0.02, 1), mat('#D9C9A8', 0.9), x, 0.06, z, false);
   }
   // A fountain in the middle
-  put(world, cyl(2.0, 2.2, 0.6, 32), mat('#D9D2C3', 0.7), 0, 0.3, 0);
-  put(world, cyl(1.75, 1.75, 0.08, 32), mat('#7CC4F2', 0.1, '#3B8FCF'), 0, 0.58, 0, false);
-  put(world, cyl(0.25, 0.35, 1.3, 16), mat('#D9D2C3', 0.7), 0, 1.2, 0);
-  put(world, cyl(0.8, 0.5, 0.2, 24), mat('#D9D2C3', 0.7), 0, 1.85, 0);
-  put(world, sphere(0.25, 14, 10), mat('#D9D2C3', 0.7), 0, 2.1, 0);
+  put(world, cyl(2.0, 2.2, 0.6, 32), mat('#D9C9A8', 0.7), 0, 0.3, 0);
+  put(world, cyl(1.75, 1.75, 0.08, 32), mat('#7DD3FC', 0.1, '#3BA7E8'), 0, 0.58, 0, false);
+  put(world, cyl(0.25, 0.35, 1.3, 16), mat('#D9C9A8', 0.7), 0, 1.2, 0);
+  put(world, cyl(0.8, 0.5, 0.2, 24), mat('#D9C9A8', 0.7), 0, 1.85, 0);
+  put(world, sphere(0.25, 14, 10), mat('#D9C9A8', 0.7), 0, 2.1, 0);
   const spray = new THREE.Group();
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; const d = put(spray, sphere(0.09, 8, 6), mat('#BFE6FF', 0.1, '#7FC6F2'), Math.cos(a) * 0.7, 1.9, Math.sin(a) * 0.7, false); d.userData.a = a; }
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; const d = put(spray, sphere(0.09, 8, 6), mat('#BFE6FF', 0.1, '#7DD3FC'), Math.cos(a) * 0.7, 1.9, Math.sin(a) * 0.7, false); d.userData.a = a; }
   scene.add(spray);
   // Lamp posts and flower tubs
   for (const [x, z] of [[-5.5, 3.6], [5.5, 3.6], [-6, -3.8], [6, -3.8]]) {
-    put(world, cyl(0.07, 0.1, 3, 10), mat('#2F3B52', 0.4), x, 1.5, z);
-    put(world, sphere(0.25, 14, 10), mat('#FFF1C4', 0.2, '#FFE08A'), x, 3.1, z, false);
-    put(world, cone(0.3, 0.25, 6), mat('#2F3B52', 0.4), x, 3.4, z);
+    put(world, cyl(0.07, 0.1, 3, 10), mat('#23324A', 0.4), x, 1.5, z);
+    put(world, sphere(0.25, 14, 10), mat('#FFF1A8', 0.2, '#FFF1A8'), x, 3.1, z, false);
+    put(world, cone(0.3, 0.25, 6), mat('#23324A', 0.4), x, 3.4, z);
   }
   const tub = (x: number, z: number, col: string) => {
-    put(world, cyl(0.45, 0.35, 0.5, 16), mat('#C9774A', 0.7), x, 0.25, z);
-    for (let k = 0; k < 6; k++) { const a = k * 1.05; put(world, sphere(0.13, 8, 6), mat(k % 2 ? col : '#5DB040', 0.6), x + Math.cos(a) * 0.22, 0.6 + (k % 2) * 0.08, z + Math.sin(a) * 0.22); }
+    put(world, cyl(0.45, 0.35, 0.5, 16), mat('#D9774B', 0.7), x, 0.25, z);
+    for (let k = 0; k < 6; k++) { const a = k * 1.05; put(world, sphere(0.13, 8, 6), mat(k % 2 ? col : '#5DB143', 0.6), x + Math.cos(a) * 0.22, 0.6 + (k % 2) * 0.08, z + Math.sin(a) * 0.22); }
   };
   tub(-3, 4.9, '#E5484D'); tub(3, 4.9, '#F2729B'); tub(-11.5, 4.9, '#FFD84D'); tub(11.5, 4.9, '#8B5CF6');
   // A café terrace (just for looking at): round tables and parasols
   for (const [x, z, col] of [[-6.4, 1.6, '#E5484D'], [-4.4, 2.6, '#3B5BDB']] as const) {
     put(world, cyl(0.45, 0.45, 0.05, 20), mat('#FFFFFF', 0.4), x, 0.75, z);
-    put(world, cyl(0.04, 0.06, 0.75, 8), mat('#2F3B52', 0.4), x, 0.38, z);
+    put(world, cyl(0.04, 0.06, 0.75, 8), mat('#23324A', 0.4), x, 0.38, z);
     put(world, cyl(0.03, 0.03, 1.4, 8), mat('#FFFFFF', 0.4), x, 1.45, z);
     put(world, cone(1.0, 0.45, 12), mat(col, 0.5), x, 2.2, z);
-    for (const s of [-1, 1]) { put(world, rbox(0.35, 0.05, 0.35, 0.02, 1), mat('#2F3B52', 0.4), x + s * 0.7, 0.45, z); put(world, rbox(0.05, 0.4, 0.35, 0.02, 1), mat('#2F3B52', 0.4), x + s * 0.88, 0.67, z); }
+    for (const s of [-1, 1]) { put(world, rbox(0.35, 0.05, 0.35, 0.02, 1), mat('#23324A', 0.4), x + s * 0.7, 0.45, z); put(world, rbox(0.05, 0.4, 0.35, 0.02, 1), mat('#23324A', 0.4), x + s * 0.88, 0.67, z); }
   }
   // Bunting across the square (red, white and blue)
   const flags = ['#3B5BDB', '#FFFFFF', '#E5484D'];
@@ -87,12 +87,12 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   // Rooftops and trees beyond
   for (let x = -26; x <= 26; x += 3.4) {
     const hgt = 4 + Math.abs(Math.sin(x)) * 3;
-    put(world, rbox(3.2, hgt, 3, 0.1, 1), mat(['#F6E3C8', '#EBD9F2', '#DDEFE2', '#F9E0E0'][Math.abs(Math.round(x)) % 4], 0.85), x, hgt / 2, -15, false);
-    put(world, cone(2.4, 1.6, 4), mat('#6B7FB8', 0.7), x, hgt + 0.8, -15, false).rotation.y = Math.PI / 4;
+    put(world, rbox(3.2, hgt, 3, 0.1, 1), mat(['#FFF8EC', '#C9A7FF', '#9EE6C9', '#FFC2A1'][Math.abs(Math.round(x)) % 4], 0.85), x, hgt / 2, -15, false);
+    put(world, cone(2.4, 1.6, 4), mat('#66768D', 0.7), x, hgt + 0.8, -15, false).rotation.y = Math.PI / 4;
   }
   for (const [x, z] of [[-17, -2], [-18, 4], [17, -3], [18, 3.5], [-15, -9], [15, -9]]) {
-    put(world, cyl(0.25, 0.35, 2.2, 10), mat('#8A5A34', 0.85), x, 1.1, z);
-    put(world, sphere(1.5, 16, 12), mat('#5DB040', 0.85), x, 3, z);
+    put(world, cyl(0.25, 0.35, 2.2, 10), mat('#A86B3C', 0.85), x, 1.1, z);
+    put(world, sphere(1.5, 16, 12), mat('#5DB143', 0.85), x, 3, z);
   }
 
   // ---------------------------------------------------------------- buildings
@@ -113,19 +113,19 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
     roof.moveTo(-w / 2 - 0.1, 0); roof.lineTo(w / 2 + 0.1, 0); roof.lineTo(w / 2 - 0.5, 1.5); roof.lineTo(-w / 2 + 0.5, 1.5); roof.closePath();
     const rg = new THREE.ExtrudeGeometry(roof, { depth: d, bevelEnabled: false });
     rg.translate(0, 0, -d / 2);
-    const rm = new THREE.Mesh(rg, mat('#5D6E99', 0.6));
+    const rm = new THREE.Mesh(rg, mat('#66768D', 0.6));
     rm.position.y = hgt + 0.22; rm.castShadow = true; g.add(rm);
-    put(g, rbox(0.5, 1.1, 0.5, 0.05, 1), mat('#C9774A', 0.7), w / 2 - 0.9, hgt + 1.8, -0.6);
+    put(g, rbox(0.5, 1.1, 0.5, 0.05, 1), mat('#D9774B', 0.7), w / 2 - 0.9, hgt + 1.8, -0.6);
     // Dormer windows in the roof
-    for (const dx of [-w / 4, w / 4]) { put(g, rbox(0.8, 0.8, 0.5, 0.06, 1), mat('#FFFFFF', 0.5), dx, hgt + 0.95, d / 2 - 0.45); put(g, rbox(0.55, 0.55, 0.52, 0.04, 1), mat('#BFE6FF', 0.15, '#6FB6E8'), dx, hgt + 0.92, d / 2 - 0.44, false); }
+    for (const dx of [-w / 4, w / 4]) { put(g, rbox(0.8, 0.8, 0.5, 0.06, 1), mat('#FFFFFF', 0.5), dx, hgt + 0.95, d / 2 - 0.45); put(g, rbox(0.55, 0.55, 0.52, 0.04, 1), mat('#BFE6FF', 0.15, '#3BA7E8'), dx, hgt + 0.92, d / 2 - 0.44, false); }
     // Upstairs windows with shutters and flower boxes
     const cols = Math.max(2, Math.round(w / 2.4));
     for (let k = 0; k < cols; k++) {
       const wx = -w / 2 + (w / cols) * (k + 0.5);
-      put(g, rbox(0.9, 1.2, 0.1, 0.04, 1), mat('#BFE6FF', 0.15, '#6FB6E8'), wx, hgt - 1.3, d / 2 + 0.02, false);
+      put(g, rbox(0.9, 1.2, 0.1, 0.04, 1), mat('#BFE6FF', 0.15, '#3BA7E8'), wx, hgt - 1.3, d / 2 + 0.02, false);
       put(g, rbox(0.08, 1.2, 0.12, 0.02, 1), mat('#FFFFFF', 0.5), wx, hgt - 1.3, d / 2 + 0.05, false);
       for (const s of [-1, 1]) put(g, rbox(0.42, 1.25, 0.08, 0.03, 1), mat(shutter, 0.6), wx + s * 0.68, hgt - 1.3, d / 2 + 0.05);
-      put(g, rbox(1.0, 0.22, 0.3, 0.05, 1), mat('#C9774A', 0.7), wx, hgt - 1.95, d / 2 + 0.15);
+      put(g, rbox(1.0, 0.22, 0.3, 0.05, 1), mat('#D9774B', 0.7), wx, hgt - 1.95, d / 2 + 0.15);
       for (let f = 0; f < 4; f++) put(g, sphere(0.11, 8, 6), mat(f % 2 ? '#E5484D' : '#F2729B', 0.6), wx - 0.36 + f * 0.24, hgt - 1.78, d / 2 + 0.2);
     }
     // The door (arched) and the shop window
@@ -149,24 +149,24 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
     spots.push({ id, door: new THREE.Vector3(x, 0, z + d / 2 + 0.7), stand: new THREE.Vector3(x, 0, z + d / 2 + 1.5), group: g, sign, near: false });
     return g;
   }
-  building('boulangerie', -9.5, -7.8, 5.2, 4.2, '#F9E3B4', '#2F7D6B', '#F5A524');
-  const school = building('ecole', -2.8, -8.0, 6.2, 5.0, '#F2D0C9', '#3B5BDB', '#E5484D');
+  building('boulangerie', -9.5, -7.8, 5.2, 4.2, '#FFF1A8', '#2EC4B6', '#F5A524');
+  const school = building('ecole', -2.8, -8.0, 6.2, 5.0, '#FFC2A1', '#3B5BDB', '#E5484D');
   // The school's flag and clock
   put(school, cyl(0.05, 0.05, 2.4, 8), mat('#FFFFFF', 0.4), 2.6, 6.9, 1.2);
   ['#3B5BDB', '#FFFFFF', '#E5484D'].forEach((col, k) => put(school, rbox(0.4, 0.75, 0.04, 0.01, 1), mat(col, 0.6), 2.85 + k * 0.4, 7.7, 1.2));
   put(school, cyl(0.45, 0.45, 0.1, 24), mat('#FFFFFF', 0.4), 0, 4.3, 1.66).rotation.x = Math.PI / 2;
-  put(school, rbox(0.05, 0.35, 0.03, 0.01, 1), mat('#2F3B52', 0.4), 0, 4.42, 1.73, false);
-  put(school, rbox(0.25, 0.05, 0.03, 0.01, 1), mat('#2F3B52', 0.4), 0.1, 4.3, 1.73, false);
-  building('maison', 3.8, -7.8, 4.6, 4.0, '#E9D9F5', '#8B5CF6', '#F2729B');
-  const station = building('gare', 10.2, -7.9, 5.4, 4.4, '#DDEBF7', '#2F3B52', '#3B5BDB');
+  put(school, rbox(0.05, 0.35, 0.03, 0.01, 1), mat('#23324A', 0.4), 0, 4.42, 1.73, false);
+  put(school, rbox(0.25, 0.05, 0.03, 0.01, 1), mat('#23324A', 0.4), 0.1, 4.3, 1.73, false);
+  building('maison', 3.8, -7.8, 4.6, 4.0, '#C9A7FF', '#8B5CF6', '#F2729B');
+  const station = building('gare', 10.2, -7.9, 5.4, 4.4, '#BFE6FF', '#23324A', '#3B5BDB');
   // A platform and a train beside the station (a train with no face)
-  put(station, rbox(3.2, 0.3, 5, 0.05, 1), mat('#CFC6B8', 0.8), 4.3, 0.15, -0.6);
+  put(station, rbox(3.2, 0.3, 5, 0.05, 1), mat('#D9C9A8', 0.8), 4.3, 0.15, -0.6);
   const train = new THREE.Group();
   train.position.set(6.4, 0, -0.6);
   put(train, rbox(1.5, 1.6, 4.0, 0.25, 2), mat('#3B5BDB', 0.4), 0, 1.2, 0);
-  for (const dz of [-1.2, 0, 1.2]) put(train, rbox(1.52, 0.6, 0.7, 0.08, 1), mat('#DFF3FF', 0.15, '#7FC6F2'), 0, 1.5, dz, false);
+  for (const dz of [-1.2, 0, 1.2]) put(train, rbox(1.52, 0.6, 0.7, 0.08, 1), mat('#BFE6FF', 0.15, '#7DD3FC'), 0, 1.5, dz, false);
   put(train, rbox(1.6, 0.25, 4.1, 0.08, 1), mat('#E5484D', 0.4), 0, 0.45, 0);
-  for (const dz of [-1.4, 1.4]) for (const s of [-1, 1]) put(train, cyl(0.3, 0.3, 0.15, 14), mat('#2F3B52', 0.4), s * 0.75, 0.3, dz).rotation.z = Math.PI / 2;
+  for (const dz of [-1.4, 1.4]) for (const s of [-1, 1]) put(train, cyl(0.3, 0.3, 0.15, 14), mat('#23324A', 0.4), s * 0.75, 0.3, dz).rotation.z = Math.PI / 2;
   station.add(train);
   blocks.push({ x0: 12.4, x1: 18, z0: -11, z1: -5.4 });
 
@@ -174,14 +174,14 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   const market = new THREE.Group();
   market.position.set(-11.2, 0, 0.6);
   market.userData.place = 'marche';
-  const fruitCols = ['#E5484D', '#FFD84D', '#F5A524', '#B7D45C', '#C8203A', '#E5484D'];
+  const fruitCols = ['#E5484D', '#FFD84D', '#F5A524', '#86CC63', '#E5484D', '#E5484D'];
   for (let k = 0; k < 2; k++) {
     const sz = -1.3 + k * 2.6;
-    put(market, rbox(1.4, 0.9, 2.2, 0.06, 1), mat('#B07A48', 0.7), 0, 0.45, sz);
+    put(market, rbox(1.4, 0.9, 2.2, 0.06, 1), mat('#A86B3C', 0.7), 0, 0.45, sz);
     for (const [dx, dz] of [[-0.6, -1.0], [-0.6, 1.0], [0.6, -1.0], [0.6, 1.0]]) put(market, cyl(0.05, 0.05, 2.3, 8), mat('#FFFFFF', 0.4), dx, 1.15, sz + dz);
-    for (let s = 0; s < 6; s++) { const st = put(market, rbox(1.6, 0.06, 0.4, 0.02, 1), mat(s % 2 ? '#FFFFFF' : (k ? '#4E9A2C' : '#E5484D'), 0.6), 0, 2.35 - Math.abs(s - 2.5) * 0.05, sz - 1.0 + s * 0.4); st.rotation.z = 0.25; }
+    for (let s = 0; s < 6; s++) { const st = put(market, rbox(1.6, 0.06, 0.4, 0.02, 1), mat(s % 2 ? '#FFFFFF' : (k ? '#5DB143' : '#E5484D'), 0.6), 0, 2.35 - Math.abs(s - 2.5) * 0.05, sz - 1.0 + s * 0.4); st.rotation.z = 0.25; }
     for (let f = 0; f < 3; f++) {
-      put(market, rbox(1.1, 0.22, 0.6, 0.04, 1), mat('#C9A06A', 0.8), 0.1, 0.98, sz - 0.7 + f * 0.7);
+      put(market, rbox(1.1, 0.22, 0.6, 0.04, 1), mat('#D9A066', 0.8), 0.1, 0.98, sz - 0.7 + f * 0.7);
       for (let n = 0; n < 6; n++) put(market, sphere(0.1, 10, 8), mat(fruitCols[(f + k * 3) % fruitCols.length], 0.4), -0.3 + (n % 3) * 0.3, 1.16, sz - 0.85 + f * 0.7 + Math.floor(n / 3) * 0.28);
     }
   }
@@ -195,15 +195,15 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   const park = new THREE.Group();
   park.position.set(11.4, 0, 0.8);
   park.userData.place = 'parc';
-  for (const dz of [-1.2, 1.2]) put(park, rbox(0.25, 2.6, 0.25, 0.05, 1), mat('#2E7D4F', 0.5), 0, 1.3, dz);
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.1, 8, 24, Math.PI), mat('#2E7D4F', 0.5));
+  for (const dz of [-1.2, 1.2]) put(park, rbox(0.25, 2.6, 0.25, 0.05, 1), mat('#5DB143', 0.5), 0, 1.3, dz);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.1, 8, 24, Math.PI), mat('#5DB143', 0.5));
   arch.position.set(0, 2.6, 0); arch.rotation.y = Math.PI / 2; park.add(arch);
-  for (let dz = -3.6; dz <= 3.6; dz += 0.4) if (Math.abs(dz) > 1.3) put(park, rbox(0.06, 0.9, 0.06, 0.02, 1), mat('#2E7D4F', 0.5), 0, 0.45, dz);
-  put(park, rbox(0.06, 0.06, 7.4, 0.02, 1), mat('#2E7D4F', 0.5), 0, 0.85, 0);
-  put(park, rbox(5, 0.04, 8, 0.02, 1), mat('#7DBE52', 0.95), 2.6, 0.02, 0, false);
-  put(park, cyl(1.3, 1.3, 0.05, 28), mat('#7CC4F2', 0.1, '#3B8FCF'), 2.6, 0.05, 1.8, false);
+  for (let dz = -3.6; dz <= 3.6; dz += 0.4) if (Math.abs(dz) > 1.3) put(park, rbox(0.06, 0.9, 0.06, 0.02, 1), mat('#5DB143', 0.5), 0, 0.45, dz);
+  put(park, rbox(0.06, 0.06, 7.4, 0.02, 1), mat('#5DB143', 0.5), 0, 0.85, 0);
+  put(park, rbox(5, 0.04, 8, 0.02, 1), mat('#7BC74D', 0.95), 2.6, 0.02, 0, false);
+  put(park, cyl(1.3, 1.3, 0.05, 28), mat('#7DD3FC', 0.1, '#3BA7E8'), 2.6, 0.05, 1.8, false);
   for (const [dx, dz] of [[2.2, 1.5], [3.0, 2.2]]) { put(park, sphere(0.16, 10, 8), mat('#FFD84D', 0.4), dx, 0.18, dz); put(park, sphere(0.1, 8, 6), mat('#FFD84D', 0.4), dx - 0.15, 0.32, dz); }
-  for (const [dx, dz] of [[2.4, -2.4], [4.2, -0.4], [4, 3.2]]) { put(park, cyl(0.18, 0.25, 1.8, 10), mat('#8A5A34', 0.85), dx, 0.9, dz); put(park, sphere(1.1, 16, 12), mat('#4E9A2C', 0.85), dx, 2.5, dz); }
+  for (const [dx, dz] of [[2.4, -2.4], [4.2, -0.4], [4, 3.2]]) { put(park, cyl(0.18, 0.25, 1.8, 10), mat('#A86B3C', 0.85), dx, 0.9, dz); put(park, sphere(1.1, 16, 12), mat('#5DB143', 0.85), dx, 2.5, dz); }
   scene.add(park);
   const pSign = signSprite(A.SIGN.parc.replace('<svg ', '<svg width="200" height="200" '), placeOf('parc').name, placeOf('parc').colour);
   pSign.position.set(11.4, 3.9, 0.8); pSign.scale.set(1.9, 1.7, 1); pSign.userData.place = 'parc'; scene.add(pSign);
@@ -442,6 +442,6 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   return leave;
 }
 
-const PASSPORT_ICON = A.svg(`<rect x="12" y="6" width="40" height="52" rx="5" fill="#3B5BDB" stroke="#2F3B52" stroke-width="3"/><circle cx="32" cy="26" r="9" fill="none" stroke="#FFD84D" stroke-width="3"/><path d="M23 26h18M32 17c-4 5-4 13 0 18M32 17c4 5 4 13 0 18" fill="none" stroke="#FFD84D" stroke-width="2"/><rect x="20" y="42" width="24" height="4" rx="2" fill="#FFD84D"/>`);
+const PASSPORT_ICON = A.svg(`<rect x="12" y="6" width="40" height="52" rx="5" fill="#3B5BDB" stroke="#23324A" stroke-width="3"/><circle cx="32" cy="26" r="9" fill="none" stroke="#FFD84D" stroke-width="3"/><path d="M23 26h18M32 17c-4 5-4 13 0 18M32 17c4 5 4 13 0 18" fill="none" stroke="#FFD84D" stroke-width="2"/><rect x="20" y="42" width="24" height="4" rx="2" fill="#FFD84D"/>`);
 
 export type { Place };
