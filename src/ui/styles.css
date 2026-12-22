@@ -1051,13 +1051,32 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .sticker-book-icon .icon { width: 40px; height: 40px; }
 /* Play games */
 .play-main { display: block; position: relative; }
-.play-area { position: absolute; inset: 0; overflow: hidden; border-radius: 28px; touch-action: none; }
+.hw-main.play-main > .play-area { position: absolute; inset: 0; place-self: stretch; overflow: hidden; border-radius: 28px; touch-action: none; }
 .play-menu-main { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 14px; position: relative; z-index: 1; }
 .play-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .play-card { position: relative; width: clamp(150px, 22vw, 230px); min-height: 150px; padding: 14px; border: 0; border-radius: 28px; background: var(--c-white); color: var(--c-ink); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 8px 0 color-mix(in srgb, var(--act) 60%, var(--c-ink)); }
 .play-card > svg:first-child { width: clamp(64px, 16vh, 120px); height: clamp(64px, 16vh, 120px); } .play-card b { font-size: 22px; } .play-card small { font-size: 18px; font-weight: 700; color: color-mix(in srgb, var(--act) 60%, var(--c-ink)); }
 .play-card.locked { background: color-mix(in srgb, var(--act) 25%, var(--c-cream)); } .play-card.locked > svg:first-child { opacity: .5; } .play-card .play-lock { width: 44px; height: 44px; }
 .play-card:active { transform: translateY(5px); }
+/* Each world's Play games keep that world's sky */
+.play-rocket { background: linear-gradient(var(--c-night), var(--c-plum)); color: var(--c-white); } .play-rocket .hw-best { color: var(--c-butter); } .play-rocket .hw-end .btn { color: var(--c-ink); }
+@media (max-height: 520px) { .play-game .hw-end { gap: 6px; } .play-game .hw-end .hw-big { font-size: 32px; } }
+/* Star Catcher */
+.sc-sky { position: absolute; inset: 0; background: linear-gradient(var(--c-night), var(--c-plum)); overflow: hidden; border-radius: inherit; }
+.sc-sky::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .07) 0 calc(var(--lane) - 3px), rgba(255, 255, 255, .16) calc(var(--lane) - 3px) var(--lane)); }
+/* The bubble is up beside the title, so it never hides a star */
+.sc-bubble { position: fixed; z-index: 3; left: 64%; top: calc(8px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); height: 60px; padding: 6px 24px; border-radius: 30px; background: var(--c-white); color: var(--c-ink); display: flex; align-items: center; gap: 14px; font-size: clamp(26px, 5vmin, 40px); box-shadow: 0 5px 0 var(--c-silver); white-space: nowrap; }
+.sc-dots { display: grid; grid-template-columns: repeat(var(--n), 16px); gap: 5px; } .sc-dots i { width: 16px; height: 16px; border-radius: 50%; background: var(--c-orange); }
+.sc-pips { position: absolute; z-index: 3; left: 12px; bottom: 10px; display: flex; gap: 5px; } .sc-pips i { width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, .3); } .sc-pips i.got { background: var(--c-yellow); }
+.sc-star { position: absolute; left: 0; top: 0; width: var(--star); height: var(--star); display: grid; place-items: center; will-change: transform; }
+.sc-star > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .sc-star > b { position: relative; color: var(--c-ink); font-size: calc(var(--star) * .36); margin-top: 4%; } .sc-star > b.long { font-size: calc(var(--star) * .29); }
+.sc-face { position: relative; display: grid; width: 46%; padding: 2%; border-radius: 12px; background: var(--c-cream); } .sc-face.tenframe { width: 100%; } .sc-face svg { width: 100%; height: auto; display: block; }
+.sc-star.fade { opacity: 0; transition: opacity .3s; } .sc-star.caught > * { animation: sc-pop .35s ease-out forwards; } .sc-star.bounce > * { animation: sc-boing .8s ease-out forwards; } .sc-star.bounce.left > * { --away: -1; }
+@keyframes sc-pop { 40% { transform: scale(1.25); opacity: 1; } to { transform: scale(.3); opacity: 0; } }
+@keyframes sc-boing { 30% { transform: translate(calc(var(--away, 1) * 30px), -70px) rotate(20deg); opacity: 1; } to { transform: translate(calc(var(--away, 1) * 110px), 60px) rotate(60deg); opacity: 0; } }
+.sc-rocket { position: absolute; z-index: 2; left: 0; bottom: 2px; width: 0; height: min(150px, 36%); display: flex; justify-content: center; } .sc-rocket svg { flex: none; height: 100%; width: auto; transition: rotate .15s; } .sc-rocket.lean-l svg { rotate: -9deg; } .sc-rocket.lean-r svg { rotate: 9deg; }
+.sc-rocket .nr-flame { animation: none; } .sc-rocket.puff svg { animation: sc-hop .4s ease-out; } @keyframes sc-hop { 40% { transform: translateY(-14px); } }
+.sc-spark { position: absolute; z-index: 2; width: 14px; height: 14px; border-radius: 4px; background: var(--c-butter); animation: sc-fly .55s ease-out forwards; } @keyframes sc-fly { to { transform: translate(var(--dx), var(--dy)) rotate(120deg); opacity: 0; } }
 /* The Sticker Book */
 .hw-round.sticker-book { background: var(--c-peach); }
 .sticker-book .hw-main { display: flex; align-items: center; justify-content: center; gap: 12px; touch-action: pan-y; }

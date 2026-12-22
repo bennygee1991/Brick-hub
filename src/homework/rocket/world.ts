@@ -9,9 +9,10 @@ import { settingsFor, type Child, type Ticket } from '../../family/family';
 import { h, htmlEl } from '../../ui/dom';
 import { ACTIVITY_ICONS } from '../activities';
 import { openRound } from '../round';
-import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
+import { openWorld, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
 import { BEEP, NOVA, planetSvg, rocketSvg } from './art';
 import { PLANETS, type Planet, type PlanetRecord } from './planets';
+import { starCatcher } from './play/starCatcher';
 import { planetSticker, rocketEarned, rocketSpecials } from './stickers';
 import '../quest/skills';
 import './skills';
@@ -29,6 +30,7 @@ export const ROCKET: WorldConfig<Planet> = {
   theme: 'nr-space',
   roundCls: 'nr-round',
   skin: 'launch',
+  games: [starCatcher],
   activity: 'rocket',
   stations: PLANETS,
   spots: [[8, 66], [20, 30], [33, 64], [46, 28], [58, 64], [70, 28], [82, 62], [93, 26]],
@@ -74,7 +76,7 @@ const R = ROCKET as unknown as WorldConfig<Station>;
 export const recordFor = (c: Child, track: Track, id: string): PlanetRecord => stationRecord(c, 'rocket', track, id);
 /** A planet is open when it is the first, the one before has been mended, or a grown-up opened them all. */
 export const planetOpen = (c: Child, track: Track, i: number): boolean => stationOpen(R, c, track, i);
-export const partsMended = (c: Child, track: Track): Set<string> => partsGot(R, c, track);
+export { partsMended } from './mended';
 
 export function openNumberRocket(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   return openWorld(ROCKET, parent, o);

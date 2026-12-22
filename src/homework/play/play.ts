@@ -46,7 +46,9 @@ export interface PlayGame {
   skills(ctx: WorldCtx): string[];
   /** The stars for a score. Finishing is always at least one. */
   stars(score: number, young: boolean): Stars;
-  start(el: HTMLElement, api: PlayApi, o: { young: boolean; calm: boolean }): () => void;
+  /** The score in words, if the number alone wouldn't mean much. A higher score is always the better one. */
+  show?(score: number): string;
+  start(el: HTMLElement, api: PlayApi, o: { young: boolean; calm: boolean; child: Child }): () => void;
 }
 
 export const playBest = (c: Child, id: string): number | undefined => progressFor(c.key).bests[`play:${id}`];
@@ -58,10 +60,11 @@ export function openPlay(parent: HTMLElement, o: PlayOpts): () => void {
   const { child: c, game, ctx } = o, young = ctx.young, set = settingsFor(c.key), rng = o.rng ?? Math.random;
   const skills = [...new Set(game.skills(ctx))].map((id) => skillById(id)).filter((s): s is Skill => !!s);
   let ticket: Ticket | null = null, right = 0, wrong = 0, over = false, closed = false;
-  const s = shell(parent, { title: game.name, icon: game.icon, colour: game.colour, young, cls: `play-game ${set.access?.bigText ? 'access-big' : ''}`, onClose: () => close({ early: true }) });
+  const s = shell(parent, { title: game.name, icon: game.icon, colour: game.colour, young, cls: `play-game play-${o.world} ${set.access?.bigText ? 'access-big' : ''}`, onClose: () => close({ early: true }) });
   const el = h('div', { class: 'play-area' });
   s.main.classList.add('play-main');
   s.main.append(el);
+  const shown = (n: number) => game.show?.(n) ?? `${n}`;
   const say = (text: string) => { s.setAgain(() => void speak(text)); void speak(text); };
 
   function close(extra: Partial<RoundSummary> = {}) {
@@ -95,7 +98,7 @@ export function openPlay(parent: HTMLElement, o: PlayOpts): () => void {
       const again = button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: () => close({ again: true }) });
       s.main.classList.remove('play-main');
       s.main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, headline), starRow(stars),
-        h('div', { class: 'hw-best' }, newBest ? `New best: ${score}!` : `${score}`, !newBest && had ? h('small', {}, ` Best: ${Math.max(had, score)}`) : null),
+        h('div', { class: 'hw-best' }, newBest ? `New best: ${shown(score).replace(/!$/, '')}!` : shown(score), !newBest && had !== undefined ? h('small', {}, ` Best: ${shown(Math.max(had, score))}`) : null),
         h('div', { class: 'row' }, back, ticket ? null : again)));
       confettiBurst(s.box, { amount: stars * 20 });
       fanfare('part');
@@ -106,7 +109,7 @@ export function openPlay(parent: HTMLElement, o: PlayOpts): () => void {
   };
   let stopGame: (() => void) | null = null, stopped = false;
   function stop() { stopped = true; stopGame?.(); stopGame = null; hush(); }
-  stopGame = game.start(el, api, { young, calm: isCalm() });
+  stopGame = game.start(el, api, { young, calm: isCalm(), child: c });
   // A game that ended before it had finished starting
   if (stopped) { stopGame?.(); stopGame = null; }
   if (location.search.includes('test')) (window as unknown as Record<string, unknown>).__play = { api, id: game.id };
@@ -118,7 +121,7 @@ export function playMenu(o: { games: PlayGame[]; open(g: PlayGame): boolean; ope
   return h('div', { class: 'play-menu' }, ...o.games.map((g) => {
     const on = o.open(g), best = playBest(o.child, g.id);
     const b = h('button', { class: `play-card${on ? '' : ' locked'}`, type: 'button', 'data-play': g.id, style: `--act:${g.colour}`, 'aria-label': on ? g.name : `${g.name}, locked. ${o.opens(g)}` },
-      htmlEl(g.icon), h('b', {}, g.name), on ? h('small', {}, best === undefined ? 'New!' : `Best: ${best}`) : htmlEl(o.padlock));
+      htmlEl(g.icon), h('b', {}, g.name), on ? h('small', {}, best === undefined ? 'New!' : `Best: ${g.show?.(best) ?? best}`) : htmlEl(o.padlock));
     b.addEventListener('click', () => { sfx('tap'); if (on) o.play(g); else o.say(o.opens(g)); });
     return b;
   }));

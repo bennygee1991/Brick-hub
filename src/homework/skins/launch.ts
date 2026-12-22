@@ -4,7 +4,7 @@ import { bits } from '../../core/calm';
 import { PAL } from '../../core/palette';
 import { trackOf } from '../rocket/planets';
 import { BEEP, PART_ORDER, rocketSvg } from '../rocket/art';
-import { partsMended } from '../rocket/world';
+import { partsMended } from '../rocket/mended';
 import { speak } from '../speech';
 import { htmlEl } from '../../ui/dom';
 import { play, type RoundSkin } from './skin';
