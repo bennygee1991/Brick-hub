@@ -285,10 +285,12 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     vel.set(0, 0, 0);
     input.reset();
     tune([0, 4, 7, 12], { step: 0.08 });
-    // While a table's activity is open the classroom behind only needs a slow redraw (keeps tablets cool)
+    // While a table's activity is open the classroom behind is not drawn at all (keeps tablets cool)
     screen.classList.add('hw-busy');
+    stage.stop();
     const onClose = (sum: { ticket: unknown; again?: boolean }) => {
       screen.classList.remove('hw-busy');
+      stage.start();
       closeRound = null;
       busy = false;
       drawHud();

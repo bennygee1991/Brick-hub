@@ -59,7 +59,7 @@ export interface HomeworkSettings {
   /** Learning level per subject, set by a grown-up, and whether it adjusts itself (see homework/learning.ts). */
   subjects?: Partial<Record<SubjectId, SubjectSetting>>;
   /** Access needs, kept apart from learning level: they never make the work easier or harder. */
-  access?: { bigText?: boolean; readAloud?: boolean; calm?: boolean };
+  access?: { bigText?: boolean; readAloud?: boolean; calm?: boolean; /** The little scenes above a round's questions (on unless turned off). */ scenes?: boolean };
   /** Number Rocket: every planet open, not one after another. */
   rocketOpen?: boolean;
   /** Word Workshop phonics: the last sound set school has taught (index into phonics SETS). Unset = by the date. */

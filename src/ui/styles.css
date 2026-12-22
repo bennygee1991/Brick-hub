@@ -1008,12 +1008,29 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 @media (max-width: 760px), (max-height: 520px) {
   .hw-main { grid-template-columns: 1fr 1fr; gap: 10px; }
   .hw-visual { max-height: 30vh; }
-  .hw-key { height: 52px; font-size: 30px; }
+  .hw-key { height: 56px; font-size: 30px; }
   .hw-letter { height: 46px; width: 40px; font-size: 24px; }
   .hw-slot { width: 36px; height: 46px; font-size: 28px; }
   .hw-choice { min-height: 80px; font-size: 32px; }
 }
 @media (orientation: portrait) { .hw-main { grid-template-columns: 1fr; } }
+
+/* A round's little scene: across the top on a tablet, over the question only on a phone, so the answer buttons keep their size */
+.hw-main.has-skin { grid-template-rows: minmax(90px, 28%) minmax(0, 1fr); row-gap: 4px; }
+.has-skin .hw-skin { grid-column: 1 / -1; width: 100%; height: 100%; min-height: 0; overflow: hidden; pointer-events: none; }
+.has-skin .hw-skin > svg { display: block; width: 100%; height: 100%; }
+.has-skin .hw-ask { margin: 4px 0 14px; }
+.has-skin .hw-visual { max-height: 26vh; }
+@media (max-height: 520px) {
+  .hw-main.has-skin { grid-template-rows: 22% minmax(0, 1fr); }
+  .has-skin .hw-skin { grid-column: 1; }
+  .has-skin .hw-answer { grid-column: 2; grid-row: 1 / -1; }
+  .has-skin .hw-ask { padding: 8px 12px; margin: 2px 0 8px; gap: 4px; }
+  .has-skin .hw-visual { max-height: 22vh; }
+}
+/* The whole number pad fits on a phone */
+@media (max-height: 520px) { .hw-answer { gap: 6px; } .hw-pad { gap: 7px; } .hw-typed { min-height: 46px; padding: 2px 18px; font-size: 34px; line-height: 1.2; } }
+@media (orientation: portrait) { .hw-main.has-skin { grid-template-rows: 18% auto auto; } }
 
 /* Grown-ups: homework settings and the PIN */
 .family-tabs .btn { gap: 8px; }
@@ -1758,7 +1775,8 @@ td.tw-fact { display: table-cell; text-align: center; }
   .mu-stage { gap: 8px; } .mu-design-preview svg { max-height: 46vh; }
   .mu-ex-icon.big svg { width: 34vh; }
 }
-.hw-round [hidden] { display: none !important; }
+/* A world waiting behind its own round is not drawn, so its map stops moving too */
+.hw-round[hidden], .hw-round [hidden] { display: none !important; }
 
 /* ---------------------------------------------------------------- Discovery Museum: My Garden */
 .mg-bar { height: 16px; border-radius: 8px; background: #FFFFFF; overflow: hidden; border: 2px solid #CBD5E1; }

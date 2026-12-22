@@ -108,10 +108,10 @@ export function learningPanel(c: Child, rerender: () => void): HTMLElement {
   });
 
   const acc = s.access ?? {};
-  const flag = (key: 'bigText' | 'readAloud' | 'calm', label: string) => h('div', { class: 'setting' }, label, h('div', { class: 'seg', role: 'group', 'aria-label': label },
+  const flag = (key: 'bigText' | 'readAloud' | 'calm' | 'scenes', label: string, normally = false) => h('div', { class: 'setting' }, label, h('div', { class: 'seg', role: 'group', 'aria-label': label },
     ...([['On', true], ['Off', false]] as const).map(([t, on]) => {
-      const b = button({ label: t, colour: !!acc[key] === on ? 'green' : 'white', onClick: () => { if (key === 'calm') setChildCalm(c.key, on); else settingsFor(c.key).access = { ...(settingsFor(c.key).access ?? {}), [key]: on }; touchFamily(); rerender(); } });
-      b.setAttribute('aria-pressed', String(!!acc[key] === on));
+      const b = button({ label: t, colour: (acc[key] ?? normally) === on ? 'green' : 'white', onClick: () => { if (key === 'calm') setChildCalm(c.key, on); else settingsFor(c.key).access = { ...(settingsFor(c.key).access ?? {}), [key]: on }; touchFamily(); rerender(); } });
+      b.setAttribute('aria-pressed', String((acc[key] ?? normally) === on));
       return b;
     })));
 
@@ -146,5 +146,6 @@ export function learningPanel(c: Child, rerender: () => void): HTMLElement {
     flag('bigText', 'Bigger text and buttons'),
     flag('readAloud', 'Read every question aloud'),
     flag('calm', 'Calm mode (less movement, here and in Brick Town)'),
+    flag('scenes', 'Moving scenes above the questions', true),
   );
 }

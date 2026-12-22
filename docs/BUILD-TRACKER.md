@@ -106,8 +106,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hub M4**
 
-- [ ] **H-25** Performance guard for skins and games
-- [ ] **H-10** Round skins
+- [x] **H-25** Performance guard for skins and games
+- [x] **H-10** Round skins
 - [ ] **H-12** Sticker Book
 
 **Session Hub M5**

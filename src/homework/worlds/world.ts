@@ -17,6 +17,7 @@ import { celebrate, confettiBurst, fanfare } from '../celebrate';
 import { shell, type Shell } from '../practice';
 import { skillById, type Question, type Rng, type Skill, type Visual } from '../questions';
 import { openRound, type RoundOpts, type RoundSource, type RoundSummary } from '../round';
+import type { SkinId } from '../skins/skin';
 import { hush, speak } from '../speech';
 import { passMark, smallStars, starRow, starsFor } from '../stars';
 import { visualSvg } from '../visuals';
@@ -92,6 +93,8 @@ export interface WorldConfig<S extends Station> {
   /** Classes on the world and on its rounds, for the look. */
   theme: string;
   roundCls: string;
+  /** The little scene above every round's question. */
+  skin?: SkinId;
   activity: ActivityId;
   stations: S[];
   /** Where each station sits on the map, as % of the map's width and height (one list, or one per year group). */
@@ -331,6 +334,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       total,
       guided: kind === 'together',
       cls: cfg.roundCls,
+      skin: cfg.skin,
       intro: kind === 'together' ? `Let's do these together. If you get stuck, ${cfg.helperName} will give you a clue.` : kind === 'own' ? cfg.words.ownIntro : kind === 'extra' ? EXTRA.intro : flyIntro,
       next: (index: number, rng: Rng): Question => (cfg.retell ?? ((q: Question) => q))(pickNext(index, rng)),
     };

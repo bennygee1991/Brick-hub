@@ -18,6 +18,15 @@ export function artDownloaded(): number {
 export const perfText = (p: Perf | null, mb: number): string =>
   (p ? `${p.fps} fps (of ${p.cap})  ${p.calls} draw calls  ${p.triangles.toLocaleString('en-GB')} triangles  ` : 'no 3D scene  ') + `${mb.toFixed(1)} MB art`;
 
+/** Is a round's little scene moving, or resting between answers? Empty when there isn't one. */
+export function sceneText(): string {
+  const el = document.querySelector('.hw-skin');
+  if (!el) return '';
+  const n = el.getAnimations?.({ subtree: true }).filter((a) => a.playState === 'running').length ?? 0;
+  return n ? `  scene: ${n} moving` : '  scene: still';
+}
+const heapText = (): string => { const m = (performance as { memory?: { usedJSHeapSize: number } }).memory; return m ? `  ${Math.round(m.usedJSHeapSize / 1048576)} MB in use` : ''; };
+
 /** Puts the readout on the page, if it was asked for. */
 export function perfReadout(): void {
   if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('perf') || document.querySelector('.perf')) return;
@@ -30,7 +39,7 @@ export function perfReadout(): void {
   let seen: Perf | null = null;
   setInterval(() => {
     // The same report twice means nothing is being drawn now
-    el.textContent = perfText(last === seen ? null : last, artDownloaded());
+    el.textContent = perfText(last === seen ? null : last, artDownloaded()) + sceneText() + heapText();
     seen = last;
   }, 1500);
 }

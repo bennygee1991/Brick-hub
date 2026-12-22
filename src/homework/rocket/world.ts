@@ -23,6 +23,7 @@ export const ROCKET: WorldConfig<Planet> = {
   colour: '#3BA7E8',
   theme: 'nr-space',
   roundCls: 'nr-round',
+  skin: 'confetti-jar',
   activity: 'rocket',
   stations: PLANETS,
   spots: [[12, 66], [28, 30], [45, 64], [61, 26], [77, 58], [90, 22]],

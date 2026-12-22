@@ -4,6 +4,7 @@
  * Every answer counts towards today's goal and the train ticket.
  */
 import { sfx } from '../core/audio';
+import { isCalm } from '../core/calm';
 import { sceneTimers } from '../core/timers';
 import { checkTicket, progressFor, settingsFor, today, touchProgress, type Child, type Ticket } from '../family/family';
 import { button, h, htmlEl, iconEl } from '../ui/dom';
@@ -12,6 +13,7 @@ import { currentStage, mastered, pickSkill, record } from './adaptive';
 import { ROCKET, YEAR3, spellingQ, tablesQ, type Question, type Rng } from './questions';
 import { DEFAULT_LEVEL, SUBJECT_OF, fitChoices, levelFor, noteAnswer, teaching } from './learning';
 import { confettiBurst, fanfare, streakSparkle } from './celebrate';
+import { FINALE_MS, seatSkin, SKINS, type SkinId } from './skins/skin';
 import { hush, speak } from './speech';
 import { speedStars, starRow, starsFor } from './stars';
 import { visualSvg } from './visuals';
@@ -40,6 +42,8 @@ export interface RoundSource {
   guided?: boolean;
   /** Said at the start. */
   intro?: string;
+  /** A little scene that plays along with the answers. */
+  skin?: SkinId;
   /** Extra class for the round's look (e.g. Number Rocket's space). */
   cls?: string;
 }
@@ -113,6 +117,12 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const ask = h('div', { class: 'hw-ask' }, asked, picture, text, help);
   const pad = h('div', { class: 'hw-answer' });
   const main = h('div', { class: 'hw-main' }, ask, pad);
+  // The scene above the question, unless a grown-up has turned scenes off
+  const strip = h('div', { class: 'hw-skin', 'aria-hidden': 'true' });
+  const useSkin = o.source?.skin && set.access?.scenes !== false ? SKINS[o.source.skin] : undefined;
+  if (useSkin) { main.classList.add('has-skin'); main.prepend(strip); }
+  const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm() }) : null;
+  let gone = false;
   box.append(head, main);
   parent.append(box);
   for (let i = 0; i < total; i++) pips.append(h('i'));
@@ -137,6 +147,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     locked = false; tries = 0; typed = '';
     q = fitQuestion(nextQuestion());
     shownAt = performance.now();
+    skin?.question(index);
     picture.replaceChildren();
     // The mission's opening words (e.g. "Let's do these together...") stay written under the first question
     help.textContent = index === 0 && o.source?.intro ? o.source.intro : '';
@@ -195,6 +206,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
   const display = h('div', { class: 'hw-typed', 'aria-live': 'polite' });
   function showPad() {
     display.textContent = '';
+    display.classList.remove('good');
     const grid = h('div', { class: 'hw-pad' });
     for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok']) {
       const b = h('button', { class: `hw-key ${k === 'ok' ? 'ok' : k === 'del' ? 'del' : ''}`, type: 'button', 'aria-label': k === 'del' ? 'Rub out' : k === 'ok' ? 'Check' : k }, k === 'del' ? iconEl('back') : k === 'ok' ? iconEl('tick') : k);
@@ -289,6 +301,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       else display.classList.add('good');
       streak = tries === 0 ? streak + 1 : 0;
       streakSparkle(choiceBtn ?? (q.input === 'letters' ? slots : display), streak);
+      skin?.right(index, tries === 0, streak);
       learnt(tries === 0, secs);
       const pip = pips.children[index];
       pip?.classList.add(tries === 0 ? 'star' : 'done');
@@ -305,6 +318,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     if (isSpeed) { wrong++; day.wrong += 1; learnt(false, secs); timers.after(0.25, advance); locked = true; return; }
     const choicesLeft = q.input === 'choice' ? q.choices!.length - tries : Infinity;
     if (tries < teach.tries && choicesLeft >= 2 && !(q.input === 'choice' && q.choices!.length <= 2)) {
+      skin?.miss(index, true);
       const clue = teach.earlyHint && q.clue ? q.clue : '';
       speak(`${young ? 'Nearly! Have another go.' : 'Not quite. Try again!'}${clue ? ` ${clue}.` : ''}`);
       help.textContent = clue || 'Try again';
@@ -317,6 +331,7 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     locked = true;
     wrong++;
     day.wrong += 1;
+    skin?.miss(index, false);
     learnt(false, secs);
     if (q.input === 'letters') bumpWord(q.answer, false);
     P().tricky = [...P().tricky, { q: q.text || q.say, day: new Date().toISOString().slice(0, 10) }].slice(-20);
@@ -393,26 +408,40 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
       best = P().bests[speedBoard] ?? 0;
       if (right > best) { newBest = best > 0 || right > 0; P().bests[speedBoard] = right; P().bests.speed = Math.max(P().bests.speed ?? 0, right); touchProgress(c.key); }
     }
-    if (early && !ticket) { box.remove(); o.onClose({ right, wrong, ticket, total, early }); return; }
-    // Number Rocket missions show their own ending on the planet
-    if (o.source) { box.remove(); o.onClose({ right, wrong, ticket, total, early }); return; }
-    // Results card
-    main.remove();
-    head.replaceChildren(h('div', { class: 'hw-title' }, htmlEl(act.icon), h('b', {}, act.name)));
-    const card = h('div', { class: 'hw-end' },
-      h('div', { class: 'hw-big' }, isSpeed ? `${right} in a minute!` : right === total ? 'Every one right!' : right >= total / 2 ? 'Brilliant work!' : 'Good practice!'),
-      starRow(stars),
-      isSpeed && best !== undefined ? h('div', { class: 'hw-best' }, newBest ? 'New best!' : `Best: ${Math.max(best, right)}`) : null,
-    );
-    const done = button({ icon: 'home', label: 'Back to class', colour: 'blue', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket, best, newBest }); } });
-    const more = button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket: null, best, newBest, again: true }); } });
-    card.append(h('div', { class: 'row' }, done, more));
-    box.append(card);
-    if (right > 0) confettiBurst(box, { amount: 50 });
-    fanfare('part');
-    speak(isSpeed ? `${right} in a minute!${newBest ? ' A new best!' : ''}` : right === total ? 'Every one right! Amazing!' : 'Brilliant work!');
-    if (ticket) more.remove();
-    done.focus();
+    // The scene's finale comes first: everything is already saved, one tap skips it, and it can't get stuck
+    if (skin && !early) {
+      let shown = false;
+      const go = () => { if (shown || gone) return; shown = true; skin.dispose(); results(); };
+      setTimeout(go, FINALE_MS);
+      setTimeout(() => box.addEventListener('pointerdown', go, { once: true }), 300);
+      void skin.end(stars).then(go);
+      return;
+    }
+    skin?.dispose();
+    results();
+
+    function results() {
+      if (early && !ticket) { box.remove(); o.onClose({ right, wrong, ticket, total, early }); return; }
+      // Number Rocket missions show their own ending on the planet
+      if (o.source) { box.remove(); o.onClose({ right, wrong, ticket, total, early }); return; }
+      // Results card
+      main.remove();
+      head.replaceChildren(h('div', { class: 'hw-title' }, htmlEl(act.icon), h('b', {}, act.name)));
+      const card = h('div', { class: 'hw-end' },
+        h('div', { class: 'hw-big' }, isSpeed ? `${right} in a minute!` : right === total ? 'Every one right!' : right >= total / 2 ? 'Brilliant work!' : 'Good practice!'),
+        starRow(stars),
+        isSpeed && best !== undefined ? h('div', { class: 'hw-best' }, newBest ? 'New best!' : `Best: ${Math.max(best, right)}`) : null,
+      );
+      const done = button({ icon: 'home', label: 'Back to class', colour: 'blue', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket, best, newBest }); } });
+      const more = button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: () => { box.remove(); o.onClose({ right, wrong, ticket: null, best, newBest, again: true }); } });
+      card.append(h('div', { class: 'row' }, done, more));
+      box.append(card);
+      if (right > 0) confettiBurst(box, { amount: 50 });
+      fanfare('part');
+      speak(isSpeed ? `${right} in a minute!${newBest ? ' A new best!' : ''}` : right === total ? 'Every one right! Amazing!' : 'Brilliant work!');
+      if (ticket) more.remove();
+      done.focus();
+    }
   }
 
   // ---------------------------------------------------------------- keyboard
@@ -447,5 +476,5 @@ export function openRound(parent: HTMLElement, o: RoundOpts): () => void {
     speedTimer = window.setInterval(tickClock, 250);
   }
   timers.after(young ? 1.6 : 0.7, show);
-  return () => { window.removeEventListener('keydown', onKey); closed = true; timers.close(); clearInterval(speedTimer); hush(); box.remove(); };
+  return () => { window.removeEventListener('keydown', onKey); closed = true; gone = true; skin?.dispose(); timers.close(); clearInterval(speedTimer); hush(); box.remove(); };
 }

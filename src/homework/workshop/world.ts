@@ -106,6 +106,7 @@ export const WORKSHOP: WorldConfig<Machine> = {
   colour: '#7BC74D',
   theme: 'tw-shop',
   roundCls: 'tw-round',
+  skin: 'confetti-jar',
   activity: 'tables',
   stations: MACHINES,
   spots: [[12, 64], [28, 30], [45, 64], [61, 30], [77, 64], [90, 28]],

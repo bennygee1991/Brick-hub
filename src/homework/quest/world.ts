@@ -52,6 +52,7 @@ export const QUEST: WorldConfig<Region> = {
   colour: '#8B5CF6',
   theme: 'mq-land',
   roundCls: 'mq-round',
+  skin: 'confetti-jar',
   activity: 'maths3',
   stations: REGIONS,
   spots: {
