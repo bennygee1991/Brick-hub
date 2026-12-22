@@ -26,7 +26,7 @@ export interface Hud {
   dispose(): void;
 }
 
-export function createHud(parent: HTMLElement, o: { bots: { id: string; colour: string }[]; gear: boolean; onHome: () => void; homeLabel: string }): Hud {
+export function createHud(parent: HTMLElement, o: { bots: { id: string; colour: string }[]; gear: boolean; /** Show the hearts (not in the hub). */ hearts: boolean; onHome: () => void; homeLabel: string }): Hud {
   const root = h('div', { class: 'topbar' });
   const boltsText = h('span', {}, '0');
   const bolts = h('div', { class: 'pill', 'aria-label': 'bolts' }, el(boltIcon), boltsText);
@@ -37,7 +37,7 @@ export function createHud(parent: HTMLElement, o: { bots: { id: string; colour: 
   const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   root.append(bolts);
   if (o.bots.length) root.append(bots);
-  root.append(h('div', { class: 'spacer' }), hearts, sayAgainButton(), home);
+  root.append(h('div', { class: 'spacer' }), ...(o.hearts ? [hearts] : []), sayAgainButton(), home);
   parent.append(root);
 
   const bubble = h('div', { class: 'pip-bubble', role: 'status' });

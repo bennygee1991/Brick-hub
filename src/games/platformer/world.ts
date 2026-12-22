@@ -47,6 +47,8 @@ export interface WorldOptions {
   def: LevelDef;
   R: Rapier;
   assist: boolean;
+  /** The hub: nothing here costs a heart, and Pip catches every fall. */
+  safe?: boolean;
   /** Difficulty numbers (pace, hearts, checkpoints, restart). */
   tune?: Tune;
   /** Ids already rescued in earlier tries (they show as rescued, no event). */
@@ -355,6 +357,8 @@ export function createWorld(o: WorldOptions): World {
   const tune = o.tune ?? tuneFor(o.assist ? 'easy' : 'normal');
   /** Enemies, buzzbees and the boss move at this speed (slower on Easy, quicker on Hard). */
   const pace = o.assist ? 0.7 : tune.pace;
+  /** No hearts to lose: on Easy, and in the hub. */
+  const gentle = o.assist || !!o.safe;
   const maxHearts = o.assist ? 3 : tune.hearts;
   let hearts = maxHearts, heartsLost = 0;
   let frozen = false;
@@ -571,7 +575,7 @@ export function createWorld(o: WorldOptions): World {
     away.normalize().multiplyScalar(6);
     vel.set(away.x, 7, away.z);
     shake = Math.max(shake, jolt(0.12));
-    if (!o.assist) {
+    if (!gentle) {
       hearts -= 1; heartsLost += 1;
       o.onHearts?.(hearts, maxHearts);
       if (hearts <= 0) {
@@ -596,7 +600,7 @@ export function createWorld(o: WorldOptions): World {
 
   function fellOff() {
     sfx('whoosh');
-    if (o.assist) {
+    if (gentle) {
       setPlayer(lastSafe);
       o.say?.('Whoops! Pip caught you!', 1800, 'chatter');
     } else {
@@ -1021,7 +1025,7 @@ export function createWorld(o: WorldOptions): World {
     o.onTick?.(dt);
   });
 
-  o.onHearts?.(hearts, maxHearts);
+  if (!o.safe) o.onHearts?.(hearts, maxHearts);
   stage.start();
   const { greet } = o;
   if (greet) timers.after(greet.delay, () => o.say?.(greet.text, greet.ms));

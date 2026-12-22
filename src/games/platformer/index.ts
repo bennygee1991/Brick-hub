@@ -202,7 +202,7 @@ function openHub() {
   clear();
   const p = player;
   const tt = totals(p);
-  hud = createHud(root, { bots: [], gear: false, onHome: () => ctx!.menu(), homeLabel: 'Back to town' });
+  hud = createHud(root, { bots: [], gear: false, hearts: false, onHome: () => ctx!.menu(), homeLabel: 'Back to town' });
   ctx.setMenuExtras(null);
   hud.setBolts(p.coins);
   const extra = h('div', { class: 'pill', 'aria-label': 'stars and gears' }, iconEl('star'), `${tt.stars}/${tt.maxStars}`);
@@ -214,11 +214,10 @@ function openHub() {
   const allDone = LEVELS.every((l) => levelProgress(p, l.id).done);
   const w2new = levelProgress(p, BOSS_1.id).done && !levelProgress(p, 'w2-1').done;
   world = createWorld({
-    container: root, def: HUB, R, assist: ctx.assist, tune: ctx.tune,
+    container: root, def: HUB, R, safe: true, assist: ctx.assist, tune: ctx.tune,
     say: (t, ms, p) => hud?.say(t, ms, p),
     onPad: (id) => showLevelCard(id),
     onPadLeave: () => { card?.remove(); card = null; },
-    onHearts: (n, m) => hud?.setHearts(n, m, ctx!.assist),
     onPause: () => ctx?.menu(),
     extras: padExtras(p),
     guideTo: nextPad(p)?.at,
@@ -238,7 +237,7 @@ function openLevel(id: string) {
   const p = player;
   const lv = levelById(id) as LevelDef;
   const lp = levelProgress(p, id);
-  hud = createHud(root, { bots: lv.tinkerbots.map((b) => ({ id: b.id, colour: b.colour })), gear: !!lv.gear, onHome: () => ctx!.menu(), homeLabel: 'Back to the workshop' });
+  hud = createHud(root, { bots: lv.tinkerbots.map((b) => ({ id: b.id, colour: b.colour })), gear: !!lv.gear, hearts: true, onHome: () => ctx!.menu(), homeLabel: 'Back to the workshop' });
   ctx.setMenuExtras([
     { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => openLevel(id) },
     { label: 'Workshop', icon: 'back', colour: 'blue', onClick: () => openHub() },
