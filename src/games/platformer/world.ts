@@ -20,6 +20,7 @@ import { bush, sparkleBurst, tree } from '../../hub/props';
 import { canBonk, headSlide, ledgeNudge, type Block } from './feel';
 import { boltDrops, PuffPool } from './fx';
 import { createHearts } from './hearts';
+import { createKit, type Bouncer, type Platform } from './mechanics';
 import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Theme, type V3 } from './levels';
 import {
   PAL, baronGloop, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
@@ -68,6 +69,8 @@ export interface WorldOptions {
   /** Escape or P: the shared pause card. */
   onPause?: () => void;
   onComplete?: (s: LevelRunStats) => void;
+  /** A button in the level was pressed. */
+  onButton?: (id: string) => void;
   onPad?: (id: string) => void;
   onPadLeave?: () => void;
   /** In the hub: the next door to try. Pip's dots always point to it. */
@@ -85,18 +88,6 @@ export interface WorldOptions {
   onTick?: (dt: number) => void;
   /** Decorates the scene (hub extras). */
   extras?: (scene: THREE.Scene, add: (u: (dt: number, t: number) => void) => void) => void;
-}
-
-interface Platform {
-  def: PlatformDef;
-  mesh: THREE.Object3D;
-  body: InstanceType<Rapier['RigidBody']>;
-  collider: InstanceType<Rapier['Collider']>;
-  pos: THREE.Vector3;
-  from: THREE.Vector3;
-  to: THREE.Vector3;
-  delta: THREE.Vector3;
-  moving: boolean;
 }
 
 interface Enemy {
@@ -234,16 +225,13 @@ export function createWorld(o: WorldOptions): World {
   const world = new R.World({ x: 0, y: 0, z: 0 });
   const platforms: Platform[] = [];
   const colliderToPlatform = new Map<number, Platform>();
-  const mushroomColliders = new Set<number>();
-  const mushroomRoots = new Map<number, THREE.Object3D>();
+  const bouncers = new Map<number, Bouncer>();
 
-  for (const p of def.platforms) {
-    const m = platformMesh(p, theme);
+  function addPlatform(p: PlatformDef, m: THREE.Object3D, moving = !!p.move): Platform {
     const pos = new THREE.Vector3(...p.at);
     m.position.copy(pos);
     scene.add(m);
     const h = p.h ?? 1.2;
-    const moving = !!p.move;
     const bodyDesc = moving ? R.RigidBodyDesc.kinematicPositionBased() : R.RigidBodyDesc.fixed();
     bodyDesc.setTranslation(pos.x, pos.y - h / 2, pos.z);
     const body = world.createRigidBody(bodyDesc);
@@ -255,30 +243,31 @@ export function createWorld(o: WorldOptions): World {
     };
     platforms.push(plat);
     colliderToPlatform.set(collider.handle, plat);
+    return plat;
   }
+  for (const p of def.platforms) addPlatform(p, platformMesh(p, theme));
 
   const solid = (x: number, y: number, z: number, r: number, hh: number) => {
     const b = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(x, y + hh, z));
     return world.createCollider(R.ColliderDesc.cylinder(hh, r), b);
   };
 
-  for (const at of def.mushrooms) {
-    const m = mushroom(['#F2729B', '#F5A524', '#8B5CF6'][Math.abs(Math.round(at[2])) % 3]);
-    m.position.set(...at);
-    scene.add(m);
-    solid(at[0], at[1], at[2], 0.35, 0.4);
-    const capBody = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(at[0], at[1] + 1.05, at[2]));
-    const cap = world.createCollider(R.ColliderDesc.cylinder(0.2, 1.0), capBody);
-    mushroomColliders.add(cap.handle);
-    const capMesh = m.getObjectByName('cap')!;
-    (m as any).userData.squish = 0;
+  /** Something to bounce on: its top is `r` wide and `h` high, and squashes. */
+  function addBouncer(at: V3, r: number, h: number, b: Bouncer) {
+    b.root.position.set(...at);
+    scene.add(b.root);
+    solid(at[0], at[1], at[2], 0.35, (h - 0.45) / 2);
+    const top = world.createCollider(R.ColliderDesc.cylinder(0.2, r), world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(at[0], at[1] + h - 0.2, at[2])));
+    bouncers.set(top.handle, b);
+    const cap = b.root.getObjectByName('cap')!, sy = cap.scale.y;
+    b.root.userData.squish = 0;
     updates.push((dt) => {
-      const s = (m as any).userData.squish as number;
-      (m as any).userData.squish = Math.max(0, s - dt * 3);
-      capMesh.scale.set(1 + s * 0.25, 0.55 * (1 - s * 0.45), 1 + s * 0.25);
+      const s = b.root.userData.squish as number;
+      b.root.userData.squish = Math.max(0, s - dt * 3);
+      cap.scale.set(1 + s * 0.25, sy * (1 - s * 0.45), 1 + s * 0.25);
     });
-    mushroomRoots.set(cap.handle, m);
   }
+  for (const at of def.mushrooms) addBouncer(at, 1, 1.25, { root: mushroom(['#F2729B', '#F5A524', '#8B5CF6'][Math.abs(Math.round(at[2])) % 3]), up: MUSHROOM_BOUNCE, sound: 'boing' });
 
   // ---------------------------------------------------------------- decoration
   for (const [x, y, z, s] of def.deco.trees ?? []) {
@@ -387,6 +376,9 @@ export function createWorld(o: WorldOptions): World {
   const { puff } = puffs;
   const effects: ((dt: number) => boolean)[] = [];
   let shake = 0;
+
+  const kit = createKit(def.kit ?? [], { scene, R, world, easy: o.assist || tune.id === 'easy', pace, addPlatform, addBouncer, sfx, puff, onButton: (id) => o.onButton?.(id) });
+  const floor = new THREE.Vector3();
 
   // ---------------------------------------------------------------- bolts (instanced)
   const boltGeo = boltGeometry();
@@ -563,9 +555,13 @@ export function createWorld(o: WorldOptions): World {
 
   function setPlayer(p: THREE.Vector3) {
     if (disposed) return;
+    kit.respawn();
     feet.copy(p);
     playerBody.setTranslation({ x: p.x, y: p.y + PLAYER.half + PLAYER.radius + 0.02, z: p.z }, true);
     playerBody.setNextKinematicTranslation({ x: p.x, y: p.y + PLAYER.half + PLAYER.radius + 0.02, z: p.z });
+    // Feel the floor from here on, not from where he was
+    world.propagateModifiedBodyPositionsToColliders();
+    grounded = wasGrounded = false; standing = null; pounding = 0;
     vel.set(0, 0, 0);
   }
 
@@ -581,7 +577,7 @@ export function createWorld(o: WorldOptions): World {
   }
   function catchEdge() {
     for (const p of platforms) {
-      if (Math.abs(p.pos.y - feet.y) > 0.3) continue;
+      if (p.gone || Math.abs(p.pos.y - feet.y) > 0.3) continue;
       const to = ledgeNudge(blockOf(p), feet, vel);
       if (!to) continue;
       // Is there room to stand there? The first thing below head height must be this top
@@ -592,7 +588,7 @@ export function createWorld(o: WorldOptions): World {
   }
   function clip(x: number, y: number, z: number) {
     for (const p of platforms) {
-      const s = headSlide(blockOf(p), { x, y, z });
+      const s = p.gone ? null : headSlide(blockOf(p), { x, y, z });
       if (!s) continue;
       const len = Math.hypot(s.x, s.z);
       rayAim.origin = { x, y: y - 0.4, z }; rayAim.dir = { x: s.x / len, y: 0, z: s.z / len };
@@ -602,7 +598,7 @@ export function createWorld(o: WorldOptions): World {
   }
 
   function hurt(from: THREE.Vector3) {
-    if (hurtT > 0 || celebrate > 0) return;
+    if (hurtT > 0 || celebrate > 0 || kit.riding) return;
     hurtT = 1.3;
     sfx('oops');
     const away = new THREE.Vector3(feet.x - from.x, 0, feet.z - from.z);
@@ -680,11 +676,22 @@ export function createWorld(o: WorldOptions): World {
       p.mesh.position.copy(next);
     }
 
+    kit.before(dt);
+    // Floating along in a bubble
+    const ride = kit.ride(feet, frozen || celebrate > 0 || pounding > 0, dt);
+    if (ride) {
+      setFeet(ride.feet.x, ride.feet.y, ride.feet.z);
+      vel.set(0, ride.popped ? 6 : 0, 0);
+      grounded = wasGrounded = false; standing = null; jumps = ride.popped ? 1 : 0; airTime += dt; buffer = coyote = 0;
+      return;
+    }
+    const grip = grounded ? kit.grip(feet) : { speed: 1, jump: 1 };
+
     // Input → wanted velocity (camera looks down -z, so stick up = -z)
     const mx = frozen || celebrate > 0 ? 0 : input.move.x;
     const mz = frozen || celebrate > 0 ? 0 : -input.move.y;
     const wantLen = Math.min(1, Math.hypot(mx, mz));
-    const speed = MOVE.speed * (o.assist ? 0.95 : 1);
+    const speed = MOVE.speed * (o.assist ? 0.95 : 1) * grip.speed;
     const accel = grounded ? MOVE.accelGround : MOVE.accelAir;
     if (pounding <= 0) {
       const tx = mx * speed, tz = mz * speed;
@@ -704,7 +711,7 @@ export function createWorld(o: WorldOptions): World {
     coyote = grounded ? JUMP.coyote : Math.max(0, coyote - dt);
     if (buffer > 0 && pounding <= 0) {
       if (grounded || coyote > 0) {
-        vel.y = JUMP.v1; jumps = 1; buffer = 0; coyote = 0; grounded = false; jumpHeld = true;
+        vel.y = JUMP.v1 * grip.jump; jumps = 1; buffer = 0; coyote = 0; grounded = false; jumpHeld = true;
         squash = -0.25; sfx('jump');
         puff(feet.clone().setY(feet.y + 0.05), '#FFFFFF', 5, 1.4, 0.6, 0.35);
       } else if (jumps < 2) {
@@ -734,11 +741,13 @@ export function createWorld(o: WorldOptions): World {
     } else {
       vel.y -= (vel.y > 0 ? JUMP.gravityUp : JUMP.gravityDown) * dt;
       vel.y = Math.max(vel.y, -JUMP.maxFall);
+      vel.y = kit.lift(feet, vel.y, grounded, dt);
     }
 
     // Move through the world
-    const carry = standing?.moving ? standing.delta : null;
-    const desired = { x: vel.x * dt + (carry?.x ?? 0), y: vel.y * dt + (carry?.y ?? 0), z: vel.z * dt + (carry?.z ?? 0) };
+    if (standing?.moving) floor.copy(standing.delta); else floor.set(0, 0, 0);
+    kit.carry(standing, feet, dt, floor);
+    const desired = { x: vel.x * dt + floor.x, y: vel.y * dt + floor.y, z: vel.z * dt + floor.z };
     cc.computeColliderMovement(playerCol, desired);
     const moved = cc.computedMovement();
     const cur = playerBody.translation();
@@ -769,14 +778,14 @@ export function createWorld(o: WorldOptions): World {
     if (hit) {
       const h = hit.collider.handle;
       standing = colliderToPlatform.get(h) ?? null;
-      if (mushroomColliders.has(h) && vel.y <= 0.01 && (grounded || hit.timeOfImpact < 0.4)) onMushroom = h;
+      if (bouncers.has(h) && vel.y <= 0.01 && (grounded || hit.timeOfImpact < 0.4)) onMushroom = h;
     }
 
     if (onMushroom !== null) {
-      vel.y = MUSHROOM_BOUNCE; jumps = 1; grounded = false; pounding = 0; jumpHeld = false;
-      squash = -0.35; sfx('boing');
-      const root = mushroomRoots.get(onMushroom);
-      if (root) root.userData.squish = 1;
+      const b = bouncers.get(onMushroom)!;
+      vel.y = b.up; jumps = 1; grounded = false; pounding = 0; jumpHeld = false;
+      squash = -0.35; sfx(b.sound);
+      b.root.userData.squish = 1;
     } else if (grounded) {
       if (!wasGrounded) {
         // Landing
@@ -785,13 +794,16 @@ export function createWorld(o: WorldOptions): World {
           sfx('pound'); shake = Math.max(shake, jolt(0.2));
           puff(feet.clone().setY(feet.y + 0.1), '#FFFFFF', 14, 4, 0.8, 0.5, 1.3);
           for (const e of enemies) if (e.alive && e.pos.distanceTo(feet) < POUND.radius) bonk(e, 'pound');
+          kit.land(feet, true);
           boss?.onPound(feet);
         } else {
+          kit.land(feet, false);
           sfx('land');
           puff(feet.clone().setY(feet.y + 0.05), '#FFFFFF', 4, 1.2, 0.4, 0.3);
         }
       }
       vel.y = 0; jumps = 0; pounding = 0;
+      kit.stand(standing, feet);
       // Remember a safe spot well inside a still platform
       safeTimer -= dt;
       if (safeTimer <= 0 && standing && !standing.moving) {
@@ -1050,6 +1062,7 @@ export function createWorld(o: WorldOptions): World {
     puffs.update(dt);
     for (let i = effects.length - 1; i >= 0; i--) if (!effects[i](dt)) effects.splice(i, 1);
     for (const u of updates) u(dt, t);
+    kit.frame(dt, t, feet);
     if (celebrate > 0 && celebrate < 99) celebrate -= dt;
 
     // Camera: gentle lagging follow, looking a little ahead
@@ -1080,6 +1093,8 @@ export function createWorld(o: WorldOptions): World {
     (window as any).__bolt = {
       teleport: (x: number, y: number, z: number) => setPlayer(new THREE.Vector3(x, y, z)),
       push: (x: number, y: number, z: number) => vel.set(x, y, z),
+      bonk: () => { pounding = 1; poundHang = 0; },
+      spots: () => platforms.map((q) => [q.pos.x, q.pos.y, q.pos.z, q.gone ? 0 : 1]),
       bossDrop: () => { if (boss) { const b = boss.position(); setPlayer(new THREE.Vector3(b.x, b.y + 4, b.z)); vel.y = -1; pounding = 1; poundHang = 0; } },
       platforms: () => platforms.filter((q) => q.moving).map((q) => [q.pos.x, q.pos.y, q.pos.z]),
       state: () => ({ x: feet.x, y: feet.y, z: feet.z, grounded, bolts: boltsGot, rescued: [...runRescued], gear: gearGot, ring: landRing.visible, hearts: hearts.now, heartsLost: hearts.lost, finished, time, ghost: ghostBot?.group.visible ? ghostBot.group.position.toArray() : null }),

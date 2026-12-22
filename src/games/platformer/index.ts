@@ -234,17 +234,20 @@ function openHub() {
   });
   controls();
   if (location.search.includes('test')) {
-    (window as any).__boltHub = { open: (id: string) => openLevel(id), done: (ids: string[]) => { for (const id of ids) levelProgress(p, id).done = true; commit(); openHub(); } };
+    (window as any).__boltHub = { open: (id: string) => {
+      if (id === 'lab' && location.search.includes('boltlab')) void import('./levels/lab').then((m) => openLevel('lab', m.LAB)); else openLevel(id);
+    }, done: (ids: string[]) => { for (const id of ids) levelProgress(p, id).done = true; commit(); openHub(); } };
   }
 }
 
 // ---------------------------------------------------------------- level
 
-function openLevel(id: string) {
+/** `made` is a level that isn't in any world (the test Lab). */
+function openLevel(id: string, made?: LevelDef) {
   if (!root || !R || !player || !ctx) return;
   clear();
   const p = player;
-  const lv = levelById(id) as LevelDef;
+  const lv = made ?? levelById(id) as LevelDef;
   const lp = levelProgress(p, id);
   hud = createHud(root, { bots: lv.tinkerbots.map((b) => ({ id: b.id, colour: b.colour })), gear: !!lv.gear, hearts: true, onHome: () => ctx!.menu(), homeLabel: 'Back to the workshop' });
   ctx.setMenuExtras([

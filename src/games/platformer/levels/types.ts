@@ -29,6 +29,37 @@ export type EnemyDef =
 
 export interface TinkerbotDef { id: string; colour: string; tool: 'brush' | 'hammer' | 'whisk' | 'can'; at: V3 }
 
+/** Things in a level that do something. See mechanics.ts. */
+export type Piece =
+  /** Bounces 1.4 times as high as a mushroom. */
+  | { type: 'spring'; at: V3; look?: 'coil' | 'flower' }
+  /** Step on it, or Bolt Bonk it (a jump on it is enough on Easy). Sets off everything that listens for its id. */
+  | { type: 'button'; at: V3; id: string; mode: 'step' | 'bonk' }
+  /** A wall that sinks into the ground. */
+  | { type: 'gate'; at: V3; w: number; h: number; listen: string }
+  /** A floor that comes up from below, to `at`, and stays. */
+  | { type: 'bridge'; at: V3; w: number; d: number; listen: string }
+  /** A floor that travels to `to`, once, and stays. */
+  | { type: 'lift'; at: V3; to: V3; w: number; d: number; listen: string }
+  /** A belt that carries Bolt along (`dir` is x, z). */
+  | { type: 'conveyor'; at: V3; w: number; d: number; dir: [number, number]; speed: number }
+  /** A turning gear to ride (`speed` in turns a minute). */
+  | { type: 'turner'; at: V3; r: number; speed: number }
+  /** A plank bridge that dips under Bolt. Straight along x or z, and level. */
+  | { type: 'wobble'; from: V3; to: V3; w?: number }
+  /** A cloud that fades soon after landing and comes back. On Easy it stays. */
+  | { type: 'cloudPuff'; at: V3; w: number }
+  /** Sticky: slow walking and little jumps. */
+  | { type: 'honey'; at: V3; w: number; d: number }
+  /** Wind from `at`, `reach` long and `r` wide. Upwards lifts Bolt; sideways pushes. */
+  | { type: 'fan'; at: V3; dir: V3; reach: number; r: number; strength: number }
+  /** Jump in, and it floats Bolt from one place to the other. */
+  | { type: 'bubble'; from: V3; to: V3 }
+  /** A friendly toy that bounces Bolt. */
+  | { type: 'animal'; at: V3; kind: 'sheep' | 'duck' }
+  /** Bonk it for something silly. */
+  | { type: 'silly'; at: V3; id: string };
+
 export interface LevelDef {
   id: string;
   name: string;
@@ -54,6 +85,7 @@ export interface LevelDef {
     fences?: [number, number, number, number, number?][];
     bushes?: V3[];
   };
+  kit?: Piece[];
   boss?: boolean;
   /** Hub only: level doors. */
   pads?: { id: string; at: V3 }[];
