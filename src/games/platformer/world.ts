@@ -16,6 +16,7 @@ import { input } from '../../core/input';
 import { sceneTimers } from '../../core/timers';
 import type { Rapier } from '../../core/physics';
 import { bush, sparkleBurst, tree } from '../../hub/props';
+import { createHearts } from './hearts';
 import type { EnemyDef, LevelDef, PlatformDef, V3 } from './levels';
 import {
   PAL, baronGloop, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
@@ -360,7 +361,6 @@ export function createWorld(o: WorldOptions): World {
   /** No hearts to lose: on Easy, and in the hub. */
   const gentle = o.assist || !!o.safe;
   const maxHearts = o.assist ? 3 : tune.hearts;
-  let hearts = maxHearts, heartsLost = 0;
   let frozen = false;
   let time = 0;
   let celebrate = 0;
@@ -575,20 +575,15 @@ export function createWorld(o: WorldOptions): World {
     away.normalize().multiplyScalar(6);
     vel.set(away.x, 7, away.z);
     shake = Math.max(shake, jolt(0.12));
-    if (!gentle) {
-      hearts -= 1; heartsLost += 1;
-      o.onHearts?.(hearts, maxHearts);
-      if (hearts <= 0) {
-        // No game over: pop back with full hearts (to the start of the level on Hard and Expert).
-        timers.after(0.5, outOfHearts);
-      }
-    }
+    if (!gentle) hearts.lose('bump');
   }
+
+  // No game over: out of hearts, Bolt pops back with full ones
+  const hearts = createHearts({ max: maxHearts, timers, onChange: (n) => { if (!o.safe) o.onHearts?.(n, maxHearts); }, onOut: outOfHearts });
 
   /** Out of hearts: Normal goes back to the last checkpoint; Hard and Expert start the level again. */
   function outOfHearts() {
-    hearts = maxHearts;
-    o.onHearts?.(hearts, maxHearts);
+    if (finished) return; // the flag came first
     if (tune.restartLevel && !def.boss) {
       respawnPoint = start.clone();
       for (const c of cps) resetCheckpoint(c);
@@ -604,10 +599,11 @@ export function createWorld(o: WorldOptions): World {
       setPlayer(lastSafe);
       o.say?.('Whoops! Pip caught you!', 1800, 'chatter');
     } else {
-      hearts -= 1; heartsLost += 1;
-      if (hearts <= 0) { outOfHearts(); hurtT = 1.0; return; }
+      hurtT = 1.0;
+      // Already out of hearts and about to pop back: just keep Bolt out of the drop until then
+      if (hearts.recovering) { setPlayer(respawnPoint); return; }
+      if (hearts.lose('fall')) return;
       setPlayer(respawnPoint);
-      o.onHearts?.(hearts, maxHearts);
       o.say?.('Whoops!', 1400, 'chatter');
     }
     hurtT = 1.0;
@@ -622,7 +618,7 @@ export function createWorld(o: WorldOptions): World {
     sfx('cheer');
     o.onTime?.(time);
     const ghost = rec.done(time);
-    timers.after(1.4, () => o.onComplete?.({ bolts: boltsGot, rescued: [...runRescued], gear: gearGot, time, heartsLost, ghost }));
+    timers.after(1.4, () => o.onComplete?.({ bolts: boltsGot, rescued: [...runRescued], gear: gearGot, time, heartsLost: hearts.lost, ghost }));
   }
 
   // ---------------------------------------------------------------- frame
@@ -911,7 +907,7 @@ export function createWorld(o: WorldOptions): World {
         c.c.lamp.color.set('#7BC74D'); c.c.lamp.emissive.set('#2E7D0F');
         (c.c.flag.material as THREE.MeshStandardMaterial).color.set(PAL.boltBlue);
         effects.push(sparkleBurst(scene, c.at.clone().setY(c.at.y + 1.8), '#BFF7FF'));
-        if (!o.assist) { hearts = maxHearts; o.onHearts?.(hearts, maxHearts); }
+        if (!o.assist) hearts.refill();
       }
       c.c.flag.rotation.y = Math.sin(t * 3 + c.at.z) * 0.2;
     }
@@ -1025,7 +1021,7 @@ export function createWorld(o: WorldOptions): World {
     o.onTick?.(dt);
   });
 
-  if (!o.safe) o.onHearts?.(hearts, maxHearts);
+  hearts.refill();
   stage.start();
   const { greet } = o;
   if (greet) timers.after(greet.delay, () => o.say?.(greet.text, greet.ms));
@@ -1036,7 +1032,7 @@ export function createWorld(o: WorldOptions): World {
       teleport: (x: number, y: number, z: number) => setPlayer(new THREE.Vector3(x, y, z)),
       bossDrop: () => { if (boss) { const b = boss.position(); setPlayer(new THREE.Vector3(b.x, b.y + 4, b.z)); vel.y = -1; pounding = 1; poundHang = 0; } },
       platforms: () => platforms.filter((q) => q.moving).map((q) => [q.pos.x, q.pos.y, q.pos.z]),
-      state: () => ({ x: feet.x, y: feet.y, z: feet.z, grounded, bolts: boltsGot, rescued: [...runRescued], gear: gearGot, hearts, finished, time, ghost: ghostBot?.group.visible ? ghostBot.group.position.toArray() : null }),
+      state: () => ({ x: feet.x, y: feet.y, z: feet.z, grounded, bolts: boltsGot, rescued: [...runRescued], gear: gearGot, hearts: hearts.now, heartsLost: hearts.lost, finished, time, ghost: ghostBot?.group.visible ? ghostBot.group.position.toArray() : null }),
     };
   }
 

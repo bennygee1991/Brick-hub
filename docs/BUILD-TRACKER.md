@@ -49,7 +49,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 - [x] **1** Cancel stray timers when scenes change or pause
 - [x] **2** No hearts and no falling penalty in the hub
-- [ ] **3** One clean "out of hearts" path
+- [x] **3** One clean "out of hearts" path
 
 **Session Bolt M2**
 
