@@ -262,8 +262,10 @@ Prompts: [shared/changes.md](shared/changes.md)
   - The Must art is done. T-11, T-15 and T-16 (Should) come with the screens and games that use them.
 - [x] **TT-19** Animated Tilly and Cog; Cog's silly moments (Should, moved up so the new art shows)
   - `workshop/actors.ts` (they wait, talk while the reading voice talks, and act when asked; still in calm mode; drawings if the pictures are missing) and `workshop/silly.ts`. On the map, machine pages, Watch, the wall, the conveyor scene and Crate Sort. Stickers keep the drawing until T-12.
-- [ ] **TT-22** Tests (add tests with every change; tick once pass 1 is covered)
-- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [x] **TT-22** Tests
+  - Written with each change, so nothing was missing: TT-01 in `homeworkRound.test.ts`, TT-10 in `crateSort.test.ts`, the rest in `workshop.test.ts`. TT-11 and TT-12 bring theirs when those games are built.
+- [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+  - The first machine from Watch to the robot's body, by touch, as Ezra on a tablet and Ebony-Rose on a phone (emulated).
 - [ ] **STOP: the children try it**
 
 ### 1.6 Dragon's Secret
