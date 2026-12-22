@@ -76,17 +76,22 @@ def legs(m, leg, foot, pad=None):
             m.sphere(0.17, (0.19 * s, 0.105, 0.07), foot, seg=12, scale=(1, 0.62, 1.38))
 
 
-def face(m, eyes, mouth, r=0.125):
-    """Big eyes that can blink, and a smile with a mouth that opens under it."""
+def eyes_on(m, eyes, r=0.125, fine=1, lift=0.21):
+    """Big eyes that can blink. For close-up pictures: `fine` 2 or 3 for smoother edges, and `lift` the dark part clear of the white."""
     for n, s in (('l', 1), ('r', -1)):
         x, y, z = side(s, eyes)
         turn = (0, 0.24 * s, 0)
         with m.bone(f'eye_{n}'):
-            m.sphere(r, (x, y, z), 'white', 'shiny', seg=14, scale=(0.92, 1.16, 0.5), rot=turn)
-            m.sphere(r * 0.76, (x - 0.008 * s, y - 0.004, z + r * 0.21), 'ink', 'shiny', seg=12, scale=(0.9, 1.14, 0.5), rot=turn)
-            m.sphere(r * 0.25, (x + r * 0.2, y + r * 0.42, z + r * 0.5), 'white', 'shiny', seg=6, scale=(1, 1, 0.6))
+            m.sphere(r, (x, y, z), 'white', 'shiny', seg=14 * fine, scale=(0.92, 1.16, 0.5), rot=turn)
+            m.sphere(r * 0.76, (x - 0.008 * s, y - 0.004, z + r * lift), 'ink', 'shiny', seg=12 * fine, scale=(0.9, 1.14, 0.5), rot=turn)
+            m.sphere(r * 0.25, (x + r * 0.2, y + r * 0.42, z + r * (lift + 0.29)), 'white', 'shiny', seg=6 * fine, scale=(1, 1, 0.6))
             if m.hi:
-                m.sphere(r * 0.13, (x - r * 0.26, y - r * 0.3, z + r * 0.52), 'white', 'shiny', seg=6, scale=(1, 1, 0.6))
+                m.sphere(r * 0.13, (x - r * 0.26, y - r * 0.3, z + r * (lift + 0.31)), 'white', 'shiny', seg=6 * fine, scale=(1, 1, 0.6))
+
+
+def face(m, eyes, mouth, r=0.125):
+    """Big eyes that can blink, and a smile with a mouth that opens under it."""
+    eyes_on(m, eyes, r)
     x, y, z = mouth
     with m.bone('head'):
         m.torus(0.1, 0.016, (x, y + 0.1, z), 'ink', 'matte', seg=m.d(12, 12), rseg=m.d(5, 6), arc=2.2, rot=(0.12, 0, -math.pi / 2 - 1.1))

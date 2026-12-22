@@ -6,11 +6,11 @@ import math
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sprite_render as sr  # noqa: E402
 import toybrick as tb  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from _bits import FLAT, tube  # noqa: E402
 
-FLAT = (math.pi / 2, 0, 0)      # a disc facing the front
 LEAN = 0.55
 W, H, PX = 1.5, 1.6, 320       # the frame in units, and its width in pixels
 
@@ -58,25 +58,6 @@ def shell(m, w, h, d, y, col, trim, z=0.0):
 
 def ball(m, x, y, z, col, r=0.07):
     m.sphere(r, (x, y, z), col, mat='shiny', seg=20)
-
-
-def tube(m, pts, r, col, mat='shiny', seg=14):
-    """A smooth round pipe through some points, with round ends."""
-    pts = [Vector(p) for p in pts]
-    verts, faces, side = [], [], None
-    for i, p in enumerate(pts):
-        way = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-        if side is None:
-            side = way.cross(Vector((0, 0, 1)) if abs(way.z) < 0.9 else Vector((1, 0, 0)))
-        side = (side - way * side.dot(way)).normalized()
-        up = way.cross(side)
-        verts += [tuple(p + (side * math.cos(math.tau * k / seg) + up * math.sin(math.tau * k / seg)) * r) for k in range(seg)]
-        if i:
-            o = (i - 1) * seg
-            faces += [(o + k, o + (k + 1) % seg, o + seg + (k + 1) % seg, o + seg + k) for k in range(seg)]
-    m.solid(verts, faces, col=col, mat=mat)
-    for p in (pts[0], pts[-1]):
-        m.sphere(r, tuple(p), col, mat=mat, seg=seg)
 
 
 # ---------------------------------------------------------------- the machines

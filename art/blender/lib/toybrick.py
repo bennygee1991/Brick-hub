@@ -985,6 +985,12 @@ class Model:
             rest = bone.bone.matrix_local.to_quaternion() if bone else Quaternion()
             base = Vector() if bone else owner.location.copy()
             thing = bone or owner
+            # A node carried by a bone is built turned to cancel the bone's own direction: keep that, and turn on top of it
+            built, carry = Quaternion(), Quaternion()
+            if not bone and owner.parent_type == 'BONE':
+                bpy.context.view_layer.update()
+                built = owner.matrix_basis.to_quaternion()
+                carry = owner.matrix_world.to_quaternion() @ built.inverted()
             for kind, frames in tracks.items():
                 before = None
                 for f, v in frames.items():
@@ -1002,14 +1008,15 @@ class Model:
                         g = Quaternion((1, 0, 0), v[0]) @ Quaternion((0, 1, 0), v[1]) @ Quaternion((0, 0, 1), v[2])
                         thing.rotation_mode = 'QUATERNION'
                         q = rest.inverted() @ (T @ g @ T.inverted()) @ rest
+                        q = carry.inverted() @ q @ carry @ built
                         if before and before.dot(q) < 0:
                             q = -q   # the short way round
                         before = q
                         thing.rotation_quaternion = q
                         thing.keyframe_insert('rotation_quaternion', frame=at)
-                        thing.rotation_quaternion = (1, 0, 0, 0)
+                        thing.rotation_quaternion = built
                     elif kind == 'pos':
-                        thing.location = base + rest.inverted() @ to_blender(v)
+                        thing.location = base + carry.inverted() @ (rest.inverted() @ to_blender(v))
                         thing.keyframe_insert('location', frame=at)
                         thing.location = base
                     elif kind == 'scale':

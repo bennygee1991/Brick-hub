@@ -84,7 +84,7 @@ def model(name, build):
     for ob in m.root.children_recursive:
         ob.hide_render = ob.name in m.spares
     # What each part looked like when built, so a pose can start from it
-    m.rest = {ob.name: (ob.location.copy(), ob.rotation_euler.copy(), ob.scale.copy()) for ob in [m.root, *m.root.children_recursive]}
+    m.rest = {ob.name: (ob.location.copy(), ob.matrix_basis.to_quaternion(), ob.scale.copy()) for ob in [m.root, *m.root.children_recursive]}
     m.part = {ob.name: ob for ob in m.root.children_recursive}
     m.part['all'] = m.root
     return m
@@ -130,8 +130,8 @@ def rest(m):
             b.matrix_basis.identity()
     for name, (loc, rot, scale) in m.rest.items():
         ob = m.root if name == m.root.name else m.part[name]
-        ob.rotation_mode = 'XYZ'
-        ob.location, ob.rotation_euler, ob.scale = loc, rot, scale
+        ob.rotation_mode = 'QUATERNION'
+        ob.location, ob.rotation_quaternion, ob.scale = loc, rot, scale
 
 
 def turn(m, part, rot):
