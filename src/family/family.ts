@@ -179,6 +179,8 @@ export interface Progress {
   robot?: { name: string; colour: string };
   /** Maths Quest regions, the same shape again. */
   quest?: Record<string, PlanetRecord>;
+  /** A Maths Quest story left half-way: which one, the seed its numbers came from, the next step, and the round so far (see homework/quest/story.ts). */
+  questInProgress?: { templateId: string; seed: number; step: number; at: number; right: number; asked: number };
   /** Bible Quest's Scripture Garden: one plant per scripture id (see bible/garden.ts). */
   garden?: Record<string, GardenPlant>;
   /** Discovery Museum's My Garden: seeds growing in real time (see homework/museum/growGarden.ts). */

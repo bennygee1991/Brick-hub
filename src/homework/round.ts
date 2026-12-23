@@ -33,7 +33,17 @@ export interface RoundOpts {
   source?: RoundSource;
 }
 
+/** A story told over a round, in steps (Maths Quest's Quests). It shows and remembers; the round asks, checks and scores. */
+export interface StoryBoard {
+  mount(main: HTMLElement): void;
+  question(index: number): void;
+  /** `told`: the answer had to be shown. */
+  done(index: number, firstTry: boolean, told: boolean): void;
+}
+
 export interface RoundSource {
+  /** Every question is one step of a story, so the round is never made longer or shorter. */
+  story?: StoryBoard;
   name: string;
   colour: string;
   icon: string;
@@ -93,7 +103,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
   /** Number Rocket, the Times Tables workshop and other maths: every spoken question is written too. */
   const writeAll = !!o.source || ['rocket', 'tables', 'maths3', 'speed'].includes(o.activity);
   const base = o.activity === 'tables' ? 10 : o.activity === 'rocket' && currentStage(P(), ROCKET, set.maxStage) <= 2 ? 6 : 8;
-  const total = o.source ? Math.max(3, Math.round(o.source.total * teach.roundScale)) : o.activity === 'spell' ? spellings.length : isSpeed ? 0 : Math.max(4, Math.round(base * teach.roundScale));
+  const total = o.source?.story ? o.source.total : o.source ? Math.max(3, Math.round(o.source.total * teach.roundScale)) : o.activity === 'spell' ? spellings.length : isSpeed ? 0 : Math.max(4, Math.round(base * teach.roundScale));
   const picked = o.tables?.length ? o.tables : set.schoolTables.length ? set.schoolTables : [2, 5, 10];
   const speedBoard = `speed:${[...picked].sort((a, b) => a - b).join('-')}`;
   const stageAtStart = currentStage(P(), ROCKET, set.maxStage);
@@ -132,6 +142,8 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
   const useSkin = skinId && set.access?.scenes !== false ? SKINS[skinId] : undefined;
   if (useSkin) { main.classList.add('has-skin'); main.prepend(strip); }
   const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm(), child: c, art: o.source?.art, place: o.source?.place }) : null;
+  const story = o.source?.story;
+  story?.mount(main);
   let gone = false;
   box.append(head, main);
   parent.append(box);
@@ -157,6 +169,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
     q = fitQuestion(nextQuestion());
     shownAt = performance.now();
     skin?.question(index, q);
+    story?.question(index);
     picture.replaceChildren();
     // The mission's opening words (e.g. "Let's do these together...") stay written under the first question
     help.textContent = index === 0 && o.source?.intro ? o.source.intro : '';
@@ -201,7 +214,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
 
   function showChoices(qq: Question) {
     const pics = qq.choiceVisuals;
-    const wide = pics && pics.some((v) => v.kind === 'tenframe' || (v.kind === 'thing' && v.item === 'snake'));
+    const wide = pics && pics.some((v) => v.kind === 'tenframe' || (v.kind === 'thing' && v.item === 'snake') || (!!story && v.kind === 'coins' && v.pence.length > 1));
     const row = h('div', { class: `hw-choices n${qq.choices!.length}${pics ? ' pics' : ''}${wide ? ' wide' : ''}` });
     qq.choices!.forEach((ch, i) => {
       const b = pics
@@ -312,6 +325,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
       streakSparkle(choiceBtn ?? (q.input === 'letters' ? slots : display), streak);
       skin?.right(index, tries === 0, streak);
       learnt(tries === 0, secs);
+      story?.done(index, tries === 0, false);
       const pip = pips.children[index];
       pip?.classList.add(tries === 0 ? 'star' : 'done');
       if (!young && !isSpeed) speak(pick(['Brilliant!', 'Yes!', 'Spot on!', 'Great!']));
@@ -341,6 +355,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
     wrong++;
     skin?.miss(index, false);
     learnt(false, secs, true);
+    story?.done(index, false, true);
     if (q.input === 'letters') bumpWord(q.answer, false);
     P().tricky = [...P().tricky, { q: q.text || q.say, day: new Date().toISOString().slice(0, 10) }].slice(-20);
     if (q.choiceVisuals) {

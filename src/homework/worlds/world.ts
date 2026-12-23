@@ -91,6 +91,8 @@ export interface WorldCtx {
   /** A mix of every open station's skills. */
   mixSource(total: number, name: string, intro: string): RoundSource;
   map(): void;
+  /** Straight into a station's mission. */
+  mission(station: string, kind: Mission): void;
   stationsOpen(): number[];
   /** Every skill of the open stations (for Play games). */
   openSkills(): string[];
@@ -120,6 +122,10 @@ export interface WorldConfig<S extends Station> {
   spots: [number, number][] | Record<Track, [number, number][]>;
   /** The optional last step's name and note (default "Extra", "A tricky bonus mission"). */
   extra?: { name: string; note: string; intro: string };
+  /** The last step's rounds, when they are more than a mix of the `extra` skills. `finish` adds up a round that was played in two sittings. */
+  extraRound?(c: Child, st: S, track: Track): { source: RoundSource; finish(sum: RoundSummary): RoundSummary } | null;
+  /** Something the guide would rather say on the map just now. */
+  greet?(ctx: WorldCtx): string | null;
   /** Retell a question borrowed from another world in this world's words and pictures. */
   retell?(q: Question): Question;
   art(st: S, locked: boolean): string;
@@ -258,6 +264,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     },
     mixSource: (total, name, intro) => source(null, 'fly', total, name, intro),
     map: () => map(),
+    mission: (id, kind) => run(ST.findIndex((st) => st.id === id), kind),
     stationsOpen: () => ST.map((_, i) => i).filter(isOpen),
     openSkills: () => [...new Set(ST.filter((_, i) => isOpen(i)).flatMap((x) => sideOf(x, track).skills))],
   };
@@ -299,6 +306,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     if (fresh || parts.size === ST.length) { guide.act('cheer'); helper.act('cheer'); } else guide.act(met ? 'think' : 'wave');
     met = true;
     if (fresh && cfg.parade) cfg.parade(ctx, area, SPOTS);
+    else if (cfg.greet?.(ctx)) say(cfg.greet(ctx)!);
     else if (parts.size === ST.length) say(cfg.words.allDone(young, c));
     else if (parts.size === 0) say(cfg.words.welcome(young, ST[0]));
     else say(cfg.words.next(young, ST[current], ST.length - parts.size));
@@ -441,9 +449,9 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
   }
 
   function run(i: number, kind: Mission) {
-    const src = source(i, kind);
+    const own = kind === 'extra' ? cfg.extraRound?.(c, ST[i], track) : null, src = own?.source ?? source(i, kind);
     s.box.hidden = true;
-    sub = openRound(parent, { child: c, activity: cfg.activity, source: src, onClose: (sum) => { sub = null; s.box.hidden = false; done(i, kind, sum); } });
+    sub = openRound(parent, { child: c, activity: cfg.activity, source: src, onClose: (sum) => { sub = null; s.box.hidden = false; done(i, kind, own && !sum.early ? own.finish(sum) : sum); } });
   }
 
   function done(i: number, kind: Mission, sum: RoundSummary) {

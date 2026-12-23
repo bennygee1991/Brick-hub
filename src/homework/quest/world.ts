@@ -11,8 +11,10 @@ import { h, htmlEl } from '../../ui/dom';
 import { ACTIVITY_ICONS } from '../activities';
 import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
 import { boxLid, FIDGET, regionSvg, ROWAN, treasureMapSvg } from './art';
+import { friendSvg } from './friends';
 import type { Question, Visual } from '../questions';
 import { REGIONS, type Region } from './regions';
+import { questRound, savedQuest } from './story';
 
 const EXPLORE = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#FFF8EC" stroke="#23324A" stroke-width="4"/><path d="M32 12l7 20-7 20-7-20z" fill="#E5484D" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M32 32l7 0-7 20-7-20z" fill="#23324A"/><circle cx="32" cy="32" r="4" fill="#FFD84D"/></svg>`;
 
@@ -65,7 +67,9 @@ export const QUEST: WorldConfig<Region> = {
   helper: FIDGET,
   helperName: 'Fidget',
   reward: treasureMapSvg,
-  extra: { name: 'Quest', note: 'A real-world problem to solve', intro: 'A quest! Real problems from around the map. Take your time.' },
+  extra: { name: 'Quest', note: 'A story puzzle in steps', intro: '' },
+  extraRound: (c, rg, track) => questRound(c, rg, track, { colour: rg.look[1], icon: ACTIVITY_ICONS.maths3, cls: 'mq-round' }),
+  greet: (ctx) => { const s = savedQuest(ctx.child, ctx.track); return s && `${ctx.young ? '' : `You left a Quest half-way in ${REGIONS.find((x) => x.id === s.template.region)!.name}. `}Shall we carry on with our Quest?`; },
   mapArt: boxLid,
   allOpen: (c) => !!settingsFor(c.key).questOpen,
   words: {
@@ -80,7 +84,11 @@ export const QUEST: WorldConfig<Region> = {
   dock(ctx) {
     const go = h('button', { class: 'nr-fly mq-dock', type: 'button', 'aria-label': 'Explore: a mix from every open region' }, htmlEl(EXPLORE), h('span', {}, 'Explore'));
     go.addEventListener('click', () => { sfx('tap'); ctx.round({ activity: 'maths3', source: ctx.mixSource(8, 'Explore', 'A mix from every place on the map so far!') }); });
-    return [go];
+    const s = savedQuest(ctx.child, ctx.track);
+    if (!s) return [go];
+    const on = h('button', { class: 'nr-fly mq-dock mq-carry', type: 'button', 'aria-label': 'Carry on with the Quest' }, htmlEl(friendSvg(s.template.friend)), h('span', {}, 'Carry on'));
+    on.addEventListener('click', () => { sfx('tap'); ctx.mission(s.template.region, 'extra'); });
+    return [on, go];
   },
 };
 const Q = QUEST as unknown as WorldConfig<Station>;

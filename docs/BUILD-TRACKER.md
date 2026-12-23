@@ -470,7 +470,8 @@ Prompts: [shared/changes.md](shared/changes.md)
   - The box lid is drawn in code: sea, wooden frame, compass and a path that lights up. The painted lid (Q-03) goes behind it in the art session, and this drawing stays as the fallback. Clock hands stay red and blue, because the clues name those colours.
 - [x] **MQ-09** Board skin: Fidget's pawn
   - The pawn is drawn in code until the art session. The chest opens however the round went. The strip slides along when a path is too long to fit.
-- [ ] **MQ-06** Real Quests with step cards
+- [x] **MQ-06** Real Quests with step cards
+  - Done: 112 story Quests, 8 in every region (48 Year R, 64 Year 3), told by the region's friend with a card for each step. Each is tested 100 times over: the steps' answers must lead to the final answer. Right answers write themselves on the card with a tick; a miss gives the clue, a second shows the answer without a tick. Leaving keeps the place (template, seed, step), and Rowan offers "Shall we carry on?" with a button on the map. The place is saved in its own optional field, `questInProgress`, not inside `quest`, because syncing two tablets merges `quest` region by region. The friends are simple code drawings until the art session. All 244 steps were opened at tablet and phone size in a browser; not on a real tablet, and the voice was not heard.
 
 **Session Quest M4**
 

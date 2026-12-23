@@ -5,8 +5,9 @@
  * practice, and a real-world Quest problem. Finishing a region adds its
  * discovery to the treasure map.
  *
- * A Quest (`extra`) never repeats the region's own skills: it mixes story
- * problems with one thing from the region before.
+ * A region's Quests are the stories in questsR.ts and quests3.ts. Its `extra`
+ * skills are the stand-in should a region ever have none, and never repeat the
+ * region's own.
  *
  * One home for each topic, so nothing is taught twice:
  * - Number Rocket: number, place value, adding, taking away, patterns, fractions,
