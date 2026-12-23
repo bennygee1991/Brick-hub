@@ -32,9 +32,16 @@ export const regionStickers = (rg: Region, track: Track): StickerSpec[] => [
   ...[1, 2, 3].map((n) => starSticker(rg, n)),
   { id: `quest:${rg.id}:extra`, name: `The Quest at ${rg.name}`, art: questToken(rg, track), how: `Finish On my own at ${rg.name}, then play its Quest.` },
 ];
+const HUNT_CHEST = `<g stroke="${PAL.ink}" stroke-width="2.5" stroke-linejoin="round"><rect x="21" y="38" width="38" height="20" rx="3" fill="${PAL.wood}"/><path d="M21 38c0-22 38-22 38 0z" fill="${PAL.oak}"/><rect x="36" y="33" width="8" height="11" rx="2" fill="${PAL.yellow}"/></g>`;
+/** The Great Treasure Hunt's: the first one, one with every answer right first time, and one together. */
+export const HUNT_STICKERS: Record<'first' | 'gold' | 'together', StickerSpec> = {
+  first: { id: 'quest:hunt', name: 'The Great Treasure Hunt', art: token(HUNT_CHEST), how: 'Finish the map, then find the treasure.' },
+  gold: { id: 'quest:hunt-gold', name: 'The Golden Treasure Hunt', art: token(HUNT_CHEST, `<circle cx="40" cy="40" r="35" fill="none" stroke="${PAL.yellow}" stroke-width="6"/>${star(40, 67)}`, PAL.butter), how: 'Get every answer right first time on a Treasure Hunt.' },
+  together: { id: 'quest:hunt-together', name: 'The Together Hunt', art: token(HUNT_CHEST, `<circle cx="27" cy="66" r="8" fill="${PAL.orange}" stroke="${PAL.ink}" stroke-width="2.5"/><circle cx="53" cy="66" r="8" fill="${PAL.green}" stroke="${PAL.ink}" stroke-width="2.5"/>`, PAL.mint), how: 'Find the treasure together, once both maps are finished.' },
+};
 /** There used to be one for watching Fidget. It isn't given now, but anyone who has it keeps it. */
-export const questSpecials = (track: Track, have: Record<string, string> = {}): StickerSpec[] =>
-  REGIONS.filter((rg) => rg[track] && have[`quest:${rg.id}:watch`]).map((rg) => ({ id: `quest:${rg.id}:watch`, name: `Watching Fidget at ${rg.name}`, art: token(place(regionSvg(rg), 14, 13, 52)), how: '' }));
+export const questSpecials = (track: Track, have: Record<string, string> = {}): StickerSpec[] => [...Object.values(HUNT_STICKERS),
+  ...REGIONS.filter((rg) => rg[track] && have[`quest:${rg.id}:watch`]).map((rg) => ({ id: `quest:${rg.id}:watch`, name: `Watching Fidget at ${rg.name}`, art: token(place(regionSvg(rg), 14, 13, 52)), how: '' }))];
 /** The stars already won, for showing the moment they are and for catching up. */
 export const questEarned = (p: Progress, track: Track): StickerSpec[] => REGIONS.filter((rg) => rg[track]).flatMap((rg) => {
   const rec = p.quest?.[`${track}:${rg.id}`], n = rec ? missionStars(rec, 'own', track === 'R') : 0;

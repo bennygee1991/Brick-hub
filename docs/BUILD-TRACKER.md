@@ -484,7 +484,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Quest M5**
 
-- [ ] **MQ-14** The Great Treasure Hunt
+- [x] **MQ-14** The Great Treasure Hunt
+  - opens from a chest on the finished map. Five clues for Ezra, eight for Ebony-Rose, each a place to find and one short Quest; a wrong place only repeats the clue. The Together Hunt (hub has no two-player choice, so a grown-up holds the button) has eight turns, two of them team stops, and each turn is one whole short Quest rather than a single step, so every story gets its ending. Hunts are saved by seed and stop, for both children when together, and merged so a finished one is never lost. Three stickers: first Hunt, golden Hunt, Together Hunt.
 
 **Session Quest M-art** (may take several sittings)
 

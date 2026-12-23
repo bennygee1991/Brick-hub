@@ -152,6 +152,9 @@ export interface DayStats {
   [k: string]: number | boolean | Partial<Record<string, number>> | undefined;
 }
 
+/** A Hunt, half-way or waiting for the next: where the clues came from (none between Hunts), stops done, the answers so far, and how many Hunts have been finished. */
+export interface HuntSave { seed?: number; stop: number; right: number; asked: number; runs: number; /** Rowan has told them about it. */ told?: boolean }
+
 export interface FactLog { r: number; w: number; ok: boolean; last: string }
 
 export interface Progress {
@@ -181,6 +184,9 @@ export interface Progress {
   quest?: Record<string, PlanetRecord>;
   /** A Maths Quest story left half-way: which one, the seed its numbers came from, the next step, and the round so far (see homework/quest/story.ts). */
   questInProgress?: { templateId: string; seed: number; step: number; at: number; right: number; asked: number };
+  /** The Great Treasure Hunt, alone and with a brother or sister (see homework/quest/hunt.ts). */
+  questHunt?: HuntSave;
+  questTogether?: HuntSave;
   /** Bible Quest's Scripture Garden: one plant per scripture id (see bible/garden.ts). */
   garden?: Record<string, GardenPlant>;
   /** Discovery Museum's My Garden: seeds growing in real time (see homework/museum/growGarden.ts). */

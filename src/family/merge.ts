@@ -8,6 +8,7 @@
  * - Homework progress: the newer copy wins, but each day's counts keep the higher number, and
  *   nothing won is lost: best scores, stations, stars, stickers and trophies come from both,
  *   and a robot named on one tablet keeps its name. The Word Workshop's words, toys and cards likewise.
+ *   A Treasure Hunt carries on from whichever tablet got furthest.
  * - Family settings: the newer copy wins.
  * - Word lists: matched by id, the newer copy wins (a deleted list stays as a marker).
  * - Brick Town players: the newer copy wins for name, looks and settings. Scores, play
@@ -122,6 +123,13 @@ function mergeWords(base: WorkshopLike, older: WorkshopLike): WorkshopLike {
   if (base.lastParade || older.lastParade) out.lastParade = latest(base.lastParade, older.lastParade);
   return out;
 }
+interface HuntLike { seed?: number; stop: number; right: number; asked: number; runs: number; told?: boolean }
+/** Whichever has finished more Hunts; in the same Hunt, whichever has got further; otherwise the newer one, `a`, unless it isn't hunting. */
+export function mergeHunt(a: HuntLike | undefined, b: HuntLike | undefined): HuntLike | undefined {
+  if (!a || !b) return a ?? b;
+  const further = a.runs !== b.runs ? (a.runs > b.runs ? a : b) : a.seed === b.seed ? (b.stop > a.stop ? b : a) : a.seed === undefined ? b : a;
+  return { ...further, ...(a.told || b.told ? { told: true } : {}) };
+}
 const WORLDS = ['rocket', 'workshop', 'quest'];
 
 export function mergeDays(a: Record<string, DayLike>, b: Record<string, DayLike>): Record<string, DayLike> {
@@ -158,6 +166,10 @@ export function mergeProgress<T extends ProgressLike>(a: T | undefined, b: T | u
   }
   const wx = (base as { wordWorkshop?: WorkshopLike }).wordWorkshop, wy = (older as { wordWorkshop?: WorkshopLike }).wordWorkshop;
   if (wx || wy) (out as Record<string, unknown>).wordWorkshop = wx && wy ? mergeWords(wx, wy) : wx ?? wy;
+  for (const k of ['questHunt', 'questTogether']) {
+    const hunt = mergeHunt((base as Record<string, unknown>)[k] as HuntLike | undefined, (older as Record<string, unknown>)[k] as HuntLike | undefined);
+    if (hunt) (out as Record<string, unknown>)[k] = hunt;
+  }
   for (const w of WORLDS) {
     const x = (base as Record<string, unknown>)[w], y = (older as Record<string, unknown>)[w];
     if (x || y) (out as Record<string, unknown>)[w] = mergeStations((x ?? {}) as Record<string, StationLike>, (y ?? {}) as Record<string, StationLike>);

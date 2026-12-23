@@ -2,6 +2,7 @@
 import { sfx, tune } from '../../core/audio';
 import { PAL } from '../../core/palette';
 import { htmlEl } from '../../ui/dom';
+import { FIDGET_PAWN as PAWN } from '../quest/pawns';
 import { REGIONS } from '../quest/regions';
 import { play, type RoundSkin } from './skin';
 
@@ -9,11 +10,6 @@ const NS = 'http://www.w3.org/2000/svg', INK = PAL.ink;
 /** The middle of the path, and how many spaces fit across the strip at once (fewer and bigger for the youngest). */
 const PATH = 138, FIT = { young: 6, older: 9 };
 
-/** A turned wooden peg with a fox's ears and tail, standing on 0,0. */
-const PAWN = `<g class="tail"><path d="M14 -16c22 4 26-14 20-28-4 12-12 14-20 14z" fill="${PAL.orange}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M29 -33c4-3 5-7 5-11 5 7 5 14 2 19z" fill="${PAL.cream}"/></g>
-  <path d="M-22 0c0-8 6-10 9-14 4-7 4-16 3-26h20c-1 10-1 19 3 26 3 4 9 6 9 14z" fill="${PAL.oak}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M-13 -13h26" stroke="${PAL.wood}" stroke-width="3" stroke-linecap="round"/>
-  <g class="ear"><path d="M-19 -58l-1-24 17 12z" fill="${PAL.orange}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></g><g class="ear right"><path d="M19 -58l1-24-17 12z" fill="${PAL.orange}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></g>
-  <circle cx="0" cy="-54" r="20" fill="${PAL.oak}" stroke="${INK}" stroke-width="3.5"/><circle cx="-7" cy="-56" r="3" fill="${INK}"/><circle cx="7" cy="-56" r="3" fill="${INK}"/><ellipse cx="0" cy="-48" rx="3.5" ry="2.8" fill="${INK}"/>`;
 const CHEST = `<rect x="-22" y="-26" width="44" height="26" rx="4" fill="${PAL.wood}" stroke="${INK}" stroke-width="3.5"/><path d="M-22 -13h44" stroke="${PAL.oak}" stroke-width="4"/><g class="chest-lid"><path d="M-24 -25c0-22 48-22 48 0z" fill="${PAL.oak}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></g><rect x="-5" y="-30" width="10" height="11" rx="3" fill="${PAL.yellow}" stroke="${INK}" stroke-width="2.5"/>`;
 const STAR = `<path d="M0 -22l6.5 14 15 2-11 10.500 3 15L0 12l-13.500 7.500 3-15-11-10.500 15-2z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="3.5" stroke-linejoin="round"/>`;
 

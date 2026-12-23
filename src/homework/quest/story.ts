@@ -33,25 +33,25 @@ export function savedQuest(c: Child, track: Track): { save: SavedQuest; template
 
 const TICK = '<svg viewBox="0 0 32 32" class="mq-tick" aria-hidden="true"><path d="M5 18l7 8L27 6" fill="none" stroke="#5DB143" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-export function questRound(c: Child, region: { id: string; name: string }, track: Track, look: Pick<RoundSource, 'colour' | 'icon' | 'cls'>): { source: RoundSource; finish(sum: RoundSummary): RoundSummary } {
-  const mine = savedQuest(c, track), from = mine?.template.region === region.id ? mine : null, size = QUEST_ROUND[track];
-  const first = from?.save.at ?? 0;
-  /** Right so far, and how many steps, from before the child left. */
-  let right = from?.save.right ?? 0, asked = from?.save.asked ?? 0;
-  const before = { right, asked };
-  const others = questsFor(region.id, track).filter((t) => t !== from?.template).sort(() => Math.random() - 0.5);
-  const plan = Array.from({ length: size - first }, (_, i) => {
-    const template = i === 0 && from ? from.template : others.pop()!, seed = i === 0 && from ? from.save.seed : Math.floor(Math.random() * 2 ** 31);
-    const story = template.intro(seeded(seed));
-    return { template, seed, story, steps: [...story.steps, story.final] };
-  });
-  const flat = plan.flatMap((p, i) => p.steps.map((_, step) => ({ quest: i, step }))).slice(from ? Math.min(from.save.step, plan[0].steps.length - 1) : 0);
-  /** Where to carry on from, kept after every answer so closing the app is as safe as the cross. */
-  const keep = (i: number) => {
-    const p = progressFor(c.key), at = flat[i];
-    if (at) p.questInProgress = { templateId: plan[at.quest].template.id, seed: plan[at.quest].seed, step: at.step, at: first + at.quest, right, asked }; else delete p.questInProgress;
-    touchProgress(c.key);
-  };
+type Look = Pick<RoundSource, 'colour' | 'icon' | 'cls'>;
+export interface Telling {
+  name: string;
+  /** Which place it is at. */
+  place: string;
+  /** Written over the story: which Quest, or which stop. */
+  heading(quest: number): string;
+  /** Steps of the first story that are done already. */
+  skip?: number;
+  /** Someone else reads the story out, so the app only asks the questions. */
+  readByHand?: boolean;
+  /** After every answer. `next`: the step to come, or none after the last. */
+  answered?(firstTry: boolean, next: { quest: number; step: number } | undefined): void;
+}
+
+/** Story Quests, one after another, as the questions of one round. */
+export function storySource(quests: { template: QuestTemplate; seed: number }[], look: Look, o: Telling): RoundSource {
+  const plan = quests.map(({ template, seed }) => { const story = template.intro(seeded(seed)); return { template, story, steps: [...story.steps, story.final] }; });
+  const flat = plan.flatMap((p, i) => p.steps.map((_, step) => ({ quest: i, step }))).slice(Math.min(o.skip ?? 0, plan[0].steps.length - 1));
 
   let top: HTMLElement, cards: HTMLElement, showing = -1;
   /** A right answer writes itself on the card: the picture if it was one, otherwise the words. */
@@ -71,7 +71,7 @@ export function questRound(c: Child, region: { id: string; name: string }, track
       if (quest !== showing) {
         showing = quest;
         top.setAttribute('aria-label', `Hear the story again. ${p.story.say}`);
-        top.replaceChildren(htmlEl(friendSvg(f)), h('span', {}, h('small', {}, `${FRIENDS[f].name} · Quest ${first + quest + 1} of ${size}`), h('span', {}, p.story.say)));
+        top.replaceChildren(htmlEl(friendSvg(f)), h('span', {}, h('small', {}, `${FRIENDS[f].name} · ${o.heading(quest)}`), h('span', {}, p.story.say)));
         cards.replaceChildren(...p.steps.map((s, k) => h('div', { class: 'mq-step' }, h('small', {}, k === p.steps.length - 1 ? 'Last step' : `Step ${k + 1}`), h('span', { class: 'mq-card' }, s.card), h('span', { class: 'mq-value' }))));
         p.steps.slice(0, step).forEach((s, k) => fill(cards.children[k], s, 'tick'));
         play(top, [{ transform: 'translateY(-12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 300);
@@ -83,27 +83,47 @@ export function questRound(c: Child, region: { id: string; name: string }, track
     },
     done(i, firstTry, told) {
       const { quest, step } = flat[i], p = plan[quest], el = cards.children[step];
-      asked++; if (firstTry) right++;
       fill(el, p.steps[step], told ? 'told' : 'tick');
       play(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], 300);
       if (step === p.steps.length - 1 && !told) {
         confettiBurst(top.closest<HTMLElement>('.hw-round')!, { amount: 40 });
         play(top.querySelector('.mq-friend')!, [0, -16, 0, -10, 0].map((y) => ({ transform: `translateY(${y}px)` })), 800);
       }
-      keep(i + 1);
+      o.answered?.(firstTry, flat[i + 1]);
     },
   };
 
   return {
-    source: {
-      ...look, name: `${region.name}: Quest`, total: flat.length, guided: true, place: region.id, story,
-      next(i): Question {
-        const { quest, step } = flat[i], p = plan[quest], q = p.steps[step].q;
-        // The story is told before its first question, and when a child comes back to it
-        const tell = i === 0 || flat[i - 1].quest !== quest;
-        return { ...q, ask: q.ask ?? q.say, say: tell ? `${p.story.say} ${q.say}` : q.say, visual: q.visual ?? p.story.picture };
-      },
+    ...look, name: o.name, total: flat.length, guided: true, place: o.place, story,
+    next(i): Question {
+      const { quest, step } = flat[i], p = plan[quest], q = p.steps[step].q;
+      // The story is told before its first question, and when a child comes back to it
+      const tell = !o.readByHand && (i === 0 || flat[i - 1].quest !== quest);
+      return { ...q, ask: q.ask ?? q.say, say: tell ? `${p.story.say} ${q.say}` : q.say, visual: q.visual ?? p.story.picture };
     },
+  };
+}
+
+/** A round of Quests at one place, carrying on from a half-finished one. */
+export function questRound(c: Child, region: { id: string; name: string }, track: Track, look: Look): { source: RoundSource; finish(sum: RoundSummary): RoundSummary } {
+  const mine = savedQuest(c, track), from = mine?.template.region === region.id ? mine : null, size = QUEST_ROUND[track];
+  const first = from?.save.at ?? 0;
+  /** Right so far, and how many steps, from before the child left. */
+  let right = from?.save.right ?? 0, asked = from?.save.asked ?? 0;
+  const before = { right, asked };
+  const others = questsFor(region.id, track).filter((t) => t !== from?.template).sort(() => Math.random() - 0.5);
+  const plan = Array.from({ length: size - first }, (_, i) => (i === 0 && from ? { template: from.template, seed: from.save.seed } : { template: others.pop()!, seed: Math.floor(Math.random() * 2 ** 31) }));
+  return {
+    source: storySource(plan, look, {
+      name: `${region.name}: Quest`, place: region.id, skip: from?.save.step, heading: (k) => `Quest ${first + k + 1} of ${size}`,
+      // Where to carry on from, kept after every answer so closing the app is as safe as the cross
+      answered(firstTry, next) {
+        const p = progressFor(c.key);
+        asked++; if (firstTry) right++;
+        if (next) p.questInProgress = { templateId: plan[next.quest].template.id, seed: plan[next.quest].seed, step: next.step, at: first + next.quest, right, asked }; else delete p.questInProgress;
+        touchProgress(c.key);
+      },
+    }),
     finish: (sum) => ({ ...sum, right: sum.right + before.right, total: (sum.total ?? 0) + before.asked }),
   };
 }

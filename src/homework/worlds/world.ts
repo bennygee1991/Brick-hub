@@ -156,6 +156,8 @@ export interface WorldConfig<S extends Station> {
   marker?: string;
   /** Paints the map itself, in place of the plain dashed line between stations. `done`: which stations are finished. */
   mapArt?(area: HTMLElement, spots: [number, number][], done: boolean[]): void;
+  /** Anything more on the map, each time it is shown. */
+  onMap?(ctx: WorldCtx, area: HTMLElement): void;
   /** Background decoration (stars, gears). */
   backdrop?(box: HTMLElement): void;
   allOpen(c: Child): boolean;
@@ -307,6 +309,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     const crew = h('div', { class: 'nr-crew' }, guide.el, helper.el, bubble);
     const dock = h('div', { class: 'nr-dock' }, cfg.rewardBox?.(ctx, parts) ?? h('div', { class: 'nr-rocket-box' }, htmlEl(cfg.reward(parts, undefined, ST, c)), h('b', {}, `${parts.size} / ${ST.length}`)), ...(cfg.games?.length ? [playButton()] : []), ...cfg.dock(ctx));
     s.main.replaceChildren(area, crew, dock);
+    cfg.onMap?.(ctx, area);
     if (fresh || parts.size === ST.length) { guide.act('cheer'); helper.act('cheer'); } else guide.act(met ? 'think' : 'wave');
     met = true;
     if (fresh && cfg.parade) cfg.parade(ctx, area, SPOTS);

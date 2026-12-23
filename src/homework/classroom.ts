@@ -10,8 +10,7 @@ import { sfx, tune } from '../core/audio';
 import { buildAvatar } from '../core/avatar3d';
 import { createStage } from '../core/engine';
 import { input } from '../core/input';
-import { getSave } from '../core/state';
-import type { AnimalId } from '../core/types';
+import { avatarFor } from './look';
 import { signSprite } from '../hub/signs';
 import { cyl, mat, put, rbox, sphere } from '../hub/toy';
 import { avatarIcon } from '../ui/avatarIcon';
@@ -54,12 +53,6 @@ interface TableSpot extends Place { group: THREE.Group; sign: THREE.Sprite; sign
 
 type Goal = ActivityId | 'door' | 'book';
 interface Ring { base: THREE.Mesh; fill: THREE.Mesh }
-
-/** The avatar: the child's Brick Town animal if a player is linked to them. */
-function avatarFor(c: Child): { animal: AnimalId; colour: string } {
-  const p = getSave().players.find((x) => x.child === c.key);
-  return p ? { animal: p.animal, colour: p.colour } : { animal: c.animal, colour: c.colour };
-}
 
 export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const c = o.child;

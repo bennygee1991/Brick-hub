@@ -84,6 +84,9 @@ const FIND: Record<string, string> = {
   chest: `<rect x="-13" y="-4" width="26" height="16" rx="3" fill="#A86B3C" stroke="${INK}" stroke-width="3"/><path d="M-13-4c0-8 26-8 26 0" fill="#A86B3C" stroke="${INK}" stroke-width="3"/><rect x="-3" y="-2" width="6" height="7" fill="#FFD84D"/>`,
 };
 
+/** One discovery by itself. */
+export const findSvg = (id: string): string => `<svg viewBox="-22 -22 44 44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle r="20" fill="${PAL.butter}" stroke="${PAL.white}" stroke-width="3"/>${FIND[id] ?? ''}</svg>`;
+
 /** The treasure map: one spot per region, its discovery drawn once found (dashed until then). */
 export function treasureMapSvg(found: Set<string>, glow: string | undefined, stations: Station[]): string {
   const n = stations.length, cols = n > 5 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / cols);

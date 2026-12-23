@@ -7,11 +7,16 @@
  */
 import { sfx } from '../../core/audio';
 import { settingsFor, type Child, type Ticket } from '../../family/family';
-import { h, htmlEl } from '../../ui/dom';
+import { grownupsGate } from '../../family/gate';
+import { button, h, htmlEl } from '../../ui/dom';
+import { avatarIcon } from '../../ui/avatarIcon';
 import { ACTIVITY_ICONS } from '../activities';
-import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
+import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig, type WorldCtx } from '../worlds/world';
+import { avatarFor } from '../look';
 import { boxLid, FIDGET, regionSvg, ROWAN, treasureMapSvg } from './art';
 import { friendSvg } from './friends';
+import { HUNT_ICON, hunting, huntOf, openHunt, saveHunt } from './hunt';
+import { bothDone, mapDone, openTogether, pair } from './togetherHunt';
 import type { Question, Visual } from '../questions';
 import { REGIONS, type Region } from './regions';
 import { marketStall } from './play/marketStall';
@@ -48,6 +53,37 @@ export function retell(q: Question): Question {
   };
 }
 
+const SPOTS: Record<Track, [number, number][]> = {
+  R: [[10, 70], [26, 25], [42, 70], [58, 25], [74, 70], [90, 25]],
+  '3': [[8, 70], [20, 25], [32, 70], [44, 25], [56, 70], [68, 25], [80, 70], [92, 25]],
+};
+const startHunt = (ctx: WorldCtx) => ctx.cover((done) => openHunt(ctx.parent, { child: ctx.child, track: ctx.track, spots: SPOTS[ctx.track], onClose: done }));
+
+/** With every discovery found, the treasure chest takes the compass's corner of the map, and Rowan says what it is for. */
+function huntOnMap(ctx: WorldCtx, area: HTMLElement): void {
+  if (!mapDone(ctx.child)) return;
+  area.classList.add('has-hunt');
+  const go = h('button', { class: 'hunt-open', type: 'button', 'aria-label': hunting(ctx.child) ? 'Carry on with the Treasure Hunt' : 'The Great Treasure Hunt' }, htmlEl(HUNT_ICON), h('span', {}, 'Treasure Hunt'));
+  go.addEventListener('click', () => { sfx('tap'); startHunt(ctx); });
+  area.append(go);
+  if (bothDone()) {
+    const both = h('button', { class: 'hunt-open both', type: 'button', 'aria-label': 'Treasure Hunt together' }, h('i', { class: 'hunt-faces', 'aria-hidden': 'true' }, ...pair()!.map((c) => { const a = avatarFor(c); return htmlEl(avatarIcon(a.animal, a.colour)); })), h('span', {}, 'Together'));
+    // Answers count for both children, so a grown-up says when they are playing together
+    both.addEventListener('click', () => { sfx('tap'); ctx.say('Ask a grown-up to start the Together Hunt.'); grownupsGate(ctx.shell.box, () => ctx.cover((done) => openTogether(ctx.parent, { child: ctx.child, spots: SPOTS, onClose: done }))); });
+    area.append(both);
+  }
+  const had = huntOf(ctx.child);
+  if (had.told || had.runs) return;
+  saveHunt(ctx.child, { ...had, told: true });
+  const news = 'Every treasure is found! Now for the Great Treasure Hunt. Follow my clues, and Fidget will dig up the chest!';
+  const close = () => { card.remove(); go.focus({ preventScroll: true }); };
+  const start = button({ icon: 'play', label: 'Start the Hunt', colour: 'green', big: true, onClick: () => { sfx('tap'); card.remove(); startHunt(ctx); } });
+  const card = h('div', { class: 'hunt-news', role: 'dialog', 'aria-label': 'The Great Treasure Hunt' }, h('div', { class: 'hunt-news-card' }, htmlEl(ROWAN), h('div', {}, h('b', {}, 'The Great Treasure Hunt!'), h('p', {}, news), h('div', { class: 'row' }, button({ icon: 'back', label: 'Later', colour: 'white', big: true, onClick: close }), start)), htmlEl(HUNT_ICON)));
+  ctx.shell.box.append(card);
+  ctx.say(news);
+  start.focus({ preventScroll: true });
+}
+
 export const QUEST: WorldConfig<Region> = {
   retell,
   id: 'quest',
@@ -65,10 +101,8 @@ export const QUEST: WorldConfig<Region> = {
   earned: questEarned,
   activity: 'maths3',
   stations: REGIONS,
-  spots: {
-    R: [[10, 70], [26, 25], [42, 70], [58, 25], [74, 70], [90, 25]],
-    '3': [[8, 70], [20, 25], [32, 70], [44, 25], [56, 70], [68, 25], [80, 70], [92, 25]],
-  },
+  spots: SPOTS,
+  onMap: huntOnMap,
   art: (rg, locked) => regionSvg(rg, locked),
   colourOf: (rg) => rg.look[1],
   guide: ROWAN,
@@ -77,7 +111,11 @@ export const QUEST: WorldConfig<Region> = {
   reward: treasureMapSvg,
   extra: { name: 'Quest', note: 'A story puzzle in steps', intro: '' },
   extraRound: (c, rg, track) => questRound(c, rg, track, { colour: rg.look[1], icon: ACTIVITY_ICONS.maths3, cls: 'mq-round' }),
-  greet: (ctx) => { const s = savedQuest(ctx.child, ctx.track); return s && `${ctx.young ? '' : `You left a Quest half-way in ${REGIONS.find((x) => x.id === s.template.region)!.name}. `}Shall we carry on with our Quest?`; },
+  greet(ctx) {
+    const q = savedQuest(ctx.child, ctx.track);
+    if (q) return `${ctx.young ? '' : `You left a Quest half-way in ${REGIONS.find((x) => x.id === q.template.region)!.name}. `}Shall we carry on with our Quest?`;
+    return mapDone(ctx.child) && hunting(ctx.child) ? `${ctx.young ? '' : 'The treasure is still out there! '}Shall we carry on with the Treasure Hunt?` : mapDone(ctx.child) && !huntOf(ctx.child).runs ? 'Tap the treasure chest for the Great Treasure Hunt!' : null;
+  },
   mapArt: boxLid,
   allOpen: (c) => !!settingsFor(c.key).questOpen,
   words: {
