@@ -42,6 +42,7 @@ LIGHTS = {
 # characters are modelled facing right (+x), everything else facing the camera (+z).
 ANGLES = {'side': (0, 0, 1), 'front': (0, 0, 1), 'three_quarter': (0.47, 0.574, 0.671), 'top': (0, 1, 0),
           'front_high': (0, 0.3, 0.95),   # from the front, looking down a little: into a box or a basket
+          'table': (0, 0.643, 0.766),     # looking down at a board game from a chair
           'portrait': (0.171, 0.174, 0.97)}   # 10 degrees round and 10 degrees down
 
 _g = {}

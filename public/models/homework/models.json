@@ -1,4 +1,13 @@
 {
+ "quest_chest": {
+  "bytes": 81076,
+  "tris": {
+   "lod0": 2668,
+   "lod1": 1596
+  },
+  "script": "quest_chest",
+  "hash": "e3c7477e"
+ },
  "workshop_robot": {
   "bytes": 184332,
   "tris": {

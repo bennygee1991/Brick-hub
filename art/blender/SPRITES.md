@@ -25,7 +25,7 @@ Copy `art/blender/dragon/sprites/test_cube.py`. The parts:
   `if __name__ == '__main__': tb.run(...)`).
 - `sr.setup_sprite_scene(frame_px, tiles_w, tiles_h, angle=, outline=, origin=)`
   - A unit is a game tile: 128 px at @2x, or give the width of the frame in `frame_px`.
-  - `angle`: `side`, `front`, `three_quarter` or `top`. For a side-on game, model the
+  - `angle`: `side`, `front`, `front_high`, `table`, `three_quarter` or `top`. For a side-on game, model the
     character facing right (+x). The game flips it to face left.
   - `outline=False` leaves out the soft ink line (3 px, 60%). It is drawn round the finished
     picture, not as a shell round the model, so it is the same width everywhere.

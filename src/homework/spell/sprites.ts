@@ -4,7 +4,7 @@
  *
  *   <g data-ww="ww_people|quill_body quill_eyes:eyes …|60 117 .39">…the drawing…</g>
  *
- * (a name after a colon is the layer's class, for the style sheet to show and hide). `watch(root)` swaps the
+ * (a name after a colon is the layer's class, for the style sheet to show and hide; more than one is joined with dots). `watch(root)` swaps the
  * pictures in as anything marked is shown. Whatever has not loaded, or never does, keeps its drawing.
  */
 import { loadAtlas } from '../../core/sprites';
@@ -25,7 +25,7 @@ async function put(g: SVGGElement): Promise<void> {
   if (!atlas) { rest.set(sheet, Date.now() + 60_000); return; }
   const out = layers.split(' ').map((l) => {
     const [name, cls] = l.split(':'), p = cutFrame(`homework/${sheet}`, atlas, name);
-    return p && `<g${cls ? ` class="l-${cls}"` : ''}>${imageTag(p.href, x - p.ox * k, y - p.oy * k, p.w * k, p.h * k)}</g>`;
+    return p && `<g${cls ? ` class="${cls.split('.').map((c) => `l-${c}`).join(' ')}"` : ''}>${imageTag(p.href, x - p.ox * k, y - p.oy * k, p.w * k, p.h * k)}</g>`;
   });
   if (out.some((o) => !o)) return;
   g.innerHTML = out.join('');

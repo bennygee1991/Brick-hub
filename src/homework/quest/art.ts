@@ -9,6 +9,7 @@ import { h, htmlEl } from '../../ui/dom';
 import { sleepy } from '../worlds/locked';
 import type { Station } from '../worlds/world';
 import type { Region } from './regions';
+import { islandPic, lidPics, lockPic, rosePic } from './blender';
 
 const INK = '#23324A';
 
@@ -61,8 +62,8 @@ export function regionSvg(rg: Region, locked = false): string {
   };
   const pic = lm[rg.id] ?? '';
   const drawn = locked
-    ? `${sleepy(`<path d="M8 26l50 8v62L8 88zM112 26l-50 8v62l50-8z" fill="${land}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><g transform="translate(18 18) scale(.7)">${pic}</g>`)}<path d="M8 90l50 8h4l50-8v7l-50 8h-4L8 97z" fill="${PAL.oak}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>${PEG}`
-    : `<ellipse cx="60" cy="78" rx="56" ry="31" fill="${PAL.butter}" opacity=".75"/><ellipse cx="60" cy="72" rx="54" ry="34" fill="${land}" stroke="${INK}" stroke-width="4"/>${pic}`;
+    ? lockPic(rg.id, `${sleepy(`<path d="M8 26l50 8v62L8 88zM112 26l-50 8v62l50-8z" fill="${land}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><g transform="translate(18 18) scale(.7)">${pic}</g>`)}<path d="M8 90l50 8h4l50-8v7l-50 8h-4L8 97z" fill="${PAL.oak}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>${PEG}`)
+    : islandPic(rg.id, `<ellipse cx="60" cy="78" rx="56" ry="31" fill="${PAL.butter}" opacity=".75"/><ellipse cx="60" cy="72" rx="54" ry="34" fill="${land}" stroke="${INK}" stroke-width="4"/>${pic}`);
   return `<svg class="nr-planet-art mq-region" viewBox="0 0 120 110" role="img" aria-label="${rg.name}${locked ? ' (locked)' : ''}" xmlns="http://www.w3.org/2000/svg">${drawn}</svg>`;
 }
 
@@ -110,9 +111,10 @@ const BETWEEN = 3;
 /** The inside of the box lid: a painted sea in a wooden frame, and a path of round spaces that light up behind each finished place. */
 export function boxLid(area: HTMLElement, spots: [number, number][], done: boolean[]): void {
   const wave = (x: number, y: number) => `<path d="M${x} ${y}q9-9 18 0t18 0t18 0" fill="none" stroke="${PAL.blue}" stroke-width="4" stroke-linecap="round" opacity=".5"/>`;
-  const rose = `<svg class="mq-rose" viewBox="-56 -56 112 112" aria-hidden="true"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><circle r="42" fill="${PAL.cream}" opacity=".85"/><path d="M0-52l9 43h-18zM0 52l9-43h-18z" fill="${PAL.red}"/><path d="M-52 0l43 9v-18zM52 0l-43 9v-18z" fill="${PAL.butter}"/><circle r="6" fill="${PAL.oak}"/></g></svg>`;
+  const rose = `<svg class="mq-rose" viewBox="-56 -56 112 112" aria-hidden="true">${rosePic(`<g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><circle r="42" fill="${PAL.cream}" opacity=".85"/><path d="M0-52l9 43h-18zM0 52l9-43h-18z" fill="${PAL.red}"/><path d="M-52 0l43 9v-18zM52 0l-43 9v-18z" fill="${PAL.butter}"/><circle r="6" fill="${PAL.oak}"/></g>`)}</svg>`;
   area.classList.add('mq-lid');
   area.prepend(htmlEl(`<svg class="mq-sea" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[[60, 50], [330, 40], [600, 360], [800, 60], [180, 350], [430, 210], [700, 200], [40, 220]].map(([x, y]) => wave(x, y)).join('')}</svg>`), htmlEl(rose));
+  lidPics(area);
   spots.slice(1).forEach(([x2, y2], i) => {
     const [x1, y1] = spots[i];
     for (let k = 1; k <= BETWEEN; k++) {

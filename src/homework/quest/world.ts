@@ -18,6 +18,7 @@ import { friendSvg } from './friends';
 import { HUNT_ICON, hunting, huntOf, openHunt, saveHunt } from './hunt';
 import { bothDone, mapDone, openTogether, pair } from './togetherHunt';
 import type { Question, Visual } from '../questions';
+import { watchQuest } from './blender';
 import { REGIONS, type Region } from './regions';
 import { marketStall } from './play/marketStall';
 import { questEarned, questSpecials, questSticker, regionStickers } from './stickers';
@@ -144,5 +145,7 @@ export const regionOpen = (c: Child, track: Track, i: number) => stationOpen(Q, 
 export const discoveries = (c: Child, track: Track) => partsGot(Q, c, track);
 
 export function openMathsQuest(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
-  return openWorld(QUEST, parent, o);
+  // Everything of Maths Quest's is shown inside `parent`: the map, the rounds and the Hunts
+  const still = watchQuest(parent), shut = openWorld(QUEST, parent, { ...o, onClose(sum) { still(); o.onClose(sum); } });
+  return () => { still(); shut(); };
 }

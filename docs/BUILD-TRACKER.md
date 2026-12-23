@@ -490,6 +490,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Quest M-art** (may take several sittings)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - Batch 1 done: the box lid (Q-03), both pawns (Q-02 part 2, Q-18), the bridge (Q-18) and the treasure chest in pictures and in 3D for the shelf (Q-10). The map stretches with the screen, so the 14 islands are pictures of their own over one painted sea, not one painting. The pawns have a standing picture and a spin; the hop, squash and wobble are still the game's own movement. Every drawing stays as the fallback. Contact sheet: `docs/screenshots/maths-quest-art-1.png`.
+  - Still to make: Rowan, Fidget the fox, Mrs Bustle and Tock, region boards, board-game table, board pieces, Quest cards, discoveries, stickers, picture items, Market Stall.
 - [ ] **MQ-18** Animated Rowan and Fidget; silly moments (Should, moved up so the new art shows)
 - [ ] **MQ-21** Tests (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge

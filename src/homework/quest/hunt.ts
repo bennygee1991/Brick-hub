@@ -26,6 +26,7 @@ import { boxLid, FIDGET, findSvg, regionSvg, ROWAN } from './art';
 import { friendSvg, type FriendId } from './friends';
 import { FIDGET_PAWN, pawnSvg } from './pawns';
 import { int, pick, shuffle, type QuestTemplate } from './questKit';
+import { chestPic, shutChestPic } from './blender';
 import { REGIONS, type Region } from './regions';
 import { HUNT_STICKERS } from './stickers';
 import { questsFor, storySource } from './story';
@@ -75,6 +76,8 @@ export interface Lid {
   walk(to: number, then: () => void): void;
   /** Hops where it stands: that isn't the place. */
   shake(): void;
+  /** Once round on the spot, pleased. */
+  cheer(): void;
   at(): number;
   mark(i: number): void;
 }
@@ -110,19 +113,21 @@ export function huntLid(track: Track, spots: [number, number][], o: { from: numb
       } else play(pawn.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-18px)' }, { transform: 'none' }], ms);
       o.timers.after(ms / 1000 + 0.25, then);
     },
+    cheer() { pawn.classList.add('cheer'); o.timers.after(0.8, () => pawn.classList.remove('cheer')); },
     shake() { play(pawn.firstElementChild!, [0, -9, 8, -5, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 420); },
   };
 }
 
 // ---------------------------------------------------------------- the finale
-const CHEST_BIG = `<svg class="hunt-chest" viewBox="-60 -84 120 96" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"><g class="lid"><path d="M-46 -40c0-42 92-42 92 0z" fill="${PAL.oak}"/><path d="M-32 -42v-24M32 -42v-24" stroke="${PAL.yellow}" stroke-width="9"/></g><rect x="-46" y="-42" width="92" height="46" rx="6" fill="${PAL.wood}"/><path d="M-32 -40v42M32 -40v42" stroke="${PAL.yellow}" stroke-width="9"/><rect x="-10" y="-48" width="20" height="22" rx="5" fill="${PAL.yellow}"/></g></svg>`;
-export const HUNT_ICON = CHEST_BIG.replace('hunt-chest', 'hunt-icon');
+const CHEST = `<g stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"><g class="lid"><path d="M-46 -40c0-42 92-42 92 0z" fill="${PAL.oak}"/><path d="M-32 -42v-24M32 -42v-24" stroke="${PAL.yellow}" stroke-width="9"/></g><rect x="-46" y="-42" width="92" height="46" rx="6" fill="${PAL.wood}"/><path d="M-32 -40v42M32 -40v42" stroke="${PAL.yellow}" stroke-width="9"/><rect x="-10" y="-48" width="20" height="22" rx="5" fill="${PAL.yellow}"/></g>`;
+const chestSvg = (cls: string, art: string) => `<svg class="${cls}" viewBox="-60 -84 120 96" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${art}</svg>`;
+export const HUNT_ICON = chestSvg('hunt-icon', shutChestPic(4, 104, CHEST));
 const PACK = `<svg class="hunt-pack" viewBox="0 0 90 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"><path d="M32 20c0-20 26-20 26 0" fill="none" stroke-width="6"/><rect x="12" y="18" width="66" height="76" rx="20" fill="${PAL.teal}"/><path d="M12 44c0-34 66-34 66 0v6H12z" fill="${PAL.leaf}"/><rect x="24" y="60" width="42" height="26" rx="8" fill="${PAL.oak}"/><rect x="38" y="44" width="14" height="14" rx="3" fill="${PAL.yellow}"/></g></svg>`;
 
 /** Fidget digs, the chest opens, everybody cheers, and the treasures settle into the backpack. A tap goes straight to the end. Returns a way to stop it. */
 export function finale(s: Shell, o: { finds: string[]; friends: FriendId[]; timers: SceneTimers; say: string; then(): void }): () => void {
   const calm = isCalm(), n = o.friends.length;
-  const pile = h('div', { class: 'hunt-earth', 'aria-hidden': 'true' }), chest = htmlEl(CHEST_BIG), pack = htmlEl(PACK), dog = h('div', { class: 'hunt-digger', 'aria-hidden': 'true' }, htmlEl(FIDGET));
+  const pile = h('div', { class: 'hunt-earth', 'aria-hidden': 'true' }), chest = htmlEl(chestSvg('hunt-chest', chestPic(4, 104, CHEST))), pack = htmlEl(PACK), dog = h('div', { class: 'hunt-digger', 'aria-hidden': 'true' }, htmlEl(FIDGET));
   const crowd = o.friends.map((f, i) => h('div', { class: 'hunt-friend', style: `left:${7 + (86 * i) / Math.max(1, n - 1)}%;bottom:${37 - 4 * Math.abs((i / Math.max(1, n - 1)) * 2 - 1)}%` }, htmlEl(friendSvg(f))));
   const finds = o.finds.map((f) => h('i', { class: 'hunt-find', 'aria-hidden': 'true' }, htmlEl(findSvg(f))));
   const stage = h('div', { class: 'hunt-finale' }, ...crowd, h('div', { class: 'hunt-hole', 'aria-hidden': 'true' }), chest, pile, dog, pack, ...finds);

@@ -9,6 +9,7 @@ import { PAL } from '../core/palette';
 import { progressFor, touchProgress, type Child } from '../family/family';
 import { cone, cyl, mat, put, rbox, sphere } from '../hub/toy';
 import type { ActivityId } from './activities';
+import { chest3d, CHEST_OPEN, loadChest3d } from './quest/chest3d';
 import { QUEST } from './quest/world';
 import { ROCKET } from './rocket/world';
 import { ROOM } from './room';
@@ -92,7 +93,7 @@ function treasure(id: string): THREE.Group {
   return g;
 }
 
-/** A trophy with exactly the parts that have been won. Simple toy shapes until the Blender ones are made. */
+/** A trophy with exactly the parts that have been won. The chest is the Blender one once it is in; the others are simple toy shapes. */
 export function trophyModel(id: TrophyId, s: TrophyState, places: string[]): THREE.Group {
   const g = new THREE.Group(), has = (p: string) => s.parts.has(p);
   g.name = id;
@@ -119,16 +120,21 @@ export function trophyModel(id: TrophyId, s: TrophyState, places: string[]): THR
     g.children.forEach((o) => { o.position.y -= drop; });
   } else {
     // A treasure chest. Shut, with a dot to count each discovery; open once the map is finished, with them all peeping out
-    put(g, rbox(0.78, 0.36, 0.5, 0.05, 1), mat(PAL.wood), 0, 0.2, 0);
-    for (const k of [-1, 1]) put(g, rbox(0.1, 0.4, 0.54, 0.03, 1), mat(PAL.yellow, 0.3), k * 0.33, 0.2, 0);
-    const lid = new THREE.Group();
-    lid.position.set(0, 0.38, -0.25);
-    const top = put(lid, cyl(0.25, 0.25, 0.78, 20), mat(PAL.oak), 0, 0, 0.25);
-    top.rotation.z = Math.PI / 2; top.scale.x = 0.72;
-    for (const k of [-1, 1]) { const band = put(lid, cyl(0.265, 0.265, 0.1, 20), mat(PAL.yellow, 0.3), k * 0.33, 0, 0.25); band.rotation.z = Math.PI / 2; band.scale.x = 0.72; }
-    put(lid, rbox(0.14, 0.16, 0.05, 0.03, 1), mat(PAL.yellow, 0.3), 0, -0.02, 0.51);
-    g.add(named(lid, 'lid'));
-    lid.userData.rest = s.done ? -1.15 : 0;
+    const made = chest3d();
+    let lid = made?.getObjectByName('lid');
+    if (made && lid) g.add(made);
+    else {
+      put(g, rbox(0.78, 0.36, 0.5, 0.05, 1), mat(PAL.wood), 0, 0.2, 0);
+      for (const k of [-1, 1]) put(g, rbox(0.1, 0.4, 0.54, 0.03, 1), mat(PAL.yellow, 0.3), k * 0.33, 0.2, 0);
+      lid = new THREE.Group();
+      lid.position.set(0, 0.38, -0.25);
+      const top = put(lid, cyl(0.25, 0.25, 0.78, 20), mat(PAL.oak), 0, 0, 0.25);
+      top.rotation.z = Math.PI / 2; top.scale.x = 0.72;
+      for (const k of [-1, 1]) { const band = put(lid, cyl(0.265, 0.265, 0.1, 20), mat(PAL.yellow, 0.3), k * 0.33, 0, 0.25); band.rotation.z = Math.PI / 2; band.scale.x = 0.72; }
+      put(lid, rbox(0.14, 0.16, 0.05, 0.03, 1), mat(PAL.yellow, 0.3), 0, -0.02, 0.51);
+      g.add(named(lid, 'lid'));
+    }
+    lid.userData.rest = s.done ? (made ? CHEST_OPEN : -1.15) : 0;
     lid.rotation.x = lid.userData.rest;
     if (s.done) {
       put(g, rbox(0.62, 0.03, 0.36, 0.01, 1), mat(PAL.butter, 0.4, PAL.orange), 0, 0.38, 0);
@@ -189,6 +195,7 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, frie
   };
   refresh();
   void loadRobot3d().then(refresh);
+  void loadChest3d().then(refresh);
   // Puffs of white behind the rocket, used again and again
   const puffs = Array.from({ length: 8 }, () => { const m = put(group, sphere(1, 10, 8), mat(PAL.white), 0, 0, 0); m.visible = false; m.castShadow = false; m.userData.live = true; return m; });
   let trail = 0, at = 0;

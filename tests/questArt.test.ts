@@ -1,0 +1,45 @@
+// @vitest-environment jsdom
+/** Maths Quest's Blender pictures: each one the code asks for is in the packed list, and without them the drawings are still there. */
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { boxLid, regionSvg } from '../src/homework/quest/art';
+import { HUNT_ICON } from '../src/homework/quest/hunt';
+import { FIDGET_PAWN, PIPPA_PAWN } from '../src/homework/quest/pawns';
+import { chestPic } from '../src/homework/quest/blender';
+import { REGIONS } from '../src/homework/quest/regions';
+import { trophyModel } from '../src/homework/trophies';
+
+const list = (sheet: string) => JSON.parse(readFileSync(`public/assets/sprites/homework/${sheet}.json`, 'utf8')).frames as Record<string, { w: number; h: number }>;
+const asked = (svg: string) => [...svg.matchAll(/data-ww="([^|"]+)\|([^|"]+)\|/g)].map((m) => ({ sheet: m[1], names: m[2].split(' ').map((l) => l.split(':')[0]) }));
+
+describe('Maths Quest pictures', () => {
+  it('has a picture for every place, open or locked, and for the pawns and the chest', () => {
+    const map = document.createElement('div');
+    boxLid(map, [[10, 70], [30, 30]], [true, false]);
+    const all = [...REGIONS.flatMap((r) => [regionSvg(r), regionSvg(r, true)]), FIDGET_PAWN, PIPPA_PAWN, HUNT_ICON, chestPic(0, 50, '<g/>'), map.innerHTML];
+    for (const svg of all) {
+      const want = asked(svg);
+      expect(want.length).toBeGreaterThan(0);
+      for (const { sheet, names } of want) for (const n of names) expect(list(sheet)[n], `${sheet}/${n}`).toBeTruthy();
+    }
+    expect(list('quest_sea').sea_sea.w).toBeGreaterThan(1800);
+    for (const n of ['lid_rim', 'lid_bridge']) expect(list('quest_lid')[n]).toBeTruthy();
+    // Small enough for a tablet to fetch quickly
+    for (const s of ['islands', 'lid', 'sea', 'pawns', 'chest']) expect(readFileSync(`public/assets/sprites/homework/quest_${s}@2x.webp`).length).toBeLessThan(260_000);
+  });
+  it('keeps every drawing until its picture is in', () => {
+    for (const r of REGIONS) for (const locked of [false, true]) {
+      const box = document.createElement('div');
+      box.innerHTML = regionSvg(r, locked);
+      expect(box.querySelectorAll('[data-ww] path, [data-ww] rect, [data-ww] ellipse').length).toBeGreaterThan(2);
+      expect(!!box.querySelector('.nr-lock')).toBe(locked);
+    }
+  });
+  it('has the chest for the classroom shelf, and a simple one in case it never loads', () => {
+    expect(existsSync('public/models/homework/quest_chest.glb')).toBe(true);
+    for (const done of [false, true]) {
+      const lid = trophyModel('quest', { parts: new Set(['acorn']), total: 6, done, hunt: done }, ['acorn', 'key']).getObjectByName('lid')!;
+      expect(lid.rotation.x < -0.5).toBe(done);
+    }
+  });
+});

@@ -22,6 +22,7 @@ import { starRow, starsFor } from '../stars';
 import { award } from '../stickers';
 import { trackOf, type Track } from '../worlds/world';
 import { friendSvg } from './friends';
+import { bridgePic } from './blender';
 import { finale, findsOf, friendsAt, HUNT_ICON, HUNT_LOOK, huntLid, huntOf, huntStops, newSeed, over, placesOf, saveHunt, type Lid, type Stop } from './hunt';
 import { FIDGET_PAWN, PIPPA_PAWN } from './pawns';
 import { HUNT_STICKERS } from './stickers';
@@ -71,7 +72,9 @@ export function openTogether(parent: HTMLElement, o: { child: Child; spots: Reco
     lids = tracks.map((t, i) => huntLid(t, o.spots[t], { from: at[i], pawn: i ? PIPPA_PAWN : FIDGET_PAWN, timers }));
     plan.slice(0, save.stop).forEach((t) => lids[t.who].mark(idx(t)));
     lids.forEach((l, i) => l.el.append(h('div', { class: 'hunt-name' }, face(i), h('b', {}, names[i]))));
-    return h('div', { class: 'hunt-two' }, lids[0].el, h('div', { class: 'hunt-bridge', 'aria-hidden': 'true' }, htmlEl(HUNT_ICON)), lids[1].el);
+    const bridge = h('div', { class: 'hunt-bridge', 'aria-hidden': 'true' }, htmlEl(HUNT_ICON));
+    bridgePic(bridge);
+    return h('div', { class: 'hunt-two' }, lids[0].el, bridge, lids[1].el);
   }
 
   function board() {
@@ -125,7 +128,8 @@ export function openTogether(parent: HTMLElement, o: { child: Child; spots: Reco
     // Both step on to the bridge at the same moment
     say('To the bridge, both together!');
     lids.forEach((l, i) => { const p = l.el.querySelector<HTMLElement>('.hunt-pawn')!, from = { left: p.style.left, top: p.style.top }, to = { left: i ? '4%' : '96%', top: '56%' }; Object.assign(p.style, to); play(p, [from, to], 1600, { easing: 'ease-in-out' }); });
-    timers.after(isCalm() ? 2.8 : 2, () => {
+    if (!isCalm()) timers.after(1.7, () => lids.forEach((l) => l.cheer()));
+    timers.after(isCalm() ? 2.8 : 2.6, () => {
       show = finale(s, { finds: [...new Set(tracks.flatMap(findsOf))], friends: friendsAt(tracks), timers, say: 'You found it together! Hooray for both of you!', then() {
         const done = button({ icon: 'play', label: 'Map', colour: 'green', big: true, onClick: leave });
         const more = button({ icon: 'again', label: 'New Hunt', colour: 'white', big: true, onClick: () => begin() });

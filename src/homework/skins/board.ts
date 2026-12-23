@@ -3,6 +3,7 @@ import { sfx, tune } from '../../core/audio';
 import { PAL } from '../../core/palette';
 import { htmlEl } from '../../ui/dom';
 import { FIDGET_PAWN as PAWN } from '../quest/pawns';
+import { chestPic } from '../quest/blender';
 import { REGIONS } from '../quest/regions';
 import { play, type RoundSkin } from './skin';
 
@@ -10,7 +11,7 @@ const NS = 'http://www.w3.org/2000/svg', INK = PAL.ink;
 /** The middle of the path, and how many spaces fit across the strip at once (fewer and bigger for the youngest). */
 const PATH = 138, FIT = { young: 6, older: 9 };
 
-const CHEST = `<rect x="-22" y="-26" width="44" height="26" rx="4" fill="${PAL.wood}" stroke="${INK}" stroke-width="3.5"/><path d="M-22 -13h44" stroke="${PAL.oak}" stroke-width="4"/><g class="chest-lid"><path d="M-24 -25c0-22 48-22 48 0z" fill="${PAL.oak}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></g><rect x="-5" y="-30" width="10" height="11" rx="3" fill="${PAL.yellow}" stroke="${INK}" stroke-width="2.5"/>`;
+const CHEST = chestPic(0, 50, `<rect x="-22" y="-26" width="44" height="26" rx="4" fill="${PAL.wood}" stroke="${INK}" stroke-width="3.5"/><path d="M-22 -13h44" stroke="${PAL.oak}" stroke-width="4"/><g class="chest-lid"><path d="M-24 -25c0-22 48-22 48 0z" fill="${PAL.oak}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></g><rect x="-5" y="-30" width="10" height="11" rx="3" fill="${PAL.yellow}" stroke="${INK}" stroke-width="2.5"/>`);
 const STAR = `<path d="M0 -22l6.5 14 15 2-11 10.500 3 15L0 12l-13.500 7.500 3-15-11-10.500 15-2z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="3.5" stroke-linejoin="round"/>`;
 
 export function board(): RoundSkin {
@@ -47,7 +48,7 @@ export function board(): RoundSkin {
       root = strip.querySelector('svg.skin-board')!;
       world = root.querySelector('.along')!; pawn = root.querySelector('.pawn')!; spaces = [...root.querySelectorAll<SVGCircleElement>('.space')];
       pawn.style.transform = stand(0);
-      pivot(root.querySelector('.lean')!, '50% 100%'); pivot(root.querySelector('.chest-lid')!, '0% 100%');
+      pivot(root.querySelector('.lean')!, '50% 100%'); const lid = root.querySelector<SVGGElement>('.chest-lid'); if (lid) pivot(lid, '0% 100%');
       root.querySelectorAll<SVGGElement>('.ear').forEach((e, i) => pivot(e, i ? '0% 100%' : '100% 100%'));
     },
     question() { /* The pawn waits where it is */ },
@@ -71,7 +72,7 @@ export function board(): RoundSkin {
     },
     end() {
       // The chest is always opened, wherever the pawn has got to
-      const lid = root.querySelector<SVGGElement>('.chest-lid')!, chest = root.querySelector<SVGGElement>('.chest')!;
+      const lid = root.querySelector<SVGGElement>('.chest-lid'), chest = root.querySelector<SVGGElement>('.chest')!;
       const home = slide(last), was = slide(at);
       world.style.transform = `translateX(${home}px)`;
       if (home !== was) play(world, [{ transform: `translateX(${was}px)` }, { transform: `translateX(${home}px)` }], 350);
@@ -79,8 +80,11 @@ export function board(): RoundSkin {
       star.setAttribute('class', 'prize'); star.innerHTML = STAR;
       star.style.transform = 'translate(0, -72px)';
       chest.insertBefore(star, chest.firstChild);
-      lid.style.transform = 'rotate(-38deg)';
-      play(lid, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-38deg)' }], 300, { delay: 400 });
+      // The picture's lid goes up by itself (style sheet); the drawing's is turned here
+      setTimeout(() => chest.classList.add('open'), 400);
+      if (!calm) pawn.classList.add('cheer');
+      if (lid) lid.style.transform = 'rotate(-38deg)';
+      if (lid) play(lid, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-38deg)' }], 300, { delay: 400 });
       tune([0, 4, 7, 12], { step: 0.1, volume: 0.08 });
       const a = play(star, calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translate(0, -14px) scale(.2)' }, { transform: 'translate(0, -80px) scale(1.25)', offset: 0.7 }, { transform: 'translate(0, -72px) scale(1)' }], 600, { delay: 550 });
       return a ? a.finished.then(() => new Promise<void>((ok) => { setTimeout(ok, 500); }), () => {}) : Promise.resolve();
