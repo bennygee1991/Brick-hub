@@ -1031,7 +1031,7 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
   .has-skin .hw-visual { max-height: 22vh; }
   /* Charts with writing on them need the room. The welcome line is spoken, so on a phone it gives way to the picture. */
   .mq-round .has-skin .hw-visual.mq-seachart { max-height: 31vh; }
-  .mq-round .has-skin .hw-visual:is(.mq-table, .mq-tower, .mq-scales, .mq-bars, .mq-bar, .mq-chart) { max-height: 34vh; }
+  .mq-round .has-skin .hw-visual:is(.mq-bits, .mq-hoop, .mq-rows, .mq-stumps, .mq-cards, .mq-price, .mq-table, .mq-tower, .mq-scales, .mq-bars, .mq-bar, .mq-chart) { max-height: 34vh; }
   .mq-round .hw-q:has(.hw-visual) .intro, .mq-round :has(> .hw-visual) ~ .intro { display: none; }
 }
 /* The whole number pad fits on a phone */

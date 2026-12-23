@@ -454,12 +454,13 @@ Prompts: [shared/changes.md](shared/changes.md)
   - Each Quest mixes story problems with one thing from the region before. Tested across all three maths worlds.
 - [x] **MQ-02** Clear region names
   - Little Mountain (Year R) and Measure Mountain (Year 3). The grown-ups' report says whose map it is.
-- [ ] **MQ-03** One home for each topic: Maths Quest's own line-up
-  - Year 3 half done: Compass Cove added, no overlap with Number Rocket or the Workshop except word problems. Year R waits for MQ-04.
+- [x] **MQ-03** One home for each topic: Maths Quest's own line-up
+  - Each topic has one home: the only skill shared with Number Rocket is Year 3 word problems. Old discoveries are kept and Market Square and Compass Cove open at once.
 
 **Session Quest M2**
 
-- [ ] **MQ-04** Year R regions
+- [x] **MQ-04** Year R regions
+  - Six regions, ten new kinds of question, each checked 200 times. One list of toy coins and notes for every money question. Paying is by choosing the coins, not dragging. The new friends are in the stories but not drawn yet.
 - [x] **MQ-05** Year 3 regions
   - Eight regions, eight new kinds of question, each checked 200 times. The Year 4 and Year 6 questions the pack put in Puzzle Woods are in its optional Quest instead, because an existing test keeps practice at Year 2 and 3. Clock questions still go in five-minute steps. The new friends are in the stories but not drawn yet.
 

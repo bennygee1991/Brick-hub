@@ -96,16 +96,6 @@ export function visualSvg(v: Visual): string {
       for (let i = 0; i < v.den; i++) body += `<rect x="${10 + i * part}" y="10" width="${part}" height="60" fill="${i < v.num ? '#C9A7FF' : '#FFFFFF'}" stroke="#5B3FA8" stroke-width="3"/>`;
       return svg(w + 20, 80, body, `${v.num} out of ${v.den} parts`);
     }
-    case 'coins': {
-      let x = 10, body = '';
-      for (const p of v.pence) {
-        const r = p >= 100 ? 34 : p >= 20 ? 30 : 24;
-        const fill = p >= 100 ? '#FFD84D' : p >= 5 ? '#CBD5E1' : '#D9A066';
-        body += `<circle cx="${x + r}" cy="44" r="${r}" fill="${fill}" stroke="rgba(0,0,0,.25)" stroke-width="3"/><text x="${x + r}" y="${44 + 9}" font-size="${p >= 100 ? 24 : 22}" text-anchor="middle" fill="#23324A" font-weight="700">${p >= 100 ? `£${p / 100}` : `${p}p`}</text>`;
-        x += r * 2 + 8;
-      }
-      return svg(Math.max(x + 4, 100), 90, body, 'Coins');
-    }
     case 'rect': {
       const k = Math.min(30, 300 / Math.max(v.w, v.h));
       const w = v.w * k, h = v.h * k;

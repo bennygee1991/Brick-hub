@@ -1,6 +1,6 @@
 /**
  * Maths Quest: an adventure map with Rowan the map-maker and Fidget the fox.
- * Year R explores five friendly places; Year 3 explores eight regions. Each
+ * Year R explores six friendly places; Year 3 explores eight regions. Each
  * region follows the shared world journey (Watch Fidget, Together, On my own)
  * and ends with a real-world Quest problem. Every region finished adds a
  * discovery to the treasure map and opens the next region.
@@ -56,7 +56,7 @@ export const QUEST: WorldConfig<Region> = {
   activity: 'maths3',
   stations: REGIONS,
   spots: {
-    R: [[13, 64], [31, 30], [50, 62], [68, 28], [87, 58]],
+    R: [[11, 62], [27, 28], [42, 62], [58, 28], [74, 62], [88, 28]],
     '3': [[9, 64], [21, 27], [33, 64], [45, 27], [57, 64], [69, 27], [80, 64], [91, 27]],
   },
   art: (rg, locked) => regionSvg(rg, locked),

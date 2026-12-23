@@ -4,6 +4,8 @@ import { CURRICULUM } from '../src/homework/curriculum';
 import { seeded, skillById } from '../src/homework/questions';
 import { REGIONS } from '../src/homework/quest/regions';
 import { QUEST_3, QUEST_R } from '../src/homework/quest/skills';
+import { COINS } from '../src/homework/quest/coins';
+import { QUEST_RB } from '../src/homework/quest/yearR';
 import { QUEST_3B } from '../src/homework/quest/year3';
 import { discoveries, regionOpen, regionRecord } from '../src/homework/quest/world';
 import { partsBuilt } from '../src/homework/workshop/world';
@@ -20,8 +22,8 @@ const kid = (k: string) => fam().family.children.find((c) => c.key === k)!;
 const side = (t: 'R' | '3') => REGIONS.filter((r) => r[t]);
 
 describe('Maths Quest regions', () => {
-  it('gives Year R five regions and Year 3 eight, each with its own discovery and skills that exist and are tagged', () => {
-    expect(side('R')).toHaveLength(5);
+  it('gives Year R six regions and Year 3 eight, each with its own discovery and skills that exist and are tagged', () => {
+    expect(side('R')).toHaveLength(6);
     expect(side('3')).toHaveLength(8);
     expect(new Set(REGIONS.map((r) => r.part.id)).size).toBe(REGIONS.length);
     for (const t of ['R', '3'] as const) for (const rg of side(t)) {
@@ -70,7 +72,7 @@ describe('Maths Quest regions', () => {
       expect(regionSvg(rg)).toMatch(/^<svg/);
       expect(regionSvg(rg, true)).toContain('(locked)');
     }
-    expect(treasureMapSvg(new Set(['acorn']), undefined, side('R'))).toContain('1 of 5 discoveries found');
+    expect(treasureMapSvg(new Set(['acorn']), undefined, side('R'))).toContain('1 of 6 discoveries found');
   });
 
   it('gives clues that never give the answer away, and keeps Year R to small picture choices', () => {
@@ -95,7 +97,7 @@ describe('Maths Quest regions', () => {
     expect(discoveries(ebony, '3').size).toBe(1);
     expect(partsBuilt(ebony, '3').size).toBe(0);
     expect(questLine(ebony)).toMatch(/1 of 8 regions explored/);
-    expect(questLine(kid('ezra'))).toMatch(/0 of 5 regions explored.*Next: Counting Meadow/);
+    expect(questLine(kid('ezra'))).toMatch(/0 of 6 regions explored.*Next: Sorting Meadow/);
     settingsFor('ebony').questOpen = true;
     expect(regionOpen(ebony, '3', 6)).toBe(true);
   });
@@ -107,6 +109,62 @@ describe('Maths Quest regions', () => {
     expect(side('3').map((_, i) => regionOpen(ebony, '3', i))).toEqual(Array(8).fill(true));
     expect(side('3').map((x) => x.id)).toEqual(['valley', 'harbour', 'mwoods', 'ffalls', 'mountain', 'city', 'cove', 'island']);
     expect(questLine(ebony)).toMatch(/7 of 8.*Next: Compass Cove/);
+  });
+
+  it('keeps every old Year R discovery, and opens the new Market Square at once', () => {
+    const ezra = kid('ezra');
+    for (const id of ['meadow', 'village', 'pwoods', 'sfalls', 'mmountain']) regionRecord(ezra, 'R', id).part = '2026-12-10';
+    expect([...discoveries(ezra, 'R')].sort()).toEqual(['acorn', 'crystal', 'feather', 'key', 'pearl']);
+    expect(side('R').map((x) => x.id)).toEqual(['meadow', 'village', 'pwoods', 'sfalls', 'mmountain', 'market']);
+    expect(regionOpen(ezra, 'R', 5)).toBe(true);
+    expect(questLine(ezra)).toMatch(/5 of 6.*Next: Market Square/);
+  });
+
+  it('asks 200 fair questions of each new Year R kind, all spoken and answered with pictures or little numbers', () => {
+    const r = seeded(41);
+    for (const s of QUEST_RB) for (let i = 0; i < 200; i++) {
+      const q = s.gen(r), at = `${s.id}: ${q.say} = ${q.answer} [${q.choices}]`, n = (q.say.match(/\d+/g) ?? []).map(Number), v = q.visual;
+      expect(q.choices!.filter((c) => c === q.answer), at).toHaveLength(1);
+      expect(new Set(q.choices).size, at).toBe(q.choices!.length);
+      expect(q.choices!.length, at).toBeGreaterThanOrEqual(2);
+      if (q.choiceVisuals) { const drawn = q.choiceVisuals.map(visualSvg); expect(new Set(drawn).size, at).toBe(drawn.length); } else for (const c of q.choices!) expect(c, at).toMatch(/^([1-9]|10)( o'clock)?$/);
+      const pic = q.choiceVisuals?.[q.choices!.indexOf(q.answer)];
+      if (s.id === 'mqr-tally' && v?.kind === 'rows') {
+        expect(v.top[1], at).not.toBe(v.bottom[1]);
+        if (q.choiceVisuals) expect(pic, at).toMatchObject({ item: v.top[1] > v.bottom[1] ? v.top[0] : v.bottom[0] }); else expect(+q.answer, at).toBe(Math.abs(v.top[1] - v.bottom[1]));
+      }
+      if (s.id === 'mqr-sort') {
+        // Everything in a hoop shares one thing that the odd one, or the other hoop, does not
+        const keys = ['colour', 'kind', 'big'] as const;
+        const hoops = q.choiceVisuals!.flatMap((x) => (x.kind === 'bits' && x.hoop ? [x.items] : []));
+        if (hoops.length && v?.kind === 'bits' && pic?.kind === 'bits') {
+          const other = hoops.find((h) => h !== pic.items)!;
+          expect(['colour', 'kind'].some((k) => other.every((b) => b[k as 'kind'] === v.items[0][k as 'kind'])), at).toBe(false);
+          expect(keys.some((k) => new Set([...pic.items, ...v.items].map((b) => b[k])).size === 1 && other.every((b) => b[k] !== v.items[0][k])), at).toBe(true);
+        } else if (v?.kind === 'bits' && pic?.kind === 'bits') {
+          const rest = v.items.filter((b) => JSON.stringify(b) !== JSON.stringify(pic.items[0]));
+          expect(rest, at).toHaveLength(3);
+          expect(keys.some((k) => new Set(rest.map((b) => b[k])).size === 1 && rest[0][k] !== pic.items[0][k]), at).toBe(true);
+        }
+      }
+      if (v?.kind === 'stumps') {
+        const end = v.hops!.reduce(([x, y], h) => [x + (h.way === 'right' ? h.n : h.way === 'left' ? -h.n : 0), y + (h.way === 'forwards' ? h.n : h.way === 'backwards' ? -h.n : 0)], v.at as number[]);
+        if (v.treats) expect(pic, at).toMatchObject({ item: v.treats.find((t) => String(t.at) === String(end))!.item }); else expect(pic, at).toMatchObject({ at: end });
+      }
+      if (s.id === 'mqr-oclock') { if (pic) expect(pic, at).toEqual({ kind: 'clock', h: n[0], m: 0 }); else expect(v, at).toEqual({ kind: 'clock', h: parseInt(q.answer, 10), m: 0 }); }
+      const total = (x: typeof v) => (x?.kind === 'coins' ? x.pence.reduce((a, b) => a + b, 0) : NaN);
+      if (s.id === 'mqr-pay') { expect(total(pic), at).toBe(n[0]); expect(q.choiceVisuals!.filter((x) => total(x) === n[0]), at).toHaveLength(1); }
+      if (s.id === 'mqr-coins') expect(total(pic), at).toBe(n[0] ?? Math.max(...q.choiceVisuals!.map(total)));
+      if (s.id === 'mqr-piles') expect(total(pic), at).toBe(Math[/more/.test(q.say) ? 'max' : 'min'](...q.choiceVisuals!.map(total)));
+    }
+  });
+
+  it('draws UK money at its real relative sizes and shapes, from one list', () => {
+    const w = Object.fromEntries(COINS.map((c) => [c.name, c]));
+    const order = ['5p', '1p', '20p', '£1', '10p', '2p', '50p', '£2'];
+    for (let i = 1; i < order.length; i++) expect(w[order[i]].size, order[i]).toBeGreaterThan(w[order[i - 1]].size);
+    expect([w['20p'].sides, w['50p'].sides, w['£1'].sides, w['5p'].sides]).toEqual([7, 7, 12, 0]);
+    for (const c of COINS) expect(visualSvg({ kind: 'coins', pence: [c.p] })).toContain(`>${c.name}<`);
   });
 
   it('gives Year 3 topics one home: nothing Number Rocket or the Workshop teaches, except word problems', () => {

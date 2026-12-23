@@ -40,7 +40,7 @@ const apple: Draw = (x, y, r, i, gone = false) => item(gone, x, y, r, `<path d="
 const duck: Draw = (x, y, r, _i, gone = false) => item(gone, x, y, r, `<path d="M-24 2c3 4 9 4 13 1 0-6-4-9-4-15a12 12 0 0 1 24 0c0 5-2 7-1 9 8 1 16 6 16 12 0 9-10 14-24 14S-24 15-24 2z" transform="translate(-1 1) scale(-1 1)" ${gonePaint(gone, '#FFD84D')}/><path d="M9 -13l12 3-11 6z" transform="translate(0 2)" ${gonePaint(gone, '#F5A524')}/>${gone ? '' : `<circle cx="1" cy="-14" r="2.6" fill="${INK}"/>`}`);
 const car: Draw = (x, y, r, i, gone = false) => item(gone, x, y, r, `<path d="M-25 12v-8c0-4 3-6 7-6l7-12h17l8 12c7 0 11 3 11 8v6z" ${gonePaint(gone, ['#3BA7E8', '#E5484D', '#5DB143'][i % 3])}/>${gone ? '' : '<path d="M-10 -3l4-7h4v7zM2 -3v-7h3l5 7z" fill="#BFE6FF"/>'}<circle cx="-13" cy="13" r="7" ${gonePaint(gone, '#66768D')}/><circle cx="13" cy="13" r="7" ${gonePaint(gone, '#66768D')}/>`);
 const biscuit: Draw = (x, y, r, _i, gone = false) => item(gone, x, y, r, `<circle r="23" ${gonePaint(gone, '#D9A066')}/>${gone ? '' : '<g fill="#A86B3C"><circle cx="-9" cy="-8" r="3.5"/><circle cx="8" cy="-10" r="3.5"/><circle cx="0" cy="3" r="3.5"/><circle cx="-11" cy="9" r="3.5"/><circle cx="11" cy="8" r="3.5"/></g>'}`);
-const THING_ART: Record<Thing, Draw> = { acorn, fish, apple, duck, car, biscuit };
+export const THING_ART: Record<Thing, Draw> = { acorn, fish, apple, duck, car, biscuit };
 /** "fish", but "ducks". */
 const manyOf = (t: Thing) => (t === 'fish' ? t : `${t}s`);
 

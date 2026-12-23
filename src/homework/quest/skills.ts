@@ -13,6 +13,7 @@
  */
 import { fractionWord, int, pick, registerSkills, shuffle, type Dir, type Question, type Rng, type Skill, type Solid, type Visual, type Where } from '../questions';
 import { QUEST_3B } from './year3';
+import { QUEST_RB } from './yearR';
 import { shapeName } from '../rocket/pictures';
 
 const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -87,6 +88,7 @@ export const QUEST_R: Skill[] = [
   { id: 'mqr-solid', stage: 1, label: 'Name 3-D shapes', gen: mqrSolid },
   { id: 'mqr-full', stage: 1, label: 'Full, half full and empty', gen: mqrFull },
   { id: 'mqr-story', stage: 1, label: 'Real-life number stories', gen: mqrStory },
+  ...QUEST_RB,
 ];
 
 // ---------------------------------------------------------------- Year 3

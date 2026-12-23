@@ -1,5 +1,5 @@
 /**
- * Maths Quest's regions. Year R explores a small, friendly map of five places;
+ * Maths Quest's regions. Year R explores a small, friendly map of six places;
  * Year 3 explores eight. Each region has Rowan the map-maker's story, a worked
  * example that Fidget the fox shows step by step, guided and independent
  * practice, and a real-world Quest problem. Finishing a region adds its
@@ -17,7 +17,6 @@
  */
 import type { Side, Station } from '../worlds/world';
 import '../rocket/skills';
-import '../workshop/skills';
 import './skills';
 
 export interface Region extends Station {
@@ -29,18 +28,18 @@ const R = (side: Side) => ({ R: side });
 const Y3 = (side: Side) => ({ '3': side });
 
 export const REGIONS: Region[] = [
-  // ---------------------------------------------------------------- Year R: five friendly places
+  // ---------------------------------------------------------------- Year R: six friendly places
   {
-    id: 'meadow', name: 'Counting Meadow', short: 'Meadow', look: ['#86CC63', '#5DB143'], part: { id: 'acorn', name: 'the golden acorn' },
+    id: 'meadow', name: 'Sorting Meadow', short: 'Sorting Meadow', look: ['#86CC63', '#5DB143'], part: { id: 'acorn', name: 'the golden acorn' },
     ...R({
-      about: 'Counting, matching amounts, more and fewer',
-      story: 'Welcome to Counting Meadow! Fidget has been collecting acorns. Can you help count them?',
-      skills: ['nr-count', 'nr-match', 'mqr-more'], extra: ['mqr-story', 'nr-onemore'],
-      example: { visual: { kind: 'rocks', n: 6, item: 'acorn' }, steps: [
-        { say: 'Fidget has a pile of acorns. Let\'s count them, touching each one once.' },
-        { say: 'Ready?', count: true },
-        { text: '6', say: 'The last number we said was 6. So there are 6 acorns!' },
-        { visual: { kind: 'groups', a: 6, b: 4, item: 'acorn' }, say: 'Here is another pile, with 4. 6 is more than 4. 4 is fewer than 6.' },
+      about: 'Sorting by colour, size and kind, and how many more',
+      story: 'The Sorting Squirrels have found lots of lovely things in the meadow. Can you help them put everything in the right hoop?',
+      skills: ['mqr-sort', 'mqr-more', 'mqr-tally'], extra: ['mqr-story', 'nr-onemore'],
+      example: { visual: { kind: 'bits', items: [{ kind: 'ball', colour: 'red', big: true }] }, steps: [
+        { say: 'Fidget has found a red ball. Which hoop does it belong in?' },
+        { visual: { kind: 'bits', hoop: 'orange', items: [{ kind: 'leaf', colour: 'red', big: true }, { kind: 'button', colour: 'red', big: false }, { kind: 'flower', colour: 'red', big: true }] }, say: 'Look in this hoop. A leaf, a button and a flower. They are all red!' },
+        { visual: { kind: 'bits', hoop: 'blue', items: [{ kind: 'leaf', colour: 'blue', big: true }, { kind: 'button', colour: 'blue', big: true }, { kind: 'flower', colour: 'blue', big: false }] }, say: 'And in this hoop, everything is blue.' },
+        { visual: { kind: 'bits', hoop: 'orange', items: [{ kind: 'leaf', colour: 'red', big: true }, { kind: 'button', colour: 'red', big: false }, { kind: 'flower', colour: 'red', big: true }, { kind: 'ball', colour: 'red', big: true }] }, say: 'So the red ball goes in the red hoop!' },
       ] },
     }),
   },
@@ -48,8 +47,8 @@ export const REGIONS: Region[] = [
     id: 'village', name: 'Shape Village', short: 'Shape Village', look: ['#FFC2A1', '#D9774B'], part: { id: 'key', name: 'the village key' },
     ...R({
       about: 'Naming and sorting flat and solid shapes',
-      story: 'Shape Village is built from shapes! Every house has squares, triangles and circles. Can you spot them?',
-      skills: ['nr-shape', 'mqr-odd', 'mqr-solid'], extra: ['mqr-story', 'mqr-more'],
+      story: 'The Shape Builders are busy beavers, and they build every house from shapes. Can you find the shapes they need?',
+      skills: ['nr-shape', 'mqr-odd', 'mqr-solid'], extra: ['mqr-story', 'mqr-sort'],
       example: { visual: { kind: 'shape', code: 'red-triangle' }, steps: [
         { say: 'This is a triangle. It has 3 straight sides and 3 corners.' },
         { visual: { kind: 'shape', code: 'blue-square' }, say: 'This is a square. It has 4 sides, all the same length.' },
@@ -58,42 +57,57 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'pwoods', name: 'Pattern Woods', short: 'Pattern Woods', look: ['#5DB143', '#D9A066'], part: { id: 'feather', name: 'the bright feather' },
+    id: 'pwoods', name: 'Position Woods', short: 'Position Woods', look: ['#5DB143', '#D9A066'], part: { id: 'feather', name: 'the bright feather' },
     ...R({
-      about: 'Repeating patterns and counting patterns',
-      story: 'In Pattern Woods the birds sing in patterns, and the flowers grow in patterns too. What comes next?',
-      skills: ['nr-pattern', 'nr-line', 'twr-count'], extra: ['mqr-story', 'mqr-odd'],
-      example: { visual: { kind: 'pattern', items: ['red-circle', 'blue-square', 'red-circle', 'blue-square', 'red-circle'] }, steps: [
-        { say: 'Look: red circle, blue square, red circle, blue square, red circle.' },
-        { say: 'The pattern repeats: circle, square, circle, square.' },
-        { visual: { kind: 'shape', code: 'blue-square' }, say: 'So after the red circle comes a blue square!' },
+      about: 'Where things are, left and right, and following arrows',
+      story: 'Pippa the tortoise knows every path in Position Woods. Can you help Fidget hop to the right place?',
+      skills: ['mqr-position', 'mqr-direction', 'mqr-route'], extra: ['mqr-story', 'mqr-solid'],
+      example: { visual: { kind: 'stumps', at: [0, 0], hops: [{ way: 'forwards', n: 2 }] }, steps: [
+        { say: 'Fidget is standing on a tree stump. The arrow says forwards, and there are 2 dots. So Fidget hops forwards 2 times.' },
+        { visual: { kind: 'stumps', at: [0, 1] }, say: 'One hop.' },
+        { visual: { kind: 'stumps', at: [0, 2] }, say: 'Two hops. Fidget is at the back now!' },
+        { visual: { kind: 'stumps', at: [0, 2], hops: [{ way: 'right', n: 1 }] }, say: 'This arrow says right. The pink glove is your right hand.' },
+        { visual: { kind: 'stumps', at: [1, 2] }, say: 'Hop! Well done, Fidget.' },
       ] },
     }),
   },
   {
-    id: 'sfalls', name: 'Sharing Falls', short: 'Sharing Falls', look: ['#7DD3FC', '#3BA7E8'], part: { id: 'pearl', name: 'the river pearl' },
+    id: 'sfalls', name: 'Tick-Tock Falls', short: 'Tick-Tock Falls', look: ['#7DD3FC', '#3BA7E8'], part: { id: 'pearl', name: 'the river pearl' },
     ...R({
-      about: 'Sharing fairly and equal groups',
-      story: 'At Sharing Falls the otters share their fish fairly, so everyone gets the same. Can you share like the otters?',
-      skills: ['nr-share', 'nr-fair', 'twr-share'], extra: ['mqr-story', 'nr-pattern'],
-      example: { visual: { kind: 'share', total: 6, groups: 2 }, steps: [
-        { say: 'We have 6 fish and 2 otters. Let\'s share them fairly.' },
-        { visual: { kind: 'groups', a: 1, b: 1, item: 'fish' }, say: 'One for you, one for you.' },
-        { visual: { kind: 'groups', a: 2, b: 2, item: 'fish' }, say: 'One more each.' },
-        { visual: { kind: 'groups', a: 3, b: 3, item: 'fish' }, text: '3', say: 'And one more each. All gone! Each otter has 3. That\'s fair!' },
+      about: 'First, next and last, morning and night, and o\'clock',
+      story: 'Tock the clock owl lives by the waterfall and always knows the time. Tick, tock! What happens next?',
+      skills: ['mqr-sequence', 'mqr-daytime', 'mqr-oclock'], extra: ['mqr-story', 'mqr-position'],
+      example: { visual: { kind: 'clock', h: 3, m: 0 }, steps: [
+        { say: 'Here is Tock\'s clock. It has a short hand and a long hand.' },
+        { say: 'The long blue hand points straight up to 12. That means it is something o\'clock.' },
+        { text: '3', say: 'The short red hand points to 3. So it is 3 o\'clock!' },
+        { visual: { kind: 'sky', part: 'afternoon' }, say: 'The sun is high up in the sky, so it is the afternoon.' },
       ] },
     }),
   },
   {
     id: 'mmountain', name: 'Measuring Mountain', short: 'Little Mountain', look: ['#B9AE9A', '#A86B3C'], part: { id: 'crystal', name: 'the mountain crystal' },
     ...R({
-      about: 'Taller and shorter, heavier and lighter, full and empty, position words',
-      story: 'Measuring Mountain is the biggest place on the map! Let\'s compare sizes and weights on the way up.',
-      skills: ['nr-size', 'nr-heavy', 'mqr-full', 'mqr-position'], extra: ['mqr-story', 'nr-fair'],
+      about: 'Taller and shorter, heavier and lighter, full and empty',
+      story: 'Old Barometer the badger measures everything on the mountain. Let\'s compare sizes and weights on the way up!',
+      skills: ['nr-size', 'nr-heavy', 'mqr-full'], extra: ['mqr-story', 'mqr-oclock'],
       example: { visual: { kind: 'balance', left: 'red', right: 'blue', heavy: 'left' }, steps: [
         { say: 'Two crates on a balance. Which one is heavier?' },
         { say: 'The red side has gone down. The heavier crate pulls its side down.' },
-        { visual: { kind: 'position', where: 'on' }, say: 'And here, the teddy is on the box. On means right on top!' },
+        { visual: { kind: 'jug', ml: 1000, max: 1000, step: 100, plain: true }, say: 'And this jug is full. The water goes right to the top!' },
+      ] },
+    }),
+  },
+  {
+    id: 'market', name: 'Market Square', short: 'Market Square', look: ['#FFF1A8', '#E5484D'], part: { id: 'purse', name: 'the lucky purse' },
+    ...R({
+      about: 'Knowing 1p, 2p, 5p and 10p, and paying for things',
+      story: 'Mrs Bustle the hen has opened her market stall. Can you find the right coins to pay?',
+      skills: ['mqr-coins', 'mqr-pay', 'mqr-piles'], extra: ['mqr-story', 'mqr-full'],
+      example: { visual: { kind: 'price', item: 'apple', p: 5 }, steps: [
+        { say: 'This apple costs 5p. There are 5 dots on the price tag.' },
+        { visual: { kind: 'coins', pence: [1, 1, 1, 1, 1] }, say: 'We can pay with 1p coins. Count them: 1, 2, 3, 4, 5.' },
+        { visual: { kind: 'coins', pence: [5], dots: true }, say: 'Or we can pay with one coin. This one is worth 5p, all by itself!' },
       ] },
     }),
   },

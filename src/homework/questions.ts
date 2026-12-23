@@ -16,7 +16,7 @@ export type Visual =
   | { kind: 'blocks'; hundreds: number; tens: number; ones: number }
   | { kind: 'clock'; h: number; m: number }
   | { kind: 'fraction'; num: number; den: number }
-  | { kind: 'coins'; pence: number[] }
+  | { kind: 'coins'; pence: number[]; /** One dot for each penny under the value, for Ezra. */ dots?: boolean }
   | { kind: 'rect'; w: number; h: number; unit: string }
   | { kind: 'pyramid'; left: number; right: number }
   // Number Rocket
@@ -49,11 +49,20 @@ export type Visual =
   | { kind: 'jug'; ml: number; max: number; step: number; plain?: boolean }
   | { kind: 'scales'; g: number; max: number; step: number }
   | { kind: 'position'; where: Where }
+  | { kind: 'bits'; items: Bit[]; /** The colour of the hoop round them. */ hoop?: string }
+  | { kind: 'rows'; top: [Thing, number]; bottom: [Thing, number] }
+  | { kind: 'stumps'; /** Along from the left, back from the front. */ at: [number, number]; hops?: Hop[]; treats?: { at: [number, number]; item: Thing }[] }
+  | { kind: 'cards'; scenes: (Scene | 'home' | 'stars' | null)[] }
+  | { kind: 'sky'; part: 'morning' | 'afternoon' | 'night' }
+  | { kind: 'price'; item: Thing; p: number }
   | { kind: 'tower'; /** 0 to 23. */ h: number; m: number }
   | { kind: 'seachart'; size: number; boat: [number, number]; face?: Dir; /** Squares A, B, C, D, counted from the bottom left. */ spots: [number, number][] };
 
 /** What Number Rocket's counting pictures show instead of moon rocks, in other worlds. */
 export type Thing = 'acorn' | 'fish' | 'apple' | 'duck' | 'car' | 'biscuit';
+export interface Bit { kind: 'ball' | 'leaf' | 'button' | 'flower'; colour: string; big: boolean }
+export interface Hop { way: 'forwards' | 'backwards' | 'left' | 'right'; n: number }
+export type Scene = 'wake' | 'breakfast' | 'school' | 'bed' | 'seed' | 'shoot' | 'bloom' | 'egg' | 'crack' | 'chick' | 'brick' | 'wall' | 'house';
 export type Solid = 'cube' | 'cuboid' | 'cylinder' | 'cone' | 'sphere' | 'pyramid' | 'prism';
 export type Dir = 'north' | 'east' | 'south' | 'west';
 export type Where = 'on' | 'under' | 'next to' | 'in' | 'behind' | 'in front of';

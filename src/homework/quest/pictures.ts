@@ -6,6 +6,7 @@
  */
 import type { Dir, Solid, Visual } from '../questions';
 import { COLOUR_HEX, svg } from '../rocket/pictures';
+import { questVisualR } from './picturesR';
 
 const INK = '#23324A';
 const fillOf = (c: string) => COLOUR_HEX[c] ?? c;
@@ -224,6 +225,6 @@ export function questVisual(v: Visual): string | null {
     case 'tower': return tower(v.h, v.m);
     case 'seachart': return seachart(v.size, v.boat, v.face, v.spots);
     case 'position': return position(v.where);
-    default: return null;
+    default: return questVisualR(v);
   }
 }
