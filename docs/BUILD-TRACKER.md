@@ -475,9 +475,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Quest M4**
 
-- [ ] **MQ-16** Maths Quest stickers
-- [ ] **MQ-15** Treasure chest trophy
-- [ ] **MQ-11** Play game: Market Stall
+- [x] **MQ-16** Maths Quest stickers
+  - wooden-token stickers: three stars and the Quest at every place, first game of Market Stall. Pages named Explorer and Map-maker. Saved ids kept; stars already won are given quietly; an old watching sticker keeps its place. The Hunt stickers come with MQ-14, the gifts with MQ-10, and the coins for a full page with H-14.
+- [x] **MQ-15** Treasure chest trophy
+  - code-made chest on the trophy shelf: shut with a dot for each discovery, open with them all once the map is finished. The first treasure sits on top after the Great Treasure Hunt (ready for MQ-14). Tapping it always goes to Maths Quest.
+- [x] **MQ-11** Play game: Market Stall
+  - drag, tap or keys. Ezra pays 1p to 10p for six customers; readers give change from £1, £2 or £5 for eight. No clock. Too much slides back, and after two tries the next coin glows. Stall and customer sprites wait for M-art.
 
 **Session Quest M5**
 

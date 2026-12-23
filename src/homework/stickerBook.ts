@@ -42,21 +42,22 @@ export function pagesFor(c: Child): Page[] {
   const pages = WORLDS.flatMap(({ table, cfg }): (Page & { table: ActivityId })[] => {
     const ST = stationsFor(cfg, track), extra = cfg.extra?.name ?? 'Extra';
     const row = (kind: 'watch' | 'mission' | 'extra', name: (s: Station) => string, how: (s: Station) => string): Sticker[] =>
-      ST.map((s) => ({ id: `${cfg.id}:${s.id}:${kind}`, world: cfg.id, name: name(s), art: cfg.stickerArt?.(s, kind) ?? cfg.art(s, false), kind, plain: !!cfg.stickerArt, how: how(s) }));
+      ST.map((s) => ({ id: `${cfg.id}:${s.id}:${kind}`, world: cfg.id, name: name(s), art: cfg.stickerArt?.(s, kind, track) ?? cfg.art(s, false), kind, plain: !!cfg.stickerArt, how: how(s) }));
     const more: Sticker[] = [
       ...(cfg.games ?? []).map((g): Sticker => ({ id: playSticker(cfg.id, g.id), world: cfg.id, name: `Playing ${g.name}`, art: g.icon, kind: 'special', how: `Play ${g.name} to the end.` })),
       ...(cfg.specials?.(track, c, have) ?? []).map((x): Sticker => ({ ...x, world: cfg.id, kind: 'special' })),
     ];
+    const own = cfg.stationStickers && ST.map((s) => cfg.stationStickers!(s, track));
     const first = {
-      id: cfg.id, name: cfg.title, colour: cfg.colour, art: cfg.icon, columns: ST.length, table,
-      stickers: [
+      id: cfg.id, name: cfg.pageName?.(track) ?? cfg.title, colour: cfg.colour, art: cfg.icon, columns: ST.length, table,
+      stickers: own ? own[0].flatMap((_, k) => own.map((mine): Sticker => ({ ...mine[k], world: cfg.id, kind: 'mission', plain: true }))) : [
         ...row('watch', (s) => `Watching ${cfg.helperName} at ${s.name}`, (s) => `Finish Watch ${cfg.helperName} at ${s.name}.`),
         ...row('mission', (s) => `${s.name}, all on your own`, (s) => `Play On my own at ${s.name}, and win ${partName(cfg, c, s)}.`),
         ...row('extra', (s) => `${extra} at ${s.name}`, (s) => `Win ${partName(cfg, c, s)} at ${s.name}, then play ${extra}.`),
       ],
     };
     // A few extra go underneath; a lot of them get a page of their own, so none are too small to tap
-    if (more.length <= 2) return [{ ...first, stickers: [...first.stickers, ...more] }];
+    if (more.length <= 2 && !own) return [{ ...first, stickers: [...first.stickers, ...more] }];
     // Eight places across is too small for the youngest: half of them to a page
     const half = Math.ceil(ST.length / 2), split = track === 'R' && ST.length > 6;
     const halves = split ? [0, 1].map((k) => ({ ...first, columns: half, stickers: first.stickers.filter((_, i) => Math.floor((i % ST.length) / half) === k) })) : [first];
@@ -76,7 +77,7 @@ export function catchUp(c: Child): void {
   for (const { cfg } of WORLDS) for (const st of stationsFor(cfg, track)) {
     const rec = (p as unknown as Record<string, Record<string, StationRecord> | undefined>)[cfg.id]?.[`${track}:${st.id}`];
     if (!rec) continue;
-    if (rec.watched) award(c, `${cfg.id}:${st.id}:watch`, null, today);
+    if (rec.watched && !cfg.stationStickers) award(c, `${cfg.id}:${st.id}:watch`, null, today);
     if (rec.part) award(c, `${cfg.id}:${st.id}:mission`, null, rec.part);
     if ((rec.extra ?? 0) >= PASS(MISSION_SIZE.extra)) award(c, `${cfg.id}:${st.id}:extra`, null, today);
   }

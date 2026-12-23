@@ -14,6 +14,8 @@ import { boxLid, FIDGET, regionSvg, ROWAN, treasureMapSvg } from './art';
 import { friendSvg } from './friends';
 import type { Question, Visual } from '../questions';
 import { REGIONS, type Region } from './regions';
+import { marketStall } from './play/marketStall';
+import { questEarned, questSpecials, questSticker, regionStickers } from './stickers';
 import { questRound, savedQuest } from './story';
 
 const EXPLORE = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#FFF8EC" stroke="#23324A" stroke-width="4"/><path d="M32 12l7 20-7 20-7-20z" fill="#E5484D" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M32 32l7 0-7 20-7-20z" fill="#23324A"/><circle cx="32" cy="32" r="4" fill="#FFD84D"/></svg>`;
@@ -55,6 +57,12 @@ export const QUEST: WorldConfig<Region> = {
   theme: 'mq-land',
   roundCls: 'mq-round',
   skin: 'board',
+  games: [marketStall],
+  stickerArt: questSticker,
+  stationStickers: regionStickers,
+  pageName: (track) => `Maths Quest (${track === 'R' ? 'Explorer' : 'Map-maker'})`,
+  specials: (track, _c, have) => questSpecials(track, have),
+  earned: questEarned,
   activity: 'maths3',
   stations: REGIONS,
   spots: {

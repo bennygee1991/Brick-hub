@@ -30,11 +30,11 @@ export const TROPHIES: { id: TrophyId; table: ActivityId; cfg: WorldConfig<Stati
 export const SHELF = { x: 8.6, y: 2.7, z: -ROOM.d / 2 + 0.75, w: 5.2 };
 const slotX = (i: number) => SHELF.x - SHELF.w / 2 + 0.75 + i * 0.95;
 
-export interface TrophyState { parts: Set<string>; total: number; done: boolean }
+export interface TrophyState { parts: Set<string>; total: number; done: boolean; /** Maths Quest: the Great Treasure Hunt has been finished. */ hunt?: boolean }
 export function trophyState(c: Child, id: TrophyId): TrophyState {
   const { cfg } = TROPHIES.find((t) => t.id === id)!, track = trackOf(c.yearGroup), total = stationsFor(cfg, track).length;
   const parts = partsGot(cfg, c, track);
-  return { parts, total, done: parts.size >= total };
+  return { parts, total, done: parts.size >= total, ...(id === 'quest' ? { hunt: hasSticker(c, 'quest:hunt') } : {}) };
 }
 
 const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
@@ -50,7 +50,7 @@ export function trophySays(c: Child, id: TrophyId): string {
     const name = robotName(c), Name = name ?? 'Your robot', it = name ?? 'it';
     return done ? `${Name} is finished! Look at ${it} go!` : k ? `${Name} has ${n(k, 'part', 'parts')}. ${n(left, 'more machine', 'more machines')} to finish ${it}!` : 'Your robot will stand here. Visit the machines to build it!';
   }
-  return done ? 'You found every treasure! Look inside the chest!' : k ? `Your treasure map has ${n(k, 'treasure', 'treasures')}. ${n(left, 'more place', 'more places')} to explore!` : 'Your treasure map is waiting. Explore a place to find a treasure!';
+  return done ? 'You found every treasure! They are all in your chest!' : k ? `Your chest has ${n(k, 'treasure', 'treasures')}. ${n(left, 'more place', 'more places')} to explore!` : 'Your treasure chest is waiting. Explore a place to find a treasure!';
 }
 
 const named = (o: THREE.Object3D, name: string) => { o.name = name; return o; };
@@ -68,6 +68,29 @@ const ROCKET_PARTS: Record<string, (p: THREE.Group) => void> = {
   radio: (p) => { put(p, cyl(0.015, 0.015, 0.14, 6), mat(PAL.ink), 0.24, 0.72, 0).rotation.z = -1; put(p, sphere(0.1, 14, 10), mat(PAL.sky), 0.32, 0.78, 0).scale.x = 0.45; },
   seats: (p) => { for (const k of [-1, 1]) put(p, rbox(0.1, 0.14, 0.05, 0.04, 1), mat(PAL.pink), k * 0.06, 0.4, 0.21); },
 };
+
+/** Maths Quest's discoveries, tiny enough to share a chest. */
+function treasure(id: string): THREE.Group {
+  const g = new THREE.Group(), gold = mat(PAL.yellow, 0.25), disc = (r: number, m: THREE.Material, z = 0) => { put(g, cyl(r, r, 0.03, 18), m, 0, 0, z).rotation.x = Math.PI / 2; };
+  const make: Record<string, () => void> = {
+    acorn: () => { put(g, sphere(0.055, 12, 10), gold, 0, -0.01, 0).scale.y = 1.25; put(g, cyl(0.062, 0.066, 0.045, 14), mat(PAL.orange), 0, 0.045, 0); put(g, cyl(0.01, 0.01, 0.04, 6), mat(PAL.wood), 0, 0.085, 0); },
+    key: () => { put(g, new THREE.TorusGeometry(0.04, 0.014, 8, 18), gold, 0, 0.06, 0); put(g, rbox(0.022, 0.12, 0.02, 0.005, 1), gold, 0, -0.03, 0); put(g, rbox(0.05, 0.02, 0.02, 0.005, 1), gold, 0.025, -0.07, 0); },
+    feather: () => { put(g, sphere(0.05, 12, 10), mat(PAL.teal), 0, 0.03, 0).scale.set(0.6, 1.8, 0.3); put(g, cyl(0.007, 0.007, 0.2, 6), mat(PAL.cream), 0, 0, 0.015); },
+    pearl: () => { put(g, sphere(0.06, 16, 12), mat(PAL.white, 0.15), 0, 0.01, 0); },
+    crystal: () => { put(g, cone(0.055, 0.12, 6), mat(PAL.lilac, 0.15), 0, 0.05, 0); put(g, cone(0.055, 0.07, 6), mat(PAL.purple, 0.15), 0, -0.045, 0).rotation.x = Math.PI; },
+    purse: () => { put(g, sphere(0.065, 14, 10), mat(PAL.pink), 0, -0.01, 0).scale.set(1, 0.85, 0.6); put(g, rbox(0.1, 0.02, 0.05, 0.008, 1), gold, 0, 0.045, 0); },
+    compass: () => { disc(0.07, gold); disc(0.055, mat(PAL.cream), 0.01); put(g, cone(0.014, 0.08, 4), mat(PAL.red), 0, 0.01, 0.03); },
+    bell: () => { put(g, cone(0.065, 0.12, 16), gold, 0, 0.03, 0); put(g, cyl(0.068, 0.068, 0.02, 16), gold, 0, -0.03, 0); put(g, sphere(0.02, 8, 8), mat(PAL.wood), 0, -0.05, 0); },
+    lantern: () => { put(g, cyl(0.04, 0.04, 0.09, 12), mat(PAL.butter, 0.3, PAL.orange), 0, 0, 0); for (const y of [-0.05, 0.055]) put(g, cyl(0.052, 0.052, 0.02, 12), mat(PAL.leaf), 0, y, 0); put(g, new THREE.TorusGeometry(0.03, 0.008, 6, 14), mat(PAL.leaf), 0, 0.085, 0); },
+    shell: () => { put(g, cone(0.07, 0.12, 12), mat(PAL.peach), 0, 0.01, 0).rotation.x = Math.PI; put(g, sphere(0.068, 12, 8), mat(PAL.pink), 0, 0.06, 0).scale.set(1, 0.5, 0.6); },
+    telescope: () => { put(g, cyl(0.03, 0.03, 0.1, 12), gold, 0, -0.02, 0); put(g, cyl(0.04, 0.04, 0.08, 12), mat(PAL.wood), 0, 0.06, 0); put(g, cyl(0.044, 0.044, 0.015, 12), gold, 0, 0.1, 0); },
+    crown: () => { put(g, cyl(0.06, 0.055, 0.05, 16), gold, 0, -0.01, 0); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; put(g, sphere(0.02, 8, 8), gold, Math.sin(a) * 0.055, 0.03, Math.cos(a) * 0.055); } },
+    anchor: () => { const m = mat(PAL.silver, 0.25); put(g, cyl(0.012, 0.012, 0.14, 8), m, 0, 0.01, 0); put(g, rbox(0.08, 0.016, 0.02, 0.005, 1), m, 0, 0.05, 0); put(g, new THREE.TorusGeometry(0.05, 0.013, 8, 14, Math.PI), m, 0, -0.01, 0).rotation.z = Math.PI; put(g, new THREE.TorusGeometry(0.018, 0.008, 6, 12), m, 0, 0.09, 0); },
+    chest: () => { put(g, rbox(0.12, 0.07, 0.08, 0.012, 1), mat(PAL.wood), 0, -0.02, 0); put(g, rbox(0.125, 0.045, 0.085, 0.02, 1), mat(PAL.oak), 0, 0.035, 0); put(g, rbox(0.025, 0.03, 0.01, 0.004, 1), gold, 0, 0.01, 0.045); },
+  };
+  (make[id] ?? make.pearl)();
+  return g;
+}
 
 /** A trophy with exactly the parts that have been won. Simple toy shapes until the Blender ones are made. */
 export function trophyModel(id: TrophyId, s: TrophyState, places: string[]): THREE.Group {
@@ -95,20 +118,28 @@ export function trophyModel(id: TrophyId, s: TrophyState, places: string[]): THR
     const drop = has('wheels') ? 0 : has('legs') ? 0.14 : 0.36;
     g.children.forEach((o) => { o.position.y -= drop; });
   } else {
-    // The map stands behind, with a jewel for each place found; the chest is in front
-    put(g, rbox(0.8, 0.62, 0.05, 0.04, 1), mat(PAL.sand), 0, 0.72, -0.12);
-    places.forEach((p, i) => {
-      const x = -0.27 + (i % 4) * 0.18, y = 0.86 - Math.floor(i / 4) * 0.24;
-      if (has(p)) part(g, p, (q) => put(q, sphere(0.065, 12, 10), mat([PAL.yellow, PAL.pink, PAL.teal, PAL.purple, PAL.orange, PAL.blue, PAL.green][i % 7], 0.2), x, y, -0.07));
-      else put(g, cyl(0.045, 0.045, 0.02, 14), mat(PAL.cream), x, y, -0.09).rotation.x = Math.PI / 2;
-    });
-    put(g, rbox(0.52, 0.22, 0.32, 0.04, 1), mat(PAL.wood), 0, 0.14, 0.12);
+    // A treasure chest. Shut, with a dot to count each discovery; open once the map is finished, with them all peeping out
+    put(g, rbox(0.78, 0.36, 0.5, 0.05, 1), mat(PAL.wood), 0, 0.2, 0);
+    for (const k of [-1, 1]) put(g, rbox(0.1, 0.4, 0.54, 0.03, 1), mat(PAL.yellow, 0.3), k * 0.33, 0.2, 0);
     const lid = new THREE.Group();
-    lid.position.set(0, 0.25, -0.03);
-    put(lid, rbox(0.54, 0.12, 0.34, 0.05, 2), mat(PAL.oak), 0, 0.05, 0.16);
-    put(lid, rbox(0.1, 0.12, 0.03, 0.01, 1), mat(PAL.yellow, 0.3), 0, 0, 0.33);
+    lid.position.set(0, 0.38, -0.25);
+    const top = put(lid, cyl(0.25, 0.25, 0.78, 20), mat(PAL.oak), 0, 0, 0.25);
+    top.rotation.z = Math.PI / 2; top.scale.x = 0.72;
+    for (const k of [-1, 1]) { const band = put(lid, cyl(0.265, 0.265, 0.1, 20), mat(PAL.yellow, 0.3), k * 0.33, 0, 0.25); band.rotation.z = Math.PI / 2; band.scale.x = 0.72; }
+    put(lid, rbox(0.14, 0.16, 0.05, 0.03, 1), mat(PAL.yellow, 0.3), 0, -0.02, 0.51);
     g.add(named(lid, 'lid'));
-    if (s.done) put(g, rbox(0.42, 0.06, 0.22, 0.02, 1), mat(PAL.yellow, 0.25, PAL.orange), 0, 0.25, 0.12);
+    lid.userData.rest = s.done ? -1.15 : 0;
+    lid.rotation.x = lid.userData.rest;
+    if (s.done) {
+      put(g, rbox(0.62, 0.03, 0.36, 0.01, 1), mat(PAL.butter, 0.4, PAL.orange), 0, 0.38, 0);
+      const half = Math.ceil(places.length / 2);
+      places.forEach((p, i) => part(g, p, (q) => { const back = i < half; const t = treasure(p); t.scale.setScalar(1.45); q.add(t); q.position.set((back ? i - (half - 1) / 2 : i - half - (places.length - half - 1) / 2) * 0.155, back ? 0.56 : 0.44, back ? -0.1 : 0.12); q.rotation.z = (i % 2 ? 1 : -1) * 0.12; }));
+      // After the first Great Treasure Hunt, the first treasure of all sits on top
+      if (s.hunt) { const t = treasure(places[0]); t.scale.setScalar(2); t.position.set(0, 0.84, -0.42); g.add(t); }
+    } else places.forEach((p, i) => {
+      const x = (i - (places.length - 1) / 2) * 0.068, dot = (q: THREE.Group, on: boolean) => { put(q, cyl(0.027, 0.027, 0.03, 14), mat(on ? PAL.yellow : PAL.navy, 0.4, on ? PAL.orange : undefined), x, 0.1, 0.26).rotation.x = Math.PI / 2; };
+      if (has(p)) part(g, p, (q) => dot(q, true)); else dot(g, false);
+    });
   }
   return g;
 }
@@ -209,7 +240,7 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, frie
         s.t += dt / (s.hop ? (s.id === 'workshop' ? 2 : 0.8) : calm || s.id === 'quest' ? 4 : s.id === 'workshop' ? HOME : 7);
         const t = Math.min(1, s.t), { seat, home } = s, ease = t * t * (3 - 2 * t);
         const lid = seat.getObjectByName('lid');
-        if (lid) lid.rotation.x = -1.5 * Math.min(1, Math.sin(t * Math.PI) * 2);
+        if (lid) { lid.rotation.x = (lid.userData.rest ?? 0) + Math.sin(t * Math.PI * (calm ? 1 : 4)) * Math.sin(t * Math.PI) * 0.22; if (!calm) seat.position.y = home.y + Math.abs(Math.sin(t * Math.PI * 4)) * Math.sin(t * Math.PI) * 0.12; }
         else if (s.hop && s.id === 'workshop') { if (!calm) poseRobot(seat, 'dance', t * 2); seat.position.y = home.y + Math.abs(Math.sin(t * Math.PI * 6)) * (calm ? 0.06 : 0.2); if (!calm) seat.rotation.set(0, Math.sin(t * Math.PI * 4) * 0.7, Math.sin(t * Math.PI * 6) * 0.14); }
         else if (s.hop) { seat.position.y = home.y + Math.sin(t * Math.PI) * 0.45; if (!calm) seat.rotation.z = Math.sin(t * Math.PI * 4) * 0.12; }
         else if (calm) seat.position.y = home.y + Math.sin(t * Math.PI) * 0.4;
@@ -223,7 +254,7 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, frie
           seat.scale.setScalar(1 + out * 0.5);
           if ((trail += dt) > 0.16) { trail = 0; const p = puffs[at++ % puffs.length]; p.position.copy(seat.position); p.scale.setScalar(0.12); p.visible = true; }
         }
-        if (s.t >= 1) { s.t = -1; seat.position.copy(home); seat.rotation.set(0, 0, 0); seat.scale.setScalar(1); if (s.id === 'workshop') poseRobot(seat, 'still', 0); if (lid) lid.rotation.x = 0; }
+        if (s.t >= 1) { s.t = -1; seat.position.copy(home); seat.rotation.set(0, 0, 0); seat.scale.setScalar(1); if (s.id === 'workshop') poseRobot(seat, 'still', 0); if (lid) lid.rotation.x = lid.userData.rest ?? 0; }
       }
     },
   };

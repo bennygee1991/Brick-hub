@@ -57,7 +57,7 @@ describe('the box-lid map', () => {
   });
   it('uses only the shared colours, and no grey on a locked place', () => {
     const ok = new Set(Object.values(PAL).map((c) => c.toUpperCase()));
-    for (const f of readdirSync('src/homework/quest')) for (const c of readFileSync(`src/homework/quest/${f}`, 'utf8').match(/#[0-9A-Fa-f]{3,8}\b/g) ?? []) expect(ok.has(c.toUpperCase()), `${f} ${c}`).toBe(true);
+    for (const f of (readdirSync('src/homework/quest', { recursive: true }) as string[]).filter((x) => x.endsWith('.ts'))) for (const c of readFileSync(`src/homework/quest/${f}`, 'utf8').match(/#[0-9A-Fa-f]{3,8}\b/g) ?? []) expect(ok.has(c.toUpperCase()), `${f} ${c}`).toBe(true);
     for (const rg of REGIONS) for (const c of regionSvg(rg, true).match(/#[0-9A-F]{6}/g)!) {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
       expect(Math.max(r, g, b) - Math.min(r, g, b) > 5 || r > 240, `${rg.id} ${c}`).toBe(true);

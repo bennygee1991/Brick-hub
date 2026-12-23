@@ -1793,6 +1793,36 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .mq-land .nr-map.mq-lid { background: #7DD3FC; border: 12px solid #D9A066; border-radius: 26px; box-shadow: 0 0 0 4px #A86B3C, 0 10px 0 4px #A86B3C; margin: 4px 4px 14px; }
 .mq-sea { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .mq-rose { position: absolute; right: 1.5%; bottom: 3%; height: 24%; opacity: .9; pointer-events: none; }
+/* Market Stall: the customer and their order, the dish, and the till */
+.ms-stall { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr) auto auto; padding: 34px 12px 10px; gap: 6px; background: var(--c-cream); color: var(--ink); }
+.ms-awning { position: absolute; inset: 0 0 auto; height: 28px; background: repeating-linear-gradient(90deg, var(--c-pink) 0 46px, var(--c-white) 46px 92px); border-bottom: 5px solid var(--c-wood); }
+.ms-stall .ms-pips { left: auto; right: 14px; top: 40px; bottom: auto; } .ms-pips i { width: 16px; height: 16px; background: var(--c-white); border: 3px solid var(--c-wood); opacity: 1; } .ms-pips i.now { background: var(--c-butter); } .ms-pips i.got { background: var(--c-yellow); border-color: var(--c-orange); }
+.play-quest .hw-title b { white-space: nowrap; }
+.ms-top { display: grid; grid-template-rows: 100%; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: end; min-height: 0; }
+.ms-who { position: relative; height: 100%; aspect-ratio: 1.15; } .ms-who > svg { height: 100%; width: 72%; transform-origin: 50% 100%; } .ms-basket { position: absolute; right: 0; bottom: 0; width: 46%; } .ms-basket svg { width: 100%; height: auto; display: block; }
+.ms-keeper { height: 88%; align-self: end; } .ms-keeper .mq-friend { height: 100%; width: auto; }
+.ms-order { display: flex; justify-content: center; gap: 12px; height: 100%; padding: 6px 0; min-height: 0; }
+.ms-item, .ms-pays { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 0; flex: 0 1 190px; padding: 6px 10px; border: 4px solid var(--c-wood); border-radius: 20px; background: var(--c-white); }
+.ms-item > svg { flex: 1 1 0; min-width: 0; min-height: 0; width: 100%; height: 100%; } .ms-item b { font-size: clamp(24px, 4.2vh, 38px); line-height: 1; } .ms-pays { background: var(--c-butter); border-color: var(--c-oak); gap: 6px; } .ms-pays small { font-size: 18px; font-weight: 700; } .ms-pays svg { max-width: 100%; height: auto; min-height: 0; }
+.ms-dots { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; } .ms-dots i { width: clamp(10px, 2vh, 16px); height: clamp(10px, 2vh, 16px); border-radius: 50%; background: var(--c-red); border: 2px solid var(--c-ink); }
+.ms-counter { display: flex; gap: 12px; align-items: stretch; min-height: 0; }
+.ms-dish { flex: 1; min-width: 0; min-height: 0; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 4px 6px; padding: 6px 12px; border: 6px solid var(--c-teal); border-radius: 60px; background: var(--c-white); box-shadow: inset 0 6px 0 var(--c-silver); }
+.ms-dish.over { background: var(--c-mint); } .ms-in { display: block; line-height: 0; border-radius: 50%; } .ms-in.lit { box-shadow: 0 0 0 5px var(--c-yellow), 0 0 0 8px var(--c-orange); }
+.ms-btns { display: flex; gap: 8px; align-items: center; }
+.ms-btn { min-width: 84px; min-height: 76px; padding: 6px 8px; border: 0; border-radius: 20px; background: var(--c-white); box-shadow: 0 5px 0 var(--c-sand); font-family: inherit; font-size: 17px; font-weight: 700; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.ms-btn b { font-size: 24px; line-height: 32px; white-space: nowrap; } .ms-btn .icon, .ms-btn svg { width: 32px; height: 32px; } .ms-btn.give { background: var(--c-leaf); color: var(--c-white); box-shadow: 0 5px 0 var(--c-wood); } .ms-btn:active { transform: translateY(3px); } .ms-btn:disabled { opacity: .45; cursor: default; }
+.ms-help { min-height: 26px; font-size: 19px; line-height: 1.2; font-weight: 700; text-align: center; } .young .ms-help { display: none; }
+.ms-till { display: flex; justify-content: space-evenly; align-items: center; padding: 8px; border: 5px solid var(--c-wood); border-radius: 20px; background: var(--c-oak); box-shadow: inset 0 5px 0 var(--c-wood); }
+.ms-coin { padding: 0; border: 0; background: none; border-radius: 50%; line-height: 0; cursor: grab; touch-action: none; filter: drop-shadow(0 4px 0 rgba(35, 50, 74, .35)); } .ms-coin:active { transform: scale(.95); } .ms-coin:focus-visible, .ms-btn:focus-visible { outline: 5px solid var(--c-french-blue); outline-offset: 3px; }
+.ms-coin.next, .ms-btn.next { box-shadow: 0 0 0 6px var(--c-yellow), 0 0 0 11px var(--c-red); animation: ms-next 1s ease-in-out infinite; } @keyframes ms-next { 50% { box-shadow: 0 0 0 9px var(--c-yellow), 0 0 0 16px var(--c-red); } } .calm .ms-coin.next, .calm .ms-btn.next { animation: none; }
+.ms-ghost { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; line-height: 0; filter: drop-shadow(0 10px 4px rgba(35, 50, 74, .3)); }
+@media (max-height: 520px) {
+  .ms-stall { padding: 14px 8px 6px; gap: 4px; grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr) auto auto; } .ms-awning { height: 10px; border-width: 3px; } .ms-stall .ms-pips { top: 18px; right: 8px; } .ms-pips i { width: 12px; height: 12px; }
+  .ms-item, .ms-pays { padding: 3px 8px; border-width: 3px; border-radius: 14px; flex-direction: row; gap: 8px; flex-basis: 170px; } .ms-item b { font-size: 22px; } .ms-pays { flex-direction: column; gap: 2px; } .ms-pays small { font-size: 14px; line-height: 1; } .ms-pays svg { max-height: 40px; }
+  .ms-top { gap: 10px; } .ms-keeper { height: 62%; min-width: 66px; text-align: right; } .ms-stall .ms-pips { width: 66px; flex-wrap: wrap; justify-content: flex-end; gap: 3px 4px; } .ms-item .ms-dots { gap: 3px; }
+  .ms-dish { border-width: 4px; padding: 3px 10px; } .ms-btn { min-width: 64px; min-height: 60px; font-size: 14px; border-radius: 16px; padding: 3px 5px; } .young .ms-btn { min-width: 72px; min-height: 72px; } .ms-btn .icon, .ms-btn svg { width: 24px; height: 24px; } .ms-btn b { font-size: 19px; line-height: 24px; }
+  .ms-help { font-size: 15px; min-height: 18px; } .ms-till { padding: 4px; border-width: 4px; border-radius: 14px; }
+}
 /* A story Quest: the friend's card on top, the steps along the bottom */
 .hw-main.has-story { margin-top: 8px; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 10px; }
 .mq-story { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 8px 20px 8px 12px; border: 4px solid #A86B3C; border-radius: 24px; background: #FFF8EC; box-shadow: 0 6px 0 #D9A066; color: var(--ink); font-family: inherit; font-size: clamp(18px, 2.3vw, 26px); font-weight: 600; line-height: 1.25; text-align: left; cursor: pointer; }
@@ -1815,7 +1845,7 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .calm .nr-planet.next::before { animation: none; }
 .mq-land .nr-planet.locked .nr-planet-art { opacity: 1; }
 /* Treasure map on the left, then Rowan and Fidget, then the buttons */
-.mq-land .nr-map-main { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.mq-land .nr-map-main { grid-template-columns: auto minmax(0, 1fr) repeat(3, auto); }
 .mq-land .nr-map-main .nr-dock { display: contents; }
 .mq-land .nr-map-main .nr-rocket-box { grid-column: 1; grid-row: 2; align-self: end; }
 .mq-land .nr-map-main .nr-crew { grid-column: 2; grid-row: 2; margin: 0 0 0 10px; }

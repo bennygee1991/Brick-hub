@@ -1,5 +1,6 @@
 /** What a story Quest is made of. The Quests themselves are in questsR.ts and quests3.ts. */
 import { int, pick, shuffle, type Question, type Rng, type Visual } from '../questions';
+export type { Rng };
 import type { FriendId } from './friends';
 
 export interface Step {

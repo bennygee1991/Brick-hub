@@ -86,14 +86,14 @@ describe('the Sticker Book', () => {
       const ids = pagesFor(child(key)).flatMap((p) => p.stickers.map((s) => s.id));
       expect(new Set(ids).size).toBe(ids.length);
     }
-    expect(pagesFor(child('ezra')).map((p) => p.stickers.length)).toEqual([12, 12, 11, 12, 12, 14, 18, 2]);
-    expect(pagesFor(child('ebony')).map((p) => p.stickers.length)).toEqual([24, 3, 24, 16, 24, 2]);
+    expect(pagesFor(child('ezra')).map((p) => p.stickers.length)).toEqual([12, 12, 11, 12, 12, 14, 24, 1, 2]);
+    expect(pagesFor(child('ebony')).map((p) => p.stickers.length)).toEqual([24, 3, 24, 16, 32, 1, 2]);
   });
   it('a hidden table has no page, unless there are stickers on it already', () => {
     settingsFor('ezra').roomTables = ['spell'];
     expect(pagesFor(child('ezra')).map((p) => p.id)).toEqual(['hub']);
     award(child('ezra'), 'quest:meadow:watch', null);
-    expect(pagesFor(child('ezra')).map((p) => p.id)).toEqual(['quest', 'hub']);
+    expect(pagesFor(child('ezra')).map((p) => p.id)).toEqual(['quest', 'quest', 'hub']);
   });
   it('things done before there were stickers are in the book already, with nothing lost', () => {
     const p = progressFor('ebony');

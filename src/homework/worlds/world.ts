@@ -110,7 +110,11 @@ export interface WorldConfig<S extends Station> {
   /** Short arcade games, each opened by winning a station's part. */
   games?: PlayGame[];
   /** A picture of its own for each station's three stickers (otherwise the station itself). */
-  stickerArt?(st: S, kind: 'watch' | 'mission' | 'extra'): string;
+  stickerArt?(st: S, kind: 'watch' | 'mission' | 'extra', track: Track): string;
+  /** Every station's stickers, when they aren't the usual three (watched, mission, extra). `earned` gives the ones beyond the mission and the extra. */
+  stationStickers?(st: S, track: Track): StickerSpec[];
+  /** What its first page in the Sticker Book is called (default: the title). */
+  pageName?(track: Track): string;
   /** Its other stickers, and which of them have been earned so far. */
   specials?(track: Track, c?: Child, have?: Record<string, string>): StickerSpec[];
   earned?(p: Progress, track: Track): StickerSpec[];
@@ -241,7 +245,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
   function say(text: string) { bubble.textContent = text; s.setAgain(() => speak(text)); speak(text); }
   const isOpen = (i: number) => stationOpen(cfg, c, track, i);
   /** A sticker for a first time, with this place's own picture. */
-  const sticker = (st: Station, kind: StickerKind & ('watch' | 'mission' | 'extra')) => award(c, `${cfg.id}:${st.id}:${kind}`, cfg.stickerArt ? { art: cfg.stickerArt(st, kind), kind } : { art: cfg.art(st, false), kind, badge: MISSION_ICONS[kind === 'mission' ? 'own' : kind] });
+  const sticker = (st: Station, kind: StickerKind & ('watch' | 'mission' | 'extra')) => award(c, `${cfg.id}:${st.id}:${kind}`, cfg.stickerArt ? { art: cfg.stickerArt(st, kind, track), kind } : { art: cfg.art(st, false), kind, badge: MISSION_ICONS[kind === 'mission' ? 'own' : kind] });
   const specials = () => { for (const x of cfg.earned?.(progressFor(c.key), track) ?? []) award(c, x.id, { art: x.art, kind: 'special' }); };
 
   const ctx: WorldCtx = {
@@ -388,7 +392,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
         stationRecord(c, cfg.id, track, st.id).watched = true;
         touchProgress(c.key);
         sfx('cheer');
-        const fresh = sticker(st, 'watch');
+        const fresh = !cfg.stationStickers && sticker(st, 'watch');
         station(i);
         // They know the story by now, so the sticker is what gets said
         if (fresh) showStickers(s.box, c, true);
