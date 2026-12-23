@@ -1789,8 +1789,23 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 /* ---------------------------------------------------------------- Maths Quest: the adventure map (shares the world layout) */
 .nr-world.mq-land { background: radial-gradient(ellipse at 50% 45%, #FFF8EC 0%, #FFF1A8 60%, #D9C9A8 100%); color: var(--ink); }
 .nr-world.mq-land .hw-title { color: var(--ink); }
-.mq-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.mq-land .nr-path { color: rgba(138, 90, 43, .6); }
+/* The map is the inside of a board game's box lid */
+.mq-land .nr-map.mq-lid { background: #7DD3FC; border: 12px solid #D9A066; border-radius: 26px; box-shadow: 0 0 0 4px #A86B3C, 0 10px 0 4px #A86B3C; margin: 4px 4px 14px; }
+.mq-sea { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mq-rose { position: absolute; right: 1.5%; bottom: 3%; height: 24%; opacity: .9; pointer-events: none; }
+.mq-space { position: absolute; width: clamp(14px, 2.9vmin, 24px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #FFF8EC; border: 3px solid var(--ink); pointer-events: none; }
+.mq-space.lit { background: #FFF1A8; box-shadow: 0 0 0 4px rgba(255, 241, 168, .6); }
+.mq-land .nr-planet { z-index: 1; }
+.mq-land .nr-planet.next::before { content: ''; position: absolute; inset: -7px -9px 20px; border: 6px solid #FFF1A8; border-radius: 50%; animation: mq-ring 1.2s ease-in-out 3; }
+@keyframes mq-ring { 50% { transform: scale(1.12); } }
+.calm .nr-planet.next::before { animation: none; }
+.mq-land .nr-planet.locked .nr-planet-art { opacity: 1; }
+/* Treasure map on the left, then Rowan and Fidget, then the buttons */
+.mq-land .nr-map-main { grid-template-columns: auto minmax(0, 1fr) auto; }
+.mq-land .nr-map-main .nr-dock { display: contents; }
+.mq-land .nr-map-main .nr-rocket-box { grid-column: 1; grid-row: 2; align-self: end; }
+.mq-land .nr-map-main .nr-crew { grid-column: 2; grid-row: 2; }
+.mq-land .nr-map-main .nr-fly { grid-row: 2; align-self: end; }
 .mq-land .nr-planet { color: var(--ink); }
 .mq-land .nr-planet .nr-planet-art { filter: drop-shadow(0 5px 0 rgba(120, 80, 30, .22)); }
 .mq-land .nr-pname { background: #FFF8EC; color: var(--ink); border: 3px solid #A86B3C; }
@@ -1810,6 +1825,8 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .hw-round.mq-round { background: radial-gradient(ellipse at 50% 30%, #FFF8EC 0%, #D9C9A8 100%); }
 @media (max-height: 500px) {
   .mq-land .nr-rocket-box .mq-treasure { width: 84px; }
+  .mq-land .nr-map.mq-lid { border-width: 7px; margin-bottom: 10px; }
+  .mq-space { width: 13px; border-width: 2px; }
   .mq-land .nr-end-rocket .mq-treasure { width: 96px; }
 }
 

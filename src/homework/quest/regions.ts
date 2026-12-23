@@ -20,7 +20,7 @@ import '../rocket/skills';
 import './skills';
 
 export interface Region extends Station {
-  /** Land colour, accent colour. */
+  /** Land colour, accent colour (the design pack's table). */
   look: [string, string];
 }
 
@@ -99,7 +99,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'market', name: 'Market Square', short: 'Market Square', look: ['#FFF1A8', '#E5484D'], part: { id: 'purse', name: 'the lucky purse' },
+    id: 'market', name: 'Market Square', short: 'Market Square', look: ['#FFF1A8', '#F2729B'], part: { id: 'purse', name: 'the lucky purse' },
     ...R({
       about: 'Knowing 1p, 2p, 5p and 10p, and paying for things',
       story: 'Mrs Bustle the hen has opened her market stall. Can you find the right coins to pay?',
@@ -142,7 +142,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'mwoods', name: 'Puzzle Woods', short: 'Puzzle Woods', look: ['#86CC63', '#2EC4B6'], part: { id: 'lantern', name: 'the woodland lantern' },
+    id: 'mwoods', name: 'Puzzle Woods', short: 'Puzzle Woods', look: ['#5DB143', '#2EC4B6'], part: { id: 'lantern', name: 'the woodland lantern' },
     ...Y3({
       about: 'Word problems, two-step problems, clues and logic',
       story: 'Pippa the tortoise hides a puzzle behind every tree. Go slowly, read each clue, and draw a picture if it helps.',
@@ -197,7 +197,7 @@ export const REGIONS: Region[] = [
     }),
   },
   {
-    id: 'cove', name: 'Compass Cove', short: 'Compass Cove', look: ['#7DD3FC', '#2EC4B6'], part: { id: 'anchor', name: 'the silver anchor' },
+    id: 'cove', name: 'Compass Cove', short: 'Compass Cove', look: ['#D9C9A8', '#2EC4B6'], part: { id: 'anchor', name: 'the silver anchor' },
     ...Y3({
       about: 'Turns, compass directions and following a route',
       story: 'Captain Ripple the otter is setting sail from Compass Cove. Turn the right way, count the squares, and bring the boat safely to land!',

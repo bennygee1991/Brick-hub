@@ -466,8 +466,10 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Quest M3**
 
-- [ ] **MQ-08** Palette, friendly locks, box-lid map
-- [ ] **MQ-09** Board skin: Fidget's pawn
+- [x] **MQ-08** Palette, friendly locks, box-lid map
+  - The box lid is drawn in code: sea, wooden frame, compass and a path that lights up. The painted lid (Q-03) goes behind it in the art session, and this drawing stays as the fallback. Clock hands stay red and blue, because the clues name those colours.
+- [x] **MQ-09** Board skin: Fidget's pawn
+  - The pawn is drawn in code until the art session. The chest opens however the round went. The strip slides along when a path is too long to fit.
 - [ ] **MQ-06** Real Quests with step cards
 
 **Session Quest M4**

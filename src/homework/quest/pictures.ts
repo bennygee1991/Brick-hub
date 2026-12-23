@@ -89,7 +89,7 @@ function pictogram(rows: { label: string; count: number }[], each: number, icon:
   const lw = 120, cw = 40, rh = 46;
   const most = Math.max(...rows.map((r) => Math.ceil(r.count / each)));
   const w = lw + most * cw + 20, hgt = rows.length * rh + 58;
-  let body = `<rect x="2" y="2" width="${w - 4}" height="${rows.length * rh + 8}" rx="10" fill="#fff" stroke="#CBD5E1" stroke-width="3"/>`;
+  let body = `<rect x="2" y="2" width="${w - 4}" height="${rows.length * rh + 8}" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>`;
   rows.forEach((r, i) => {
     const y = 8 + i * rh + rh / 2;
     body += `<text x="12" y="${y + 7}" font-size="20" font-weight="700" fill="${INK}">${r.label}</text>`;
@@ -124,7 +124,7 @@ function barchart(bars: { label: string; value: number }[], step: number): strin
 
 function table(head: [string, string], rows: [string, string][]): string {
   const cw = 170, rh = 40, w = cw * 2 + 4, hgt = (rows.length + 1) * rh + 4;
-  let body = `<rect x="2" y="2" width="${w - 4}" height="${hgt - 4}" rx="8" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="2" y="2" width="${w - 4}" height="${rh}" rx="8" fill="#FFF1A8"/>`;
+  let body = `<rect x="2" y="2" width="${w - 4}" height="${hgt - 4}" rx="8" fill="#FFFFFF" stroke="${INK}" stroke-width="3"/><rect x="2" y="2" width="${w - 4}" height="${rh}" rx="8" fill="#FFF1A8"/>`;
   [head, ...rows].forEach((r, i) => {
     const y = 2 + i * rh + 27;
     body += `<text x="${2 + cw / 2}" y="${y}" font-size="19" font-weight="${i ? 600 : 800}" text-anchor="middle" fill="${INK}">${r[0]}</text><text x="${2 + cw * 1.5}" y="${y}" font-size="19" font-weight="${i ? 600 : 800}" text-anchor="middle" fill="${INK}">${r[1]}</text>`;

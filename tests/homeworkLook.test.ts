@@ -17,12 +17,12 @@ const PLACES = [
 ];
 
 describe('places that are still locked', () => {
-  it('keep their own colours, paler, and wear a butter padlock', () => {
+  it('keep their own colours, paler, and wear a butter padlock (a wooden one on Maths Quest\'s boards)', () => {
     for (const p of PLACES) {
       const open = colours(p.art(false)), shut = colours(p.art(true));
       expect(p.art(true), p.id).toContain('nr-lock');
       expect(p.art(false), p.id).not.toContain('nr-lock');
-      expect(shut.has(PAL.butter), p.id).toBe(true);
+      expect(shut.has((REGIONS as { id: string }[]).some((x) => x.id === p.id) ? PAL.oak : PAL.butter), p.id).toBe(true);
       expect(open.has(p.look[0]) && shut.has(mix(p.look[0], PAL.cream, 0.55)), p.id).toBe(true);
     }
   });

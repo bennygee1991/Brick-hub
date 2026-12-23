@@ -10,7 +10,7 @@ import { settingsFor, type Child, type Ticket } from '../../family/family';
 import { h, htmlEl } from '../../ui/dom';
 import { ACTIVITY_ICONS } from '../activities';
 import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
-import { FIDGET, regionSvg, ROWAN, treasureMapSvg } from './art';
+import { boxLid, FIDGET, regionSvg, ROWAN, treasureMapSvg } from './art';
 import type { Question, Visual } from '../questions';
 import { REGIONS, type Region } from './regions';
 
@@ -52,12 +52,12 @@ export const QUEST: WorldConfig<Region> = {
   colour: '#8B5CF6',
   theme: 'mq-land',
   roundCls: 'mq-round',
-  skin: 'confetti-jar',
+  skin: 'board',
   activity: 'maths3',
   stations: REGIONS,
   spots: {
-    R: [[11, 62], [27, 28], [42, 62], [58, 28], [74, 62], [88, 28]],
-    '3': [[9, 64], [21, 27], [33, 64], [45, 27], [57, 64], [69, 27], [80, 64], [91, 27]],
+    R: [[10, 70], [26, 25], [42, 70], [58, 25], [74, 70], [90, 25]],
+    '3': [[8, 70], [20, 25], [32, 70], [44, 25], [56, 70], [68, 25], [80, 70], [92, 25]],
   },
   art: (rg, locked) => regionSvg(rg, locked),
   colourOf: (rg) => rg.look[1],
@@ -66,10 +66,7 @@ export const QUEST: WorldConfig<Region> = {
   helperName: 'Fidget',
   reward: treasureMapSvg,
   extra: { name: 'Quest', note: 'A real-world problem to solve', intro: 'A quest! Real problems from around the map. Take your time.' },
-  backdrop(box) {
-    // Soft waves and a compass rose painted on the map (decoration only)
-    box.prepend(htmlEl(`<svg class="mq-backdrop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[[70, 24], [30, 72]].map(([x, y]) => `<path d="M${x} ${y}q4 -3 8 0t8 0t8 0" fill="none" stroke="#7DD3FC" stroke-width=".6" vector-effect="non-scaling-stroke" style="stroke-width:3px"/>`).join('')}</svg>`));
-  },
+  mapArt: boxLid,
   allOpen: (c) => !!settingsFor(c.key).questOpen,
   words: {
     welcome: (young, first) => (young ? `Hello! I'm Rowan, and this is Fidget the fox. Let's explore the map! Tap ${first.short} to start.` : `I'm Rowan, the map-maker, and this is Fidget. Every region holds a discovery for our treasure map. Our quest begins in ${first.name}!`),

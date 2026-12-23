@@ -23,11 +23,12 @@ export interface RoundSkin {
   dispose(): void;
 }
 
-export type SkinId = 'confetti-jar' | 'launch' | 'conveyor';
+export type SkinId = 'confetti-jar' | 'launch' | 'conveyor' | 'board';
 /** Each scene is its own file to download, fetched when a round first wants it. */
 export const SKINS: Record<SkinId, () => Promise<RoundSkin>> = {
   'confetti-jar': () => import('./confettiJar').then((m) => m.confettiJar()),
   launch: () => import('./launch').then((m) => m.launch()),
+  board: () => import('./board').then((m) => m.board()),
   conveyor: () => import('./conveyor').then((m) => m.conveyor()),
 };
 

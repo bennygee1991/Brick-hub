@@ -144,6 +144,8 @@ export interface WorldConfig<S extends Station> {
   parade?(ctx: WorldCtx, area: HTMLElement, spots: [number, number][]): void;
   /** Something that waits by the station to visit next (a little ship). */
   marker?: string;
+  /** Paints the map itself, in place of the plain dashed line between stations. `done`: which stations are finished. */
+  mapArt?(area: HTMLElement, spots: [number, number][], done: boolean[]): void;
   /** Background decoration (stars, gears). */
   backdrop?(box: HTMLElement): void;
   allOpen(c: Child): boolean;
@@ -268,7 +270,8 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     title(cfg.title);
     const area = h('div', { class: 'nr-map' }), guide = cast('guide', 'map', true), helper = cast('helper', 'map');
     const pts = SPOTS.map(([x, y]) => `${x},${y}`).join(' ');
-    area.append(htmlEl(`<svg class="nr-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-dasharray="1.5 2.2" vector-effect="non-scaling-stroke" style="stroke-width:5px"/></svg>`));
+    if (cfg.mapArt) cfg.mapArt(area, SPOTS, ST.map((st) => !!peek(c, cfg.id, track, st.id).part));
+    else area.append(htmlEl(`<svg class="nr-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-dasharray="1.5 2.2" vector-effect="non-scaling-stroke" style="stroke-width:5px"/></svg>`));
     ST.forEach((st, i) => {
       const open = isOpen(i);
       const done = !!peek(c, cfg.id, track, st.id).part;
@@ -289,6 +292,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       m.style.left = `calc(${SPOTS[current][0]}% + 46px)`; m.style.top = `calc(${SPOTS[current][1]}% - 52px)`;
       area.append(m);
     }
+    if (firstOpenUndone >= 0) area.querySelector(`[data-planet="${ST[current].id}"]`)?.classList.add('next');
     const crew = h('div', { class: 'nr-crew' }, guide.el, helper.el, bubble);
     const dock = h('div', { class: 'nr-dock' }, cfg.rewardBox?.(ctx, parts) ?? h('div', { class: 'nr-rocket-box' }, htmlEl(cfg.reward(parts, undefined, ST, c)), h('b', {}, `${parts.size} / ${ST.length}`)), ...(cfg.games?.length ? [playButton()] : []), ...cfg.dock(ctx));
     s.main.replaceChildren(area, crew, dock);
@@ -298,7 +302,7 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     else if (parts.size === ST.length) say(cfg.words.allDone(young, c));
     else if (parts.size === 0) say(cfg.words.welcome(young, ST[0]));
     else say(cfg.words.next(young, ST[current], ST.length - parts.size));
-    (area.querySelector('.nr-planet:not(.locked)') as HTMLElement | null)?.focus({ preventScroll: true });
+    ((area.querySelector('.nr-planet.next') ?? area.querySelector('.nr-planet:not(.locked)')) as HTMLElement | null)?.focus({ preventScroll: true });
     fresh = false;
   }
 
