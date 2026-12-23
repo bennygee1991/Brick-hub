@@ -14,7 +14,9 @@ import { play } from '../skins/skin';
 import { speak } from '../speech';
 import { visualSvg } from '../visuals';
 import type { Track } from '../worlds/world';
-import { FRIENDS, friendSvg } from './friends';
+import { friendActor } from './actors';
+import { FRIENDS } from './friends';
+import type { Actor } from '../worlds/world';
 import type { QuestStory, QuestTemplate, Step } from './questKit';
 import { QUESTS_3 } from './quests3';
 import { QUESTS_R } from './questsR';
@@ -53,7 +55,7 @@ export function storySource(quests: { template: QuestTemplate; seed: number }[],
   const plan = quests.map(({ template, seed }) => { const story = template.intro(seeded(seed)); return { template, story, steps: [...story.steps, story.final] }; });
   const flat = plan.flatMap((p, i) => p.steps.map((_, step) => ({ quest: i, step }))).slice(Math.min(o.skip ?? 0, plan[0].steps.length - 1));
 
-  let top: HTMLElement, cards: HTMLElement, showing = -1;
+  let top: HTMLElement, cards: HTMLElement, showing = -1, pal: Actor | null = null;
   /** A right answer writes itself on the card: the picture if it was one, otherwise the words. */
   const fill = (el: Element, s: Step, how: 'tick' | 'told') => {
     const k = s.q.choiceVisuals ? s.q.choices!.indexOf(s.q.answer) : -1;
@@ -71,7 +73,8 @@ export function storySource(quests: { template: QuestTemplate; seed: number }[],
       if (quest !== showing) {
         showing = quest;
         top.setAttribute('aria-label', `Hear the story again. ${p.story.say}`);
-        top.replaceChildren(htmlEl(friendSvg(f)), h('span', {}, h('small', {}, `${FRIENDS[f].name} · ${o.heading(quest)}`), h('span', {}, p.story.say)));
+        pal = friendActor(f, { voice: true, still: true });
+        top.replaceChildren(pal.el, h('span', {}, h('small', {}, `${FRIENDS[f].name} · ${o.heading(quest)}`), h('span', {}, p.story.say)));
         cards.replaceChildren(...p.steps.map((s, k) => h('div', { class: 'mq-step' }, h('small', {}, k === p.steps.length - 1 ? 'Last step' : `Step ${k + 1}`), h('span', { class: 'mq-card' }, s.card), h('span', { class: 'mq-value' }))));
         p.steps.slice(0, step).forEach((s, k) => fill(cards.children[k], s, 'tick'));
         play(top, [{ transform: 'translateY(-12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 300);
@@ -87,7 +90,7 @@ export function storySource(quests: { template: QuestTemplate; seed: number }[],
       play(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], 300);
       if (step === p.steps.length - 1 && !told) {
         confettiBurst(top.closest<HTMLElement>('.hw-round')!, { amount: 40 });
-        play(top.querySelector('.mq-friend')!, [0, -16, 0, -10, 0].map((y) => ({ transform: `translateY(${y}px)` })), 800);
+        pal?.act('react');
       }
       o.answered?.(firstTry, flat[i + 1]);
     },

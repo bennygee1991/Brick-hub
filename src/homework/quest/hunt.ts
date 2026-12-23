@@ -22,8 +22,9 @@ import { hush, speak } from '../speech';
 import { starRow, starsFor } from '../stars';
 import { award } from '../stickers';
 import type { Track } from '../worlds/world';
-import { boxLid, FIDGET, findSvg, regionSvg, ROWAN } from './art';
-import { friendSvg, type FriendId } from './friends';
+import { boxLid, findSvg, regionSvg } from './art';
+import { friendActor, questActor } from './actors';
+import type { FriendId } from './friends';
 import { FIDGET_PAWN, pawnSvg } from './pawns';
 import { int, pick, shuffle, type QuestTemplate } from './questKit';
 import { chestPic, shutChestPic } from './blender';
@@ -127,8 +128,9 @@ const PACK = `<svg class="hunt-pack" viewBox="0 0 90 100" aria-hidden="true" xml
 /** Fidget digs, the chest opens, everybody cheers, and the treasures settle into the backpack. A tap goes straight to the end. Returns a way to stop it. */
 export function finale(s: Shell, o: { finds: string[]; friends: FriendId[]; timers: SceneTimers; say: string; then(): void }): () => void {
   const calm = isCalm(), n = o.friends.length;
-  const pile = h('div', { class: 'hunt-earth', 'aria-hidden': 'true' }), chest = htmlEl(chestSvg('hunt-chest', chestPic(4, 104, CHEST))), pack = htmlEl(PACK), dog = h('div', { class: 'hunt-digger', 'aria-hidden': 'true' }, htmlEl(FIDGET));
-  const crowd = o.friends.map((f, i) => h('div', { class: 'hunt-friend', style: `left:${7 + (86 * i) / Math.max(1, n - 1)}%;bottom:${37 - 4 * Math.abs((i / Math.max(1, n - 1)) * 2 - 1)}%` }, htmlEl(friendSvg(f))));
+  const fidget = questActor('fidget', { still: true }), pals = o.friends.map((f) => friendActor(f, { still: true }));
+  const pile = h('div', { class: 'hunt-earth', 'aria-hidden': 'true' }), chest = htmlEl(chestSvg('hunt-chest', chestPic(4, 104, CHEST))), pack = htmlEl(PACK), dog = h('div', { class: 'hunt-digger', 'aria-hidden': 'true' }, fidget.el);
+  const crowd = pals.map((p, i) => h('div', { class: 'hunt-friend', style: `left:${7 + (86 * i) / Math.max(1, n - 1)}%;bottom:${37 - 4 * Math.abs((i / Math.max(1, n - 1)) * 2 - 1)}%` }, p.el));
   const finds = o.finds.map((f) => h('i', { class: 'hunt-find', 'aria-hidden': 'true' }, htmlEl(findSvg(f))));
   const stage = h('div', { class: 'hunt-finale' }, ...crowd, h('div', { class: 'hunt-hole', 'aria-hidden': 'true' }), chest, pile, dog, pack, ...finds);
   s.main.className = 'hw-main hunt-end-main';
@@ -149,6 +151,7 @@ export function finale(s: Shell, o: { finds: string[]; friends: FriendId[]; time
     stage.classList.add('open');
     fanfare('world'); confettiBurst(s.box, { amount: 120, ms: 4500 });
     speak(o.say);
+    fidget.act('cheer'); pals.forEach((p) => p.act('react'));
     crowd.forEach((f, i) => play(f, calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translate(-50%, 60px) scale(.3)', opacity: 0 }, { transform: 'translate(-50%, -14px) scale(1.1)', opacity: 1, offset: 0.7 }, { transform: 'translate(-50%, 0)' }], 500, { delay: i * 90, fill: 'backwards' }));
     // Up out of the chest, then across into the backpack
     finds.forEach((f, i) => {
@@ -193,7 +196,8 @@ export function openHunt(parent: HTMLElement, o: { child: Child; track: Track; s
     lid = huntLid(o.track, o.spots, { from: at, pawn: FIDGET_PAWN, timers, tap });
     stops.slice(0, save.stop).forEach((x) => lid.mark(idx(x.region)));
     // The youngest one's clue has the place's picture on it
-    const card = h('div', { class: 'hunt-clue' }, htmlEl(young ? regionSvg(stop.region) : ROWAN),
+    const rowan = questActor('rowan', { voice: true });
+    const card = h('div', { class: 'hunt-clue' }, young ? htmlEl(regionSvg(stop.region)) : rowan.el,
       h('span', {}, h('small', {}, `Clue ${save.stop + 1} of ${stops.length}`), h('b', { 'aria-live': 'polite' }, clue)),
       h('div', { class: 'hunt-pips', 'aria-hidden': 'true' }, ...stops.map((_, i) => h('i', { class: i < save.stop ? 'got' : i === save.stop ? 'now' : '' }))));
     s.main.className = 'hw-main hunt-main';
@@ -204,7 +208,7 @@ export function openHunt(parent: HTMLElement, o: { child: Child; track: Track; s
       if (busy) return;
       if (i !== to) {
         misses++;
-        sfx('boing'); lid.shake();
+        sfx('boing'); lid.shake(); rowan.act('think');
         say(`That's ${all[i].name}. ${misses > 1 ? 'Look for the place with the gold ring.' : clue}`);
         if (misses > 1) lid.places[to].classList.add('next');
         return;

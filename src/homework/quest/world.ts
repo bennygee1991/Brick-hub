@@ -13,8 +13,8 @@ import { avatarIcon } from '../../ui/avatarIcon';
 import { ACTIVITY_ICONS } from '../activities';
 import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig, type WorldCtx } from '../worlds/world';
 import { avatarFor } from '../look';
+import { friendActor, mapFidget, questActor } from './actors';
 import { boxLid, FIDGET, regionSvg, ROWAN, treasureMapSvg } from './art';
-import { friendSvg } from './friends';
 import { HUNT_ICON, hunting, huntOf, openHunt, saveHunt } from './hunt';
 import { bothDone, mapDone, openTogether, pair } from './togetherHunt';
 import type { Question, Visual } from '../questions';
@@ -79,9 +79,11 @@ function huntOnMap(ctx: WorldCtx, area: HTMLElement): void {
   const news = 'Every treasure is found! Now for the Great Treasure Hunt. Follow my clues, and Fidget will dig up the chest!';
   const close = () => { card.remove(); go.focus({ preventScroll: true }); };
   const start = button({ icon: 'play', label: 'Start the Hunt', colour: 'green', big: true, onClick: () => { sfx('tap'); card.remove(); startHunt(ctx); } });
-  const card = h('div', { class: 'hunt-news', role: 'dialog', 'aria-label': 'The Great Treasure Hunt' }, h('div', { class: 'hunt-news-card' }, htmlEl(ROWAN), h('div', {}, h('b', {}, 'The Great Treasure Hunt!'), h('p', {}, news), h('div', { class: 'row' }, button({ icon: 'back', label: 'Later', colour: 'white', big: true, onClick: close }), start)), htmlEl(HUNT_ICON)));
+  const rowan = questActor('rowan', { voice: true });
+  const card = h('div', { class: 'hunt-news', role: 'dialog', 'aria-label': 'The Great Treasure Hunt' }, h('div', { class: 'hunt-news-card' }, rowan.el, h('div', {}, h('b', {}, 'The Great Treasure Hunt!'), h('p', {}, news), h('div', { class: 'row' }, button({ icon: 'back', label: 'Later', colour: 'white', big: true, onClick: close }), start)), htmlEl(HUNT_ICON)));
   ctx.shell.box.append(card);
   ctx.say(news);
+  rowan.act('cheer');
   start.focus({ preventScroll: true });
 }
 
@@ -109,6 +111,11 @@ export const QUEST: WorldConfig<Region> = {
   guide: ROWAN,
   helper: FIDGET,
   helperName: 'Fidget',
+  actors: {
+    // On the map, Rowan opens the map to see where to go next
+    guide: (screen, voice) => { const r = questActor('rowan', { voice }); return screen === 'map' ? { el: r.el, act: (n) => r.act(n === 'think' ? 'unroll_map' : n) } : r; },
+    helper: (screen, voice) => (screen === 'map' ? mapFidget(voice) : questActor('fidget', { voice })),
+  },
   reward: treasureMapSvg,
   extra: { name: 'Quest', note: 'A story puzzle in steps', intro: '' },
   extraRound: (c, rg, track) => questRound(c, rg, track, { colour: rg.look[1], icon: ACTIVITY_ICONS.maths3, cls: 'mq-round' }),
@@ -133,7 +140,7 @@ export const QUEST: WorldConfig<Region> = {
     go.addEventListener('click', () => { sfx('tap'); ctx.round({ activity: 'maths3', source: ctx.mixSource(8, 'Explore', 'A mix from every place on the map so far!') }); });
     const s = savedQuest(ctx.child, ctx.track);
     if (!s) return [go];
-    const on = h('button', { class: 'nr-fly mq-dock mq-carry', type: 'button', 'aria-label': 'Carry on with the Quest' }, htmlEl(friendSvg(s.template.friend)), h('span', {}, 'Carry on'));
+    const on = h('button', { class: 'nr-fly mq-dock mq-carry', type: 'button', 'aria-label': 'Carry on with the Quest' }, friendActor(s.template.friend, { still: true }).el, h('span', {}, 'Carry on'));
     on.addEventListener('click', () => { sfx('tap'); ctx.mission(s.template.region, 'extra'); });
     return [on, go];
   },

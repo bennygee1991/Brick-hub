@@ -21,7 +21,7 @@ import { hush, speak } from '../speech';
 import { starRow, starsFor } from '../stars';
 import { award } from '../stickers';
 import { trackOf, type Track } from '../worlds/world';
-import { friendSvg } from './friends';
+import { friendActor } from './actors';
 import { bridgePic } from './blender';
 import { finale, findsOf, friendsAt, HUNT_ICON, HUNT_LOOK, huntLid, huntOf, huntStops, newSeed, over, placesOf, saveHunt, type Lid, type Stop } from './hunt';
 import { FIDGET_PAWN, PIPPA_PAWN } from './pawns';
@@ -96,7 +96,7 @@ export function openTogether(parent: HTMLElement, o: { child: Child; spots: Reco
     const story = t.template.intro(seeded(t.seed)).say, reader = names[1 - t.who], ear = names[t.who];
     const ready = button({ icon: 'play', label: 'Ready!', colour: 'green', big: true, onClick: () => { sfx('tap'); hush(); quest(t); } });
     s.main.className = 'hw-main hunt-read-main';
-    s.main.replaceChildren(h('div', { class: 'hunt-read' }, h('div', { class: 'hunt-faces' }, face(1 - t.who), htmlEl(friendSvg(t.template.friend)), face(t.who)), h('small', {}, `${reader}, read this to ${ear}`), h('p', {}, story), ready));
+    s.main.replaceChildren(h('div', { class: 'hunt-read' }, h('div', { class: 'hunt-faces' }, face(1 - t.who), friendActor(t.template.friend).el, face(t.who)), h('small', {}, `${reader}, read this to ${ear}`), h('p', {}, story), ready));
     s.setAgain(() => speak(story));
     ready.focus({ preventScroll: true });
   }

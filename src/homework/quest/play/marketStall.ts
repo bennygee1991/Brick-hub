@@ -11,7 +11,7 @@ import { h, htmlEl } from '../../../ui/dom';
 import type { PlayGame } from '../../play/play';
 import type { Question } from '../../questions';
 import { coinOf, moneySvg, moneyWidth } from '../coins';
-import { friendSvg } from '../friends';
+import { friendActor } from '../actors';
 import { money } from '../questKit';
 import { CUSTOMERS_A_DAY, fewest, makeOrders, slideBack, tillFor, type Order } from './customers';
 
@@ -50,9 +50,10 @@ export const marketStall: PlayGame = {
     const back = btn('back', BACK, 'Take back', 'Take the last coin back', () => { if (busy || !dish.length) return; counting++; dish.pop(); sfx('whoosh'); draw(); });
     const count = btn('count', 'count', 'Count it', 'Count the money in the dish', () => void countDish());
     const give = btn('give', TICK, 'Give it', 'Give the money', () => check());
+    const keeper = friendActor('bustle', { voice: true, still: true });
     const stall = h('div', { class: `ms-stall${young ? ' young' : ''}${calm ? ' calm' : ''}` },
       h('div', { class: 'ms-awning', 'aria-hidden': 'true' }), queue,
-      h('div', { class: 'ms-top' }, who, order, h('div', { class: 'ms-keeper', 'aria-hidden': 'true' }, htmlEl(friendSvg('bustle')))),
+      h('div', { class: 'ms-top' }, who, order, h('div', { class: 'ms-keeper', 'aria-hidden': 'true' }, keeper.el)),
       h('div', { class: 'ms-counter' }, plate, h('div', { class: 'ms-btns' }, back, count, give)), help, tray);
     el.append(stall);
 
@@ -160,6 +161,7 @@ export const marketStall: PlayGame = {
       for (const b of tray.children) b.classList.remove('next');
       give.classList.remove('next');
       sfx('land'); tune([7, 12, 16], { step: 0.09, volume: 0.12 });
+      keeper.act('react');
       api.say(young ? 'Thank you!' : `Thank you! ${money(o.due)} change.`);
       // The shopping goes in the basket, and off they go with a wave
       const basket = who.querySelector('.ms-basket')!.getBoundingClientRect();
