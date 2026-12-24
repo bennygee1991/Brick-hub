@@ -12,6 +12,7 @@
     "serve": "vite preview --host --port 8080",
     "server": "node server/server.ts",
     "models": "node scripts/models.mjs",
+    "french-audio": "node scripts/french-audio.mjs",
     "sprites": "node scripts/sprites.mjs",
     "palette": "node scripts/palette-check.mjs",
     "smoke": "node scripts/smoke.mjs",

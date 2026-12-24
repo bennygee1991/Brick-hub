@@ -2317,6 +2317,9 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .ft-opt.gauche { box-shadow: 0 7px 0 #3B5BDB; }
 .ft-opt.droite { box-shadow: 0 7px 0 #E5484D; }
 .ft-opt.droit { box-shadow: 0 7px 0 #5DB143; }
+.ft-peek { min-height: 56px; padding: 4px 20px; border: 3px dashed #CBD5E1; border-radius: 16px; background: transparent; font-family: inherit; cursor: pointer; }
+.ft-peek.on { border-color: transparent; }
+.fr-prompt .ft-en { display: block; }
 .ft-hand { position: absolute; left: 50%; top: 58%; width: 72px; height: 72px; margin-left: -28px; pointer-events: none; z-index: 3; animation: ft-point 1.1s ease-in-out infinite; }
 .ft-hand svg, .ft-opt .ft-hand svg { width: 72px; height: 72px; }
 @keyframes ft-point { 50% { transform: translateY(-12px); } }

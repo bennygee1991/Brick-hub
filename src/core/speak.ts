@@ -12,19 +12,21 @@
  * - **Home voice (Emma):** when the family's home server has its reading voice,
  *   English lines are spoken by it, so every tablet sounds the same. The line
  *   goes only to the home server, which keeps the sound for next time.
- * - **The tablet's own voice:** used for French, while the home voice is
+ * - **Recorded French** (core/frenchClips.ts): every line French Town says.
+ * - **The tablet's own voice:** used for any other French, while the home voice is
  *   unknown or away, and whenever a line from it doesn't arrive in time.
  *   Prefers a British English voice and never one that sends words online.
  */
 import { audioContext, isMuted } from './audio';
 import { button } from '../ui/dom';
+import { appRoot, frenchClip } from './frenchClips';
 
 let voice: SpeechSynthesisVoice | null = null;
 let french: SpeechSynthesisVoice | null = null;
 
 const PREF_KEY = 'learnplay_voice';
 /** The grown-ups' choice of voice on this tablet (voices differ from tablet to tablet, so it is kept here, not shared). */
-interface VoicePref { name?: string; rate?: number; /** Use the home server's voice when it's there (default yes). */ home?: boolean }
+interface VoicePref { name?: string; rate?: number; /** Use the home server's voice when it's there (default yes). */ home?: boolean; /** A French voice of the tablet's own, instead of the recorded French. */ french?: string }
 function pref(): VoicePref { try { return JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}') as VoicePref; } catch { return {}; } }
 
 /** Higher-quality voices most tablets offer as a free download (named this way on iPad, Mac, Windows and Android). */
@@ -38,13 +40,19 @@ export function voiceChoices(): SpeechSynthesisVoice[] {
   return en.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
+/** The tablet's own French voices. */
+export function frenchVoices(): SpeechSynthesisVoice[] {
+  const all = typeof speechSynthesis !== 'undefined' ? speechSynthesis.getVoices() : [];
+  const fr = all.filter((v) => /^fr/i.test(v.lang) && v.localService !== false);
+  return fr.sort((a, b) => (/fr[-_]fr/i.test(b.lang) ? 1 : 0) - (/fr[-_]fr/i.test(a.lang) ? 1 : 0) || (BETTER.test(b.name) ? 1 : 0) - (BETTER.test(a.name) ? 1 : 0));
+}
 function chooseVoice(): void {
   const all = typeof speechSynthesis !== 'undefined' ? speechSynthesis.getVoices() : [];
   // Only voices on the tablet itself, so nothing is sent anywhere
   const local = all.filter((v) => v.localService !== false);
   const want = pref().name;
   voice = (want ? local.find((v) => v.name === want) : undefined) ?? voiceChoices()[0] ?? null;
-  french = local.find((v) => v.lang === 'fr-FR') ?? local.find((v) => v.lang.startsWith('fr')) ?? null;
+  french = frenchVoices().find((v) => v.name === pref().french) ?? local.find((v) => v.lang === 'fr-FR') ?? local.find((v) => v.lang.startsWith('fr')) ?? null;
 }
 
 /** The voice in use now, and the reading speed. */
@@ -55,6 +63,8 @@ export function setVoicePref(p: VoicePref): void {
   chooseVoice();
 }
 
+/** The French in use: 'clips' (recorded, the usual), or one of the tablet's voices by name. */
+export const frenchInUse = (): string => { const p = pref().french; return p && frenchVoices().some((v) => v.name === p) ? p : 'clips'; };
 /** Is there a French voice on this tablet? */
 export const hasFrench = () => { if (!french) chooseVoice(); return !!french; };
 
@@ -66,15 +76,6 @@ if (typeof speechSynthesis !== 'undefined') {
 export const canSpeak = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
 
 // ---------------------------------------------------------------- the home voice
-
-/** The app's top folder, where the home server answers (same rule as the sync's). */
-function root(): string {
-  const u = new URL(location.href);
-  u.search = ''; u.hash = '';
-  const m = u.pathname.match(/^(.*\/)(homework|bricktown|bible)\/(index\.html)?$/);
-  u.pathname = m ? m[1] : u.pathname.replace(/[^/]*$/, '');
-  return u.toString();
-}
 
 /** null: not asked yet. */
 let homeReady: boolean | null = null;
@@ -90,7 +91,7 @@ export function checkHomeVoice(force = false): Promise<boolean> {
   homeAsked = Date.now();
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 2500);
-  return fetch(new URL('api/voice/status', root()), { signal: ctl.signal, cache: 'no-store' })
+  return fetch(new URL('api/voice/status', appRoot()), { signal: ctl.signal, cache: 'no-store' })
     .then((r) => r.ok ? r.json() : { ready: false }).then((j: { ready?: boolean }) => { homeReady = !!j.ready; if (homeReady) misses = 0; return homeReady; })
     .catch(() => { homeReady = false; return false; })
     .finally(() => clearTimeout(t));
@@ -114,7 +115,7 @@ async function homeLine(text: string, rate: number, wait: number): Promise<Audio
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), wait);
   try {
-    const u = new URL('api/voice', root());
+    const u = new URL('api/voice', appRoot());
     u.searchParams.set('text', text);
     u.searchParams.set('speed', speed.toFixed(2));
     const r = await fetch(u, { signal: ctl.signal });
@@ -265,6 +266,8 @@ export function speak(text: string, opts: SpeakOpts = {}): Promise<void> {
   if (priority !== 'chatter') last = { text, opts };
   if (isMuted()) return Promise.resolve();
   if (homeReady === null) void checkHomeVoice();
+  // French is recorded, unless a grown-up chose one of the tablet's own voices
+  if (opts.lang === 'fr' && !opts.clip && frenchInUse() === 'clips') { const clip = frenchClip(text, opts.rate); if (clip) opts = { ...opts, clip }; }
   if (opts.key !== undefined) {
     const same = [current, ...waiting].find((l) => l?.opts.key === opts.key);
     if (same) return same.said;

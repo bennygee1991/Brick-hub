@@ -3,7 +3,7 @@
  *
  * Two stores:
  * - `bricktown-<build>`: the pages, code, small lists. Replaced by every update.
- * - `bricktown-art-v1`: models and sprites. Kept through updates. The game asks for each file
+ * - `bricktown-art-v1`: models, sprites and recorded French. Kept through updates. The game asks for each file
  *   as file.glb?v=<hash>, so only files that really changed are fetched again, and saving the
  *   new copy throws the old one away.
  */
@@ -15,7 +15,7 @@ const CACHE = 'bricktown-${version}';
 const ART = '${ART_CACHE}';
 const PRECACHE = ${JSON.stringify(precache)};
 const SHARED_ART = ${JSON.stringify(sharedArt)};
-const isArt = (url) => /\\/(models|assets\\/sprites)\\/.+\\.(glb|webp)$/.test(url.pathname);
+const isArt = (url) => /\\/(models|assets\\/(sprites|audio))\\/.+\\.(glb|webp|mp3)$/.test(url.pathname);
 
 /** Save a piece of art, and throw away older copies of the same file. */
 async function saveArt(url, res) {

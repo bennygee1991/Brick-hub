@@ -586,9 +586,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session French M2**
 
-- [ ] **5** Recorded French audio pack
-- [ ] **3** French joins the learning levels
-- [ ] **4** Word memory and gentle review
+- [x] **5** Recorded French audio pack (one .mp3 a line, which every tablet can play, rather than two kinds; a child's name is never in one)
+- [x] **3** French joins the learning levels
+- [x] **4** Word memory and gentle review
 
 **Session French M3**
 

@@ -43,8 +43,8 @@ Each place has its own page:
 - Answers count towards today's goal, like every other table. A round can earn a train ticket.
 - Best scores are kept per place (`ft-…`). Stamps are kept in the child's progress
   (`frenchTown.stamps`) and sync through the home server.
-- French is spoken by the tablet's own French voice. If the tablet has none, the place page says
-  so, and the "say it like" guides are there for reading aloud.
+- French is recorded (below). The tablet's own French voice is used if a clip can't be fetched, or if a grown-up picks
+  it. With neither, the place page says so and the "say it like" guides show.
 
 ## The rebuild
 
@@ -54,7 +54,21 @@ Each place has its own page:
 - **The station map** turns like a satnav: the walker always faces up, so "à gauche" is always the left-hand road.
   Only the road walked and the next junction show; the station appears after the last turn. Six routes each.
 
+- **M2, recorded French.** `lines.ts` lists every line the town says and `npm run french-audio` says which have no
+  recording; `-- --make` records them on this machine with Piper's "siwis" voice (nothing is sent anywhere). Several
+  takes are made of each and a listening program keeps the one it hears best. A test plays every activity for both
+  children and fails if anything is said that isn't recorded. A child's name is never recorded: "Je m'appelle" is a
+  clip and the app's own voice says the name. Grown-ups can choose a tablet voice instead (voice settings).
+  **Nobody has listened to all of them yet:** to replace one, drop in an .mp3 with the same name.
+- **M2, levels.** French is a live subject. The level sets how many answers there are, how many tries, whether a slow
+  replay comes after the first miss, how long rounds are, and (top two levels, readers only) whether English shows.
+- **M2, word memory** (`memory.ts`): met, heard, known (right first time on two days), star (still right after three
+  days or more). Rounds are mostly words that are due, with a few new.
+
 ## Files
+
+- `src/core/frenchClips.ts`, `src/homework/french/say.ts` and `lines.ts`: the recorded French.
+- `src/homework/french/memory.ts`: which words a child knows and when they come back.
 
 - `src/homework/french/route.ts` and `satnav.ts`: the routes and the turning map.
 

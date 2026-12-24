@@ -18,9 +18,11 @@ import { cone, cyl, mat, mergeStatic, put, rbox, sphere } from '../../hub/toy';
 import { progressFor, touchProgress, type Child, type Ticket } from '../../family/family';
 import { button, h, htmlEl, toast } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
-import { hush, speak } from '../speech';
+import { hush, loadFrenchClips, readyClips, speak } from '../speech';
 import * as A from './art';
 import { openPlace, stampsOf } from './place';
+import { placeLines } from './lines';
+import { thenFr } from './say';
 import { PLACES, type Place, type PlaceId } from './words';
 
 interface Spot { id: PlaceId; door: THREE.Vector3; stand: THREE.Vector3; group: THREE.Object3D; sign: THREE.Sprite; near: boolean }
@@ -33,6 +35,10 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   const young = c.track === 'rocket';
   const rng = o.rng ?? Math.random;
   let ticket: Ticket | null = null;
+  void loadFrenchClips();
+  /** Places whose French has been fetched, on the way to the door. */
+  const heardOf = new Set<PlaceId>();
+  const fetchFor = (id: PlaceId) => { if (!heardOf.has(id)) { heardOf.add(id); readyClips(placeLines(id)); } };
   const root = h('div', { class: 'ft', role: 'dialog', 'aria-label': 'French Town', tabindex: '-1' });
   parent.append(root);
   const stage3 = createStage(root, { sky: '#BFE6FF', fov: 42, rest: () => !!root.querySelector('.hw-round, .ft-passport') });
@@ -296,7 +302,7 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
     bubble.classList.add('on');
     clearTimeout(bubbleT);
     bubbleT = window.setTimeout(() => bubble.classList.remove('on'), 6500);
-    void speak(text).then(() => (frText ? speak(frText, { lang: 'fr' }) : undefined));
+    void speak(text); if (frText) void thenFr(frText);
   };
   const drawPass = () => {
     const n = stampsOf(c).length;
@@ -333,6 +339,7 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
     if (inside) return;
     path = []; goal = null; vel.set(0, 0, 0); input.reset();
     const p = placeOf(id);
+    fetchFor(id);
     tune([0, 4, 7], { step: 0.08 });
     bubble.classList.remove('on');
     inside = openPlace({ root, child: c, young, rng, onTicket: (t) => { ticket = t; toast(root, 'You earned a train ticket!', 'star', 2400); }, onClose: () => {
@@ -400,6 +407,7 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
       // Walking up to a door goes in
       for (const s of spots) {
         const d = Math.hypot(s.door.x - pos.x, s.door.z - pos.z);
+        if (d < 4) fetchFor(s.id);
         if (!s.near && d < 0.75 && !goal) { s.near = true; goIn(s.id); break; }
         if (s.near && d > 1.6) s.near = false;
       }

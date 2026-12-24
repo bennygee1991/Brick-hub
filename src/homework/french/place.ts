@@ -12,15 +12,18 @@
  * Every answer counts towards today's goal, like the other tables.
  */
 import { sfx } from '../../core/audio';
-import { progressFor, touchProgress, type Child, type Ticket } from '../../family/family';
+import { dayKey, progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
 import { button, h, htmlEl, iconEl } from '../../ui/dom';
 import { confettiBurst, fanfare } from '../celebrate';
 import { countAnswer, countRound, shuffled } from '../practice';
-import { hasFrench, hush, speak } from '../speech';
+import { levelFor, noteAnswer, teaching } from '../learning';
+import { frenchClipsThere, hasFrench, hush } from '../speech';
 import * as A from './art';
+import { isKnown, meet, pickWords, record, wordId, type FrenchWords } from './memory';
+import { en, fr, thenEn, thenFr } from './say';
 import { OLDER_ROUTES, YOUNG_ROUTES } from './route';
 import { satnav } from './satnav';
-import { ANIMALS, FAMILY, FOOD, FRUIT, FRUIT_PLURAL, LIKES, sentenceText, setItems, setsFor, type FrenchItem, type Place, type Sentence, type WordSet } from './words';
+import { ANIMALS, FAMILY, FOOD, FRUIT, FRUIT_PLURAL, LIKES, NUMBERS, PLACES, THEIRS, bareFamily, colouredAnimals, sentenceText, setItems, setsFor, type FrenchItem, type Place, type Sentence, type WordSet } from './words';
 import { FRENCH_TOPICS } from './topics';
 
 export interface PlaceHost {
@@ -31,14 +34,6 @@ export interface PlaceHost {
   onTicket(t: Ticket): void;
   onClose(): void;
 }
-
-const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix',
-  'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt'];
-const fr = (t: string) => speak(t.replace(/…/g, ''), { lang: 'fr' });
-const en = (t: string) => speak(t);
-/** The same, once the line before has been said. Moving on (hush) drops it, so it never talks over the next screen. */
-const thenFr = (t: string) => speak(t.replace(/…/g, ''), { lang: 'fr', queue: true });
-const thenEn = (t: string) => speak(t, { queue: true });
 
 /** Deals `n` from a shuffled pool in order. A new shuffle only when the pool runs out, and never the same one twice running. */
 export function deal<T>(pool: T[], n: number, r: () => number): T[] {
@@ -57,6 +52,14 @@ export const agesFor = (yearGroup: string): number[] => {
 };
 
 export const stampsOf = (c: Child): string[] => (progressFor(c.key).frenchTown ??= { stamps: [] }).stamps;
+export const wordsOf = (c: Child): FrenchWords => { stampsOf(c); return (progressFor(c.key).frenchTown!.words ??= {}); };
+/** The words a child has at a place: every one in its sets. */
+export const placeWords = (p: Place, c: Child): FrenchItem[] => setsFor(p, c.track === 'rocket').flatMap((s) => setItems(s, c.track === 'rocket', c.displayName));
+/** How many words of a place (or the whole town) a child knows, and how many there are. */
+export function wordsKnown(c: Child, place?: Place): { known: number; of: number } {
+  const w = wordsOf(c), all = (place ? [place] : PLACES).flatMap((p) => placeWords(p, c).map((i) => wordId(p.id, i.fr)));
+  return { known: all.filter((id) => isKnown(w[id])).length, of: all.length };
+}
 export const bestOf = (c: Child, key: string) => progressFor(c.key).bests[`ft-${key}`] ?? 0;
 function setBest(c: Child, key: string, v: number) {
   const p = progressFor(c.key);
@@ -67,6 +70,23 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   const { child: c, young } = host;
   const r = host.rng;
   const name = c.displayName;
+  /** How much help the learning level gives, read once a visit. */
+  const teach = teaching(levelFor(progressFor(c.key), settingsFor(c.key), 'french'), young);
+  const today = dayKey();
+  const pool = placeWords(place, c);
+  /** How many answers to choose from: the level's, and never more than four for Ezra. */
+  const choicesOf = (usual: number) => Math.min(young ? 4 : 9, Math.max(teach.minChoices, teach.maxChoices ? Math.min(usual, teach.maxChoices) : usual));
+  const long = (n: number) => Math.max(3, Math.round(n * teach.roundScale));
+  /** What an answer says about the words in it. */
+  const know = (firstTry: boolean, ...words: string[]) => { for (const w of words) if (pool.some((i) => i.fr === w)) record(wordsOf(c), wordId(place.id, w), firstTry, today); touchProgress(c.key); };
+  /** Words for a round: ones that are due, a few new, then round again if the place has too few. */
+  function roundWords(n: number): FrenchItem[] {
+    const byId = new Map(pool.map((i) => [wordId(place.id, i.fr), i]));
+    const first = pickWords(wordsOf(c), today, [...byId.keys()], n, r, { young }).map((id) => byId.get(id)!);
+    const more = first.length < n ? deal(pool, n, r) : [];
+    while (first.length < n) { const it = more.shift()!; if (it !== first[first.length - 1] || !more.length) first.push(it); else more.push(it); }
+    return first;
+  }
   let againFn: (() => void) | null = null;
   let offKeys: (() => void) | null = null;
   let closed = false;
@@ -95,7 +115,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   function close() { if (closed) return; closed = true; fresh(); offKeys?.(); window.removeEventListener('keydown', onEsc); box.remove(); host.onClose(); }
   const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); back(); } };
   window.addEventListener('keydown', onEsc);
-  const answer = (right: boolean, secs: number) => { const t = countAnswer(c, right, secs, 'french'); if (t) host.onTicket(t); };
+  const answer = (right: boolean, secs: number) => { noteAnswer(progressFor(c.key), settingsFor(c.key), 'french', right); const t = countAnswer(c, right, secs, 'french'); if (t) host.onTicket(t); };
   const round = () => { const t = countRound(c); if (t) host.onTicket(t); };
 
   // ---------------------------------------------------------------- the place's own page
@@ -118,7 +138,8 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
     const jobBtn = tile(young ? place.job.young : place.job.older, stamped ? 'Stamped!' : 'Get a stamp', stamped ? A.stampSvg(place.sign, place.colour) : JOB_ICON, `job${stamped ? ' stamped' : ''}`, `${place.id}-job`, () => job());
     btns.push(jobBtn);
     const line = young ? place.hello.young : place.hello.older;
-    const note = hasFrench() ? null : h('p', { class: 'fr-note' }, 'This tablet has no French voice yet, so each word has a "say it like" guide. A grown-up can add a French voice in the tablet\'s settings.');
+    const guides = !hasFrench() && !frenchClipsThere();
+    const note = !guides ? null : h('p', { class: 'fr-note' }, 'This tablet has no French voice yet, so each word has a "say it like" guide. A grown-up can add a French voice in the tablet\'s settings.');
     main.replaceChildren(h('div', { class: 'ft-home' }, lucie(line), h('div', { class: 'ft-acts' }, ...btns), note));
     const say = () => { void en(line); void thenFr(place.name); };
     setAgain(say);
@@ -130,6 +151,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   // ---------------------------------------------------------------- learn
   function learn(s: WordSet, k: number) {
     fresh(); view = 'game';
+    meet(wordsOf(c), wordId(place.id, setItems(s, young, name)[k].fr)); touchProgress(c.key);
     const items = setItems(s, young, name);
     const it = items[k];
     const hear = button({ icon: 'soundOn', label: young ? '' : 'Hear it', aria: `Hear ${it.fr}`, colour: 'blue', big: true, onClick: () => { stopTurn(card); void fr(it.fr); } });
@@ -145,8 +167,8 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
     const card = h('div', { class: 'fr-card ft-card', style: `--c:${place.colour}` },
       h('div', { class: 'fr-pic', html: it.pic }),
       h('div', { class: 'fr-word', lang: 'fr' }, it.fr),
-      h('div', { class: 'fr-en' }, it.en),
-      young ? null : h('div', { class: 'fr-sound' }, `Say it like: ${it.sound}`),
+      teach.pictures ? h('div', { class: 'fr-en' }, it.en) : enButton(it.en),
+      young || hasFrench() || frenchClipsThere() ? null : h('div', { class: 'fr-sound' }, `Say it like: ${it.sound}`),
       h('div', { class: 'ft-dots', 'aria-label': `${k + 1} of ${items.length}` }, ...items.map((_, j) => h('i', { class: j === k ? 'on' : j < k ? 'was' : '' }))),
       h('div', { class: 'row' }, prev, hear, turn, next));
     main.replaceChildren(card);
@@ -154,6 +176,13 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
     if (k === 0) { void en(young ? `Listen, then say it!` : `Listen to each word, then say it yourself.`); void thenFr(it.fr); } else void fr(it.fr);
     keys((e) => { if (e.key === 'ArrowRight' && !last) learn(s, k + 1); if (e.key === 'ArrowLeft' && k > 0) learn(s, k - 1); });
     hear.focus();
+  }
+
+  /** At the top levels the English waits to be asked for. */
+  function enButton(text: string) {
+    const b = h('button', { class: 'fr-en ft-peek', type: 'button', 'aria-label': 'Show the English' }, 'In English?');
+    b.addEventListener('click', () => { b.textContent = text; b.classList.add('on'); });
+    return b;
   }
 
   /** "Your turn": the tablet says it, then waits while the child says it out loud. Nothing is recorded. */
@@ -169,7 +198,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   }
 
   // ---------------------------------------------------------------- a picture-choice quiz (Listen and Read share it)
-  interface Q { ask: () => void; askText: string; prompt: HTMLElement; options: { el: HTMLElement; right: boolean }[]; after: string }
+  interface Q { ask: () => void; askText: string; prompt: HTMLElement; options: { el: HTMLElement; right: boolean }[]; after: string; /** A bit of help after the first wrong try, at the levels that give it. */ hint: () => Promise<unknown> }
   function quiz(key: string, qs: Q[], done: (right: number) => void) {
     fresh(); view = 'game';
     let i = 0, right = 0, tries = 0, locked = false, t0 = 0;
@@ -200,18 +229,18 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
       if (ok) {
         locked = true; el.classList.add('good'); sfx('coin');
         if (tries === 0) right++;
-        answer(tries === 0, secs);
+        answer(tries === 0, secs); know(tries === 0, qs[i].after);
         pips.children[i]?.classList.add(tries === 0 ? 'star' : 'was');
         after(fr(qs[i].after), 350, next);
         return;
       }
       tries++; sfx('oops'); el.classList.add('bad'); el.setAttribute('disabled', '');
-      if (tries >= 2) {
-        locked = true; answer(false, secs);
+      if (tries >= teach.tries) {
+        locked = true; answer(false, secs); know(false, qs[i].after);
         choices.querySelector('[data-right="true"]')?.classList.add('glow');
         pips.children[i]?.classList.add('was');
         after(fr(qs[i].after), 900, next);
-      } else after(en(young ? 'Try again!' : 'Not quite. Listen again!'), 0, () => qs[i].ask());
+      } else after(en(young ? 'Try again!' : 'Not quite. Listen again!'), 0, () => { if (teach.earlyHint && tries === 1) void qs[i].hint(); else qs[i].ask(); });
     };
     const next = () => { i++; if (i < qs.length) show(); else { offKeys?.(); offKeys = null; setBest(c, key, right); round(); done(right); } };
     keys((e) => { if (/^[1-6]$/.test(e.key)) choices.querySelector<HTMLButtonElement>(`[data-key="${e.key}"]`)?.click(); });
@@ -219,8 +248,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   }
   const picBtn = (it: FrenchItem, showWord = false) => h('button', { class: 'fr-choice pic', type: 'button', 'aria-label': it.en }, h('span', { html: it.pic }), showWord ? h('small', { lang: 'fr' }, it.fr) : null);
   const wordBtn = (it: FrenchItem) => h('button', { class: 'fr-choice', type: 'button', lang: 'fr' }, it.fr);
-  const allItems = () => setsFor(place, young).flatMap((s) => setItems(s, young, name));
-  /** Choices: the answer and some others from the same place (never two of the same picture). */
+    /** Choices: the answer and some others from the same place (never two of the same picture). */
   const others = (it: FrenchItem, pool: FrenchItem[], n: number) => shuffled(pool.filter((x) => x.fr !== it.fr && x.pic !== it.pic), r).slice(0, n);
 
   function endCard(right: number, total: number, again: () => void) {
@@ -238,28 +266,29 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
 
   // ---------------------------------------------------------------- listen
   function listen() {
-    const pool = allItems();
-    const n = young ? 5 : 6;
-    const plan = deal(pool, n, r);
+    const n = long(young ? 5 : 6);
+    const plan = roundWords(n);
     const qs: Q[] = plan.map((it) => ({
       ask: () => void fr(it.fr), askText: young ? 'Listen. Tap the picture!' : 'Listen. Which picture is it?',
       prompt: button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void fr(it.fr) }),
-      options: shuffled([it, ...others(it, pool, young ? 2 : 3)], r).map((x) => ({ el: picBtn(x), right: x === it })),
-      after: it.fr,
+      options: shuffled([it, ...others(it, pool, choicesOf(young ? 3 : 4) - 1)], r).map((x) => ({ el: picBtn(x), right: x === it })),
+      after: it.fr, hint: () => fr(it.fr, { rate: 0.75 }),
     }));
     quiz(`${place.id}-listen`, qs, (right) => endCard(right, n, listen));
   }
 
+  /** What it means, in small, under the French being read. */
+  function promptHint(text: string) { const p = main.querySelector('.fr-prompt'); if (p && !p.querySelector('.ft-en')) p.append(h('small', { class: 'ft-en' }, text)); }
+
   // ---------------------------------------------------------------- read (Year 3)
   function read() {
-    const pool = allItems();
-    const n = 6;
-    const plan = deal(pool, n, r);
+    const n = long(6);
+    const plan = roundWords(n);
     const qs: Q[] = plan.map((it, k) => k % 2 === 0
       ? { ask: () => void en('Read the French. Which picture is it?'), askText: 'Read it. Which picture is it?', prompt: h('b', { class: 'ft-read', lang: 'fr' }, it.fr),
-        options: shuffled([it, ...others(it, pool, 3)], r).map((x) => ({ el: picBtn(x), right: x === it })), after: it.fr }
+        options: shuffled([it, ...others(it, pool, choicesOf(4) - 1)], r).map((x) => ({ el: picBtn(x), right: x === it })), after: it.fr, hint: () => { promptHint(it.en); return fr(it.fr); } }
       : { ask: () => void en(`Which is ${it.en} in French?`), askText: 'Which is the French for this?', prompt: h('span', { class: 'fr-pic small', html: it.pic }),
-        options: shuffled([it, ...others(it, pool, 3)], r).map((x) => ({ el: wordBtn(x), right: x === it })), after: it.fr });
+        options: shuffled([it, ...others(it, pool, choicesOf(4) - 1)], r).map((x) => ({ el: wordBtn(x), right: x === it })), after: it.fr, hint: () => fr(it.fr, { rate: 0.75 }) });
     quiz(`${place.id}-read`, qs, (right) => endCard(right, n, read));
   }
 
@@ -285,13 +314,13 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
         if (slips > 1) tiles.find((x) => x.textContent === order[at] && !x.hidden)?.classList.add('glow');
         return;
       }
-      sfx('tap'); void fr(t);
+      sfx('tap'); void (t === name ? en(t) : fr(t));
       slots.children[at].textContent = t; slots.children[at].classList.add('on');
       b.hidden = true; at++;
       tiles.forEach((x) => x.classList.remove('glow'));
       if (at === order.length) {
         const ok = slips === 0;
-        answer(ok, (performance.now() - t0) / 1000);
+        answer(ok, (performance.now() - t0) / 1000); know(ok, ...wordsIn(sentenceText(order), pool));
         sfx('coin');
         const say = sentenceText(order);
         enEl.hidden = false;
@@ -343,7 +372,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   const ctx: JobCtx = {
     young, name, r, main, place, after,
     ages: agesFor(c.yearGroup),
-    lucie, setAgain, answer, keys,
+    lucie, setAgain, answer, keys, know, choices: choicesOf,
     choose: (o) => chooseStep(o),
   };
 
@@ -357,7 +386,10 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   function chooseStep(o: ChooseOpts) {
     let tries = 0, locked = false;
     const t0 = performance.now();
-    const opts = o.options.map((x, k) => {
+    // Fewer to choose from at the first levels, and never more than four for Ezra; a "how do you feel?" keeps them all
+    const most = o.free ? 9 : Math.min(teach.maxChoices || 99, young ? 4 : 99);
+    const wrongs = new Set(shuffled(o.options.filter((x) => !x.right), r).slice(0, Math.max(1, most - 1)));
+    const opts = o.options.filter((x) => x.right || wrongs.has(x)).map((x, k) => {
       const b = x.el;
       b.setAttribute('data-key', String(k + 1));
       b.setAttribute('data-right', String(x.right));
@@ -366,12 +398,12 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
         if (x.right) {
           locked = true; b.classList.add('good'); sfx('coin');
           // "How do you feel?" has no wrong answer, so it isn't a right one either
-          if (!o.free) ctx.answer(tries === 0, (performance.now() - t0) / 1000);
+          if (!o.free) { ctx.answer(tries === 0, (performance.now() - t0) / 1000); know(tries === 0, ...(o.words ?? [])); }
           after((x.then ?? o.then ?? (() => Promise.resolve()))(), 450, () => o.done(tries === 0));
           return;
         }
         tries++; sfx('oops'); b.classList.add('bad'); b.setAttribute('disabled', '');
-        if (tries >= 2 && !o.noGiveaway) { (opts.find((y) => y.getAttribute('data-right') === 'true'))?.classList.add('glow'); }
+        if (tries >= teach.tries && !o.noGiveaway) { (opts.find((y) => y.getAttribute('data-right') === 'true'))?.classList.add('glow'); }
         if (o.point && opts.length - tries <= 1) pointAt(opts.find((y) => y.getAttribute('data-right') === 'true')!);
         after(o.wrong ? o.wrong(x) : en(young ? 'Try again!' : 'Not quite. Try again!'), 0, () => o.ask());
       });
@@ -401,18 +433,29 @@ interface ChooseOpts {
   noGiveaway?: boolean;
   /** Every answer is a good one (how you feel, your age): it isn't counted. */
   free?: boolean;
+  /** The words this step is about, for the word memory. */
+  words?: string[];
   /** Lucie's hand points once only the right one is left. */
   point?: boolean;
 }
 interface JobCtx {
   young: boolean; name: string; r: () => number; main: HTMLElement; place: Place;
   ages: number[];
+  know(firstTry: boolean, ...words: string[]): void;
+  /** How many answers this level shows, given the usual number. */
+  choices(usual: number): number;
   after(p: Promise<unknown>, ms: number, fn: () => void): void;
   lucie(text: string): HTMLElement;
   setAgain(fn: (() => void) | null): void;
   answer(right: boolean, secs: number): void;
   keys(fn: (e: KeyboardEvent) => void): void;
   choose(o: ChooseOpts): void;
+}
+/** Which of a place's words are in a sentence ("Je voudrais trois pommes" has "une pomme"). */
+export function wordsIn(sentence: string, pool: FrenchItem[]): string[] {
+  const bare = (t: string) => t.toLowerCase().replace(/^(un|une|des|le|la|les) |^l'/, '').replace(/ ?[?!.]$/, '').trim();
+  const s = ` ${sentence.toLowerCase().replace(/[,.?!]/g, ' ').replace(/\s+/g, ' ')} `;
+  return pool.filter((i) => { const b = bare(i.fr); return b.length > 1 && (s.includes(` ${b} `) || s.includes(` ${b}s `) || s.includes(`'${b} `)); }).map((i) => i.fr);
 }
 type Step = (next: (ok: boolean) => void) => void;
 const card = (pic: string, text: string, cls = '') => h('button', { class: `ft-opt ${cls}`, type: 'button', lang: 'fr' }, h('span', { html: pic }), text ? h('b', {}, text) : null);
@@ -427,17 +470,17 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
     const lucieSays = (f: string, e: string) => scene('talk', x.lucie(x.young ? e : `${f}  (${e})`));
     const bonjour = greet[0], revoir = greet[2], merci = greet[5];
     if (x.young) return [
-      (next) => x.choose({ top: lucieSays('Bonjour !', 'Lucie says: Bonjour! What does it mean?'), ask: () => void fr('Bonjour !'),
+      (next) => x.choose({ top: lucieSays('Bonjour !', 'Lucie says: Bonjour! What does it mean?'), ask: () => void fr('Bonjour !'), words: ['Bonjour'],
         options: shuffled([bonjour, revoir, merci], x.r).map((it) => ({ el: pic(it.pic, it.en), right: it === bonjour })), then: () => fr('Bonjour Lucie !'), done: next }),
       (next) => x.choose({ top: lucieSays('Comment ça va ?', 'Lucie asks: Comment ça va? How are you? Tap a face.'), ask: () => void fr('Comment ça va ?'),
         free: true, options: moods.slice(1, 4).map((it) => ({ el: pic(it.pic, it.en), right: true, then: () => fr(it.fr) })), done: next }),
-      (next) => x.choose({ top: lucieSays('Au revoir !', 'Now Lucie says: Au revoir! What does it mean?'), ask: () => void fr('Au revoir !'),
+      (next) => x.choose({ top: lucieSays('Au revoir !', 'Now Lucie says: Au revoir! What does it mean?'), ask: () => void fr('Au revoir !'), words: ['Au revoir'],
         options: shuffled([bonjour, revoir, merci], x.r).map((it) => ({ el: pic(it.pic, it.en), right: it === revoir })), then: () => fr('Au revoir Lucie !'), done: next }),
     ];
     let age = 7, like = LIKES[0];
     const myName = `Je m'appelle ${x.name}`;
     return [
-      (next) => x.choose({ top: lucieSays("Bonjour ! Comment tu t'appelles ?", "Hello! What's your name?"), ask: () => void fr("Bonjour ! Comment tu t'appelles ?"),
+      (next) => x.choose({ top: lucieSays("Bonjour ! Comment tu t'appelles ?", "Hello! What's your name?"), ask: () => void fr("Bonjour ! Comment tu t'appelles ?"), words: ["Comment tu t'appelles ?"],
         options: shuffled([myName, "J'ai sept ans", 'Ça va bien, merci'], x.r).map((t) => ({ el: card('', t, 'text'), right: t === myName, then: () => fr(t) })), done: next }),
       (next) => x.choose({ top: lucieSays('Comment ça va ?', 'How are you? Pick how you feel.'), ask: () => void fr('Comment ça va ?'),
         free: true, options: [...moods.slice(1, 4).map((it) => ({ el: card(it.pic, it.fr), right: true, then: () => fr(it.fr) })), { el: card(greet[2].pic, 'Au revoir'), right: false }], done: next }),
@@ -467,13 +510,13 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
       if (x.young) {
         const say = () => fr(`${it.fr} !`);
         x.choose({ top: scene('shop', x.lucie('Lucie would like…'), button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void say() })), cls: 'shelf',
-          ask: () => { void en('Lucie would like'); void thenFr(`${it.fr} !`); },
+          words: [it.fr], ask: () => { void en('Lucie would like'); void thenFr(`${it.fr} !`); },
           options: shelf.map((f) => ({ el: pic(f.pic, f.en), right: f === it })), then: () => fr('Voilà ! Merci !'), done: next });
         return;
       }
       const ask = (f: typeof it) => `Je voudrais ${f.fr}, s'il vous plaît.`;
-      const choices = shuffled([it, ...shuffled(shelf.filter((f) => f !== it), x.r).slice(0, 2)], x.r);
-      x.choose({ top: scene('shop', h('div', { class: 'ft-want' }, h('span', { html: it.pic }), h('b', {}, 'You want this. Ask for it!')), x.lucie('Bonjour ! Vous désirez ?')),
+      const choices = shuffled([it, ...shuffled(shelf.filter((f) => f !== it), x.r).slice(0, x.choices(3) - 1)], x.r);
+      x.choose({ words: [it.fr], top: scene('shop', h('div', { class: 'ft-want' }, h('span', { html: it.pic }), h('b', {}, 'You want this. Ask for it!')), x.lucie('Bonjour ! Vous désirez ?')),
         ask: () => void fr('Bonjour ! Vous désirez ?'),
         options: choices.map((f) => ({ el: card('', ask(f), 'text'), right: f === it })),
         then: () => { void fr(ask(it)); return thenFr('Voilà ! Merci, au revoir !'); }, done: next });
@@ -507,7 +550,7 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
       const undo = button({ icon: 'back', label: 'Take one out', colour: 'white', onClick: () => { if (!got) return; got--; basket.lastElementChild?.remove(); count.textContent = String(got); } });
       const done = button({ icon: 'tick', label: 'Voilà !', colour: 'green', big: true, onClick: () => {
         if (got === n) {
-          x.answer(slips === 0, (performance.now() - t0) / 1000); sfx('coin');
+          x.answer(slips === 0, (performance.now() - t0) / 1000); x.know(slips === 0, f.fr); sfx('coin');
           x.after(fr(`${want}. Merci !`), 400, () => next(slips === 0));
         } else {
           slips++; sfx('oops');
@@ -529,21 +572,16 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
   // Find the animal in the park (Year 3: the animal of the right colour)
   parc: (x) => {
     const kinds = ['chien', 'chat', 'canard', 'oiseau', 'lapin', 'poisson'] as const;
-    const COL: Record<string, [string, string, string]> = {
-      noir: ['#23324A', 'noir', 'black'], blanc: ['#FFFFFF', 'blanc', 'white'], marron: ['#A86B3C', 'marron', 'brown'], gris: ['#94A3B8', 'gris', 'grey'],
-      jaune: ['#FFD84D', 'jaune', 'yellow'], bleu: ['#3B5BDB', 'bleu', 'blue'], rouge: ['#E5484D', 'rouge', 'red'], vert: ['#4E9A2A', 'vert', 'green'], orange: ['#F5A524', 'orange', 'orange'],
-    };
-    const pairs: Record<string, [string, string]> = { chien: ['noir', 'marron'], chat: ['noir', 'orange'], canard: ['jaune', 'blanc'], oiseau: ['bleu', 'rouge'], lapin: ['blanc', 'gris'], poisson: ['orange', 'vert'] };
     const SPOTS = [[8, 58], [30, 66], [54, 60], [76, 64], [18, 26], [44, 30], [70, 24], [86, 40], [62, 44], [36, 46], [6, 40], [90, 70]];
     const all = x.young
       ? kinds.map((k, i) => ({ k, col: '', label: ANIMALS[i].fr, en: ANIMALS[i].en, art: ANIMALS[i].pic }))
-      : kinds.flatMap((k, i) => pairs[k].map((c) => ({ k, col: c, label: `${ANIMALS[i].fr.replace("l'", 'le ').replace('le oiseau', "l'oiseau")} ${COL[c][1]}`, en: `the ${COL[c][2]} ${ANIMALS[i].en.replace('the ', '')}`, art: A.animalPic(k, COL[c][0]) })));
+      : colouredAnimals();
     const placed = shuffled(all, x.r).map((a, i) => ({ ...a, at: SPOTS[i % SPOTS.length] }));
     const targets = shuffled(all, x.r).slice(0, 4);
     return targets.map((t): Step => (next) => {
       const say = () => fr(`Trouve ${t.label} !`);
       x.choose({ top: scene('park-top', x.lucie(x.young ? 'Find it in the park!' : 'Trouve… (Find…) Listen for the colour!'), button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void say() })),
-        cls: 'park', ask: () => void say(), noGiveaway: false,
+        cls: 'park', words: [ANIMALS.find((a) => t.label.startsWith(a.fr))!.fr, ...(t.col ? [t.col] : [])], ask: () => void say(), noGiveaway: false,
         options: placed.map((a) => { const b = h('button', { class: 'ft-animal', type: 'button', 'aria-label': a.en, style: `left:${a.at[0]}%;top:${a.at[1]}%` }, h('span', { html: a.art })); return { el: b, right: a.k === t.k && a.col === t.col }; }),
         wrong: () => fr(x.young ? 'Non !' : 'Non, écoute !'),
         then: () => fr(`Bravo ! C'est ${t.label}.`), done: next });
@@ -563,7 +601,7 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
     return route.map((d, k): Step => (next) => {
       const tell = () => fr(say[d]);
       x.choose({ top: h('div', { class: 'ft-map-wrap' }, map.el, x.lucie(x.young ? 'Listen: left or right?' : 'Listen, then go that way to the station.')),
-        cls: 'station', ask: () => void tell(), point: true,
+        cls: 'station', ask: () => void tell(), point: true, words: [{ gauche: 'à gauche', droite: 'à droite', droit: 'tout droit' }[d]],
         options: arrows.map((a) => { const el = card(a.it, a.label, `arrow ${a.d}`); el.setAttribute('aria-label', a.en); return { el, right: a.d === d }; }),
         then: () => { const walked = map.go(); return fr(k === route.length - 1 ? 'Voilà la gare !' : 'Oui !').then(() => walked); }, done: next });
     });
@@ -572,23 +610,21 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
   // Who is who in the family?
   maison: (x) => {
     const fam = FAMILY.slice(0, x.young ? 3 : 7);
-    const theirs: Record<string, string> = { maman: "C'est ma maman", papa: "C'est mon papa", 'le bébé': "C'est le bébé", 'le frère': "C'est mon frère", 'la sœur': "C'est ma sœur", 'grand-mère': "C'est ma grand-mère", 'grand-père': "C'est mon grand-père" };
-    const bare = (f: string) => f.replace(/^(le|la) /, '');
     const picks = shuffled(fam, x.r).slice(0, x.young ? 3 : 4);
     return picks.map((p, k): Step => (next) => {
       const wall = () => fam.map((f) => ({ el: h('button', { class: 'ft-frame', type: 'button', 'aria-label': f.en }, h('span', { html: f.pic })), right: f === p }));
       if (x.young || k % 2 === 0) {
         const say = () => fr(`Où est ${p.fr} ?`);
         x.choose({ top: scene('home-top', x.lucie(x.young ? 'Where is…? Tap them!' : 'Où est… ? (Where is…?)'), button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void say() })),
-          cls: 'family', ask: () => void say(), options: wall(), then: () => fr(theirs[p.fr]), done: next });
+          cls: 'family', words: [p.fr], ask: () => void say(), options: wall(), then: () => fr(THEIRS[p.fr]), done: next });
         return;
       }
       // Year 3: the person glows; pick what to say
       const options = shuffled([p, ...shuffled(fam.filter((f) => f !== p), x.r).slice(0, 2)], x.r);
       x.choose({ top: scene('home-top', h('div', { class: 'ft-want' }, h('span', { html: p.pic }), h('b', {}, 'Who is this?')), x.lucie('Qui est-ce ? (Who is it?)')),
-        ask: () => void fr('Qui est-ce ?'),
-        options: options.map((f) => ({ el: card('', theirs[f.fr] ?? `C'est ${bare(f.fr)}`, 'text'), right: f === p })),
-        then: () => fr(theirs[p.fr]), done: next });
+        words: [p.fr], ask: () => void fr('Qui est-ce ?'),
+        options: options.map((f) => ({ el: card('', THEIRS[f.fr] ?? `C'est ${bareFamily(f.fr)}`, 'text'), right: f === p })),
+        then: () => fr(THEIRS[p.fr]), done: next });
     });
   },
 };

@@ -95,7 +95,8 @@ export const CERISES = svg(
   + `<circle cx="20" cy="48" r="10" fill="#E5484D" ${st()}/><circle cx="42" cy="48" r="10" fill="#E5484D" ${st()}/>` + shine(16, 44, 2.6) + shine(38, 44, 2.6));
 
 // ---------------------------------------------------------------- the park (animals, with a colour)
-export function animalPic(kind: 'chien' | 'chat' | 'canard' | 'oiseau' | 'lapin' | 'poisson', colour?: string): string {
+export type AnimalKind = 'chien' | 'chat' | 'canard' | 'oiseau' | 'lapin' | 'poisson';
+export function animalPic(kind: AnimalKind, colour?: string): string {
   switch (kind) {
     case 'chien': { const c = colour ?? '#D9A066'; return svg(
       `<path d="M14 40c0-10 8-16 18-16h10c8 0 12 6 12 14v10c0 4-2 6-6 6H20c-4 0-6-2-6-6z" fill="${c}" ${st()}/>`

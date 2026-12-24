@@ -14,6 +14,9 @@ export type PlaceId = 'ecole' | 'boulangerie' | 'marche' | 'parc' | 'gare' | 'ma
 export interface WordSet { id: string; name: string; fr: string; items: (name: string) => FrenchItem[]; young?: boolean; youngCount?: number }
 export interface Sentence { tiles: string[]; en: string; pic: string }
 
+export const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix',
+  'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt'];
+
 const topic = (id: string) => FRENCH_TOPICS.find((t) => t.id === id)!;
 const w = (fr: string, en: string, sound: string, pic: string): FrenchItem => ({ fr, en, sound, pic });
 
@@ -51,6 +54,15 @@ export const ANIMALS: FrenchItem[] = [
   w('le poisson', 'the fish', 'luh pwah-son', A.animalPic('poisson')),
 ];
 
+/** The Year 3 park: two colours of each animal ("le chat noir"). */
+const COL: Record<string, [string, string, string]> = {
+  noir: ['#23324A', 'noir', 'black'], blanc: ['#FFFFFF', 'blanc', 'white'], marron: ['#A86B3C', 'marron', 'brown'], gris: ['#94A3B8', 'gris', 'grey'],
+  jaune: ['#FFD84D', 'jaune', 'yellow'], bleu: ['#3B5BDB', 'bleu', 'blue'], rouge: ['#E5484D', 'rouge', 'red'], vert: ['#4E9A2A', 'vert', 'green'], orange: ['#F5A524', 'orange', 'orange'],
+};
+const PAIRS: [A.AnimalKind, [string, string]][] = [['chien', ['noir', 'marron']], ['chat', ['noir', 'orange']], ['canard', ['jaune', 'blanc']], ['oiseau', ['bleu', 'rouge']], ['lapin', ['blanc', 'gris']], ['poisson', ['orange', 'vert']]];
+export const colouredAnimals = () => PAIRS.flatMap(([k, cols], i) => cols.map((c) => ({
+  k, col: c, label: `${ANIMALS[i].fr} ${COL[c][1]}`, en: `the ${COL[c][2]} ${ANIMALS[i].en.replace('the ', '')}`, art: A.animalPic(k, COL[c][0]) })));
+
 const SKIN = ['#FFC2A1', '#D9A066', '#A86B3C', '#FFC2A1'];
 export const FAMILY: FrenchItem[] = [
   w('maman', 'mum', 'ma-mon', A.personPic({ skin: SKIN[1], hair: '#23324A', top: '#F2729B', long: true })),
@@ -61,6 +73,10 @@ export const FAMILY: FrenchItem[] = [
   w('grand-mère', 'grandma', 'gron-mair', A.personPic({ skin: SKIN[0], hair: '#CBD5E1', top: '#2EC4B6', old: true })),
   w('grand-père', 'grandad', 'gron-pair', A.personPic({ skin: SKIN[0], hair: '#CBD5E1', top: '#F5A524', old: true, beard: true })),
 ];
+
+/** Said when the right person has been found. */
+export const THEIRS: Record<string, string> = { maman: "C'est ma maman", papa: "C'est mon papa", 'le bébé': "C'est le bébé", 'le frère': "C'est mon frère", 'la sœur': "C'est ma sœur", 'grand-mère': "C'est ma grand-mère", 'grand-père': "C'est mon grand-père" };
+export const bareFamily = (f: string) => f.replace(/^(le|la) /, '');
 
 export const DIRECTIONS: FrenchItem[] = [
   w('à gauche', 'left', 'ah gohsh', A.LEFT),

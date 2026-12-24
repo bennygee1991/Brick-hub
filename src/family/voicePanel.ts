@@ -8,7 +8,7 @@
  * used for both children.
  */
 import { button, h } from '../ui/dom';
-import { checkHomeVoice, currentVoice, homeVoiceThere, setVoicePref, speak, tryHomeVoice, usingHomeVoice, voiceChoices, voiceRate } from '../homework/speech';
+import { checkHomeVoice, currentVoice, frenchClipsThere, frenchInUse, frenchVoices, homeVoiceThere, loadFrenchClips, setVoicePref, speak, tryHomeVoice, usingHomeVoice, voiceChoices, voiceRate } from '../homework/speech';
 
 const SAMPLE = "Hello! I'm Tilly, and this is Cog. There are 3 boxes with 4 cogs in each. How many cogs altogether?";
 const SPEEDS: [string, number][] = [['Slower', 0.8], ['Normal', 0.92], ['Quicker', 1.02]];
@@ -43,9 +43,25 @@ export function voicePanel(rerender: () => void): HTMLElement {
     onOff.setAttribute('aria-pressed', String(homeOn));
     home.append(
       h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' },
-        "Emma is a natural voice made on your home server, so every tablet sounds the same. Lines go only to the home server and are kept there. French, and anything she can't say in time, uses the tablet's own voice."),
+        "Emma is a natural voice made on your home server, so every tablet sounds the same. Lines go only to the home server and are kept there. French Town has its own recorded French. Anything she can't say in time uses the tablet's own voice."),
       h('div', { class: 'setting' }, 'Emma (home server)', h('span', { class: 'seg' }, tryIt, onOff)));
   };
+  // French: recorded, or one of the tablet's voices
+  const french = h('div', {});
+  const drawFrench = () => {
+    const now = frenchInUse();
+    const pick = (label: string, id: string) => {
+      const use = button({ label: now === id ? 'In use' : 'Use this', colour: now === id ? 'green' : 'white', onClick: () => { setVoicePref({ french: id }); void speak('Bonjour !', { lang: 'fr' }); drawFrench(); } });
+      use.setAttribute('aria-pressed', String(now === id));
+      return h('div', { class: 'setting' }, label, h('span', { class: 'seg' }, use));
+    };
+    const mine = frenchVoices();
+    french.replaceChildren(
+      ...(frenchClipsThere() ? [pick('Recorded (best)', 'clips')] : []), ...mine.map((v) => pick(`${v.name} (${v.lang.replace('_', '-')})`, v.name)),
+      ...(!frenchClipsThere() && !mine.length ? [h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, 'This tablet has no French voice, and the recorded French could not be fetched just now.')] : []));
+  };
+  drawFrench();
+  void loadFrenchClips().then(drawFrench);
   drawHome();
   void checkHomeVoice(true).then(drawHome);
   return h('div', {},
@@ -56,6 +72,8 @@ export function voicePanel(rerender: () => void): HTMLElement {
       ? 'Tap Try to hear each voice, then Use this. It is used for both children on this tablet. For more natural voices, download one for free: on an iPad, Settings, Accessibility, Spoken Content, Voices, English (UK), then pick one marked Enhanced or Premium. On Android, Settings, Text-to-speech, Speech Services by Google, Install voice data, English (United Kingdom). Then come back here.'
       : 'This tablet has no voice the Hub can use without the internet. Add one in the tablet\'s settings (Text-to-speech or Spoken Content), then come back here.'),
     ...rows,
+    h('div', { class: 'label', style: 'margin-top:16px' }, 'French voice (this tablet)'),
+    french,
     h('div', { class: 'setting' }, 'Reading speed', h('span', { class: 'seg' }, ...SPEEDS.map(([t, r]) => {
       const b = button({ label: t, colour: Math.abs(rate - r) < 0.01 ? 'green' : 'white', onClick: () => { setVoicePref({ rate: r }); void speak(SAMPLE); rerender(); } });
       b.setAttribute('aria-pressed', String(Math.abs(rate - r) < 0.01));

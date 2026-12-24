@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultFamily, progressFor, today, useFamilyStorage } from '../src/family/family';
-import { agesFor, deal, openPlace, stampsOf } from '../src/homework/french/place';
+import { defaultFamily, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
+import { agesFor, deal, openPlace, stampsOf, wordsIn, wordsOf } from '../src/homework/french/place';
 import { OLDER_ROUTES, YOUNG_ROUTES, ahead, onScreen, turned, walkOf } from '../src/homework/french/route';
 import { satnav } from '../src/homework/french/satnav';
 import { ANIMALS, FAMILY, FOOD, FRUIT, FRUIT_PLURAL, LIKES, PLACES, sentenceText, setItems, setsFor } from '../src/homework/french/words';
+import { LIVE_SUBJECTS, setLevel } from '../src/homework/learning';
 import * as A from '../src/homework/french/art';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }; };
@@ -152,5 +153,49 @@ describe('the station map', () => {
     expect(new Set(first).size).toBe(1);
     expect(roads(first[0])).toBe(3);
     expect(first[0]).not.toContain('scale(.62)');
+  });
+});
+
+describe('French Town and the learning level', () => {
+  const open = (kid: number, level: 1 | 2 | 3 | 4 | 5, id: string) => {
+    const c = defaultFamily().children[kid], root = document.createElement('div');
+    document.body.append(root);
+    setLevel(progressFor(c.key), settingsFor(c.key), 'french', level);
+    const close = openPlace({ root, child: c, young: c.track === 'rocket', rng: () => 0.3, onTicket: () => {}, onClose: () => {} }, PLACES.find((p) => p.id === id)!);
+    return { c, root, go: (key: string) => (root.querySelector(`[data-act="${key}"]`) as HTMLElement).click(), end: () => { close(); root.remove(); } };
+  };
+  it('is a subject the grown-ups can set', () => { expect(LIVE_SUBJECTS).toContain('french'); });
+  it('gives two choices at the first level and four at the usual one', () => {
+    const a = open(1, 1, 'marche'); a.go('marche-listen');
+    expect(a.root.querySelectorAll('.ft-choices button')).toHaveLength(2); a.end();
+    const b = open(1, 3, 'marche'); b.go('marche-listen');
+    expect(b.root.querySelectorAll('.ft-choices button')).toHaveLength(4); b.end();
+  });
+  it('never gives Ezra more than four, whatever the job', () => {
+    for (const p of PLACES) for (const level of [3, 5] as const) {
+      const a = open(0, level, p.id); a.go(`${p.id}-job`);
+      const n = a.root.querySelectorAll('.ft-job-opts button, .ft-stall button').length;
+      expect(n, p.id).toBeGreaterThanOrEqual(2); expect(n, p.id).toBeLessThanOrEqual(4); a.end();
+    }
+  });
+  it('hides the English on cards at the top levels until it is asked for', () => {
+    const a = open(1, 5, 'marche'); a.go('marche-fruit-learn');
+    const b = a.root.querySelector('.ft-peek') as HTMLElement;
+    expect(b.textContent).not.toContain('apple'); b.click(); expect(b.textContent).toBe('an apple'); a.end();
+    const c = open(1, 3, 'marche'); c.go('marche-fruit-learn');
+    expect(c.root.querySelector('.ft-peek')).toBeNull(); c.end();
+  });
+  it('notes each counted answer once, for the level and for the word', () => {
+    const a = open(1, 3, 'marche'); a.go('marche-listen');
+    (a.root.querySelector('[data-right="true"]') as HTMLElement).click();
+    expect(progressFor(a.c.key).levels!.french!.recent).toEqual([true]);
+    const w = Object.entries(wordsOf(a.c));
+    expect(w).toHaveLength(1);
+    expect(w[0][1]).toMatchObject({ level: 1, right: 1 });
+    a.end();
+  });
+  it('knows which words a sentence uses', () => {
+    expect(wordsIn("Je voudrais trois pommes, s'il vous plaît", FRUIT)).toEqual(['une pomme']);
+    expect(wordsIn('Le chat est noir', ANIMALS)).toEqual(['le chat']);
   });
 });
