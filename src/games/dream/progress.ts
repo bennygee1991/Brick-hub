@@ -3,6 +3,7 @@ import { dreamV2, nearestPaint, V1_COLOUR_MAP } from '../../core/saveSteps';
 import type { Profile } from '../../core/types';
 import { COLOURS, FLOORS, item, ROOMS, V1_ITEMS } from './catalog';
 import { clampItem } from './house';
+import { request } from './visitors';
 
 export { nearestPaint, V1_COLOUR_MAP };
 
@@ -22,7 +23,10 @@ export interface DreamSave {
   hearts: number; level: number;
   /** Most pieces ever paid for, times shown, and the last day the tidying coin was given. */
   paid: number; shown: number; lastPaidDay: string | null;
-  visitor: VisitorState | null; guestBook: string[]; sets: string[];
+  visitor: VisitorState | null; guestBook: string[];
+  /** When the last visitor went home, and the last five things asked for. */
+  lastGuest: { at: number; day: string } | null; lastAsks: string[];
+  sets: string[];
   pet: { kind: 'kitten' | 'puppy' | 'bunny'; name: string } | null;
   stars: { day: string; found: number[] };
   photos: PhotoMeta[];
@@ -38,7 +42,7 @@ export function newDream(): DreamSave {
   return {
     v: 2, rooms: ROOMS.map((r) => ({ wall: r.wall, floor: r.floor, items: [] })),
     unlockedRooms: [...FIRST_ROOMS], owned: [...V1_ITEMS], hearts: 0, level: 0,
-    paid: 0, shown: 0, lastPaidDay: null, visitor: null, guestBook: [], sets: [], pet: null,
+    paid: 0, shown: 0, lastPaidDay: null, visitor: null, guestBook: [], lastGuest: null, lastAsks: [], sets: [], pet: null,
     stars: { day: '', found: [] }, photos: [], mode: null, ext: {},
   };
 }
@@ -69,7 +73,10 @@ export function migrate(raw: unknown): DreamSave {
   d.owned = words([...V1_ITEMS, ...words(o.owned)]);
   d.hearts = count(o.hearts); d.level = count(o.level); d.paid = count(o.paid); d.shown = count(o.shown);
   d.lastPaidDay = typeof o.lastPaidDay === 'string' ? o.lastPaidDay : null;
-  d.visitor = obj(o.visitor) ? o.visitor as VisitorState : null;
+  // Someone waiting with a wish this app doesn't know has to go home; nobody else does
+  d.visitor = obj(o.visitor) && request(String(o.visitor.ask)) ? { id: String(o.visitor.id), room: String(o.visitor.room ?? ''), ask: String(o.visitor.ask), day: String(o.visitor.day ?? '') } : null;
+  if (obj(o.lastGuest) && Number.isFinite(o.lastGuest.at) && typeof o.lastGuest.day === 'string') d.lastGuest = { at: o.lastGuest.at, day: o.lastGuest.day };
+  d.lastAsks = words(o.lastAsks).slice(-5);
   d.guestBook = words(o.guestBook); d.sets = words(o.sets);
   if (obj(o.pet) && ['kitten', 'puppy', 'bunny'].includes(o.pet.kind) && typeof o.pet.name === 'string') d.pet = o.pet as DreamSave['pet'];
   if (obj(o.stars) && typeof o.stars.day === 'string' && Array.isArray(o.stars.found)) d.stars = { day: o.stars.day, found: o.stars.found.filter(Number.isInteger) };
@@ -96,6 +103,40 @@ export function showTown(d: DreamSave, today: string): { coins: number; items: n
   d.shown++;
   return { coins: Math.min(NEW_THINGS_MAX, Math.floor(fresh / 2)) + tidy, items, allRooms: FIRST_ROOMS.every((id) => (d.rooms[ROOMS.findIndex((r) => r.id === id)]?.items.length ?? 0) >= 4) };
 }
+
+/** Cosy Hearts needed for each house level, and the present that comes with it. */
+export const LEVELS = [5, 12, 20, 30, 42, 56, 72, 90];
+export type Present = 'pet' | 'room:attic' | 'set:cottage' | 'exterior' | 'room:treehouse' | 'set:space' | 'garden:pond_swing' | 'set:robot';
+export const PRESENTS: Present[] = ['pet', 'room:attic', 'set:cottage', 'exterior', 'room:treehouse', 'set:space', 'garden:pond_swing', 'set:robot'];
+/** The presents that have been made so far. One that hasn't is never promised; its hearts are kept, and it comes the day it is ready. */
+export const READY: Present[] = ['pet'];
+
+/** Has this present been opened? */
+export function given(d: DreamSave, p: Present): boolean {
+  const [kind, id] = p.split(':');
+  return kind === 'pet' ? !!d.pet : kind === 'room' ? d.unlockedRooms.includes(id) : kind === 'set' ? d.sets.includes(id) : kind === 'exterior' ? d.owned.includes('exterior') : d.owned.includes(p);
+}
+export const levelFor = (hearts: number): number => LEVELS.filter((n) => hearts >= n).length;
+
+/** More Cosy Hearts. Returns any levels just reached. */
+export function addHearts(d: DreamSave, n: number): number[] {
+  const was = Math.max(d.level, levelFor(d.hearts));
+  d.hearts += Math.max(0, Math.floor(n));
+  d.level = Math.max(was, levelFor(d.hearts));
+  return Array.from({ length: d.level - was }, (_, i) => was + 1 + i);
+}
+/** A present that has been earned and not opened yet. */
+export const presentWaiting = (d: DreamSave, ready = READY): Present | null => PRESENTS.find((p, i) => ready.includes(p) && d.hearts >= LEVELS[i] && !given(d, p)) ?? null;
+/** The present being saved up for, and how far along (0 to 1). */
+export function nextPresent(d: DreamSave, ready = READY): { present: Present; share: number; left: number } | null {
+  const i = PRESENTS.findIndex((p, j) => ready.includes(p) && d.hearts < LEVELS[j] && !given(d, p));
+  if (i < 0) return null;
+  const from = i ? LEVELS[i - 1] : 0;
+  return { present: PRESENTS[i], share: Math.max(0, Math.min(1, (d.hearts - from) / (LEVELS[i] - from))), left: LEVELS[i] - d.hearts };
+}
+
+export const PETS = [{ kind: 'kitten', name: 'Mitten' }, { kind: 'puppy', name: 'Biscuit' }, { kind: 'bunny', name: 'Clover' }] as const;
+export type PetKind = (typeof PETS)[number]['kind'];
 
 /** The colours the cottage windows show (bedroom, kitchen, living room). */
 export function windowColours(p?: Profile): string[] {

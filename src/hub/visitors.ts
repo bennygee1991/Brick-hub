@@ -37,8 +37,8 @@ export interface Visitors {
   dispose(): void;
 }
 
-type Pose = { walking: boolean; speed: number; wave: number; hop: number };
-interface Body { group: THREE.Group; animate(dt: number, t: number, p: Pose): void; height: number }
+export type Pose = { walking: boolean; speed: number; wave: number; hop: number };
+export interface Body { group: THREE.Group; animate(dt: number, t: number, p: Pose): void; height: number }
 
 /** A walker follows its loop of points, waiting a little at each end. */
 interface Walker { body: Body; route: [number, number][]; leg: number; dir: 1 | -1; wait: number; speed: number; heading: number; hop: number; wave: number }
@@ -111,7 +111,7 @@ function rocket(): Body {
 }
 
 /** Bolt from the Robot Workshop. */
-async function boltBody(): Promise<Body> {
+export async function boltBody(): Promise<Body> {
   const { robot, PAL } = await import('../games/platformer/models');
   const r = robot(PAL.boltBlue, 0.95);
   const group = new THREE.Group();
@@ -135,7 +135,7 @@ async function boltBody(): Promise<Body> {
 }
 
 /** Bobbin the mouse, in the teal scarf. */
-async function bobbinBody(): Promise<Body> {
+export async function bobbinBody(): Promise<Body> {
   const [{ bobbinModel }, { OUTFITS }] = await Promise.all([import('../games/bobbin/models'), import('../games/bobbin/outfits')]);
   const m = bobbinModel(OUTFITS[0]);
   const group = new THREE.Group();
@@ -154,7 +154,7 @@ async function bobbinBody(): Promise<Body> {
 }
 
 /** A Pebbling from the Burrow, in a mossy hat. */
-async function pebblingBody(hat: string): Promise<Body> {
+export async function pebblingBody(hat: string): Promise<Body> {
   const { pebblingModel } = await import('../games/hollow/models');
   const m = pebblingModel(hat, 1);
   const group = new THREE.Group();

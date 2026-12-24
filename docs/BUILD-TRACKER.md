@@ -539,8 +539,10 @@ M4 done 24 December. The child's animal walks by stick, tap or keys and goes rou
 
 **Session Dream M5**
 
-- [ ] **10** Pom-Pom and visitor requests
-- [ ] **11** Cosy Hearts and house levels
+- [x] **10** Pom-Pom and visitor requests
+- [x] **11** Cosy Hearts and house levels
+
+M5 done 24 December. Eight visitors, 32 picture wishes (the first few callers ask for one thing), Pom-Pom, a checklist that ticks itself, a dance, and a results card of one star a wish. Cosy Hearts fill the bar. The first present, a pet that follows you about, is made; the Attic, Treehouse, furniture sets, outside paint and pond come with their own changes. Until each is made the bar doesn't promise it, and the hearts are kept, so it is given the day it is ready (`READY` in `progress.ts`). Pom-Pom sits front right, because the thumb stick covers the front left on a phone. All the new characters are made in code or borrowed from their own games.
 
 **Session Dream M6**
 

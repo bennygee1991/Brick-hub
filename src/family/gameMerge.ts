@@ -118,7 +118,7 @@ const RULES: Record<string, Rules> = {
   hollow: { goal: sameWorld('max'), ideas: sameWorld('union'), flags: sameWorld({ each: 'or' }), stats: sameWorld({ each: 'max' }) },
   blocks: { gems: 'max', snaps: 'max', booms: 'max', challenges: 'union' },
   // The rooms are the newer copy's: joining two would put pieces on top of each other
-  dream: { paid: 'max', shown: 'max', lastPaidDay: 'max', hearts: 'max', level: 'max', unlockedRooms: 'union', owned: 'union', guestBook: 'union', sets: 'union', photos: 'union' },
+  dream: { paid: 'max', shown: 'max', lastPaidDay: 'max', hearts: 'max', level: 'max', unlockedRooms: 'union', owned: 'union', guestBook: 'union', sets: 'union', photos: 'union', pet: { of: {} } },
   clickety: {
     stage: 'max', jobsDone: 'max', stars: 'max', goals: { each: 'max' }, built: 'union',
     coppers: spent((s) => count(s.owned) + total(s.fleet) + total(s.upgrades) + count(s.station)),

@@ -37,6 +37,9 @@ import { HOLD, trayGesture } from './gesture';
 import { history, type History } from './history';
 import { line, type LineId } from './lines';
 import { Fx } from './fx';
+import { petBody, type Pet } from './friends';
+import { makeGuests, type Guests } from './guests';
+import { PETS, type PetKind } from './progress';
 import { DOING, Player, type Doing, type PlayId } from './play';
 import { BODY, boxes, pushOut, standBy, Walker, type Box } from './walk';
 
@@ -60,6 +63,9 @@ interface Session {
   deco: boolean;
   /** How far the camera stands back: 0 decorating, 1 walking. */
   wide: number;
+  /** Pom-Pom and callers; nobody calls at someone else's house. */
+  guests: Guests | null;
+  pet: (Pet & { x: number; z: number; dir: number; go: boolean }) | null;
   me: Avatar; walker: Walker; player: Player; fx: Fx; boxes: Box[];
   /** The piece being walked to, and the one to play with after this. */
   target: { it: Placed; id: PlayId } | null; next: { it: Placed; id: PlayId } | null;
@@ -354,7 +360,7 @@ function placeNew(s: Session, k: string, at?: { x: number; z: number; y?: number
   return it;
 }
 
-function persist(s: Session) { if (s.view) return; storeDream(s.profile, s.save); commit(); }
+function persist(s: Session) { if (s.view) return; storeDream(s.profile, s.save); commit(); s.guests?.changed(); }
 
 // ---------------------------------------------------------------- pointer
 
@@ -564,8 +570,9 @@ function goRoom(s: Session, i: number, quiet = false) {
   s.room = i;
   select(s, null);
   closePopup(s);
-  s.walker.put(1.6, RZ, []);
+  s.walker.put(0.4, RZ, []);
   s.walker.dir = 0;
+  if (s.pet) { s.pet.x = s.walker.x - 0.9; s.pet.z = s.walker.z; }
   buildRoom(s);
   s.ui.tabs.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); });
   orderTray(s);
@@ -675,6 +682,8 @@ function decorate(s: Session, on: boolean) {
 
 /** A tap while walking: play with the piece there, or walk to that bit of floor. */
 function tapAt(s: Session, x: number, y: number, long = false) {
+  ray.setFromCamera(ndc(s, x, y), s.stage.camera);
+  if (s.guests?.tapped(ray)) return;
   const it = pickItem(s, x, y);
   // A rug is floor too: only its middle starts the dance
   const p = hitPlane(s, x, y, false);
@@ -719,7 +728,7 @@ function live(s: Session, dt: number, t: number) {
   input.update();
   const g = s.me.group, w = s.walker, step = Math.min(dt, 0.1);
   s.me.speed = 0;
-  if (s.paused) { s.me.update(step, t); return; }
+  if (s.paused) { s.me.update(step, t); s.guests?.update(step, t); s.fx.update(step); return; }
   if (s.deco) {
     // It moves out of the way of whatever is put down
     if (!s.drag) { s.boxes = boxes(s.save.rooms[s.room]); pushOut(w, s.boxes); }
@@ -746,9 +755,35 @@ function live(s: Session, dt: number, t: number) {
   }
   s.me.update(step, t);
   s.fx.update(step);
+  s.guests?.update(step, t);
+  if (s.pet) follow(s, s.pet, step, t);
   lamps(s);
 }
 let wallFor = 0;
+
+/** The pet trots along behind, and sits down when you stop. */
+function follow(s: Session, p: NonNullable<Session['pet']>, dt: number, t: number) {
+  const dx = s.walker.x - p.x, dz = s.walker.z - p.z, far = Math.hypot(dx, dz);
+  p.go = far > (p.go ? 0.95 : 1.4);
+  if (p.go) {
+    const v = Math.min(3, far * 1.6) * dt;
+    p.x += (dx / far) * v; p.z += (dz / far) * v;
+    pushOut(p, s.boxes, 0.24);
+  }
+  const want = Math.atan2(dx, dz);
+  let turn = want - p.dir;
+  while (turn > Math.PI) turn -= Math.PI * 2;
+  while (turn < -Math.PI) turn += Math.PI * 2;
+  p.dir += turn * Math.min(1, dt * 8);
+  p.group.position.set(p.x, 0, p.z);
+  p.group.rotation.y = p.dir;
+  p.update(dt, t, p.go);
+}
+function bringPet(s: Session, kind: PetKind) {
+  s.pet?.group.removeFromParent();
+  s.pet = { ...petBody(kind), x: s.walker.x - 0.9, z: s.walker.z, dir: 0, go: false };
+  s.stage.scene.add(s.pet.group);
+}
 
 let haloMat: THREE.SpriteMaterial | null = null;
 /** A lamp that is on glows, until you leave the house. */
@@ -864,7 +899,7 @@ const game: GameModule = {
     const s: Session = {
       root, profile, ctx, stage, save: loadDream(profile), room: 0, roomGroup, objs: new Map(), selected: null, drag: null, pending: null, paused: false, undo: history(), leaving: [],
       ui: null as unknown as Session['ui'], shell: makeShell(), highlight, offs: [], t: 0, view,
-      deco: false, wide: 1, me, walker: new Walker(), player: new Player(fx, me.group, 1.5 * BIG), fx, boxes: [], target: null, next: null, held: false, lit: new Set(), halos: new Map(),
+      deco: false, wide: 1, guests: null, pet: null, me, walker: new Walker(), player: new Player(fx, me.group, 1.5 * BIG), fx, boxes: [], target: null, next: null, held: false, lit: new Set(), halos: new Map(),
     };
     S = s;
     buildUi(s);
@@ -873,7 +908,26 @@ const game: GameModule = {
     root.classList.add('walk');
     const pad = touchControls(root, [], { onTap: (e) => { if (!s.paused) tapAt(s, e.clientX, e.clientY); } });
     s.offs.push(() => pad());
+    if (!view) {
+      s.guests = makeGuests({
+        root, scene: stage.scene, save: s.save, fx, easy: s.save.mode === 'helper' || ctx.assist,
+        room: () => s.room, goRoom: (i) => goRoom(s, i, true),
+        busy: () => s.paused || !!s.drag || !!s.pending || s.player.busy || !!s.ui.popup,
+        hold: (on) => { s.paused = on; }, tidy: () => decorate(s, false), persist: () => persist(s),
+        piece: (k, c) => makePiece(item(k)!, c ?? item(k)!.colour),
+        want: (i) => s.ui.tabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('want', j === i)),
+        finish: (r, again) => {
+          s.paused = true;
+          s.ctx.finish({ stars: r.stars, coins: r.coins, headline: r.headline }, { againLabel: 'Keep playing', onAgain: () => { s.paused = false; again(); } });
+        },
+        levels: (ls) => { for (const level of ls) town.report({ game: 'dream', event: 'level', data: { level } }, s.profile); },
+        pet: (kind) => { s.save.pet = { kind, name: PETS.find((p) => p.kind === kind)!.name }; bringPet(s, kind); },
+      });
+    }
     goRoom(s, view ? Math.max(0, s.save.rooms.findIndex((r) => r.items.length)) : 0);
+    if (s.save.pet) bringPet(s, s.save.pet.kind);
+    // Whoever is calling gives you a moment to come in first
+    const ring = () => { if (S === s) { if (s.paused || s.drag || s.deco) ctx.timers.after(1.5, ring); else s.guests?.arrive(); } };
     placeCamera(s);
     stage.onFrame((dt, t) => frame(s, dt, t));
     stage.start();
@@ -884,7 +938,7 @@ const game: GameModule = {
         if (S !== s) return;
         const swap = () => { if (S !== s) return; if (s.drag) { setTimeout(swap, 200); return; } const it = s.selected, going = s.target; buildRoom(s); s.target = going; if (it) select(s, it); };
         swap();
-        if (!view) pictures();
+        if (!view) { pictures(); ctx.timers.after(s.save.rooms.some((r) => r.items.length) ? 1.2 : 4, ring); }
       });
     }
     if (view) say(s, s.save.rooms.some((r) => r.items.length) ? 'visitWelcome' : 'visitEmpty', 'home', profile.name, 2600);
@@ -904,6 +958,8 @@ const game: GameModule = {
       },
       finish: () => finish(s),
       undo: () => undoLast(s),
+      get guests() { return s.guests?.state ?? null; },
+      ready: () => s.guests?.ready(),
       decorate: (on: boolean) => decorate(s, on),
       play: (i: number, long = false) => { const it = s.save.rooms[s.room].items[i]; if (it) goPlay(s, it, long); },
       stand: (x: number, z: number) => s.walker.put(x, z, s.boxes),
@@ -916,6 +972,7 @@ const game: GameModule = {
     endPending(s);
     s.player.stop();
     persist(s);
+    s.guests?.dispose();
     s.offs.forEach((f) => f());
     s.fx.dispose();
     s.stage.dispose();

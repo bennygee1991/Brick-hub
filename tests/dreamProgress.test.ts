@@ -62,7 +62,7 @@ describe('Dream House saves', () => {
   it('go round and come back the same', () => {
     const p = { games: {} } as unknown as Profile;
     const d = migrate(v1());
-    Object.assign(d, { hearts: 12, level: 3, visitor: { id: 'pip', room: 'bedroom', ask: 'bed', day: '2026-12-24' }, guestBook: ['pip'], sets: ['ocean'], pet: { kind: 'kitten', name: 'Button' }, stars: { day: '2026-12-24', found: [1, 4] }, photos: [{ id: 'a', at: '2026-12-24', room: 0 }], mode: 'designer', ext: { roof: 'red' }, lastPaidDay: '2026-12-24' });
+    Object.assign(d, { hearts: 12, level: 3, visitor: { id: 'lulu', room: 'bedroom', ask: 'lulu-bedlamp', day: '2026-12-24' }, guestBook: ['pip'], sets: ['ocean'], pet: { kind: 'kitten', name: 'Button' }, stars: { day: '2026-12-24', found: [1, 4] }, photos: [{ id: 'a', at: '2026-12-24', room: 0 }], mode: 'designer', ext: { roof: 'red' }, lastPaidDay: '2026-12-24' });
     d.unlockedRooms.push('attic'); d.owned.push('shell-bed');
     d.rooms[0].items[1].on = 0;
     storeDream(p, structuredClone(d));
