@@ -16,6 +16,8 @@ export interface Kit {
   /** Fewer, gentler movements: things fade or slide instead of springing. */
   calm: boolean;
   timed: boolean;
+  /** Whether this child's level shows helper pictures (dots under a number). */
+  pictures: boolean;
   /** Questions in the round (null on the clock). */
   total: number | null;
   /** Waits this long, in play time. */
@@ -52,7 +54,12 @@ export interface CabinetGame {
 }
 
 /** Each cabinet's game, fetched when it is first played. A cabinet without one has plain buttons. */
-export const GAMES: Partial<Record<CabinetId, () => Promise<CabinetGame>>> = {};
+export const GAMES: Partial<Record<CabinetId, () => Promise<CabinetGame>>> = {
+  count: async () => (await import('./duckDip')).duckDip(),
+  sounds: async () => (await import('./bubblePop')).bubblePop(),
+  words: async () => (await import('./wordFishing')).wordFishing(),
+  pattern: async () => (await import('./shapeParade')).shapeParade(),
+};
 
 // ---------------------------------------------------------------- for the games
 
@@ -72,6 +79,9 @@ export function place(el: HTMLElement, x: number, y: number, w?: number, h?: num
   if (h !== undefined) el.style.height = `${h * 100}%`;
   return el;
 }
+
+/** A number as dots, in rows of five, to count under a numeral. */
+export const dotsUnder = (n: number, fill: string): string => `<svg class="la-dotrow" viewBox="0 0 60 26" aria-hidden="true">${Array.from({ length: Math.min(10, n) }, (_, i) => `<circle cx="${6 + (i % 5) * 12}" cy="${7 + Math.floor(i / 5) * 12}" r="4.6" fill="${fill}"/>`).join('')}</svg>`;
 
 /** Slots in a row, spread evenly between `from` and `to`. */
 export function rowOf(n: number, o: { y: number; w: number; h: number; from?: number; to?: number }): Target['slot'][] {

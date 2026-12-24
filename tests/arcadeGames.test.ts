@@ -2,12 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fam, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
 import { mergeProgress } from '../src/family/merge';
 import { DAY_TOKENS, addMiss, arcadeOf, cabinetStars, earnTokens, findTokens, openArcade, plaqueFor, roundStars, scoreRound, tidyMisses, tokensFor, tokensOf, type Score } from '../src/homework/arcade/arcade';
-import { ROUND, ROUND_YOUNG, makeQ, sameQ, warmUp, withId, type CabinetId, type Ctx } from '../src/homework/arcade/cabinets';
-import { GAMES, rowOf, type CabinetGame, type Win } from '../src/homework/arcade/games/game';
+import { ROUND, ROUND_YOUNG, makeQ, sameQ, SHAPE_SKILLS, warmUp, withId, type CabinetId, type Ctx } from '../src/homework/arcade/cabinets';
+import { caughtWords } from '../src/homework/arcade/aquarium';
+import { LAYOUT } from '../src/homework/arcade/games/shapeParade';
+import { GAMES, rowOf, type CabinetGame, type Kit, type Win } from '../src/homework/arcade/games/game';
 import { seeded } from '../src/homework/questions';
 
+/** The real toy games; most tests here use the plain buttons, or a game made up for the test. */
+const REAL = { ...GAMES };
+
 const mem = () => { const d: Record<string, string> = {}; return { getItem: (k: string) => d[k] ?? null, setItem: (k: string, v: string) => { d[k] = v; } }; };
-beforeEach(() => { useFamilyStorage(mem()); vi.useFakeTimers(); history.replaceState(null, '', '/?test'); });
+beforeEach(() => { for (const k of Object.keys(GAMES)) delete GAMES[k as CabinetId]; useFamilyStorage(mem()); vi.useFakeTimers(); history.replaceState(null, '', '/?test'); });
 afterEach(() => { vi.useRealTimers(); document.body.replaceChildren(); vi.restoreAllMocks(); });
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const ctx = (young: boolean, seed = 1): Ctx => ({ r: seeded(seed), young, phonicsSet: 8, tricky: [], tables: [3, 4, 8], upTo: 10, focus: [] });
@@ -36,7 +41,9 @@ const api = () => (window as any).__arcade;
 /** Plays the open round, missing the questions in `slips` this many times first. */
 async function playOut(root: HTMLElement, slips: Record<number, number> = {}): Promise<number> {
   let i = 0;
-  for (; api().view() === 'play' && api().current(); i++) {
+  for (let step = 0; step < 200 && api().view() === 'play'; step++) {
+    // A toy game takes a moment between questions
+    if (!api().current() || !root.querySelector('[data-right="true"]:not(.good), .la-entry:not(.good)')) { if (!api().current() && i) break; await tick(300); continue; }
     for (let n = 0; n < (slips[i] ?? 0); n++) {
       const bad = root.querySelector<HTMLElement>('[data-right="false"]:not([disabled])');
       if (bad) bad.click();
@@ -46,6 +53,7 @@ async function playOut(root: HTMLElement, slips: Record<number, number> = {}): P
     if (right) right.click();
     else if (root.querySelector('.la-pad') && !(slips[i] > 1)) { for (const d of api().current().answer) root.querySelector<HTMLElement>(`[data-k="${d}"]`)!.click(); root.querySelector<HTMLElement>('[data-k="ok"]')!.click(); }
     await tick(2600);
+    i++;
   }
   return i;
 }
@@ -248,5 +256,85 @@ describe('Two tablets', () => {
       expect([m.arcade.tokens, m.arcade.spent, m.arcade.tokenDay.n]).toEqual([40, 10, 40]);
       expect(m.arcade.misses).toEqual([2]);
     }
+  });
+});
+
+describe("Ezra's four toy games", () => {
+  const kit: Kit = { young: true, calm: true, timed: false, total: 6, pictures: true, wait: async () => {} };
+  it('every question of each cabinet has one toy for each answer, inside the field', async () => {
+    for (const id of ['count', 'sounds', 'words', 'pattern'] as CabinetId[]) {
+      const g = await REAL[id]!(), field = document.createElement('div');
+      expect(g.id).toBe(id);
+      g.mount(field, kit);
+      for (let seed = 1; seed < 60; seed++) {
+        const q = makeQ(id, { ...ctx(true, seed), phonicsSet: 40 });
+        const ts = g.present(q, seed % 6)!;
+        expect(ts.map((t) => t.value), q.skill).toEqual(q.choices);
+        for (const t of ts) {
+          expect(t.slot.x - t.slot.w / 2, q.skill).toBeGreaterThanOrEqual(-0.01);
+          expect(t.slot.x + t.slot.w / 2, q.skill).toBeLessThanOrEqual(1.01);
+          const b = document.createElement('button'); b.className = 'la-target'; b.setAttribute('aria-label', t.value);
+          t.paint(b);
+          expect(b.querySelector('svg, b'), `${q.skill} ${t.value}`).toBeTruthy();
+          if (id === 'sounds' || id === 'words') expect(b.textContent).toBe(t.value);
+        }
+        // No two side by side share a place
+        for (let i = 1; i < ts.length; i++) expect(ts[i].slot.x - ts[i - 1].slot.x, q.skill).toBeGreaterThan(0.1);
+      }
+      await g.end({ right: 6, total: 6, stars: 3 });
+      g.dispose();
+    }
+  });
+  it('a whole round of each plays to its end, with only one right toy each time', async () => {
+    for (const id of ['count', 'sounds', 'words', 'pattern'] as CabinetId[]) {
+      useFamilyStorage(mem());
+      GAMES[id] = REAL[id];
+      const { root, close } = open(0, 7);
+      root.querySelector<HTMLElement>(`[data-cab="${id}"]`)!.click();
+      await vi.waitFor(() => expect(api().game()).toBe(id));
+      expect(root.querySelectorAll('.la-target[data-right="true"]')).toHaveLength(1);
+      expect(await playOut(root, { 1: 1, 2: 2 }), id).toBe(6);
+      await tick(9000);
+      expect(root.querySelector('.la-end'), id).toBeTruthy();
+      close();
+    }
+  });
+  it('every kind of shape question has its place in the parade', () => {
+    expect(Object.keys(LAYOUT).sort()).toEqual([...new Set(SHAPE_SKILLS)].sort());
+  });
+});
+
+describe('The aquarium', () => {
+  it('keeps the words he catches, the most caught first, and a fish says its word', async () => {
+    GAMES.words = REAL.words;
+    const { c, root, close } = open(0, 3);
+    delete arcadeOf(c).aquarium; // a save from before there was one
+    root.querySelector<HTMLElement>('.la-tank')!.click();
+    expect(root.querySelector('.la-aqua'), 'empty: Penny says how to fill it').toBeNull();
+    root.querySelector<HTMLElement>('[data-cab="words"]')!.click();
+    await vi.waitFor(() => expect(api().game()).toBe('words'));
+    await playOut(root, { 0: 2 });
+    const n = Object.values(arcadeOf(c).aquarium!).reduce((a, b) => a + b, 0);
+    expect(n, 'the one he was shown got away').toBe(5);
+    arcadeOf(c).aquarium!.zebra = 50;
+    api().home();
+    root.querySelector<HTMLElement>('.la-tank')!.click();
+    expect(root.querySelector<HTMLElement>('.la-aqua-fish')!.dataset.word).toBe('zebra');
+    root.querySelector<HTMLElement>('[data-act="home"]')!.click();
+    expect(root.querySelector('.la-floor')).toBeTruthy();
+    close();
+  });
+  it('shows twelve at most, and only Ezra has one', () => {
+    const [a] = fam().family.children;
+    arcadeOf(a).aquarium = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`w${i}`, i + 1]));
+    expect(caughtWords(a)).toHaveLength(12);
+    expect(caughtWords(a)[0]).toBe('w19');
+    const { root, close } = open(1);
+    expect(root.querySelector('.la-tank')).toBeNull();
+    close();
+  });
+  it('two tablets: the most catches of each word', () => {
+    const m = mergeProgress({ updatedAt: '2026-03-02T10:00:00Z', days: {}, arcade: { aquarium: { the: 4, go: 1 } } }, { updatedAt: '2026-03-02T11:00:00Z', days: {}, arcade: { aquarium: { the: 2, said: 3 } } }) as { arcade: { aquarium: object } };
+    expect(m.arcade.aquarium).toEqual({ the: 4, go: 1, said: 3 });
   });
 });

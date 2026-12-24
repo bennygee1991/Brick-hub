@@ -64,6 +64,13 @@ round both ways and compares everything that was saved.
 - Nothing runs a loop. Idle movement is CSS, which stops by itself when the app is hidden, in calm
   mode and for reduced motion.
 
+| Cabinet | Toy game | What happens |
+|---|---|---|
+| Count & Match | Duck Dip | Hook the duck with the right flag, or land one on the right lily pad |
+| Sound Pop | Bubble Pop | Bubbles the frog blows a bubble for each spelling; the right one paints a stripe of rainbow |
+| Word Pop | Word Fishing | The magnet rod catches the right word. It swims in Ezra's aquarium for good (`arcade.aquarium`) |
+| Shape Parade | the parade | The right trolley rolls into the gap, and the band plays |
+
 ## Penny Tokens, stars and plaques
 
 - One token for a right answer on the first or second try, and one more each time 5 (Ezra: 3) are

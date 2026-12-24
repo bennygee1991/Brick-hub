@@ -252,6 +252,8 @@ export interface ArcadeSave {
   tokenDay?: { day: string; n: number };
   /** The cabinet played last. */
   last?: string;
+  /** Words Ezra has caught in Word Fishing, and how many times. */
+  aquarium?: Record<string, number>;
 }
 
 /** Word Workshop, version 2. Version 1 had only stars, rounds, jar and sounds. */

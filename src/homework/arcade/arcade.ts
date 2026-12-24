@@ -19,6 +19,7 @@
  */
 import { sfx } from '../../core/audio';
 import { isCalm } from '../../core/calm';
+import { dress } from '../../core/spriteImage';
 import { sceneTimers } from '../../core/timers';
 import { dayKey, progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
 import { activeWords } from '../../family/wordLists';
@@ -35,6 +36,8 @@ import { award, showStickers } from '../stickers';
 import { sayWord } from '../trickyWords';
 import { visualSvg } from '../visuals';
 import './arcade.css';
+import './games/games.css';
+import { bigTank, caughtWords } from './aquarium';
 import * as A from './art';
 import { ROUND, WARM_FIRST, asChoices, cabinetsFor, makeQ, roundOf, warmUp, withId, type ArcadeQ, type Cabinet, type Ctx, type Mode } from './cabinets';
 import { playClock, type PlayClock } from './clock';
@@ -66,7 +69,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
   let offKeys: (() => void) | null = null;
   let clock: PlayClock | null = null;
   const timers = sceneTimers();
-  let view: 'home' | 'modes' | 'play' | 'end' = 'home';
+  let view: 'home' | 'aquarium' | 'modes' | 'play' | 'end' = 'home';
   let timedPref = false;
   let current: ArcadeQ | null = null;
   let game: CabinetGame | null = null;
@@ -114,12 +117,24 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
     showJar();
     const st = arcadeOf(c);
     const line = words ?? greeting({ young, played: Object.keys(st.scores).length > 0, tokens: tokensOf(c), r });
-    floor = buildFloor({ child: c, young, cabinets: cabs, line, open: openCabinet, after: (sec, fn) => { timers.after(sec, fn); } });
+    floor = buildFloor({ child: c, young, cabinets: cabs, line, open: openCabinet, aquarium, after: (sec, fn) => { timers.after(sec, fn); } });
     s.main.replaceChildren(floor.el);
     s.setAgain(() => void speak(line));
     void speak(line);
     floor.focus();
     showStickers(s.box, c);
+  }
+
+  /** The fish he has caught. An empty tank tells him how to fill it. */
+  function aquarium() {
+    if (!caughtWords(c).length) { floor?.say('Your aquarium is empty. Play the pink one to catch some fish!'); return; }
+    stopAll(); setView('aquarium');
+    const line = 'Your aquarium! Tap a fish to hear its word.', back = button({ label: 'Arcade', icon: 'back', colour: 'blue', big: true, onClick: () => home() });
+    back.setAttribute('data-act', 'home');
+    s.main.replaceChildren(h('div', { class: 'la-aqua-view' }, bigTank(c), h('div', { class: 'la-aqua-foot' }, back)));
+    s.setAgain(() => void speak(line));
+    void speak(line);
+    s.main.querySelector<HTMLElement>('.la-aqua-fish')?.focus({ preventScroll: true });
   }
 
   // ---------------------------------------------------------------- choosing how to play
@@ -194,7 +209,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
 
     // The field stays from question to question; the strip and the answers change
     const field = h('div', { class: 'la-field' }), side = h('div', { class: 'la-side' });
-    const kit: Kit = { young, calm: isCalm(), timed, total: timed ? null : total, wait: (ms) => new Promise((ok) => { timers.after(ms / 1000, ok); }) };
+    const kit: Kit = { young, calm: isCalm(), timed, total: timed ? null : total, pictures: teaching(level(), young).pictures, wait: (ms) => new Promise((ok) => { timers.after(ms / 1000, ok); }) };
     if (toyGame) {
       s.main.replaceChildren(h('div', { class: 'la-game', 'data-game': cab.id, style: `--cab:${cab.colour}` }, field, side));
       // A game that can't draw itself steps aside
@@ -269,6 +284,8 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
         if (got.ticket) { ticket = got.ticket; s.toast('You earned a train ticket!'); }
         if (ok && kind !== 'normal') clearMiss(st, raw);
         if (!ok) { missed.push(q); addMiss(st, raw); }
+        // A word he caught swims in his aquarium
+        if (ok && young && q.cabinet === 'words') { const tank = (st.aquarium ??= {}); tank[q.answer] = (tank[q.answer] ?? 0) + 1; }
         touchProgress(c.key);
         k++;
       };
@@ -389,6 +406,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
       } else {
         s.main.replaceChildren(h('div', { class: `la-step ${isChoice ? '' : 'padq'} ${q.choiceVisuals ? 'pics' : ''}` }, h('div', { class: 'la-qbox' }, ...top, note), answers));
       }
+      void dress(s.main);
       if (isChoice) {
         keys((e) => { if (/^[1-9]$/.test(e.key)) picks[Number(e.key) - 1]?.click(); });
         requestAnimationFrame(() => picks[0]?.focus({ preventScroll: true }));

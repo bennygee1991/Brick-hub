@@ -763,13 +763,13 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Arcade M5**
 
-- [ ] **LA-10** Duck Dip (Count & Match)
-- [ ] **LA-11** Bubble Pop (Sound Pop)
-- [ ] **LA-12** Word Fishing (Word Pop)
+- [x] **LA-10** Duck Dip (Count & Match)
+- [x] **LA-11** Bubble Pop (Sound Pop)
+- [x] **LA-12** Word Fishing (Word Pop)
 
 **Session Arcade M6**
 
-- [ ] **LA-13** Shape Parade floats
+- [x] **LA-13** Shape Parade floats
 - [ ] **LA-15** Table Pinball (was Table Blaster)
 - [ ] **LA-14** Roll-a-Ball (Mental Maths)
 

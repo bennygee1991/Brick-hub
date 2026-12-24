@@ -146,11 +146,12 @@ export function mergeDetective(base: DetectiveLike, older: DetectiveLike): Detec
   return out;
 }
 interface ArcadeScoreLike { best: number; last: number; plays: number; acc: number; stars?: number }
-interface ArcadeLike { scores?: Record<string, ArcadeScoreLike>; tokens?: number; spent?: number; tokenDay?: { day: string; n: number }; [k: string]: unknown }
+interface ArcadeLike { scores?: Record<string, ArcadeScoreLike>; tokens?: number; spent?: number; tokenDay?: { day: string; n: number }; aquarium?: Scores; [k: string]: unknown }
 /** Learning Arcade: the best of each score, and tokens from whichever has earned more. The questions to try again are the newer copy's. */
 export function mergeArcade(base: ArcadeLike, older: ArcadeLike): ArcadeLike {
   const out: ArcadeLike = { ...older, ...base };
   out.scores = eachOf(base.scores, older.scores, (x, y) => ({ ...y, ...x, best: Math.max(x.best, y.best), plays: Math.max(x.plays, y.plays), ...(x.stars || y.stars ? { stars: Math.max(x.stars ?? 0, y.stars ?? 0) } : {}) }));
+  if (base.aquarium || older.aquarium) out.aquarium = mostOf(base.aquarium, older.aquarium);
   for (const k of ['tokens', 'spent'] as const) if (base[k] !== undefined || older[k] !== undefined) out[k] = Math.max(base[k] ?? 0, older[k] ?? 0);
   if (base.tokenDay && older.tokenDay && base.tokenDay.day === older.tokenDay.day) out.tokenDay = { day: base.tokenDay.day, n: Math.max(base.tokenDay.n, older.tokenDay.n) };
   return out;

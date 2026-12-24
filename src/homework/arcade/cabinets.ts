@@ -74,7 +74,7 @@ export interface Ctx {
 }
 
 const COUNT_SKILLS = ['nr-count', 'nr-dice', 'nr-frame', 'nr-fingers', 'nr-match', 'nr-combine', 'nr-onemore', 'nr-oneless'];
-const SHAPE_SKILLS = ['nr-pattern', 'nr-pattern', 'nr-shape', 'nr-size', 'nr-heavy'];
+export const SHAPE_SKILLS = ['nr-pattern', 'nr-pattern', 'nr-shape', 'nr-size', 'nr-heavy'];
 const MENTAL_SKILLS = ['y3-add', 'y3-sub', 'y3-moreless', 'y3-count'];
 
 /** Number Rocket's questions, told Penny's way: ducks, not Beep's moon rocks. */

@@ -4,14 +4,16 @@ import { setGamePaused } from '../src/core/pause';
 import { dayKey, fam, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
 import { ACTIVITIES, tablesFor } from '../src/homework/activities';
 import { MAX_MISSES, addMiss, arcadeOf, clearMiss, creditRound, endLine, floorBest, openArcade, scoreKey, scoreRound, type Score } from '../src/homework/arcade/arcade';
-import { MEANING_WORDS, OLDER_CABINETS, ROUND, ROUND_YOUNG, SPELL_WORDS, WARM_FIRST, YOUNG_CABINETS, asChoices, makeQ, warmUp, type ArcadeQ, type Ctx } from '../src/homework/arcade/cabinets';
+import { MEANING_WORDS, OLDER_CABINETS, ROUND, ROUND_YOUNG, SPELL_WORDS, WARM_FIRST, YOUNG_CABINETS, asChoices, makeQ, warmUp, type ArcadeQ, type CabinetId, type Ctx } from '../src/homework/arcade/cabinets';
 import { playClock } from '../src/homework/arcade/clock';
+import { GAMES } from '../src/homework/arcade/games/game';
 import { seeded } from '../src/homework/questions';
 import { MISTAKES } from '../src/homework/spell/year3';
 import { soundsUpTo } from '../src/homework/spell/phonics';
 
 const mem = () => { const d: Record<string, string> = {}; return { getItem: (k: string) => d[k] ?? null, setItem: (k: string, v: string) => { d[k] = v; } }; };
-beforeEach(() => useFamilyStorage(mem()));
+// These play the plain big buttons. The toy games are in arcadeGames.test.ts, which checks both save the same.
+beforeEach(() => { useFamilyStorage(mem()); for (const k of Object.keys(GAMES)) delete GAMES[k as CabinetId]; });
 const BANNED = /\b(christmas|easter|halloween|santa|witch|slow|slower|fastest|loser|lose)\b/i;
 const ctx = (young: boolean, seed = 1): Ctx => ({ r: seeded(seed), young, phonicsSet: 8, tricky: [], tables: young ? [2, 5, 10] : [3, 4, 8], upTo: 10, focus: ['8x7'] });
 

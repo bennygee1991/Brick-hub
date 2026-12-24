@@ -70,6 +70,21 @@
 .la-guide-pic svg { width: 96px; height: 96px; display: block; }
 .la-bubble { margin-bottom: 18px; max-width: 620px; }
 
+/* The aquarium */
+.la-tank { position: relative; flex: 0 0 auto; margin-left: auto; width: clamp(112px, 24vh, 190px); padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
+.la-tank > span:first-child svg { display: block; width: 100%; height: auto; }
+.la-tank .wf-in svg { width: 21%; }
+.la .hw-main > .la-aqua-view { margin: 0; }
+.la-aqua-view { flex: 1; width: 100%; max-width: 1240px; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.la-aqua { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); align-items: center; justify-items: center; gap: 6px; padding: 14px; border-radius: 24px; border: 8px solid #D9A066; background: linear-gradient(#7DD3FC, #3BA7E8 80%, #D9C9A8 80%); }
+.la-aqua-fish { width: 100%; max-width: 250px; min-height: 96px; aspect-ratio: 5 / 3; padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit; color: #23324A; }
+.la-aqua-fish .wf-fish { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.la-aqua-fish .wf-side { position: absolute; inset: 0; } .la-aqua-fish .wf-side svg { width: 100%; height: 100%; }
+.la-aqua-fish .wf-fish b, .la-aqua-fish .wf-fish b.long { font-size: 30px; font-family: inherit; } .la-aqua-fish .wf-fish b.long { font-size: 21px; }
+.la-aqua-fish.bump { animation: bump .35s; }
+.la-aqua-foot { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.la-aqua-foot .btn { min-height: 72px; }
+
 /* Ebony-Rose's ways to play */
 .la-pick { display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(100%, 900px); padding: 16px; border-radius: 26px; background: #FFF8EC; box-shadow: 0 8px 0 var(--cab); }
 .la-pick-top { display: flex; align-items: center; gap: 14px; width: 100%; }
@@ -101,8 +116,8 @@
 .la-game.padq .la-strip-penny { display: none; }
 .la-game.padq .la-padwrap { padding: 8px; border-radius: 22px; background: #FFF8EC; }
 .la-at { position: absolute; transform: translate(-50%, -50%); }
-.la-field > svg, .la-back { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.la-target { position: absolute; transform: translate(-50%, -50%); min-width: 72px; min-height: 72px; padding: 0; border: 0; background: none; border-radius: 26px; font-family: inherit; color: #23324A; cursor: pointer; display: grid; place-items: center; }
+.la-back { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.la-target { position: absolute; transform: translate(-50%, -50%); min-width: 72px; min-height: 72px; padding: 0; border: 0; background: none; border-radius: 26px; font-family: inherit; color: #23324A; cursor: pointer; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
 .la.young .la-target { min-width: 96px; min-height: 96px; }
 .la-target > * { pointer-events: none; }
 .la-target.bad { opacity: .55; cursor: default; }
@@ -175,6 +190,8 @@
   .la-visual svg { max-height: 240px; }
   .la-game .la-visual svg { max-height: 150px; }
   .la-carpet { min-height: 190px; }
+  .la-aqua { grid-template-columns: repeat(4, 1fr); }
+  .la-aqua-fish .wf-fish b { font-size: 46px; } .la-aqua-fish .wf-fish b.long { font-size: 34px; }
   .la-game { grid-template-rows: minmax(50%, 640px) auto; align-content: center; }
   .la-game.padq { grid-template-rows: minmax(0, 640px); }
   .la-pad { grid-template-columns: repeat(3, 88px); gap: 10px; }

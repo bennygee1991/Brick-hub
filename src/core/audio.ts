@@ -8,7 +8,7 @@
 import { Howl, Howler } from 'howler';
 import { commit, getSave } from './state';
 
-export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle';
+export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle' | 'quack' | 'squeak' | 'horn';
 
 let ctx: AudioContext | null = null;
 const howls = new Map<string, Howl>();
@@ -108,6 +108,11 @@ const SFX: Record<Sfx, Note[]> = {
   chirp: [[1900, 0], [2300, 0.1], [2050, 0.21]].map(([f, t]) => ({ f, t, d: 0.09, type: 'sine' as OscillatorType, v: 0.07, slide: f * 1.35 })),
   // A paper screen folding up, four quick flicks
   rustle: [0, 1, 2, 3].flatMap((i) => [{ f: 2600 - i * 260, t: i * 0.07, d: 0.045, type: 'sawtooth' as OscillatorType, v: 0.035, slide: 900 }, { f: 3400, t: i * 0.07 + 0.01, d: 0.03, type: 'square' as OscillatorType, v: 0.012, slide: 1800 }]),
+  // A rubber duck: a soft double quack, and its squeak
+  quack: [[420, 0], [380, 0.13]].flatMap(([f, t]) => [{ f, t, d: 0.1, type: 'sawtooth' as OscillatorType, v: 0.05, slide: f * 0.62 }, { f: f * 2.02, t, d: 0.08, type: 'triangle' as OscillatorType, v: 0.05, slide: f * 1.3 }]),
+  squeak: [{ f: 900, t: 0, d: 0.12, type: 'triangle', v: 0.12, slide: 1900 }, { f: 1700, t: 0.12, d: 0.1, type: 'triangle', v: 0.08, slide: 1100 }],
+  // A soft toy horn
+  horn: [{ f: 392, t: 0, d: 0.16, type: 'triangle', v: 0.16 }, { f: 330, t: 0.17, d: 0.24, type: 'triangle', v: 0.16 }],
   cheer: [523, 659, 784, 1047].map((f, i) => ({ f, t: i * 0.11, d: i === 3 ? 0.45 : 0.14, type: 'triangle' as OscillatorType, v: 0.25 })),
 };
 

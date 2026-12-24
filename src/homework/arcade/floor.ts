@@ -9,6 +9,7 @@ import type { Child } from '../../family/family';
 import { button, h } from '../../ui/dom';
 import { speak } from '../speech';
 import { smallStars } from '../stars';
+import { tankButton } from './aquarium';
 import * as A from './art';
 import type { Cabinet } from './cabinets';
 import { arcadeOf, cabinetPlays, cabinetStars, floorBest, plaqueFor, scoreKey } from './state';
@@ -21,6 +22,8 @@ export interface FloorOpts {
   cabinets: Cabinet[];
   line: string;
   open(cab: Cabinet): void;
+  /** Opens Ezra's aquarium. */
+  aquarium(): void;
   /** Runs `fn` after this many seconds, unless the floor has gone. */
   after(seconds: number, fn: () => void): void;
 }
@@ -90,7 +93,7 @@ export function buildFloor(o: FloorOpts): Floor {
     cards[Math.max(0, Math.min(cards.length - 1, at + d))].focus();
   });
 
-  const el = h('div', { class: 'la-floor' }, h('div', { class: 'la-bulbs', 'aria-hidden': 'true' }), h('div', { class: 'la-row' }, back, row, on), h('div', { class: 'la-carpet' }, penny, bubble));
+  const el = h('div', { class: 'la-floor' }, h('div', { class: 'la-bulbs', 'aria-hidden': 'true' }), h('div', { class: 'la-row' }, back, row, on), h('div', { class: 'la-carpet' }, penny, bubble, ...(o.young ? [tankButton(o.child, o.aquarium)] : [])));
   void dress(el);
   return {
     el, say,
