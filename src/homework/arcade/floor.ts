@@ -10,6 +10,9 @@ import { button, h } from '../../ui/dom';
 import { speak } from '../speech';
 import { smallStars } from '../stars';
 import { tankButton } from './aquarium';
+import { clawScreen } from './games/claw';
+import { pennyIn } from './prizeArt';
+import { cabinetColour } from './prizes';
 import * as A from './art';
 import type { Cabinet } from './cabinets';
 import { arcadeOf, cabinetPlays, cabinetStars, floorBest, plaqueFor, scoreKey } from './state';
@@ -24,6 +27,8 @@ export interface FloorOpts {
   open(cab: Cabinet): void;
   /** Opens Ezra's aquarium. */
   aquarium(): void;
+  /** Opens the Prize Counter. */
+  prizes(): void;
   /** Runs `fn` after this many seconds, unless the floor has gone. */
   after(seconds: number, fn: () => void): void;
 }
@@ -47,14 +52,14 @@ export function buildFloor(o: FloorOpts): Floor {
   const st = arcadeOf(o.child);
   let line = o.line, going = false;
   const bubble = h('div', { class: 'nr-bubble la-bubble', role: 'status' }, line);
-  const penny = h('button', { class: 'la-penny', type: 'button', 'aria-label': 'Penny' }, h('span', { class: 'la-penny-body', html: A.PENNY }));
+  const penny = h('button', { class: 'la-penny', type: 'button', 'aria-label': 'Penny' }, h('span', { class: 'la-penny-body', html: pennyIn(st.hat) }));
   const say = (t: string) => { line = t; bubble.textContent = t; void speak(t); };
   penny.addEventListener('click', () => { sfx('ding'); void speak(line); });
 
   const cards: HTMLElement[] = o.cabinets.map((cab) => {
     const plaque = plaqueFor(cabinetPlays(st.scores, cab.id));
     const b = h('button', { class: `la-cab${plaque ? ` ${plaque}` : ''}${cab.id === 'review' && !st.misses.length ? ' empty' : ''}`, type: 'button', 'data-cab': cab.id, style: `--cab:${cab.colour}` },
-      h('span', { class: 'la-cab-pic', html: A.bigCabinet(cab.colour, cab.screen, plaque) }),
+      h('span', { class: 'la-cab-pic', html: A.bigCabinet(cabinetColour(o.child, cab), cab.id === 'review' ? clawScreen(st.misses.length) : cab.screen, plaque) }),
       h('span', { class: 'la-cab-words' }, h('b', {}, cab.name), ...underneath(o.child, cab, o.young)));
     b.addEventListener('click', () => { if (going) return; sfx('tap'); rollTo(b, cab); });
     return b;
@@ -63,10 +68,11 @@ export function buildFloor(o: FloorOpts): Floor {
 
   /** Penny rolls along the carpet to the cabinet, then it opens. */
   function rollTo(card: HTMLElement, cab: Cabinet): void {
-    if (cab.id === 'review' && !st.misses.length) { say(o.young ? 'Nothing to try again. Brilliant!' : 'Nothing to try again yet. Brilliant!'); return; }
+    if (cab.id === 'review' && !st.misses.length) { say('Nothing to try again. Brilliant!'); return; }
+    if (cab.id === 'review') { bubble.textContent = `${st.misses.length} to try!`; void speak(`${st.misses.length} to try!`); }
     if (isCalm() || !penny.animate) { o.open(cab); return; }
     going = true;
-    void speak(cab.name);
+    if (cab.id !== 'review') void speak(cab.name);
     const from = penny.getBoundingClientRect(), to = card.getBoundingClientRect(), dx = to.left + to.width / 2 - from.left - from.width / 2;
     penny.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${dx}px)` }], { duration: ROLL, easing: 'ease-in-out', fill: 'forwards' });
     penny.firstElementChild!.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${Math.sign(dx) * 360}deg)` }], { duration: ROLL, easing: 'ease-in-out' });
@@ -93,7 +99,10 @@ export function buildFloor(o: FloorOpts): Floor {
     cards[Math.max(0, Math.min(cards.length - 1, at + d))].focus();
   });
 
-  const el = h('div', { class: 'la-floor' }, h('div', { class: 'la-bulbs', 'aria-hidden': 'true' }), h('div', { class: 'la-row' }, back, row, on), h('div', { class: 'la-carpet' }, penny, bubble, ...(o.young ? [tankButton(o.child, o.aquarium)] : [])));
+  const counter = h('button', { class: 'la-tocounter', type: 'button', 'aria-label': 'Prize Counter' }, h('span', { html: A.COUNTER }));
+  counter.addEventListener('click', () => { if (going) return; sfx('tap'); o.prizes(); });
+
+  const el = h('div', { class: 'la-floor' }, h('div', { class: 'la-bulbs', 'aria-hidden': 'true' }), h('div', { class: 'la-row' }, back, row, on), h('div', { class: 'la-carpet' }, penny, bubble, ...(o.young ? [tankButton(o.child, o.aquarium)] : []), counter));
   void dress(el);
   return {
     el, say,

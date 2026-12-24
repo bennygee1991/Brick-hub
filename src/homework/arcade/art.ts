@@ -76,6 +76,14 @@ export const plaqueArt = (p: Plaque, screen: string): string => svg(
   `<circle cx="32" cy="32" r="29" fill="${TRIM[p][0]}" stroke="${TRIM[p][1]}" stroke-width="4"/><rect x="13" y="18" width="38" height="28" rx="5" fill="#FFF8EC" stroke="#23324A" stroke-width="2.5"/><g transform="translate(15 20) scale(.53)">${screen}</g>`,
 );
 
+/** Theirs already. */
+export const TICK = svg('<circle cx="32" cy="32" r="29" fill="#5DB143"/><path d="M18 33l10 10 19-20" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>');
+
+/** The sticker for emptying the Second-Go Claw. */
+export const CLAW_CLEANER = svg(
+  `<circle cx="32" cy="32" r="29" fill="#E5484D" stroke="#FFD84D" stroke-width="4"/><path d="M32 6v14" stroke="#CBD5E1" stroke-width="5"/><path d="M18 40c-2-24 30-24 28 0M18 38l4 8M46 38l-4 8M32 22v22" fill="none" stroke="#CBD5E1" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M49 42l2 4.500 5 .5-3.700 3.400 1 5-4.300-2.500-4.400 2.500 1-5-3.600-3.400 5-.5z" fill="#FFD84D"/>`,
+);
+
 /** What each cabinet shows on its screen: a cream card with a picture (drawn in a 64 x 48 box). */
 const INK = '#23324A';
 const word = (t: string, x: number, y: number, size: number, fill = INK) => `<text x="${x}" y="${y}" font-size="${size}" font-weight="800" fill="${fill}" font-family="sans-serif" text-anchor="middle">${t}</text>`;
@@ -98,6 +106,15 @@ export const ROSETTE = svg(
   `<path d="M22 38l-8 22 10-5 6 9 4-24zM42 38l8 22-10-5-6 9-4-24z" fill="#3BA7E8"/>
   <circle cx="32" cy="26" r="20" fill="#FFD84D"/><circle cx="32" cy="26" r="14" fill="#FFF1A8"/>
   <path d="M32 16l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#F5A524"/>`,
+);
+
+/** The Prize Counter, small, for the arcade floor. */
+export const COUNTER = svg(
+  `<path d="M6 30h108l6 14v32H0V44z" fill="#D9A066" stroke="#23324A" stroke-width="4" stroke-linejoin="round"/><path d="M8 48h104v20H8z" fill="#7DD3FC" stroke="#23324A" stroke-width="3"/><rect x="0" y="40" width="120" height="8" rx="3" fill="#A86B3C"/>
+  <rect x="14" y="8" width="26" height="24" rx="4" fill="#F2729B" stroke="#23324A" stroke-width="3"/><path d="M27 8v24M14 18h26" stroke="#FFF1A8" stroke-width="4"/><path d="M27 8c-10 0-10-9-4-8 4 1 4 5 4 8 0-3 0-7 4-8 6-1 6 8-4 8z" fill="#FFF1A8" stroke="#23324A" stroke-width="2"/>
+  <path d="M60 6l5 10 11 1.6-8 7.8 2 11-10-5.200-10 5.200 2-11-8-7.800 11-1.600z" fill="#FFD84D" stroke="#23324A" stroke-width="2.500" stroke-linejoin="round"/><circle cx="96" cy="20" r="12" fill="#7BC74D" stroke="#23324A" stroke-width="3"/><circle cx="92" cy="18" r="2" fill="#23324A"/><circle cx="100" cy="18" r="2" fill="#23324A"/><path d="M91 24q5 4 10 0" fill="none" stroke="#23324A" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="28" cy="58" r="6" fill="#E5484D"/><path d="M52 52h14v12H52z" fill="#8B5CF6"/><path d="M92 51l7 13H85z" fill="#F5A524"/>`,
+  '-3 -4 126 84',
 );
 
 /** A stopwatch, for the clock switch. */

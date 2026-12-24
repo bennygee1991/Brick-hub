@@ -11,7 +11,7 @@ export type Score = ArcadeSave['scores'][string];
 export interface ArcadeState extends Omit<ArcadeSave, 'misses'> { misses: ArcadeQ[] }
 export const arcadeOf = (c: Child): ArcadeState => (progressFor(c.key).arcade ??= { scores: {}, misses: [] }) as unknown as ArcadeState;
 
-/** At most this many questions wait in the Try Again cabinet. */
+/** At most this many questions wait in the Second-Go Claw. */
 export const MAX_MISSES = 20;
 
 /** Where a score is kept: one per cabinet and way of playing. */
@@ -110,6 +110,15 @@ export const tokensFor = (o: { ok: boolean; tries: number; streak: number; young
 
 /** The Token Pusher (Mixed Bag): what goes over the edge for the nth right answer of a round. Never chance. */
 export const pushedOff = (nth: number): number => (nth % 4 === 0 ? 2 : 1);
+
+/** Emptying the Second-Go Claw pays a bonus, once a day. */
+export const EMPTIED_TOKENS = 5;
+export function emptiedBonus(c: Child, now = new Date()): number {
+  const st = arcadeOf(c), day = dayKey(now);
+  if (st.emptied === day) return 0;
+  st.emptied = day;
+  return earnTokens(c, EMPTIED_TOKENS, now);
+}
 
 /** Kind words for the end of a round: about the child's own progress, never speed or anyone else. */
 export function endLine(o: { right: number; total: number; isBest: boolean; first: boolean; change: number | null; young: boolean }): string {

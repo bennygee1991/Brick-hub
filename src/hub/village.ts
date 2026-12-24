@@ -20,7 +20,7 @@ import { town } from '../core/town';
 import type { AnimalId, GameId, Profile, ShopItem } from '../core/types';
 import { child as familyChild, progressFor } from '../family/family';
 import { BUILDINGS, houseOf, SPOTS, type BuildingDef } from '../town/buildings';
-import { DECO_SPOTS, moveItem, placeUnplaced } from '../town/shop';
+import { DECO_SPOTS, moveItem, placePrizes, placeUnplaced } from '../town/shop';
 import { UNLOCKS, type Unlock } from '../town/unlocks';
 import { button, h, htmlEl, toast } from '../ui/dom';
 import { touchControls } from '../ui/touchControls';
@@ -128,6 +128,7 @@ function shortest(nodes: Node[], from: number, to: number): number[] {
 export function village(root: HTMLElement, o: VillageOpts): () => void {
   const player = requirePlayer();
   placeUnplaced(player);
+  if (player.child) placePrizes(player, progressFor(player.child).arcade?.prizes);
   const save = getSave();
   const screen = h('div', { class: 'screen' });
   root.replaceChildren(screen);
@@ -462,7 +463,7 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
 
   // ---------------------------------------------------------------- shop decorations
   const decoObjs = new Map<ShopItem, { decor: Decor; obstacle: Obstacle }>();
-  const decoRadius: Record<string, number> = { tree: 0.5, flowers: 1.05, bench: 0.9, balloons: 0.4, fountain: 0.95, snowman: 0.65, rainbow: 0.5, carousel: 2, bigwheel: 1.2, castle: 1.9 };
+  const decoRadius: Record<string, number> = { tree: 0.5, flowers: 1.05, bench: 0.9, balloons: 0.4, fountain: 0.95, snowman: 0.65, rainbow: 0.5, carousel: 2, bigwheel: 1.2, castle: 1.9, 'sweet-bench': 0.95, 'penny-statue': 0.8, 'duck-pond': 1.3, 'bulb-arch': 0.5 };
   function placeDeco(item: ShopItem) {
     const spot = item.spot && DECO_SPOTS[item.spot];
     if (!spot) return;

@@ -20,6 +20,8 @@ export interface Kit {
   pictures: boolean;
   /** Questions in the round (null on the clock). */
   total: number | null;
+  /** Questions still waiting to be tried again (for the claw's capsules). */
+  waiting?(): number;
   /** Waits this long, in play time. */
   wait(ms: number): Promise<void>;
 }
@@ -70,6 +72,7 @@ export const GAMES: Partial<Record<CabinetId, () => Promise<CabinetGame>>> = {
   spell: async () => (await import('./spellingRacers')).spellingRacers(),
   meaning: async () => (await import('./riddleBox')).riddleBox(),
   mixed: async () => (await import('./tokenPusher')).tokenPusher(),
+  review: async () => (await import('./claw')).claw(),
 };
 
 // ---------------------------------------------------------------- for the games

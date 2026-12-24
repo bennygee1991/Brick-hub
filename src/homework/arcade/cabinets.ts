@@ -37,7 +37,7 @@ export const YOUNG_CABINETS: Cabinet[] = [
   { id: 'sounds', name: 'Sound Pop', about: 'Hear a sound, find it', colour: '#7BC74D', screen: SCREENS.sounds, subject: 'spelling' },
   { id: 'words', name: 'Word Pop', about: 'Find the tricky word', colour: '#F2729B', screen: SCREENS.words, subject: 'tricky' },
   { id: 'pattern', name: 'Shape Parade', about: 'Shapes and patterns', colour: '#3BA7E8', screen: SCREENS.pattern, subject: 'number' },
-  { id: 'review', name: 'Try Again', about: 'The ones to practise', colour: '#8B5CF6', screen: SCREENS.review, subject: 'number' },
+  { id: 'review', name: 'Second-Go Claw', about: 'The ones to practise', colour: '#8B5CF6', screen: SCREENS.review, subject: 'number' },
 ];
 
 export const OLDER_CABINETS: Cabinet[] = [
@@ -46,7 +46,7 @@ export const OLDER_CABINETS: Cabinet[] = [
   { id: 'spell', name: 'Spelling Sprint', about: 'Spot the right spelling', colour: '#7BC74D', screen: SCREENS.spell, subject: 'spelling' },
   { id: 'meaning', name: 'Word Meanings', about: 'Which word means…?', colour: '#F2729B', screen: SCREENS.meaning, subject: 'tricky' },
   { id: 'mixed', name: 'Mixed Bag', about: 'A bit of everything', colour: '#E5484D', screen: SCREENS.mixed, subject: 'number' },
-  { id: 'review', name: 'Try Again', about: 'The ones to practise', colour: '#8B5CF6', screen: SCREENS.review, subject: 'number' },
+  { id: 'review', name: 'Second-Go Claw', about: 'The ones to practise', colour: '#8B5CF6', screen: SCREENS.review, subject: 'number' },
 ];
 
 export const cabinetsFor = (young: boolean) => (young ? YOUNG_CABINETS : OLDER_CABINETS);
@@ -134,7 +134,7 @@ function meaningQ(ctx: Ctx): ArcadeQ {
   return { skill: `mean-${e.word}`, text: '', ask: `Which word means: ${e.meaning}?`, say: `Which word means ${e.meaning}?`, answer: e.word, input: 'choice', choices: shuffle(r, [e.word, ...others]), hint: `${e.word} means ${e.meaning}`, subject: 'tricky', cabinet: 'meaning' };
 }
 
-/** One fresh question for a cabinet (not the Try Again cabinet, which replays missed ones). */
+/** One fresh question for a cabinet (not the Second-Go Claw, which replays missed ones). */
 export function makeQ(id: CabinetId, ctx: Ctx): ArcadeQ {
   const { r } = ctx;
   switch (id) {

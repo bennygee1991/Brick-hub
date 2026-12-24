@@ -125,6 +125,51 @@ export function shopModel(id: string): Decor {
       put(g, rbox(0.4, 0.25, 0.02, 0.02), mat('#F2729B', 0.5), 1.5, 4.0, 1);
       break;
     }
+    // From the Learning Arcade's Prize Counter
+    case 'sweet-bench': {
+      put(g, rbox(2, 0.14, 0.7, 0.06), mat(PAL.oak, 0.6), 0, 0.55, 0);
+      for (const [x, lid] of [[-0.62, PAL.red], [0.62, PAL.blue]] as const) {
+        put(g, cyl(0.26, 0.26, 0.5, 20), mat(PAL.ink), x, 0.25, 0);
+        for (let i = 0; i < 9; i++) put(g, sphere(0.1, 10, 8), mat(RAINBOW[(i + (x > 0 ? 2 : 0)) % 6], 0.3), x + Math.cos(i * 2.4) * 0.13, 0.74 + Math.floor(i / 3) * 0.17, -0.2 + Math.sin(i * 2.4) * 0.09);
+        put(g, cyl(0.29, 0.29, 0.62, 20), new THREE.MeshStandardMaterial({ color: PAL.glass, transparent: true, opacity: 0.35, roughness: 0.08 }), x, 0.93, -0.2, false);
+        put(g, cyl(0.31, 0.31, 0.12, 20), mat(lid, 0.4), x, 1.29, -0.2);
+      }
+      break;
+    }
+    case 'penny-statue': {
+      put(g, rbox(1.3, 0.5, 1, 0.1), mat(PAL.stone, 0.7), 0, 0.25, 0);
+      const penny = new THREE.Group();
+      penny.position.y = 1.35;
+      put(penny, cyl(0.78, 0.78, 0.26, 36), mat(PAL.orange, 0.35), 0, 0, 0).rotation.x = Math.PI / 2;
+      put(penny, cyl(0.7, 0.7, 0.3, 36), mat(PAL.yellow, 0.3), 0, 0, 0).rotation.x = Math.PI / 2;
+      for (const k of [-1, 1]) { put(penny, sphere(0.12, 12, 10), mat(PAL.white, 0.3), k * 0.22, 0.12, 0.13).scale.z = 0.5; put(penny, sphere(0.065, 10, 8), mat(PAL.ink, 0.3), k * 0.21, 0.11, 0.19); put(penny, cyl(0.07, 0.07, 0.3, 10), mat(PAL.orange), k * 0.25, -0.75, 0); }
+      put(penny, new THREE.TorusGeometry(0.2, 0.03, 8, 16, Math.PI), mat(PAL.ink), 0, -0.13, 0.16).rotation.z = Math.PI;
+      put(penny, cyl(0.3, 0.3, 0.32, 20), mat(PAL.plum, 0.5), 0.06, 0.86, 0).rotation.z = -0.12;
+      put(penny, cyl(0.36, 0.36, 0.07, 20), mat(PAL.butter, 0.5), 0.05, 0.7, 0.03).rotation.z = -0.12;
+      g.add(penny);
+      return { obj: g, anim: (_dt, t) => { penny.rotation.y = Math.sin(t * 0.5) * 0.35; } };
+    }
+    case 'duck-pond': {
+      put(g, new THREE.TorusGeometry(1.15, 0.17, 10, 32), mat(PAL.stone, 0.8), 0, 0.1, 0).rotation.x = Math.PI / 2;
+      put(g, cyl(1.15, 1.15, 0.1, 32), new THREE.MeshStandardMaterial({ color: PAL.sky, roughness: 0.08 }), 0, 0.07, 0, false);
+      const ducks = [PAL.red, PAL.blue, PAL.pink].map((hat) => {
+        const d = new THREE.Group();
+        put(d, sphere(0.2, 14, 12), mat(PAL.yellow, 0.4), 0, 0.12, 0).scale.set(0.9, 0.75, 1.2);
+        put(d, sphere(0.13, 12, 10), mat(PAL.yellow, 0.4), 0, 0.37, 0.12);
+        put(d, cone(0.05, 0.12, 10), mat(PAL.orange), 0, 0.35, 0.28).rotation.x = Math.PI / 2;
+        for (const k of [-1, 1]) put(d, sphere(0.022, 8, 6), mat(PAL.ink), k * 0.06, 0.41, 0.23, false);
+        put(d, cyl(0.085, 0.1, 0.1, 14), mat(hat), 0, 0.51, 0.1);
+        g.add(d); return d;
+      });
+      return { obj: g, anim: (_dt, t) => ducks.forEach((d, i) => { const a = t * 0.35 + (i / 3) * Math.PI * 2; d.position.set(Math.cos(a) * 0.68, 0.12 + Math.sin(t * 2 + i) * 0.02, Math.sin(a) * 0.68); d.rotation.y = -a; }) };
+    }
+    case 'bulb-arch': {
+      const arc = put(g, new THREE.TorusGeometry(1.35, 0.14, 10, 36, Math.PI), mat(PAL.plum, 0.5), 0, 1.1, 0);
+      arc.castShadow = true;
+      for (const k of [-1, 1]) { put(g, cyl(0.14, 0.16, 1.1, 14), mat(PAL.plum, 0.5), k * 1.35, 0.55, 0); put(g, cyl(0.26, 0.3, 0.14, 18), mat(PAL.oak, 0.6), k * 1.35, 0.07, 0); }
+      const lamps = Array.from({ length: 11 }, (_, i) => { const a = ((i + 0.5) / 11) * Math.PI; return put(g, sphere(0.1, 12, 10), new THREE.MeshStandardMaterial({ color: i % 2 ? PAL.butter : PAL.yellow, emissive: PAL.yellow, emissiveIntensity: 0.4 }), Math.cos(a) * 1.35, 1.1 + Math.sin(a) * 1.35, 0.16, false); });
+      return { obj: g, anim: (_dt, t) => lamps.forEach((l, i) => { (l.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.45 + 0.4 * Math.sin(t * 2.4 - i * 0.6); }) };
+    }
     default: put(g, rbox(0.8, 0.8, 0.8, 0.2), mat('#F2729B', 0.4), 0, 0.4, 0);
   }
   return { obj: g };

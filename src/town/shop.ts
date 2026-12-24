@@ -21,6 +21,9 @@ export const SHOP: ShopEntry[] = [
   { id: 'castle', name: 'Castle', price: 200 },
 ];
 
+/** Pieces chosen at the Learning Arcade's Prize Counter. They come as gifts, and are never for sale here. */
+export const ARCADE_PIECES = ['sweet-bench', 'penny-statue', 'duck-pond', 'bulb-arch'];
+
 /** Old Brick Town shop names → new ids. */
 const ALIASES: Record<string, string> = {
   trees: 'tree', flower: 'flowers', flowerbed: 'flowers', garden: 'flowers', seat: 'bench',
@@ -29,6 +32,7 @@ const ALIASES: Record<string, string> = {
 };
 export function normaliseItemId(id: string): string {
   const k = id.toLowerCase().trim();
+  if (ARCADE_PIECES.includes(k)) return k;
   const squashed = k.replace(/[^a-z]/g, '');
   return SHOP.some((s) => s.id === k) ? k : ALIASES[k] ?? ALIASES[squashed] ?? (SHOP.some((s) => s.id === squashed) ? squashed : k);
 }
@@ -52,6 +56,17 @@ export function placeUnplaced(p: Profile): void {
   for (const item of p.shop) {
     item.id = normaliseItemId(item.id);
     if (!item.spot) { const f = freeSpots(p)[0]; if (f) { item.spot = f; changed = true; } }
+  }
+  if (changed) commit();
+}
+
+/** Puts out any garden piece they have chosen in the arcade and don't have yet. It can be moved like anything else. */
+export function placePrizes(p: Profile, prizes: Record<string, string> | undefined): void {
+  let changed = false;
+  for (const id of ARCADE_PIECES) {
+    if (!prizes?.[id] || p.shop.some((s) => s.id === id)) continue;
+    const spot = freeSpots(p)[0];
+    if (spot) { p.shop.push({ id, spot }); changed = true; }
   }
   if (changed) commit();
 }

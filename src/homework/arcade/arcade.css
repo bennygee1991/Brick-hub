@@ -251,3 +251,49 @@
 }
 html.calm .la *, html.calm .la { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .la * { animation: none !important; } }
+
+/* The Prize Counter */
+.la-tocounter { flex: 0 0 auto; width: clamp(116px, 25vh, 200px); padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.la-tocounter svg { display: block; width: 100%; height: auto; }
+.la-carpet > .la-tocounter:not(.la-tank + *) { margin-left: auto; }
+.la .hw-main > .la-counter { margin: 0; }
+.la-counter { position: relative; flex: 1; width: 100%; max-width: 1240px; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.la-shelves { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.la-shelf { flex: 1 1 0; min-height: 0; max-height: 220px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: clamp(4px, .8vw, 12px); padding: 4px clamp(4px, 1vw, 14px) 8px; border-radius: 16px; background: #5B3FA8; border-bottom: 8px solid #D9A066; }
+.la-prize { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; padding: 4px; border: 0; border-radius: 14px; background: #FFF8EC; font-family: inherit; color: #23324A; cursor: pointer; }
+.la-prize-pic { display: block; width: 100%; height: 100%; min-height: 0; }
+.la-prize-pic svg { display: block; width: 100%; height: 100%; }
+.la-prize-price { display: flex; align-items: center; gap: 3px; font-size: 18px; font-weight: 800; line-height: 1.1; }
+.la-prize-price i svg { display: block; width: 18px; height: 18px; }
+.la-prize-more { display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: #66768D; line-height: 1; white-space: nowrap; }
+.la-prize-more i svg { display: block; width: 14px; height: 14px; }
+.la-prize.mine { background: #9EE6C9; } .la-prize.mine .la-prize-price { font-size: 16px; }
+.la-prize:focus-visible, .la-tocounter:focus-visible, .la-tank:focus-visible, .la-aqua-fish:focus-visible, .la-dress-cab:focus-visible { outline: 4px solid #FFD84D; outline-offset: 1px; }
+.la.young .la-prize-price { font-size: 24px; } .la.young .la-prize-price i svg { width: 24px; height: 24px; }
+.la-counter-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; color: #FFF8EC; font-size: 24px; }
+.la-counter-penny svg { display: block; width: 58px; height: 58px; }
+.la-forward { position: absolute; inset: -4px; z-index: 5; display: grid; place-items: center; border-radius: 20px; background: rgba(35, 50, 74, .55); }
+.la-forward-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px; width: min(96%, 720px); max-height: 100%; padding: 16px 22px; border-radius: 28px; background: #FFF8EC; animation: la-forward .28s ease-out; }
+@keyframes la-forward { from { transform: scale(.7); opacity: 0; } }
+.la-forward-pic svg { display: block; width: min(220px, 24vw); height: min(220px, 46vh); }
+.la-forward-words { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.la-forward-words h2 { margin: 0; font-size: 28px; color: #5B3FA8; text-align: center; }
+.la-forward-cost { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 34px; font-weight: 800; }
+.la-forward-cost i svg { display: block; width: 40px; height: 40px; } .la-forward-cost small { font-size: 19px; color: #66768D; }
+.la-forward .row { display: flex; flex-wrap: nowrap; justify-content: center; gap: 12px; }
+.la-forward .row .btn { white-space: nowrap; min-height: 72px; }
+.la-coinrow { display: flex; gap: 3px; } .la-coinrow svg { display: block; width: 30px; height: 30px; }
+.la-dress { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.la-dress-cab { width: 72px; height: 72px; padding: 4px; border: 3px solid transparent; border-radius: 14px; background: #fff; cursor: pointer; } .la-dress-cab svg { display: block; width: 100%; height: 100%; }
+.la-dress-cab.on { border-color: #7BC74D; }
+.la-forward.paid .la-forward-pic { animation: la-bag .9s ease-in-out both; }
+@keyframes la-bag { 30% { transform: translateY(-12px) scale(1.1); } 60% { transform: scale(.6) rotate(-8deg); } 80% { transform: scale(.6) rotate(8deg); } 100% { transform: scale(.7); } }
+@media (max-height: 480px) {
+  .la-counter { gap: 4px; }
+  .la-shelves { gap: 3px; }
+  .la-shelf { padding: 3px 4px 3px; border-bottom-width: 5px; border-radius: 10px; }
+  .la-prize { padding: 2px; border-radius: 10px; }
+  .la-counter-foot .btn { min-height: 56px; padding: 4px 16px; } .la-counter-penny svg { width: 48px; height: 48px; }
+  .la-forward-card { padding: 8px 16px; } .la-forward-words { gap: 6px; } .la-forward-words h2 { font-size: 22px; } .la-forward-cost { font-size: 26px; }
+  .la-coinrow svg { width: 26px; height: 26px; }
+}

@@ -39,12 +39,13 @@ import './arcade.css';
 import './games/games.css';
 import { bigTank, caughtWords } from './aquarium';
 import * as A from './art';
+import { buildCounter } from './counter';
 import { ROUND, WARM_FIRST, asChoices, cabinetsFor, makeQ, roundOf, warmUp, withId, type ArcadeQ, type Cabinet, type Ctx, type Mode } from './cabinets';
 import { playClock, type PlayClock } from './clock';
 import { buildFloor, type Floor } from './floor';
 import { GAMES, type CabinetGame, type Kit, type Target } from './games/game';
 import { greeting, JAR_FULL } from './penny';
-import { addMiss, arcadeOf, cabinetPlays, clearMiss, creditRound, earnTokens, endLine, findTokens, jarFull, plaqueFor, pushedOff, scoreKey, scoreRound, tidyMisses, tokensFor, tokensOf } from './state';
+import { addMiss, arcadeOf, cabinetPlays, clearMiss, creditRound, earnTokens, emptiedBonus, endLine, findTokens, jarFull, plaqueFor, pushedOff, scoreKey, scoreRound, tidyMisses, tokensFor, tokensOf } from './state';
 
 export * from './state';
 
@@ -69,7 +70,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
   let offKeys: (() => void) | null = null;
   let clock: PlayClock | null = null;
   const timers = sceneTimers();
-  let view: 'home' | 'aquarium' | 'modes' | 'play' | 'end' = 'home';
+  let view: 'home' | 'aquarium' | 'prizes' | 'modes' | 'play' | 'end' = 'home';
   let timedPref = false;
   let current: ArcadeQ | null = null;
   let game: CabinetGame | null = null;
@@ -117,7 +118,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
     showJar();
     const st = arcadeOf(c);
     const line = words ?? greeting({ young, played: Object.keys(st.scores).length > 0, tokens: tokensOf(c), r });
-    floor = buildFloor({ child: c, young, cabinets: cabs, line, open: openCabinet, aquarium, after: (sec, fn) => { timers.after(sec, fn); } });
+    floor = buildFloor({ child: c, young, cabinets: cabs, line, open: openCabinet, aquarium, prizes: openPrizes, after: (sec, fn) => { timers.after(sec, fn); } });
     s.main.replaceChildren(floor.el);
     s.setAgain(() => void speak(line));
     void speak(line);
@@ -135,6 +136,16 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
     s.setAgain(() => void speak(line));
     void speak(line);
     s.main.querySelector<HTMLElement>('.la-aqua-fish')?.focus({ preventScroll: true });
+  }
+
+  /** The Prize Counter, where tokens become something they choose. */
+  function openPrizes() {
+    stopAll(); setView('prizes'); showJar();
+    const say = (line: string) => { s.setAgain(() => void speak(line)); void speak(line); };
+    const counter = buildCounter({ child: c, young, cabinets: cabs, say, back: () => home(), paid: showJar, after: (sec, fn) => { timers.after(sec, fn); } });
+    s.main.replaceChildren(counter.el);
+    counter.focus();
+    say(tokensOf(c) ? 'The Prize Counter! Pick the one you want.' : 'The Prize Counter! Play some games to fill your jar, then pick a prize.');
   }
 
   // ---------------------------------------------------------------- choosing how to play
@@ -209,7 +220,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
 
     // The field stays from question to question; the strip and the answers change
     const field = h('div', { class: 'la-field' }), side = h('div', { class: 'la-side' });
-    const kit: Kit = { young, calm: isCalm(), timed, total: timed ? null : total, pictures: teaching(level(), young).pictures, wait: (ms) => new Promise((ok) => { timers.after(ms / 1000, ok); }) };
+    const kit: Kit = { young, calm: isCalm(), timed, total: timed ? null : total, pictures: teaching(level(), young).pictures, waiting: () => st.misses.length, wait: (ms) => new Promise((ok) => { timers.after(ms / 1000, ok); }) };
     if (toyGame) {
       s.main.replaceChildren(h('div', { class: 'la-game', 'data-game': cab.id, style: `--cab:${cab.colour}` }, field, side));
       // A game that can't draw itself steps aside
@@ -464,6 +475,12 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
     const acc = total ? Math.round((right / total) * 100) : 0;
     const big = young && kind === 'normal' && (st.scores[scoreKey(cab.id, 'practice', false)]?.plays ?? 0) >= BIG_AFTER && mode === 'practice';
     const emptied = kind !== 'normal' && !st.misses.length;
+    if (emptied) {
+      const extra = emptiedBonus(c);
+      x.tokens += extra;
+      if (extra) showJar();
+      award(c, 'arcade:claw', { art: A.CLAW_CLEANER, kind: 'special' });
+    }
     const words = res
       ? endLine({ right, total, isBest: res.isBest, first: res.first, change: res.change, young })
       : emptied ? 'You emptied it! Nothing left to try again!' : right === total ? (young ? 'You got them all this time!' : 'All of them right this time. They are learnt!') : 'Good practice! The tricky ones will come back.';

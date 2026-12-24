@@ -781,8 +781,8 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Arcade M8**
 
-- [ ] **LA-19** The Second-Go Claw (Try Again)
-- [ ] **LA-25** The Prize Counter
+- [x] **LA-19** The Second-Go Claw (Try Again)
+- [x] **LA-25** The Prize Counter
 
 **Session Arcade M-art** (may take several sittings)
 

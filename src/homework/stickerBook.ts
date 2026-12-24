@@ -6,8 +6,11 @@ import { sfx } from '../core/audio';
 import { progressFor, type Child } from '../family/family';
 import { TICKET_ICON } from '../family/art';
 import { button, h, iconEl } from '../ui/dom';
-import { shownTables, type ActivityId } from './activities';
+import { ACTIVITIES, shownTables, type ActivityId } from './activities';
 import { playSticker } from './play/play';
+import { CLAW_CLEANER, plaqueArt } from './arcade/art';
+import { cabinetsFor } from './arcade/cabinets';
+import { prizeSticker, prizesFor } from './arcade/prizes';
 import { shell } from './practice';
 import { QUEST } from './quest/world';
 import { ROCKET } from './rocket/world';
@@ -19,7 +22,7 @@ import { MISSION_ICONS, MISSION_SIZE, partsGot, partName, PASS, stationsFor, tra
 
 export interface Sticker {
   id: string;
-  world: 'rocket' | 'workshop' | 'quest' | 'hub';
+  world: 'rocket' | 'workshop' | 'quest' | 'arcade' | 'hub';
   name: string;
   art: string;
   kind: StickerKind;
@@ -36,6 +39,16 @@ const WORLDS: { table: ActivityId; cfg: WorldConfig<Station> }[] = [
   { table: 'maths3', cfg: QUEST as unknown as WorldConfig<Station> },
 ];
 export const BADGE: Record<StickerKind, string> = { watch: MISSION_ICONS.watch, mission: MISSION_ICONS.own, extra: MISSION_ICONS.extra, special: '' };
+
+/** The Learning Arcade's page: stickers from the Prize Counter, an empty claw, and a gold plaque for each cabinet. */
+function arcadePage(young: boolean): Page {
+  const at = (x: Omit<Sticker, 'world' | 'kind'>): Sticker => ({ ...x, world: 'arcade', kind: 'special' });
+  return { id: 'arcade', name: ACTIVITIES.arcade.name, colour: ACTIVITIES.arcade.colour, art: ACTIVITIES.arcade.icon, columns: 4, stickers: [
+    ...prizesFor(young).filter((p) => p.kind === 'sticker').map((p) => at({ id: prizeSticker(p.id), name: p.name, art: p.art, how: `Choose the ${p.name} at the Prize Counter in the Learning Arcade.` })),
+    at({ id: 'arcade:claw', name: 'Claw Cleaner', art: CLAW_CLEANER, how: 'Get every question out of the Second-Go Claw.' }),
+    ...cabinetsFor(young).filter((x) => x.id !== 'review').map((x) => at({ id: `arcade:plaque:${x.id}`, name: `${x.name} gold plaque`, art: plaqueArt('gold', x.screen), how: `Play ${x.name} lots of times to win its gold plaque.` })),
+  ] };
+}
 
 /** The stickers this child can win, a page for each world they can see (or already have stickers from). */
 export function pagesFor(c: Child): Page[] {
@@ -65,6 +78,8 @@ export function pagesFor(c: Child): Page[] {
     return [...halves, { ...first, name: `${cfg.title} adventures`, columns: more.length > 4 ? 4 : more.length, stickers: more }];
   });
   const shown: Page[] = pages.filter((p) => seen.includes(p.table) || pages.some((q) => q.table === p.table && q.stickers.some((s) => have[s.id])));
+  const arcade = arcadePage(track === 'R');
+  if (seen.includes('arcade') || arcade.stickers.some((s) => have[s.id])) shown.push(arcade);
   shown.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: TICKET_ICON, columns: 2, stickers: [
     { id: 'hub:ticket', world: 'hub', name: 'Your first train ticket', art: TICKET_ICON, kind: 'special', how: 'Fill up the stars on the whiteboard to win a train ticket.' },
     { id: PLAN_STICKER.id, world: 'hub', name: "Finishing Today's Plan", art: PLAN_STICKER.art, kind: 'special', how: 'Do all three cards on the whiteboard in one day.' },

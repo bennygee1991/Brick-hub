@@ -18,7 +18,7 @@ area. The arcade is the brief's wider version of it.
 | Sound Pop | hear a sound, tap its letters | the phonics sounds taught so far (the grown-ups' phonics setting) |
 | Word Pop | hear a tricky word, find it | his tricky-word lists (the booklet words if he has none) |
 | Shape Parade | repeating patterns, 2-D shapes, longer and shorter, heavier and lighter | Number Rocket's Year R skills |
-| Try Again | questions he missed before | the arcade's own record |
+| Second-Go Claw (was Try Again; the saved id is still `review`) | questions he missed before | the arcade's own record |
 
 **Ebony-Rose (Year 3).**
 
@@ -29,7 +29,7 @@ area. The arcade is the brief's wider version of it.
 | Spelling Sprint | which spelling is right (the word and two near misses) | the Year 3 and 4 words |
 | Word Meanings | which word means...? | the Year 3 and 4 words with meanings (only meanings that don't give the word away) |
 | Mixed Bag | a bit of all four | |
-| Try Again | questions she missed before | the arcade's own record |
+| Second-Go Claw (was Try Again; the saved id is still `review`) | questions she missed before | the arcade's own record |
 
 ## Ways to play
 
@@ -37,7 +37,7 @@ area. The arcade is the brief's wider version of it.
 day are warm-ups, with only two answers to choose from. Once he has played a cabinet twice, the
 end card also offers a **Big round** of 8 (a glowing star button, and Penny says so).
 
-**Ebony-Rose** has three ways to play every cabinet except Try Again:
+**Ebony-Rose** has three ways to play every cabinet except the Second-Go Claw:
 
 - **Warm-up**: 4 easy ones. Only two answers to choose from, and number answers become choices.
 - **Practice**: 8, no clock. A clue after a first wrong answer, then the hint,
@@ -55,7 +55,7 @@ being said (3 seconds at the most).
 A cabinet can be a little toy game (`src/homework/arcade/games/`). `arcade.ts` asks the question,
 keeps the score and makes the answer buttons; the game only draws its field, puts a toy inside each
 button and plays the toy moments (`games/game.ts` says exactly what a game must do). So the clues,
-hints, Try Again, tickets and learning levels are the same in every cabinet, and a test plays one
+hints, second goes, tickets and learning levels are the same in every cabinet, and a test plays one
 round both ways and compares everything that was saved.
 
 - Answers are at least 96 px for Ezra and 72 px for Ebony-Rose. Keys 1 to 9 still pick them.
@@ -75,6 +75,7 @@ round both ways and compares everything that was saved.
 | Spelling Sprint | Spelling Racers | The car with the right flag does a lap, then the word is spelt out |
 | Word Meanings | Riddle Box | Professor Puzzlebox rises slowly to tell a joke about the word (`puzzlebox.ts`) |
 | Mixed Bag | Token Pusher | Each right answer also pushes a token off the edge, and every fourth one two. Never chance (`pushedOff`) |
+| Second-Go Claw | the claw | A capsule for each question waiting. Right first time lifts one out, always, and a toy hops from it (in turn, never chance). Right after a miss puts it back |
 
 ## Penny Tokens, stars and plaques
 
@@ -85,6 +86,16 @@ round both ways and compares everything that was saved.
 - A cabinet gets a bronze, silver then gold plaque after 3, 10 and 25 rounds, however they went.
   A gold one is a sticker.
 - Two tablets: the best of every score, and the most tokens, are kept (`mergeArcade`).
+
+## The Prize Counter
+
+- Twenty-four prizes (twelve for Ezra), all on show with their prices, in `prizes.ts`. No chance, no
+  sales, no countdowns. A tap brings one forward, and only "Yes please!" pays, once.
+- Stickers go on the arcade's page of the Sticker Book, shelf toys on the fourth place of the
+  classroom's trophy shelf, hats on Penny, and a wrap colours one cabinet at a time.
+- The four garden pieces stand in Brick Town at the next visit, on the first free spot, and can be
+  moved like anything from the Town Shop. If every spot is full they wait until one is free.
+- Saved in `arcade.prizes`, `hat` and `wraps`. Prizes chosen on two tablets are all kept.
 
 ## Scores, bests and review
 
@@ -99,8 +110,8 @@ round both ways and compares everything that was saved.
   are never shown together.
 - **Review**: the end of a round lists the ones to practise with the right answers (Ezra can tap
   to hear each one), and a **Try these** button plays them again straight away.
-- **Try Again cabinet**: missed questions wait here (up to 20). Getting one right first time takes
-  it off the list.
+- **Second-Go Claw**: missed questions wait here (up to 20). Getting one right first time takes
+  it off the list. Emptying it wins the Claw Cleaner sticker, and five extra tokens once a day.
 - Every answer goes through the Hub's shared scoring (`src/homework/scoring.ts`): the day's goal
   and ticket, the learning level of its own subject, the skill itself, and the tables facts to
   practise. A round of 4 or more counts as a round; shorter ones add up (4 answers make one).
@@ -134,7 +145,8 @@ round both ways and compares everything that was saved.
 - `src/homework/arcade/arcade.ts`: choosing how to play, a round (choices and the number pad,
   clock) and the end of a round.
 - `floor.ts`: the row of cabinets, and Penny. `penny.ts`: what she says.
-- `state.ts`: scores, stars, plaques, tokens and Try Again. `clock.ts`: the 60 seconds.
+- `state.ts`: scores, stars, plaques, tokens and waiting questions. `counter.ts`, `prizes.ts`, `prizeArt.ts`: the Prize
+  Counter. `clock.ts`: the 60 seconds.
 - `games/`: the toy games. `arcade.css`: how it all looks.
 - `src/homework/arcade/cabinets.ts`: the cabinets and their questions.
 - `src/homework/arcade/art.ts`: Penny, the cabinets, the room, the rosette and the stopwatch.

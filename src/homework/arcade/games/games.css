@@ -136,3 +136,17 @@
 .token-pusher.picking .tp-machine { width: 40%; left: 1%; }
 .tp-machine .shelf { animation: tp-slide 3.6s ease-in-out infinite; }
 @keyframes tp-slide { 50% { translate: 0 7px; } }
+
+/* The Second-Go Claw */
+.second-go-claw { background: linear-gradient(#FFF1A8, #FFC2A1); }
+.sc-machine { position: absolute; inset: 2%; width: 96%; height: 96%; }
+.second-go-claw.picking .sc-machine { width: 37%; left: 1%; }
+.sc-machine .cap.next { filter: drop-shadow(0 0 4px #FFF1A8); }
+.sc-machine.chasing .bulbs circle { animation: sc-chase .72s linear infinite; animation-delay: calc(var(--i) * .08s); }
+@keyframes sc-chase { 50% { fill: #E5484D; } }
+.sc-toy { position: absolute; left: 30%; bottom: 4%; height: 26cqh; width: auto; z-index: 4; }
+.second-go-claw:not(.picking) .sc-toy { left: 62%; }
+.la-card b.short { font-size: clamp(34px, 18cqh, 64px); }
+.la-card svg { width: 100%; height: 100%; max-height: 100%; }
+.la-game[data-game='review'] .la-visual svg { max-height: 104px; }
+.la.young .second-go-claw .la-card b.short { font-size: clamp(40px, 34cqh, 92px); }

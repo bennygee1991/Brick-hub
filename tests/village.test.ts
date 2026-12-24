@@ -7,7 +7,8 @@ import { addExtra, secondsLeft, timeUp } from '../src/core/timelimit';
 import type { Store } from '../src/core/save';
 import type { Profile } from '../src/core/types';
 import { daylight } from '../src/hub/daynight';
-import { buy, DECO_SPOTS, freeSpots, moveItem, normaliseItemId, placeUnplaced } from '../src/town/shop';
+import { PRIZES } from '../src/homework/arcade/prizes';
+import { ARCADE_PIECES, buy, DECO_SPOTS, freeSpots, moveItem, normaliseItemId, placePrizes, placeUnplaced } from '../src/town/shop';
 import { BUILDINGS, buildingForGame, houseOf } from '../src/town/buildings';
 import { GAMES } from '../src/core/game';
 
@@ -73,6 +74,19 @@ describe('Town Shop', () => {
     placeUnplaced(mia);
     expect(mia.shop.map((s) => [s.id, s.spot])).toEqual([['bigwheel', 'd0'], ['tree', 'd1']]);
     expect(freeSpots(mia).length).toBe(Object.keys(DECO_SPOTS).length - 2);
+  });
+});
+
+describe('garden prizes from the arcade', () => {
+  it('stand in the town once each, on a free spot, and are never for sale', () => {
+    const prizes = { 'duck-pond': '2026-03-02', 'toy-duck': '2026-03-02', 'bulb-arch': '2026-03-03' };
+    const coins = mia.coins;
+    placePrizes(mia, prizes); placePrizes(mia, prizes); placePrizes(mia, undefined);
+    expect(mia.shop.map((s) => s.id).sort()).toEqual(['bulb-arch', 'duck-pond']);
+    expect(new Set(mia.shop.map((s) => s.spot)).size).toBe(2);
+    expect(mia.coins).toBe(coins);
+    expect(buy(mia, 'duck-pond')).toBeNull();
+    expect(ARCADE_PIECES).toEqual(PRIZES.filter((p) => p.kind === 'garden').map((p) => p.id));
   });
 });
 

@@ -252,6 +252,13 @@ export interface ArcadeSave {
   tokenDay?: { day: string; n: number };
   /** The cabinet played last. */
   last?: string;
+  /** Prizes chosen at the Prize Counter, and the day. */
+  prizes?: Record<string, string>;
+  /** The hat Penny is wearing, and which cabinet wears which wrap. */
+  hat?: string;
+  wraps?: Record<string, string>;
+  /** The last day the Second-Go Claw was emptied (its bonus is once a day). */
+  emptied?: string;
   /** Words Ezra has caught in Word Fishing, and how many times. */
   aquarium?: Record<string, number>;
 }

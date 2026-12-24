@@ -9,6 +9,7 @@ import { PAL } from '../core/palette';
 import { progressFor, touchProgress, type Child } from '../family/family';
 import { cone, cyl, mat, put, rbox, sphere } from '../hub/toy';
 import type { ActivityId } from './activities';
+import { ownedOf } from './arcade/prizes';
 import { chest3d, CHEST_OPEN, loadChest3d } from './quest/chest3d';
 import { QUEST } from './quest/world';
 import { ROCKET } from './rocket/world';
@@ -27,7 +28,7 @@ export const TROPHIES: { id: TrophyId; table: ActivityId; cfg: WorldConfig<Stati
   { id: 'quest', table: 'maths3', cfg: QUEST as unknown as WorldConfig<Station> },
 ];
 
-/** The shelf on the back wall. Its last two places wait for other areas. */
+/** The shelf on the back wall. The fourth place is for arcade toys, and the last waits for another area. */
 export const SHELF = { x: 8.6, y: 2.7, z: -ROOM.d / 2 + 0.75, w: 5.2 };
 const slotX = (i: number) => SHELF.x - SHELF.w / 2 + 0.75 + i * 0.95;
 
@@ -150,6 +151,27 @@ export function trophyModel(id: TrophyId, s: TrophyState, places: string[]): THR
   return g;
 }
 
+const eyes = (g: THREE.Object3D, y: number, z: number, gap = 0.035, r = 0.014) => { for (const k of [-1, 1]) put(g, sphere(r, 8, 8), mat(PAL.ink), k * gap, y, z, false); };
+/** The toys chosen at the Prize Counter, about a hand high. */
+const ARCADE_TOYS: Record<string, (g: THREE.Group) => void> = {
+  'toy-duck': (g) => { put(g, sphere(0.1, 16, 12), mat(PAL.yellow), 0, 0.08, 0).scale.set(0.95, 0.75, 1.2); put(g, sphere(0.066, 14, 12), mat(PAL.yellow), 0, 0.2, 0.06); put(g, cone(0.024, 0.06, 10), mat(PAL.orange), 0, 0.19, 0.14).rotation.x = Math.PI / 2; eyes(g, 0.215, 0.115, 0.028); put(g, cyl(0.045, 0.05, 0.05, 14), mat(PAL.red), 0, 0.275, 0.05); },
+  'toy-frog': (g) => { put(g, sphere(0.12, 16, 12), mat(PAL.green), 0, 0.1, 0).scale.y = 0.85; for (const k of [-1, 1]) put(g, sphere(0.045, 12, 10), mat(PAL.green), k * 0.055, 0.2, 0.04); eyes(g, 0.21, 0.085, 0.055, 0.017); put(g, new THREE.TorusGeometry(0.035, 0.009, 8, 16), mat(PAL.orange), 0.12, 0.18, 0.1); put(g, cyl(0.007, 0.007, 0.1, 6), mat(PAL.wood), 0.12, 0.1, 0.1); },
+  'toy-racer': (g) => { put(g, rbox(0.15, 0.06, 0.28, 0.025, 1), mat(PAL.red), 0, 0.07, 0); put(g, rbox(0.11, 0.05, 0.12, 0.02, 1), mat(PAL.sky), 0, 0.12, -0.01); put(g, rbox(0.17, 0.015, 0.05, 0.005, 1), mat(PAL.red), 0, 0.15, -0.13); for (const x of [-1, 1]) for (const z of [-0.09, 0.09]) put(g, cyl(0.036, 0.036, 0.035, 14), mat(PAL.ink), x * 0.085, 0.036, z).rotation.z = Math.PI / 2; },
+  'toy-pinball': (g) => { const t = put(g, rbox(0.2, 0.03, 0.26, 0.01, 1), mat(PAL.purple), 0, 0.12, 0.01); t.rotation.x = 0.18; put(g, rbox(0.2, 0.12, 0.03, 0.01, 1), mat(PAL.teal), 0, 0.22, -0.12); for (const x of [-0.08, 0.08]) for (const z of [-0.09, 0.1]) put(g, cyl(0.01, 0.01, 0.11, 6), mat(PAL.slate), x, 0.055, z); ([[PAL.red, -0.045, -0.04], [PAL.yellow, 0.045, -0.03], [PAL.blue, 0, 0.04]] as const).forEach(([c2, x, z]) => put(g, cyl(0.024, 0.024, 0.035, 14), mat(c2), x, 0.15 - z * 0.18, z)); },
+  'toy-claw': (g) => { for (const [y, hh] of [[0.05, 0.1], [0.3, 0.05]]) put(g, rbox(0.2, hh, 0.18, 0.012, 1), mat(PAL.red), 0, y, 0); put(g, rbox(0.17, 0.17, 0.15, 0.005, 1), new THREE.MeshStandardMaterial({ color: PAL.glass, transparent: true, opacity: 0.35, roughness: 0.1 }), 0, 0.185, 0, false); for (const x of [-0.09, 0.09]) for (const z of [-0.08, 0.08]) put(g, cyl(0.008, 0.008, 0.18, 6), mat(PAL.red), x, 0.19, z); put(g, cyl(0.006, 0.006, 0.07, 6), mat(PAL.slate), 0, 0.24, 0); put(g, cone(0.03, 0.03, 8), mat(PAL.silver), 0, 0.2, 0); [PAL.pink, PAL.yellow, PAL.green].forEach((c2, i) => put(g, sphere(0.026, 10, 8), mat(c2), (i - 1) * 0.052, 0.126, 0.03)); },
+  'toy-professor': (g) => { put(g, rbox(0.17, 0.13, 0.17, 0.015, 1), mat(PAL.teal), 0, 0.065, 0); put(g, cyl(0.04, 0.05, 0.05, 12), mat(PAL.pink), 0, 0.15, 0); put(g, sphere(0.068, 16, 12), mat(PAL.peach), 0, 0.22, 0); for (const k of [-1, 1]) put(g, new THREE.TorusGeometry(0.02, 0.005, 6, 14), mat(PAL.ink), k * 0.025, 0.23, 0.062); eyes(g, 0.23, 0.063, 0.025, 0.008); for (const k of [-1, 1]) put(g, sphere(0.022, 10, 8), mat(PAL.lilac), k * 0.022, 0.2, 0.066).scale.set(1.3, 0.6, 0.6); put(g, rbox(0.15, 0.012, 0.15, 0.004, 1), mat(PAL.plum), 0, 0.293, 0); },
+};
+/** Every arcade toy they have chosen, on a little stand with three steps. Nothing at all until the first. */
+export function arcadeStand(c: Child): THREE.Group | null {
+  const toys = ownedOf(c, 'shelf').filter((p) => ARCADE_TOYS[p.id]);
+  if (!toys.length) return null;
+  const g = new THREE.Group(), steps = Math.ceil(toys.length / 2);
+  g.name = 'arcade';
+  for (let i = 0; i < steps; i++) put(g, rbox(0.74, 0.16 * (i + 1), 0.24, 0.02, 1), mat(i % 2 ? PAL.lilac : PAL.plum), 0, 0.08 * (i + 1), 0.24 - i * 0.24);
+  toys.forEach((p, i) => part(g, p.id, (q) => { const row = Math.floor(i / 2), alone = i === toys.length - 1 && i % 2 === 0; ARCADE_TOYS[p.id](q); q.position.set(alone ? 0 : i % 2 ? 0.18 : -0.18, 0.16 * (row + 1), 0.24 - row * 0.24); q.scale.setScalar(1.05); }));
+  return g;
+}
+
 export interface Shelf {
   /** What was hit by a tap, if it was one of the trophies. */
   hit(o: THREE.Object3D | null): TrophyId | null;
@@ -185,7 +207,15 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, frie
     group.add(seat);
     return { id: t.id, seat, home: seat.position.clone(), places: stationsFor(t.cfg, track).map((s) => s.part.id), t: -1, hop: false };
   });
+  // Toys chosen in the Learning Arcade have the fourth place
+  const toys = new THREE.Group();
+  toys.position.set(slotX(3), SHELF.y + 0.06, SHELF.z);
+  toys.userData.live = true;
+  group.add(toys);
   const refresh = () => {
+    toys.clear();
+    const stand = arcadeStand(c);
+    if (stand) toys.add(stand);
     for (const s of seats) { s.seat.clear(); s.seat.add(trophyOf(s.id, s.places)); }
   };
   /** The robot is the Blender one once it is in; the others are still simple shapes. */

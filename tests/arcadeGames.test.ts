@@ -1,7 +1,8 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fam, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
+import { dayKey, fam, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
 import { mergeProgress } from '../src/family/merge';
-import { DAY_TOKENS, addMiss, arcadeOf, cabinetStars, earnTokens, findTokens, openArcade, plaqueFor, pushedOff, roundStars, scoreRound, tidyMisses, tokensFor, tokensOf, type Score } from '../src/homework/arcade/arcade';
+import { DAY_TOKENS, EMPTIED_TOKENS, addMiss, arcadeOf, cabinetStars, earnTokens, findTokens, openArcade, plaqueFor, pushedOff, roundStars, scoreRound, tidyMisses, tokensFor, tokensOf, type Score } from '../src/homework/arcade/arcade';
 import { MEANING_WORDS, ROUND, ROUND_YOUNG, asChoices, makeQ, sameQ, SHAPE_SKILLS, warmUp, withId, type CabinetId, type Ctx } from '../src/homework/arcade/cabinets';
 import { caughtWords } from '../src/homework/arcade/aquarium';
 import { LAYOUT } from '../src/homework/arcade/games/shapeParade';
@@ -9,6 +10,9 @@ import { GAMES, rowOf, type CabinetGame, type Kit, type Target, type Win } from 
 import { ringFor } from '../src/homework/arcade/games/rollABall';
 import { MEGA, SHORT, TABLE, WAYS, wayFor } from '../src/homework/arcade/games/tablePinball';
 import { JOKES, jokeFor } from '../src/homework/arcade/puzzlebox';
+import { HEAP, MAX_CAPSULES } from '../src/homework/arcade/games/claw';
+import { PRIZES, buyPrize, prizesFor, wearHat, wrapCabinet } from '../src/homework/arcade/prizes';
+import { arcadeStand } from '../src/homework/trophies';
 import { seeded } from '../src/homework/questions';
 
 /** The real toy games; most tests here use the plain buttons, or a game made up for the test. */
@@ -247,7 +251,179 @@ describe('Try Again', () => {
   });
 });
 
+describe('The Second-Go Claw', () => {
+  const wait3 = (c: ReturnType<typeof open>['c']) => { for (let i = 0; i < 3; i++) addMiss(arcadeOf(c), makeQ('spell', ctx(false, 20 + i * 7))); };
+  it('holds a capsule for every question waiting, on the floor and in the machine, up to twenty', async () => {
+    GAMES.review = REAL.review;
+    const { c, root, close } = open(1);
+    wait3(c);
+    api().home();
+    const n = arcadeOf(c).misses.length;
+    expect(n).toBe(3);
+    expect(root.querySelectorAll('[data-cab="review"] .cap')).toHaveLength(n);
+    root.querySelector<HTMLElement>('[data-cab="review"]')!.click();
+    await tick(600);
+    expect(root.querySelectorAll('.sc-machine .caps .cap')).toHaveLength(n);
+    expect(HEAP).toHaveLength(MAX_CAPSULES);
+    close();
+  });
+  it('right first time takes the capsule out; right after a miss puts it back for another day', async () => {
+    GAMES.review = REAL.review;
+    const { c, root, close } = open(1);
+    wait3(c);
+    api().home();
+    root.querySelector<HTMLElement>('[data-cab="review"]')!.click();
+    await playOut(root, { 1: 1 });
+    await tick(4000);
+    expect(arcadeOf(c).misses).toHaveLength(1);
+    expect(progressFor(c.key).stickers?.['arcade:claw']).toBeUndefined();
+    close();
+  });
+  it('emptying it wins the sticker once, and five extra tokens once a day', async () => {
+    const { c, root, close } = open(1);
+    const empty = async () => {
+      addMiss(arcadeOf(c), makeQ('spell', ctx(false, 3)));
+      api().home();
+      const had = tokensOf(c);
+      root.querySelector<HTMLElement>('[data-cab="review"]')!.click();
+      await playOut(root);
+      return tokensOf(c) - had;
+    };
+    const first = await empty(), second = await empty();
+    expect(first - second).toBe(EMPTIED_TOKENS);
+    expect(arcadeOf(c).emptied).toBe(dayKey(new Date()));
+    expect(progressFor(c.key).stickers?.['arcade:claw']).toBeTruthy();
+    close();
+  });
+  it('with nothing waiting it says so, and does not start', async () => {
+    const { root, close } = open(0);
+    root.querySelector<HTMLElement>('[data-cab="review"]')!.click();
+    await tick(1000);
+    expect(api().view()).toBe('home');
+    expect(root.querySelector('.la-bubble')!.textContent).toBe('Nothing to try again. Brilliant!');
+    close();
+  });
+});
+
+describe('The Prize Counter', () => {
+  const counter = (kid: number, tokens: number) => { const o = open(kid); api().addTokens(tokens); root(o).querySelector<HTMLElement>('.la-tocounter')!.click(); return o; };
+  const root = (o: { root: HTMLElement }) => o.root;
+  const tap = (r: HTMLElement, sel: string) => r.querySelector<HTMLElement>(sel)!.click();
+  it('has twenty-four prizes, twelve of them on the shorter counter, each with a picture', () => {
+    expect(PRIZES).toHaveLength(24);
+    expect(new Set(PRIZES.map((p) => p.id)).size).toBe(24);
+    expect(prizesFor(true).length).toBeLessThanOrEqual(12);
+    for (const p of PRIZES) { expect(p.art, p.id).toContain('<svg'); expect(p.price).toBeGreaterThanOrEqual(10); expect(p.price).toBeLessThanOrEqual(60); }
+  });
+  it('shows every price, and nothing about it is chance or a sale', () => {
+    const { root: r, close } = counter(1, 30);
+    expect(r.querySelectorAll('.la-prize')).toHaveLength(24);
+    for (const p of PRIZES) expect(r.querySelector(`[data-prize="${p.id}"] .la-prize-price`)!.textContent!.trim()).toBe(String(p.price));
+    for (const f of ['prizes', 'prizeArt', 'counter']) expect(readFileSync(`src/homework/arcade/${f}.ts`, 'utf8')).not.toMatch(/Math\.random|\brng\b|seeded|shuffle|\bsale\b|mystery/i);
+    close();
+  });
+  it('takes the price once, however fast it is tapped, and only after "Yes please!"', async () => {
+    const { c, root: r, close } = counter(0, 30);
+    tap(r, '[data-prize="duck-sticker"]');
+    expect(tokensOf(c)).toBe(30);
+    tap(r, '[data-act="no"]');
+    expect(tokensOf(c)).toBe(30);
+    tap(r, '[data-prize="duck-sticker"]');
+    const yes = r.querySelector<HTMLElement>('[data-act="yes"]')!;
+    yes.click(); yes.click(); yes.click();
+    expect(tokensOf(c)).toBe(20);
+    await tick(1500);
+    expect(r.querySelector('[data-prize="duck-sticker"]')!.textContent).toContain('Yours!');
+    expect(progressFor(c.key).stickers?.['arcade:duck-sticker']).toBeTruthy();
+    tap(r, '[data-act="no"]'); tap(r, '[data-prize="duck-sticker"]');
+    expect(r.querySelector('[data-act="yes"]')).toBeNull();
+    expect(buyPrize(c, 'duck-sticker')).toBe(false);
+    expect(tokensOf(c)).toBe(20);
+    close();
+  });
+  it('says how many more are needed, and takes nothing', () => {
+    const { c, root: r, close } = counter(1, 23);
+    tap(r, '[data-prize="toy-duck"]');
+    expect(r.querySelector('.la-forward-cost')!.textContent).toContain('12 tokens more');
+    expect(r.querySelector('[data-act="yes"]')).toBeNull();
+    expect(buyPrize(c, 'toy-duck')).toBe(false);
+    expect(tokensOf(c)).toBe(23);
+    close();
+  });
+  it('leaving while a prize is being wrapped keeps it, paid for once', async () => {
+    const { c, root: r, close } = counter(0, 30);
+    tap(r, '[data-prize="star-sticker"]'); tap(r, '[data-act="yes"]');
+    close();
+    await tick(3000);
+    expect([tokensOf(c), Object.keys(arcadeOf(c).prizes!)]).toEqual([20, ['star-sticker']]);
+    expect(progressFor(c.key).stickers?.['arcade:star-sticker']).toBeTruthy();
+  });
+  it('a hat goes on Penny, and a wrap on one cabinet at a time', async () => {
+    const { c, root: r, close } = counter(1, 60);
+    tap(r, '[data-prize="top-hat"]'); tap(r, '[data-act="yes"]');
+    await tick(1500);
+    expect(arcadeOf(c).hat).toBe('top-hat');
+    tap(r, '[data-act="wear"]');
+    expect(arcadeOf(c).hat).toBeUndefined();
+    tap(r, '[data-act="no"]'); tap(r, '[data-prize="lilac-wrap"]'); tap(r, '[data-act="yes"]');
+    await tick(1500);
+    tap(r, '[data-wrap="spell"]'); tap(r, '[data-wrap="tables"]');
+    expect(arcadeOf(c).wraps).toEqual({ tables: 'lilac-wrap' });
+    wrapCabinet(c, 'teal-wrap', 'spell'); wearHat(c, 'sun-hat');
+    expect(arcadeOf(c).wraps, 'only things that are theirs').toEqual({ tables: 'lilac-wrap' });
+    expect(arcadeOf(c).hat).toBeUndefined();
+    close();
+  });
+  it('shelf toys stand in the classroom', () => {
+    const c = fam().family.children[0];
+    expect(arcadeStand(c)).toBeNull();
+    const toys = PRIZES.filter((p) => p.kind === 'shelf');
+    arcadeOf(c).prizes = Object.fromEntries(toys.map((p) => [p.id, '2026-03-02']));
+    const stand = arcadeStand(c)!;
+    for (const p of toys) expect(stand.getObjectByName(p.id), p.id).toBeTruthy();
+  });
+});
+
+describe('Every game, over three hundred questions', () => {
+  const PLAYS: [CabinetId, boolean][] = [['count', true], ['sounds', true], ['words', true], ['pattern', true], ['mental', false], ['tables', false], ['spell', false], ['meaning', false], ['mixed', false], ['review', true], ['review', false]];
+  it.each(PLAYS)('%s (young: %s) has one target for each answer, and only one is right', async (id, young) => {
+    const g = await REAL[id]!(), field = document.createElement('div');
+    document.body.append(field);
+    const kit: Kit = { young, calm: true, timed: false, pictures: true, total: 8, waiting: () => 5, wait: async () => {} };
+    g.mount(field, kit);
+    const x = { ...ctx(young, 77), tables: [3, 4, 8] };
+    const from = id === 'review' ? (young ? 'words' : 'spell') : id;
+    let shown = 0;
+    for (let i = 0; i < 300; i++) {
+      const q = makeQ(from, x), targets = g.present(q, i);
+      if (g.shows && !g.shows(q)) continue;
+      if (q.input !== 'choice') continue;
+      if (!targets?.length) continue;
+      shown++;
+      expect(targets.map((t) => t.value).sort(), `${id} ${i}`).toEqual([...q.choices!].sort());
+      expect(targets.filter((t) => t.value === q.answer)).toHaveLength(1);
+      for (const t of targets) for (const n of [t.slot.x - t.slot.w / 2, t.slot.y - t.slot.h / 2]) expect(n, `${id} off the edge`).toBeGreaterThanOrEqual(-0.02);
+    }
+    g.dispose();
+    // Two of them are played on the number pad
+    if (id !== 'mental' && id !== 'tables') expect(shown).toBeGreaterThan(30);
+  }, 20000);
+  it('says nothing unkind, and nothing from a betting shop, anywhere in the arcade', () => {
+    const dir = 'src/homework/arcade', files = [...readdirSync(dir), ...readdirSync(`${dir}/games`).map((f) => `games/${f}`)].filter((f) => f.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(15);
+    for (const f of files) {
+      const text = readFileSync(`${dir}/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, ' ');
+      for (const [str] of text.matchAll(/'(?:[^'\\\n]|\\.)*'|"[^"\n]*"|`[^`]*`/g)) expect(str, `${f}: ${str.slice(0, 80)}`).not.toMatch(/\b(wrong|fail(ed)?|lose|lost|loser|game over|jackpot|bet|gambl\w*|slow(ly|er)?)\b/i);
+    }
+  });
+});
+
 describe('Two tablets', () => {
+  it('prizes chosen on either are kept', () => {
+    const p = (at: string, arcade: object) => ({ updatedAt: at, days: {}, arcade: { scores: {}, misses: [], ...arcade } });
+    const a = p('2026-03-02T10:00:00Z', { prizes: { 'toy-duck': '2026-03-01' }, spent: 35, emptied: '2026-03-02' }), b = p('2026-03-02T11:00:00Z', { prizes: { 'top-hat': '2026-03-02' }, spent: 20 });
+    for (const m of [mergeProgress(a, b), mergeProgress(b, a)] as any[]) expect([m.arcade.prizes, m.arcade.spent, m.arcade.emptied]).toEqual([{ 'toy-duck': '2026-03-01', 'top-hat': '2026-03-02' }, 35, '2026-03-02']);
+  });
   it('the best of each score, and the most tokens, whichever was saved last', () => {
     const p = (at: string, arcade: object) => ({ updatedAt: at, days: {}, arcade });
     const s = (best: number, last: number, plays: number, stars?: number) => ({ best, last, plays, acc: 80, ...(stars ? { stars } : {}) });
