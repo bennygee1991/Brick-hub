@@ -6,6 +6,7 @@
  */
 import type { Dir, Solid, Visual } from '../questions';
 import { COLOUR_HEX, svg } from '../rocket/pictures';
+import { teddyPic, thingPic } from './blender';
 import { questVisualR } from './picturesR';
 
 const INK = '#23324A';
@@ -79,11 +80,13 @@ function lines(pair: 'parallel' | 'perpendicular' | 'horizontal' | 'vertical' | 
   return svg(220, 200, b, 'Lines');
 }
 
-const PICTO: Record<string, (x: number, y: number) => string> = {
+const DRAWN: Record<string, (x: number, y: number) => string> = {
   fish: (x, y) => `<g class="it"><path d="M${x - 16} ${y}c8-12 24-12 30 0-6 12-22 12-30 0z" fill="#3BA7E8" stroke="${INK}" stroke-width="2.5"/><path d="M${x + 14} ${y}l10-8v16z" fill="#3BA7E8" stroke="${INK}" stroke-width="2.5"/><circle cx="${x - 7}" cy="${y - 2}" r="2.5" fill="${INK}"/></g>`,
   shell: (x, y) => `<g class="it"><path d="M${x} ${y - 16}l16 26h-32z" fill="#F2729B" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x} ${y - 16}v26M${x} ${y - 16}l-8 26M${x} ${y - 16}l8 26" stroke="${INK}" stroke-width="1.5"/></g>`,
   star: (x, y) => { let d = ''; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2; const rr = i % 2 ? 7 : 16; d += `${i ? 'L' : 'M'}${(x + Math.cos(a) * rr).toFixed(1)} ${(y + Math.sin(a) * rr).toFixed(1)}`; } return `<g class="it"><path d="${d}z" fill="#FFD84D" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/></g>`; },
 };
+/** The same with their Blender pictures. Half a one is cut from it, so the symbols keep their size. */
+const PICTO = Object.fromEntries(Object.entries(DRAWN).map(([k, draw]) => [k, (x: number, y: number) => `<g class="it" transform="translate(${x} ${y})">${thingPic(k === 'fish' ? 'fish_0' : k, k === 'fish' ? 18 : 17, draw(0, 0).replace('class="it"', ''))}</g>`])) as typeof DRAWN;
 
 function pictogram(rows: { label: string; count: number }[], each: number, icon: 'fish' | 'shell' | 'star'): string {
   const lw = 120, cw = 40, rh = 46;
@@ -180,7 +183,7 @@ function position(where: string): string {
     behind: ground + teddy(140, 112, 0.85, true) + box(),
     'in front of': ground + box() + teddy(140, 180, 1.05),
   };
-  return svg(280, 200, b[where] ?? b.on, `A teddy ${where} the box`, 'mq-position');
+  return svg(280, 200, teddyPic(b[where] ? where : 'on', b[where] ?? b.on), `A teddy ${where} the box`, 'mq-position');
 }
 
 /** Clocktower Valley's tower, with the sky for the time of day. */

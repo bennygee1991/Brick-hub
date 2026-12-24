@@ -6,6 +6,11 @@ import { boxLid, findSvg, prizeSvg, regionSvg, treasureMapSvg } from '../src/hom
 import { HUNT_ICON } from '../src/homework/quest/hunt';
 import { FIDGET_PAWN, PIPPA_PAWN } from '../src/homework/quest/pawns';
 import { chestPic } from '../src/homework/quest/blender';
+import { COINS } from '../src/homework/quest/coins';
+import { CUSTOMERS, ITEMS } from '../src/homework/quest/play/customers';
+import { THING_ART } from '../src/homework/rocket/pictures';
+import type { Visual } from '../src/homework/questions';
+import { visualSvg } from '../src/homework/visuals';
 import { REGIONS } from '../src/homework/quest/regions';
 import { board } from '../src/homework/skins/board';
 import { questSpecials, regionStickers } from '../src/homework/quest/stickers';
@@ -92,5 +97,33 @@ describe('Maths Quest pictures', () => {
   it('has the Quest cards, in light files', () => {
     for (const n of ['story', 'wait', 'now', 'done', 'tick']) expect(list('quest_cards')[`card_${n}`]).toBeTruthy();
     for (const f of ['cards', 'finds', 'tokens', 'turn_r', 'turn_3']) expect(readFileSync(`public/assets/sprites/homework/quest_${f}@2x.webp`).length, f).toBeLessThan(420_000);
+  });
+  it('has every picture in the questions, and keeps the drawing under each', () => {
+    const look = (svg: string, at: string, n: number) => {
+      const want = asked(svg);
+      expect(want.length, at).toBeGreaterThanOrEqual(n);
+      for (const { sheet, names } of want) for (const k of names) expect(list(sheet)[k], `${at} ${sheet}/${k}`).toBeTruthy();
+      const box = document.createElement('div');
+      box.innerHTML = svg;
+      box.querySelectorAll('[data-ww]').forEach((g) => expect(g.children.length, at).toBeGreaterThan(0));
+    };
+    for (const kind of ['ball', 'leaf', 'button', 'flower'] as const) for (const colour of ['red', 'blue', 'yellow', 'green', 'purple']) look(visualSvg({ kind: 'bits', items: [{ kind, colour, big: true }] }), `${colour} ${kind}`, 1);
+    for (const t of ['acorn', 'fish', 'apple', 'duck', 'car', 'biscuit'] as const) { look(visualSvg({ kind: 'rows', top: [t, 4], bottom: [t, 2] }), t, 6); look(visualSvg({ kind: 'price', item: t, p: 4 }), t, 1); for (let i = 0; i < 6; i++) look(THING_ART[t](0, 0, 20, i), t, 1); }
+    for (const where of ['on', 'under', 'next to', 'in', 'behind', 'in front of'] as const) look(visualSvg({ kind: 'position', where }), where, 1);
+    for (const part of ['morning', 'afternoon', 'night'] as const) look(visualSvg({ kind: 'sky', part }), part, 1);
+    for (const s of ['wake', 'breakfast', 'school', 'home', 'bed', 'stars', 'seed', 'shoot', 'bloom', 'egg', 'crack', 'chick', 'brick', 'wall', 'house']) look(visualSvg({ kind: 'cards', scenes: [s] } as Visual), s, 1);
+    for (const icon of ['fish', 'shell', 'star'] as const) look(visualSvg({ kind: 'pictogram', each: 2, icon, rows: [{ label: 'A', count: 3 }] }), icon, 3);
+    // What has gone is still a dashed outline, never a picture
+    expect(asked(THING_ART.apple(0, 0, 20, 0, true))).toHaveLength(0);
+  });
+  it('has every customer in three poses, everything they buy, and the stall', () => {
+    for (const c of CUSTOMERS) { const [w] = asked(c.art); expect(w.names.map((n) => !!list(w.sheet)[n]), c.name).toEqual([true, true, true]); }
+    for (const it of ITEMS) for (const { sheet, names } of asked(it.art)) expect(list(sheet)[names[0]], it.name).toBeTruthy();
+    for (const n of ['market_awning', 'market_counter', 'market_till', 'market_dish', 'market_cup', 'basket_0', 'basket_1', 'basket_2', 'basket_3']) expect(list('quest_market')[n], n).toBeTruthy();
+    for (const f of ['things', 'shop', 'stump', 'scenes', 'teddy', 'market', 'customers']) expect(readFileSync(`public/assets/sprites/homework/quest_${f}@2x.webp`).length, f).toBeLessThan(300_000);
+  });
+  it('keeps the toy coins the sizes of real ones beside each other', () => {
+    const mm: Record<number, number> = { 1: 20.3, 2: 25.9, 5: 18, 10: 24.5, 20: 21.4, 50: 27.3, 100: 23.4, 200: 28.4 };
+    for (const c of COINS) if (!c.note) expect(Math.abs(c.size - mm[c.p] / 28.4), c.name).toBeLessThan(0.01);
   });
 });

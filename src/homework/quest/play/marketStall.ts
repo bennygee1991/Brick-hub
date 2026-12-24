@@ -10,6 +10,7 @@ import { sceneTimers } from '../../../core/timers';
 import { h, htmlEl } from '../../../ui/dom';
 import type { PlayGame } from '../../play/play';
 import type { Question } from '../../questions';
+import { basketPic, stallPics } from '../blender';
 import { coinOf, moneySvg, moneyWidth } from '../coins';
 import { friendActor } from '../actors';
 import { money } from '../questKit';
@@ -17,7 +18,7 @@ import { CUSTOMERS_A_DAY, fewest, makeOrders, slideBack, tillFor, type Order } f
 
 const K = PAL.ink;
 export const STALL_ICON = `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M18 40v48M82 40v48" stroke="${PAL.wood}" stroke-width="7"/><rect x="10" y="62" width="80" height="26" rx="5" fill="${PAL.oak}" stroke="${K}" stroke-width="4"/><path d="M8 40l10-26h64l10 26z" fill="${PAL.pink}" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M36 14l-6 26M64 14l6 26M50 14v26" stroke="${PAL.cream}" stroke-width="7"/><g transform="translate(50 62)">${moneySvg(200, 0, 0, 17)}</g></svg>`;
-const BASKET = `<svg viewBox="0 0 90 60" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M16 24c4-26 54-26 58 0" fill="none" stroke="${PAL.wood}" stroke-width="6"/><path d="M6 24h78l-10 32H16z" fill="${PAL.oak}" stroke="${K}" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 36h68M15 47h60M32 24l3 32M58 24l-3 32" stroke="${PAL.wood}" stroke-width="3"/></svg>`;
+const basketSvg = (n: number) => `<svg viewBox="0 0 90 60" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${basketPic(n, `<path d="M16 24c4-26 54-26 58 0" fill="none" stroke="${PAL.wood}" stroke-width="6"/><path d="M6 24h78l-10 32H16z" fill="${PAL.oak}" stroke="${K}" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 36h68M15 47h60M32 24l3 32M58 24l-3 32" stroke="${PAL.wood}" stroke-width="3"/>`)}</svg>`;
 
 const mark = (d: string, c: string) => `<svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="${d}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const BACK = mark('M9 13h11a6 6 0 0 1 0 12h-7M13 6l-7 7 7 7', PAL.brick), TICK = mark('M6 17l7 7L26 8', PAL.white);
@@ -56,6 +57,7 @@ export const marketStall: PlayGame = {
       h('div', { class: 'ms-top' }, who, order, h('div', { class: 'ms-keeper', 'aria-hidden': 'true' }, keeper.el)),
       h('div', { class: 'ms-counter' }, plate, h('div', { class: 'ms-btns' }, back, count, give)), help, tray);
     el.append(stall);
+    stallPics(stall);
 
     const now = (): Order => orders[at];
     const say = () => { const o = now(), b = o.buys; return young
@@ -127,7 +129,8 @@ export const marketStall: PlayGame = {
       const o = now();
       dish = []; tries = 0; busy = false; since = performance.now();
       queue.children[at].classList.add('now');
-      who.replaceChildren(htmlEl(o.who.art), h('div', { class: 'ms-basket', html: BASKET }));
+      who.replaceChildren(htmlEl(o.who.art), h('div', { class: 'ms-basket', html: basketSvg(0) }));
+      who.classList.remove('wave'); who.classList.toggle('come', !calm); timers.after(0.55, () => who.classList.remove('come'));
       order.replaceChildren(
         ...o.buys.map((b) => h('div', { class: 'ms-item' }, htmlEl(b.item.art), h('b', {}, money(b.p)), young ? h('span', { class: 'ms-dots' }, ...Array.from({ length: b.p }, () => h('i'))) : null)),
         ...(o.pays ? [h('div', { class: 'ms-pays' }, h('small', {}, 'pays with'), htmlEl(coin(o.pays, 44, false)))] : []));
@@ -169,6 +172,8 @@ export const marketStall: PlayGame = {
         const r = x.getBoundingClientRect();
         x.animate?.([{ transform: 'none', opacity: 1 }, { transform: `translate(${basket.left + basket.width / 2 - r.left - r.width / 2}px, ${basket.top - r.top - r.height / 2}px) scale(.35)`, opacity: 1, offset: 0.9 }, { transform: `translate(${basket.left + basket.width / 2 - r.left - r.width / 2}px, ${basket.top - r.top}px) scale(.25)`, opacity: 0 }], { duration: 600, easing: 'ease-in', fill: 'forwards' });
       });
+      timers.after(0.55, () => { const b = who.querySelector('.ms-basket'); if (b && !stopped) b.innerHTML = basketSvg(o.buys.length); });
+      who.classList.remove('come'); who.classList.add('wave');
       who.querySelector('svg')!.animate?.(calm ? [{ transform: 'none' }, { transform: 'translateY(-4px)' }, { transform: 'none' }] : [0, -8, 8, -8, 8, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 900, delay: 500 });
       timers.after(1.9, () => { if (!stopped) arrive(); });
     }

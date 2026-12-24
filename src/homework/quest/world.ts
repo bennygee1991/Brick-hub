@@ -18,7 +18,7 @@ import { boxLid, FIDGET, prizeSvg, regionSvg, ROWAN, treasureMapSvg } from './ar
 import { HUNT_ICON, hunting, huntOf, openHunt, saveHunt } from './hunt';
 import { bothDone, mapDone, openTogether, pair } from './togetherHunt';
 import type { Question, Visual } from '../questions';
-import { boardPic, watchQuest } from './blender';
+import { boardPic, fetchQuestions, watchQuest } from './blender';
 import { REGIONS, type Region } from './regions';
 import { marketStall } from './play/marketStall';
 import { questEarned, questSpecials, questSticker, regionStickers } from './stickers';
@@ -165,6 +165,7 @@ export const discoveries = (c: Child, track: Track) => partsGot(Q, c, track);
 
 export function openMathsQuest(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   // Everything of Maths Quest's is shown inside `parent`: the map, the rounds and the Hunts
+  fetchQuestions(trackOf(o.child.yearGroup) === 'R');
   const still = watchQuest(parent), shut = openWorld(QUEST, parent, { ...o, onClose(sum) { still(); o.onClose(sum); } });
   return () => { still(); shut(); };
 }

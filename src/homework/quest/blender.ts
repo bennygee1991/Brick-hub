@@ -69,3 +69,29 @@ export const dicePic = (): string => layered('quest_spaces', Array.from({ length
 export const boardPic = (box: HTMLElement, id: string): void => { void backing(box, 'homework', `quest_board_${id}`, `board_${id}`, 'mq-whole'); };
 
 export const bridgePic = (box: HTMLElement): void => { void backing(box, 'homework', 'quest_lid', 'lid_bridge', 'mq-planks'); };
+
+/** Small things in the questions, their middles at (0, 0), `r` half their width. A thing is 2 wide in Blender, at 72 dots a unit. */
+export const thingPic = (name: string, r: number, drawing: string): string => layered('quest_things', `t_${name}`, 0, 0, r / 66, drawing);
+/** What the stall sells, in a drawing 60 wide. */
+export const shopPic = (name: string, drawing: string): string => layered('quest_shop', `t_${name}`, 30, 30, 27 / 102, drawing);
+export const stumpPic = (x: number, y: number, r: number, drawing: string): string => layered('quest_stump', 't_stump', x, y, r / 70, drawing);
+/** Fetched while the map is up, so that a question's picture is there when the question is. */
+export const fetchQuestions = (young: boolean): void => { for (const s of young ? ['quest_things', 'quest_scenes', 'quest_teddy', 'quest_stump'] : ['quest_things', 'quest_teddy']) void loadAtlas('homework', s); };
+/** A stage set for a card 160 x 130, or a sky 180 x 150. Teddy's is 280 x 200. */
+export const scenePic = (name: string, drawing: string): string => layered('quest_scenes', `c_${name}`, 80, 111, 0.475, drawing);
+export const skyPic = (part: string, drawing: string): string => layered('quest_scenes', `c_sky_${part}`, 90, 131.5, 0.575, drawing);
+export const teddyPic = (where: string, drawing: string): string => layered('quest_teddy', `c_${where.replace(/ /g, '_')}`, 140, 160, 280 / 420, drawing);
+/** A customer, standing at (40, 90): on the way in, waiting, or off with a wave (the classes `come` and `wave` round it). */
+export const customerPic = (name: string, drawing: string): string => layered('quest_customers', `${name}_is_00:come ${name}_is_01:stay ${name}_is_02:wave`, 40, 88, 0.32, drawing);
+export const basketPic = (n: number, drawing: string): string => layered('quest_market', `basket_${n}`, 45, 37, 0.335, drawing);
+/** The stall's awning, counter, till and dish. The plain ones stay until they are in. */
+export function stallPics(stall: HTMLElement): void {
+  void loadAtlas('homework', 'quest_market').then((a) => {
+    for (const n of ['awning', 'counter', 'till', 'dish', 'cup']) {
+      const p = a && cutFrame('homework/quest_market', a, `market_${n}`);
+      if (!p) return;
+      stall.style.setProperty(`--ms-${n}`, `url("${p.href}")`);
+    }
+    stall.classList.add('dressed');
+  });
+}

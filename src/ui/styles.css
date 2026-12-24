@@ -1873,6 +1873,15 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
   .ms-dish { border-width: 4px; padding: 3px 10px; } .ms-btn { min-width: 64px; min-height: 60px; font-size: 14px; border-radius: 16px; padding: 3px 5px; } .young .ms-btn { min-width: 72px; min-height: 72px; } .ms-btn .icon, .ms-btn svg { width: 24px; height: 24px; } .ms-btn b { font-size: 19px; line-height: 24px; }
   .ms-help { font-size: 15px; min-height: 18px; } .ms-till { padding: 4px; border-width: 4px; border-radius: 14px; }
 }
+/* The stall's Blender pictures: one of three poses, stripes and planks that repeat, and a drawer and dish stretched between their corners */
+.ms-who .l-come, .ms-who .l-wave, .ms-who.come .l-stay, .ms-who.wave .l-stay { opacity: 0; } .ms-who.come .l-come, .ms-who.wave .l-wave { opacity: 1; } .ms-who > svg { overflow: visible; }
+.ms-stall.dressed { padding-top: 50px; } .ms-coin { font-family: inherit; }
+.ms-stall.dressed .ms-awning { background: var(--ms-awning) 0 0 / auto 100% repeat-x; border: 0; height: 46px; z-index: 1; filter: drop-shadow(0 4px 3px rgba(35, 50, 74, .25)); }
+.ms-stall.dressed .ms-top { padding-bottom: 20px; background: var(--ms-counter) 0 100% / auto 22px repeat-x; }
+.ms-stall.dressed .ms-till { background: none; box-shadow: none; border: 20px solid transparent; padding: 0; border-image: var(--ms-till) 30% 15% fill / 26px stretch; }
+.ms-stall.dressed .ms-dish { background: none; box-shadow: none; border: 12px solid transparent; padding: 0 6px; border-image: var(--ms-dish) 41% 25% fill / 52px stretch; } .ms-stall.dressed .ms-dish.over { filter: brightness(1.05) saturate(1.3); }
+.ms-stall.dressed .ms-coin { position: relative; isolation: isolate; } .ms-stall.dressed .ms-coin::before { content: ''; position: absolute; inset: -7px; z-index: -1; background: var(--ms-cup) 50% / 100% 100% no-repeat; }
+@media (max-height: 520px) { .ms-stall.dressed { padding: 18px 8px 4px; grid-template-rows: minmax(0, 1.45fr) minmax(0, 1fr) auto auto; } .ms-stall.dressed .ms-awning { height: 18px; } .ms-stall.dressed .ms-top { padding-bottom: 7px; background-size: auto 9px; } .ms-stall.dressed .ms-till { border-width: 7px; border-image-width: 14px; } .ms-stall.dressed .ms-dish { border-width: 5px; border-image-width: 28px; } .ms-stall.dressed .ms-coin::before { inset: -3px; } .ms-stall.dressed .ms-pips { top: 22px; } .ms-stall.dressed.young { grid-template-rows: minmax(0, 1fr) 78px auto auto; } }
 /* A story Quest: the friend's card on top, the steps along the bottom */
 .hw-main.has-story { margin-top: 8px; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 10px; }
 .mq-story { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 8px 20px 8px 12px; border: 4px solid #A86B3C; border-radius: 24px; background: #FFF8EC; box-shadow: 0 6px 0 #D9A066; color: var(--ink); font-family: inherit; font-size: clamp(18px, 2.3vw, 26px); font-weight: 600; line-height: 1.25; text-align: left; cursor: pointer; }
@@ -1886,7 +1895,7 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .mq-step.now { background: #FFF1A8; opacity: 1; box-shadow: 0 6px 0 #D9A066; } .mq-step.filled { opacity: 1; }
 .mq-value { grid-column: 2; grid-row: 1 / 3; display: flex; align-items: center; gap: 6px; font-size: 26px; white-space: nowrap; } .mq-value .hw-visual { width: auto; height: 60px; max-width: 96px; } .mq-tick { width: 30px; flex: none; }
 /* The Blender cards, stretched between their corners */
-.carded .mq-story, .carded .mq-step { background: none; border-color: transparent; border-image: var(--card-wait) 44 fill / 18px; } .carded .mq-story { border-image-source: var(--card-story); }
+.carded .mq-story, .carded .mq-step { background: none; border-color: transparent; border-image: var(--card-wait) 22% 14.7% fill / 18px; } .carded .mq-story { border-image-source: var(--card-story); border-image-slice: 14.7% 4.9% fill; }
 .carded .mq-step.filled { border-image-source: var(--card-done); } .carded .mq-step.now { border-image-source: var(--card-now); }
 .mq-won { display: flex; align-items: center; justify-content: center; gap: 18px; } .mq-prize { width: 200px; height: auto; } @media (max-height: 500px) { .mq-prize { width: 84px; } }
 /* A discovery just found turns round twice, then stands still */

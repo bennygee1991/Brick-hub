@@ -2,6 +2,7 @@
 import { PAL } from '../../core/palette';
 import type { Bit, Hop, Visual } from '../questions';
 import { COLOUR_HEX, svg, THING_ART } from '../rocket/pictures';
+import { pawnStill, scenePic, skyPic, stumpPic, thingPic } from './blender';
 import { moneyRow } from './coins';
 
 const INK = PAL.ink, line = `stroke="${INK}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"`;
@@ -14,7 +15,7 @@ function bit(b: Bit, x: number, y: number): string {
     button: `<circle r="26" ${f} ${line}/><circle r="18" fill="none" stroke="${PAL.cream}" stroke-width="3"/>${[[-6, -6], [6, -6], [-6, 6], [6, 6]].map(([a, c]) => `<circle cx="${a}" cy="${c}" r="3.5" fill="${INK}"/>`).join('')}`,
     flower: `${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-17" rx="11" ry="13" transform="rotate(${a})" ${f} ${line}/>`).join('')}<circle r="9" fill="${PAL.cream}" ${line}/>`,
   }[b.kind];
-  return `<g class="it" transform="translate(${x} ${y}) scale(${k})">${art}</g>`;
+  return `<g class="it" transform="translate(${x} ${y}) scale(${k})">${thingPic(`${b.kind}_${b.colour}`, 28, art)}</g>`;
 }
 function bits(items: Bit[], hoop?: string): string {
   if (!hoop) return svg(items.length * 76 + 8, 84, items.map((b, i) => bit(b, 42 + i * 76, 42)).join(''), 'Things to sort', 'mq-bits');
@@ -44,9 +45,9 @@ function hopSign(h: Hop, x: number, y: number): string {
 function stumps(v: Extract<Visual, { kind: 'stumps' }>): string {
   const k = 74, cx = (x: number) => 46 + x * k, cy = (y: number) => 46 + (2 - y) * k;
   let b = `<rect x="3" y="3" width="${k * 3 + 12}" height="${k * 3 + 12}" rx="22" fill="${PAL.grass}" ${line}/>`;
-  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) b += `<ellipse cx="${cx(x)}" cy="${cy(y) + 13}" rx="29" ry="19" fill="${PAL.wood}" ${line}/><ellipse cx="${cx(x)}" cy="${cy(y) + 7}" rx="29" ry="18" fill="${PAL.oak}" ${line}/><ellipse cx="${cx(x)}" cy="${cy(y) + 7}" rx="15" ry="9" fill="none" stroke="${PAL.wood}" stroke-width="2.5"/>`;
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) b += stumpPic(cx(x), cy(y) + 7, 29, `<ellipse cx="${cx(x)}" cy="${cy(y) + 13}" rx="29" ry="19" fill="${PAL.wood}" ${line}/><ellipse cx="${cx(x)}" cy="${cy(y) + 7}" rx="29" ry="18" fill="${PAL.oak}" ${line}/><ellipse cx="${cx(x)}" cy="${cy(y) + 7}" rx="15" ry="9" fill="none" stroke="${PAL.wood}" stroke-width="2.5"/>`);
   for (const t of v.treats ?? []) b += THING_ART[t.item](cx(t.at[0]), cy(t.at[1]) - 2, 19, 0);
-  b += `<g transform="translate(${cx(v.at[0])} ${cy(v.at[1]) - 6}) scale(1.05)">${FOX}</g>`;
+  b += `<g transform="translate(${cx(v.at[0])} ${cy(v.at[1]) - 6}) scale(1.05)">${pawnStill('fidget', 0, 14, 0.2, FOX)}</g>`;
   const signs = v.hops ?? [];
   signs.forEach((h, i) => { b += hopSign(h, k * 3 + 68, signs.length > 1 ? 58 + i * 112 : 114); });
   if (signs.length > 1) b += `<path d="M${k * 3 + 68} 112v6" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
@@ -83,13 +84,13 @@ const SCENES: Record<string, string> = {
 };
 function cards(scenes: (string | null)[]): string {
   const w = 168;
-  return svg(scenes.length * w + 4, 138, scenes.map((s, i) => `<g transform="translate(${4 + i * w} 4)"><rect width="160" height="130" rx="14" fill="${s ? PAL.cream : PAL.butter}" stroke="${INK}" stroke-width="4"${s ? '' : ' stroke-dasharray="10 8"'}/>${s ? SCENES[s] : `<text x="80" y="90" font-size="70" font-weight="800" text-anchor="middle" fill="${PAL.purple}">?</text>`}</g>`).join(''), scenes.length > 1 ? 'Story pictures, with one missing' : 'A picture', 'mq-cards');
+  return svg(scenes.length * w + 4, 138, scenes.map((s, i) => `<g transform="translate(${4 + i * w} 4)"><rect width="160" height="130" rx="14" fill="${s ? PAL.cream : PAL.butter}" stroke="${INK}" stroke-width="4"${s ? '' : ' stroke-dasharray="10 8"'}/>${s ? scenePic(s, SCENES[s]) : `<text x="80" y="90" font-size="70" font-weight="800" text-anchor="middle" fill="${PAL.purple}">?</text>`}</g>`).join(''), scenes.length > 1 ? 'Story pictures, with one missing' : 'A picture', 'mq-cards');
 }
 function sky(part: 'morning' | 'afternoon' | 'night'): string {
   const top = { morning: PAL.peach, afternoon: PAL.sky, night: PAL.night }[part];
   const sun = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="21" fill="${PAL.yellow}" ${line}/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M0-29v-9" transform="translate(${x} ${y}) rotate(${a})" stroke="${PAL.orange}" stroke-width="5" stroke-linecap="round"/>`).join('')}`;
   const b = `<rect x="3" y="3" width="174" height="144" rx="18" fill="${top}" ${line}/>${part === 'morning' ? sun(44, 92) : part === 'afternoon' ? sun(112, 48) : `<path d="M118 26a24 24 0 1 0 10 38 28 28 0 0 1-10-38z" fill="${PAL.butter}" ${line}/>${[[34, 34], [62, 22], [54, 62], [146, 84], [28, 84]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="${PAL.butter}"/>`).join('')}`}<path d="M5 128V106q42-24 86-6t84-4v32a17 17 0 0 1-17 17H22a17 17 0 0 1-17-17z" fill="${part === 'night' ? PAL.leaf : PAL.grass}" ${line}/>`;
-  return svg(180, 150, b, `The sky in the ${part}`.replace('in the night', 'at night'), 'mq-sky');
+  return svg(180, 150, skyPic(part, b), `The sky in the ${part}`.replace('in the night', 'at night'), 'mq-sky');
 }
 function price(item: Extract<Visual, { kind: 'price' }>['item'], p: number): string {
   let b = `${THING_ART[item](70, 72, 46, 0)}<path d="M146 34h92a10 10 0 0 1 10 10v64a10 10 0 0 1-10 10h-92l-22-42z" fill="${PAL.butter}" ${line}/><circle cx="146" cy="76" r="5" fill="${PAL.cream}" ${line}/><path d="M116 66q14-14 28 8" fill="none" ${line}/><text x="198" y="76" font-size="38" font-weight="800" text-anchor="middle" fill="${INK}">${p}p</text>`;

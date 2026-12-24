@@ -1,5 +1,6 @@
 /** Who comes to the Market Stall, and what they buy. All drawn in code, all our own. */
 import { PAL } from '../../../core/palette';
+import { customerPic, shopPic } from '../blender';
 import { int, pick, shuffle, type Rng } from '../questKit';
 
 const K = PAL.ink, S = `stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -11,18 +12,19 @@ const ears = (d: string, c: string) => `<path d="${d}" fill="${c}" ${S}/>`;
 
 export interface Customer { name: string; art: string }
 export const CUSTOMERS: Customer[] = [
-  { name: 'Rabbit', art: svg(`${ears('M27 24C20 4 28-2 33 20zM53 24C60 4 52-2 47 20z', PAL.sand)}${body(PAL.sand, PAL.blue)}${head(PAL.sand)}${eyes}${nose(PAL.pink)}${smile}`, '0 -4 80 94') },
-  { name: 'Hedgehog', art: svg(`<path d="M12 48l-6-8 8-4-4-10 10-1 0-10 10 4 5-9 7 7 8-7 4 9 10-3 1 10 10 2-4 9 7 5-6 7z" fill="${PAL.wood}" ${S}/>${body(PAL.oak, PAL.leaf)}<circle cx="40" cy="43" r="18" fill="${PAL.oak}" ${S}/>${eyes}${nose()}${smile}`) },
-  { name: 'Duck', art: svg(`${body(PAL.yellow, PAL.teal)}${head(PAL.yellow)}<path d="M36 18c-2-10 6-12 8-3z" fill="${PAL.yellow}" ${S}/>${eyes}<path d="M28 46q12-6 24 0-12 10-24 0z" fill="${PAL.orange}" ${S}/>`) },
-  { name: 'Mouse', art: svg(`<circle cx="20" cy="21" r="12" fill="${PAL.silver}" ${S}/><circle cx="60" cy="21" r="12" fill="${PAL.silver}" ${S}/><circle cx="20" cy="21" r="6" fill="${PAL.pink}"/><circle cx="60" cy="21" r="6" fill="${PAL.pink}"/>${body(PAL.silver, PAL.purple)}${head(PAL.silver)}${eyes}${nose(PAL.pink)}${smile}`) },
-  { name: 'Frog', art: svg(`${body(PAL.green, PAL.orange)}${head(PAL.green)}<circle cx="27" cy="22" r="10" fill="${PAL.green}" ${S}/><circle cx="53" cy="22" r="10" fill="${PAL.green}" ${S}/><circle cx="27" cy="22" r="4" fill="${K}"/><circle cx="53" cy="22" r="4" fill="${K}"/><path d="M27 44q13 12 26 0" fill="none" ${S}/>`) },
-  { name: 'Bear', art: svg(`<circle cx="21" cy="22" r="9" fill="${PAL.wood}" ${S}/><circle cx="59" cy="22" r="9" fill="${PAL.wood}" ${S}/>${body(PAL.wood, PAL.red)}${head(PAL.wood)}<ellipse cx="40" cy="48" rx="11" ry="9" fill="${PAL.sand}"/>${eyes}${nose()}${smile}`) },
-  { name: 'Cat', art: svg(`${ears('M20 28L18 8l16 10zM60 28l2-20-16 10z', PAL.slate)}${body(PAL.slate, PAL.yellow)}${head(PAL.slate)}<circle cx="31" cy="38" r="5.5" fill="${PAL.white}"/><circle cx="49" cy="38" r="5.5" fill="${PAL.white}"/>${eyes}${nose(PAL.pink)}${smile}`) },
-  { name: 'Lamb', art: svg(`${body(PAL.cream, PAL.pink)}<path d="M20 34a8 8 0 0 1 6-14 10 10 0 0 1 14-6 10 10 0 0 1 14 6 8 8 0 0 1 6 14z" fill="${PAL.white}" ${S}/><path d="M18 40l-12-4 8 12zM62 40l12-4-8 12z" fill="${PAL.peach}" ${S}/><path d="M22 32h36v12c0 24-36 24-36 0z" fill="${PAL.peach}" ${S}/>${eyes}${nose()}<path d="M35 51c3 3 7 3 10 0" fill="none" ${S}/>`) },
+  { name: 'Rabbit', art: svg(customerPic('rabbit', `${ears('M27 24C20 4 28-2 33 20zM53 24C60 4 52-2 47 20z', PAL.sand)}${body(PAL.sand, PAL.blue)}${head(PAL.sand)}${eyes}${nose(PAL.pink)}${smile}`), '0 -4 80 94') },
+  { name: 'Hedgehog', art: svg(customerPic('hedgehog', `<path d="M12 48l-6-8 8-4-4-10 10-1 0-10 10 4 5-9 7 7 8-7 4 9 10-3 1 10 10 2-4 9 7 5-6 7z" fill="${PAL.wood}" ${S}/>${body(PAL.oak, PAL.leaf)}<circle cx="40" cy="43" r="18" fill="${PAL.oak}" ${S}/>${eyes}${nose()}${smile}`)) },
+  { name: 'Duck', art: svg(customerPic('duck', `${body(PAL.yellow, PAL.teal)}${head(PAL.yellow)}<path d="M36 18c-2-10 6-12 8-3z" fill="${PAL.yellow}" ${S}/>${eyes}<path d="M28 46q12-6 24 0-12 10-24 0z" fill="${PAL.orange}" ${S}/>`)) },
+  { name: 'Mouse', art: svg(customerPic('mouse', `<circle cx="20" cy="21" r="12" fill="${PAL.silver}" ${S}/><circle cx="60" cy="21" r="12" fill="${PAL.silver}" ${S}/><circle cx="20" cy="21" r="6" fill="${PAL.pink}"/><circle cx="60" cy="21" r="6" fill="${PAL.pink}"/>${body(PAL.silver, PAL.purple)}${head(PAL.silver)}${eyes}${nose(PAL.pink)}${smile}`)) },
+  { name: 'Frog', art: svg(customerPic('frog', `${body(PAL.green, PAL.orange)}${head(PAL.green)}<circle cx="27" cy="22" r="10" fill="${PAL.green}" ${S}/><circle cx="53" cy="22" r="10" fill="${PAL.green}" ${S}/><circle cx="27" cy="22" r="4" fill="${K}"/><circle cx="53" cy="22" r="4" fill="${K}"/><path d="M27 44q13 12 26 0" fill="none" ${S}/>`)) },
+  { name: 'Bear', art: svg(customerPic('bear', `<circle cx="21" cy="22" r="9" fill="${PAL.wood}" ${S}/><circle cx="59" cy="22" r="9" fill="${PAL.wood}" ${S}/>${body(PAL.wood, PAL.red)}${head(PAL.wood)}<ellipse cx="40" cy="48" rx="11" ry="9" fill="${PAL.sand}"/>${eyes}${nose()}${smile}`)) },
+  { name: 'Cat', art: svg(customerPic('cat', `${ears('M20 28L18 8l16 10zM60 28l2-20-16 10z', PAL.slate)}${body(PAL.slate, PAL.yellow)}${head(PAL.slate)}<circle cx="31" cy="38" r="5.5" fill="${PAL.white}"/><circle cx="49" cy="38" r="5.5" fill="${PAL.white}"/>${eyes}${nose(PAL.pink)}${smile}`)) },
+  { name: 'Lamb', art: svg(customerPic('lamb', `${body(PAL.cream, PAL.pink)}<path d="M20 34a8 8 0 0 1 6-14 10 10 0 0 1 14-6 10 10 0 0 1 14 6 8 8 0 0 1 6 14z" fill="${PAL.white}" ${S}/><path d="M18 40l-12-4 8 12zM62 40l12-4-8 12z" fill="${PAL.peach}" ${S}/><path d="M22 32h36v12c0 24-36 24-36 0z" fill="${PAL.peach}" ${S}/>${eyes}${nose()}<path d="M35 51c3 3 7 3 10 0" fill="none" ${S}/>`)) },
 ];
 
 export interface Item { name: string; art: string }
-const it = (name: string, b: string): Item => ({ name, art: svg(b, '0 0 60 60') });
+const PIC: Record<string, string> = { 'bread roll': 'roll', 'jar of jam': 'jam', 'piece of cheese': 'cheese' };
+const it = (name: string, b: string): Item => ({ name, art: svg(shopPic(PIC[name] ?? name, b), '0 0 60 60') });
 export const ITEMS: Item[] = [
   it('apple', `<path d="M30 18c-8-7-22-3-22 13 0 14 10 24 16 24 3 0 3-2 6-2s3 2 6 2c6 0 16-10 16-24 0-16-14-20-22-13z" fill="${PAL.red}" ${S}/><path d="M30 18c0-6 2-10 6-13" fill="none" ${S}/>`),
   it('pear', `<path d="M30 12c-6 0-8 5-9 12-2 6-10 9-10 18 0 9 8 13 19 13s19-4 19-13c0-9-8-12-10-18-1-7-3-12-9-12z" fill="${PAL.green}" ${S}/><path d="M30 12V4" ${S}/>`),
