@@ -33,7 +33,8 @@ async function put(g: SVGGElement): Promise<void> {
   g.closest('svg')?.classList.add('dressed');
 }
 
-const dress = (root: Element): void => { root.querySelectorAll<SVGGElement>('[data-ww]').forEach((g) => void put(g)); };
+/** Dresses what is inside `root` now. */
+export const dress = (root: Element): void => { root.querySelectorAll<SVGGElement>('[data-ww]').forEach((g) => void put(g)); };
 /** Dresses what is there, and whatever is shown later. Give back what stops it. */
 export function watch(root: Element): () => void {
   dress(root);

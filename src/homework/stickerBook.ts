@@ -11,6 +11,7 @@ import { playSticker } from './play/play';
 import { shell } from './practice';
 import { QUEST } from './quest/world';
 import { ROCKET } from './rocket/world';
+import { dress as dressLayers } from './spell/sprites';
 import { hush, speak } from './speech';
 import { award, PLAN_STICKER, stickerEl, type StickerKind } from './stickers';
 import { WORKSHOP } from './workshop/world';
@@ -61,7 +62,7 @@ export function pagesFor(c: Child): Page[] {
     // Eight places across is too small for the youngest: half of them to a page
     const half = Math.ceil(ST.length / 2), split = track === 'R' && ST.length > 6;
     const halves = split ? [0, 1].map((k) => ({ ...first, columns: half, stickers: first.stickers.filter((_, i) => Math.floor((i % ST.length) / half) === k) })) : [first];
-    return [...halves, { ...first, name: `${cfg.title} adventures`, columns: more.length > 5 ? 4 : more.length, stickers: more }];
+    return [...halves, { ...first, name: `${cfg.title} adventures`, columns: more.length > 4 ? 4 : more.length, stickers: more }];
   });
   const shown: Page[] = pages.filter((p) => seen.includes(p.table) || pages.some((q) => q.table === p.table && q.stickers.some((s) => have[s.id])));
   shown.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: TICKET_ICON, columns: 2, stickers: [
@@ -113,6 +114,7 @@ export function openStickerBook(parent: HTMLElement, c: Child, onClose: () => vo
     const right = h('div', { class: `sb-page right${pg.stickers.length === pg.columns ? ' one' : ''}`, style: `--cols:${pg.columns};--rows:${Math.ceil(pg.stickers.length / pg.columns)}` }, ...slots);
     const arrow = (dir: -1 | 1) => { const b = button({ icon: dir < 0 ? 'back' : 'play', aria: dir < 0 ? 'Page before' : 'Next page', colour: 'white', round: true, onClick: () => turn(dir) }); b.classList.add('sb-arrow'); b.disabled = !pages[at + dir]; return b; };
     const spread = h('div', { class: `sb-spread${d ? (d > 0 ? ' next' : ' prev') : ''}`, style: `--act:${pg.colour}` }, left, right);
+    dressLayers(left);
     s.main.replaceChildren(arrow(-1), spread, arrow(1));
     say(won === pg.stickers.length ? `${pg.name}. You have every sticker!` : won ? `${pg.name}. You have ${won} sticker${won === 1 ? '' : 's'}!` : `${pg.name}. Tap a sticker to find out how to win it.`);
   }

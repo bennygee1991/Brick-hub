@@ -11,10 +11,10 @@ import { grownupsGate } from '../../family/gate';
 import { button, h, htmlEl } from '../../ui/dom';
 import { avatarIcon } from '../../ui/avatarIcon';
 import { ACTIVITY_ICONS } from '../activities';
-import { openWorld, partsGot, stationOpen, stationRecord, type Station, type Track, type WorldConfig, type WorldCtx } from '../worlds/world';
+import { openWorld, partsGot, trackOf, stationOpen, stationRecord, type Station, type Track, type WorldConfig, type WorldCtx } from '../worlds/world';
 import { avatarFor } from '../look';
 import { friendActor, mapFidget, questActor } from './actors';
-import { boxLid, FIDGET, regionSvg, ROWAN, treasureMapSvg } from './art';
+import { boxLid, FIDGET, prizeSvg, regionSvg, ROWAN, treasureMapSvg } from './art';
 import { HUNT_ICON, hunting, huntOf, openHunt, saveHunt } from './hunt';
 import { bothDone, mapDone, openTogether, pair } from './togetherHunt';
 import type { Question, Visual } from '../questions';
@@ -125,6 +125,10 @@ export const QUEST: WorldConfig<Region> = {
     helper: (screen, voice) => (screen === 'map' ? mapFidget(voice) : questActor('fidget', { voice })),
   },
   reward: treasureMapSvg,
+  rewardPicture(parts, won, child) {
+    const track = trackOf(child.yearGroup), map = htmlEl(treasureMapSvg(parts, won || undefined, REGIONS.filter((rg) => rg[track])));
+    return won ? h('div', { class: 'mq-won' }, htmlEl(prizeSvg(won, track)), map) : map;
+  },
   extra: { name: 'Quest', note: 'A story puzzle in steps', intro: '' },
   extraRound: (c, rg, track) => questRound(c, rg, track, { colour: rg.look[1], icon: ACTIVITY_ICONS.maths3, cls: 'mq-round' }),
   greet(ctx) {

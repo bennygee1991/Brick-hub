@@ -7,9 +7,9 @@
 import { PAL } from '../../core/palette';
 import { h, htmlEl } from '../../ui/dom';
 import { sleepy } from '../worlds/locked';
-import type { Station } from '../worlds/world';
+import type { Station, Track } from '../worlds/world';
 import type { Region } from './regions';
-import { islandPic, lidPics, lockPic, rosePic } from './blender';
+import { findPic, islandPic, lidPics, lockPic, rosePic, turningPic } from './blender';
 
 const INK = '#23324A';
 
@@ -86,7 +86,10 @@ const FIND: Record<string, string> = {
 };
 
 /** One discovery by itself. */
-export const findSvg = (id: string): string => `<svg viewBox="-22 -22 44 44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle r="20" fill="${PAL.butter}" stroke="${PAL.white}" stroke-width="3"/>${FIND[id] ?? ''}</svg>`;
+export const findSvg = (id: string): string => `<svg viewBox="-22 -22 44 44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle r="20" fill="${PAL.butter}" stroke="${PAL.white}" stroke-width="3"/>${findPic(id, 38, FIND[id] ?? '')}</svg>`;
+
+/** The discovery just won, big, turning round to be admired. */
+export const prizeSvg = (id: string, track: Track): string => `<svg class="mq-prize" viewBox="-22 -22 44 44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle r="21" fill="${PAL.butter}" stroke="${PAL.white}" stroke-width="2"/><g class="nr-glow">${turningPic(id, track === 'R' ? 'r' : '3', 40, FIND[id] ?? '')}</g></svg>`;
 
 /** The treasure map: one spot per region, its discovery drawn once found (dashed until then). */
 export function treasureMapSvg(found: Set<string>, glow: string | undefined, stations: Station[]): string {
@@ -100,7 +103,7 @@ export function treasureMapSvg(found: Set<string>, glow: string | undefined, sta
     const x = 32 + (i % cols) * 44, y = 30 + Math.floor(i / cols) * 44;
     const got = found.has(st.part.id);
     body += got
-      ? `<circle cx="${x}" cy="${y}" r="19" fill="${PAL.butter}" stroke="${PAL.white}" stroke-width="3"/><g transform="translate(${x} ${y})"${glow === st.part.id ? ' class="nr-glow"' : ''}>${FIND[st.part.id] ?? ''}</g>`
+      ? `<circle cx="${x}" cy="${y}" r="19" fill="${PAL.butter}" stroke="${PAL.white}" stroke-width="3"/><g transform="translate(${x} ${y})"${glow === st.part.id ? ' class="nr-glow"' : ''}>${findPic(st.part.id, 38, FIND[st.part.id] ?? '')}</g>`
       : `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="${PAL.stone}" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M${x - 5} ${y - 5}l10 10M${x + 5} ${y - 5}l-10 10" stroke="${PAL.stone}" stroke-width="2.5"/>`;
   });
   return `<svg class="nr-rocket mq-treasure" viewBox="0 0 ${W} ${H}" role="img" aria-label="The treasure map: ${found.size} of ${n} discoveries found" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;

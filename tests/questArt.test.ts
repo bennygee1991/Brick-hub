@@ -2,12 +2,13 @@
 /** Maths Quest's Blender pictures: each one the code asks for is in the packed list, and without them the drawings are still there. */
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { boxLid, regionSvg } from '../src/homework/quest/art';
+import { boxLid, findSvg, prizeSvg, regionSvg, treasureMapSvg } from '../src/homework/quest/art';
 import { HUNT_ICON } from '../src/homework/quest/hunt';
 import { FIDGET_PAWN, PIPPA_PAWN } from '../src/homework/quest/pawns';
 import { chestPic } from '../src/homework/quest/blender';
 import { REGIONS } from '../src/homework/quest/regions';
 import { board } from '../src/homework/skins/board';
+import { questSpecials, regionStickers } from '../src/homework/quest/stickers';
 import { trophyModel } from '../src/homework/trophies';
 
 const list = (sheet: string) => JSON.parse(readFileSync(`public/assets/sprites/homework/${sheet}.json`, 'utf8')).frames as Record<string, { w: number; h: number }>;
@@ -63,5 +64,33 @@ describe('Maths Quest pictures', () => {
   });
   it('has a table of its own in the classroom, light enough for a tablet', () => {
     expect((JSON.parse(readFileSync('public/models/homework/models.json', 'utf8')) as Record<string, { tris: { lod0: number } }>).quest_table_set.tris.lod0).toBeLessThanOrEqual(3000);
+  });
+  it('has every discovery, one that turns when it has just been found, and the drawing under each', () => {
+    for (const track of ['R', '3'] as const) {
+      const st = REGIONS.filter((r) => r[track]), all = new Set(st.map((r) => r.part.id));
+      for (const r of st) {
+        const svg = prizeSvg(r.part.id, track) + treasureMapSvg(all, r.part.id, st);
+        expect(svg).toContain(`quest_turn_${track === 'R' ? 'r' : '3'}|${r.part.id}_turn_00:rest`);
+        for (const { sheet, names } of [...asked(svg), ...asked(findSvg(r.part.id))]) for (const n of names) expect(list(sheet)[n], `${sheet}/${n}`).toBeTruthy();
+        const box = document.createElement('div');
+        box.innerHTML = findSvg(r.part.id);
+        expect(box.querySelector('[data-ww]')!.children.length, r.part.id).toBeGreaterThan(0);
+      }
+      expect(treasureMapSvg(all, undefined, st)).not.toContain('quest_turn');
+    }
+  });
+  it('makes every sticker from a wooden token and pictures that are there', () => {
+    const ids = new Set<string>();
+    for (const track of ['R', '3'] as const) for (const x of [...REGIONS.filter((r) => r[track]).flatMap((r) => regionStickers(r, track)), ...questSpecials(track)]) {
+      ids.add(x.id);
+      const want = asked(x.art);
+      expect(want.some((w) => w.sheet === 'quest_tokens'), x.id).toBe(true);
+      for (const { sheet, names } of want) for (const n of names) expect(list(sheet)[n], `${x.id} ${sheet}/${n}`).toBeTruthy();
+    }
+    expect(ids.size).toBe(14 * 4 + 3);
+  });
+  it('has the Quest cards, in light files', () => {
+    for (const n of ['story', 'wait', 'now', 'done', 'tick']) expect(list('quest_cards')[`card_${n}`]).toBeTruthy();
+    for (const f of ['cards', 'finds', 'tokens', 'turn_r', 'turn_3']) expect(readFileSync(`public/assets/sprites/homework/quest_${f}@2x.webp`).length, f).toBeLessThan(420_000);
   });
 });

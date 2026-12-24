@@ -5,6 +5,7 @@
 import { isCalm } from '../core/calm';
 import { PAL } from '../core/palette';
 import { dress } from '../core/spriteImage';
+import { dress as dressLayers } from './spell/sprites';
 import { progressFor, touchProgress, type Child } from '../family/family';
 import { h, iconEl } from '../ui/dom';
 import { starPop } from './celebrate';
@@ -16,6 +17,7 @@ export type StickerKind = 'watch' | 'mission' | 'extra' | 'special';
 export function stickerEl(art: string, kind: StickerKind, badge = ''): HTMLElement {
   const el = h('span', { class: `hw-sticker ${kind}` }, h('span', { class: 'sticker-art', html: art }), badge ? h('i', { class: 'sticker-badge', html: badge }) : null);
   void dress(el);
+  dressLayers(el);
   return el;
 }
 

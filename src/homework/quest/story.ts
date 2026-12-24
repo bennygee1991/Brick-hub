@@ -15,6 +15,7 @@ import { speak } from '../speech';
 import { visualSvg } from '../visuals';
 import type { Track } from '../worlds/world';
 import { friendActor } from './actors';
+import { cardPics, tickPic } from './blender';
 import { FRIENDS } from './friends';
 import type { Actor } from '../worlds/world';
 import type { QuestStory, QuestTemplate, Step } from './questKit';
@@ -33,7 +34,7 @@ export function savedQuest(c: Child, track: Track): { save: SavedQuest; template
   return save && template ? { save, template } : null;
 }
 
-const TICK = '<svg viewBox="0 0 32 32" class="mq-tick" aria-hidden="true"><path d="M5 18l7 8L27 6" fill="none" stroke="#5DB143" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TICK = `<svg viewBox="0 0 32 32" class="mq-tick" aria-hidden="true">${tickPic('<path d="M5 18l7 8L27 6" fill="none" stroke="#5DB143" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')}</svg>`;
 
 type Look = Pick<RoundSource, 'colour' | 'icon' | 'cls'>;
 export interface Telling {
@@ -66,6 +67,7 @@ export function storySource(quests: { template: QuestTemplate; seed: number }[],
     mount(main) {
       top = h('button', { class: 'mq-story', type: 'button' }); cards = h('div', { class: 'mq-steps' });
       top.addEventListener('click', () => { if (showing >= 0) speak(plan[showing].story.say); });
+      cardPics(main);
       main.classList.add('has-story'); main.prepend(top); main.append(cards);
     },
     question(i) {
