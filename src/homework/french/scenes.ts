@@ -4,32 +4,46 @@
  * data here and in words.ts. The drawings here are the fallback: a place works
  * the same if its pictures can't be fetched.
  */
-import { spriteEl } from '../../core/sprites';
-import { appRoot } from '../../core/frenchClips';
+import { pictureUrl, preload, spriteEl } from '../../core/sprites';
 import { h } from '../../ui/dom';
 import * as A from './art';
 import type { KeeperId, Place, PlaceId } from './words';
 
-/** Pictures made in Blender so far. Anything not listed is drawn the plain way, and never asked for. */
-export const MADE: { interiors: Partial<Record<PlaceId, true>>; keepers: Partial<Record<KeeperId, true>> } = { interiors: {}, keepers: {} };
 /** Percent up from the bottom: the top of the counter (or the grass, or the platform). */
 export const COUNTER: Record<PlaceId, number> = { ecole: 38, boulangerie: 38, marche: 38, parc: 46, gare: 38, maison: 38 };
 
-export const interiorUrl = (id: PlaceId) => `${appRoot()}assets/french/interiors/${id}.webp`;
-/** Fetches a place's picture on the way to its door. */
-export function readyScene(p: Place): void {
-  if (MADE.interiors[p.id]) { const i = new Image(); i.decoding = 'async'; i.src = interiorUrl(p.id); }
+/** The addresses of the pictures made in Blender (art/blender/french). Fetched, and ready to show at once. */
+const ready = new Map<string, Promise<string | null>>();
+function picture(name: string): Promise<string | null> {
+  let p = ready.get(name);
+  if (!p) {
+    p = pictureUrl('french', name).then((url) => url && new Promise<string | null>((done) => {
+      const i = new Image();
+      i.onload = () => done(url); i.onerror = () => done(null);
+      i.src = url;
+    }));
+    ready.set(name, p);
+    void p.then((url) => { if (!url) ready.delete(name); });      // the next ask tries again
+  }
+  return p;
+}
+/** Fetches a place's room and whoever looks after it, on the way to its door. */
+export function readyScene(p: Place): void { void picture(`interior_${p.id}`); void preload('french', [`keeper_${p.keeper}`]); }
+
+/** The cakes, the fruit and the faces: once they are here, they lie over the drawn ones (`.ft-made` in styles.css). */
+export function dressPictures(root: HTMLElement): void {
+  void picture('sheet_items').then((url) => { if (url) { root.style.setProperty('--ft-items', `url("${url}")`); root.classList.add('ft-made'); } });
+  for (const id of ['lucie', 'miette', 'prune', 'tictac'] as const) void picture(`face_${id}`).then((url) => { if (url) { root.style.setProperty(`--ft-face-${id}`, `url("${url}")`); root.classList.add(`ft-face-${id}`); } });
 }
 /** The picture behind a place, over a plain wall and counter in its colour. */
 export function backdrop(p: Place): HTMLElement {
   const el = h('div', { class: `ft-back ${p.id}`, 'aria-hidden': 'true', style: `--counter:${COUNTER[p.id]}%` });
-  if (MADE.interiors[p.id]) {
-    const img = h('img', { alt: '', src: interiorUrl(p.id), draggable: 'false' }) as HTMLImageElement;
-    img.addEventListener('load', () => img.classList.add('in'));
-    img.addEventListener('error', () => img.remove());
-    if (img.complete && img.naturalWidth) img.classList.add('in');
+  void picture(`interior_${p.id}`).then((url) => {
+    if (!url) return;
+    const img = h('img', { alt: '', src: url, draggable: 'false' });
     el.append(img);
-  }
+    requestAnimationFrame(() => img.classList.add('in'));
+  });
   return el;
 }
 
@@ -52,16 +66,17 @@ export const KEEPER_SVG: Record<KeeperId, string> = {
     `<path d="M28 62l-2-22 18 10zM92 62l2-22-18 10z" fill="#B9AE9A" ${st()}/><circle cx="44" cy="78" r="18" fill="#FFF8EC" ${st()}/><circle cx="76" cy="78" r="18" fill="#FFF8EC" ${st()}/>${eyes(78, 15, 8)}<path d="M54 86h12l-6 12z" fill="#F5A524" ${st(2.2)}/><path d="M28 56c0-20 12-30 32-30s32 10 32 30c-20-6-44-6-64 0z" fill="#2F3B52" ${st()}/><path d="M29 50c20-6 42-6 62 0" fill="none" stroke="#FFD84D" stroke-width="5"/><path d="M30 57q30-10 60 0l-4 7q-26-8-52 0z" fill="#23324A"/>`),
 };
 
+const ACTS = ['idle', 'talk', 'cheer'];
 /** Whoever looks after the place, standing behind the counter. `talk(true)` while they speak. */
-export function keeperEl(id: KeeperId, size: number): { el: HTMLElement; talk(on: boolean): void } {
+export function keeperEl(id: KeeperId, size: number): { el: HTMLElement; talk(on: boolean): void; cheer(): void } {
   const el = h('div', { class: `ft-keeper ${id}`, 'aria-hidden': 'true' });
-  if (!MADE.keepers[id]) {
-    el.innerHTML = KEEPER_SVG[id];
-    return { el, talk: (on) => el.classList.toggle('talk', on) };
-  }
-  const as = (act: string) => { const s = spriteEl('french', 'keepers', `${id}_${act}`, { size, fallback: KEEPER_SVG[id] }); s.classList.add(act); return s; };
-  el.append(as('idle'), as('talk'));
-  return { el, talk: (on) => el.classList.toggle('talk', on) };
+  const as = (act: string) => { const s = spriteEl('french', `keeper_${id}`, `${id}_${act}`, { size, with: ACTS.map((a) => `${id}_${a}`), fallback: KEEPER_SVG[id] }); s.classList.add(act); return s; };
+  el.append(...ACTS.map(as));
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return {
+    el, talk: (on) => el.classList.toggle('talk', on),
+    cheer: () => { el.classList.add('cheer'); clearTimeout(t); t = setTimeout(() => el.classList.remove('cheer'), 1700); },
+  };
 }
 /** Their face, for the bubble on a screen too narrow for the whole of them. */
-export const keeperFace = (id: KeeperId) => (id === 'lucie' ? A.LUCIE : KEEPER_SVG[id].replace('0 0 120 160', '10 20 100 100'));
+export const keeperFace = (id: KeeperId) => (id === 'lucie' ? A.LUCIE : KEEPER_SVG[id].replace('0 0 120 160"', `10 20 100 100" data-face="${id}"`));

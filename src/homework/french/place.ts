@@ -112,7 +112,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   const closeBtn = button({ icon: 'back', aria: 'Back to the town', colour: 'white', round: true, onClick: () => back() });
   const head = h('div', { class: 'hw-head' }, closeBtn, h('div', { class: 'hw-title' }, htmlEl(place.sign), h('b', { lang: 'fr' }, place.name)), h('div', { class: 'spacer' }), againBtn);
   const main = h('div', { class: 'hw-main' });
-  const keeper = keeperEl(place.keeper, Math.round(Math.max(170, Math.min(420, host.root.clientHeight * 0.52))));
+  const keeper = keeperEl(place.keeper, Math.round(Math.max(170, Math.min(420, host.root.clientHeight * 0.6))));
   box.append(backdrop(place), keeper.el, head, main);
   host.root.append(box);
   whileTalking(keeper.talk);
@@ -172,7 +172,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
     if (gold()) {
       const line = young ? 'You know every word here! A gold sticker!' : `You know every word here. A gold sticker for ${place.name}!`;
       main.prepend(h('div', { class: 'ft-goldline', role: 'status' }, stampRow(c, place, { big: true, fresh: 'gold' }), h('b', {}, line)));
-      fanfare('part'); confettiBurst(box, { amount: 60 }); void thenEn(line);
+      fanfare('part'); keeper.cheer(); confettiBurst(box, { amount: 60 }); void thenEn(line);
       jobBtn.querySelector('.ft-circles')?.replaceWith(stampRow(c, place));
     }
     (stamped ? btns[0] : btns.find((b) => !b.querySelector('.ft-done')) ?? jobBtn).focus();
@@ -192,7 +192,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
       main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big', lang: 'fr' }, "C'est fait !"),
         h('div', { class: 'ft-ticked' }, h('span', { html: errandPic(e, name) }), iconEl('tick')),
         h('div', { class: 'row' }, button({ icon: 'back', label: young ? '' : 'Back to town', aria: 'Back to town', colour: 'blue', big: true, onClick: () => close() }), more())));
-      sfx('coin'); confettiBurst(box, { amount: 30 });
+      sfx('coin'); keeper.cheer(); confettiBurst(box, { amount: 30 });
       void fr("C'est fait !"); void thenEn(line);
       setAgain(() => void en(line));
       (main.querySelector('.btn.blue') as HTMLElement)?.focus();
@@ -316,7 +316,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
     const line = right === total ? (young ? 'Super ! Every one!' : 'Parfait ! Every one right!') : right >= total / 2 ? 'Très bien !' : 'Good practice!';
     main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, line), stars,
       h('div', { class: 'row' }, button({ icon: 'back', label: place.name, colour: 'blue', big: true, onClick: home }), button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: again }))));
-    fanfare('part');
+    fanfare('part'); keeper.cheer();
     if (right === total) confettiBurst(box, { amount: 40 });
     void fr(right === total ? 'Parfait !' : 'Très bien !');
     setAgain(null);
@@ -425,7 +425,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
         stampRow(c, place, { big: true, fresh: first ? kind : null }),
         h('p', { class: 'ft-en' }, line),
         h('div', { class: 'row' }, button({ icon: 'back', label: place.name, colour: 'blue', big: true, onClick: home }), button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: () => job(hard) }))));
-      fanfare('part'); confettiBurst(box, { amount: 50 });
+      fanfare('part'); keeper.cheer(); confettiBurst(box, { amount: 50 });
       void fr('Bravo !'); if (young || first) void thenEn(line);
       setAgain(young ? () => void en(line) : null);
       (main.querySelector('.btn.blue') as HTMLElement)?.focus();

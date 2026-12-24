@@ -4,6 +4,7 @@
  *
  *   npm run sprites -- dragon                   every sprite script of an area
  *   npm run sprites -- dragon --only test_cube  just one script
+ *   npm run sprites -- dragon --pack            pack the last pictures again, without Blender
  *   npm run sprites -- shared --sheet           also a contact sheet of the finished groups
  *
  * Each art/blender/<area>/sprites/<script>.py makes one or more groups. Each group becomes
@@ -29,10 +30,24 @@ if (!jobs.length) { console.log('Nothing to render.'); process.exit(); }
 const EXTRUDE = 1, PAD = 2;
 const even = (n) => Math.ceil(n / 2) * 2;
 
+/** One whole picture (a room, or a sheet of things in equal squares): no list of frames, and where its named places are. */
+async function packPhoto(area, dir, list) {
+  const out = path.join(root, 'public', 'assets', 'sprites', area), name = `${list.photo}_${list.group}`;
+  fs.mkdirSync(out, { recursive: true });
+  const file = path.join(out, `${name}.webp`), pic = sharp(path.join(dir, `${list.group}.png`));
+  await (list.clear ? pic : pic.flatten({ background: '#ffffff' })).webp({ quality: 80, alphaQuality: 95, effort: 6, smartSubsample: true }).toFile(file);
+  const index = path.join(out, 'pictures.json');
+  const all = fs.existsSync(index) ? JSON.parse(fs.readFileSync(index, 'utf8')) : {};
+  all[name] = { hash: hashOf(file), ...(list.anchors ? { at: list.anchors } : {}) };
+  fs.writeFileSync(index, JSON.stringify(Object.fromEntries(Object.entries(all).sort(([a], [b]) => (a < b ? -1 : 1)))) + '\n');
+  console.log(`  ${area}/${name}.webp  ${(fs.statSync(file).size / 1024).toFixed(0)} KB`);
+}
+
 /** Trim, pack and write one group. */
 async function packGroup(area, dir) {
   const list = JSON.parse(fs.readFileSync(path.join(dir, 'group.json'), 'utf8'));
   const names = Object.keys(list.frames);
+  if (list.photo) return packPhoto(area, dir, list);
   const cut = await Promise.all(names.map(async (n) => {
     const { data, info } = await sharp(path.join(dir, `${n}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     let x0 = info.width, y0 = info.height, x1 = -1, y1 = -1;
@@ -62,6 +77,13 @@ async function packGroup(area, dir) {
   console.log(`  ${area}/${list.group.padEnd(14)} ${String(names.length).padStart(3)} frames  ${sheet.w} x ${sheet.h}  ${kb('@2x.webp')} KB (@1x ${kb('@1x.webp')} KB)`);
 }
 
+if (args.includes('--pack')) {   // pack what was rendered last time, without Blender
+  for (const area of new Set(jobs.map((j) => j.area))) {
+    const dir = path.join(art, '.build', 'sprites', area);
+    for (const g of fs.readdirSync(dir).sort()) if (fs.existsSync(path.join(dir, g, 'group.json'))) await packGroup(area, path.join(dir, g));
+  }
+  process.exit();
+}
 const blender = findBlender(art);
 console.log(`Rendering ${jobs.length} sprite script(s) with ${path.basename(blender.cmd)}`);
 let failed = 0;

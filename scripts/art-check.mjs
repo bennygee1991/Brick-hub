@@ -27,13 +27,13 @@ for (const a of artFiles(pub)) {
   if (now !== a.hash) {
     if (fix) {
       const f = path.join(pub, a.list), j = JSON.parse(fs.readFileSync(f, 'utf8'));
-      if (a.list.startsWith('models/')) j[a.key].hash = now; else (j.hash ??= {})[a.key] = now;
+      if (a.list.startsWith('models/') || a.list.endsWith('/pictures.json')) j[a.key].hash = now; else (j.hash ??= {})[a.key] = now;
       fs.writeFileSync(f, JSON.stringify(j, null, a.list.startsWith('models/') ? 1 : 0) + '\n');
     } else bad.push(`${a.file} has changed but its fingerprint has not (run node scripts/art-check.mjs --fix)`);
   }
   const s = (sum[a.area] ??= { models: 0, sprites: 0 });
   // A device downloads one size of each sprite: count the big one
-  if (a.file.startsWith('models/')) s.models += a.bytes; else if (a.key === '2x') s.sprites += a.bytes;
+  if (a.file.startsWith('models/')) s.models += a.bytes; else if (a.key !== '1x') s.sprites += a.bytes;
 }
 const mb = (n) => (n / MB).toFixed(2).padStart(6);
 console.log('Art to download (MB)   models sprites  whole  limit');

@@ -7,6 +7,10 @@
 const INK = '#23324A';
 const st = (w = 2.5) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 export const svg = (b: string, vb = '0 0 64 64') => `<svg viewBox="${vb}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+/** The things also made in Blender, in the order they are on the sheet (art/blender/french/sprites/items.py), 6 to a row. */
+export const ITEMS = ['CROISSANT', 'PAIN_CHOC', 'BAGUETTE', 'GATEAU', 'TARTE', 'MACARON', 'POMME', 'BANANE', 'FRAISE', 'POIRE', 'ORANGE_FRUIT', 'CERISES'] as const;
+/** A drawing that the Blender picture lies over once it has loaded. */
+const item = (name: (typeof ITEMS)[number], b: string) => { const k = ITEMS.indexOf(name); return svg(b).replace('<svg ', `<svg data-item="${name.toLowerCase()}" style="--col:${k % 6};--row:${Math.floor(k / 6)}" `); };
 const shine = (x: number, y: number, r = 3) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.6}" fill="#FFFFFF" opacity=".7" transform="rotate(-30 ${x} ${y})"/>`;
 
 // ---------------------------------------------------------------- Lucie
@@ -34,10 +38,10 @@ export const LUCIE = svg(
   + `<path d="M60 54q-2 5 1 6" fill="none" stroke="#A86B3C" stroke-width="2" stroke-linecap="round"/>`
   + `<path d="M51 63q9 8 18 0" fill="#FFFFFF" ${st(2.2)}/>`
   + `<ellipse cx="45" cy="59" rx="4.5" ry="2.6" fill="#F2729B" opacity=".55"/><ellipse cx="75" cy="59" rx="4.5" ry="2.6" fill="#F2729B" opacity=".55"/>`,
-  '0 0 120 120');
+  '0 0 120 120').replace('<svg ', '<svg data-face="lucie" ');
 
 // ---------------------------------------------------------------- the bakery
-export const CROISSANT = svg(
+export const CROISSANT = item('CROISSANT',
   // A plump crescent: two curled tips, two side rolls and a fat middle roll
   `<ellipse cx="11" cy="43" rx="8" ry="5.5" transform="rotate(-55 11 43)" fill="#F5A524" ${st()}/>`
   + `<ellipse cx="53" cy="43" rx="8" ry="5.5" transform="rotate(55 53 43)" fill="#F5A524" ${st()}/>`
@@ -46,50 +50,50 @@ export const CROISSANT = svg(
   + `<ellipse cx="32" cy="31" rx="11" ry="13" fill="#F5A524" ${st()}/>`
   + `<path d="M25 24q7 4 14 0M24 32q8 4 16 0" fill="none" stroke="#F5A524" stroke-width="2.2" stroke-linecap="round"/>`
   + shine(28, 22) + shine(17, 30, 2.2) + shine(42, 30, 2.2));
-export const PAIN_CHOC = svg(
+export const PAIN_CHOC = item('PAIN_CHOC',
   `<rect x="8" y="20" width="48" height="26" rx="10" fill="#F5A524" ${st()}/>`
   + `<path d="M14 26q18-6 36 0M14 40q18 6 36 0" fill="none" stroke="#A86B3C" stroke-width="2.5" stroke-linecap="round"/>`
   + `<rect x="5" y="29" width="8" height="8" rx="2" fill="#A86B3C" ${st(2)}/><rect x="51" y="29" width="8" height="8" rx="2" fill="#A86B3C" ${st(2)}/>`
   + shine(22, 25));
-export const BAGUETTE = svg(
+export const BAGUETTE = item('BAGUETTE',
   `<path d="M8 50C4 46 6 40 12 36L44 12c6-4 12-2 14 2s0 10-6 14L20 52c-4 3-9 2-12-2z" fill="#D9A066" ${st()}/>`
   + `<path d="M18 42l6-9M28 35l6-9M38 28l6-9M48 21l4-6" stroke="#A86B3C" stroke-width="3" stroke-linecap="round"/>`
   + shine(46, 16, 2.6));
-export const GATEAU = svg(
+export const GATEAU = item('GATEAU',
   `<path d="M10 30h44v22H10z" fill="#FFF1D6" ${st()}/>`
   + `<path d="M10 38h44" stroke="#F2729B" stroke-width="4"/><path d="M10 45h44" stroke="#D9A066" stroke-width="3"/>`
   + `<path d="M8 30c0-6 4-8 8-8h32c4 0 8 2 8 8-3 4-6 4-8 1-2 3-5 3-7 0-2 3-5 3-7 0-2 3-5 3-7 0-2 3-5 3-7 0-2 3-5 3-8-1z" fill="#FFFFFF" ${st(2.2)}/>`
   + `<circle cx="32" cy="16" r="6" fill="#E5484D" ${st(2)}/><path d="M32 10q2-4 5-4" ${st(2)}/>` + shine(30, 14, 1.8));
-export const TARTE = svg(
+export const TARTE = item('TARTE',
   `<path d="M6 36h52l-6 16H12z" fill="#D9A066" ${st()}/>`
   + `<path d="M6 36c0-4 3-6 6-6h40c3 0 6 2 6 6z" fill="#FFF1D6" ${st(2.2)}/>`
   + [[16, 30], [26, 28], [38, 28], [48, 30], [21, 24], [33, 23], [43, 24]].map(([x, y]) => `<path d="M${x} ${y + 6}c-4-2-5-7-1-9 2-1 3 0 4 1 1-1 2-2 4-1 4 2 3 7-1 9z" fill="#E5484D" stroke="${INK}" stroke-width="1.6"/><path d="M${x + 1} ${y - 3}l1-2" stroke="#5DB143" stroke-width="2"/>`).join(''));
-export const MACARON = svg(
+export const MACARON = item('MACARON',
   `<ellipse cx="32" cy="22" rx="20" ry="9" fill="#F2729B" ${st()}/>`
   + `<rect x="14" y="27" width="36" height="9" rx="4" fill="#FFF8EC" ${st(2)}/>`
   + `<ellipse cx="32" cy="42" rx="20" ry="9" fill="#F2729B" ${st()}/>`
   + `<path d="M14 36q18 6 36 0" fill="none" stroke="#F2729B" stroke-width="2"/>` + shine(24, 19));
 
 // ---------------------------------------------------------------- the market
-export const POMME = svg(
+export const POMME = item('POMME',
   `<path d="M32 20c-10-6-24-2-24 14 0 14 10 24 18 24 3 0 4-2 6-2s3 2 6 2c8 0 18-10 18-24 0-16-14-20-24-14z" fill="#E5484D" ${st()}/>`
   + `<path d="M32 20c0-6 2-10 5-12" ${st(3)}/><path d="M35 14c4-6 12-6 14-4-2 6-10 8-14 4z" fill="#5DB143" ${st(2)}/>` + shine(20, 30, 4));
-export const BANANE = svg(
+export const BANANE = item('BANANE',
   `<path d="M10 18c-2 18 10 36 30 38 8 1 14-3 16-6-2-2-6-2-10-2C28 46 18 34 16 18c0-3-6-3-6 0z" fill="#FFD84D" ${st()}/>`
   + `<path d="M16 22c4 14 14 24 30 26" fill="none" stroke="#F5A524" stroke-width="2.5" stroke-linecap="round"/>`
   + `<path d="M10 18l1-6h5l0 6" fill="#A86B3C" ${st(2)}/>`);
-export const FRAISE = svg(
+export const FRAISE = item('FRAISE',
   `<path d="M32 58C18 48 10 36 12 26c2-8 10-10 20-6 10-4 18-2 20 6 2 10-6 22-20 32z" fill="#E5484D" ${st()}/>`
   + [[24, 30], [32, 28], [40, 30], [22, 38], [30, 37], [38, 37], [44, 37], [27, 45], [35, 45], [31, 51]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.2" ry="1.8" fill="#FFD84D"/>`).join('')
   + `<path d="M20 22c4-2 6-6 6-8 2 2 4 4 6 4 2 0 4-2 6-4 0 2 2 6 6 8-6 2-18 2-24 0z" fill="#5DB143" ${st(2)}/>`);
-export const POIRE = svg(
+export const POIRE = item('POIRE',
   `<path d="M32 12c-6 0-8 8-8 14-8 6-14 12-14 20 0 8 8 14 22 14s22-6 22-14c0-8-6-14-14-20 0-6-2-14-8-14z" fill="#86CC63" ${st()}/>`
   + `<path d="M32 12l2-6" ${st(3)}/><path d="M34 10c4-3 9-2 10 0-3 3-7 3-10 0z" fill="#5DB143" ${st(2)}/>` + shine(22, 40, 4));
-export const ORANGE_FRUIT = svg(
+export const ORANGE_FRUIT = item('ORANGE_FRUIT',
   `<circle cx="32" cy="36" r="22" fill="#F5A524" ${st()}/>`
   + [[24, 30], [36, 26], [42, 38], [28, 44], [20, 40], [38, 48]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="#F5A524"/>`).join('')
   + `<path d="M32 14c2-4 8-6 12-4-2 4-8 6-12 4z" fill="#5DB143" ${st(2)}/>` + shine(23, 27, 4));
-export const CERISES = svg(
+export const CERISES = item('CERISES',
   `<path d="M22 44C24 28 30 16 42 8M42 44c-2-14 0-26 0-36" fill="none" stroke="#5DB143" stroke-width="3" stroke-linecap="round"/>`
   + `<path d="M42 8c6-2 12 0 14 4-6 2-12 0-14-4z" fill="#5DB143" ${st(2)}/>`
   + `<circle cx="20" cy="48" r="10" fill="#E5484D" ${st()}/><circle cx="42" cy="48" r="10" fill="#E5484D" ${st()}/>` + shine(16, 44, 2.6) + shine(38, 44, 2.6));

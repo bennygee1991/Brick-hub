@@ -2327,12 +2327,24 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .ft-back.parc { background: radial-gradient(ellipse 60% 26% at 20% calc(100% - var(--counter)), #7BC74D 98%, transparent), radial-gradient(ellipse 70% 30% at 86% calc(100% - var(--counter)), #7BC74D 98%, transparent), linear-gradient(#BFE6FF calc(100% - var(--counter)), #86CC63 calc(100% - var(--counter)) 100%); }
 .ft-back img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; opacity: 0; transition: opacity .2s; }
 .ft-back img.in { opacity: 1; }
+/* While the town's buildings arrive */
+.ft-cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: linear-gradient(#BFE6FF, #FFF9EE 70%); transition: opacity .35s; pointer-events: none; }
+.ft-cover svg { width: 140px; height: 140px; animation: ft-idle 1.6s ease-in-out infinite; }
+.ft-cover.off { opacity: 0; }
+/* The Blender pictures, over the drawn ones once they have loaded (scenes.ts dressPictures) */
+.ft-made svg[data-item] { background: var(--ft-items) calc(var(--col) * 20%) calc(var(--row) * 50%) / 600% 300% no-repeat; }
+.ft-face-lucie svg[data-face="lucie"] { background: var(--ft-face-lucie) center / contain no-repeat; }
+.ft-face-miette svg[data-face="miette"] { background: var(--ft-face-miette) center / contain no-repeat; }
+.ft-face-prune svg[data-face="prune"] { background: var(--ft-face-prune) center / contain no-repeat; }
+.ft-face-tictac svg[data-face="tictac"] { background: var(--ft-face-tictac) center / contain no-repeat; }
+.ft-made svg[data-item] > *, .ft-face-lucie svg[data-face="lucie"] > *, .ft-face-miette svg[data-face="miette"] > *, .ft-face-prune svg[data-face="prune"] > *, .ft-face-tictac svg[data-face="tictac"] > * { visibility: hidden; }
 .ft-keeper { position: absolute; left: max(8px, env(safe-area-inset-left)); bottom: 0; width: 23%; height: 56%; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .ft-keeper > svg { height: 100%; max-width: 100%; animation: ft-idle 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
 .ft-keeper .k-head { transform-box: fill-box; transform-origin: 50% 100%; }
 .ft-keeper.talk .k-head { animation: ft-nod .5s ease-in-out infinite; }
-.ft-keeper canvas.talk, .ft-keeper.talk canvas.idle { display: none; }
-.ft-keeper.talk canvas.talk { display: block; }
+.ft-keeper canvas { flex: none; }
+.ft-keeper canvas.talk, .ft-keeper canvas.cheer, .ft-keeper.talk canvas.idle, .ft-keeper.cheer canvas.idle, .ft-keeper.cheer canvas.talk { display: none; }
+.ft-keeper.talk:not(.cheer) canvas.talk, .ft-keeper.cheer canvas.cheer { display: block; }
 @keyframes ft-idle { 50% { transform: scaleY(1.018); } }
 @keyframes ft-nod { 50% { transform: rotate(3deg) translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .ft-keeper > svg, .ft-keeper.talk .k-head { animation: none; } }

@@ -441,10 +441,13 @@ class Model:
         self.parts.append(ob)
         return ob
 
+    #: Set to 1 in a script for crisp one-step edges: a third of the triangles, for things always seen from far off
+    bevel_steps = None
+
     def _bevel(self, bm, width, segs=None, angle=30.0):
         if width <= 0:
             return []
-        segs = segs or self.d(2, 1)
+        segs = segs or self.bevel_steps or self.d(2, 1)
         edges = [e for e in bm.edges if len(e.link_faces) == 2 and math.degrees(e.calc_face_angle(0)) > angle]
         if not edges:
             return []

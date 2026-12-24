@@ -1,0 +1,128 @@
+{
+ "bac_fleurs": {
+  "bytes": 16984,
+  "tris": {
+   "lod0": 574,
+   "lod1": 452
+  },
+  "script": "street",
+  "hash": "e384b947"
+ },
+ "banc": {
+  "bytes": 12676,
+  "tris": {
+   "lod0": 356,
+   "lod1": 308
+  },
+  "script": "street",
+  "hash": "1d1361c4"
+ },
+ "boulangerie": {
+  "bytes": 216292,
+  "tris": {
+   "lod0": 10470,
+   "lod1": 4498
+  },
+  "script": "buildings",
+  "hash": "391c8637"
+ },
+ "ecole": {
+  "bytes": 275184,
+  "tris": {
+   "lod0": 11370,
+   "lod1": 5334
+  },
+  "script": "buildings",
+  "hash": "04f59c53"
+ },
+ "fontaine": {
+  "bytes": 71656,
+  "tris": {
+   "lod0": 4656,
+   "lod1": 615
+  },
+  "script": "street",
+  "hash": "bd23328c"
+ },
+ "gare": {
+  "bytes": 263256,
+  "tris": {
+   "lod0": 10964,
+   "lod1": 5146
+  },
+  "script": "buildings",
+  "hash": "37fff5f2"
+ },
+ "guirlande": {
+  "bytes": 21844,
+  "tris": {
+   "lod0": 84,
+   "lod1": 84
+  },
+  "script": "street",
+  "hash": "b781f9ae"
+ },
+ "lampadaire": {
+  "bytes": 17848,
+  "tris": {
+   "lod0": 694,
+   "lod1": 290
+  },
+  "script": "street",
+  "hash": "1dcd82e9"
+ },
+ "maison": {
+  "bytes": 200712,
+  "tris": {
+   "lod0": 9542,
+   "lod1": 4336
+  },
+  "script": "buildings",
+  "hash": "eda3a167"
+ },
+ "marche_stalls": {
+  "bytes": 216756,
+  "tris": {
+   "lod0": 8674,
+   "lod1": 2904
+  },
+  "script": "buildings",
+  "hash": "037ba42b"
+ },
+ "parc": {
+  "bytes": 161004,
+  "tris": {
+   "lod0": 9810,
+   "lod1": 3573
+  },
+  "script": "buildings",
+  "hash": "382c7136"
+ },
+ "place_base": {
+  "bytes": 172880,
+  "tris": {
+   "lod0": 10884,
+   "lod1": 4190
+  },
+  "script": "street",
+  "hash": "26a5c154"
+ },
+ "table_parasol": {
+  "bytes": 33224,
+  "tris": {
+   "lod0": 1544,
+   "lod1": 760
+  },
+  "script": "street",
+  "hash": "9a592063"
+ },
+ "train": {
+  "bytes": 100780,
+  "tris": {
+   "lod0": 2702,
+   "lod1": 1576
+  },
+  "script": "street",
+  "hash": "f87d8f0a"
+ }
+}

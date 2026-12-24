@@ -1,4 +1,4 @@
-/** What art there is in public/, from its own lists (models.json, and one .json a sprite group). */
+/** What art there is in public/, from its own lists (models.json, one .json a sprite group, and pictures.json). */
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -16,6 +16,11 @@ export function artFiles(pub) {
   }
   for (const area of dirs(path.join(pub, 'assets/sprites'))) for (const f of fs.readdirSync(path.join(pub, 'assets/sprites', area)).filter((x) => x.endsWith('.json')).sort()) {
     const list = `assets/sprites/${area}/${f}`, j = json(path.join(pub, list));
+    // Single pictures (rooms, faces) share one list
+    if (f === 'pictures.json') {
+      for (const [n, e] of Object.entries(j)) { const file = `assets/sprites/${area}/${n}.webp`; out.push({ area, list, file, key: n, hash: e.hash, bytes: size(file) }); }
+      continue;
+    }
     for (const s of ['1x', '2x']) out.push({ area, list, file: list.replace(/\.json$/, `@${s}.webp`), key: s, hash: j.hash?.[s], bytes: size(list.replace(/\.json$/, `@${s}.webp`)) });
   }
   return out;

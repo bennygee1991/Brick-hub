@@ -600,13 +600,13 @@ Played through from the first card to the results on 24 December, by a script wi
 
 - [x] **9** La liste de Lucie: three daily errands
 - [x] **10** Diorama interiors and shopkeepers (drawn in code; the Blender pictures come with the art)
-- [ ] **32** Phone performance pass
+- [x] **32** Phone performance pass (97,000 triangles, 34 draw calls; measured here, not on a tablet)
 
 **Session French M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **33** Tests, autoplay and docs (add tests with every change; tick once pass 1 is covered)
-- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time (what belongs to the Should places waits for them)
+- [x] **33** Tests, autoplay and docs (`npm run french-autoplay`)
+- [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 
 ### 1.12 Tumbledown Tower

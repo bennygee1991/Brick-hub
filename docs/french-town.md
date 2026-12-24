@@ -79,7 +79,23 @@ Each place has its own page:
   else is drawn in code. The house family are now la famille Lapin, dressed and in frames. On a phone, what is
   being said goes up beside the place's name so the game has the rest of the screen.
 
+- **The art** (`art/blender/french`): the square, its six buildings and the street pieces are Blender models
+  (`public/models/french`, 1.8 MB); the rooms, the people behind the counters, the cakes and fruit and the faces in the
+  bubbles are pictures made from Blender models (`public/assets/sprites/french`). The town goes up under a cover
+  that waits up to five seconds for the models. Whatever has not come by then is built in code, as before, and every
+  picture has a drawing under it.
+- **32, speed** (measured here, in a desktop browser with no graphics chip, at 844 x 390 with the battery saver on; not on a
+  tablet): the town opens in 1.7 to 2.5 s; a place opens in under 40 ms once its room has been fetched; the square is
+  97,000 triangles and 34 draw calls, shadows included (the targets were 200,000 and 100). Rooms are 25 to 42 KB each.
+  The battery saver also stills the fountain. The scene merger already draws the street as one, so the far-away
+  versions of the buildings are not used: the whole square is within 25 units of the camera.
+- **33, the play-through**: `npm run french-autoplay` plays the town as both children (three errands, every
+  place, every activity, the passport and the album), and fails on an error or a button that is too small.
+  `-- --pictures` makes `docs/screenshots/ft2-*.jpg` again.
+
 ## Files
+
+- `art/blender/french/` (`buildings.py`, `street.py`, `sprites/`): the originals of all the art.
 
 - `src/core/frenchClips.ts`, `src/homework/french/say.ts` and `lines.ts`: the recorded French.
 - `src/homework/french/memory.ts`: which words a child knows and when they come back.

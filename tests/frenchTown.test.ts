@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultFamily, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
 import { agesFor, deal, openPlace, wordsIn } from '../src/homework/french/place';
@@ -402,5 +403,33 @@ describe('inside a place', () => {
       expect(root.querySelector('.ft-keeper')!.classList.contains('talk')).toBe(true);
       close();
     }
+  });
+});
+
+describe('the town\'s Blender art', () => {
+  const dir = 'public/assets/sprites/french';
+  it('has a model for each piece, light enough for a tablet', () => {
+    const list = JSON.parse(fs.readFileSync('public/models/french/models.json', 'utf8')) as Record<string, { tris: { lod0: number }; bytes: number }>;
+    for (const n of [...PLACES.map((p) => (p.id === 'marche' ? 'marche_stalls' : p.id)), 'place_base', 'fontaine', 'lampadaire', 'banc', 'bac_fleurs', 'table_parasol', 'guirlande', 'train']) {
+      expect(fs.existsSync(`public/models/french/${n}.glb`), n).toBe(true);
+      expect(list[n].tris.lod0, n).toBeLessThan(12500);
+    }
+    expect(Object.values(list).reduce((n, m) => n + m.bytes, 0)).toBeLessThan(2_600_000);
+  });
+  it('has a small picture of every room, and everybody who works in one', () => {
+    for (const p of PLACES) {
+      expect(fs.statSync(`${dir}/interior_${p.id}.webp`).size, p.id).toBeLessThan(180 * 1024);
+      for (const x of ['@1x', '@2x']) expect(fs.existsSync(`${dir}/keeper_${p.keeper}${x}.webp`), p.keeper).toBe(true);
+      expect(fs.existsSync(`${dir}/face_${p.keeper}.webp`), p.keeper).toBe(true);
+    }
+  });
+  it('knows which picture on the sheet is which', () => {
+    expect(fs.existsSync(`${dir}/sheet_items.webp`)).toBe(true);
+    const cells = A.ITEMS.map((n) => /--col:(\d);--row:(\d)/.exec((A as unknown as Record<string, string>)[n])!.slice(1).join());
+    expect(new Set(cells).size).toBe(12);
+    // The same order as the sheet was made in
+    const py = fs.readFileSync('art/blender/french/sprites/items.py', 'utf8');
+    const order = [...py.slice(py.indexOf('\nITEMS = [')).matchAll(/\((\w+), \(/g)].map((m) => m[1]).slice(0, 12);
+    expect(order).toEqual(A.ITEMS.map((i) => i.toLowerCase().replace('_fruit', '')));
   });
 });

@@ -79,6 +79,18 @@ export function loadAtlas(area: string, group: string): Promise<Atlas | null> {
   return p;
 }
 
+const pictureLists = new Map<string, Promise<Record<string, { hash: string; at?: Record<string, number[]> }>>>();
+/** The address of a whole picture (a room, a sheet of things, a face), or null if this area has none of that name. */
+export function pictureUrl(area: string, name: string): Promise<string | null> {
+  let p = pictureLists.get(area);
+  if (!p) {
+    const folder = `${base()}assets/sprites/${area}/`;
+    p = fetch(`${folder}pictures.json`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.json(); }).catch(() => { pictureLists.delete(area); return {}; });
+    pictureLists.set(area, p!);
+  }
+  return p!.then((l) => (l[name] ? `${base()}assets/sprites/${area}/${name}.webp?v=${l[name].hash}` : null));
+}
+
 /** Fetch several groups ahead of time. */
 export const preload = (area: string, groups: string[]): Promise<void> => Promise.all(groups.map((g) => loadAtlas(area, g))).then(() => undefined);
 
@@ -107,8 +119,8 @@ export function drawSprite(c: CanvasRenderingContext2D, atlas: Atlas, name: stri
 }
 
 /** The smallest box, measured from the pivot, that holds every frame: so nothing jumps about. */
-export function boundsOf(list: SpriteList, name: string): { x: number; y: number; w: number; h: number } | null {
-  const fs = (list.anims[name]?.frames ?? [name]).map((n) => list.frames[n]).filter(Boolean);
+export function boundsOf(list: SpriteList, name: string, others: string[] = []): { x: number; y: number; w: number; h: number } | null {
+  const fs = [name, ...others].flatMap((a) => list.anims[a]?.frames ?? [a]).map((n) => list.frames[n]).filter(Boolean);
   if (!fs.length) return null;
   const x = Math.min(...fs.map((f) => -f.ox)), y = Math.min(...fs.map((f) => -f.oy));
   return { x, y, w: Math.max(...fs.map((f) => f.w - f.ox)) - x, h: Math.max(...fs.map((f) => f.h - f.oy)) - y };
@@ -119,6 +131,8 @@ export function boundsOf(list: SpriteList, name: string): { x: number; y: number
 export interface SpriteElOptions {
   /** The longest side, in CSS pixels. */
   size: number;
+  /** Other animations of the same character this one takes turns with: they all get one size and one place, so nothing jumps. */
+  with?: string[];
   /** An SVG (as text) to show if the sprites do not load. */
   fallback?: string;
   /** What a screen reader says. Left out, the picture is decoration. */
@@ -175,7 +189,7 @@ export function spriteEl(area: string, group: string, name: string, o: SpriteElO
   el.dataset.sprite = 'loading';
 
   void loadAtlas(area, group).then((atlas) => {
-    const box = atlas && boundsOf(atlas, name);
+    const box = atlas && boundsOf(atlas, name, o.with);
     if (!atlas || !box) { el.dataset.sprite = 'fallback'; if (o.fallback) drawSvg(el, o.fallback); o.onEnd?.(); return; }
     const k = size(box.w, box.h), c = el.getContext('2d');
     let shown: SpriteFrame | null = null;

@@ -43,6 +43,7 @@ LIGHTS = {
 ANGLES = {'side': (0, 0, 1), 'front': (0, 0, 1), 'three_quarter': (0.47, 0.574, 0.671), 'top': (0, 1, 0),
           'front_high': (0, 0.3, 0.95),   # from the front, looking down a little: into a box or a basket
           'table': (0, 0.643, 0.766),     # looking down at a board game from a chair
+          'room': (0, 0.259, 0.966),        # 15 degrees down, into a toy room
           'board': (0, 0.819, 0.574),       # 55 degrees down, standing at the table
           'portrait': (0.171, 0.174, 0.97)}   # 10 degrees round and 10 degrees down
 
@@ -61,6 +62,48 @@ def group(name, light='daytime', cropped=False):
             os.remove(os.path.join(out, f))
     _g.clear()
     _g.update(name=name, light=light, cropped=cropped, dir=out, frames={}, anims={})
+
+
+def photo(name, kind, light='daytime', clear=False):
+    """Start one whole picture with nothing see-through: public/assets/sprites/<area>/<kind>_<name>.webp,
+    listed in pictures.json there with its places. Take it with
+    take(m), after setup_sprite_scene(1600, ...). `clear` keeps the see-through background. Its shadows come from the light alone (see plain_shade)."""
+    group(name, light, cropped=True)
+    _g.update(photo=kind, clear=clear)
+
+
+def plain_shade(on=True):
+    """Leave out the shade painted on each corner. Big flat walls and floors have few corners to paint it on, so
+    in a whole room it turns to smudges; the real light makes the shadows there."""
+    if not hasattr(tb, '_bake_ao'):
+        tb._bake_ao = tb.bake_ao
+
+    def white(parts):
+        import numpy as np
+        for ob in parts:
+            a = ob.data.color_attributes.new('ao', 'FLOAT_COLOR', 'CORNER')
+            a.data.foreach_set('color', np.ones(len(ob.data.loops) * 4, np.float32))
+    tb.bake_ao = white if on else tb._bake_ao
+
+
+def take(m, anchors=None, moment=None):
+    """The photo. `anchors`: {name: (x, y, z)}, noted as [percent from the left, percent up from the bottom].
+    `moment`: ('idle', 0) takes that frame of an action the model was given with m.action()."""
+    if moment:
+        for tr in _tracks(m, moment[0]):
+            tr.mute = False
+        bpy.context.scene.frame_set(moment[1])
+    _picture(_g['name'])
+    if anchors:
+        cam, sc = bpy.context.scene.camera, bpy.context.scene
+        q = cam.rotation_euler.to_quaternion()
+        w, h = _g['px']
+        k = max(w, h) / cam.data.ortho_scale
+        out = {}
+        for n, at in anchors.items():
+            p = tb.to_blender(at) - cam.location
+            out[n] = [round(50 + 100 * p.dot(q @ Vector((1, 0, 0))) * k / w, 1), round(50 + 100 * p.dot(q @ Vector((0, 1, 0))) * k / h, 1)]
+        _g['anchors'] = out
 
 
 def load(path):
@@ -302,5 +345,5 @@ def _tracks(m, action):
 def finish():
     """Write the group's list for scripts/sprites.mjs to pack."""
     with open(os.path.join(_g['dir'], 'group.json'), 'w') as f:
-        json.dump({'group': _g['name'], 'cropped': _g['cropped'], 'frames': _g['frames'], 'anims': _g['anims']}, f)
+        json.dump({'group': _g['name'], 'cropped': _g['cropped'], 'photo': _g.get('photo'), 'clear': _g.get('clear', False), 'anchors': _g.get('anchors'), 'frames': _g['frames'], 'anims': _g['anims']}, f)
     print('SPRITE_GROUP ' + json.dumps({'group': _g['name'], 'frames': len(_g['frames'])}), flush=True)
