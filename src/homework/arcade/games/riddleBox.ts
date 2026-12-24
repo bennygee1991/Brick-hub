@@ -4,6 +4,7 @@
  */
 import { sfx, tune } from '../../../core/audio';
 import { PAL } from '../../../core/palette';
+import { toyPic } from '../art';
 import { speak } from '../../speech';
 import { jokeFor } from '../puzzlebox';
 import { act, burst, gridOf, toy, type CabinetGame, type Kit, type Target } from './game';
@@ -11,8 +12,8 @@ import { act, burst, gridOf, toy, type CabinetGame, type Kit, type Target } from
 const INK = PAL.ink;
 export const BOX = `<svg viewBox="0 0 260 260" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="rb-in"><path d="M-40-60h340v205H-40z"/></clipPath></defs>
 <ellipse cx="125" cy="250" rx="94" ry="8" fill="${INK}" opacity=".22"/>
-<g class="lid"><path d="M56 146l14-26h110l14 26z" fill="${PAL.teal}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><circle cx="125" cy="116" r="7" fill="${PAL.butter}" stroke="${INK}" stroke-width="3"/></g>
-<g clip-path="url(#rb-in)"><g class="prof">
+<g class="lid">${toyPic('riddle/lid', 125, 134, 148, `<path d="M56 146l14-26h110l14 26z" fill="${PAL.teal}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><circle cx="125" cy="116" r="7" fill="${PAL.butter}" stroke="${INK}" stroke-width="3"/>`)}</g>
+<g clip-path="url(#rb-in)"><g class="prof">${toyPic('riddle/prof', 145, 131, 209, `
   <path d="M100 210q50-9 50-18t-50-6 0-14 50-8-50-8 0-12 50-8-50-6" fill="none" stroke="${PAL.pink}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M94 124h62l-10 18h-42z" fill="${PAL.lilac}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
   <g class="glove"><path d="M158 128q22-4 34-20" stroke="${PAL.plum}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M186 112c-6-12 6-22 16-16l22-6c8 0 8 9 0 10l-14 5c6 10-12 20-24 7z" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></g>
@@ -21,9 +22,9 @@ export const BOX = `<svg viewBox="0 0 260 260" aria-hidden="true" xmlns="http://
   <circle cx="107" cy="80" r="15" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="143" cy="80" r="15" fill="#fff" stroke="${INK}" stroke-width="4"/><path d="M121 78h8" stroke="${INK}" stroke-width="4"/><circle cx="109" cy="81" r="5" fill="${INK}"/><circle cx="141" cy="81" r="5" fill="${INK}"/>
   <path d="M125 98c-9-6-22-3-28 5-6-3-10 2-7 7 8 8 25 7 35-4 10 11 27 12 35 4 3-5-1-10-7-7-6-8-19-11-28-5z" fill="${PAL.lilac}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M118 114q7 6 14 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
   <path d="M92 50v-14h66v14c-14 9-52 9-66 0z" fill="${PAL.plum}" stroke="${INK}" stroke-width="4"/><path d="M66 34l59-20 59 20-59 18z" fill="${PAL.plum}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><path d="M125 33l46 8v18" fill="none" stroke="${PAL.yellow}" stroke-width="4"/><circle cx="171" cy="62" r="5" fill="${PAL.yellow}" stroke="${INK}" stroke-width="2.5"/>
-</g></g>
-<rect x="52" y="145" width="146" height="102" rx="10" fill="${PAL.teal}" stroke="${INK}" stroke-width="5"/><path d="M54 164v-8a10 10 0 0 1 10-10h14zM196 164v-8a10 10 0 0 0-10-10h-14zM54 226v10a10 10 0 0 0 10 10h14zM196 226v10a10 10 0 0 1-10 10h-14z" fill="${PAL.butter}"/><text x="125" y="213" text-anchor="middle" font-size="50" font-weight="800" fill="${PAL.butter}" font-family="inherit">?</text>
-<g class="crank"><path d="M200 196h22v-24" fill="none" stroke="${PAL.steel}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="222" cy="166" r="11" fill="${PAL.orange}" stroke="${INK}" stroke-width="4"/></g></svg>`;
+`)}</g></g>
+${toyPic('riddle/box', 125, 196, 152, `<rect x="52" y="145" width="146" height="102" rx="10" fill="${PAL.teal}" stroke="${INK}" stroke-width="5"/><path d="M54 164v-8a10 10 0 0 1 10-10h14zM196 164v-8a10 10 0 0 0-10-10h-14zM54 226v10a10 10 0 0 0 10 10h14zM196 226v10a10 10 0 0 1-10 10h-14z" fill="${PAL.butter}"/>`)}<text x="125" y="213" text-anchor="middle" font-size="50" font-weight="800" fill="${PAL.butter}" font-family="inherit">?</text>
+<g class="crank">${toyPic('riddle/crank', 211, 181, 46, `<path d="M200 196h22v-24" fill="none" stroke="${PAL.steel}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="222" cy="166" r="11" fill="${PAL.orange}" stroke="${INK}" stroke-width="4"/>`)}</g></svg>`;
 
 export function riddleBox(): CabinetGame {
   let kit: Kit, field: HTMLElement, box: HTMLElement, bubble: HTMLButtonElement, turn = 0;

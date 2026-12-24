@@ -40,8 +40,8 @@ export async function backing(box: HTMLElement, area: string, group: string, nam
   box.classList.add('dressed');
 }
 
-/** Marks a drawing that a picture can replace. `pic` is area/group/frame. */
-export const picture = (pic: string, x: number, y: number, size: number, drawing: string): string => `<g data-pic="${pic}" data-fit="${x} ${y} ${size}">${drawing}</g>`;
+/** Marks a drawing that a picture can replace. `pic` is area/group/frame. With `foot`, (x, y) is the middle of its bottom edge, so things of different heights stand level. */
+export const picture = (pic: string, x: number, y: number, size: number, drawing: string, foot = false): string => `<g data-pic="${pic}" data-fit="${x} ${y} ${size}${foot ? ' 1' : ''}">${drawing}</g>`;
 
 /** Swaps in the pictures for every marked drawing inside `root`. */
 export async function dress(root: Element): Promise<void> {
@@ -50,10 +50,11 @@ export async function dress(root: Element): Promise<void> {
   await Promise.all([...groups].map(async ([key, gs]) => {
     const [area, group] = key.split('/'), atlas = await loadAtlas(area, group);
     if (atlas) for (const g of gs) {
-      const p = cutFrame(key, atlas, g.dataset.pic!.slice(key.length + 1)), [x, y, size] = g.dataset.fit!.split(' ').map(Number);
+      if (!g.dataset.pic) continue; // done already, by another call that was waiting too
+      const p = cutFrame(key, atlas, g.dataset.pic!.slice(key.length + 1)), [x, y, size, foot] = g.dataset.fit!.split(' ').map(Number);
       if (!p) continue;
       const k = size / Math.max(p.w, p.h);
-      g.innerHTML = imageTag(p.href, x - (p.w * k) / 2, y - (p.h * k) / 2, p.w * k, p.h * k);
+      g.innerHTML = imageTag(p.href, x - (p.w * k) / 2, y - (p.h * k) / (foot ? 1 : 2), p.w * k, p.h * k);
       g.removeAttribute('data-pic');
     }
   }));

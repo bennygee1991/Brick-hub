@@ -7,6 +7,7 @@ import { isCalm } from '../../core/calm';
 import type { Child } from '../../family/family';
 import { button, h } from '../../ui/dom';
 import { confettiBurst } from '../celebrate';
+import { dress as put } from '../../core/spriteImage';
 import { award } from '../stickers';
 import * as A from './art';
 import type { Cabinet, CabinetId } from './cabinets';
@@ -56,6 +57,7 @@ export function buildCounter(o: CounterOpts): { el: HTMLElement; focus(): void }
       h('div', { class: 'la-shelves', style: `--cols:${n}` }, ...rows.map((r) => h('div', { class: 'la-shelf' }, ...r.map(tile)))),
       h('div', { class: 'la-counter-foot' }, backB, h('span', { class: 'la-counter-penny', html: pennyIn(arcadeOf(c).hat) }), h('b', {}, 'Prize Counter')));
     open = null;
+    void put(el);
   }
 
   const shut = () => { open?.remove(); open = null; el.querySelector<HTMLElement>(`[data-prize="${last}"]`)?.focus({ preventScroll: true }); };
@@ -95,6 +97,7 @@ export function buildCounter(o: CounterOpts): { el: HTMLElement; focus(): void }
     open.addEventListener('click', (e) => { if (e.target === open && !paying) shut(); });
     open.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
     el.append(open);
+    void put(open);
     (acts[acts.length - 1] as HTMLElement).focus({ preventScroll: true });
     o.say(words);
   }

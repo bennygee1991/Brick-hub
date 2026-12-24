@@ -5,6 +5,7 @@
  */
 import { sfx } from '../../../core/audio';
 import { PAL } from '../../../core/palette';
+import { colourName, toyPic } from '../art';
 import { act, rowOf, toy, type CabinetGame, type Kit, type Target } from './game';
 
 const INK = PAL.ink;
@@ -27,14 +28,14 @@ export const SHORT: Stop[] = [...UP, [288, 70, 1], [312, 132, 2], ...HOME];
 export const MEGA: Stop[] = [...UP, [330, 34], [190, 116, 0], [72, 210], [44, 130], [72, 56], [140, 36], [226, 60, 1], [288, 150, 2], ...HOME];
 
 const TABLE_SVG = `<svg viewBox="0 0 ${TABLE.w} ${TABLE.h}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-<rect x="6" y="4" width="468" height="272" rx="30" fill="${PAL.oak}" stroke="${INK}" stroke-width="4"/><rect x="18" y="14" width="444" height="252" rx="22" fill="${PAL.plum}"/>
+${toyPic('pinball/table', 240, 140, 470, `<rect x="6" y="4" width="468" height="272" rx="30" fill="${PAL.oak}" stroke="${INK}" stroke-width="4"/><rect x="18" y="14" width="444" height="252" rx="22" fill="${PAL.plum}"/>
 ${Array.from({ length: 9 }, (_, i) => `<circle cx="${42 + i * 49}" cy="9" r="3.4" fill="${PAL.butter}"/>`).join('')}
-<g fill="none" stroke="${PAL.lilac}" stroke-width="5" stroke-linecap="round" opacity=".55"><path d="M424 76v176M110 246l80 14M214 26q-20 22-14 40M340 26q16 20 4 40"/></g>
+<g fill="none" stroke="${PAL.lilac}" stroke-width="5" stroke-linecap="round" opacity=".55"><path d="M424 76v176M110 246l80 14M214 26q-20 22-14 40M340 26q16 20 4 40"/></g>`)}
 <path class="ramp" d="M88 224C40 196 34 60 146 36" fill="none" stroke="${PAL.teal}" stroke-width="30" stroke-linecap="round"/><path class="ramp-line" d="M88 224C40 196 34 60 146 36" fill="none" stroke="${PAL.peach}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 17"/>
-${BUMPERS.map(([x, y, c], i) => `<g class="bumper" data-b="${i}"><circle cx="${x}" cy="${y + 5}" r="27" fill="${INK}" opacity=".35"/><circle cx="${x}" cy="${y}" r="26" fill="${c}" stroke="${INK}" stroke-width="3.5"/><circle cx="${x}" cy="${y}" r="15" fill="#fff" opacity=".92"/><path d="M${x} ${y - 9}l2.8 5.8 6.2.8-4.6 4.3 1.2 6.2-5.6-3-5.6 3 1.2-6.2-4.6-4.3 6.2-.8z" fill="${c}"/></g>`).join('')}
+${BUMPERS.map(([x, y, c], i) => `<g class="bumper" data-b="${i}">${toyPic(`pinball/bumper_${colourName(c)}`, x, y, 56, `<circle cx="${x}" cy="${y + 5}" r="27" fill="${INK}" opacity=".35"/><circle cx="${x}" cy="${y}" r="26" fill="${c}" stroke="${INK}" stroke-width="3.5"/><circle cx="${x}" cy="${y}" r="15" fill="#fff" opacity=".92"/><path d="M${x} ${y - 9}l2.8 5.8 6.2.8-4.6 4.3 1.2 6.2-5.6-3-5.6 3 1.2-6.2-4.6-4.3 6.2-.8z" fill="${c}"/>`)}</g>`).join('')}
 <g class="plunger"><path d="M443 244v26" stroke="${PAL.steel}" stroke-width="8"/><rect x="430" y="256" width="26" height="14" rx="5" fill="${PAL.red}" stroke="${INK}" stroke-width="3"/></g>
-<g class="ball two"><circle r="10" fill="${PAL.silver}" stroke="${INK}" stroke-width="2.5"/><circle cx="-3" cy="-4" r="2.6" fill="#fff"/></g><g class="ball"><circle r="11" fill="${PAL.silver}" stroke="${INK}" stroke-width="2.5"/><circle cx="-3" cy="-4" r="3" fill="#fff"/></g></svg>`;
-const KNOB = `<svg viewBox="0 0 100 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M50 84v32" stroke="${PAL.steel}" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="48" r="44" fill="${PAL.red}" stroke="${INK}" stroke-width="5"/><circle cx="50" cy="48" r="33" fill="${PAL.cream}"/></svg>`;
+<g class="ball two">${toyPic('pinball/steel', 0, 0, 22, `<circle r="10" fill="${PAL.silver}" stroke="${INK}" stroke-width="2.5"/><circle cx="-3" cy="-4" r="2.6" fill="#fff"/>`)}</g><g class="ball">${toyPic('pinball/steel', 0, 0, 24, `<circle r="11" fill="${PAL.silver}" stroke="${INK}" stroke-width="2.5"/><circle cx="-3" cy="-4" r="3" fill="#fff"/>`)}</g></svg>`;
+const KNOB = `<svg viewBox="0 0 100 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${toyPic('pinball/knob', 50, 119, 118, `<path d="M50 84v32" stroke="${PAL.steel}" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="48" r="44" fill="${PAL.red}" stroke="${INK}" stroke-width="5"/><circle cx="50" cy="48" r="33" fill="${PAL.cream}"/>`, true)}</svg>`;
 
 export function wayFor(o: { firstTry: boolean; streak: number }, turn: number, timed: boolean): Stop[] {
   if (o.firstTry && o.streak >= 3 && !timed) return MEGA;

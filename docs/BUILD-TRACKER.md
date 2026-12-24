@@ -786,10 +786,11 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Arcade M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **LA-34** Blender art into the game (Should, moved up so the new art shows)
-- [ ] **LA-37** Tests (add tests with every change; tick once pass 1 is covered)
-- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - 14 picture sheets (Penny and her hats, every game, the cabinets and trims, the prizes) and the classroom's arcade table. The sheets add up to about 0.8 MB, and every one has its drawing underneath. The Should art comes with the Should changes.
+- [x] **LA-34** Blender art into the game (Should, moved up so the new art shows)
+- [x] **LA-37** Tests (add tests with every change; tick once pass 1 is covered)
+- [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge (played by the computer in a browser at phone and tablet sizes; nobody has tried it on a tablet)
 - [ ] **STOP: the children try it**
 
 ### 1.16 Block Builder

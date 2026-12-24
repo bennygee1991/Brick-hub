@@ -1,9 +1,11 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dayKey, fam, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
 import { mergeProgress } from '../src/family/merge';
 import { DAY_TOKENS, EMPTIED_TOKENS, addMiss, arcadeOf, cabinetStars, earnTokens, findTokens, openArcade, plaqueFor, pushedOff, roundStars, scoreRound, tidyMisses, tokensFor, tokensOf, type Score } from '../src/homework/arcade/arcade';
-import { MEANING_WORDS, ROUND, ROUND_YOUNG, asChoices, makeQ, sameQ, SHAPE_SKILLS, warmUp, withId, type CabinetId, type Ctx } from '../src/homework/arcade/cabinets';
+import * as art from '../src/homework/arcade/art';
+import { pennyIn } from '../src/homework/arcade/prizeArt';
+import { MEANING_WORDS, ROUND, ROUND_YOUNG, asChoices, cabinetsFor, makeQ, sameQ, SHAPE_SKILLS, warmUp, withId, type CabinetId, type Ctx } from '../src/homework/arcade/cabinets';
 import { caughtWords } from '../src/homework/arcade/aquarium';
 import { LAYOUT } from '../src/homework/arcade/games/shapeParade';
 import { GAMES, rowOf, type CabinetGame, type Kit, type Target, type Win } from '../src/homework/arcade/games/game';
@@ -415,6 +417,32 @@ describe('Every game, over three hundred questions', () => {
       const text = readFileSync(`${dir}/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, ' ');
       for (const [str] of text.matchAll(/'(?:[^'\\\n]|\\.)*'|"[^"\n]*"|`[^`]*`/g)) expect(str, `${f}: ${str.slice(0, 80)}`).not.toMatch(/\b(wrong|fail(ed)?|lose|lost|loser|game over|jackpot|bet|gambl\w*|slow(ly|er)?)\b/i);
     }
+  });
+});
+
+describe('Blender toys', () => {
+  it('has every picture the arcade asks for, in lists small enough for a tablet', async () => {
+    const asked = new Set<string>(), note = (html: string) => { for (const [, p] of html.matchAll(/data-pic="([^"]+)"/g)) asked.add(p); };
+    for (const young of [true, false]) for (const cab of cabinetsFor(young)) for (const p of ['bronze', 'silver', 'gold', null] as const) note(art.bigCabinet(cab.colour, cab.screen, p));
+    for (const p of PRIZES) { note(p.art); if (p.colour) note(art.bigCabinet(p.colour, '', null)); if (p.kind === 'penny-hat') note(pennyIn(p.id)); }
+    [art.PENNY, art.TOKEN, art.JAR, art.COUNTER].forEach(note);
+    for (const [id, young] of [['count', true], ['sounds', true], ['words', true], ['pattern', true], ['mental', false], ['tables', false], ['spell', false], ['meaning', false], ['mixed', false], ['review', false]] as [CabinetId, boolean][]) {
+      const g = await REAL[id]!(), field = document.createElement('div');
+      g.mount(field, { young, calm: true, timed: false, pictures: true, total: 8, waiting: () => 9, wait: async () => {} });
+      for (let i = 0; i < 40; i++) for (const t of g.present(makeQ(id === 'review' ? 'spell' : id, ctx(young, i)), i) ?? []) { const el = document.createElement('div'); field.append(el); t.paint(el); }
+      note(field.innerHTML);
+      g.dispose();
+    }
+    expect(asked.size).toBeGreaterThan(60);
+    for (const pic of asked) {
+      const [area, group, name] = pic.split('/'), file = `public/assets/sprites/${area}/${group}`;
+      expect(area).toBe('homework');
+      expect(JSON.parse(readFileSync(`${file}.json`, 'utf8')).frames[name], pic).toBeTruthy();
+      expect(statSync(`${file}@2x.webp`).size, group).toBeLessThan(350_000);
+    }
+  });
+  it('has a table of its own in the classroom', () => {
+    expect(JSON.parse(readFileSync('public/models/homework/models.json', 'utf8')).arcade_table_set.tris.lod0).toBeLessThanOrEqual(3000);
   });
 });
 

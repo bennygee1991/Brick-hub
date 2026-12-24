@@ -5,6 +5,8 @@
  */
 import { sfx, tune } from '../../../core/audio';
 import { PAL } from '../../../core/palette';
+import { dress } from '../../../core/spriteImage';
+import { toyPic } from '../art';
 import { visualSvg } from '../../visuals';
 import type { ArcadeQ } from '../cabinets';
 import { act, between, burst, rowOf, toy, type CabinetGame, type Kit, type Target } from './game';
@@ -14,12 +16,12 @@ const INK = PAL.ink;
 export type Layout = 'gap' | 'pick' | 'seesaw';
 export const LAYOUT: Record<string, Layout> = { 'nr-pattern': 'gap', 'nr-shape': 'pick', 'nr-size': 'pick', 'nr-heavy': 'seesaw' };
 
-const TROLLEY = `<svg class="sp-trolley" viewBox="0 0 120 36" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="3" width="112" height="15" rx="6" fill="${PAL.butter}" stroke="${INK}" stroke-width="3.5"/><path d="M14 10h92" stroke="${PAL.orange}" stroke-width="4" stroke-dasharray="6 8"/><g class="wheels"><circle cx="28" cy="25" r="9" fill="${PAL.red}" stroke="${INK}" stroke-width="3.5"/><circle cx="92" cy="25" r="9" fill="${PAL.red}" stroke="${INK}" stroke-width="3.5"/><circle cx="28" cy="25" r="2.5" fill="#fff"/><circle cx="92" cy="25" r="2.5" fill="#fff"/></g></svg>`;
-const bandsman = (coat: string, tool: string) => `<svg viewBox="0 0 70 110" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M25 82v20M45 82v20" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><rect x="17" y="46" width="36" height="42" rx="11" fill="${coat}" stroke="${INK}" stroke-width="3.5"/><path d="M35 50v34" stroke="${PAL.butter}" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round"/><circle cx="35" cy="32" r="16" fill="${PAL.peach}" stroke="${INK}" stroke-width="3.5"/><circle cx="29" cy="32" r="2.4" fill="${INK}"/><circle cx="41" cy="32" r="2.4" fill="${INK}"/><path d="M30 39q5 4 10 0" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/><path d="M21 24V8h28v16z" fill="${coat}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="35" cy="6" r="5" fill="${PAL.yellow}" stroke="${INK}" stroke-width="2.5"/>${tool}</svg>`;
-const DRUM = bandsman(PAL.red, `<rect x="14" y="60" width="42" height="24" rx="5" fill="${PAL.butter}" stroke="${INK}" stroke-width="3.5"/><path d="M16 64l10 16 10-16 10 16 9-16" fill="none" stroke="${PAL.blue}" stroke-width="3"/><path d="M8 48l16 12M62 48L46 60" stroke="${PAL.wood}" stroke-width="4.5" stroke-linecap="round"/>`);
-const TRUMPET = bandsman(PAL.blue, `<path d="M44 42h14l10-8v22l-10-8H44z" fill="${PAL.yellow}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`);
+const TROLLEY = `<svg class="sp-trolley" viewBox="0 0 120 36" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${toyPic('parade/trolley', 60, 18, 117, `<rect x="4" y="3" width="112" height="15" rx="6" fill="${PAL.butter}" stroke="${INK}" stroke-width="3.5"/><path d="M14 10h92" stroke="${PAL.orange}" stroke-width="4" stroke-dasharray="6 8"/><g class="wheels"><circle cx="28" cy="25" r="9" fill="${PAL.red}" stroke="${INK}" stroke-width="3.5"/><circle cx="92" cy="25" r="9" fill="${PAL.red}" stroke="${INK}" stroke-width="3.5"/><circle cx="28" cy="25" r="2.5" fill="#fff"/><circle cx="92" cy="25" r="2.5" fill="#fff"/></g>`)}</svg>`;
+const bandsman = (name: string, coat: string, tool: string) => `<svg viewBox="0 0 70 110" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${toyPic(`parade/${name}`, 35, 108, 106, `<path d="M25 82v20M45 82v20" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><rect x="17" y="46" width="36" height="42" rx="11" fill="${coat}" stroke="${INK}" stroke-width="3.5"/><path d="M35 50v34" stroke="${PAL.butter}" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round"/><circle cx="35" cy="32" r="16" fill="${PAL.peach}" stroke="${INK}" stroke-width="3.5"/><circle cx="29" cy="32" r="2.4" fill="${INK}"/><circle cx="41" cy="32" r="2.4" fill="${INK}"/><path d="M30 39q5 4 10 0" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/><path d="M21 24V8h28v16z" fill="${coat}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="35" cy="6" r="5" fill="${PAL.yellow}" stroke="${INK}" stroke-width="2.5"/>${tool}`, true)}</svg>`;
+const DRUM = bandsman('drummer', PAL.red, `<rect x="14" y="60" width="42" height="24" rx="5" fill="${PAL.butter}" stroke="${INK}" stroke-width="3.5"/><path d="M16 64l10 16 10-16 10 16 9-16" fill="none" stroke="${PAL.blue}" stroke-width="3"/><path d="M8 48l16 12M62 48L46 60" stroke="${PAL.wood}" stroke-width="4.5" stroke-linecap="round"/>`);
+const TRUMPET = bandsman('trumpeter', PAL.blue, `<path d="M44 42h14l10-8v22l-10-8H44z" fill="${PAL.yellow}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`);
 const HEX: Record<string, string> = { red: PAL.red, blue: PAL.blue, yellow: PAL.yellow, green: PAL.leaf, purple: PAL.purple, orange: PAL.orange };
-const crate = (colour: string) => `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="10" width="84" height="80" rx="8" fill="${HEX[colour] ?? colour}" stroke="${INK}" stroke-width="5"/><path d="M8 32h84M8 68h84" stroke="${INK}" stroke-width="4" opacity=".55"/><path d="M16 18h68" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/></svg>`;
+const crate = (colour: string) => `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${toyPic(`parade/crate_${colour}`, 50, 95, 92, `<rect x="8" y="10" width="84" height="80" rx="8" fill="${HEX[colour] ?? colour}" stroke="${INK}" stroke-width="5"/><path d="M8 32h84M8 68h84" stroke="${INK}" stroke-width="4" opacity=".55"/><path d="M16 18h68" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>`, true)}</svg>`;
 
 export function shapeParade(): CabinetGame {
   let kit: Kit, field: HTMLElement, line: HTMLElement, layout: Layout = 'pick', note = 0;
@@ -28,7 +30,7 @@ export function shapeParade(): CabinetGame {
     const load = document.createElement('span'); load.className = 'sp-load'; load.innerHTML = inside;
     // Loads stand on the trolley, however tall the space is
     load.querySelector('svg')?.setAttribute('preserveAspectRatio', 'xMidYMax meet');
-    f.append(load, toy(TROLLEY)); return f;
+    f.append(load, toy(TROLLEY)); void dress(load); return f;
   };
   const band = () => [toy(DRUM, 'sp-man'), toy(TRUMPET, 'sp-man')];
   const all = () => [...field.querySelectorAll<HTMLElement>('.la-target')];

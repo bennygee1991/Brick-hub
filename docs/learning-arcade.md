@@ -150,6 +150,8 @@ round both ways and compares everything that was saved.
 - `games/`: the toy games. `arcade.css`: how it all looks.
 - `src/homework/arcade/cabinets.ts`: the cabinets and their questions.
 - `src/homework/arcade/art.ts`: Penny, the cabinets, the room, the rosette and the stopwatch.
+- The toys' pictures come from Blender: `art/blender/homework/sprites/arcade_*.py`, made with `npm run sprites -- homework --only
+  arcade_games` (or `arcade_machines`, `arcade_penny`). `toyPic` in `art.ts` marks a drawing one can take the place of.
 - `src/homework/activities.ts`, `classroom.ts`: the new `arcade` table for both children. It
   stands in the back row like the Discovery Table, so the front row still fits the screen.
 - `tests/learningArcade.test.ts`: checks on every cabinet's questions, scores, Try Again, and a

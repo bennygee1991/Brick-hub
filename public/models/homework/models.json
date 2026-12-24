@@ -1,4 +1,13 @@
 {
+ "arcade_table_set": {
+  "bytes": 79524,
+  "tris": {
+   "lod0": 2992,
+   "lod1": 2128
+  },
+  "script": "arcade_table_set",
+  "hash": "e0a0f7b5"
+ },
  "dt_table_set": {
   "bytes": 122872,
   "tris": {

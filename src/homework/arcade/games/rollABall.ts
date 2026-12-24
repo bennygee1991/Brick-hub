@@ -5,14 +5,15 @@
  */
 import { sfx } from '../../../core/audio';
 import { PAL } from '../../../core/palette';
+import { colourName, toyPic } from '../art';
 import { act, between, rowOf, toy, type CabinetGame, type Kit, type Target } from './game';
 
 const INK = PAL.ink;
 const RINGS: [ring: number, x: number, y: number, r: number, colour: string][] = [[50, 160, 30, 21, PAL.red], [40, 98, 48, 23, PAL.yellow], [30, 222, 48, 23, PAL.blue], [20, 48, 96, 27, PAL.green], [10, 272, 96, 27, PAL.orange]];
-const BOARD = `<svg viewBox="0 0 320 136" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="312" height="128" rx="22" fill="${PAL.cream}" stroke="${PAL.wood}" stroke-width="7"/>
-${RINGS.map(([n, x, y, r, c]) => `<g class="ring" data-ring="${n}"><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="3"/><circle class="hole" cx="${x}" cy="${y}" r="${r * 0.66}" fill="${PAL.navy}"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="inherit">${n}</text></g>`).join('')}
+const BOARD = `<svg viewBox="0 0 320 136" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${toyPic('ball/board', 160, 68, 316, `<rect x="4" y="4" width="312" height="128" rx="22" fill="${PAL.cream}" stroke="${PAL.wood}" stroke-width="7"/>`)}
+${RINGS.map(([n, x, y, r, c]) => `<g class="ring" data-ring="${n}">${toyPic(`ball/ring_${colourName(c)}`, x, y, r * 2.150, `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="3"/>`)}<circle class="hole" cx="${x}" cy="${y}" r="${r * 0.66}" fill="${PAL.navy}"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="inherit">${n}</text></g>`).join('')}
 <rect x="112" y="78" width="96" height="42" rx="12" fill="${INK}"/><text class="drum" x="160" y="107" text-anchor="middle" font-size="25" font-weight="800" fill="${PAL.butter}" font-family="inherit">0</text></svg>`;
-const BALL = `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="45" fill="${PAL.red}" stroke="${INK}" stroke-width="5"/><ellipse cx="34" cy="28" rx="13" ry="8" fill="#fff" opacity=".75" transform="rotate(-32 34 28)"/></svg>`;
+const BALL = `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${toyPic('ball/ball', 50, 50, 94, `<circle cx="50" cy="50" r="45" fill="${PAL.red}" stroke="${INK}" stroke-width="5"/><ellipse cx="34" cy="28" rx="13" ry="8" fill="#fff" opacity=".75" transform="rotate(-32 34 28)"/>`)}</svg>`;
 
 /** Which ring the ball drops into. It never misses the board. */
 export function ringFor(o: { firstTry: boolean; streak: number }, turn: number): number {

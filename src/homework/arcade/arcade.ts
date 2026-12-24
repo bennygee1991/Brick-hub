@@ -80,7 +80,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
   const plain = () => { const a = settingsFor(c.key).access; return !!a?.bigButtons || a?.scenes === false; };
   const s = shell(parent, { title: 'Learning Arcade', icon: A.PENNY, colour: '#5B3FA8', cls: `la${access?.bigText ? ' access-big' : ''}`, young, onClose: () => (view === 'home' ? leave() : home()) });
   const closeBtn = s.head.firstElementChild as HTMLElement;
-  const setView = (v: typeof view) => { view = v; s.box.dataset.view = v; closeBtn.setAttribute('aria-label', v === 'home' ? 'Back to the classroom' : 'Back to the arcade'); };
+  const setView = (v: typeof view) => { view = v; s.box.dataset.view = v; closeBtn.setAttribute('aria-label', v === 'home' ? 'Back to the classroom' : 'Back to the arcade'); queueMicrotask(() => void dress(s.box)); };
 
   // The top bar: the sign on the floor, the round's pips or clock while playing, and always the token jar
   const slot = h('div', { class: 'la-top' });
@@ -455,6 +455,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
       const t = h('span', { class: 'la-fly', 'aria-hidden': 'true', html: A.TOKEN });
       t.style.left = `${a.left - box.left + a.width / 2}px`; t.style.top = `${a.top - box.top + a.height / 2}px`;
       s.box.append(t);
+      void dress(t);
       t.animate([{ transform: 'translate(-50%,-50%) scale(.6)' }, { transform: `translate(calc(-50% + ${(b.left - a.left) / 2}px), calc(-50% - 60px)) scale(1.2)`, offset: 0.4 }, { transform: `translate(calc(-50% + ${b.left + b.width / 4 - a.left - a.width / 2}px), calc(-50% + ${b.top + b.height / 2 - a.top - a.height / 2}px)) scale(.6)` }], { duration: 560, delay: i * 110, easing: 'ease-in', fill: 'both' }).onfinish = () => t.remove();
       setTimeout(() => t.remove(), 1200);
     }
