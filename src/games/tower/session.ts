@@ -87,7 +87,7 @@ export interface Session {
 /** The climb stopwatch (not on the Daily Tower, which is scored on rooms and embers). */
 export const clock: { timer: RunTimer | null; t: number } = { timer: null, t: 0 };
 /** `taps`: the autopilot only taps where to go, and never puffs. */
-export const TEST = { autopilot: false, god: false, taps: false };
+export const TEST = { autopilot: false, god: false, taps: false, speed: 1 };
 
 export const has = (s: Session, id: CharmId) => s.held.includes(id);
 export const later = (s: Session, sec: number, fn: () => void) => s.later.push({ at: s.t + sec, fn });

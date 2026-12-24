@@ -49,7 +49,7 @@ export function toCamp(s: Session, quiet = false) {
   s.room!.solids.push({ kind: 'box', x: 6.8, z: -3.8, hx: 0.65, hz: 0.3, r: 0 });
   const book = new THREE.Group();
   book.add(prop('pedestal', 'camp'));
-  const bk = prop('books', 'camp'); bk.position.y = 0.9; bk.scale.set(1, 0.5, 1); book.add(bk);
+  if (!book.children[0].userData.art) { const bk = prop('books', 'camp'); bk.position.y = 0.9; bk.scale.set(1, 0.5, 1); book.add(bk); }
   const bg = glowSprite('#FFD84D', 2, 0.45); bg.position.y = 1.4; book.add(bg);
   add('book', book, -5.6, 3.0, 0.75);
   const sh = shuffle(); sh.position.set(2.4, 1.7, -4.4); s.world.add(sh); s.helpers.push(sh);
@@ -118,7 +118,7 @@ export function updateCamp(s: Session, exit: Dir | null) {
   for (const f of s.friends) {
     const d = Math.hypot(s.pos.x - f.at.x, s.pos.z - f.at.z);
     if (f.id === 'teacup') { f.g.children.filter((c) => c.name === 'steam').forEach((st, i) => { st.position.y = 1.4 + ((s.t * 0.5 + i * 0.5) % 1) * 0.8; }); }
-    if (f.id === 'bramble') { const hm = f.g.getObjectByName('hammer'); if (hm) hm.rotation.z = Math.max(0, Math.sin(s.t * 3)) * -1.2; }
+    if (f.id === 'bramble' && !f.g.userData.tick) { const hm = f.g.getObjectByName('hammer'); if (hm) hm.rotation.z = Math.max(0, Math.sin(s.t * 3)) * -1.2; }
     if (d > 2.6) f.armed = true;
     if (f.armed && d < 2.0 && s.state === 'camp' && !document.querySelector('.tower-shop')) {
       f.armed = false;

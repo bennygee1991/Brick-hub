@@ -14,6 +14,7 @@ import { input } from '../../core/input';
 import { commit } from '../../core/state';
 import { h } from '../../ui/dom';
 import { createTowerHud, type TowerHud } from './hud';
+import { loadFloors, tick } from './art';
 import { wick } from './models';
 import { towerSave, type CharmId } from './rules';
 import { hitBoss, updateBoss } from './bosses';
@@ -70,8 +71,9 @@ const tower: GameModule = {
     cv.addEventListener('pointerdown', (e) => { downAt = e.timeStamp; dx = e.clientX; dy = e.clientY; });
     cv.addEventListener('pointerup', (e) => { if (little(sess) && e.timeStamp - downAt < 600 && Math.hypot(e.clientX - dx, e.clientY - dy) < 24) tapWalk(sess, e); });
     toCamp(sess);
+    void loadFloors();
 
-    stage.onFrame((dt, t) => {
+    const frame = (dt: number, t: number) => {
       sess.t = t;
       input.update();
       if (input.pressed('pause')) { ctx.menu(); return; }
@@ -80,6 +82,7 @@ const tower: GameModule = {
       if (sess.freeze > 0) { sess.freeze -= dt; placeCamera(sess, dt); return; }
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       sess.room?.update(dt, t);
+      tick(sess.helpers, t); for (const f of sess.friends) f.g.userData.tick?.(t);
       if (sess.state === 'pick') { if (TEST.autopilot) autoPick(); sess.wick.update(dt, t, false, 0); placeCamera(sess, dt); return; }
       if (sess.state === 'over') { if (sess.lantern) updateTop(sess, dt); placeCamera(sess, dt); return; }
       const exit = sess.state === 'room' || sess.state === 'camp' ? updateWick(sess, dt) : null;
@@ -99,6 +102,12 @@ const tower: GameModule = {
       stage.sun.target.position.set(sess.camX, 0, sess.camZ);
       stage.sun.position.set(sess.camX + 5, 16, sess.camZ + 9);
       stage.sun.target.updateMatrixWorld();
+    };
+    // Tests can climb faster: the same small steps, but several to a picture
+    let ahead = 0;
+    stage.onFrame((dt, t) => {
+      for (let i = 1; i < TEST.speed && S === sess; i++) { ahead += dt; frame(dt, t + ahead); }
+      if (S === sess) frame(dt, t + ahead);
     });
     stage.start();
 
@@ -124,7 +133,7 @@ const tower: GameModule = {
         tap: (x: number, z: number) => walkTo(sess, { x, z }, true),
         bossHits: (n: number) => { for (let i = 0; i < n; i++) hitBoss(sess, 1); },
         panel: (id: 'teacup' | 'bramble' | 'book') => (id === 'teacup' ? shopPanel(sess) : id === 'bramble' ? anvilPanel(sess) : bookPanel(sess)),
-        gpu: () => ({ ...stage.renderer.info.memory }),
+        gpu: () => ({ ...stage.renderer.info.memory, calls: stage.renderer.info.render.calls, triangles: stage.renderer.info.render.triangles }),
         test: TEST,
       };
     }
@@ -136,7 +145,7 @@ const tower: GameModule = {
     S.hud.dispose();
     S.stage.dispose();
     document.querySelectorAll('.tower-shop, .tower-pick').forEach((x) => x.remove());
-    TEST.autopilot = false; TEST.god = false; TEST.taps = false;
+    TEST.autopilot = false; TEST.god = false; TEST.taps = false; TEST.speed = 1;
     S = null;
   },
 };

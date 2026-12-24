@@ -1,0 +1,425 @@
+{
+ "anvil": {
+  "bytes": 30444,
+  "tris": {
+   "lod0": 636,
+   "lod1": 528
+  },
+  "script": "props",
+  "hash": "26557a16"
+ },
+ "barrel": {
+  "bytes": 24364,
+  "tris": {
+   "lod0": 770,
+   "lod1": 385
+  },
+  "script": "props",
+  "hash": "0fad41d2"
+ },
+ "big_mop_boss": {
+  "bytes": 211448,
+  "tris": {
+   "lod0": 7302,
+   "lod1": 3564
+  },
+  "script": "bosses",
+  "hash": "b94c89af"
+ },
+ "big_wall_gear": {
+  "bytes": 45260,
+  "tris": {
+   "lod0": 2124,
+   "lod1": 998
+  },
+  "script": "props",
+  "hash": "027bbe74"
+ },
+ "book_stack": {
+  "bytes": 9524,
+  "tris": {
+   "lod0": 400,
+   "lod1": 400
+  },
+  "script": "props",
+  "hash": "bb2c9344"
+ },
+ "bookshelf": {
+  "bytes": 55076,
+  "tris": {
+   "lod0": 2240,
+   "lod1": 892
+  },
+  "script": "props",
+  "hash": "3011c29c"
+ },
+ "bramble_mouse": {
+  "bytes": 68556,
+  "tris": {
+   "lod0": 4034,
+   "lod1": 1310
+  },
+  "script": "people",
+  "hash": "3cc76575"
+ },
+ "bubble_shot": {
+  "bytes": 12472,
+  "tris": {
+   "lod0": 264,
+   "lod1": 168
+  },
+  "script": "bits",
+  "hash": "ea6d9f7e"
+ },
+ "cog_floor": {
+  "bytes": 26304,
+  "tris": {
+   "lod0": 910,
+   "lod1": 423
+  },
+  "script": "props",
+  "hash": "7c70a99b"
+ },
+ "crate": {
+  "bytes": 14752,
+  "tris": {
+   "lod0": 428,
+   "lod1": 364
+  },
+  "script": "props",
+  "hash": "831058ea"
+ },
+ "cuckoo_bird": {
+  "bytes": 40484,
+  "tris": {
+   "lod0": 1830,
+   "lod1": 954
+  },
+  "script": "baddies",
+  "hash": "e207b2a3"
+ },
+ "dust_bunny": {
+  "bytes": 46716,
+  "tris": {
+   "lod0": 2028,
+   "lod1": 942
+  },
+  "script": "baddies",
+  "hash": "803a6982"
+ },
+ "ember_pickup": {
+  "bytes": 7464,
+  "tris": {
+   "lod0": 110,
+   "lod1": 96
+  },
+  "script": "bits",
+  "hash": "e3336f4a"
+ },
+ "feather_shot": {
+  "bytes": 3552,
+  "tris": {
+   "lod0": 72,
+   "lod1": 72
+  },
+  "script": "bits",
+  "hash": "9f9be868"
+ },
+ "flame_heart": {
+  "bytes": 21064,
+  "tris": {
+   "lod0": 540,
+   "lod1": 420
+  },
+  "script": "bits",
+  "hash": "1b0c1acb"
+ },
+ "flowerpot": {
+  "bytes": 31016,
+  "tris": {
+   "lod0": 1022,
+   "lod1": 827
+  },
+  "script": "props",
+  "hash": "44fc01a6"
+ },
+ "flying_book": {
+  "bytes": 36940,
+  "tris": {
+   "lod0": 1412,
+   "lod1": 728
+  },
+  "script": "baddies",
+  "hash": "fe465d0f"
+ },
+ "gear_bug": {
+  "bytes": 51096,
+  "tris": {
+   "lod0": 2172,
+   "lod1": 1048
+  },
+  "script": "baddies",
+  "hash": "673095c2"
+ },
+ "glow_ring": {
+  "bytes": 4468,
+  "tris": {
+   "lod0": 48,
+   "lod1": 32
+  },
+  "script": "bits",
+  "hash": "925e507c"
+ },
+ "great_lantern": {
+  "bytes": 104596,
+  "tris": {
+   "lod0": 5374,
+   "lod1": 2797
+  },
+  "script": "props",
+  "hash": "9bbf2b1a"
+ },
+ "grumble_pot": {
+  "bytes": 38288,
+  "tris": {
+   "lod0": 1872,
+   "lod1": 948
+  },
+  "script": "baddies",
+  "hash": "84a15e08"
+ },
+ "ink_blot": {
+  "bytes": 30780,
+  "tris": {
+   "lod0": 1440,
+   "lod1": 652
+  },
+  "script": "baddies",
+  "hash": "f2426991"
+ },
+ "jam_jar": {
+  "bytes": 44364,
+  "tris": {
+   "lod0": 1524,
+   "lod1": 1134
+  },
+  "script": "props",
+  "hash": "497b6f24"
+ },
+ "kettle_stove": {
+  "bytes": 36380,
+  "tris": {
+   "lod0": 1404,
+   "lod1": 770
+  },
+  "script": "props",
+  "hash": "10b774fe"
+ },
+ "lantern_star": {
+  "bytes": 29356,
+  "tris": {
+   "lod0": 680,
+   "lod1": 612
+  },
+  "script": "props",
+  "hash": "0904d8e0"
+ },
+ "mrs_teacup": {
+  "bytes": 78748,
+  "tris": {
+   "lod0": 3554,
+   "lod1": 1897
+  },
+  "script": "people",
+  "hash": "e5757daf"
+ },
+ "paper_door_screen": {
+  "bytes": 6624,
+  "tris": {
+   "lod0": 288,
+   "lod1": 288
+  },
+  "script": "props",
+  "hash": "77994a76"
+ },
+ "pedestal_book": {
+  "bytes": 40356,
+  "tris": {
+   "lod0": 1372,
+   "lod1": 1008
+  },
+  "script": "props",
+  "hash": "d12fc708"
+ },
+ "potted_plant": {
+  "bytes": 23636,
+  "tris": {
+   "lod0": 770,
+   "lod1": 431
+  },
+  "script": "props",
+  "hash": "eada3f4e"
+ },
+ "puff_cloud": {
+  "bytes": 23608,
+  "tris": {
+   "lod0": 564,
+   "lod1": 432
+  },
+  "script": "bits",
+  "hash": "4af824b6"
+ },
+ "reading_lamp": {
+  "bytes": 17348,
+  "tris": {
+   "lod0": 614,
+   "lod1": 358
+  },
+  "script": "props",
+  "hash": "4a45d64b"
+ },
+ "room_shell_cellar": {
+  "bytes": 223884,
+  "tris": {
+   "lod0": 10838,
+   "lod1": 4250
+  },
+  "script": "shells",
+  "hash": "976eba2d"
+ },
+ "room_shell_greenhouse": {
+  "bytes": 227608,
+  "tris": {
+   "lod0": 10530,
+   "lod1": 6082
+  },
+  "script": "shells",
+  "hash": "8d07c495"
+ },
+ "room_shell_library": {
+  "bytes": 161288,
+  "tris": {
+   "lod0": 7920,
+   "lod1": 4026
+  },
+  "script": "shells",
+  "hash": "a998ab57"
+ },
+ "room_shell_loft": {
+  "bytes": 208572,
+  "tris": {
+   "lod0": 8944,
+   "lod1": 5614
+  },
+  "script": "shells",
+  "hash": "6299a9e9"
+ },
+ "rug_long": {
+  "bytes": 5216,
+  "tris": {
+   "lod0": 176,
+   "lod1": 176
+  },
+  "script": "props",
+  "hash": "7590bac6"
+ },
+ "rug_round": {
+  "bytes": 6344,
+  "tris": {
+   "lod0": 312,
+   "lod1": 312
+  },
+  "script": "props",
+  "hash": "d3c99f50"
+ },
+ "sack": {
+  "bytes": 42280,
+  "tris": {
+   "lod0": 702,
+   "lod1": 378
+  },
+  "script": "props",
+  "hash": "bada23b3"
+ },
+ "shuffle_spirit": {
+  "bytes": 68956,
+  "tris": {
+   "lod0": 3206,
+   "lod1": 1550
+  },
+  "script": "people",
+  "hash": "c251e932"
+ },
+ "sock_snatcher": {
+  "bytes": 44992,
+  "tris": {
+   "lod0": 2044,
+   "lod1": 888
+  },
+  "script": "baddies",
+  "hash": "5b7a2b50"
+ },
+ "stairs_spiral": {
+  "bytes": 28124,
+  "tris": {
+   "lod0": 830,
+   "lod1": 452
+  },
+  "script": "props",
+  "hash": "60032645"
+ },
+ "tick_tock_boss": {
+  "bytes": 135712,
+  "tris": {
+   "lod0": 6668,
+   "lod1": 2812
+  },
+  "script": "bosses",
+  "hash": "47234deb"
+ },
+ "treasure_chest": {
+  "bytes": 64384,
+  "tris": {
+   "lod0": 1116,
+   "lod1": 724
+  },
+  "script": "props",
+  "hash": "3cdbe883"
+ },
+ "wall_clock": {
+  "bytes": 31268,
+  "tris": {
+   "lod0": 1232,
+   "lod1": 896
+  },
+  "script": "props",
+  "hash": "029ecc0a"
+ },
+ "wall_sconce": {
+  "bytes": 16652,
+  "tris": {
+   "lod0": 476,
+   "lod1": 324
+  },
+  "script": "props",
+  "hash": "81f9a579"
+ },
+ "wick_hero": {
+  "bytes": 94068,
+  "tris": {
+   "lod0": 5088,
+   "lod1": 2084
+  },
+  "script": "people",
+  "hash": "a803a77e"
+ },
+ "windup_mouse": {
+  "bytes": 41852,
+  "tris": {
+   "lod0": 1846,
+   "lod1": 996
+  },
+  "script": "baddies",
+  "hash": "51344f0c"
+ }
+}

@@ -39,6 +39,8 @@ export function put(parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.
 export function freeOwn(root: THREE.Object3D): void {
   root.traverse((o) => {
     const m = o as THREE.Mesh;
+    // Every copy of a jointed toy has bones of its own
+    (o as THREE.SkinnedMesh).skeleton?.dispose();
     // A sprite's shape belongs to every sprite there is
     if (m.geometry && !(o as THREE.Sprite).isSprite && !m.geometry.userData.shared) m.geometry.dispose();
     for (const x of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) {

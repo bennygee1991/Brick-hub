@@ -161,26 +161,31 @@ export function sparkleBurst(scene: THREE.Scene, at: THREE.Vector3, colour = '#F
   const n = bits(28);
   const geo = new THREE.OctahedronGeometry(0.09);
   const mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true });
-  const pieces: { m: THREE.Mesh; v: THREE.Vector3 }[] = [];
-  for (let i = 0; i < n; i++) {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.copy(at);
-    const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 + 0.4, Math.random() - 0.5).normalize().multiplyScalar(2 + Math.random() * 2.5);
-    pieces.push({ m, v });
-    scene.add(m);
-  }
+  // All drawn in one go, however many there are
+  const all = new THREE.InstancedMesh(geo, mat, n);
+  all.frustumCulled = false;
+  all.userData.live = true;
+  const pieces = Array.from({ length: n }, () => ({
+    p: at.clone(),
+    v: new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 + 0.4, Math.random() - 0.5).normalize().multiplyScalar(2 + Math.random() * 2.5),
+  }));
+  const o = new THREE.Object3D();
+  const place = () => {
+    pieces.forEach((b, i) => { o.position.copy(b.p); o.updateMatrix(); all.setMatrixAt(i, o.matrix); });
+    all.instanceMatrix.needsUpdate = true;
+  };
+  place();
+  scene.add(all);
   let life = 1;
   return (dt) => {
     life -= dt * 0.9;
-    for (const b of pieces) {
-      b.v.y -= 6 * dt;
-      b.m.position.addScaledVector(b.v, dt);
-      b.m.rotation.x += dt * 6; b.m.rotation.y += dt * 5;
-    }
+    for (const b of pieces) { b.v.y -= 6 * dt; b.p.addScaledVector(b.v, dt); }
+    o.rotation.x += dt * 6; o.rotation.y += dt * 5;
+    place();
     mat.opacity = Math.max(0, life);
     if (life <= 0) {
-      pieces.forEach((b) => scene.remove(b.m));
-      geo.dispose(); mat.dispose();
+      scene.remove(all);
+      all.dispose(); geo.dispose(); mat.dispose();
       return false;
     }
     return true;

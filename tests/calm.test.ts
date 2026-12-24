@@ -94,7 +94,7 @@ describe('what calm mode does', () => {
     expect([cam(4), jolt(0.2), bits(28), bits(1)]).toEqual([2, 0, 9, 1]);
     const scene = new THREE.Scene();
     sparkleBurst(scene, new THREE.Vector3());
-    expect(scene.children).toHaveLength(9);
+    expect(scene.children.map((c) => (c as InstanceType<typeof THREE.InstancedMesh>).count)).toEqual([9]);
     const box = document.createElement('div');
     confetti(box, 80);
     expect(box.querySelectorAll('i')).toHaveLength(24);

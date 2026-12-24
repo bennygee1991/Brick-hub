@@ -1,13 +1,16 @@
 /**
- * Tumbledown Tower toys: Wick, the mischief-makers, Big Mop and Tick-Tock,
+ * Tumbledown Tower toys: each comes from Blender if its file has loaded (art.ts),
+ * and otherwise is built here in code. Wick, the mischief-makers, Big Mop and Tick-Tock,
  * friends at the Cellar Camp, and the furniture rooms are built from.
  * A cosy bedtime storybook look: soft rounded shapes, warm candlelight.
  */
 import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import type { BaddieKind, HatId } from './rules';
+import * as art from './art';
+import { flameMesh, glowSprite, hat, PAL, smile } from './bits';
 
-export const PAL = { flame: '#F5A524', gold: '#FFD84D', moon: '#3BA7E8', plum: '#2F3B52', cream: '#FFF8EC' };
+export { flameMesh, glowSprite, PAL };
 
 function eyes(parent: THREE.Object3D, y: number, z: number, gap: number, r: number, look = 0) {
   for (const s of [-1, 1]) {
@@ -16,34 +19,8 @@ function eyes(parent: THREE.Object3D, y: number, z: number, gap: number, r: numb
     put(parent, sphere(r * 0.18, 6, 5), mat('#FFFFFF', 0.2), gap * s - r * 0.18, y + r * 0.2, z + r * 0.9, false);
   }
 }
-function smile(parent: THREE.Object3D, y: number, z: number, w: number, frown = false) {
-  const m = put(parent, new THREE.TorusGeometry(w, w * 0.18, 6, 16, Math.PI), mat('#23324A', 0.3), 0, y, z, false);
-  m.rotation.z = frown ? 0 : Math.PI;
-  return m;
-}
 function cheeks(parent: THREE.Object3D, y: number, z: number, gap: number, r: number) {
   for (const s of [-1, 1]) { const c = put(parent, sphere(r, 10, 8), mat('#FFC2A1', 0.6), gap * s, y, z, false); c.scale.set(1, 0.55, 0.4); }
-}
-
-let glowTex: THREE.Texture | null = null;
-/** The one soft white glow picture that every glow is tinted from. */
-function glowPicture(): THREE.Texture {
-  if (glowTex) return glowTex;
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const x = c.getContext('2d')!;
-  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-  glowTex = new THREE.CanvasTexture(c);
-  glowTex.userData.shared = true;
-  return glowTex;
-}
-
-/** A soft additive glow sprite. */
-export function glowSprite(colour: string, size: number, opacity = 0.7): THREE.Sprite {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowPicture(), color: colour, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
-  s.scale.setScalar(size);
-  return s;
 }
 
 // ---------------------------------------------------------------- Wick
@@ -57,21 +34,9 @@ export interface WickModel {
   update(dt: number, t: number, moving: boolean, puffing: number): void;
 }
 
-export function flameMesh(colourOut: string, colourIn: string): THREE.Group {
-  const g = new THREE.Group();
-  const prof = (k: number) => {
-    const pts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push(new THREE.Vector2(Math.max(0.001, Math.sin(Math.PI * Math.pow(t, 0.75)) * 0.32 * k * (1 - t * 0.35)), t * 0.95 * k)); }
-    return new THREE.LatheGeometry(pts, 18);
-  };
-  const outer = new THREE.Mesh(prof(1), new THREE.MeshStandardMaterial({ color: colourOut, emissive: colourOut, emissiveIntensity: 1.3, roughness: 0.4 }));
-  const inner = new THREE.Mesh(prof(0.6), new THREE.MeshStandardMaterial({ color: colourIn, emissive: colourIn, emissiveIntensity: 1.6, roughness: 0.4 }));
-  inner.position.set(0, 0.02, 0.1);
-  g.add(outer, inner);
-  return g;
-}
-
 export function wick(): WickModel {
+  const made = art.wick();
+  if (made) return made;
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
@@ -137,48 +102,13 @@ export function wick(): WickModel {
   };
 }
 
-function hat(h: HatId): THREE.Group {
-  const g = new THREE.Group();
-  // Hats sit at the back so the flame still shows
-  g.position.z = -0.12;
-  switch (h) {
-    case 'party': {
-      const c = put(g, cone(0.22, 0.5, 18), mat('#2EC4B6', 0.4), 0.2, 0.25, 0); c.rotation.z = -0.4;
-      put(g, sphere(0.07, 10, 8), mat('#FFD84D', 0.3), 0.32, 0.5, 0);
-      break;
-    }
-    case 'bow':
-      for (const s of [-1, 1]) { const b = put(g, sphere(0.15, 12, 8), mat('#F2729B', 0.4), s * 0.16, 0.05, 0.05); b.scale.set(1.2, 0.8, 0.5); }
-      put(g, sphere(0.07, 10, 8), mat('#F2729B', 0.4), 0, 0.05, 0.08);
-      g.position.set(0.22, 0, 0.18);
-      break;
-    case 'flower':
-      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; put(g, sphere(0.08, 10, 8), mat('#FFFFFF', 0.4), Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0); }
-      put(g, sphere(0.07, 10, 8), mat('#FFD84D', 0.4), 0, 0, 0.04);
-      g.position.set(-0.28, 0, 0.2); g.rotation.y = -0.4;
-      break;
-    case 'wizard': {
-      put(g, cyl(0.38, 0.38, 0.05, 24), mat('#5B3FA8', 0.5), 0, 0, 0);
-      const c = put(g, cone(0.26, 0.7, 20), mat('#5B3FA8', 0.5), 0.08, 0.36, 0); c.rotation.z = -0.25;
-      put(g, sphere(0.05, 8, 6), mat('#FFF1A8', 0.3, '#F5A524'), 0.06, 0.3, 0.2);
-      break;
-    }
-    case 'crown': {
-      const gold = new THREE.MeshStandardMaterial({ color: '#FFD84D', metalness: 0.8, roughness: 0.2 });
-      put(g, cyl(0.3, 0.3, 0.16, 20, ), gold, 0, 0.05, 0);
-      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; put(g, cone(0.07, 0.16, 6), gold, Math.cos(a) * 0.28, 0.2, Math.sin(a) * 0.28); }
-      put(g, sphere(0.05, 8, 6), mat('#E5484D', 0.2), 0, 0.06, 0.3);
-      break;
-    }
-  }
-  return g;
-}
-
 // ---------------------------------------------------------------- the mischief-makers
 
 export interface BaddieModel { group: THREE.Group; update(dt: number, t: number, moving: number): void }
 
 export function baddie(kind: BaddieKind, small = false): BaddieModel {
+  const made = art.baddie(kind);
+  if (made) return made;
   const g = new THREE.Group();
   const body = new THREE.Group();
   g.add(body);
@@ -303,6 +233,8 @@ export interface BossModel { spot?: THREE.Object3D; happy?(): void; group: THREE
 
 /** Big Mop: a grumpy mop with lilac strands, a long wooden handle and bushy eyebrows. */
 export function bigMop(): BossModel {
+  const made = art.bigMop();
+  if (made) return made;
   const g = new THREE.Group();
   const body = new THREE.Group(); g.add(body);
   const strand = mat('#C9A7FF', 0.85);
@@ -336,6 +268,8 @@ export function bigMop(): BossModel {
 
 /** Tick-Tock: a tall grandfather clock with a swinging pendulum and a face that pops open. */
 export function tickTock(): BossModel {
+  const made = art.tickTock();
+  if (made) return made;
   const g = new THREE.Group();
   const wood = mat('#A86B3C', 0.5), dark = mat('#A86B3C', 0.5);
   put(g, rbox(2.4, 0.5, 1.6, 0.1), dark, 0, 0.25, 0);
@@ -373,6 +307,8 @@ export function tickTock(): BossModel {
 
 /** Mrs Teacup: a pale blue teacup with a saucer and steam. */
 export function mrsTeacup(): THREE.Group {
+  const made = art.mrsTeacup();
+  if (made) return made;
   const g = new THREE.Group();
   put(g, cyl(1.0, 0.9, 0.12, 30), mat('#FFFFFF', 0.3), 0, 0.06, 0);
   const prof: THREE.Vector2[] = [];
@@ -390,6 +326,8 @@ export function mrsTeacup(): THREE.Group {
 
 /** Bramble: a tiny mouse blacksmith in a leather apron. */
 export function bramble(): THREE.Group {
+  const made = art.bramble();
+  if (made) return made;
   const g = new THREE.Group();
   const fur = mat('#B9AE9A', 0.7);
   put(g, sphere(0.42, 18, 14), fur, 0, 0.5, 0).scale.y = 1.1;
@@ -409,6 +347,8 @@ export function bramble(): THREE.Group {
 
 /** Shuffle: a paper-lantern spirit with a cheeky grin. */
 export function shuffle(): THREE.Group {
+  const made = art.shuffle();
+  if (made) return made;
   const g = new THREE.Group();
   const paper = new THREE.MeshStandardMaterial({ color: '#FFF1A8', emissive: '#F5A524', emissiveIntensity: 0.55, roughness: 0.8 });
   const b = put(g, sphere(0.6, 22, 16), paper, 0, 0, 0); b.scale.y = 1.15;
@@ -424,6 +364,8 @@ export function shuffle(): THREE.Group {
 // ---------------------------------------------------------------- pickups and bits
 
 export function emberMesh(): THREE.Group {
+  const made = art.ember();
+  if (made) return made;
   const g = new THREE.Group();
   put(g, new THREE.OctahedronGeometry(0.17), new THREE.MeshStandardMaterial({ color: '#FFD84D', emissive: '#FFD84D', emissiveIntensity: 0.75, roughness: 0.3 }), 0, 0, 0, false);
   g.add(glowSprite('#F5A524', 0.9, 0.7));
@@ -431,6 +373,8 @@ export function emberMesh(): THREE.Group {
 }
 
 export function heartMesh(): THREE.Group {
+  const made = art.heart();
+  if (made) return made;
   const g = new THREE.Group();
   const s = new THREE.Shape();
   s.moveTo(0, -0.3); s.bezierCurveTo(-0.5, 0.05, -0.25, 0.4, 0, 0.18); s.bezierCurveTo(0.25, 0.4, 0.5, 0.05, 0, -0.3);
@@ -442,6 +386,8 @@ export function heartMesh(): THREE.Group {
 
 /** A flame puff: a bright little fireball (blue with the Blue Flame charm). */
 export function puffMesh(blue: boolean, size = 1): THREE.Group {
+  const made = art.puff(blue, size);
+  if (made) return made;
   const g = new THREE.Group();
   const c = blue ? '#7DD3FC' : '#F5A524';
   put(g, sphere(0.2 * size, 12, 10), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6, roughness: 0.3 }), 0, 0, 0, false);
@@ -451,6 +397,8 @@ export function puffMesh(blue: boolean, size = 1): THREE.Group {
 
 /** A soap bubble (what Grumble Pots and Big Mop throw): harmless-looking, just a bump. */
 export function bubbleMesh(colour = '#BFE6FF', r = 0.25): THREE.Group {
+  const made = art.bubble(colour, r);
+  if (made) return made;
   const g = new THREE.Group();
   put(g, sphere(r, 16, 12), new THREE.MeshPhysicalMaterial({ color: colour, transparent: true, opacity: 0.6, roughness: 0.05, clearcoat: 1, emissive: colour, emissiveIntensity: 0.3 }), 0, 0, 0, false);
   put(g, sphere(r * 0.25, 8, 6), mat('#FFFFFF', 0.1), -r * 0.4, r * 0.4, r * 0.6, false);
@@ -458,6 +406,8 @@ export function bubbleMesh(colour = '#BFE6FF', r = 0.25): THREE.Group {
 }
 
 export function featherMesh(): THREE.Group {
+  const made = art.feather();
+  if (made) return made;
   const g = new THREE.Group();
   const f = put(g, sphere(0.16, 10, 8), mat('#C9A7FF', 0.5, '#8B5CF6'), 0, 0, 0, false); f.scale.set(0.5, 0.25, 1.4);
   return g;
@@ -470,6 +420,8 @@ export type PropKind =
   | 'rug' | 'lamp' | 'chest' | 'kettle' | 'anvil' | 'stairs' | 'pedestal' | 'plant' | 'flowerpot' | 'bench' | 'can';
 
 export function prop(kind: PropKind, theme: string): THREE.Group {
+  const made = art.prop(kind, theme);
+  if (made) return made;
   const g = new THREE.Group();
   const wood = mat('#D9A066', 0.7), darkWood = mat('#A86B3C', 0.7);
   switch (kind) {
@@ -647,6 +599,8 @@ export function prop(kind: PropKind, theme: string): THREE.Group {
 
 /** The Great Lantern at the top of the tower. */
 export function greatLantern(): { group: THREE.Group; light(k: number): void } {
+  const made = art.greatLantern();
+  if (made) return made;
   const g = new THREE.Group();
   const iron = mat('#2F3B52', 0.4);
   put(g, cyl(1.1, 1.3, 0.4, 6), iron, 0, 0.2, 0);

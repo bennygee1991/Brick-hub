@@ -639,10 +639,10 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Tower M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **C35** Load Blender models with fallbacks (Must, moved up so the new art shows)
-- [ ] **C37** Autopilot and tests cover the whole new climb (add tests with every change; tick once pass 1 is covered)
-- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time (43 models; the screen icons were already drawings in `hud.ts`)
+- [x] **C35** Load Blender models with fallbacks (Must, moved up so the new art shows). Rooms are 45 to 90 draws with shadows, not the 40 asked for; triangles are well inside
+- [x] **C37** Autopilot and tests cover the whole new climb (add tests with every change; tick once pass 1 is covered): `npm run test:tower`
+- [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge (both played through by the computer, by taps on Easy and with the stick; nobody has tried it on a tablet)
 - [ ] **STOP: the children try it**
 
 ### 1.13 Word Detectives

@@ -8,6 +8,7 @@ import { addScore } from '../../../core/rewards';
 import { commit } from '../../../core/state';
 import { town } from '../../../core/town';
 import { sparkleBurst } from '../../../hub/props';
+import { freeOwn } from '../../../hub/toy';
 import { dropPickup, hurtWick, spawnBaddie } from '../combat';
 import { glowSprite, heartMesh, type BossModel } from '../models';
 import { calmAfter, phaseAt, pipsLeft, type BaddieKind } from '../rules';
@@ -92,7 +93,7 @@ export function hitBoss(s: Session, dmg: number, all = false) {
   s.freeze = Math.max(s.freeze, 0.12);
   b.model.happy?.();
   s.save.bossTries[d.save] = 0;
-  s.baddies.forEach((x) => { x.hp = 0; s.world.remove(x.model.group); });
+  s.baddies.forEach((x) => { x.hp = 0; s.world.remove(x.model.group); freeOwn(x.model.group); });
   s.baddies = [];
   for (const sh of s.shots.filter((x) => !x.mine)) bin(s, sh.g);
   s.shots = s.shots.filter((x) => x.mine);
@@ -131,7 +132,7 @@ export function updateBoss(s: Session, dt: number) {
     b.glow.material.opacity = 0;
     if (Math.random() < dt * 5) { const h = clone('love', heartMesh); h.scale.setScalar(0.7); h.position.set(b.p.x + (Math.random() - 0.5) * 2, 2 + Math.random(), b.p.z + 0.8); s.world.add(h); let k = 0; s.effects.push((x) => { k += x; h.position.y += x * 1.5; if (k > 1) { bin(s, h); return false; } return true; }); }
     if (Math.random() < dt * 4) s.effects.push(sparkleBurst(s.stage.scene, b.p.clone().setY(1 + Math.random() * 2), '#FFF1A8'));
-    if (b.dying <= 0) { s.world.remove(g); s.boss = null; s.hud.boss(null, 0); clearRoom(s); }
+    if (b.dying <= 0) { s.world.remove(g); freeOwn(g); s.boss = null; s.hud.boss(null, 0); clearRoom(s); }
     return;
   }
   b.warn = Math.max(0, b.warn - dt);

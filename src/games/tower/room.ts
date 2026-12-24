@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { freeOwn, mat, put, rbox } from '../../hub/toy';
+import * as art from './art';
 import { glowSprite, prop, type PropKind } from './models';
 import { sfx } from '../../core/audio';
 import { PAL } from '../../core/palette';
@@ -210,21 +211,25 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
   const extras: Record<string, THREE.Object3D> = {};
   const updates: ((dt: number, t: number) => void)[] = [];
 
-  // Floor slab with the room box's thick base, like a doll's-house room
+  // The whole room from Blender, or the same built here: a floor slab with a thick base, like a doll's-house room
+  const shell = theme === 'top' ? null : art.shell(theme, doors);
+  if (shell) g.add(shell);
+  if (!shell) {
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(theme), roughness: 0.85 });
   const fl = put(g, new THREE.BoxGeometry(hw * 2 + 0.8, 0.5, hd * 2 + 0.8), floorMat, 0, -0.25, 0, false);
   fl.receiveShadow = true;
   put(g, rbox(hw * 2 + 1.4, 0.9, hd * 2 + 1.4, 0.3), mat(theme === 'top' ? '#5B3FA8' : '#A86B3C', 0.7), 0, -0.75, 0, false);
+  }
 
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex(theme), roughness: 0.9 });
+  const wallMat = shell ? null : new THREE.MeshStandardMaterial({ map: wallTex(theme), roughness: 0.9 });
   const trim = mat(theme === 'library' ? '#2F3B52' : theme === 'loft' ? '#A86B3C' : theme === 'greenhouse' ? '#FFF8EC' : '#A86B3C', 0.6);
   const wallPiece = (x: number, z: number, w: number, h: number, d: number) => {
-    const m = put(g, new THREE.BoxGeometry(w, h, d), wallMat, x, h / 2, z, false);
+    const m = put(g, new THREE.BoxGeometry(w, h, d), wallMat!, x, h / 2, z, false);
     m.receiveShadow = true;
     put(g, rbox(w + 0.1, 0.22, d + 0.12, 0.06), trim, x, h + 0.05, z, false);
     return m;
   };
-  if (theme !== 'top') {
+  if (shell) { /* its walls came with it */ } else if (theme !== 'top') {
     // Back wall (north) with a door gap
     const backH = wall;
     if (doors.n) { const seg = hw - door; wallPiece(-hw + seg / 2 - 0.2, -hd - 0.3, seg + 0.4, backH, 0.6); wallPiece(hw - seg / 2 + 0.2, -hd - 0.3, seg + 0.4, backH, 0.6); wallPiece(0, -hd - 0.3, door * 2, 0.8, 0.6).position.y = backH - 0.4; }
@@ -246,7 +251,7 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
   }
 
   // Doors: a warm archway, closed by Shuffle's glowing paper screen until the room is clear
-  const screens: THREE.Mesh[] = [];
+  const screens: ((shut: number) => void)[] = [];
   const hints: Partial<Record<Dir, THREE.Object3D>> = {};
   const screenMat = new THREE.MeshStandardMaterial({ color: '#FFF1A8', emissive: '#F5A524', emissiveIntensity: 0.6, transparent: true, opacity: 0.85, roughness: 0.9 });
   const doorPos = (d: Dir): [number, number, number] => d === 'n' ? [0, -hd - 0.3, 0] : d === 's' ? [0, hd + 0.3, Math.PI] : d === 'e' ? [hw + 0.3, 0, -Math.PI / 2] : [-hw - 0.3, 0, Math.PI / 2];
@@ -255,12 +260,22 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
     const [x, z, ry] = doorPos(d);
     const arch = new THREE.Group(); arch.position.set(x, 0, z); arch.rotation.y = ry; g.add(arch);
     const h = d === 'n' ? wall - 0.8 : d === 's' ? 0.45 : 1.6;
-    for (const s of [-1, 1]) put(arch, rbox(0.3, h + 0.3, 0.75, 0.08), trim, s * (door + 0.05), (h + 0.3) / 2, 0);
+    if (!shell) for (const s of [-1, 1]) put(arch, rbox(0.3, h + 0.3, 0.75, 0.08), trim, s * (door + 0.05), (h + 0.3) / 2, 0);
     // Dark doorway with a warm glow beyond
-    if (d === 'n') put(arch, new THREE.PlaneGeometry(door * 2, h), new THREE.MeshBasicMaterial({ color: '#2B2F6B' }), 0, h / 2, -0.25, false);
+    if (d === 'n' && !shell) put(arch, new THREE.PlaneGeometry(door * 2, h), new THREE.MeshBasicMaterial({ color: '#2B2F6B' }), 0, h / 2, -0.25, false);
+    const paper = art.paperDoor(door * 2, Math.max(1.2, h));
+    if (paper) { arch.add(paper.group); screens.push((k) => paper.fold(k)); }
+    else {
     const scr = put(arch, rbox(door * 2, Math.max(1.2, h), 0.1, 0.04), screenMat, 0, Math.max(1.2, h) / 2, 0, false);
     for (let i = -2; i <= 2; i++) put(scr, rbox(0.04, Math.max(1.2, h), 0.12, 0.01), mat('#D9A066', 0.6), i * door * 0.4, 0, 0, false);
-    screens.push(scr);
+    screens.push((k) => {
+      const step = Math.ceil(k * 4 - 1e-6) / 4;
+      scr.scale.x = Math.max(0.02, step);
+      scr.position.x = -(1 - step) * door;
+      scr.rotation.y = step > 0 && step < 1 ? (step * 4) % 2 ? 0.12 : -0.12 : 0;
+      scr.visible = step > 0;
+    });
+    }
     // Assist hint: a gold arrow on the floor pointing out of the door
     const hint = new THREE.Group();
     const sh = new THREE.Shape(); sh.moveTo(0, 0.9); sh.lineTo(0.8, 0); sh.lineTo(0.35, 0); sh.lineTo(0.35, -0.7); sh.lineTo(-0.35, -0.7); sh.lineTo(-0.35, 0); sh.lineTo(-0.8, 0); sh.closePath();
@@ -292,7 +307,7 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
     p.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.add(p);
     const spin = p.getObjectByName('spin');
-    if (spin) updates.push((dt) => (spin.rotation.z += dt * 0.4));
+    if (spin) updates.push((dt) => (spin.rotation[spin.userData.flat ? 'y' : 'z'] += dt * 0.4));
     const hand = p.getObjectByName('hand');
     if (hand) updates.push((_dt, t) => (hand.rotation.z = -t));
     const s = SOLID[kind];
@@ -305,8 +320,12 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
   if (theme !== 'top') {
     for (const x of [-hw * 0.55, hw * 0.55]) {
       const sconce = new THREE.Group(); sconce.position.set(x, 2.2, -hd + 0.05); g.add(sconce);
-      put(sconce, rbox(0.3, 0.08, 0.3, 0.03), mat('#2F3B52', 0.5), 0, 0, 0.12, false);
-      put(sconce, rbox(0.14, 0.32, 0.14, 0.05), mat('#FFF8EC', 0.5), 0, 0.2, 0.12, false);
+      const candle = art.sconce();
+      if (candle) { sconce.add(candle.group); updates.push((_dt, t) => candle.light(warm * (1 + Math.sin(t * 11 + x) * 0.07))); }
+      else {
+        put(sconce, rbox(0.3, 0.08, 0.3, 0.03), mat('#2F3B52', 0.5), 0, 0, 0.12, false);
+        put(sconce, rbox(0.14, 0.32, 0.14, 0.05), mat('#FFF8EC', 0.5), 0, 0.2, 0.12, false);
+      }
       const fl2 = glowSprite('#F5A524', 1.8, 0.75); fl2.position.set(0, 0.5, 0.15); sconce.add(fl2);
       const pool = glowSprite('#F5A524', 7, 0); pool.position.set(0, 0.2, 0.3); sconce.add(pool);
       updates.push((_dt, t) => { fl2.material.opacity = warm * (0.65 + Math.sin(t * 9 + x) * 0.12); pool.material.opacity = warm * 0.32; });
@@ -330,13 +349,7 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
       for (const u of updates) u(dt, t);
       shut = open ? Math.max(0, shut - dt * 3) : Math.min(1, shut + dt * 3);
       warm = open ? Math.min(1, warm + dt * 1.2) : Math.max(0, warm - dt);
-      const step = Math.ceil(shut * 4 - 1e-6) / 4;
-      for (const s of screens) {
-        s.scale.x = Math.max(0.02, step);
-        s.position.x = -(1 - step) * door;
-        s.rotation.y = step > 0 && step < 1 ? (step * 4) % 2 ? 0.12 : -0.12 : 0;
-        s.visible = step > 0;
-      }
+      for (const s of screens) s(shut);
       screenMat.emissiveIntensity = 0.5 + Math.sin(t * 3) * 0.15;
       for (const h of Object.values(hints)) if (h?.visible) h.children[0].position.z = Math.sin(t * 5) * 0.2;
     },

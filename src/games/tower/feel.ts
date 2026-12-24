@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { sfx, tune } from '../../core/audio';
 import { sparkleBurst } from '../../hub/props';
 import { PAL } from '../../core/palette';
-import { mat, put } from '../../hub/toy';
+import { freeOwn, mat, put } from '../../hub/toy';
 import { BAD_SCALE, clone, type Baddie, type Session } from './session';
 
 /** How many of these times are in the last `sec` seconds. */
@@ -47,7 +47,7 @@ export function waveGoodbye(s: Session, b: Baddie) {
     g.scale.setScalar(Math.max(0.01, k * Math.min(1, (1.7 - t) / 0.35)));
     b.model.update(dt, s.t, 0);
     if (t < 1.7 && g.parent) return true;
-    s.world.remove(g);
+    s.world.remove(g); freeOwn(g);
     return false;
   });
 }

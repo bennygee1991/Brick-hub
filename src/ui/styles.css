@@ -575,6 +575,7 @@ html.calm .touch .tbtn.glow { animation: none; box-shadow: 0 0 0 7px #FFD84D; }
 .tower-boss .face .icon { width: 48px; height: 48px; display: block; }
 .tower-boss { left: auto; right: max(98px, calc(env(safe-area-inset-right) + 90px)); top: max(12px, env(safe-area-inset-top)); }
 .tower-bossing .tower-charms { display: none; }
+.tower-bossing .run-timer { left: 41%; }
 .tower-boss .pip { position: relative; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-style: normal; background: linear-gradient(to top, #7DD3FC calc(var(--k, 0) * 100%), #F5A524 0); box-shadow: inset 0 0 0 3px rgba(47, 59, 82, .35); }
 .tower-boss .pip b { font-size: 18px; color: #2F3B52; opacity: 0; transform: scale(.3); transition: opacity .2s, transform .35s cubic-bezier(.2, 1.8, .4, 1); }
 .tower-boss .pip.zz b { opacity: 1; transform: rotate(-8deg); }

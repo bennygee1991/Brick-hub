@@ -16,6 +16,7 @@
     "sprites": "node scripts/sprites.mjs",
     "palette": "node scripts/palette-check.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "test:tower": "node scripts/tower-autoplay.mjs",
     "french-autoplay": "node scripts/french-autoplay.mjs",
     "turbo-perf": "node scripts/turbo-perf.mjs",
     "turbo-smoke": "node scripts/turbo-smoke.mjs"

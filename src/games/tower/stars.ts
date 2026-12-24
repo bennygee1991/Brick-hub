@@ -5,6 +5,7 @@ import { commit } from '../../core/state';
 import { town } from '../../core/town';
 import { PAL } from '../../core/palette';
 import { sparkleBurst } from '../../hub/props';
+import * as art from './art';
 import { glowSprite } from './models';
 import { ROOM, type BuiltRoom } from './room';
 import { FLOORS, floorStars, rng, type FloorId } from './rules';
@@ -44,6 +45,8 @@ export function starSpot(room: Pick<BuiltRoom, 'solids'>, seed: number): { x: nu
 
 function lamp(on: boolean): THREE.Object3D {
   return clone(`star${on}`, () => {
+    const made = art.lanternStar(on);
+    if (made) return made;
     const g = new THREE.Group(), shape = new THREE.Shape();
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.2 : 0.42; if (i) shape.lineTo(Math.cos(a) * r, Math.sin(a) * r); else shape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }).center(),
@@ -60,7 +63,7 @@ export function placeStar(s: Session) {
   if (n === undefined) return;
   const at = starSpot(s.room!, run.floor.seed + run.floorIndex * 31 + run.roomId), on = (s.save.lanternStars[run.floor.id] ?? []).includes(n);
   const g = lamp(on);
-  g.position.set(at.x, 0.8, at.z);
+  g.position.set(at.x, g.userData.stands ? 0 : 0.8, at.z);
   s.world.add(g);
   s.star = { n, at, on, g };
 }
@@ -73,8 +76,8 @@ export function lightStar(s: Session) {
   s.save.lanternStars[floor] = have;
   commit();
   s.world.remove(star.g);
-  star.g = lamp(true); star.g.position.set(star.at.x, 0.8, star.at.z); s.world.add(star.g);
-  s.effects.push(sparkleBurst(s.stage.scene, star.g.position.clone(), PAL.yellow));
+  star.g = lamp(true); star.g.position.set(star.at.x, star.g.userData.stands ? 0 : 0.8, star.at.z); s.world.add(star.g);
+  s.effects.push(sparkleBurst(s.stage.scene, star.g.position.clone().setY(0.8), PAL.yellow));
   tune([7, 12, 16], { step: 0.09, volume: 0.1 });
   s.hud.map(run.floor, run.roomId, run.visited, run.cleared, have);
   if (have.length === 3) earn(s, floor, 2);
@@ -85,7 +88,7 @@ export function updateStar(s: Session) {
   const star = s.star;
   if (!star) return;
   star.g.rotation.y = Math.sin(s.t * 1.6) * 0.5;
-  star.g.position.y = 0.8 + Math.sin(s.t * 2.4) * 0.08;
+  star.g.position.y = star.g.userData.stands ? 0 : 0.8 + Math.sin(s.t * 2.4) * 0.08;
   // A touch lights it too, for anyone who can't aim a puff
   if (!star.on && s.state === 'room' && Math.hypot(s.pos.x - star.at.x, s.pos.z - star.at.z) < 1) lightStar(s);
 }

@@ -56,6 +56,19 @@ describe('the tower that rearranges itself', () => {
     }
   });
 
+  it('2,000 towers, big and little: every room, treasure and Lantern Star can be walked to', () => {
+    for (let seed = 1; seed <= 2000; seed++) {
+      for (const [index, size] of [...FLOORS.map((_, i) => [i, undefined] as const), ...Array.from({ length: LITTLE_CLIMB.floors }, (_, i) => [i, LITTLE_CLIMB.size(i)] as const)]) {
+        const f = genFloor(seed * 104_729, index, size);
+        const seen = new Set([f.start]), next = [f.start];
+        while (next.length) for (const to of Object.values(f.rooms[next.pop()!].doors) as number[]) if (!seen.has(to)) { seen.add(to); next.push(to); }
+        const bad = seen.size !== f.rooms.length || !seen.has(f.end) || (!size && f.rooms.filter((r) => r.kind === 'treasure').length !== 1)
+          || JSON.stringify(f.rooms.flatMap((r) => r.star ?? []).sort()) !== '[0,1,2]';
+        if (bad) expect.fail(`floor ${index}${size ? ' (little)' : ''} of tower ${seed * 104_729}: ${seen.size} of ${f.rooms.length} rooms, stars ${f.rooms.flatMap((r) => r.star ?? [])}`);
+      }
+    }
+  });
+
   it('gets a little harder higher up', () => {
     let low = 0, high = 0;
     for (let seed = 1; seed <= 50; seed++) {

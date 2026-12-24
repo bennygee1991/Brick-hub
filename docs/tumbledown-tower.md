@@ -15,7 +15,8 @@ The first version is described in `milestone-5.md`. This page follows the design
 | `camp.ts`, `panels.ts` | Cellar Camp and its cards (shop, anvil, Charm Book) |
 | `autopilot.ts` | Plays by itself, for tests |
 | `rules.ts` | Floors, charms, shop, scores and the save. No 3D |
-| `room.ts`, `models.ts`, `hud.ts` | The doll's-house rooms, the toys, the screen |
+| `art.ts` | The Blender toys: loading them, and how each one moves |
+| `room.ts`, `models.ts`, `bits.ts`, `hud.ts` | The doll's-house rooms, the toys drawn in code when a Blender one is missing, flames and hats both use, the screen |
 
 ## Session M1 (C1, C2, C3)
 
@@ -45,3 +46,10 @@ The first version is described in `milestone-5.md`. This page follows the design
 - **The Lantern Book** (the pedestal in the camp) has a page for each floor with its stars, boss and mischief-makers, and the charms. Every page name is spoken. A full page is told to the town as `floor_page_done`.
 - **Feel**: a tiny pause when somebody is tucked out, squashes, pops that climb in pitch, "Puff party!" for three in two seconds, embers that hop to the pill, paper screens that fold like a fan, wall candles that light when the room is clear, and baddies who wave as they float off home. Used puffs, bubbles and embers are kept and used again.
 
+## The Blender toys (M-art, C35, C37)
+
+- **43 models** from seven scripts in `art/blender/tower/` (`people`, `baddies`, `bosses`, `shells`, `props`, `bits`, and `_tower.py`, which they share). Everybody has soft joints, so eyes blink, ears twitch, the mop's strands sway and the snake wriggles. The movement is done in `art.ts`, not with recorded clips.
+- **Loading**: Cellar Camp and the Cellar load before the game opens. The other floors come in quietly while the child plays, the next floor up first. If a file is missing or late, that one toy is drawn in code, as before. `?nomodels` turns them all off.
+- **Rooms**: one model for each floor holds the walls with and without a doorway, and the room keeps the four it needs. The roof is still drawn in code. The jug, ladder, globe, bench and the camp's small lanterns and mat are too.
+- **Lighter to draw**: at most about 58,000 triangles in a picture, down from 143,000 drawn in code. A quiet room is 45 to 90 draws with shadows counted. The prompt asked for 40, so that is not met. The sparkle burst every game uses is now one draw, not 28.
+- **`npm run test:tower`** plays the big climb, the same climb drawn in code, the big climb on Easy and the Little Climb by taps, four times as fast, in under two minutes (after `npm run build`). It checks the floors reached, the save, the results card, triangles and graphics memory. `-- --pictures` takes the pictures here instead. A unit test walks 2,000 towers, big and little, to every room and Lantern Star.
