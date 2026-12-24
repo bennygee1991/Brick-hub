@@ -1,8 +1,8 @@
 {
   "version": 1,
   "note": "Guesses for v1, to be tuned with the simulator (the brief: a typical job pays 6 to 15 Coppers).",
-  "passengers": { "base": 3, "each": 1, "min": 3, "max": 10 },
-  "freight": { "base": 3, "each": 1, "min": 5, "max": 10 },
+  "passengers": { "base": 3, "each": 1, "min": 3, "max": 20 },
+  "freight": { "base": 3, "each": 1, "min": 5, "max": 20 },
   "starBonus": 1,
   "goals": [
     { "id": "cottages", "load": "bricks", "from": "bricktown", "to": "village", "need": 20, "builds": "A new row of cottages at Hollyhock" },

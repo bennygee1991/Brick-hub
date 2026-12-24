@@ -129,7 +129,7 @@ describe('bringing a save up to date', () => {
       const store = mem({ [SAVE_KEY]: file });
       const save = loadSave(store);
       expect((save.players[0].games.bolt as any).hats).toEqual(['crown']);
-      expect(JSON.parse(store.d[SAVE_KEY]).players[0].saveV).toEqual({ bolt: 3, dragon: 2, dream: 2, tower: 2 });
+      expect(JSON.parse(store.d[SAVE_KEY]).players[0].saveV).toEqual({ bolt: 3, clickety: 2, dragon: 2, dream: 2, tower: 2 });
       writeSave(save, store);
       expect((loadSave(store).players[0].games.bolt as any).hats).toEqual(['crown']);
     } finally { STEPS.bolt = was; }
@@ -226,6 +226,6 @@ describe('joining two tablets that both played', () => {
     a.saveV = { bolt: 99 }; a.games.bolt = { levels: {}, hats: ['cap'] };
     const m = both(a, b);
     expect(m.games.bolt).toEqual({ levels: {}, hats: ['cap'] });
-    expect(m.saveV).toEqual({ bolt: 99, dragon: 2, dream: 2, tower: 2 });
+    expect(m.saveV).toEqual({ bolt: 99, clickety: 2, dragon: 2, dream: 2, tower: 2 });
   });
 });

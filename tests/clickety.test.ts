@@ -108,7 +108,7 @@ describe('Clickety Junction: data and validators', () => {
   });
 
   it('trains are original and have no faces in their data, with prices going up', () => {
-    expect(TRAINS[0]).toMatchObject({ name: 'Little Tank Engine', price: 0, colour: '#3E9B4F' });
+    expect(TRAINS[0]).toMatchObject({ name: 'Little Tank Engine', price: 0, colour: '#5DB143' });
     expect(TRAINS.find((t) => t.id === 'shunter')!.pull).toBe(TRAINS[0].pull + 1);
     expect(TRAINS.map((t) => t.price).slice(0, 5)).toEqual([0, 40, 120, 300, 500]);
   });

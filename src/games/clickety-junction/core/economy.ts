@@ -10,6 +10,7 @@ import type { Job, JobResult } from './jobs';
 import type { CjProgress } from './progress';
 import type { CanGo } from './reach';
 import { rng } from './rng';
+import { stationFare } from './yard';
 
 const Range = z.object({ base: z.number().int(), each: z.number().int(), min: z.number().int().min(1), max: z.number().int() });
 export const EconomySchema = z.object({
@@ -29,19 +30,20 @@ export interface Capacity { seats: number; loads: number; coaches: number; wagon
 
 export function capacity(cars: { holds: number; load: string }[]): Capacity {
   const coaches = cars.filter((c) => c.load === 'people');
-  const wagons = cars.filter((c) => c.load === 'goods');
+  // Open wagons and hoppers both carry the village's loads (bricks, flour, stone)
+  const wagons = cars.filter((c) => c.load === 'goods' || c.load === 'stone');
   return { seats: coaches.reduce((a, c) => a + c.holds, 0), loads: wagons.reduce((a, c) => a + c.holds, 0), coaches: coaches.length, wagons: wagons.length };
 }
 
-/** The fare or delivery fee, before the star bonus. */
-export function fare(job: Job, e: Economy = ECONOMY) {
+/** The fare or delivery fee, before the star bonus. `station` is the extra from the Junction's canopy and cafe (passengers only). */
+export function fare(job: Job, e: Economy = ECONOMY, station = 0) {
   const r = job.kind === 'passengers' ? e.passengers : e.freight;
-  return r.base + r.each * (job.count ?? 0);
+  return r.base + r.each * (job.count ?? 0) + (job.kind === 'passengers' ? station : 0);
 }
 
 /** The pay for a finished job, as the sum Ezra reads: fare + bonus = total. */
-export function pay(job: Job, stars: number, e: Economy = ECONOMY) {
-  const f = fare(job, e);
+export function pay(job: Job, stars: number, e: Economy = ECONOMY, station = 0) {
+  const f = fare(job, e, station);
   const bonus = e.starBonus * Math.max(0, stars - 1);
   return { fare: f, bonus, total: f + bonus };
 }
@@ -67,7 +69,7 @@ export function goals(p: CjProgress, e: Economy = ECONOMY): GoalState[] {
  * Returns the pay and any goal that has just been built.
  */
 export function settle(p: CjProgress, r: JobResult, e: Economy = ECONOMY) {
-  const money = pay(r.job, r.stars, e);
+  const money = pay(r.job, r.stars, e, stationFare(p));
   p.coppers += money.total;
   const built: string[] = [];
   for (const g of e.goals) {

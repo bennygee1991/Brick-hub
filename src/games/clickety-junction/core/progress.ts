@@ -5,6 +5,8 @@
  * (moving into the family profile with the grown-ups' screens in C6).
  */
 import type { Profile } from '../data/schema';
+import type { CameraMode } from '../scenes/view';
+import type { Look, StationId, UpgradeId } from './yard';
 
 export type TootMode = 'points' | 'on-request' | 'off';
 
@@ -24,6 +26,16 @@ export interface CjProgress {
   /** Village goals: how much has been delivered, and which are built. */
   goals: Record<string, number>;
   built: string[];
+  /** The Train Yard and Engine Shed (C5): engines owned, cars owned (how many of each), what is driven and hooked on. */
+  owned: string[];
+  fleet: Record<string, number>;
+  engine: string;
+  consist: string[];
+  looks: Record<string, Partial<Look>>;
+  upgrades: Record<string, UpgradeId[]>;
+  station: StationId[];
+  /** The camera view last used (save version 2). */
+  camera: CameraMode;
 }
 
 export interface Store { load(): unknown; save(p: CjProgress): void }
@@ -49,13 +61,22 @@ export function freshProgress(profile: Profile): CjProgress {
   return {
     version: 1, stage: profile.controlStage as 1 | 2 | 3, toot: profile.toot, carefulStreak: 0, missStreak: 0,
     goodAtStage: 0, stageReady: false, coppers: 0, jobsDone: 0, stars: 0, goals: {}, built: [],
+    owned: ['tank'], fleet: { coach: 1, open: 2 }, engine: 'tank', consist: ['coach', 'open', 'open'], looks: {}, upgrades: {}, station: [], camera: 'chase',
   };
 }
 
 export function loadProgress(store: Store, profile: Profile): CjProgress {
   const raw = store.load() as Partial<CjProgress> | null;
   if (!raw || raw.version !== 1) return freshProgress(profile);
-  return { ...freshProgress(profile), ...raw, goals: { ...(raw.goals ?? {}) }, built: [...(raw.built ?? [])] };
+  const fresh = freshProgress(profile);
+  const owned = Array.isArray(raw.owned) && raw.owned.length ? raw.owned.filter((t) => typeof t === 'string') : fresh.owned;
+  return {
+    ...fresh, ...raw, goals: { ...(raw.goals ?? {}) }, built: [...(raw.built ?? [])],
+    owned: [...owned], fleet: { ...(raw.fleet ?? fresh.fleet) }, engine: owned.includes(raw.engine ?? '') ? raw.engine! : owned[0],
+    consist: Array.isArray(raw.consist) && raw.consist.length ? [...raw.consist] : fresh.consist,
+    looks: { ...(raw.looks ?? {}) }, upgrades: { ...(raw.upgrades ?? {}) }, station: [...(raw.station ?? [])],
+    camera: raw.camera && ['chase', 'cab', 'window', 'bird'].includes(raw.camera) ? raw.camera : 'chase',
+  };
 }
 
 export type TootChange = 'faded' | 'returned' | null;

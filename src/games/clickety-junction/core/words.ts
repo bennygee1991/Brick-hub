@@ -22,10 +22,17 @@ export const TOOT: Record<Cue, string> = {
   toot_horn: 'Toot the horn!',
   points_ahead: 'Change the points, so we go the right way!',
   red_signal: 'Red light. Wait for green!',
+  wrong_way: "Oops, wrong way! Let's back up.",
+  other_way: "Let's go the other way. Press Back!",
+  call_signaller: "Let's ask Nettie the signaller!",
+  route_set: 'Nettie has set the way for you. Push the lever up to go!',
 };
 
 export const TOOT_FADES = "You're a real driver now! Call me if you need me.";
 export const TOOT_RETURNS = "I'm back to help! Let's drive together.";
+
+/** Said once each time the child goes into the game, as the view changes. */
+export const VIEW_NAMES = { chase: 'Behind the train!', cab: 'Cab view!', window: 'Window seat!', bird: "Bird's eye!" } as const;
 
 /** Barnaby on the radio: who wants to go where. */
 export const radioRun = (stopName: string) => `Ding-ding! Please take the train to ${stopName}!`;

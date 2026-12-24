@@ -46,6 +46,8 @@ export interface GameContext {
   setMenuExtras(extras: MenuExtra[] | null): void;
   /** Timers that wait while the game is paused and stop when it closes. Use these, not setTimeout. */
   timers: SceneTimers;
+  /** True on a gold-carriage trip: coins won are doubled (finish() does it by itself). */
+  doubleCoins?: () => boolean;
   /** Looking round someone else's things: show them, but change and save nothing. */
   viewOnly?: boolean;
 }

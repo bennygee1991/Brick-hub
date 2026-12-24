@@ -15,7 +15,7 @@ const TRAINS: TrainSetup[] = [
   { spec: 'tank', cars: ['coach', 'coach'], at: { stop: 'junction', platform: 1, dir: 1 } },
   { spec: 'shunter', cars: ['open', 'open', 'guard'], at: { stop: 'village', platform: 1, dir: 1 } },
 ];
-const HOLD = ['#6FCF7F', '#F6D365', '#7EC8F0', '#F49AC1'];
+const HOLD = ['#7BC74D', '#FFD84D', '#BFE6FF', '#F2729B'];
 
 function setup(seed: number, region: Region) {
   const sim = new Sim(region, { seed, trains: TRAINS });
@@ -59,7 +59,7 @@ function shapePath(ctx: CanvasRenderingContext2D, shape: string, x: number, y: n
 
 export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE) {
   root.innerHTML = '';
-  root.style.cssText = 'position:fixed;inset:0;background:#CFE8B0;font-family:Fredoka,system-ui,sans-serif;overflow:hidden;touch-action:none';
+  root.style.cssText = 'position:fixed;inset:0;background:#86CC63;font-family:Fredoka,system-ui,sans-serif;overflow:hidden;touch-action:none';
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
   root.appendChild(canvas);
@@ -67,7 +67,7 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
   panel.style.cssText = 'position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;max-width:calc(100% - 24px)';
   root.appendChild(panel);
   const info = document.createElement('div');
-  info.style.cssText = 'position:absolute;left:12px;bottom:12px;background:#fffd;border-radius:16px;padding:10px 16px;font-size:18px;color:#2B2B2B;line-height:1.4';
+  info.style.cssText = 'position:absolute;left:12px;bottom:12px;background:#fffd;border-radius:16px;padding:10px 16px;font-size:18px;color:#2F3B52;line-height:1.4';
   root.appendChild(info);
 
   let seed = 1;
@@ -79,7 +79,7 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
   const btn = (label: string, onClick: () => void) => {
     const b = document.createElement('button');
     b.textContent = label;
-    b.style.cssText = 'min-width:56px;min-height:56px;padding:0 18px;border:0;border-radius:18px;background:#fff;color:#2F4F8F;font:600 20px Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 #0002;cursor:pointer';
+    b.style.cssText = 'min-width:56px;min-height:56px;padding:0 18px;border:0;border-radius:18px;background:#fff;color:#2F3B52;font:600 20px Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 #23324A22;cursor:pointer';
     b.addEventListener('click', onClick);
     panel.appendChild(b);
     return b;
@@ -87,7 +87,7 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
   const pauseBtn = btn('Pause', () => { paused = !paused; pauseBtn.textContent = paused ? 'Play' : 'Pause'; });
   const speeds = [1, 10, 60];
   const speedBtns = speeds.map((s) => btn(`${s}×`, () => setSpeed(s)));
-  const setSpeed = (s: number) => { speed = s; speedBtns.forEach((b, i) => { b.style.background = speeds[i] === s ? '#2F4F8F' : '#fff'; b.style.color = speeds[i] === s ? '#fff' : '#2F4F8F'; }); };
+  const setSpeed = (s: number) => { speed = s; speedBtns.forEach((b, i) => { b.style.background = speeds[i] === s ? '#2F3B52' : '#fff'; b.style.color = speeds[i] === s ? '#fff' : '#2F3B52'; }); };
   setSpeed(1);
   btn('New run', () => { seed++; ({ sim, bots } = setup(seed, region)); unsafe = null; });
 
@@ -138,10 +138,10 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
   const draw = () => {
     const ctx = canvas.getContext('2d')!;
     const dpr = window.devicePixelRatio || 1;
-    ctx.fillStyle = '#CFE8B0';
+    ctx.fillStyle = '#86CC63';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     // Grid.
-    ctx.strokeStyle = '#00000010';
+    ctx.strokeStyle = '#23324A22';
     ctx.lineWidth = 1;
     for (let x = Math.ceil(minX); x <= maxX; x++) { ctx.beginPath(); ctx.moveTo(sx(x), sy(minY)); ctx.lineTo(sx(x), sy(maxY)); ctx.stroke(); }
     for (let y = Math.ceil(minY); y <= maxY; y++) { ctx.beginPath(); ctx.moveTo(sx(minX), sy(y)); ctx.lineTo(sx(maxX), sy(y)); ctx.stroke(); }
@@ -170,7 +170,7 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
       trace(e.id);
       const off = unused.has(e.id);
       ctx.setLineDash(off ? [scale * 0.15, scale * 0.15] : []);
-      ctx.strokeStyle = e.feature === 'tunnel' ? '#5B4A3A' : e.feature === 'viaduct' ? '#8E6E53' : '#6B5844';
+      ctx.strokeStyle = e.feature === 'tunnel' ? '#A86B3C' : e.feature === 'viaduct' ? '#A86B3C' : '#A86B3C';
       ctx.lineWidth = off ? scale * 0.08 : scale * 0.16;
       ctx.lineCap = 'butt';
       ctx.stroke();
@@ -186,7 +186,7 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
       if (!n.points) continue;
       ctx.beginPath();
       ctx.arc(sx(n.x), sy(n.y), scale * 0.3, 0, Math.PI * 2);
-      ctx.strokeStyle = canSwitch(t, sim.blocks, n.id) ? '#2F4F8F' : '#9AA3AD';
+      ctx.strokeStyle = canSwitch(t, sim.blocks, n.id) ? '#2F3B52' : '#94A3B8';
       ctx.lineWidth = scale * 0.08;
       ctx.stroke();
     }
@@ -197,10 +197,10 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
       const green = a === b && a !== -1;
       ctx.beginPath();
       ctx.arc(sx(n.x), sy(n.y), scale * 0.17, 0, Math.PI * 2);
-      ctx.fillStyle = green ? '#22B14C' : '#E03C31';
+      ctx.fillStyle = green ? '#7BC74D' : '#E5484D';
       ctx.fill();
       ctx.lineWidth = scale * 0.05;
-      ctx.strokeStyle = '#222';
+      ctx.strokeStyle = '#23324A';
       ctx.stroke();
     }
     // Stops: picture signs and the star on each platform.
@@ -209,7 +209,7 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
       const m = pointOn(t, p.edge, p.s);
       const nx = -Math.sin(m.heading), ny = Math.cos(m.heading);
       shapePath(ctx, 'star', sx(m.x), sy(m.y), scale * 0.22);
-      ctx.fillStyle = '#FFD23F';
+      ctx.fillStyle = '#FFD84D';
       ctx.fill();
       const lx = m.x + nx * 0.75, ly = m.y + ny * 0.75;
       shapePath(ctx, st.shape, sx(lx), sy(ly), scale * 0.42);
@@ -231,15 +231,15 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
         ctx.translate(sx(v.x), sy(v.y));
         ctx.rotate(-v.heading);
         const w = v.length * scale, h = scale * 0.5;
-        ctx.fillStyle = v.kind === 'engine' ? v.colour! : v.id === 'coach' ? '#C8563F' : v.id === 'guard' ? '#7A5C3E' : '#8E7A62';
+        ctx.fillStyle = v.kind === 'engine' ? v.colour! : v.id === 'coach' ? '#E5484D' : v.id === 'guard' ? '#B5523B' : '#A86B3C';
         ctx.beginPath();
         ctx.roundRect(-w / 2, -h / 2, w, h, scale * 0.1);
         ctx.fill();
-        ctx.strokeStyle = '#0006';
+        ctx.strokeStyle = '#23324A66';
         ctx.lineWidth = scale * 0.04;
         ctx.stroke();
         if (v.kind === 'engine') {
-          ctx.fillStyle = '#333';
+          ctx.fillStyle = '#23324A';
           ctx.beginPath();
           ctx.arc(w * 0.25 * (tr.engineFront ? 1 : -1), 0, scale * 0.1, 0, Math.PI * 2);
           ctx.fill();
@@ -253,7 +253,7 @@ export function mountRailwayView(root: HTMLElement, region: Region = MEADOWMERE)
     const pad = (n: number) => String(n).padStart(2, '0');
     info.innerHTML = `<b>Railway time</b> ${hh}:${pad(mm)}:${pad(ss)} &nbsp; <b>Run</b> ${seed}<br>`
       + sim.trains.map((tr, i) => `<span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${HOLD[i]};vertical-align:-1px"></span> ${tr.spec.name}: speed ${(tr.v / sim.unit).toFixed(1)}, trips ${bots[i].stats.trips}, star stops ${bots[i].stats.starStops}`).join('<br>')
-      + `<br><b>Blocks:</b> ${unsafe ? `<span style="color:#C0392B">${unsafe}</span>` : 'never two trains in one block'}`;
+      + `<br><b>Blocks:</b> ${unsafe ? `<span style="color:#E5484D">${unsafe}</span>` : 'never two trains in one block'}`;
     void dpr;
   };
 

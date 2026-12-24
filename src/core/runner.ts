@@ -160,6 +160,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     },
     exit() { stopGame(); clearInterval(watch); opts.onExit(); },
     menu: openMenu,
+    doubleCoins: () => !!opts.doubleCoins?.(),
     setMenuExtras(x: MenuExtra[] | null) { menuExtras = x; },
   };
   if (location.search.includes('test')) (window as any).__game = { id, finish: (r: GameResult) => ctx.finish(r), leaving: () => !!leaveSince, menu: openMenu };

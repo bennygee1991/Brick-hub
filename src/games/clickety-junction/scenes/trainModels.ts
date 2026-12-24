@@ -28,19 +28,64 @@ export interface Model {
   load?: THREE.InstancedMesh;
 }
 
-/** Colours for what a wagon carries. */
-export const LOAD_COLOUR: Record<string, string> = { bricks: '#B5523B', flour: '#F4EAD2', stone: '#9AA3AD', apples: '#D9483B', crates: '#C89A5A' };
+/** The child's own touches from the Engine Shed: a stripe, a number board and bright lamps. */
+export interface Dress { stripe?: string | null; number?: number; brightLamps?: boolean }
 
-const BLACK = '#2B2B33';
-const BRASS = '#D9B24C';
+/** A number board for the cab side: a big number a child can read, drawn once per number. */
+const numberMats = new Map<number, THREE.MeshStandardMaterial>();
+function numberMat(n: number): THREE.MeshStandardMaterial | null {
+  if (numberMats.has(n)) return numberMats.get(n)!;
+  const c = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  const g = c?.getContext('2d');
+  if (!c || !g) return null;
+  c.width = 128; c.height = 96;
+  g.fillStyle = '#23324A'; g.beginPath(); g.roundRect(4, 4, 120, 88, 18); g.fill();
+  g.strokeStyle = '#FFD84D'; g.lineWidth = 6; g.stroke();
+  g.fillStyle = '#FFFFFF'; g.font = '700 64px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(String(n), 64, 52);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 });
+  numberMats.set(n, m);
+  return m;
+}
+
+/** Stripe, number boards on both cab sides, and bigger brighter lamps. */
+function dress(m: Model, d: Dress | undefined, o: { L: number; stripeY: number; stripeX: number; stripeLen: number; width: number; cabX: number; cabY: number; lampX: number; lampY: number }) {
+  if (!d) return;
+  if (d.stripe) put(m.root, rbox(o.stripeLen, 0.045, o.width, 0.01, 1), mat(d.stripe, 0.4), o.stripeX, o.stripeY, 0, false);
+  const nm = d.number ? numberMat(d.number) : null;
+  if (nm) for (const side of [-1, 1]) {
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.12), nm);
+    plate.name = 'number';
+    plate.position.set(o.cabX, o.cabY, side * 0.226);
+    if (side < 0) plate.rotation.y = Math.PI;
+    m.root.add(plate);
+  }
+  if (d.brightLamps) {
+    const lamp = new THREE.MeshStandardMaterial({ color: '#FFD84D', emissive: '#FFD84D', emissiveIntensity: 0.7, roughness: 0.25 });
+    m.glows.push(lamp);
+    for (const side of [-1, 1]) {
+      const lp = put(m.root, cyl(0.05, 0.05, 0.05, 14), lamp, o.lampX, o.lampY, side * 0.12, false);
+      lp.rotation.z = Math.PI / 2;
+      put(m.root, cyl(0.06, 0.06, 0.03, 14), mat(BRASS, 0.25), o.lampX - 0.02, o.lampY, side * 0.12, false).rotation.z = Math.PI / 2;
+    }
+  }
+}
+
+/** Colours for what a wagon carries. */
+export const LOAD_COLOUR: Record<string, string> = { bricks: '#B5523B', flour: '#FFF4DC', stone: '#94A3B8', apples: '#E5484D', crates: '#D9A066' };
+
+const BLACK = '#2F3B52';
+const BRASS = '#FFD84D';
 const GLASS = '#BFE6FF';
 
 function lampMat() {
   // Its own material so it can glow at night.
-  return new THREE.MeshStandardMaterial({ color: '#FFE27A', emissive: '#FFC93C', emissiveIntensity: 0.15, roughness: 0.3 });
+  return new THREE.MeshStandardMaterial({ color: '#FFD84D', emissive: '#FFD84D', emissiveIntensity: 0.15, roughness: 0.3 });
 }
 function windowMat() {
-  return new THREE.MeshStandardMaterial({ color: GLASS, emissive: '#FFD98A', emissiveIntensity: 0, roughness: 0.15 });
+  return new THREE.MeshStandardMaterial({ color: GLASS, emissive: '#FFF1A8', emissiveIntensity: 0, roughness: 0.15 });
 }
 
 /** A whole wheel in one mesh: black tyre, brass centre, black spokes (coloured by vertex). */
@@ -58,7 +103,7 @@ function wheelGeo(r: number) {
     };
     const parts = [
       tint(new THREE.CylinderGeometry(r, r, 0.05, 16).rotateX(Math.PI / 2), BLACK),
-      tint(new THREE.CylinderGeometry(r * 0.72, r * 0.72, 0.056, 12).rotateX(Math.PI / 2), '#C9A24A'),
+      tint(new THREE.CylinderGeometry(r * 0.72, r * 0.72, 0.056, 12).rotateX(Math.PI / 2), '#FFD84D'),
     ];
     for (let i = 0; i < 3; i++) parts.push(tint(new THREE.BoxGeometry(r * 1.3, 0.025, 0.062).rotateZ((i * Math.PI) / 3), BLACK));
     wheelGeos.set(r, mergeGeometries(parts)!);
@@ -81,13 +126,13 @@ function base(m: Model, length: number) {
   put(m.root, rbox(length, 0.06, 0.4, 0.02, 1), mat(BLACK, 0.55), 0, 0.17, 0);
   // Buffers at both ends.
   for (const end of [-1, 1]) for (const side of [-1, 1]) {
-    const b = put(m.root, cyl(0.03, 0.03, 0.06, 8), mat('#888894', 0.4), end * (length / 2 + 0.02), 0.2, side * 0.12);
+    const b = put(m.root, cyl(0.03, 0.03, 0.06, 8), mat('#94A3B8', 0.4), end * (length / 2 + 0.02), 0.2, side * 0.12);
     b.rotation.z = Math.PI / 2;
   }
 }
 
 /** A tank engine like the Little Tank Engine: tall chimney, brass dome and bell, cab at the back. */
-function tankEngine(spec: TrainSpec): Model {
+function tankEngine(spec: TrainSpec, d?: Dress): Model {
   const m: Model = { root: new THREE.Group(), wheels: [], wheelRadius: 0.11, rods: [], glows: [] };
   const L = spec.length;
   const paint = mat(spec.colour, 0.35);
@@ -98,7 +143,7 @@ function tankEngine(spec: TrainSpec): Model {
   wheelSet(m, -L * 0.34, 0.08);
   // Rods joining the big wheels.
   for (const side of [-1, 1]) {
-    const rod = put(m.root, rbox(L * 0.3, 0.025, 0.02, 0.008, 1), mat('#B8B8C4', 0.3), L * 0.085, 0.11, side * 0.21);
+    const rod = put(m.root, rbox(L * 0.3, 0.025, 0.02, 0.008, 1), mat('#CBD5E1', 0.3), L * 0.085, 0.11, side * 0.21);
     m.rods.push(rod);
   }
   // Boiler and side tanks.
@@ -107,11 +152,11 @@ function tankEngine(spec: TrainSpec): Model {
   put(m.root, rbox(L * 0.5, 0.2, 0.42, 0.05, 2), paint, L * 0.1, 0.3, 0);
   put(m.root, rbox(L * 0.5, 0.04, 0.43, 0.02, 1), dark, L * 0.1, 0.21, 0);
   // Smokebox front.
-  const smoke = put(m.root, cyl(0.165, 0.165, 0.08, 18), mat('#33333D', 0.45), L * 0.43, 0.38, 0);
+  const smoke = put(m.root, cyl(0.165, 0.165, 0.08, 18), mat('#2F3B52', 0.45), L * 0.43, 0.38, 0);
   smoke.rotation.z = Math.PI / 2;
   // Tall chimney.
-  put(m.root, cyl(0.055, 0.045, 0.24, 12), mat('#33333D', 0.45), L * 0.36, 0.62, 0);
-  put(m.root, cyl(0.07, 0.07, 0.04, 12), mat('#44444F', 0.4), L * 0.36, 0.74, 0);
+  put(m.root, cyl(0.055, 0.045, 0.24, 12), mat('#2F3B52', 0.45), L * 0.36, 0.62, 0);
+  put(m.root, cyl(0.07, 0.07, 0.04, 12), mat('#66768D', 0.4), L * 0.36, 0.74, 0);
   m.chimney = new THREE.Object3D();
   m.chimney.position.set(L * 0.36, 0.78, 0);
   m.root.add(m.chimney);
@@ -137,11 +182,12 @@ function tankEngine(spec: TrainSpec): Model {
   // The driver looks out of the side of the cab front, past the boiler.
   m.cab.position.set(-L * 0.2, 0.8, 0.17);
   m.root.add(m.cab);
+  dress(m, d, { L, stripeY: 0.33, stripeX: L * 0.1, stripeLen: L * 0.5, width: 0.43, cabX: -L * 0.3, cabY: 0.34, lampX: L * 0.48, lampY: 0.24 });
   return m;
 }
 
 /** A diesel like the Yard Shunter: a long bonnet, a cab, and black and yellow stripes. */
-function diesel(spec: TrainSpec): Model {
+function diesel(spec: TrainSpec, d?: Dress): Model {
   const m: Model = { root: new THREE.Group(), wheels: [], wheelRadius: 0.08, rods: [], glows: [] };
   const L = spec.length;
   const paint = mat(spec.colour, 0.35);
@@ -153,9 +199,9 @@ function diesel(spec: TrainSpec): Model {
   put(m.root, rbox(L * 0.38, 0.05, 0.48, 0.02, 1), mat(BLACK, 0.5), -L * 0.3, 0.68, 0);
   // Stripes on the front (a pattern of its own, not any railway's).
   for (let i = 0; i < 3; i++) {
-    put(m.root, rbox(0.02, 0.06, 0.34, 0.005, 1), mat(i % 2 ? '#F2C230' : BLACK, 0.4), L * 0.465, 0.24 + i * 0.065, 0, false);
+    put(m.root, rbox(0.02, 0.06, 0.34, 0.005, 1), mat(i % 2 ? '#FFD84D' : BLACK, 0.4), L * 0.465, 0.24 + i * 0.065, 0, false);
   }
-  put(m.root, cyl(0.03, 0.03, 0.08, 8), mat('#55555F', 0.4), L * 0.3, 0.5, 0);
+  put(m.root, cyl(0.03, 0.03, 0.08, 8), mat('#66768D', 0.4), L * 0.3, 0.5, 0);
   const win = windowMat();
   m.glows.push(win);
   for (const side of [-1, 1]) put(m.root, rbox(0.16, 0.13, 0.02, 0.02, 1), win, -L * 0.3, 0.53, side * 0.225, false);
@@ -167,17 +213,20 @@ function diesel(spec: TrainSpec): Model {
   m.cab = new THREE.Object3D();
   m.cab.position.set(-L * 0.2, 0.74, 0.1);
   m.root.add(m.cab);
+  if (d?.stripe) put(m.root, rbox(L * 0.62, 0.045, 0.37, 0.01, 1), mat(d.stripe, 0.4), L * 0.15, 0.36, 0, false);
+  dress(m, d, { L, stripeY: 0.36, stripeX: -L * 0.3, stripeLen: L * 0.34, width: 0.445, cabX: -L * 0.3, cabY: 0.36, lampX: L * 0.47, lampY: 0.3 });
   return m;
 }
 
 /** A tender engine: a longer boiler, and a coal tender behind it. */
-function tenderEngine(spec: TrainSpec): Model {
-  const m = tankEngine({ ...spec, length: spec.length * 0.7 });
+function tenderEngine(spec: TrainSpec, d?: Dress): Model {
+  const m = tankEngine({ ...spec, length: spec.length * 0.7 }, d);
   m.root.children.forEach((c) => { c.position.x += spec.length * 0.15; });
   const tender = new THREE.Group();
   tender.position.x = -spec.length * 0.33;
   put(tender, rbox(spec.length * 0.3, 0.3, 0.42, 0.04, 2), mat(spec.colour, 0.35), 0, 0.36, 0);
-  put(tender, rbox(spec.length * 0.26, 0.06, 0.36, 0.03, 1), mat('#2B2B2B', 0.8), 0, 0.53, 0);
+  put(tender, rbox(spec.length * 0.26, 0.06, 0.36, 0.03, 1), mat('#2F3B52', 0.8), 0, 0.53, 0);
+  if (d?.stripe) put(tender, rbox(spec.length * 0.3, 0.045, 0.43, 0.01, 1), mat(d.stripe, 0.4), 0, 0.36, 0, false);
   m.root.add(tender);
   wheelSet(m, -spec.length * 0.28, 0.08);
   wheelSet(m, -spec.length * 0.4, 0.08);
@@ -191,13 +240,13 @@ function bake(m: Model): Model {
   return m;
 }
 
-export function engineModel(spec: TrainSpec): Model {
-  if (spec.kind === 'diesel' || spec.kind === 'electric' || spec.kind === 'tube') return bake(diesel(spec));
-  if (spec.kind === 'tender') return bake(tenderEngine(spec));
-  return bake(tankEngine(spec));
+export function engineModel(spec: TrainSpec, d?: Dress): Model {
+  if (spec.kind === 'diesel' || spec.kind === 'electric' || spec.kind === 'tube') return bake(diesel(spec, d));
+  if (spec.kind === 'tender') return bake(tenderEngine(spec, d));
+  return bake(tankEngine(spec, d));
 }
 
-const COACH = { body: '#C8563F', band: '#F4E3C1', roof: '#6E6E78' };
+const COACH = { body: '#E5484D', band: '#FFF8EC', roof: '#66768D' };
 
 export function carModel(car: CarSpec): Model {
   return bake(buildCar(car));
@@ -222,19 +271,19 @@ function buildCar(car: CarSpec): Model {
     }
   } else if (car.load === 'none') {
     // Guard's van: a little brown hut with a lamp on the back.
-    put(m.root, rbox(L, 0.36, 0.42, 0.05, 2), mat('#7A5C3E', 0.5), 0, 0.39, 0);
-    put(m.root, rbox(L * 1.05, 0.05, 0.46, 0.02, 1), mat('#55555F', 0.5), 0, 0.59, 0);
-    const lamp = new THREE.MeshStandardMaterial({ color: '#E8443A', emissive: '#E8443A', emissiveIntensity: 0.3 });
+    put(m.root, rbox(L, 0.36, 0.42, 0.05, 2), mat('#B5523B', 0.5), 0, 0.39, 0);
+    put(m.root, rbox(L * 1.05, 0.05, 0.46, 0.02, 1), mat('#66768D', 0.5), 0, 0.59, 0);
+    const lamp = new THREE.MeshStandardMaterial({ color: '#E5484D', emissive: '#E5484D', emissiveIntensity: 0.3 });
     m.glows.push(lamp);
     put(m.root, sphere(0.035, 10, 8), lamp, -L / 2 - 0.02, 0.33, 0.1, false);
   } else {
     // Open wagons and hoppers.
-    const c = car.load === 'stone' ? '#8D96A0' : car.load === 'milk' ? '#E8E8EE' : '#8E7A62';
+    const c = car.load === 'stone' ? '#94A3B8' : car.load === 'milk' ? '#CBD5E1' : '#A86B3C';
     put(m.root, rbox(L, 0.2, 0.42, 0.03, 2), mat(c, 0.55), 0, 0.3, 0);
-    put(m.root, rbox(L * 0.9, 0.02, 0.36, 0.01, 1), mat('#4A3C30', 0.8), 0, 0.395, 0);
+    put(m.root, rbox(L * 0.9, 0.02, 0.36, 0.01, 1), mat('#B5523B', 0.8), 0, 0.395, 0);
     if (car.holds === 5) {
       // Five loads in a row: a five frame you can count from the chase camera.
-      const load = new THREE.InstancedMesh(rbox(0.1, 0.1, 0.26, 0.02, 1), new THREE.MeshStandardMaterial({ color: '#C89A5A', roughness: 0.7 }), 5);
+      const load = new THREE.InstancedMesh(rbox(0.1, 0.1, 0.26, 0.02, 1), new THREE.MeshStandardMaterial({ color: '#D9A066', roughness: 0.7 }), 5);
       const mtx = new THREE.Matrix4();
       for (let i = 0; i < 5; i++) load.setMatrixAt(i, mtx.makeTranslation(-L * 0.4 + (i + 0.5) * (L * 0.8) / 5, 0.45, 0));
       load.count = 0;

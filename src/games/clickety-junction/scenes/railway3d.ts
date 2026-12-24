@@ -10,11 +10,14 @@ import type { Region } from '../data/schema';
 import type { Sim } from '../core/sim';
 import { vehicles, type Vehicle } from '../core/train';
 import { buildDiorama, toTable, type Diorama } from './diorama';
-import { carModel, engineModel, LOAD_COLOUR, type Model } from './trainModels';
+import { starShape } from './signs';
+import { carModel, engineModel, LOAD_COLOUR, type Dress, type Model } from './trainModels';
 import { sphere } from '../../../hub/toy';
+import { cam } from '../../../core/calm';
+import { chasePitch, type CameraMode, type SafeArea } from './view';
+import { seeThrough } from './seeThrough';
 
-export type CameraMode = 'chase' | 'cab' | 'window' | 'bird';
-export const CAMERA_MODES: CameraMode[] = ['chase', 'cab', 'window', 'bird'];
+export { CAMERA_MODES, type CameraMode } from './view';
 
 /** TODO(guess): one whole day and night every 6 minutes of play. */
 const DAY_SECONDS = 360;
@@ -29,6 +32,10 @@ export interface Railway3D {
   setCamera(mode: CameraMode): void;
   readonly camera: CameraMode;
   follow(train: number): void;
+  /** The bands of the screen the buttons cover: the train is kept in the part left clear. */
+  setSafeArea(a: SafeArea): void;
+  /** Where the star is (grid cells), ringed in the bird's eye view; null for none. */
+  setStar(at: { x: number; y: number } | null): void;
   /** Fix the time of day (0 noon, 1 midnight), or null to let it go round. */
   setNight(k: number | null): void;
   readonly night: number;
@@ -51,13 +58,17 @@ export interface Railway3DOptions {
    * beforeStep before each step) and return how far we are towards the next tick (0 to 1).
    */
   advance(dt: number): number;
+  /** The child's stripe, number board and lamps for a train (by index). */
+  dress?: (train: number) => Dress | undefined;
 }
 
 export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region, opts: Railway3DOptions): Railway3D {
-  const stage = createStage(container, { sky: '#BFE6FF', ground: '#CFE8B0', fov: 42 });
+  const stage = createStage(container, { sky: '#BFE6FF', ground: '#86CC63', fov: 42 });
   const { scene, camera, sun, renderer } = stage;
   const diorama = buildDiorama(sim.world, region);
   scene.add(diorama.group);
+  // Trees, signals and roofs between the camera and the train thin out so the train is always in sight.
+  const veil = seeThrough(diorama.group);
   const b = diorama.bounds;
   const centre = new THREE.Vector3((b.minX + b.maxX) / 2, 0, -(b.minY + b.maxY) / 2);
   scene.fog = new THREE.Fog(new THREE.Color('#BFE6FF'), 60, 180);
@@ -76,8 +87,8 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
 
   // ---------------------------------------------------------------- trains
   const gap = sim.physics.carGap;
-  const views: TrainView[] = sim.trains.map((tr) => {
-    const models = [engineModel(tr.spec), ...tr.cars.map(carModel)];
+  const views: TrainView[] = sim.trains.map((tr, i) => {
+    const models = [engineModel(tr.spec, opts.dress?.(i)), ...tr.cars.map(carModel)];
     models.forEach((m) => scene.add(m.root));
     const v = vehicles(sim.t, tr, gap);
     return { models, prev: v, cur: v, odo: tr.odometer, prevOdo: tr.odometer, puffTimer: 0 };
@@ -109,6 +120,8 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
   let followed = 0;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
   let snap = true;
+  let safe: SafeArea = { top: 0, bottom: 0, left: 0, right: 0 };
+  let pace = 0;
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
   const placeCamera = (dt: number) => {
@@ -122,9 +135,18 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
     const want = new THREE.Vector3(), look = new THREE.Vector3();
     let fov = 42;
     if (mode === 'chase') {
-      want.copy(lead.position).addScaledVector(dir, -3.8).add(new THREE.Vector3(0, 2.9, 0));
+      // Further back and higher the faster it goes, to see more of the line ahead.
+      const tr = sim.trains[followed];
+      pace += (Math.min(1, tr.v / (4 * sim.unit)) - pace) * (1 - Math.exp(-dt * cam(1.2)));
+      const h = container.clientHeight || 1;
+      // The engine and two cars; going backwards, the whole of a short train, so the engine still shows.
+      const tail = tr.engineFront ? 2 : Math.min(3.2, tr.length);
+      const back = 3.8 + 0.8 * pace + (tail - 2) * 0.8, up = 2.9 + 0.4 * pace;
+      fov = 56;
+      want.copy(lead.position).addScaledVector(dir, -back).add(new THREE.Vector3(0, up, 0));
       want.y = Math.max(want.y, diorama.heightAt(want.x, -want.z) + 1.2);
-      look.copy(lead.position).addScaledVector(dir, 2.4).add(new THREE.Vector3(0, -0.2, 0));
+      const pitch = chasePitch({ back, up, tail, fov, height: h, safe });
+      look.copy(want).addScaledVector(dir, Math.cos(pitch) * 5).add(new THREE.Vector3(0, -Math.sin(pitch) * 5, 0));
     } else if (mode === 'cab') {
       engine.cab!.getWorldPosition(want);
       const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(engine.root.quaternion);
@@ -143,31 +165,85 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
       look.copy(centre).add(new THREE.Vector3(0, 0, -1));
       fov = 40;
     }
-    const k = snap || mode === 'cab' || mode === 'window' ? 1 : 1 - Math.exp(-dt * 4);
+    const k = snap || mode === 'cab' || mode === 'window' ? 1 : 1 - Math.exp(-dt * cam(4));
     camPos.lerp(want, k);
     camLook.lerp(look, k);
     if (snap) { camPos.copy(want); camLook.copy(look); snap = false; }
     camera.position.copy(camPos);
     camera.lookAt(camLook);
-    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    // The middle of the picture is the middle of the clear part of the screen, a little to the left.
+    const w = container.clientWidth || 1, h = container.clientHeight || 1;
+    const shift = mode === 'chase' ? Math.round((safe.right - safe.left) / 2 + w * 0.02) : 0;
+    if (camera.fov !== fov || camera.view?.offsetX !== shift || camera.view?.fullWidth !== w || camera.view?.fullHeight !== h) {
+      camera.fov = fov;
+      camera.setViewOffset(w, h, shift, 0, w, h);
+      camera.updateProjectionMatrix();
+    }
+    veil.set(mode === 'chase' ? camera.position : null, lead.position, dt);
+    rings.group.visible = mode === 'bird';
   };
+
+  // ---------------------------------------------------------------- bird's eye: rings round the child's train and the star
+  const rings = (() => {
+    const group = new THREE.Group();
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#FFD84D', transparent: true, depthTest: false, fog: false, side: THREE.DoubleSide });
+    const edgeMat = new THREE.MeshBasicMaterial({ color: '#23324A', transparent: true, depthTest: false, fog: false, side: THREE.DoubleSide });
+    const make = () => {
+      const g = new THREE.Group();
+      const outer = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.75, 40), edgeMat), inner = new THREE.Mesh(new THREE.RingGeometry(1.32, 1.68, 40), ringMat);
+      outer.renderOrder = 8; inner.renderOrder = 9;
+      g.add(outer, inner);
+      g.rotation.x = -Math.PI / 2;
+      group.add(g);
+      return g;
+    };
+    const train = make(), star = make();
+    const mark = new THREE.Mesh(new THREE.ShapeGeometry(starShape(1)), ringMat);
+    mark.renderOrder = 9;
+    star.add(mark);
+    star.visible = false;
+    group.visible = false;
+    scene.add(group);
+    return { group, train, star };
+  })();
+
+  // ---------------------------------------------------------------- the sky, paler towards the edge of the table
+  const sky = (() => {
+    const mat = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { top: { value: new THREE.Color() }, low: { value: new THREE.Color() } },
+      vertexShader: 'varying float vH; void main(){ vH = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 top; uniform vec3 low; varying float vH; void main(){ gl_FragColor = vec4(mix(low, top, smoothstep(0.0, 0.55, vH)), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 12), mat);
+    dome.position.copy(centre);
+    dome.renderOrder = -5;
+    dome.frustumCulled = false;
+    scene.add(dome);
+    return mat.uniforms;
+  })();
 
   // ---------------------------------------------------------------- day and night
   let fixedNight: number | null = null;
   let clock = DAY_SECONDS * 0.15;
   let night = 0;
-  const day = new THREE.Color('#BFE6FF'), dusk = new THREE.Color('#F5B98E'), dark = new THREE.Color('#1B2547');
+  // Each time of day: the sky overhead, and at the edge.
+  const C = (hex: string) => new THREE.Color(hex);
+  const day = [C('#7DD3FC'), C('#BFE6FF')], dusk = [C('#C9A7FF'), C('#FFC2A1')], dark = [C('#2B2F6B'), C('#5B3FA8')];
   const skyNow = new THREE.Color();
   const applyLight = () => {
     // night 0..1; the sun swings low as it gets late.
     const elev = 1 - night;
     sun.position.copy(centre).add(new THREE.Vector3(Math.cos(night * 2) * 20, 8 + elev * 26, 18));
     sun.intensity = 0.12 + 2.3 * Math.pow(elev, 1.3);
-    sun.color.set(night > 0.35 && night < 0.75 ? '#FFC48A' : night >= 0.75 ? '#9DB4FF' : '#FFF1D6');
-    hemi.intensity = 0.16 + 0.99 * elev;
+    sun.color.set(night > 0.35 && night < 0.75 ? '#FFC2A1' : night >= 0.75 ? '#C9D8FF' : '#FFF1D6');
+    hemi.intensity = 0.4 + 0.75 * elev;
     scene.environmentIntensity = 0.08 + 0.37 * elev;
-    hemi.color.set(night > 0.7 ? '#7F95D6' : '#D6EEFF');
-    if (night < 0.5) skyNow.copy(day).lerp(dusk, night * 2); else skyNow.copy(dusk).lerp(dark, (night - 0.5) * 2);
+    hemi.color.set(night > 0.7 ? '#C9A7FF' : '#D6EEFF');
+    const tone = (out: THREE.Color, i: 0 | 1) => (night < 0.5 ? out.copy(day[i]).lerp(dusk[i], night * 2) : out.copy(dusk[i]).lerp(dark[i], (night - 0.5) * 2));
+    tone(sky.top.value, 0);
+    tone(sky.low.value, 1);
+    skyNow.copy(sky.low.value);
     (scene.background as THREE.Color).copy(skyNow);
     (scene.fog as THREE.Fog).color.copy(skyNow);
     renderer.toneMappingExposure = 0.92 - night * 0.2;
@@ -240,6 +316,13 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
     } else night = fixedNight;
     applyLight();
     diorama.update(dt, now, sim);
+    if (rings.group.visible) {
+      const lead = views[followed]?.models[0].root.position;
+      if (lead) rings.train.position.set(lead.x, 0.9, lead.z);
+      const beat = reduced ? 1 : 1 + Math.sin(now * 4) * 0.12;
+      rings.train.scale.setScalar(beat);
+      rings.star.scale.setScalar(beat);
+    }
     placeCamera(dt);
   };
 
@@ -260,6 +343,8 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
     setCamera(m) { mode = m; snap = true; },
     get camera() { return mode; },
     follow(i) { followed = i; snap = true; },
+    setSafeArea(a) { safe = a; },
+    setStar(at) { rings.star.visible = !!at; if (at) rings.star.position.copy(toTable(at.x, at.y, 0.9)); },
     setNight(k) { fixedNight = k; },
     get night() { return night; },
     setLoads(train, counts, kind) {
@@ -270,6 +355,6 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
         (m.load.material as THREE.MeshStandardMaterial).color.set(LOAD_COLOUR[kind] ?? LOAD_COLOUR.crates);
       });
     },
-    dispose() { offFrame(); stage.dispose(); },
+    dispose() { offFrame(); veil.dispose(); stage.dispose(); },
   };
 }

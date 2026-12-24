@@ -696,21 +696,21 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Clickety M1**
 
-- [ ] **1** Pay town coins however the child leaves
-- [ ] **2** The green stopping zone shows the real zone size
-- [ ] **3** Points button shows left, straight or right
+- [x] **1** Pay town coins however the child leaves
+- [x] **2** The green stopping zone shows the real zone size
+- [x] **3** Points button shows left, straight or right
 
 **Session Clickety M2**
 
-- [ ] **4** Clear timers when leaving, and pause counting with the pause card
-- [ ] **5** Never stuck: Back always offered, plus "Call the signaller"
-- [ ] **9** Speech queue with priorities
+- [x] **4** Clear timers when leaving, and pause counting with the pause card
+- [x] **5** Never stuck: Back always offered, plus "Call the signaller"
+- [x] **9** Speech queue with priorities
 
 **Session Clickety M3**
 
-- [ ] **6** Keep the train in view: camera framing and fading scenery
-- [ ] **7** Camera button for children
-- [ ] **8** Toy Box Town restyle of the HUD and off-palette colours
+- [x] **6** Keep the train in view: camera framing and fading scenery
+- [x] **7** Camera button for children
+- [x] **8** Toy Box Town restyle of the HUD and off-palette colours
 
 **Session Clickety M4**
 

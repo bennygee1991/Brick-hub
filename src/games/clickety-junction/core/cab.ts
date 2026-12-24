@@ -17,7 +17,7 @@ import type { Profile } from '../data/schema';
 import { aim, apply } from './control';
 import { findRoute } from './route';
 import type { Sim } from './sim';
-import { exitOf, nextStep, pointOn, sOf, type Step } from './track';
+import { exitOf, legTurn, nextStep, pointOn, sOf, type Step, type Turn } from './track';
 import { behindFront, type Train } from './train';
 
 export type Stage = 1 | 2 | 3;
@@ -26,11 +26,11 @@ export type Stage = 1 | 2 | 3;
 export type Cue =
   | 'press_go' | 'wait_green' | 'off_we_go' | 'press_stop' | 'nearly_there' | 'brake_now' | 'slow_down'
   | 'overshot' | 'little_further' | 'in_zone' | 'star_stop' | 'press_doors' | 'doors_open'
-  | 'toot_horn' | 'points_ahead' | 'red_signal';
+  | 'toot_horn' | 'points_ahead' | 'red_signal' | 'wrong_way' | 'other_way' | 'call_signaller' | 'route_set';
 
-export type Control = 'go' | 'stop' | 'back' | 'brake' | 'lever' | 'doors' | 'horn' | 'points';
+export type Control = 'go' | 'stop' | 'back' | 'brake' | 'lever' | 'doors' | 'horn' | 'points' | 'signaller';
 
-export interface PointsChoice { node: number; set: 0 | 1; best: 0 | 1 | null; locked: boolean; dist: number }
+export interface PointsChoice { node: number; set: 0 | 1; best: 0 | 1 | null; locked: boolean; dist: number; /** Which way they go as they are set now, and the way to the star. */ turns: Turn; bestTurns: Turn | null }
 
 export interface StopResult { off: number; inZone: boolean; star: boolean }
 
@@ -39,6 +39,8 @@ export const GLIDE_WINDOW = 4;
 /** The best moment to press Stop (cells before the star): lands right on it. */
 export const GLIDE_SWEET = 2.6;
 const CRAWL = 1;
+/** A train standing the wrong way round this long (seconds) is offered the signaller's help. */
+export const SIGNALLER_AFTER = 8;
 /** Without a Stop press, the train runs this far past the star. */
 const RUN_ON = 1.4;
 
@@ -59,6 +61,16 @@ export class Cab {
   hint: Control | null = 'go';
   /** Waiting at a red signal or for the route to be set. */
   waiting = false;
+  /** Stage 3: no way to the star ahead, however the points are set. Driving on won't help. */
+  offRoute = false;
+  /** The signaller can be called: stuck for a while with the train standing. */
+  canCall = false;
+  /** The signaller is setting the way for this part of the job (stage 3, after asking). */
+  called = false;
+  /** Turning round would help from where the train is. */
+  private canTurn = false;
+  private lost = 0;
+  private moved = false;
   private glideErr = 0;
   private retry = 0;
   private waited = 0;
@@ -88,6 +100,8 @@ export class Cab {
     this.doorsOpen = false;
     this.lastStop = null;
     this.backing = false;
+    this.offRoute = this.canCall = this.called = this.canTurn = this.moved = false;
+    this.lost = 0;
     this.said.clear();
     this.hint = this.stage === 1 ? 'go' : 'lever';
     this.tr.autoSignal = this.stage === 3;
@@ -186,10 +200,55 @@ export class Cab {
   back() {
     if (!this.stopped || this.doorsOpen) return;
     this.sim.input({ train: this.train, kind: 'reverse' });
+    if (this.offRoute) {
+      // Going the wrong way: the train turns round and the child drives on from its other end.
+      this.backing = false;
+      this.offRoute = this.canCall = false;
+      this.lost = 0;
+      this.said.delete('wrong_way');
+      this.mode = 'idle';
+      this.lever = 0;
+      this.hint = 'lever';
+      return;
+    }
     this.backing = !this.backing;
     this.tr.autoSignal = true;
     this.mode = 'back';
     this.hint = null;
+  }
+
+  /** "Call the signaller": the way to the star is set for this part of the job. It never costs a star. */
+  callSignaller() {
+    if (!this.canCall || !this.target) return false;
+    this.called = true;
+    this.offRoute = this.canCall = false;
+    this.lost = 0;
+    this.backing = false;
+    this.tr.autoSignal = false;
+    this.mode = 'idle';
+    this.lever = 0;
+    this.hint = 'lever';
+    this.cue('route_set', false);
+    return true;
+  }
+
+  /** Stage 3: is there any way to the star without turning round? If not, would turning round help? */
+  private lookForWay() {
+    if (this.stage !== 3 || this.called || !this.target || this.backing || this.doorsOpen || this.lastStop?.inZone) { this.offRoute = this.canTurn = this.canCall = false; this.lost = 0; return; }
+    const sim = this.sim, tr = this.tr;
+    if (sim.tick % 5 === 0 || this.stopped !== !this.wasMoving) {
+      this.offRoute = !findRoute(sim.t, tr, this.target, false);
+      this.canTurn = this.offRoute && !!findRoute(sim.t, tr, this.target, true);
+    }
+    if (!this.offRoute) { this.lost = 0; this.canCall = false; return; }
+    if (this.stopped) {
+      const overshot = this.lastStop !== null && !this.lastStop.inZone;
+      if (!overshot) { this.hint = 'back'; this.cue(this.moved ? 'wrong_way' : 'other_way'); }
+      if (++this.lost >= SIGNALLER_AFTER * sim.physics.tickHz && !this.canCall) { this.canCall = true; this.hint = 'signaller'; this.cue('call_signaller', false); }
+    } else {
+      this.lost = 0;
+      if (this.canTurn) { this.hint = 'brake'; this.cue('wrong_way'); }
+    }
   }
 
   setLever(n: number) {
@@ -199,8 +258,11 @@ export class Cab {
 
   setBrake(down: boolean) { this.braking = down; if (down && this.hint === 'brake') this.hint = null; }
 
+  /** Plays the engine's whistle or horn (the game sets it; the tests leave it off). */
+  onHorn: (() => void) | null = null;
   horn() {
     this.sim.input({ train: this.train, kind: 'horn' });
+    this.onHorn?.();
     if (this.hint === 'horn') this.hint = null;
     this.hornDue = false;
   }
@@ -226,7 +288,7 @@ export class Cab {
         let best: 0 | 1 | null = null;
         if (this.target) best = findRoute(t, tr, this.target, false)?.points.find((p) => p.node === node.id)?.set ?? null;
         const locked = [pt.toe.edge, pt.legs[0].edge, pt.legs[1].edge].some((e) => this.sim.blocks.holder[t.edges[e].block] !== -1);
-        return { node: node.id, set: pt.set, best, locked, dist };
+        return { node: node.id, set: pt.set, best, locked, dist, turns: legTurn(t, pt, pt.set), bestTurns: best === null ? null : legTurn(t, pt, best) };
       }
       const n = nextStep(t, step);
       if (!n) return null;
@@ -262,8 +324,9 @@ export class Cab {
 
     // Stages 1 and 2: the signaller sets the whole route when you set off.
     const wantsToMove = this.mode === 'run' || this.mode === 'crawl' || this.mode === 'glide' || (this.mode === 'lever' && this.lever > 0 && !this.braking);
-    const routed = !!(tr.leg && this.target && tr.leg.target.edge === this.target.edge && tr.leg.target.s === this.target.s);
-    const haveRoute = this.stage === 3 || this.mode === 'back' || routed || (this.mode !== 'run' && this.trackDistance(GLIDE_WINDOW + RUN_ON) !== null);
+    // Well past the star, the old route is no use: the signaller sets another.
+    const routed = !!(tr.leg && this.target && tr.leg.target.edge === this.target.edge && tr.leg.target.s === this.target.s && tr.leg.remaining > -4);
+    const haveRoute = (this.stage === 3 && !this.called) || this.mode === 'back' || routed || (this.mode !== 'run' && this.trackDistance(GLIDE_WINDOW + RUN_ON) !== null);
     this.waiting = false;
     if (wantsToMove && !haveRoute && this.target) {
       if (this.stopped && --this.retry <= 0) {
@@ -307,16 +370,18 @@ export class Cab {
     }
     // Stage 3: toot the horn for level crossings and tunnels (it only pulses; never needed to finish).
     if (this.stage === 3 && tr.v > 0) {
+      this.moved = true;
       const f = this.featureAhead(3);
       if (f && !this.hornDue) { this.hornDue = true; this.hint = 'horn'; this.cue('toot_horn', false); }
       if (!f && this.hornDue) { this.hornDue = false; if (this.hint === 'horn') this.hint = null; }
-      const p = this.pointsAhead();
+      const p = this.called ? null : this.pointsAhead();
       if (p && p.best !== null && p.best !== p.set && !p.locked) { this.hint = 'points'; this.cue('points_ahead'); }
     }
     apply(sim, this.train, c);
 
     const moving = tr.v > 0;
     if (this.wasMoving && !moving) this.rested(d);
+    this.lookForWay();
     this.wasMoving = moving;
   }
 
@@ -339,7 +404,8 @@ export class Cab {
 
   /** The train has come to rest: judge it if it is anywhere near the star. */
   private rested(d: number, quiet = false) {
-    if (!this.target || d > GLIDE_WINDOW + 2 || d < -4) return;
+    if (!this.target || d > GLIDE_WINDOW + 2) return;
+    if (d < -4) { if (!quiet && this.stage < 3) this.cue('overshot'); return; }
     if (this.mode === 'lever' && this.lever > 0 && !this.braking) return;
     const off = Math.abs(d);
     const inZone = off <= this.profile.stopZone;

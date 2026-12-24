@@ -110,11 +110,28 @@ export const towerV2 = (old: any) => {
   };
 };
 
+/**
+ * Clickety Junction 2: the train each child owns and what is hooked on (everyone starts with the Little
+ * Tank Engine, a coach and two open wagons, as before), its paint and parts, station bits, and the view last used.
+ */
+export const clicketyV2 = (old: any) => ({
+  ...old,
+  owned: old.owned?.length ? old.owned : ['tank'],
+  fleet: old.fleet ?? { coach: 1, open: 2 },
+  engine: old.engine ?? 'tank',
+  consist: old.consist?.length ? old.consist : ['coach', 'open', 'open'],
+  looks: old.looks ?? {},
+  upgrades: old.upgrades ?? {},
+  station: old.station ?? [],
+  camera: old.camera ?? 'chase',
+});
+
 export const STEPS: Record<string, Step[] | undefined> = {
   bolt: [{ to: 2, run: boltV2 }, { to: 3, run: boltV3 }],
   dragon: [{ to: 2, run: dragonV2 }],
   dream: [{ to: 2, run: dreamV2 }],
   tower: [{ to: 2, run: towerV2 }],
+  clickety: [{ to: 2, run: clicketyV2 }],
 };
 /** The version a brand-new save of this game starts at. */
 export const latestVersion = (id: string): number => Math.max(1, ...(STEPS[id] ?? []).map((s) => s.to));

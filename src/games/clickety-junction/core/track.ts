@@ -267,6 +267,19 @@ export function nextSteps(t: Track, s: Step): { step: Step; points?: { node: num
   return other ? [{ step: leave(other) }] : [];
 }
 
+export type Turn = 'left' | 'straight' | 'right';
+
+/** Which way each leg of a set of points goes, seen by a driver coming up to them. */
+export function legTurn(t: Track, pt: PointsInfo, set: 0 | 1): Turn {
+  const side = (leg: EndRef) => {
+    const e = t.edges[leg.edge], into = intoHeading(e, leg.end);
+    const from = t.nodes[e.nodes[leg.end]], to = t.nodes[e.nodes[leg.end ? 0 : 1]];
+    return into.x * (to.y - from.y) - into.y * (to.x - from.x);
+  };
+  const s = side(pt.legs[set]);
+  return Math.abs(s) < 0.2 ? 'straight' : s > 0 ? 'left' : 'right';
+}
+
 /** The same edge, travelled the other way. */
 export const flip = (s: Step): Step => ({ edge: s.edge, dir: (s.dir > 0 ? -1 : 1) as 1 | -1 });
 

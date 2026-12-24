@@ -50,48 +50,48 @@ export function drawPic(ctx: CanvasRenderingContext2D, pic: string, cx: number, 
   const stroke = (c: string, w: number) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); };
   switch (pic) {
     case 'clock':
-      ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); fill('#fff'); stroke('#2B2B33', 7);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -26); ctx.moveTo(0, 0); ctx.lineTo(18, 8); stroke('#2B2B33', 7);
+      ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); fill('#fff'); stroke('#23324A', 7);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -26); ctx.moveTo(0, 0); ctx.lineTo(18, 8); stroke('#23324A', 7);
       break;
     case 'apple':
       ctx.beginPath(); ctx.moveTo(0, -22);
       ctx.bezierCurveTo(30, -42, 52, -6, 30, 26); ctx.bezierCurveTo(18, 44, 6, 36, 0, 32);
       ctx.bezierCurveTo(-6, 36, -18, 44, -30, 26); ctx.bezierCurveTo(-52, -6, -30, -42, 0, -22);
-      fill('#E03C31');
-      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(4, -40); stroke('#6B4A2B', 6);
-      ctx.beginPath(); ctx.ellipse(16, -38, 12, 6, -0.5, 0, Math.PI * 2); fill('#4FA34A');
+      fill('#E5484D');
+      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(4, -40); stroke('#A86B3C', 6);
+      ctx.beginPath(); ctx.ellipse(16, -38, 12, 6, -0.5, 0, Math.PI * 2); fill('#5DB143');
       break;
     case 'cottage':
       ctx.beginPath(); ctx.rect(-30, -6, 60, 42); fill('#fff');
-      ctx.beginPath(); ctx.moveTo(-40, -4); ctx.lineTo(0, -40); ctx.lineTo(40, -4); ctx.closePath(); fill('#C9443A');
-      ctx.beginPath(); ctx.rect(-8, 12, 16, 24); fill('#6B4A2B');
-      ctx.beginPath(); ctx.rect(14, 4, 11, 11); fill('#7EC8F0');
-      ctx.beginPath(); ctx.rect(-25, 4, 11, 11); fill('#7EC8F0');
+      ctx.beginPath(); ctx.moveTo(-40, -4); ctx.lineTo(0, -40); ctx.lineTo(40, -4); ctx.closePath(); fill('#E5484D');
+      ctx.beginPath(); ctx.rect(-8, 12, 16, 24); fill('#A86B3C');
+      ctx.beginPath(); ctx.rect(14, 4, 11, 11); fill('#BFE6FF');
+      ctx.beginPath(); ctx.rect(-25, 4, 11, 11); fill('#BFE6FF');
       break;
     case 'windmill':
       ctx.beginPath(); ctx.moveTo(-16, 40); ctx.lineTo(-10, -10); ctx.lineTo(10, -10); ctx.lineTo(16, 40); ctx.closePath(); fill('#fff');
       for (let i = 0; i < 4; i++) {
         ctx.save(); ctx.translate(0, -14); ctx.rotate(Math.PI / 4 + (i * Math.PI) / 2);
-        ctx.beginPath(); ctx.rect(-5, -44, 10, 40); fill('#6B4A2B'); ctx.restore();
+        ctx.beginPath(); ctx.rect(-5, -44, 10, 40); fill('#A86B3C'); ctx.restore();
       }
-      ctx.beginPath(); ctx.arc(0, -14, 6, 0, Math.PI * 2); fill('#2B2B33');
+      ctx.beginPath(); ctx.arc(0, -14, 6, 0, Math.PI * 2); fill('#23324A');
       break;
     case 'pickaxe':
-      ctx.beginPath(); ctx.moveTo(-26, 34); ctx.lineTo(18, -18); stroke('#8B5E3C', 9);
-      ctx.beginPath(); ctx.moveTo(-14, -34); ctx.quadraticCurveTo(26, -34, 40, 2); ctx.quadraticCurveTo(22, -20, 0, -20); ctx.closePath(); fill('#E8E8EE'); stroke('#2B2B33', 4);
+      ctx.beginPath(); ctx.moveTo(-26, 34); ctx.lineTo(18, -18); stroke('#A86B3C', 9);
+      ctx.beginPath(); ctx.moveTo(-14, -34); ctx.quadraticCurveTo(26, -34, 40, 2); ctx.quadraticCurveTo(22, -20, 0, -20); ctx.closePath(); fill('#CBD5E1'); stroke('#23324A', 4);
       break;
     case 'flower':
       for (let i = 0; i < 5; i++) {
         const a = (i * 2 * Math.PI) / 5 - Math.PI / 2;
         ctx.beginPath(); ctx.arc(Math.cos(a) * 18, Math.sin(a) * 18 - 8, 14, 0, Math.PI * 2); fill('#fff');
       }
-      ctx.beginPath(); ctx.arc(0, -8, 10, 0, Math.PI * 2); fill('#F2C230');
-      ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, 42); stroke('#4FA34A', 6);
+      ctx.beginPath(); ctx.arc(0, -8, 10, 0, Math.PI * 2); fill('#FFD84D');
+      ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, 42); stroke('#5DB143', 6);
       break;
     case 'house':
       ctx.beginPath(); ctx.rect(-28, -4, 56, 40); fill('#fff');
-      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { ctx.beginPath(); ctx.rect(-26 + c * 14 + (r % 2) * 7, -2 + r * 9, 12, 7); fill('#E7A08E'); }
-      ctx.beginPath(); ctx.moveTo(-36, -2); ctx.lineTo(0, -36); ctx.lineTo(36, -2); ctx.closePath(); fill('#5B3A2E');
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { ctx.beginPath(); ctx.rect(-26 + c * 14 + (r % 2) * 7, -2 + r * 9, 12, 7); fill('#D9774B'); }
+      ctx.beginPath(); ctx.moveTo(-36, -2); ctx.lineTo(0, -36); ctx.lineTo(36, -2); ctx.closePath(); fill('#B5523B');
       break;
     default:
       ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); fill('#fff');
@@ -124,7 +124,7 @@ export function stopSignTexture(stop: { id: string; shape: string; colour: strin
     drawPic(ctx, stop.pic, 128, stop.shape === 'triangle' ? 140 : 120, 110);
     // Platform number in a round badge.
     ctx.beginPath(); ctx.arc(210, 210, 36, 0, Math.PI * 2);
-    ctx.fillStyle = '#2B2B33'; ctx.fill();
+    ctx.fillStyle = '#23324A'; ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = '700 52px Fredoka, system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(platform), 210, 213);
@@ -134,9 +134,9 @@ export function stopSignTexture(stop: { id: string; shape: string; colour: strin
 /** A round speed sign: one big train number. */
 export function speedSignTexture(limit: number) {
   return texture(`speed:${limit}`, 128, 128, (ctx) => {
-    ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fillStyle = '#E03C31'; ctx.fill();
+    ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fillStyle = '#E5484D'; ctx.fill();
     ctx.beginPath(); ctx.arc(64, 64, 46, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
-    ctx.fillStyle = '#2B2B33'; ctx.font = '700 72px Fredoka, system-ui, sans-serif';
+    ctx.fillStyle = '#23324A'; ctx.font = '700 72px Fredoka, system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(limit), 64, 69);
   });

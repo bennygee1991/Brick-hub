@@ -53,7 +53,7 @@ if (params.has('map')) {
   const btn = (label: string, onClick: () => void) => {
     const b = document.createElement('button');
     b.textContent = label;
-    b.style.cssText = 'min-width:56px;min-height:56px;padding:0 18px;border:0;border-radius:18px;background:#fffffff0;color:#2F4F8F;font:600 20px Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 #0002;cursor:pointer';
+    b.style.cssText = 'min-width:56px;min-height:56px;padding:0 18px;border:0;border-radius:18px;background:#fffffff0;color:#2F3B52;font:600 20px Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 #23324A22;cursor:pointer';
     b.addEventListener('click', onClick);
     panel.appendChild(b);
     return b;
