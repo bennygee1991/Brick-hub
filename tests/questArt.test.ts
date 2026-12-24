@@ -7,6 +7,7 @@ import { HUNT_ICON } from '../src/homework/quest/hunt';
 import { FIDGET_PAWN, PIPPA_PAWN } from '../src/homework/quest/pawns';
 import { chestPic } from '../src/homework/quest/blender';
 import { REGIONS } from '../src/homework/quest/regions';
+import { board } from '../src/homework/skins/board';
 import { trophyModel } from '../src/homework/trophies';
 
 const list = (sheet: string) => JSON.parse(readFileSync(`public/assets/sprites/homework/${sheet}.json`, 'utf8')).frames as Record<string, { w: number; h: number }>;
@@ -41,5 +42,26 @@ describe('Maths Quest pictures', () => {
       const lid = trophyModel('quest', { parts: new Set(['acorn']), total: 6, done, hunt: done }, ['acorn', 'key']).getObjectByName('lid')!;
       expect(lid.rotation.x < -0.5).toBe(done);
     }
+  });
+  it('has a fold-out board with twelve spaces and a strip for every place, and what a path is made of', () => {
+    for (const r of REGIONS) {
+      const sheet = `quest_board_${r.id}`, f = (list(sheet) as Record<string, { w: number; at?: Record<string, number[]> }>)[`board_${r.id}`];
+      expect(f.w, sheet).toBeGreaterThan(1200);
+      const at = Array.from({ length: 12 }, (_, i) => f.at![`s${i}`]);
+      // From the bottom left to the top right
+      expect(at[0][0]).toBeLessThan(at[11][0]); expect(at[0][1]).toBeGreaterThan(at[11][1]);
+      expect(readFileSync(`public/assets/sprites/homework/${sheet}@2x.webp`).length).toBeLessThan(200_000);
+      const strip = document.createElement('div');
+      board().mount(strip, { young: false, total: 6, calm: false, place: r.id });
+      for (const { sheet: s, names } of asked(strip.innerHTML)) for (const n of names) expect(list(s)[n], `${s}/${n}`).toBeTruthy();
+      expect(strip.innerHTML).toContain(`strip_${r.id}`);
+    }
+  });
+  it('rolls no die and raises no dust in calm mode', () => {
+    const drawn = (calm: boolean) => { const strip = document.createElement('div'); board().mount(strip, { young: true, total: 5, calm, place: 'meadow' }); return strip.innerHTML; };
+    expect(drawn(true)).not.toMatch(/die_roll|dust_puff/); expect(drawn(false)).toMatch(/die_roll[\s\S]*dust_puff/);
+  });
+  it('has a table of its own in the classroom, light enough for a tablet', () => {
+    expect((JSON.parse(readFileSync('public/models/homework/models.json', 'utf8')) as Record<string, { tris: { lod0: number } }>).quest_table_set.tris.lod0).toBeLessThanOrEqual(3000);
   });
 });

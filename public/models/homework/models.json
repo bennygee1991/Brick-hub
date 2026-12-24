@@ -8,6 +8,15 @@
   "script": "quest_chest",
   "hash": "e3c7477e"
  },
+ "quest_table_set": {
+  "bytes": 94304,
+  "tris": {
+   "lod0": 2826,
+   "lod1": 2658
+  },
+  "script": "quest_table_set",
+  "hash": "a97182c4"
+ },
  "workshop_robot": {
   "bytes": 184332,
   "tris": {

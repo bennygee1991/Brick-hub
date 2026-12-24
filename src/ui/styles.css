@@ -1804,6 +1804,13 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 /* One picture after another: a pawn's spin, a chest's lid going up. The last of the lid stays */
 .l-film, .l-lift { opacity: 0; } .cheer .l-still { animation: mq-away .63s steps(1); } .cheer .l-film { animation: mq-frame .63s steps(1) backwards; }
 .open .l-shut { opacity: 0; } .open .l-lift { animation: mq-frame .63s steps(1) backwards; } .open .l-lift.l-f6 { animation: mq-stay .1s steps(1) .54s both; }
+.skin-board .l-glow { opacity: 0; } .skin-board .lit .l-glow { opacity: 1; transition: opacity .15s .36s; }
+.l-dust, .l-roll { opacity: 0; } .go .l-dust { animation: mq-quarter .36s steps(1) backwards; } .l-roll { animation: mq-sixth .14s steps(1) 23 backwards, mq-across 3.22s linear both; }
+.go .l-dust.l-f0 { animation-delay: .4s; } .go .l-dust.l-f1 { animation-delay: .49s; } .go .l-dust.l-f2 { animation-delay: .58s; } .go .l-dust.l-f3 { animation-delay: .67s; }
+.l-roll.l-f1 { animation-delay: .0233s, 0s; } .l-roll.l-f2 { animation-delay: .0467s, 0s; } .l-roll.l-f3 { animation-delay: .07s, 0s; } .l-roll.l-f4 { animation-delay: .0933s, 0s; } .l-roll.l-f5 { animation-delay: .1167s, 0s; }
+@keyframes mq-quarter { 0% { opacity: 1; } 25%, 100% { opacity: 0; } } @keyframes mq-sixth { 0% { opacity: 1; } 16.7%, 100% { opacity: 0; } } @keyframes mq-across { from { transform: translateX(-30px); } to { transform: translateX(830px); } }
+/* A place's own page: the whole fold-out board */
+.mq-spread.dressed { flex: 1 1 0; min-width: 0; max-width: 520px; } .nr-planet-left > .nr-planet-big:has(.mq-spread.dressed) { width: 100%; } .mq-spread.dressed > svg { display: none; } .mq-whole { display: block; width: 100%; height: auto; }
 @keyframes mq-frame { 0% { opacity: 1; } 14.3%, 100% { opacity: 0; } } @keyframes mq-away { 0% { opacity: 0; } 99% { opacity: 1; } } @keyframes mq-stay { 0% { opacity: 0; } 1%, 100% { opacity: 1; } }
 .cheer .l-film.l-f0, .open .l-lift.l-f0 { animation-delay: 0s; } .cheer .l-film.l-f1, .open .l-lift.l-f1 { animation-delay: 0.09s; } .cheer .l-film.l-f2, .open .l-lift.l-f2 { animation-delay: 0.18s; } .cheer .l-film.l-f3, .open .l-lift.l-f3 { animation-delay: 0.27s; } .cheer .l-film.l-f4, .open .l-lift.l-f4 { animation-delay: 0.36s; } .cheer .l-film.l-f5, .open .l-lift.l-f5 { animation-delay: 0.45s; } .cheer .l-film.l-f6, .open .l-lift.l-f6 { animation-delay: 0.54s; }
 /* The Great Treasure Hunt */

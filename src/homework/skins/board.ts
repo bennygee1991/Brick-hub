@@ -3,7 +3,7 @@ import { sfx, tune } from '../../core/audio';
 import { PAL } from '../../core/palette';
 import { htmlEl } from '../../ui/dom';
 import { FIDGET_PAWN as PAWN } from '../quest/pawns';
-import { chestPic } from '../quest/blender';
+import { chestPic, dicePic, dustPic, spacePic, stripPic } from '../quest/blender';
 import { REGIONS } from '../quest/regions';
 import { play, type RoundSkin } from './skin';
 
@@ -15,7 +15,7 @@ const CHEST = chestPic(0, 50, `<rect x="-22" y="-26" width="44" height="26" rx="
 const STAR = `<path d="M0 -22l6.5 14 15 2-11 10.500 3 15L0 12l-13.500 7.500 3-15-11-10.500 15-2z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="3.5" stroke-linejoin="round"/>`;
 
 export function board(): RoundSkin {
-  let root: SVGSVGElement, world: SVGGElement, pawn: SVGGElement, spaces: SVGCircleElement[] = [];
+  let root: SVGSVGElement, world: SVGGElement, pawn: SVGGElement, spaces: SVGGElement[] = [];
   let at = 0, last = 0, fit = FIT.older, calm = false, big = 1;
   const gap = () => 800 / fit;
   const xAt = (i: number) => gap() * (i + 0.5);
@@ -34,19 +34,21 @@ export function board(): RoundSkin {
       const rg = REGIONS.find((x) => x.id === o.place), [land, accent] = rg?.look ?? [PAL.grass, PAL.leaf];
       const R = o.young ? 34 : 27;
       const hill = (x: number, w: number, t: number) => `<ellipse cx="${x}" cy="104" rx="${w}" ry="${t}" fill="${accent}" opacity=".45"/>`;
+      const drawn = `<rect width="800" height="200" fill="${land === PAL.sky ? PAL.glass : PAL.sky}"/>${hill(150, 190, 46)}${hill(560, 260, 62)}<rect y="92" width="800" height="110" fill="${land}"/>${o.art ? o.art.replace('<svg ', '<svg x="345" y="2" width="110" height="100" ') : ''}`;
       strip.append(htmlEl(`<svg viewBox="0 0 800 200" class="skin-board" aria-hidden="true" xmlns="${NS}">
         <defs><clipPath id="mq-board"><rect x="8" y="8" width="784" height="184" rx="18"/></clipPath></defs>
         <rect x="2" y="2" width="796" height="196" rx="24" fill="${PAL.oak}" stroke="${PAL.wood}" stroke-width="4"/>
-        <g clip-path="url(#mq-board)"><rect width="800" height="200" fill="${land === PAL.sky ? PAL.glass : PAL.sky}"/>${hill(150, 190, 46)}${hill(560, 260, 62)}<rect y="92" width="800" height="110" fill="${land}"/>
-          ${o.art ? o.art.replace('<svg ', '<svg x="345" y="2" width="110" height="100" ') : ''}
+        <g clip-path="url(#mq-board)">${rg ? stripPic(rg.id, PATH, drawn) : drawn}
+          ${calm ? '' : dicePic()}
           <g class="along"><path d="M${xAt(0)} ${PATH}H${xAt(last)}" stroke="${PAL.cream}" stroke-width="10" stroke-dasharray="2 16" stroke-linecap="round" opacity=".9"/>
-            ${Array.from({ length: last + 1 }, (_, i) => `<circle class="space${i ? '' : ' lit'}" cx="${xAt(i)}" cy="${PATH}" r="${R}" fill="${i ? PAL.cream : PAL.butter}" stroke="${INK}" stroke-width="4"/>${o.young && i ? `<g transform="translate(${xAt(i)} ${PATH})">${dots(i)}</g>` : ''}`).join('')}
+            ${Array.from({ length: last + 1 }, (_, i) => `<g class="space${i ? '' : ' lit'}" fill="${i ? PAL.cream : PAL.butter}">${spacePic(xAt(i), PATH, R, i === last, `<circle cx="${xAt(i)}" cy="${PATH}" r="${R}" stroke="${INK}" stroke-width="4"/>`)}</g>${o.young && i ? `<g transform="translate(${xAt(i)} ${PATH})">${dots(i)}</g>` : ''}`).join('')}
             <g class="chest" transform="translate(${xAt(last) + 24} ${PATH + 4})">${CHEST}</g>
+            ${calm ? '' : `<g class="puff">${dustPic()}</g>`}
             <g class="pawn"><g class="lean"><g transform="scale(${big})">${PAWN}</g></g></g>
           </g></g><rect x="8" y="8" width="784" height="184" rx="18" fill="none" stroke="${INK}" stroke-width="3"/>
       </svg>`));
       root = strip.querySelector('svg.skin-board')!;
-      world = root.querySelector('.along')!; pawn = root.querySelector('.pawn')!; spaces = [...root.querySelectorAll<SVGCircleElement>('.space')];
+      world = root.querySelector('.along')!; pawn = root.querySelector('.pawn')!; spaces = [...root.querySelectorAll<SVGGElement>('.space')];
       pawn.style.transform = stand(0);
       pivot(root.querySelector('.lean')!, '50% 100%'); const lid = root.querySelector<SVGGElement>('.chest-lid'); if (lid) pivot(lid, '0% 100%');
       root.querySelectorAll<SVGGElement>('.ear').forEach((e, i) => pivot(e, i ? '0% 100%' : '100% 100%'));
@@ -63,6 +65,8 @@ export function board(): RoundSkin {
       world.style.transform = `translateX(${slide(to)}px)`;
       if (slide(to) !== slide(from)) play(world, [{ transform: `translateX(${slide(from)}px)` }, { transform: `translateX(${slide(to)}px)` }], ms);
       const s = spaces[to];
+      const puff = root.querySelector<SVGGElement>('.puff');
+      if (puff) { puff.classList.remove('go'); void puff.getBoundingClientRect(); puff.style.transform = stand(to); puff.classList.add('go'); }
       s.classList.add('lit'); s.setAttribute('fill', PAL.butter);
       play(s, [{ fill: PAL.cream }, { fill: PAL.cream, offset: 0.9 }, { fill: PAL.butter }], ms);
     },

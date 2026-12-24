@@ -55,7 +55,7 @@ describe('the conveyor pictures', () => {
 
 describe('the classroom workbench', () => {
   it('is left as a plain table until the model is in, and is inside its budget', () => {
-    expect(table3d()).toBeNull();
+    expect(table3d('tables')).toBeNull();
     expect((JSON.parse(pub('models/homework/models.json')) as Record<string, { tris: { lod0: number } }>).workshop_table_set.tris.lod0).toBeLessThanOrEqual(3000);
   });
   it('has a robot that waves and stops', () => {

@@ -22,7 +22,7 @@ import { clockFace, ticketCard, trainRide } from '../family/train';
 import { ACTIVITIES, type ActivityId } from './activities';
 import { CORNERS, CUPBOARD, DOOR, dwell, keepIn, layoutFor, ROOM, route, RUG, standAt, WAIT, type Dwell, type Place, type Spot } from './room';
 import { openRound } from './round';
-import { loadTable3d, table3d, waveTable } from './workshop/table3d';
+import { hasTable3d, loadTable3d, table3d, waveTable } from './workshop/table3d';
 import { openTimesTables } from './workshop/world';
 import { openMathsQuest } from './quest/world';
 import { openAgency as openTricky } from './detective/agency';
@@ -191,15 +191,15 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     g.add(sign);
     g.traverse((m) => (m.userData.table = id));
     scene.add(g);
-    // The times tables have a workbench of their own. The plain table stands in until it is here
-    if (id === 'tables') void loadTable3d().then(() => {
-      const made = disposed ? null : table3d();
+    // The times tables have a workbench of their own, and Maths Quest its board game. The plain table stands in until it is here
+    if (hasTable3d(id)) void loadTable3d(id).then(() => {
+      const made = disposed ? null : table3d(id);
       if (!made) return;
       g.remove(prop, ...top);
       made.traverse((m) => (m.userData.table = id));
       g.add(made);
-      bench = made;
-      spot.signY = signY + 0.55; // clear of the bench's back
+      if (id === 'tables') bench = made;
+      spot.signY = signY + 0.55; // clear of what stands at its back
     });
     const spot: TableSpot = { ...place, group: g, sign, signY, dwell: { near: false, held: 0 }, ring: ringFor(place, a.colour, 1.72) };
     return spot;

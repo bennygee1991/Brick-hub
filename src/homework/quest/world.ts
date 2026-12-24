@@ -18,7 +18,7 @@ import { boxLid, FIDGET, regionSvg, ROWAN, treasureMapSvg } from './art';
 import { HUNT_ICON, hunting, huntOf, openHunt, saveHunt } from './hunt';
 import { bothDone, mapDone, openTogether, pair } from './togetherHunt';
 import type { Question, Visual } from '../questions';
-import { watchQuest } from './blender';
+import { boardPic, watchQuest } from './blender';
 import { REGIONS, type Region } from './regions';
 import { marketStall } from './play/marketStall';
 import { questEarned, questSpecials, questSticker, regionStickers } from './stickers';
@@ -107,6 +107,14 @@ export const QUEST: WorldConfig<Region> = {
   spots: SPOTS,
   onMap: huntOnMap,
   art: (rg, locked) => regionSvg(rg, locked),
+  // On its own page a place opens out into its whole board. The island stands there until it is in
+  picture: (rg, locked, big) => {
+    const island = htmlEl(regionSvg(rg, locked));
+    if (!big) return island;
+    const box = h('div', { class: 'mq-spread' }, island);
+    boardPic(box, rg.id);
+    return box;
+  },
   colourOf: (rg) => rg.look[1],
   guide: ROWAN,
   helper: FIDGET,
