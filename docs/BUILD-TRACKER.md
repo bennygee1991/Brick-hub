@@ -548,7 +548,7 @@ M5 done 24 December. Eight visitors, 32 picture wishes (the first few callers as
 
 - [x] **12** Phone performance budget for a full room and the whole house
 
-Done 24 December, with change 15. Numbers in `docs/dream-house.md`: every view is inside its limit but one, the whole house with all 180 pieces in it, at 152 draw calls against 150. Measured in a browser on the build machine, not on a tablet. `?perf` already does what the prompt's `?stats` asks for.
+Done 24 December, with change 15. Numbers in `docs/dream-house.md`: every view is inside its limits with 180 pieces in the house. With a visitor and a pet there too, the whole-house view alone goes over, at 164 draw calls against 150. Measured in a browser on the build machine, not on a tablet. `?perf` already does what the prompt's `?stats` asks for.
 
 **Session Dream M7**
 
@@ -564,7 +564,9 @@ M7 done 24 December. The game opens on the whole dolls' house, then goes to your
 
 **Session Dream M-art** (may take several sittings)
 
-People done 24 December: Pom-Pom, Lulu Lamb, Barnaby Bun, Mr Bumble, and the kitten, puppy and bunny (`art/blender/dream/people.py`). They are moved by turning their parts in `toys.ts`, not by a rig, and the code-made ones step in if a file is missing. The furniture was done with M3 and M4. Next: the hall, stairs, frame and roof.
+People done 24 December: Pom-Pom, Lulu Lamb, Barnaby Bun, Mr Bumble, and the kitten, puppy and bunny (`art/blender/dream/people.py`). They are moved by turning their parts in `toys.ts`, not by a rig, and the code-made ones step in if a file is missing. The furniture was done with M3 and M4. 
+
+House done 24 December: the stairs, front door, coat hooks and roof (`art/blender/dream/house.py`). The rooms' walls, floors, archways and floor edges stay code-made, because the children paint them and each room is merged for speed. They already have the shapes the art list asks for (`room_*`, `house_frame`, `house_hall`, `house_landing`), so no models are needed. Still to make: `present_box` (drawn as a picture now), `glitter_star`, and the effect and screen pictures.
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
 - [ ] **28** Tests for the new rules (add tests with every change; tick once pass 1 is covered)

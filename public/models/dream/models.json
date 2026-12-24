@@ -188,6 +188,42 @@
   "script": "playroom",
   "hash": "7ae9f0ee"
  },
+ "house_door": {
+  "bytes": 30932,
+  "tris": {
+   "lod0": 1456,
+   "lod1": 720
+  },
+  "script": "house",
+  "hash": "e1e747e0"
+ },
+ "house_hooks": {
+  "bytes": 67308,
+  "tris": {
+   "lod0": 1520,
+   "lod1": 796
+  },
+  "script": "house",
+  "hash": "7eaa276c"
+ },
+ "house_roof": {
+  "bytes": 91904,
+  "tris": {
+   "lod0": 5252,
+   "lod1": 1644
+  },
+  "script": "house",
+  "hash": "def85439"
+ },
+ "house_stairs": {
+  "bytes": 44888,
+  "tris": {
+   "lod0": 2068,
+   "lod1": 1248
+  },
+  "script": "house",
+  "hash": "396947b9"
+ },
  "lamp": {
   "bytes": 50212,
   "tris": {

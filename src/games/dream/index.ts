@@ -1088,6 +1088,7 @@ const game: GameModule = {
         const swap = () => { if (S !== s) return; if (s.drag) { setTimeout(swap, 200); return; } const it = s.selected, going = s.target; buildRoom(s); s.target = going; if (it) select(s, it); others(0); };
         // The other rooms change one at a time, so that nothing stutters
         const others = (i: number) => { if (S !== s || i >= ROOMS.length) return; if (i !== s.room || !inRoom(s)) furnish(s, i); requestAnimationFrame(() => others(i + 1)); };
+        house.upgrade();
         swap();
         if (!view) { pictures(); ctx.timers.after(s.save.rooms.some((r) => r.items.length) ? 1.2 : 4, ring); }
       });

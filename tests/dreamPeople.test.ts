@@ -9,7 +9,7 @@ function parts(id: string): string[] {
 }
 const listed = JSON.stringify(JSON.parse(readFileSync('public/models/dream/models.json', 'utf8')));
 
-describe('Dream House people', () => {
+describe('Dream House people and house', () => {
   it.each([
     ['pompom', 'tuft hand_l hand_r foot_l foot_r'], ['nb_lulu', 'head arm_l arm_r leg_l leg_r bag'], ['nb_barnaby', 'head arm_l arm_r leg_l leg_r ear_l ear_r cupcake'],
     ['nb_bumble', 'head arm_l arm_r leg_l leg_r antenna_l antenna_r wing_l wing_r'], ['pet_kitten', 'head tail tail_2 tail_3 leg_fl leg_fr leg_bl leg_br'],
@@ -18,6 +18,10 @@ describe('Dream House people', () => {
     const have = parts(id);
     for (const n of [...names.split(' '), 'eye_l', 'eye_r']) expect(have, n).toContain(n);
     expect(listed).toContain(id);
+  });
+
+  it('has the fixed parts of the house', () => {
+    for (const id of ['house_stairs', 'house_door', 'house_hooks', 'house_roof']) { expect(parts(id).length, id).toBeGreaterThan(0); expect(listed).toContain(id); }
   });
 
   it('still has everybody when the models have not loaded', async () => {

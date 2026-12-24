@@ -1,5 +1,6 @@
 /** The dolls' house in 3D: every room, the hall and landings, the stairs and the roof. The furniture is put in by index.ts. */
 import * as THREE from 'three';
+import { cloneModel } from '../../core/models';
 import { PAL } from '../../core/palette';
 import { mat, mergeStatic, put, rbox } from '../../hub/toy';
 import { FLOORS, RX, RZ, WALL_H } from './catalog';
@@ -162,8 +163,18 @@ export function dressShell(sh: Shell, wall: string, floor: string, pattern: numb
 }
 
 
+/** Something drawn in code until its model is in (art/blender/dream/house.py). */
+function standIn(id: string, drawn: THREE.Group): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'stand-in'; g.userData.model = id;
+  g.add(drawn);
+  mergeStatic(drawn);
+  drawn.traverse((o) => (o.userData.keep = true));
+  return g;
+}
 /** One flight of chunky toy steps, up from right to left. */
-function flight(z: number): THREE.Group {
+function flight(at: number): THREE.Group { const g = standIn('house_stairs', steps(0)); g.position.z = at; return g; }
+function steps(z: number): THREE.Group {
   const g = new THREE.Group(), n = 8, run = FLIGHT.from + 0.35 - FLIGHT.to, w = run / n, cols = [PAL.pink, PAL.white, PAL.mint, PAL.white];
   for (let i = 0; i < n; i++) {
     const h = (STOREY / n) * (i + 1), x = FLIGHT.from + 0.35 - w * (i + 0.5);
@@ -182,16 +193,20 @@ const DECOR: Partial<Record<SpaceId, (g: THREE.Group) => void>> = {
   hall(g) {
     g.add(flight(FLIGHT.back));
     // The front door stands open at the front, with a mat to wipe your feet on
-    const door = new THREE.Group();
-    door.position.set(-HALL + 0.06, 0, RZ - 0.05); door.rotation.y = -1.25;
+    const door = new THREE.Group(), coats = new THREE.Group();
     put(door, rbox(1.2, 2.5, 0.12, 0.05), mat(PAL.teal, 0.4), 0.6, 1.25, 0);
     put(door, rbox(0.8, 0.7, 0.14, 0.05), mat(PAL.butter, 0.3), 0.6, 1.85, 0, false);
     put(door, new THREE.SphereGeometry(0.08, 12, 8), mat(PAL.yellow, 0.3), 1.05, 1.15, 0.1, false);
-    g.add(door);
+    const hinge = standIn('house_door', door);
+    hinge.position.set(-HALL + 0.06, 0, RZ - 0.05); hinge.rotation.y = -1.25;
+    g.add(hinge);
     put(g, rbox(1.4, 0.05, 0.7, 0.02), mat(PAL.pink, 0.9), 0.1, 0.03, RZ - 0.55, false);
     // Coat hooks, low enough for everyone
-    put(g, rbox(0.06, 0.16, 1.5, 0.03), mat(PAL.oak, 0.6), HALL - 0.04, 2.05, -0.55, false);
-    [PAL.red, PAL.blue, PAL.yellow].forEach((c, i) => put(g, rbox(0.16, 0.62, 0.34, 0.07), mat(c, 0.8), HALL - 0.14, 1.72, -1.05 + i * 0.5));
+    put(coats, rbox(1.5, 0.16, 0.06, 0.03), mat(PAL.oak, 0.6), 0, 2.05, 0.04, false);
+    [PAL.red, PAL.blue, PAL.yellow].forEach((c, i) => put(coats, rbox(0.34, 0.62, 0.16, 0.07), mat(c, 0.8), (i - 1) * 0.5, 1.72, 0.14));
+    const rail = standIn('house_hooks', coats);
+    rail.position.set(HALL, 0, -0.55); rail.rotation.y = -Math.PI / 2;
+    g.add(rail);
   },
   landing1(g) { g.add(flight(FLIGHT.near)); rug(g, PAL.mint); },
   landing2(g) { rug(g, PAL.lilac); plant(g); },
@@ -218,6 +233,8 @@ export interface House3D {
   spaces: Record<SpaceId, THREE.Group>;
   /** Moves it all so that this space is in the middle of everything, as each room has always been. */
   centre(id: SpaceId): void;
+  /** Puts the models in, once they have loaded. */
+  upgrade(): void;
   /** Shows only one room (decorating), or the house. The floors above lift away to show the one you are on, and come back for the whole house. */
   show(at: SpaceId, only: boolean, whole: boolean, dt: number, calm: boolean): void;
   readonly moving: boolean;
@@ -254,15 +271,15 @@ export function makeHouse(rooms: Room[]): House3D {
   });
   floors.forEach((f) => mergeStatic(f, true));
   // The roof
-  const roof = new THREE.Group();
+  const roof = new THREE.Group(), top = new THREE.Group();
   const tri = new THREE.Shape([new THREE.Vector2(-outer - 0.7, 0), new THREE.Vector2(outer + 0.7, 0), new THREE.Vector2(0, 3.8)]);
-  const gable = put(roof, new THREE.ExtrudeGeometry(tri, { depth: RZ * 2 + 0.8, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2 }), mat(PAL.pink, 0.45), 0, 0.12, -RZ - 0.4);
+  const gable = put(top, new THREE.ExtrudeGeometry(tri, { depth: RZ * 2 + 0.8, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2 }), mat(PAL.pink, 0.45), 0, 0.12, -RZ - 0.4);
   gable.castShadow = false;
-  const eye = (r: number, m: THREE.Material, z: number) => { const c = put(roof, new THREE.CylinderGeometry(r, r, 0.14, 28), m, 0, 1.6, RZ + 0.55 + z, false); c.rotation.x = Math.PI / 2; };
+  const eye = (r: number, m: THREE.Material, z: number) => { const c = put(top, new THREE.CylinderGeometry(r, r, 0.14, 28), m, 0, 1.6, RZ + 0.55 + z, false); c.rotation.x = Math.PI / 2; };
   eye(0.95, white, 0); eye(0.75, mat(PAL.sky, 0.2, PAL.sky), 0.05);
-  put(roof, rbox(1.5, 0.09, 0.08, 0.02), white, 0, 1.6, RZ + 0.7, false); put(roof, rbox(0.09, 1.5, 0.08, 0.02), white, 0, 1.6, RZ + 0.7, false);
-  put(roof, rbox(1.1, 2.2, 1.1, 0.08), mat(PAL.brick, 0.7), 5.6, 2.6, -0.5, false); put(roof, rbox(1.35, 0.3, 1.35, 0.08), white, 5.6, 3.75, -0.5, false);
-  mergeStatic(roof);
+  put(top, rbox(1.5, 0.09, 0.08, 0.02), white, 0, 1.6, RZ + 0.7, false); put(top, rbox(0.09, 1.5, 0.08, 0.02), white, 0, 1.6, RZ + 0.7, false);
+  put(top, rbox(1.1, 2.2, 1.1, 0.08), mat(PAL.brick, 0.7), 5.6, 2.6, -0.5, false); put(top, rbox(1.35, 0.3, 1.35, 0.08), white, 5.6, 3.75, -0.5, false);
+  roof.add(standIn('house_roof', top));
   group.add(roof);
   const lawn = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshStandardMaterial({ color: PAL.grass, roughness: 1 }));
   lawn.rotation.x = -Math.PI / 2; lawn.receiveShadow = true;
@@ -272,6 +289,17 @@ export function makeHouse(rooms: Room[]): House3D {
   return {
     group, shells, spaces,
     centre(id) { const s = SPACES[id]; group.position.set(-s.x, -spaceY(s), 0); },
+    upgrade() {
+      const waiting: THREE.Object3D[] = [];
+      group.traverse((o) => { if (o.name === 'stand-in') waiting.push(o); });
+      for (const o of waiting) {
+        const m = cloneModel('dream', o.userData.model as string, { lod: false });
+        if (!m) continue;
+        o.traverse((x) => { if ((x as THREE.Mesh).isMesh) (x as THREE.Mesh).geometry.dispose(); });
+        o.clear(); o.add(m); o.name = '';
+        m.traverse((x) => { x.userData.keep = true; });
+      }
+    },
     show(at, only, whole, dt, calm) {
       const f = SPACES[at].floor, k = calm ? 1 : 1 - Math.exp(-dt / 0.16);
       moving = false;

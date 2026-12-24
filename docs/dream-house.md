@@ -13,17 +13,15 @@ Measured in a browser on the build machine at 844 × 390, set up as a phone with
 
 With the walk-through house, every one of its six rooms filled with 30 pieces (180 in all, far more than either child has):
 
-| View | Limit | Now |
-| --- | --- | --- |
-| Whole house, draw calls | 150 | 152 |
-| Walking in the hall, draw calls / triangles | 120 / 200k | 88 / 139k |
-| Walking in the living room | 120 / 200k | 106 / 133k |
-| Walking in the garden | 120 / 200k | 73 / 101k |
-| Walking on the top floor | 120 / 200k | 107 / 91k |
+| View | Limit | Alone | With a visitor, Pom-Pom and a pet |
+| --- | --- | --- | --- |
+| Whole house, draw calls | 150 | 144 | 164 |
+| Walking in the hall, draw calls / triangles | 120 / 200k | 76 / 134k | 101 / 140k |
+| Walking in the living room | 120 / 200k | 84 / 127k | 112 / 134k |
+| Walking in the garden | 120 / 200k | 63 / 94k | 81 / 97k |
+| Walking on the top floor | 120 / 200k | 99 / 74k | 112 / 77k |
 
-With a visitor, Pom-Pom and a pet there as well: hall 107, living room 118, garden 86, top floor 121 (one over), whole house 179.
-
-The whole-house view is two over with every room full. The pieces have no far-away versions yet (`lod1`), which would bring its 280k triangles down.
+The whole-house view has 268k triangles. The pieces have no far-away versions in use yet (`lod1`), which would bring that down.
 
 ## How
 
