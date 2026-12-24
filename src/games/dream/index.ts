@@ -14,6 +14,7 @@ import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
 import { addScore } from '../../core/rewards';
 import { speak } from '../../core/speak';
+import { PAL } from '../../core/palette';
 import { commit } from '../../core/state';
 import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
@@ -22,7 +23,7 @@ import { button, confetti, h, htmlEl, iconEl, toast } from '../../ui/dom';
 import { avatarIcon } from '../../ui/avatarIcon';
 import { starPop } from '../../ui/celebrate';
 import type { IconName } from '../../ui/icons';
-import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, UNDO_ICON, RX, RZ, WALL_H } from './catalog';
+import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, type ItemDef, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, UNDO_ICON, RX, RZ, WALL_H } from './catalog';
 import { addItem, clampItem, freeSpot, loadDream, MAX_ITEMS, removeItem, rotateItem, showTown, storeDream, type DreamSave, type Placed } from './house';
 import { HOLD, trayGesture } from './gesture';
 import { history, type History } from './history';
@@ -40,7 +41,7 @@ interface Session {
   /** Pieces shrinking into the toy box. */
   leaving: { o: THREE.Object3D; t: number }[];
   ui: { tabs: HTMLElement; tray: HTMLElement; sel: HTMLElement; box: HTMLElement; undo: HTMLButtonElement; popup: HTMLElement | null; count: HTMLElement };
-  thumbs: Map<string, string>;
+  shell: Shell;
   highlight: THREE.Mesh; offs: (() => void)[]; t: number;
   /** Someone else's house: look, don't touch. */
   view: boolean;
@@ -50,38 +51,48 @@ let S: Session | null = null;
 
 // ---------------------------------------------------------------- pictures of the furniture
 
-function makeThumbs(): Map<string, string> {
-  const out = new Map<string, string>();
-  let r: THREE.WebGLRenderer | null = null;
+/** Made once a page: a second visit has them straight away. */
+const THUMBS = new Map<string, string>();
+let drawing = false;
+
+/** Draws the furniture pictures a few at a time, so that the room comes first. `done` is told each one. */
+function makeThumbs(alive: () => boolean, done: (id: string, src: string) => void) {
+  const todo = ITEMS.filter((d) => !THUMBS.has(d.id));
+  if (!todo.length || drawing) return;
+  let r: THREE.WebGLRenderer;
   try {
     r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-  } catch { return out; }
+  } catch { return; }
+  drawing = true;
   r.setSize(120, 120, false);
   r.setPixelRatio(1);
   r.outputColorSpace = THREE.SRGBColorSpace;
   r.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight('#FFFFFF', '#D9C7A8', 1.6));
-  const sun = new THREE.DirectionalLight('#FFF1D6', 2.2);
+  scene.add(new THREE.HemisphereLight(PAL.white, PAL.sand, 1.6));
+  const sun = new THREE.DirectionalLight(PAL.ivory, 2.2);
   sun.position.set(3, 6, 5);
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
-  for (const def of ITEMS) {
+  const draw = (def: ItemDef) => {
     const g = def.build(COLOURS[def.colour]);
     scene.add(g);
-    const box = new THREE.Box3().setFromObject(g);
-    const sph = box.getBoundingSphere(new THREE.Sphere());
+    const sph = new THREE.Box3().setFromObject(g).getBoundingSphere(new THREE.Sphere());
     const dir = def.wall ? new THREE.Vector3(0, 0, 1) : def.flat ? new THREE.Vector3(0.4, 1.4, 1).normalize() : new THREE.Vector3(0.9, 0.7, 1.4).normalize();
-    const dist = sph.radius / Math.sin((cam.fov * Math.PI) / 360) * 1.05;
-    cam.position.copy(sph.center).addScaledVector(dir, dist);
+    cam.position.copy(sph.center).addScaledVector(dir, sph.radius / Math.sin((cam.fov * Math.PI) / 360) * 1.05);
     cam.lookAt(sph.center);
     r.render(scene, cam);
-    out.set(def.id, r.domElement.toDataURL('image/png'));
+    THUMBS.set(def.id, r.domElement.toDataURL('image/png'));
     scene.remove(g);
-  }
-  r.dispose();
-  r.forceContextLoss();
-  return out;
+  };
+  const step = () => {
+    if (alive()) for (const def of todo.splice(0, 6)) { draw(def); done(def.id, THUMBS.get(def.id)!); }
+    if (todo.length && alive()) { requestAnimationFrame(step); return; }
+    drawing = false;
+    r.dispose();
+    r.forceContextLoss();
+  };
+  requestAnimationFrame(step);
 }
 
 // ---------------------------------------------------------------- the room
@@ -137,44 +148,61 @@ function wallTexture(colour: string, pattern: number): THREE.Texture {
   return t;
 }
 
+/** The walls, floor and window. Made once: painting only swaps the pictures on them. */
+interface Shell { group: THREE.Group; floor: THREE.MeshStandardMaterial; wall: THREE.MeshStandardMaterial; band: THREE.MeshStandardMaterial; key: string }
+
+function makeShell(): Shell {
+  const g = new THREE.Group();
+  const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, shade = true) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    b.position.set(x, y, z);
+    b.receiveShadow = shade;
+    g.add(b);
+  };
+  const floor = new THREE.MeshStandardMaterial({ roughness: 0.7 }), wall = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  // A deeper band along the bottom of the walls, with a white rail
+  const band = new THREE.MeshStandardMaterial({ roughness: 0.8 }), rail = new THREE.MeshStandardMaterial({ color: PAL.white, roughness: 0.5 });
+  box(RX * 2, 0.3, RZ * 2, floor, 0, -0.15, 0);
+  box(RX * 2 + 0.3, 1.1, 0.04, band, -0.15, 0.55, -RZ + 0.02);
+  box(0.04, 1.1, RZ * 2, band, -RX + 0.02, 0.55, 0);
+  box(RX * 2 + 0.3, 0.1, 0.1, rail, -0.15, 1.12, -RZ + 0.05, false);
+  box(0.1, 0.1, RZ * 2, rail, -RX + 0.05, 1.12, 0, false);
+  box(RX * 2 + 0.3, WALL_H, 0.3, wall, -0.15, WALL_H / 2, -RZ - 0.15);
+  box(0.3, WALL_H, RZ * 2, wall, -RX - 0.15, WALL_H / 2, 0);
+  // Skirting boards and a window with a garden view
+  const white = (rough: number) => mat(PAL.white, rough);
+  put(g, rbox(RX * 2, 0.24, 0.08, 0.03), white(0.5), 0, 0.12, -RZ + 0.04, false);
+  put(g, rbox(0.08, 0.24, RZ * 2, 0.03), white(0.5), -RX + 0.04, 0.12, 0, false);
+  put(g, rbox(0.1, 1.7, 1.9, 0.06), white(0.4), -RX + 0.02, 2.5, -0.2, false);
+  put(g, rbox(0.12, 1.4, 1.6, 0.05), mat(PAL.sky, 0.1, PAL.sky), -RX + 0.03, 2.5, -0.2, false);
+  put(g, rbox(0.14, 1.4, 0.07, 0.02), white(0.4), -RX + 0.04, 2.5, -0.2, false);
+  put(g, rbox(0.14, 0.07, 1.6, 0.02), white(0.4), -RX + 0.04, 2.5, -0.2, false);
+  // The base the room sits on, like a dolls' house tray
+  put(g, rbox(RX * 2 + 1, 0.5, RZ * 2 + 1, 0.2), mat(PAL.sand, 0.6), -0.2, -0.55, 0.2, false);
+  return { group: g, floor, wall, band, key: '' };
+}
+
+/** Puts the paint and floor on. The old pictures are thrown away, so painting all day costs nothing. */
+function dressShell(sh: Shell, wall: string, floor: string, pattern: number) {
+  const key = `${wall}|${floor}|${pattern}`;
+  if (sh.key === key) return;
+  sh.key = key;
+  const f = FLOORS.find((x) => x.id === floor) ?? FLOORS[0];
+  sh.floor.map?.dispose(); sh.wall.map?.dispose();
+  sh.floor.map = floorTexture(f.a, f.b);
+  sh.wall.map = wallTexture(wall, pattern);
+  sh.floor.needsUpdate = sh.wall.needsUpdate = true;
+  sh.band.color.set(wall).offsetHSL(0, 0.08, -0.1);
+}
+
 function buildRoom(s: Session) {
   const r = s.save.rooms[s.room];
-  const g = s.roomGroup;
-  g.clear();
+  s.roomGroup.clear();
   s.objs.clear();
-  const floorDef = FLOORS.find((f) => f.id === r.floor) ?? FLOORS[0];
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(RX * 2, 0.3, RZ * 2), new THREE.MeshStandardMaterial({ map: floorTexture(floorDef.a, floorDef.b), roughness: 0.7 }));
-  floor.position.y = -0.15;
-  floor.receiveShadow = true;
-  g.add(floor);
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTexture(r.wall, s.room % 3), roughness: 0.85 });
-  // A deeper band along the bottom of the walls, with a white rail
-  const band = new THREE.Color(r.wall).offsetHSL(0, 0.08, -0.1);
-  const bandMat = new THREE.MeshStandardMaterial({ color: band, roughness: 0.8 });
-  const bb = new THREE.Mesh(new THREE.BoxGeometry(RX * 2 + 0.3, 1.1, 0.04), bandMat); bb.position.set(-0.15, 0.55, -RZ + 0.02);
-  const bl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.1, RZ * 2), bandMat); bl.position.set(-RX + 0.02, 0.55, 0);
-  const railMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.5 });
-  const rb = new THREE.Mesh(new THREE.BoxGeometry(RX * 2 + 0.3, 0.1, 0.1), railMat); rb.position.set(-0.15, 1.12, -RZ + 0.05);
-  const rl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, RZ * 2), railMat); rl.position.set(-RX + 0.05, 1.12, 0);
-  bb.receiveShadow = bl.receiveShadow = true;
-  g.add(bb, bl, rb, rl);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(RX * 2 + 0.3, WALL_H, 0.3), wallMat);
-  back.position.set(-0.15, WALL_H / 2, -RZ - 0.15);
-  const left = new THREE.Mesh(new THREE.BoxGeometry(0.3, WALL_H, RZ * 2), wallMat);
-  left.position.set(-RX - 0.15, WALL_H / 2, 0);
-  back.receiveShadow = left.receiveShadow = true;
-  g.add(back, left);
-  // Skirting boards and a window with a garden view
-  put(g, rbox(RX * 2, 0.24, 0.08, 0.03), mat('#FFFFFF', 0.5), 0, 0.12, -RZ + 0.04, false);
-  put(g, rbox(0.08, 0.24, RZ * 2, 0.03), mat('#FFFFFF', 0.5), -RX + 0.04, 0.12, 0, false);
-  put(g, rbox(0.1, 1.7, 1.9, 0.06), mat('#FFFFFF', 0.4), -RX + 0.02, 2.5, -0.2, false);
-  put(g, rbox(0.12, 1.4, 1.6, 0.05), mat('#9ED8FF', 0.1, '#5FA8E0'), -RX + 0.03, 2.5, -0.2, false);
-  put(g, rbox(0.14, 1.4, 0.07, 0.02), mat('#FFFFFF', 0.4), -RX + 0.04, 2.5, -0.2, false);
-  put(g, rbox(0.14, 0.07, 1.6, 0.02), mat('#FFFFFF', 0.4), -RX + 0.04, 2.5, -0.2, false);
-  // The base the room sits on, like a dolls' house tray
-  put(g, rbox(RX * 2 + 1, 0.5, RZ * 2 + 1, 0.2), mat('#E7D3B5', 0.6), -0.2, -0.55, 0.2, false);
+  s.leaving = [];
+  dressShell(s.shell, r.wall, r.floor, s.room % 3);
   for (const it of r.items) addObj(s, it);
-  g.add(s.highlight);
+  s.roomGroup.add(s.shell.group, s.highlight);
   s.ui.count.textContent = `${r.items.length}`;
 }
 
@@ -197,7 +225,18 @@ function poseObj(s: Session, it: Placed) {
   o.rotation.y = -it.r * Math.PI / 2;
 }
 
+/** Back at rest: feet on the floor and the right size, whatever it was in the middle of. */
+function settle(s: Session, it: Placed) {
+  const o = s.objs.get(it);
+  if (!o) return;
+  delete o.userData.pop;
+  o.scale.setScalar(1);
+  poseObj(s, it);
+}
+
 function select(s: Session, it: Placed | null) {
+  // The one let go of comes down to rest
+  if (s.selected && s.selected !== it) settle(s, s.selected);
   s.selected = it;
   s.ui.sel.hidden = !it;
   s.ui.box.hidden = !it && !s.drag;
@@ -460,6 +499,7 @@ function closePopup(s: Session) { s.ui.popup?.remove(); s.ui.popup = null; }
 
 function popup(s: Session, label: string, choices: { swatch: string; label: string; on: boolean; pick: () => void; pattern?: string }[]) {
   if (s.ui.popup) { closePopup(s); return; }
+  select(s, null);
   const box = h('div', { class: 'dream-popup', role: 'dialog', 'aria-label': label });
   for (const c of choices) {
     const b = h('button', { class: `dream-swatch${c.on ? ' on' : ''}`, type: 'button', 'aria-label': c.label });
@@ -528,7 +568,7 @@ function buildUi(s: Session) {
   // The tray of furniture
   const tray = h('div', { class: 'dream-tray', role: 'toolbar', 'aria-label': 'Furniture' });
   for (const def of ITEMS) {
-    const pic = s.thumbs.get(def.id);
+    const pic = THUMBS.get(def.id);
     const t = h('button', { class: 'dream-thing', type: 'button', 'aria-label': `Add ${def.name}`, 'data-k': def.id }, pic ? h('img', { src: pic, alt: '', draggable: 'false' }) : h('span', { class: 'n' }, def.name));
     t.addEventListener('pointerdown', (e) => {
       if (s.paused || s.drag || s.pending || (e.pointerType === 'mouse' && e.button)) return;
@@ -635,7 +675,7 @@ const game: GameModule = {
   start(container, profile, ctx) {
     const root = h('div', { class: 'dream-root' });
     container.append(root);
-    const stage = createStage(root, { sky: '#FFE9F0', fov: 36 });
+    const stage = createStage(root, { sky: PAL.cream, fov: 36 });
     stage.scene.fog = null;
     stage.renderer.domElement.setAttribute('role', 'img');
     const view = !!ctx.viewOnly;
@@ -644,15 +684,15 @@ const game: GameModule = {
     sh.left = -7; sh.right = 7; sh.top = 7; sh.bottom = -7; sh.updateProjectionMatrix();
     stage.sun.position.set(5, 11, 8);
     // A garden outside the room
-    const garden = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: '#BDE6A0', roughness: 1 }));
+    const garden = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: PAL.grass, roughness: 1 }));
     garden.rotation.x = -Math.PI / 2; garden.position.y = -0.8; garden.receiveShadow = true;
     stage.scene.add(garden);
     const roomGroup = new THREE.Group();
     stage.scene.add(roomGroup);
-    const highlight = new THREE.Mesh(rbox(1, 0.04, 1, 0.02), new THREE.MeshBasicMaterial({ color: '#FFD84D', transparent: true, opacity: 0.4, depthWrite: false }));
+    const highlight = new THREE.Mesh(rbox(1, 0.04, 1, 0.02), new THREE.MeshBasicMaterial({ color: PAL.yellow, transparent: true, opacity: 0.4, depthWrite: false }));
     const s: Session = {
       root, profile, ctx, stage, save: loadDream(profile), room: 0, roomGroup, objs: new Map(), selected: null, drag: null, pending: null, paused: false, undo: history(), leaving: [],
-      ui: null as unknown as Session['ui'], thumbs: makeThumbs(), highlight, offs: [], t: 0, view,
+      ui: null as unknown as Session['ui'], shell: makeShell(), highlight, offs: [], t: 0, view,
     };
     S = s;
     buildUi(s);
@@ -662,6 +702,7 @@ const game: GameModule = {
     placeCamera(s);
     stage.onFrame((dt, t) => frame(s, dt, t));
     stage.start();
+    if (!view) makeThumbs(() => S === s, (id, src) => s.ui.tray.querySelector(`[data-k="${id}"]`)?.replaceChildren(h('img', { src, alt: '', draggable: 'false' })));
     if (view) say(s, s.save.rooms.some((r) => r.items.length) ? 'visitWelcome' : 'visitEmpty', 'home', profile.name, 2600);
     else if (!s.save.shown) say(s, 'welcome', 'home', '', 2600);
 
@@ -679,6 +720,7 @@ const game: GameModule = {
       },
       finish: () => finish(s),
       undo: () => undoLast(s),
+      memory: () => s.stage.renderer.info.memory.textures,
     };
   },
   stop() {

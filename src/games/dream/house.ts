@@ -1,33 +1,11 @@
-/** Dream House save data and rules (no Three.js), kept in `profile.games.dream`. */
-import type { Profile } from '../../core/types';
-import { COLOURS, FLOORS, item, ITEMS, PAINTS, ROOMS, RX, RZ, WALL_H } from './catalog';
+/** Where things can stand in a Dream House room (no Three.js). The save itself is in progress.ts. */
+import { item, RX, RZ, WALL_H } from './catalog';
+import { MAX_ITEMS, type Placed, type Room } from './progress';
 
-export interface Placed { k: string; x: number; z: number; y?: number; r: number; c: number }
-export interface Room { wall: string; floor: string; items: Placed[] }
-export interface DreamSave { v: 1; rooms: Room[]; paid: number; shown: number }
+export { COLOURS, ITEMS, PAINTS } from './catalog';
+export * from './progress';
 
-export const MAX_ITEMS = 30;
 const snap = (v: number) => Math.round(v * 4) / 4;
-
-export function newDream(): DreamSave {
-  return { v: 1, rooms: ROOMS.map((r) => ({ wall: r.wall, floor: r.floor, items: [] })), paid: 0, shown: 0 };
-}
-
-export function loadDream(p: Profile): DreamSave {
-  const raw = p.games.dream as Partial<DreamSave> | undefined;
-  const d = newDream();
-  if (!raw || raw.v !== 1 || !Array.isArray(raw.rooms)) return d;
-  raw.rooms.slice(0, ROOMS.length).forEach((r, i) => {
-    if (typeof r?.wall === 'string' && /^#[0-9a-f]{6}$/i.test(r.wall)) d.rooms[i].wall = r.wall;
-    if (FLOORS.some((f) => f.id === r?.floor)) d.rooms[i].floor = r.floor;
-    if (Array.isArray(r?.items)) d.rooms[i].items = r.items.filter((it) => item(it?.k)).slice(0, MAX_ITEMS).map((it) => clampItem({ k: it.k, x: +it.x || 0, z: +it.z || 0, y: it.y === undefined ? undefined : +it.y, r: ((+it.r || 0) % 4 + 4) % 4, c: Math.abs(+it.c || 0) % COLOURS.length }));
-  });
-  d.paid = raw.paid ?? 0;
-  d.shown = raw.shown ?? 0;
-  return d;
-}
-
-export function storeDream(p: Profile, d: DreamSave): void { p.games.dream = d; }
 
 /** Footprint half sizes once turned. */
 export function halfSize(it: Placed): [number, number] {
@@ -98,29 +76,3 @@ export function removeItem(room: Room, it: Placed): boolean {
 }
 
 export function rotateItem(it: Placed): void { if (!item(it.k)?.wall) { it.r = (it.r + 1) % 4; clampItem(it); } }
-
-export const totalItems = (d: DreamSave) => d.rooms.reduce((n, r) => n + r.items.length, 0);
-
-/** What "Show the town" earns: coins only for new pieces since last time, so it can't be farmed. */
-export function showTown(d: DreamSave): { coins: number; stars: number; items: number; allRooms: boolean } {
-  const items = totalItems(d);
-  const fresh = Math.max(0, items - d.paid);
-  d.paid = Math.max(d.paid, items);
-  d.shown++;
-  return {
-    coins: Math.min(8, 1 + Math.floor(fresh / 2)),
-    stars: items >= 15 ? 3 : items >= 8 ? 2 : 1,
-    items,
-    allRooms: d.rooms.every((r) => r.items.length >= 4),
-  };
-}
-
-/** The colours the cottage windows show (bedroom, kitchen, living room). */
-export function windowColours(p?: Profile): string[] {
-  const raw = p?.games.dream as Partial<DreamSave> | undefined;
-  const front = ROOMS.slice(0, 3); // the cottage has three windows
-  if (!raw || !Array.isArray(raw.rooms)) return front.map((r) => r.wall);
-  return front.map((r, i) => raw.rooms?.[i]?.wall ?? r.wall);
-}
-
-export { COLOURS, PAINTS, ITEMS };

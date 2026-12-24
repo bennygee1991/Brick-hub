@@ -518,9 +518,11 @@ M1 done 24 December. The tray scrolls with a sideways swipe; pull a piece up, or
 
 **Session Dream M2**
 
-- [ ] **4** Small render fixes: hover, texture disposal, cached thumbnails
-- [ ] **5** Save version 2 with migration
-- [ ] **6** Align colours with the master palette
+- [x] **4** Small render fixes: hover, texture disposal, cached thumbnails
+- [x] **5** Save version 2 with migration
+- [x] **6** Align colours with the master palette
+
+M2 done 24 December. Fifty repaints leave the texture count at 7. Furniture pictures are made once a page, six a frame. The save step is in `core/saveSteps.ts` with the others, so old saves are backed up first; walls go to the nearest paint of the same family. The colour buttons moved from over the room to the grass beside it: two columns on a tablet, a block of four across on a phone.
 
 **Session Dream M3**
 

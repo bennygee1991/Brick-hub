@@ -17,6 +17,9 @@
   "#E6D9BF": "button base: darker card"
  },
  "folders": {
+  "src/core/saveSteps.ts": {
+   "*": "Dream House wall paints named in the pack, kept as they were for old saves"
+  },
   "src/core/animals.ts": {
    "*": "the player animals' own colours, picked by the children and kept in their saves"
   },
@@ -104,7 +107,7 @@
   "src/games/comet": 1127,
   "src/games/demo": 2,
   "src/games/dragon": 237,
-  "src/games/dream": 64,
+  "src/games/dream": 0,
   "src/games/hollow": 276,
   "src/games/platformer": 81,
   "src/games/tower": 338,

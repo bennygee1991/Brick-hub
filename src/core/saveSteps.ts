@@ -52,9 +52,45 @@ export const dragonV2 = (old: any) => ({
   wardrobe: { hat: 'explorer', scarf: 'red', coat: 'teal', ...old.wardrobe },
 });
 
+/** Dream House's first eight furniture colours, as places in the ten there are now. */
+export const V1_COLOUR_MAP = [0, 2, 3, 4, 6, 7, 8, 9];
+/** The wall paints when version 2 was made. */
+export const DREAM_PAINTS_V2 = ['#F8B5C4', '#FFDDC6', '#FFF4CA', '#CEEFDA', '#BEE6F4', '#E4D0F6', '#FFF8EC', '#BDE09C', '#96DED1', '#FACE88', '#9EE6C9', '#C9A7FF'];
+/** Hue as a turn (0 to 6), how strong the colour is, and how light. */
+const look = (hex: string): [number, number, number] => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), c = hi - lo;
+  return [c === 0 ? 0 : hi === r ? ((g - b) / c + 6) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4, c, (hi + lo) / 2];
+};
+/** The paint that looks most like this colour: the same family first (yellow stays yellow), then how strong and light it is. */
+export function nearestPaint(hex: string, paints = DREAM_PAINTS_V2): string {
+  const up = hex.toUpperCase();
+  if (paints.includes(up)) return up;
+  const [h, c, l] = look(up);
+  const far = (p: string) => {
+    const [H, C, L] = look(p), turn = Math.min(Math.abs(H - h), 6 - Math.abs(H - h));
+    return 3 * turn * Math.min(1, Math.min(c, C) * 6) + Math.abs(C - c) / 2 + Math.abs(L - l);
+  };
+  return paints.reduce((best, p) => (far(p) < far(best) ? p : best));
+}
+
+/** Dream House 2: the ten furniture colours and twelve paints, and somewhere to keep visitors, hearts, sets and a pet. What's in the rooms stays as it is. */
+export const dreamV2 = (old: any) => ({
+  ...old,
+  v: 2,
+  rooms: (Array.isArray(old.rooms) ? old.rooms : []).map((r: any) => (r && typeof r === 'object' ? {
+    ...r,
+    wall: /^#[0-9a-f]{6}$/i.test(r.wall) ? nearestPaint(r.wall) : r.wall,
+    items: Array.isArray(r.items) ? r.items.map((it: any) => (it && typeof it === 'object' ? { ...it, c: V1_COLOUR_MAP[Math.abs(Math.floor(+it.c || 0)) % 8] } : it)) : r.items,
+  } : r)),
+  unlockedRooms: ['bedroom', 'kitchen', 'lounge', 'bathroom', 'playroom', 'garden'],
+  hearts: 0, level: 0,
+});
+
 export const STEPS: Record<string, Step[] | undefined> = {
   bolt: [{ to: 2, run: boltV2 }, { to: 3, run: boltV3 }],
   dragon: [{ to: 2, run: dragonV2 }],
+  dream: [{ to: 2, run: dreamV2 }],
 };
 /** The version a brand-new save of this game starts at. */
 export const latestVersion = (id: string): number => Math.max(1, ...(STEPS[id] ?? []).map((s) => s.to));

@@ -23,6 +23,8 @@ const fixture = () => loadSave(mem({ [SAVE_KEY]: file }));
 /** The file as it is, before anything is brought up to date. */
 const asSaved = () => JSON.parse(file).players as Profile[];
 const GAMES_PLAYED: GameId[] = ['bolt', 'tower', 'comet', 'turbo', 'hollow', 'blocks', 'dream', 'dragon', 'bobbin', 'clickety'];
+/** Dream House's save without its colours and version, which version 2 changed on purpose. */
+const noDreamColours = (games: any) => ({ ...games, dream: { ...games.dream, v: 2, rooms: games.dream.rooms.map((r: any) => ({ floor: r.floor, items: r.items.map(({ c: _, ...it }: any) => it) })) } });
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 describe('the December 2026 saves', () => {
@@ -34,7 +36,8 @@ describe('the December 2026 saves', () => {
       expect(Object.keys(p.games).sort()).toEqual([...GAMES_PLAYED].sort());
       for (const [k, v] of Object.entries(raw.players[i])) {
         // Games may have gained places to keep new things, but everything saved is still there
-        if (k === 'games') expect(clone(p.games), `${p.name} games`).toMatchObject(v as object);
+        // (Dream House's colours have new names: tests/dreamProgress.test.ts checks each one)
+        if (k === 'games') expect(clone(p.games), `${p.name} games`).toMatchObject(noDreamColours(v));
         else expect(clone((p as any)[k]), `${p.name} ${k}`).toEqual(v);
       }
     });
@@ -126,7 +129,7 @@ describe('bringing a save up to date', () => {
       const store = mem({ [SAVE_KEY]: file });
       const save = loadSave(store);
       expect((save.players[0].games.bolt as any).hats).toEqual(['crown']);
-      expect(JSON.parse(store.d[SAVE_KEY]).players[0].saveV).toEqual({ bolt: 3, dragon: 2 });
+      expect(JSON.parse(store.d[SAVE_KEY]).players[0].saveV).toEqual({ bolt: 3, dragon: 2, dream: 2 });
       writeSave(save, store);
       expect((loadSave(store).players[0].games.bolt as any).hats).toEqual(['crown']);
     } finally { STEPS.bolt = was; }
@@ -222,6 +225,6 @@ describe('joining two tablets that both played', () => {
     a.saveV = { bolt: 99 }; a.games.bolt = { levels: {}, hats: ['cap'] };
     const m = both(a, b);
     expect(m.games.bolt).toEqual({ levels: {}, hats: ['cap'] });
-    expect(m.saveV).toEqual({ bolt: 99, dragon: 2 });
+    expect(m.saveV).toEqual({ bolt: 99, dragon: 2, dream: 2 });
   });
 });
