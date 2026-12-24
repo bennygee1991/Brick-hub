@@ -1,62 +1,55 @@
 /**
- * The Train Yard and the Engine Shed: what each child owns, which engine they
- * drive, which cars are hooked on behind it, its paint and its upgrades.
- * Pure functions of the child's progress, so the tests can check every rule.
+ * The Train Yard and Paint and Fix: which engine a child drives, which cars
+ * are coupled behind it, and how each engine looks. Pure functions of the
+ * child's progress, so the tests can check every rule. Prices and spending
+ * are in economy/rules.ts.
  *
- * Pull is shown as hooks: an engine with Pull 4 has 4 hooks, so it can pull
- * 4 coaches or wagons. A bigger boiler adds one more hook.
+ * Pull: an engine moves twice its Pull in weight at full strength (the same
+ * sum the railway itself uses), so a stronger engine takes a longer train.
  */
 import { PAL } from '../../../core/palette';
-import { CARS, TRAINS, carSpec, trainSpec, type TrainSpec } from '../data/schema';
+import { carSpec, trainSpec, type TrainSpec } from '../data/schema';
+import { PARTS, STATION, type Part, type PartSlot } from '../economy/rules';
 import type { CjProgress } from './progress';
 
-/** The engines and cars the Train Yard sells on the Meadowmere line (the rest come with new lines). */
-export const YARD_TRAINS = ['tank', 'shunter', 'branch', 'tender', 'mainline'] as const;
-export const YARD_CARS = ['coach', 'big_coach', 'observation', 'open', 'hopper', 'guard'] as const;
+export { PARTS, STATION, YARD_CARS, YARD_TRAINS, type Part, type PartSlot, type StationId } from '../economy/rules';
 
-export type UpgradeId = 'boiler' | 'lamps' | 'horn';
-export interface Upgrade { id: UpgradeId; name: string; price: number; does: string }
-export const UPGRADES: Upgrade[] = [
-  { id: 'boiler', name: 'Bigger boiler', price: 30, does: 'One more hook, so it can pull one more car.' },
-  { id: 'lamps', name: 'Bright lamps', price: 15, does: 'Big golden lamps that shine at the front.' },
-  { id: 'horn', name: 'New whistle', price: 10, does: 'Choose a different whistle or horn sound.' },
-];
-
-export type StationId = 'flowers' | 'benches' | 'clock' | 'canopy' | 'cafe';
-export interface StationUp { id: StationId; name: string; price: number; fare: number; does: string }
-/** Decorations for Clickety Junction station. The canopy and the cafe bring more people: +1 Copper on passenger jobs. */
-export const STATION: StationUp[] = [
-  { id: 'flowers', name: 'Flower boxes', price: 15, fare: 0, does: 'Flowers along the platform.' },
-  { id: 'benches', name: 'Benches', price: 20, fare: 0, does: 'Benches for people to wait on.' },
-  { id: 'clock', name: 'Platform clock', price: 30, fare: 0, does: 'A big clock on a post.' },
-  { id: 'canopy', name: 'Canopy', price: 50, fare: 1, does: 'A roof over the platform. More people come: +1 Copper on passenger jobs.' },
-  { id: 'cafe', name: 'Cafe', price: 70, fare: 1, does: 'A little cafe. More people come: +1 Copper on passenger jobs.' },
-];
-
-/** Paint: free to change, as often as you like. */
 /** The twelve paint tins: red, yellow, blue, green, orange, pink, teal, purple, lilac, sky, mint and navy. */
-export const BODY_COLOURS = [PAL.red, PAL.yellow, PAL.blue, PAL.leaf, PAL.orange, PAL.pink, PAL.teal, PAL.purple, PAL.lilac, PAL.sky, PAL.mint, PAL.navy] as string[];
-export const STRIPE_COLOURS = [PAL.white, ...BODY_COLOURS];
-export const HORNS = ['whistle', 'peep', 'two-tone', 'chime'] as const;
-export type Horn = typeof HORNS[number];
+export const PAINTS: { id: string; name: string; colour: string }[] = [
+  ['red', 'Red', PAL.red], ['yellow', 'Yellow', PAL.yellow], ['blue', 'Blue', PAL.blue], ['green', 'Green', PAL.leaf], ['orange', 'Orange', PAL.orange], ['pink', 'Pink', PAL.pink],
+  ['teal', 'Teal', PAL.teal], ['purple', 'Purple', PAL.purple], ['lilac', 'Lilac', PAL.lilac], ['sky', 'Sky blue', PAL.sky], ['mint', 'Mint', PAL.mint], ['navy', 'Navy', PAL.navy],
+].map(([id, name, colour]) => ({ id, name, colour }));
+export const BODY_COLOURS = PAINTS.map((p) => p.colour);
 
-export interface Look { colour: string; stripe: string | null; number: number; horn: Horn }
+export type Horn = 'whistle' | 'two-tone' | 'owl';
+export type Lamp = 'round' | 'square' | 'star';
+export type Cap = 'plain' | 'tall' | 'crown';
+export interface Look {
+  /** Body and trim paint. */
+  colour: string; stripe: string | null;
+  horn: Horn; lamp: Lamp; cap: Cap;
+  /** The brass plate: a name, or none yet (then it shows the engine's number). */
+  name: string | null; number: number;
+  /** Jobs since its last wash. It gets a little dustier after every three. */
+  dust: number;
+}
 
 export const defaultLook = (id: string, index = 0): Look => {
   const s = trainSpec(id);
-  return { colour: s.colour, stripe: null, number: index + 1, horn: s.kind === 'diesel' || s.kind === 'electric' ? 'two-tone' : 'whistle' };
+  return { colour: s.colour, stripe: null, horn: s.kind === 'diesel' || s.kind === 'electric' ? 'two-tone' : 'whistle', lamp: 'round', cap: 'plain', name: null, number: index + 1, dust: 0 };
 };
 
-/** What a new driver owns: the Little Tank Engine, a coach and two open wagons. */
-export const STARTER = { engine: 'tank', cars: { coach: 1, open: 2 } as Record<string, number>, consist: ['coach', 'open', 'open'] };
+/** What a new driver has coupled up: the Little Tank Engine, a coach and two open wagons. */
+export const STARTER = { engine: 'tank', consist: ['coach', 'open', 'open'] };
+/** The longest train that fits the platforms, however strong the engine. */
+export const MOST_CARS = 8;
 
 export const looksOf = (p: CjProgress, id: string): Look => ({ ...defaultLook(id, Math.max(0, p.owned.indexOf(id))), ...(p.looks[id] ?? {}) });
-export const hasUpgrade = (p: CjProgress, id: string, u: UpgradeId) => (p.upgrades[id] ?? []).includes(u);
+/** How dusty it looks: 0 is clean, 3 is very dusty. */
+export const dustLevel = (l: Look) => Math.min(3, Math.floor(l.dust / 3));
 
-/** How many hooks an engine has: its Pull, plus one for a bigger boiler. */
-export function hooks(p: CjProgress, id: string) {
-  return trainSpec(id).pull + (hasUpgrade(p, id, 'boiler') ? 1 : 0);
-}
+/** The part comes with the engine, or has been bought for it. */
+export const hasPart = (p: CjProgress, train: string, part: Part) => (defaultLook(train) as unknown as Record<PartSlot, string>)[part.slot] === part.value || !!p.parts[train]?.includes(part.id);
 
 /** The engine as the railway sees it, with its paint. */
 export function drivenSpec(p: CjProgress, id = p.engine): TrainSpec {
@@ -68,88 +61,75 @@ export function stationFare(p: CjProgress) {
   return STATION.filter((s) => p.station.includes(s.id)).reduce((a, s) => a + s.fare, 0);
 }
 
-export type BuyError = 'coppers' | 'owned' | 'unknown';
-export type BuyResult = { ok: true; left: number } | { ok: false; error: BuyError; need?: number };
+export const weightOf = (cars: string[]) => cars.reduce((a, c) => a + carSpec(c).weight, 0);
+export const canPull = (engine: string) => trainSpec(engine).pull * 2;
+export const pullOk = (engine: string, cars: string[]) => weightOf(cars) <= canPull(engine);
+/** The Pull meter: how hard the engine works, 0 to 5 puffs (5 is as much as it can, 6 is too heavy). */
+export const puffs = (engine: string, cars: string[]) => (pullOk(engine, cars) ? Math.ceil(weightOf(cars) / canPull(engine) * 5) : 6);
 
-function spend(p: CjProgress, price: number): BuyResult {
-  if (p.coppers < price) return { ok: false, error: 'coppers', need: price - p.coppers };
-  p.coppers -= price;
-  return { ok: true, left: p.coppers };
-}
+export type ConsistError = 'too-heavy' | 'too-long' | 'not-owned' | 'no-coach' | 'empty';
 
-export function buyTrain(p: CjProgress, id: string): BuyResult {
-  if (!(YARD_TRAINS as readonly string[]).includes(id) || !TRAINS.some((t) => t.id === id)) return { ok: false, error: 'unknown' };
-  if (p.owned.includes(id)) return { ok: false, error: 'owned' };
-  const r = spend(p, trainSpec(id).price);
-  if (r.ok) p.owned.push(id);
-  return r;
-}
-
-/** Cars can be bought more than once: three open wagons are three open wagons. */
-export function buyCar(p: CjProgress, id: string): BuyResult {
-  if (!(YARD_CARS as readonly string[]).includes(id) || !CARS.some((c) => c.id === id)) return { ok: false, error: 'unknown' };
-  const r = spend(p, carSpec(id).price);
-  if (r.ok) p.fleet[id] = (p.fleet[id] ?? 0) + 1;
-  return r;
-}
-
-export function buyUpgrade(p: CjProgress, train: string, u: UpgradeId): BuyResult {
-  const up = UPGRADES.find((x) => x.id === u);
-  if (!up || !p.owned.includes(train)) return { ok: false, error: 'unknown' };
-  if (hasUpgrade(p, train, u)) return { ok: false, error: 'owned' };
-  const r = spend(p, up.price);
-  if (r.ok) p.upgrades[train] = [...(p.upgrades[train] ?? []), u];
-  return r;
-}
-
-export function buyStation(p: CjProgress, id: StationId): BuyResult {
-  const s = STATION.find((x) => x.id === id);
-  if (!s) return { ok: false, error: 'unknown' };
-  if (p.station.includes(id)) return { ok: false, error: 'owned' };
-  const r = spend(p, s.price);
-  if (r.ok) p.station.push(id);
-  return r;
-}
-
-export type ConsistError = 'too-many' | 'not-owned' | 'no-coach' | 'empty';
-
-/** Is this a train that can do jobs? Within the hooks, cars it owns, and at least one coach for passengers. */
+/** Is this a train that can do jobs? Not too heavy, only cars the child owns, and at least one coach for passengers. */
 export function checkConsist(p: CjProgress, engine: string, cars: string[]): ConsistError | null {
   if (!cars.length) return 'empty';
-  if (cars.length > hooks(p, engine)) return 'too-many';
   const used: Record<string, number> = {};
   for (const c of cars) used[c] = (used[c] ?? 0) + 1;
-  if (Object.entries(used).some(([c, n]) => n > (p.fleet[c] ?? 0))) return 'not-owned';
+  if (!p.owned.includes(engine) || Object.entries(used).some(([c, n]) => n > (p.fleet[c] ?? 0))) return 'not-owned';
+  if (cars.length > MOST_CARS) return 'too-long';
+  if (!pullOk(engine, cars)) return 'too-heavy';
   if (!cars.some((c) => carSpec(c).load === 'people')) return 'no-coach';
   return null;
 }
 
+/** Couple the train up like this. A train that can't go yet is still kept, so a child can come back to it. */
 export function setConsist(p: CjProgress, cars: string[]): ConsistError | null {
   const err = checkConsist(p, p.engine, cars);
-  if (!err) p.consist = [...cars];
+  if (err !== 'not-owned' && err !== 'too-long') p.consist = [...cars];
   return err;
 }
 
-/** Drive another engine: the cars stay hooked on, as many as its hooks hold (coaches first). */
+/** Cars not coupled to the train, waiting on the sidings. */
+export function spareCars(p: CjProgress): string[] {
+  const left = { ...p.fleet };
+  for (const c of p.consist) left[c] = (left[c] ?? 0) - 1;
+  return Object.entries(left).flatMap(([c, n]) => Array<string>(Math.max(0, n)).fill(c));
+}
+
+/** The train that goes out: the child's own, or as much of it as can go. */
+export function readyTrain(p: CjProgress): { engine: string; cars: string[] } {
+  if (!checkConsist(p, p.engine, p.consist)) return { engine: p.engine, cars: p.consist };
+  const engine = p.owned.includes(p.engine) ? p.engine : STARTER.engine;
+  const coach = p.consist.find((c) => carSpec(c).load === 'people' && p.fleet[c]) ?? 'coach';
+  const cars = [coach];
+  let used = false;
+  for (const c of p.consist) {
+    if (c === coach && !used) { used = true; continue; }
+    if (!checkConsist(p, engine, [...cars, c])) cars.push(c);
+  }
+  return checkConsist(p, engine, cars) ? { ...STARTER, cars: STARTER.consist } : { engine, cars };
+}
+
+/** How the model is dressed (scenes/trainModels.ts). */
+export function dressOf(p: CjProgress, id = p.engine) {
+  const l = looksOf(p, id);
+  return { stripe: l.stripe, name: l.name, number: l.number, lamp: l.lamp, cap: l.cap, dust: dustLevel(l) };
+}
+/** The big diesel has fans on its roof and no chimney, so no chimney tops for it. */
+export const hasChimney = (id: string) => trainSpec(id).kind === 'tank' || trainSpec(id).kind === 'tender' || id === 'shunter';
+
 export function chooseEngine(p: CjProgress, id: string): boolean {
   if (!p.owned.includes(id)) return false;
   p.engine = id;
-  const n = hooks(p, id);
-  if (p.consist.length > n) {
-    const coach = p.consist.find((c) => carSpec(c).load === 'people');
-    const rest = p.consist.filter((_, i) => i !== p.consist.indexOf(coach!));
-    p.consist = (coach ? [coach, ...rest] : rest).slice(0, n);
-  }
   return true;
 }
 
 export function setLook(p: CjProgress, id: string, look: Partial<Look>): boolean {
   if (!p.owned.includes(id)) return false;
-  if (look.horn && look.horn !== looksOf(p, id).horn && !hasUpgrade(p, id, 'horn')) return false;
-  if (look.number !== undefined && !(Number.isInteger(look.number) && look.number >= 1 && look.number <= 20)) return false;
+  for (const slot of ['horn', 'lamp', 'cap'] as const) {
+    if (look[slot] === undefined) continue;
+    const part = PARTS.find((x) => x.slot === slot && x.value === look[slot]);
+    if (!part || !hasPart(p, id, part)) return false;
+  }
   p.looks[id] = { ...looksOf(p, id), ...look };
   return true;
 }
-
-/** Weight behind the engine (for Ebony-Rose: Pull vs weight). */
-export const weightOf = (cars: string[]) => cars.reduce((a, c) => a + carSpec(c).weight, 0);

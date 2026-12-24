@@ -125,6 +125,61 @@ function assemble(f: Folded): Model {
   return m;
 }
 
+const shapes = new Map<string, THREE.BufferGeometry>();
+/** A square or star lamp, facing the way the engine goes. */
+function lampShape(kind: 'square' | 'star'): THREE.BufferGeometry {
+  let g = shapes.get(kind);
+  if (!g) {
+    if (kind === 'square') g = new THREE.BoxGeometry(0.05, 0.1, 0.1);
+    else {
+      const s = new THREE.Shape();
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.036 : 0.075; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+      g = new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1 }).rotateY(Math.PI / 2);
+    }
+    shapes.set(kind, g);
+  }
+  return g;
+}
+
+/** Dust: a soft brown over the paint, from 0 (clean) to 1. Only looks: a dusty engine is just as good. */
+export function setDust(m: Model, k: number) {
+  const f = Math.max(0, Math.min(1, k));
+  m.root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material) || (mesh.material !== paint && !mesh.material.userData.dusty)) return;
+    if (!f) { mesh.material = paint; return; }
+    const step = Math.round(f * 12);
+    let d = dusty.get(step);
+    if (!d) { d = paint.clone(); d.color.lerpColors(new THREE.Color(PAL.white), new THREE.Color(PAL.oak).multiplyScalar(0.72), step / 12 * 0.85); d.roughness = 0.4 + step / 12 * 0.5; d.userData.dusty = true; dusty.set(step, d); }
+    mesh.material = d;
+  });
+}
+const dusty = new Map<number, THREE.MeshStandardMaterial>();
+
+const singles = new Map<string, THREE.BufferGeometry>();
+/** A whole train or car as one shape in one material: for rows of them standing on the sidings. */
+export function standing(what: { spec?: TrainSpec; car?: CarSpec }, d?: Dress): THREE.Mesh | null {
+  const file = what.spec ? ENGINE_FILE[what.spec.id] : CAR_FILE[what.car!.id];
+  const [body, trim] = what.spec ? [what.spec.colour, d?.stripe ?? PAL.yellow] : CAR_PAINT[what.car!.id] ?? [PAL.red, PAL.yellow];
+  const key = `${file}|${body}|${trim}`;
+  let g = singles.get(key);
+  if (!g) {
+    const f = file ? fold(file, body, trim) : null;
+    if (!f?.body) return null;
+    const tint = (geo: THREE.BufferGeometry, hex: string | null, at?: THREE.Vector3) => {
+      const c = geo.clone();
+      if (hex) { const col = new THREE.Color(hex), a = c.attributes.color as THREE.BufferAttribute; for (let i = 0; i < a.count; i++) a.setXYZ(i, col.r, col.g, col.b); }
+      return at ? c.translate(at.x, at.y, at.z) : c;
+    };
+    g = mergeGeometries([tint(f.body, null), ...(f.glass ? [tint(f.glass, PAL.glass)] : []), ...f.moving.map((m) => tint(m.geo, null, m.at)), ...f.lamps.map((l) => tint(l.geo, what.spec ? PAL.butter : PAL.red, l.at))])!;
+    singles.set(key, g);
+  }
+  const mesh = new THREE.Mesh(g, paint);
+  mesh.castShadow = true;
+  mesh.userData.shared = true;
+  return mesh;
+}
+
 /** An engine from its file in the child's own paint, or null when the file isn't there. */
 export function engineArt(spec: TrainSpec, d?: Dress): Model | null {
   const file = ENGINE_FILE[spec.id];
@@ -132,12 +187,14 @@ export function engineArt(spec: TrainSpec, d?: Dress): Model | null {
   if (!f) return null;
   const m = assemble(f);
   for (const l of f.lamps) {
-    const mesh = new THREE.Mesh(l.geo, lamps);
+    const front = l.name === 'lamp_front' && d?.lamp && d.lamp !== 'round';
+    const mesh = new THREE.Mesh(front ? lampShape(d!.lamp as 'square' | 'star') : l.geo, lamps);
     mesh.position.copy(l.at);
     mesh.name = l.name;
     mesh.userData.shared = true;
     m.root.add(mesh);
   }
+  if (d?.dust) setDust(m, d.dust / 3);
   m.plates = (['plate_L', 'plate_R'] as const).flatMap((n) => { const p = f.marks.get(n); return p ? [{ at: p.clone(), side: n === 'plate_L' ? -1 : 1 }] : []; });
   return m;
 }

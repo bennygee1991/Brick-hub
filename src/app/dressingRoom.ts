@@ -245,7 +245,7 @@ export function dressingRoom(root: HTMLElement, o: DressingRoomOpts): () => void
     }
     // A clothes slot
     const slot = tab;
-    const items = OUTFITS.filter((it) => it.slot === slot && (shop || owns(p, it.id)));
+    const items = OUTFITS.filter((it) => it.slot === slot && ((shop && !it.won) || owns(p, it.id)));
     if (!shop) {
       grid.append(tile('Nothing', LOOK_ICONS.none, !look[slot], () => { sfx('tap'); wear(look, p, slot, null); save(); rebuild(); paintBody(); }));
     }
@@ -267,7 +267,7 @@ export function dressingRoom(root: HTMLElement, o: DressingRoomOpts): () => void
       grid.append(t);
     }
     if (!shop && o.onShop) {
-      const left = OUTFITS.filter((it) => it.slot === slot && !owns(p, it.id)).length;
+      const left = OUTFITS.filter((it) => it.slot === slot && !it.won && !owns(p, it.id)).length;
       if (left) grid.append(tile('Outfit Shop', LOOK_ICONS.more, false, () => { sfx('pop'); finish(o.onShop); }, h('span', { class: 'dress-note' }, `${left} more`), 'more'));
     }
     body.append(grid);

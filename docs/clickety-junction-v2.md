@@ -16,4 +16,15 @@ The changes from the design pack (`docs/BUILD-TRACKER.md`, 1.14). Earlier work i
 
 The Train Yard and Engine Shed built before the pack arrived went in with this session. Their own changes (11 and 12) come next.
 
-Checked in a browser at 1180x820 and 844x390, not on the family's tablet.
+## Sessions M4 to M6 (changes 10 to 15)
+
+- **Models** (`art/blender/clickety/`): 14 engines and cars, 8 loads, the inside of the Engine Shed, Mabel's hut, and Barnaby, Mabel, Gus and Toot with their movements. Each has a code-made stand-in.
+- **The Copper tin** (`economy/`) works like the Turbo and Comet wallets. The tablet changes it at once; the home server keeps the real one and checks every change with the same rules file. Each change has a ticket number, so nothing counts twice. Offline changes wait on the tablet.
+- **Train Yard** (`ui/yard.ts`, `scenes/yard3d.ts`): drag, tap or use the keyboard to couple cars. Five steam puffs show how hard the engine works; too heavy and the last car glows. A train that can't go yet is kept as it is, and "Off we go" waits. Cars sell back for all they cost, except the starters. The old "hooks" and engine upgrades never reached the children, so they are gone.
+- **Paint and Fix** (`ui/shed.ts`, `scenes/shed3d.ts`): wash (dust after every three jobs, always free), twelve paints for body and trim (first coat free, then 5), whistles, lamps and chimney tops (15 to 40), and a brass name plate. Ezra picks a picture. Ebony-Rose may type up to 12 letters, checked on the tablet (`core/names.ts`).
+- **The hub** (`ui/hub.ts`): four doors in the Engine Shed, with the child's own engine on the turntable. New Lines shows the 30 stars it needs. Buttons for places that aren't there yet are left out.
+- **How to play** cards, stars on the results card, and a "Star stops" board.
+- **Driving stages.** The grown-ups' page has a row for each child: Move up (only when ready), Move down (always). Next time they play they get a Driver's Cap, which also goes in their wardrobe. It goes on their head only if they have no hat on. Toot points again for three jobs.
+- **Save version 2** adds `parts`, `painted`, `capSeen` and `tootJobs`.
+
+Checked in a browser at 1180x820 and 844x390 by touch, not on the family's tablet. Sounds were not listened to.

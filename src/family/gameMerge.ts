@@ -124,8 +124,8 @@ const RULES: Record<string, Rules> = {
   dream: { paid: 'max', shown: 'max', lastPaidDay: 'max', hearts: 'max', level: 'max', unlockedRooms: 'union', owned: 'union', guestBook: 'union', sets: 'union', photos: 'union', pet: { of: {} } },
   clickety: {
     stage: 'max', jobsDone: 'max', stars: 'max', goals: { each: 'max' }, built: 'union',
-    coppers: spent((s) => count(s.owned) + total(s.fleet) + total(s.upgrades) + count(s.station)),
-    owned: 'union', fleet: { each: 'max' }, upgrades: { each: 'union' }, station: 'union',
+    coppers: spent((s) => count(s.owned) + total(s.fleet) + total(s.parts) + total(s.painted) + count(s.station)),
+    owned: 'union', fleet: { each: 'max' }, parts: { each: 'union' }, painted: { each: 'max' }, station: 'union', capSeen: 'max',
   },
 };
 

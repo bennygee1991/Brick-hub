@@ -6,6 +6,8 @@
  */
 import { setGamePaused } from '../core/engine';
 import { input } from '../core/input';
+import { PAL } from '../core/palette';
+import { activePlayer } from '../core/state';
 import type { GameId } from '../core/types';
 import { hush, speak } from '../core/speak';
 import { button, h } from './dom';
@@ -73,6 +75,15 @@ const HEARTS = S([40, 80, 120].map((x) => `<path transform="translate(${x - 26} 
 /** Bolt up in the air, a big arrow down, and the button he lands on. */
 const BONK = S('<path d="M34 84Q40 20 78 16" fill="none" stroke="#2F3B52" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round"/><rect x="80" y="4" width="34" height="28" rx="10" fill="#3BA7E8" stroke="#2F3B52" stroke-width="3"/><rect x="86" y="10" width="22" height="15" rx="6" fill="#2F3B52"/><circle cx="92" cy="17" r="2.6" fill="#BFE6FF"/><circle cx="102" cy="17" r="2.6" fill="#BFE6FF"/><path d="M97 66L83 52h8V37h12v15h8z" fill="#F5A524" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/><rect x="72" y="72" width="50" height="13" rx="6" fill="#F5A524" stroke="#2F3B52" stroke-width="3"/><rect x="64" y="84" width="66" height="11" rx="5" fill="#2F3B52"/>');
 
+// Clickety Junction: the job card, the star, the levers and the Copper tin
+const JOB_CARD = S(`<rect x="14" y="12" width="132" height="76" rx="14" fill="${PAL.paper}" stroke="${PAL.silver}" stroke-width="4"/><circle cx="40" cy="38" r="15" fill="${PAL.white}" stroke="${PAL.ink}" stroke-width="3"/><circle cx="35" cy="36" r="2.500" fill="${PAL.ink}"/><circle cx="45" cy="36" r="2.500" fill="${PAL.ink}"/><path d="M34 43q6 5 12 0" stroke="${PAL.ink}" stroke-width="2.500" fill="none"/><path d="M62 38h20M76 30l9 8-9 8" stroke="${PAL.leaf}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M98 34l17-13 17 13v18H98z" fill="${PAL.red}"/><rect x="110" y="40" width="10" height="12" fill="${PAL.cream}"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="${30 + i * 20}" y="62" width="20" height="17" fill="${PAL.white}" stroke="${PAL.ink}" stroke-width="2.500"/>${i < 3 ? `<circle cx="${40 + i * 20}" cy="70.500" r="5.500" fill="${PAL.orange}"/>` : ''}`).join('')}`);
+const STAR_STOP = S(`<rect x="6" y="66" width="148" height="9" rx="4" fill="${PAL.steel}"/><path d="M116 14l9 18 20 3-15 14 4 20-18-10-18 10 4-20-15-14 20-3z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="4" stroke-linejoin="round"/><rect x="12" y="36" width="44" height="24" rx="7" fill="${PAL.blue}"/><rect x="40" y="20" width="24" height="40" rx="5" fill="${PAL.blue}"/><rect x="45" y="26" width="14" height="13" rx="3" fill="${PAL.glass}"/><circle cx="24" cy="63" r="8" fill="${PAL.navy}"/><circle cx="50" cy="63" r="8" fill="${PAL.navy}"/>`);
+const GO_STOP = BTN2([PAL.green, '<path d="M20 12l32 20-32 20z" stroke-width="0"/>'], [PAL.red, '<rect x="16" y="16" width="32" height="32" rx="4" stroke-width="0"/>']);
+const LEVER = S(`<rect x="34" y="8" width="34" height="84" rx="12" fill="${PAL.paper}" stroke="${PAL.silver}" stroke-width="4"/>${['3', '2', '1', '0'].map((n, i) => `<rect x="39" y="${13 + i * 19}" width="24" height="16" rx="5" fill="${n === '2' ? PAL.green : PAL.silver}"/>`).join('')}<path d="M51 48V20M43 27l8-9 8 9" stroke="${PAL.ink}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="112" cy="54" r="32" fill="${PAL.red}"/><rect x="98" y="40" width="28" height="28" rx="5" fill="${PAL.white}"/>`);
+const COPPERS = S(`<path d="M26 34v44c0 7 14 11 32 11s32-4 32-11V34" fill="${PAL.steel}"/><ellipse cx="58" cy="34" rx="32" ry="9" fill="${PAL.slate}"/><circle cx="58" cy="20" r="14" fill="${PAL.brick}" stroke="${PAL.terracotta}" stroke-width="4"/><path d="M104 56h16M114 48l9 8-9 8" stroke="${PAL.ink}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="128" y="34" width="26" height="20" rx="4" fill="${PAL.leaf}"/><circle cx="135" cy="57" r="4.500" fill="${PAL.navy}"/><circle cx="147" cy="57" r="4.500" fill="${PAL.navy}"/><path d="M131 68h18v14a4 4 0 0 1-4 4h-10a4 4 0 0 1-4-4z" fill="${PAL.pink}"/>`);
+/** Ebony-Rose drives with a lever, Ezra with Go and Stop. */
+const levers = () => activePlayer()?.child === 'ebony' || ((activePlayer()?.games.clickety as { stage?: number } | undefined)?.stage ?? 1) > 1;
+
 export const HELP: Partial<Record<GameId, HelpStep[]>> = {
   bolt: [
     { pic: PAIR(ROBOT, BIG(icons.coin)), say: 'Help Bolt rescue the little Tinkerbots, and collect shiny bolts on the way.' },
@@ -134,6 +145,11 @@ export const HELP: Partial<Record<GameId, HelpStep[]>> = {
     jump(),
     { pic: (d) => (d === 'touch' ? BTN('#4CC38A', PUFFS) : KEYS('Space')), say: (d) => `In the air, ${d === 'touch' ? 'hold the green button' : 'hold Space'} to glide on Bobbin's scarf. Push into a wall to scamper up it.` },
     { pic: (d) => (d === 'touch' ? BTN('#F5A524', DOOR) : KEYS('E')), say: (d) => `${d === 'touch' ? 'The orange Action button' : 'E'} goes through doors and plants seeds. Wisp glows when a secret is near!` },
+  ],
+  clickety: [
+    { pic: JOB_CARD, say: 'Look at the job card. It shows who to pick up, where they are going, and how many there are.' },
+    { pic: () => PAIR(levers() ? LEVER : GO_STOP, STAR_STOP), say: () => (levers() ? 'Push the lever up to go. Hold the brake to stop on the star.' : 'Press Go. When Toot says, press Stop on the star!') },
+    { pic: COPPERS, say: 'Every job earns Coppers. Spend them in the Train Yard, and in Paint and Fix.' },
   ],
 };
 

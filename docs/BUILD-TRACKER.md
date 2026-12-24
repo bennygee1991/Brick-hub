@@ -715,17 +715,17 @@ Played through from the first card to the results on 24 December, by a script wi
 **Session Clickety M4**
 
 - [x] **13** Build the remaining train and car models (14 trains and cars, 8 loads, all with code-made stand-ins)
-- [ ] **11** Train Yard v1: build your train, couple wagons, buy with Coppers (C5a)
+- [x] **11** Train Yard v1: build your train, couple wagons, buy with Coppers (C5a)
 
 **Session Clickety M5**
 
-- [ ] **12** Engine Shed v1 ("Paint and Fix"): wash, paint, parts, turntable (C5b)
-- [ ] **14** Hub redesign: the Engine Shed hub screen
-- [ ] **15** How-to-play cards, and results with stars and a board
+- [x] **12** Engine Shed v1 ("Paint and Fix"): wash, paint, parts, turntable (C5b)
+- [x] **14** Hub redesign: the Engine Shed hub screen
+- [x] **15** How-to-play cards, and results with stars and a board
 
 **Session Clickety M6**
 
-- [ ] **10** Grown-ups' "move up a stage" button and the Driver's Cap ceremony
+- [x] **10** Grown-ups' "move up a stage" button and the Driver's Cap ceremony
 
 **Session Clickety M-art** (may take several sittings)
 

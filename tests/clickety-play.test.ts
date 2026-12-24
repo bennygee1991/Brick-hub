@@ -9,7 +9,9 @@ vi.mock('../src/games/clickety-junction/scenes/railway3d', () => ({
     return v;
   },
 }));
-vi.mock('../src/games/clickety-junction/ui/yard', () => ({ openYard: vi.fn(), openShed: vi.fn() }));
+vi.mock('../src/games/clickety-junction/scenes/shed3d', () => ({ mountShed: () => ({ setEngine() {}, add: () => ({ act() {} }), folk: {}, dispose() {} }) }));
+vi.mock('../src/games/clickety-junction/ui/yard', () => ({ openYard: vi.fn() }));
+vi.mock('../src/games/clickety-junction/ui/shed', () => ({ openShed: vi.fn() }));
 vi.mock('../src/games/clickety-junction/scenes/signs', () => ({ stopSignTexture: () => ({ image: { toDataURL: () => 'data:,' } }), starShape: vi.fn() }));
 const said = vi.hoisted(() => [] as string[]);
 vi.mock('../src/homework/speech', () => ({ speak: (t: string) => { said.push(t); return Promise.resolve(); }, hush: vi.fn() }));
@@ -65,12 +67,12 @@ describe('Clickety pays town coins however the child leaves', () => {
     let extras: { onClick(): void }[] | null = null;
     const ctx = { finish: (r: { coins: number }) => { paid.push(r.coins); }, menu() {}, exit() {}, setMenuExtras: (x: never) => { extras = x; }, timers: sceneTimers(), ...extra };
     game.start(box, player, ctx as never);
-    box.querySelector<HTMLButtonElement>('.cj-tile.go, .cj-door')!.click();
+    box.querySelector<HTMLButtonElement>('[data-door=drive]')!.click();
     return { drive: (window as never as { __clickety: Drive }).__clickety, leave: () => extras![0].onClick() };
   };
   const coppers = () => (player.games.clickety as CjProgress).coppers;
 
-  it('through "The junction": once, on the results card', () => {
+  it('through "The Engine Shed": once, on the results card', () => {
     const g = open();
     play(g.drive, 1);
     g.leave();

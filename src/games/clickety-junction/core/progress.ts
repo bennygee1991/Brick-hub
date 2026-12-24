@@ -6,7 +6,8 @@
  */
 import type { Profile } from '../data/schema';
 import type { CameraMode } from '../scenes/view';
-import type { Look, StationId, UpgradeId } from './yard';
+import { STARTER_CARS } from '../economy/rules';
+import type { Look } from './yard';
 
 export type TootMode = 'points' | 'on-request' | 'off';
 
@@ -32,10 +33,16 @@ export interface CjProgress {
   engine: string;
   consist: string[];
   looks: Record<string, Partial<Look>>;
-  upgrades: Record<string, UpgradeId[]>;
-  station: StationId[];
+  /** Parts bought for each engine, and how often each has been painted (the first is free). */
+  parts: Record<string, string[]>;
+  painted: Record<string, number>;
+  station: string[];
   /** The camera view last used (save version 2). */
   camera: CameraMode;
+  /** The control stage whose Driver's Cap has been given. */
+  capSeen: number;
+  /** Jobs left with Toot pointing, after moving up a stage. */
+  tootJobs: number;
 }
 
 export interface Store { load(): unknown; save(p: CjProgress): void }
@@ -61,7 +68,8 @@ export function freshProgress(profile: Profile): CjProgress {
   return {
     version: 1, stage: profile.controlStage as 1 | 2 | 3, toot: profile.toot, carefulStreak: 0, missStreak: 0,
     goodAtStage: 0, stageReady: false, coppers: 0, jobsDone: 0, stars: 0, goals: {}, built: [],
-    owned: ['tank'], fleet: { coach: 1, open: 2 }, engine: 'tank', consist: ['coach', 'open', 'open'], looks: {}, upgrades: {}, station: [], camera: 'chase',
+    owned: ['tank'], fleet: { ...STARTER_CARS }, engine: 'tank', consist: ['coach', 'open', 'open'], looks: {}, parts: {}, painted: {}, station: [], camera: 'chase',
+    capSeen: profile.controlStage, tootJobs: 0,
   };
 }
 
@@ -74,8 +82,9 @@ export function loadProgress(store: Store, profile: Profile): CjProgress {
     ...fresh, ...raw, goals: { ...(raw.goals ?? {}) }, built: [...(raw.built ?? [])],
     owned: [...owned], fleet: { ...(raw.fleet ?? fresh.fleet) }, engine: owned.includes(raw.engine ?? '') ? raw.engine! : owned[0],
     consist: Array.isArray(raw.consist) && raw.consist.length ? [...raw.consist] : fresh.consist,
-    looks: { ...(raw.looks ?? {}) }, upgrades: { ...(raw.upgrades ?? {}) }, station: [...(raw.station ?? [])],
+    looks: { ...(raw.looks ?? {}) }, parts: { ...(raw.parts ?? {}) }, painted: { ...(raw.painted ?? {}) }, station: [...(raw.station ?? [])],
     camera: raw.camera && ['chase', 'cab', 'window', 'bird'].includes(raw.camera) ? raw.camera : 'chase',
+    capSeen: typeof raw.capSeen === 'number' ? raw.capSeen : (raw.stage ?? fresh.stage), tootJobs: raw.tootJobs ?? 0,
   };
 }
 
@@ -88,9 +97,13 @@ export type TootChange = 'faded' | 'returned' | null;
 export function recordJob(p: CjProgress, r: { careful: boolean; inZone: boolean; stars: number }): TootChange {
   p.jobsDone++;
   p.stars += r.stars;
+  // The engine gets a little dustier with every job (it never slows it down)
+  p.looks[p.engine] = { ...p.looks[p.engine], dust: Math.min(12, (p.looks[p.engine]?.dust ?? 0) + 1) };
+  const guided = p.tootJobs > 0;
+  if (guided) p.tootJobs--;
   let change: TootChange = null;
   if (r.careful) { p.carefulStreak++; p.missStreak = 0; } else { p.missStreak++; p.carefulStreak = 0; }
-  if (p.toot === 'points' && p.carefulStreak >= TOOT_FADE_AFTER) { p.toot = 'on-request'; change = 'faded'; }
+  if (!guided && p.toot === 'points' && p.carefulStreak >= TOOT_FADE_AFTER) { p.toot = 'on-request'; change = 'faded'; }
   else if (p.toot === 'on-request' && p.missStreak >= TOOT_RETURN_AFTER) { p.toot = 'points'; p.missStreak = 0; change = 'returned'; }
   if (r.careful && r.inZone) p.goodAtStage++;
   if (p.stage < 3 && p.goodAtStage >= STAGE_READY_AFTER) p.stageReady = true;
@@ -103,5 +116,19 @@ export function nextStage(p: CjProgress) {
   p.stage = (p.stage + 1) as 2 | 3;
   p.stageReady = false;
   p.goodAtStage = 0;
+  // New buttons: Toot points again for the first three jobs
+  p.toot = 'points';
+  p.tootJobs = 3;
+  return true;
+}
+
+/** A grown-up can always take a stage back. */
+export function prevStage(p: CjProgress) {
+  if (p.stage <= 1) return false;
+  p.stage = (p.stage - 1) as 1 | 2;
+  p.stageReady = false;
+  p.goodAtStage = 0;
+  // Moving up again later earns the cap again
+  p.capSeen = Math.min(p.capSeen, p.stage);
   return true;
 }

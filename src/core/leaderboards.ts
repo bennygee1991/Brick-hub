@@ -77,6 +77,7 @@ export const BOARDS: BoardDef[] = [
   ...BOBBIN_LEVELS.map(([id, name]) => ({ game: 'bobbin' as GameId, board: `bb-${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const })),
   { game: 'bobbin', board: 'bb-coins', name: 'Dragon Coins found', lowerIsBetter: false, format: 'number' },
   { game: 'bobbin', board: 'bb-secrets', name: 'Secrets found', lowerIsBetter: false, format: 'number' },
+  { game: 'clickety', board: 'clickety-star-stops', name: 'Star stops', lowerIsBetter: false, format: 'number' },
 ];
 
 export interface TrophyDef { id: string; game: GameId; name: string; when: (p: Profile) => boolean }

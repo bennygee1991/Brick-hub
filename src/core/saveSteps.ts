@@ -121,9 +121,13 @@ export const clicketyV2 = (old: any) => ({
   engine: old.engine ?? 'tank',
   consist: old.consist?.length ? old.consist : ['coach', 'open', 'open'],
   looks: old.looks ?? {},
-  upgrades: old.upgrades ?? {},
+  parts: old.parts ?? {},
+  painted: old.painted ?? {},
   station: old.station ?? [],
   camera: old.camera ?? 'chase',
+  // No cap ceremony for a stage they already drive at
+  capSeen: old.capSeen ?? old.stage ?? 1,
+  tootJobs: old.tootJobs ?? 0,
 });
 
 export const STEPS: Record<string, Step[] | undefined> = {

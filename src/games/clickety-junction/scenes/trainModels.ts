@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cyl, mat, mergeStatic, put, rbox, sphere } from '../../../hub/toy';
+import { PAL } from '../../../core/palette';
 import type { CarSpec, TrainSpec } from '../data/schema';
 import { carArt, engineArt } from './trainArt';
 
@@ -37,7 +38,14 @@ export interface Model {
 }
 
 /** The child's own touches from the Engine Shed: a stripe, a number board and bright lamps. */
-export interface Dress { stripe?: string | null; number?: number; brightLamps?: boolean }
+export interface Dress {
+  stripe?: string | null;
+  /** The brass plate: a name, or the engine's number when it has none. */
+  name?: string | null; number?: number;
+  lamp?: 'round' | 'square' | 'star'; cap?: 'plain' | 'tall' | 'crown';
+  /** 0 clean to 3 very dusty. */
+  dust?: number;
+}
 
 /** A number board for the cab side: a big number a child can read, drawn once per number. */
 const numberMats = new Map<number, THREE.MeshStandardMaterial>();
@@ -62,7 +70,7 @@ function numberMat(n: number): THREE.MeshStandardMaterial | null {
 function dress(m: Model, d: Dress | undefined, o: { L: number; stripeY: number; stripeX: number; stripeLen: number; width: number; cabX: number; cabY: number; lampX: number; lampY: number }) {
   if (!d) return;
   if (d.stripe) put(m.root, rbox(o.stripeLen, 0.045, o.width, 0.01, 1), mat(d.stripe, 0.4), o.stripeX, o.stripeY, 0, false);
-  const nm = d.number ? numberMat(d.number) : null;
+  const nm = plateMat(d);
   if (nm) for (const side of [-1, 1]) {
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.12), nm);
     plate.name = 'number';
@@ -70,7 +78,7 @@ function dress(m: Model, d: Dress | undefined, o: { L: number; stripeY: number; 
     if (side < 0) plate.rotation.y = Math.PI;
     m.root.add(plate);
   }
-  if (d.brightLamps) {
+  if (d.lamp && d.lamp !== 'round') {
     const lamp = new THREE.MeshStandardMaterial({ color: '#FFD84D', emissive: '#FFD84D', emissiveIntensity: 0.7, roughness: 0.25 });
     m.glows.push(lamp);
     for (const side of [-1, 1]) {
@@ -241,11 +249,56 @@ function tenderEngine(spec: TrainSpec, d?: Dress): Model {
   return m;
 }
 
-/** The child's number on the brass plates of a Blender engine. */
+const plates = new Map<string, THREE.MeshStandardMaterial | null>();
+/** A brass plate with the engine's name on it, or its number. */
+export function plateMat(d: Dress): THREE.MeshStandardMaterial | null {
+  if (!d.name) return d.number ? numberMat(d.number) : null;
+  const have = plates.get(d.name);
+  if (have !== undefined) return have;
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+  const c = cv.getContext('2d');
+  if (!c) return null;
+  c.fillStyle = BRASS; c.fillRect(0, 0, 256, 96);
+  c.strokeStyle = PAL.orange; c.lineWidth = 8; c.strokeRect(6, 6, 244, 84);
+  c.fillStyle = PAL.ink; c.textAlign = 'center'; c.textBaseline = 'middle';
+  let size = 64;
+  do { c.font = `700 ${size}px Fredoka, system-ui, sans-serif`; size -= 4; } while (size > 24 && c.measureText(d.name).width > 218);
+  c.fillText(d.name, 128, 51);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 });
+  plates.set(d.name, m);
+  return m;
+}
+
+/** A new top for the chimney: taller, or a crown. */
+function chimneyCap(m: Model, cap: Dress['cap']) {
+  if (!m.chimney || !cap || cap === 'plain') return;
+  const at = m.chimney.position;
+  const g = new THREE.Group(); g.name = 'cap';
+  if (cap === 'tall') {
+    put(g, cyl(0.055, 0.055, 0.13, 14), mat(PAL.navy, 0.4), at.x, at.y + 0.05, at.z);
+    put(g, cyl(0.078, 0.07, 0.035, 14), mat(PAL.navy, 0.4), at.x, at.y + 0.125, at.z);
+    m.chimney.position.y += 0.15;
+  } else {
+    const ring = cyl(0.082, 0.07, 0.05, 14);
+    put(g, ring, mat(PAL.yellow, 0.3), at.x, at.y + 0.01, at.z);
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2;
+      put(g, cyl(0.004, 0.022, 0.055, 6), mat(PAL.yellow, 0.3), at.x + Math.cos(a) * 0.066, at.y + 0.055, at.z + Math.sin(a) * 0.066, false);
+      if (i % 2 === 0) put(g, sphere(0.012, 6, 5), mat(PAL.red, 0.3), at.x + Math.cos(a) * 0.066, at.y + 0.088, at.z + Math.sin(a) * 0.066, false);
+    }
+    m.chimney.position.y += 0.04;
+  }
+  mergeStatic(g, true);
+  m.root.add(g);
+}
+
+/** The child's own touches on a Blender engine: its plates and its chimney top. */
 function finish(m: Model, d?: Dress) {
-  const nm = d?.number ? numberMat(d.number) : null;
+  chimneyCap(m, d?.cap);
+  const nm = d ? plateMat(d) : null;
   if (nm) for (const p of m.plates ?? []) {
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.12), nm);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.08), nm);
     plate.name = 'number';
     plate.position.set(p.at.x, p.at.y, p.at.z + p.side * 0.012);
     if (p.side < 0) plate.rotation.y = Math.PI;

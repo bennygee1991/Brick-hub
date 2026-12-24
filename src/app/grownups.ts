@@ -18,6 +18,7 @@ import { avatarIcon } from '../ui/avatarIcon';
 import { button, h, htmlEl, toast } from '../ui/dom';
 import { fam } from '../family/family';
 import { grownupsGate } from '../family/gate';
+import { clicketyRows } from './clicketyStage';
 import { familySettings, homeworkReport } from '../family/settingsPanel';
 
 const GAME_NAMES: Record<string, string> = {
@@ -178,6 +179,10 @@ function grownups(parent: HTMLElement, onClose: () => void, onEditPlayer: (p: Pr
   renderPlayers();
   card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Players'), list,
     h('p', { class: 'install-hint', style: 'text-align:left' }, 'Each player can belong to a child from Homework Hub (they then use that child\'s train tickets) or be a guest (no tickets needed). Difficulty, for each player. Easy: the helper is on (Pip shows the way, hearts never run out, baddies are slow). Normal: a fair challenge. Hard: quicker baddies and rivals, 2 hearts, and running out of hearts starts the level again. Expert: 1 heart, no checkpoints, less time. Calm: no camera shakes, a slower camera, fewer sparkles, and things fade in instead of bouncing. It starts on for Easy, and it is the same switch as Calm mode in Homework Hub. Tap to jump: in Bolt\'s Big Rescue, a tap anywhere on the right jumps, for little fingers that miss the button.'));
+
+  const railway = clicketyRows(save.players);
+  if (railway) card.append(h('div', { class: 'label', style: 'margin-top:18px' }, 'Clickety Junction: driving stage'), railway,
+    h('p', { class: 'install-hint', style: 'text-align:left' }, 'Stage 1 is Go and Stop. Stage 2 adds a speed lever. Stage 3 is the full cab. After five good jobs the game says a child is ready, and you decide. They get a new cap next time they play, and Toot helps again for three jobs. Names typed for engines show here too.'));
 
   if (save.migratedFromV1) {
     card.append(h('p', { class: 'install-hint', style: 'text-align:left' }, `Players and coins were brought over from the old Brick Town on ${new Date(save.migratedFromV1).toLocaleDateString('en-GB')}. The old save is kept unchanged.`));

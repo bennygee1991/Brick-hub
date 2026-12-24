@@ -33,6 +33,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { gzipSync } from 'node:zlib';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
+import { MOST_OPS as CJ_MOST_OPS, applyOp as cjApply, isSentOp as cjSentOp, mendWallet as cjMend } from '../src/games/clickety-junction/economy/rules.ts';
 import { COMPANY_OPS as COMET_COMPANY_OPS, applyCompanyOp as cometCompanyOp, type CompanyOp as CometCompanyOp, SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, payEscort as cometEscort, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
 import { CAR_PRICES, OPS, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, upToDate, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
@@ -257,6 +258,8 @@ export function startServer(o: ServerOptions = {}) {
            CREATE TABLE IF NOT EXISTS turbo (player TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
            CREATE TABLE IF NOT EXISTS turbo_races (token TEXT PRIMARY KEY, player TEXT NOT NULL, track TEXT NOT NULL, layout TEXT NOT NULL, car TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
            CREATE TABLE IF NOT EXISTS turbo_cups (token TEXT PRIMARY KEY, player TEXT NOT NULL, cup TEXT NOT NULL, round INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL);
+           CREATE TABLE IF NOT EXISTS clickety (player TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
+           CREATE TABLE IF NOT EXISTS clickety_ops (nonce TEXT NOT NULL, player TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player, nonce));
            CREATE TABLE IF NOT EXISTS comet (player TEXT PRIMARY KEY, json TEXT NOT NULL, updated TEXT NOT NULL);
            CREATE TABLE IF NOT EXISTS comet_runs (token TEXT PRIMARY KEY, player TEXT NOT NULL, contract TEXT NOT NULL, day TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
            CREATE TABLE IF NOT EXISTS comet_escorts (token TEXT NOT NULL, player TEXT NOT NULL, PRIMARY KEY (token, player))`);
@@ -510,6 +513,29 @@ export function startServer(o: ServerOptions = {}) {
     return out;
   }
 
+  // ---------------------------------------------------------------- Clickety Junction's Copper tin
+  /** The changes a tablet has made, each counted once and checked by the game's own rules. The first call starts the tin from the child's save. */
+  function clickety(body: any, clock = (o.clock ?? Date.now)()): [number, unknown] {
+    const player = body?.player;
+    if (typeof player !== 'string' || !TURBO_PLAYER.test(player)) return [400, { error: 'Bad player' }];
+    const ops = Array.isArray(body.ops) ? body.ops.slice(0, CJ_MOST_OPS).filter(cjSentOp) : [];
+    let out: [number, unknown] = [500, { error: 'Server error' }];
+    tx(bt, () => {
+      const row = bt.prepare('SELECT json FROM clickety WHERE player = ?').get(player) as { json: string } | undefined;
+      let w = cjMend(row ? JSON.parse(row.json) : body.base);
+      const refused: { nonce: string; error: string }[] = [];
+      for (const { nonce, o: op } of ops) {
+        if (bt.prepare('SELECT 1 FROM clickety_ops WHERE player = ? AND nonce = ?').get(player, nonce)) continue;
+        bt.prepare('INSERT INTO clickety_ops (nonce, player, at) VALUES (?, ?, ?)').run(nonce, player, clock);
+        const r = cjApply(w, op);
+        if (r.ok) w = r.wallet; else refused.push({ nonce, error: r.error });
+      }
+      if (!row || ops.length) bt.prepare('INSERT INTO clickety (player, json, updated) VALUES (?, ?, ?) ON CONFLICT(player) DO UPDATE SET json = excluded.json, updated = excluded.updated').run(player, JSON.stringify(w), now());
+      out = [200, { wallet: w, refused }];
+    });
+    return out;
+  }
+
   // ---------------------------------------------------------------- routes
   async function route(req: IncomingMessage, url: URL): Promise<[number, unknown]> {
     const p = url.pathname.replace(/^.*?\/api\//, '/');
@@ -520,6 +546,7 @@ export function startServer(o: ServerOptions = {}) {
     if (m === 'POST' && p === '/bt/sync') return [200, btSync(body ?? {})];
     if (m === 'POST' && p === '/turbo') return turbo(body ?? {});
     if (m === 'POST' && p === '/comet') return comet(body ?? {});
+    if (m === 'POST' && p === '/clickety') return clickety(body ?? {});
     if (m === 'GET' && p === '/hh/family/children') {
       return [200, (family()?.children ?? []).map((c) => ({ key: c.key, displayName: c.displayName, avatar: { animal: c.animal, colour: c.colour }, yearGroup: c.yearGroup, pid: c.pid }))];
     }

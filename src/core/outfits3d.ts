@@ -9,6 +9,7 @@
  * cost little to show.
  */
 import * as THREE from 'three';
+import { PAL } from './palette';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mesh, toyMaterial } from './engine';
 import type { Look } from './look';
@@ -265,6 +266,17 @@ export function dressUp(a: Anatomy, look: Look): Dressed {
         const brim = mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.04, 24, 1, false, -Math.PI / 2, Math.PI), felt);
         brim.scale.z = 1.3; put(brim, 0, 0.16, 0.3).rotation.x = 0.16;
         put(mesh(sphere(0.045, 10), felt), 0, 0.52, 0);
+        break;
+      }
+      // A railway cap: soft top, dark band, short peak and a brass badge
+      case 'levercap': case 'cabcap': {
+        const top = put(mesh(sphere(0.62, 20), felt), 0, 0.42, 0); top.scale.set(1, 0.42, 1);
+        const navy = toyMaterial(PAL.navy, { rough: 0.6 });
+        put(mesh(new THREE.CylinderGeometry(0.55, 0.57, 0.16, 28), navy), 0, 0.24, 0);
+        const peak = mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.035, 24, 1, false, -Math.PI / 2, Math.PI), navy);
+        peak.scale.z = 0.85; put(peak, 0, 0.18, 0.4).rotation.x = 0.28;
+        const badge = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 18), toyMaterial(PAL.yellow, { rough: 0.3 }));
+        put(badge, 0, id === 'cabcap' ? 0.4 : 0.26, id === 'cabcap' ? 0.58 : 0.57).rotation.x = Math.PI / 2;
         break;
       }
       case 'beanie': {

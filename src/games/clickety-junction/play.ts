@@ -12,7 +12,8 @@ import { BotDriver } from './bot/driver';
 import { Cab, type Control, type Cue, type Stage } from './core/cab';
 import { JobRunner, type Job, type JobResult } from './core/jobs';
 import { ECONOMY, capacity, fare, frames, goals, nextJob, settle, wagonsFor } from './core/economy';
-import { STARTER, checkConsist, drivenSpec, hasUpgrade, looksOf, stationFare } from './core/yard';
+import { dressOf, drivenSpec, looksOf, readyTrain, stationFare } from './core/yard';
+import type { Bank } from './economy/bank';
 import { playHorn } from './ui/horns';
 import { reachability } from './core/reach';
 import { loadProgress, localStore, recordJob, type Store } from './core/progress';
@@ -32,6 +33,8 @@ export interface PlayOptions {
   stage?: Stage;
   /** Timers that wait with the pause card (the game's own; the test page makes some). */
   timers?: SceneTimers;
+  /** The Copper tin, checked by the home server. */
+  bank?: Bank;
 }
 
 const HINT_CUE: Record<Control, Cue | 'lever'> = {
@@ -52,12 +55,14 @@ export function startDriving(root: HTMLElement, opts: PlayOptions) {
   const voice = makeVoice();
   const region = MEADOWMERE;
   const home = region.stops.home;
-  // The child's own train from the Engine Shed (the starter if anything about it doesn't add up)
-  const fits = !checkConsist(progress, progress.engine, progress.consist);
-  const engineId = fits ? progress.engine : STARTER.engine;
+  opts.bank?.attach(progress, () => store.save(progress), () => hud?.setCoppers(progress.coppers));
+  void opts.bank?.sync();
+  // The child's own train from the Train Yard (as much of it as can go)
+  const mine = readyTrain(progress);
+  const engineId = mine.engine;
   const look = looksOf(progress, engineId);
   const trains: TrainSetup[] = [
-    { spec: fits ? drivenSpec(progress) : drivenSpec(progress, STARTER.engine), cars: fits ? progress.consist : STARTER.consist, at: { stop: home, platform: 1, dir: 1 }, priority: true },
+    { spec: drivenSpec(progress, engineId), cars: mine.cars, at: { stop: home, platform: 1, dir: 1 }, priority: true },
     { spec: 'shunter', cars: ['open', 'open', 'guard'], at: { stop: 'village', platform: 1, dir: 1 } },
   ];
   const sim = new Sim(region, { seed, trains });
@@ -87,7 +92,7 @@ export function startDriving(root: HTMLElement, opts: PlayOptions) {
     sim.step();
   };
   const view: ReturnType<typeof mountRailway3D> = mountRailway3D(root, sim, region, {
-    dress: (i) => (i === 0 ? { stripe: look.stripe, number: look.number, brightLamps: hasUpgrade(progress, engineId, 'lamps') } : undefined),
+    dress: (i) => (i === 0 ? dressOf(progress, engineId) : undefined),
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     advance(dt) {
       if (!paused) {
@@ -225,9 +230,12 @@ export function startDriving(root: HTMLElement, opts: PlayOptions) {
     if (hud.toot.mode === 'points') timers.after(4, () => { if (cab.stopped && cab.mode === 'idle' && !cab.doorsOpen && !cab.offRoute) hud.toot.say(cab.stage === 1 ? TOOT.press_go : 'Push the lever up to go!'); });
   };
 
+  const visit = { jobs: 0, stars: 0, starStops: 0, perfect: 0 };
   const finished = (r: JobResult) => {
     const before = progress.coppers;
     const money = settle(progress, r);
+    opts.bank?.earned(money.total);
+    visit.jobs++; visit.stars += r.stars; if (r.starStop) visit.starStops++; if (r.stars === 3) visit.perfect++;
     const change = recordJob(progress, { careful: r.careful, inZone: r.inZone, stars: r.stars });
     store.save(progress);
     if (change === 'faded') { hud.toot.setMode('on-request'); hud.toot.say(TOOT_FADES, NEWS); }
@@ -299,6 +307,8 @@ export function startDriving(root: HTMLElement, opts: PlayOptions) {
   startJob();
 
   const api = {
+    /** What this visit has been like, for the results card. */
+    visit,
     sim, cab, view, hud, progress, store,
     get runner() { return runner; },
     get last() { return last; },

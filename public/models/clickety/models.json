@@ -1,4 +1,13 @@
 {
+ "barnaby_brock": {
+  "bytes": 194420,
+  "tris": {
+   "lod0": 5984,
+   "lod1": 1966
+  },
+  "script": "people",
+  "hash": "15ea09e0"
+ },
  "branch_steamer": {
   "bytes": 179708,
   "tris": {
@@ -34,6 +43,15 @@
   },
   "script": "coaches",
   "hash": "6ae5b265"
+ },
+ "gus_gearwhistle": {
+  "bytes": 217532,
+  "tris": {
+   "lod0": 6370,
+   "lod1": 2354
+  },
+  "script": "people",
+  "hash": "4c9f56db"
  },
  "hopper": {
   "bytes": 48632,
@@ -125,6 +143,15 @@
   "script": "wagons",
   "hash": "533dd55a"
  },
+ "mabel_mole": {
+  "bytes": 181572,
+  "tris": {
+   "lod0": 4824,
+   "lod1": 1903
+  },
+  "script": "people",
+  "hash": "1a3a6d6e"
+ },
  "mail_van": {
   "bytes": 58772,
   "tris": {
@@ -161,6 +188,15 @@
   "script": "coaches",
   "hash": "a543ec0a"
  },
+ "shed_interior": {
+  "bytes": 236484,
+  "tris": {
+   "lod0": 7008,
+   "lod1": 4808
+  },
+  "script": "shed",
+  "hash": "d52e489e"
+ },
  "tank_engine": {
   "bytes": 170524,
   "tris": {
@@ -179,6 +215,15 @@
   "script": "engines",
   "hash": "ecc6e830"
  },
+ "toot_robot": {
+  "bytes": 138772,
+  "tris": {
+   "lod0": 4208,
+   "lod1": 1715
+  },
+  "script": "people",
+  "hash": "91d3248b"
+ },
  "wagon_open": {
   "bytes": 51920,
   "tris": {
@@ -187,6 +232,15 @@
   },
   "script": "wagons",
   "hash": "37c58218"
+ },
+ "yard_hut": {
+  "bytes": 37804,
+  "tris": {
+   "lod0": 558,
+   "lod1": 374
+  },
+  "script": "shed",
+  "hash": "c881011f"
  },
  "yard_shunter": {
   "bytes": 153292,

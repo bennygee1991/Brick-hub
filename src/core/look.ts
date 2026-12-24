@@ -48,6 +48,8 @@ export interface OutfitItem {
   colour: string;
   /** Can the child repaint it? (A gold crown stays gold.) */
   paint: boolean;
+  /** Given for something the child did, never sold. */
+  won?: boolean;
 }
 
 const I = (slot: Slot, id: string, name: string, price: number, colour: string, paint = true): OutfitItem => ({ id, slot, name, price, colour, paint });
@@ -67,6 +69,9 @@ export const OUTFITS: OutfitItem[] = [
   I('hat', 'wizard', 'Wizard hat', 50, '#5B4BC4'),
   I('hat', 'crown', 'Crown', 60, '#FFD84D', false),
   I('hat', 'helmet', 'Space helmet', 80, '#FFFFFF', false),
+  // Clickety Junction's Driver's Caps, given for moving up to the lever and then the full cab
+  { ...I('hat', 'levercap', 'Lever cap', 100, '#3BA7E8', false), won: true },
+  { ...I('hat', 'cabcap', 'Full cab cap', 100, '#E5484D', false), won: true },
 
   I('top', 'tshirt', 'T-shirt', 0, '#3BA7E8'),
   I('top', 'stripes', 'Stripy jumper', 15, '#E5484D'),
@@ -162,12 +167,20 @@ export type BuyResult = 'bought' | 'owned' | 'coins' | 'unknown';
 /** Buy a piece of clothing with coins. It goes in the wardrobe (and is not worn until chosen). */
 export function buyOutfit(p: Profile, id: string): BuyResult {
   const item = outfit(id);
-  if (!item) return 'unknown';
+  if (!item || (item.won && !owns(p, id))) return 'unknown';
   if (owns(p, id)) return 'owned';
   if (!spendCoins(item.price, p)) return 'coins';
   (p.wardrobe ??= []).push(id);
   commit();
   return 'bought';
+}
+
+/** A Driver's Cap from Clickety Junction. It goes in the wardrobe, and on their head if no other hat is there. */
+export function giveDriverCap(p: Profile, stage: number): void {
+  const id = stage >= 3 ? 'cabcap' : 'levercap';
+  if (!owns(p, id)) (p.wardrobe ??= []).push(id);
+  const look = lookOf(p);
+  if (!look.hat || look.hat.id === 'levercap') { wear(look, p, 'hat', id); saveLook(p, look); } else commit();
 }
 
 /** Put on (or with null, take off) something already owned; anything else is refused. */
