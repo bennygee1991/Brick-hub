@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fam, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
 import { mergeProgress } from '../src/family/merge';
-import { DAY_TOKENS, addMiss, arcadeOf, cabinetStars, earnTokens, findTokens, openArcade, plaqueFor, roundStars, scoreRound, tidyMisses, tokensFor, tokensOf, type Score } from '../src/homework/arcade/arcade';
-import { ROUND, ROUND_YOUNG, makeQ, sameQ, SHAPE_SKILLS, warmUp, withId, type CabinetId, type Ctx } from '../src/homework/arcade/cabinets';
+import { DAY_TOKENS, addMiss, arcadeOf, cabinetStars, earnTokens, findTokens, openArcade, plaqueFor, pushedOff, roundStars, scoreRound, tidyMisses, tokensFor, tokensOf, type Score } from '../src/homework/arcade/arcade';
+import { MEANING_WORDS, ROUND, ROUND_YOUNG, asChoices, makeQ, sameQ, SHAPE_SKILLS, warmUp, withId, type CabinetId, type Ctx } from '../src/homework/arcade/cabinets';
 import { caughtWords } from '../src/homework/arcade/aquarium';
 import { LAYOUT } from '../src/homework/arcade/games/shapeParade';
-import { GAMES, rowOf, type CabinetGame, type Kit, type Win } from '../src/homework/arcade/games/game';
+import { GAMES, rowOf, type CabinetGame, type Kit, type Target, type Win } from '../src/homework/arcade/games/game';
+import { ringFor } from '../src/homework/arcade/games/rollABall';
+import { MEGA, SHORT, TABLE, WAYS, wayFor } from '../src/homework/arcade/games/tablePinball';
+import { JOKES, jokeFor } from '../src/homework/arcade/puzzlebox';
 import { seeded } from '../src/homework/questions';
 
 /** The real toy games; most tests here use the plain buttons, or a game made up for the test. */
@@ -336,5 +339,89 @@ describe('The aquarium', () => {
   it('two tablets: the most catches of each word', () => {
     const m = mergeProgress({ updatedAt: '2026-03-02T10:00:00Z', days: {}, arcade: { aquarium: { the: 4, go: 1 } } }, { updatedAt: '2026-03-02T11:00:00Z', days: {}, arcade: { aquarium: { the: 2, said: 3 } } }) as { arcade: { aquarium: object } };
     expect(m.arcade.aquarium).toEqual({ the: 4, go: 1, said: 3 });
+  });
+});
+
+describe("Ebony-Rose's five toy games", () => {
+  const OLD: CabinetId[] = ['mental', 'tables', 'spell', 'meaning', 'mixed'];
+  const inside = (t: Target, why: string) => {
+    expect(t.slot.x - t.slot.w / 2, why).toBeGreaterThanOrEqual(-0.01); expect(t.slot.x + t.slot.w / 2, why).toBeLessThanOrEqual(1.01);
+    expect(t.slot.y - t.slot.h / 2, why).toBeGreaterThanOrEqual(-0.02); expect(t.slot.y + t.slot.h / 2, why).toBeLessThanOrEqual(1.02);
+  };
+  it('take every question as cards, or leave it to the number pad', async () => {
+    for (const id of OLD) for (const timed of [false, true]) {
+      const g = await REAL[id]!(), field = document.createElement('div');
+      g.mount(field, { young: false, calm: true, timed, total: timed ? null : 8, pictures: false, wait: async () => {} });
+      expect(g.id).toBe(id);
+      for (let seed = 1; seed < 50; seed++) {
+        const x = ctx(false, seed);
+        let q = makeQ(id, x);
+        if (timed) q = asChoices(q, x.r);
+        const ts = g.present(q, seed)!;
+        expect(ts.map((t) => t.value), `${id} ${q.skill}`).toEqual(q.input === 'choice' ? q.choices : []);
+        for (const t of ts) { inside(t, `${id} ${t.value}`); const b = document.createElement('button'); t.paint(b); expect(b.querySelector('b')!.textContent).toBe(t.value); }
+      }
+      g.dispose();
+    }
+  });
+  it('a practice round of each plays to the end card, by cards and by the pad', async () => {
+    for (const id of OLD) {
+      useFamilyStorage(mem());
+      GAMES[id] = REAL[id];
+      const { root, close } = open(1, 6);
+      root.querySelector<HTMLElement>(`[data-cab="${id}"]`)!.click();
+      root.querySelector<HTMLElement>('[data-mode="practice"]')!.click();
+      await vi.waitFor(() => expect(api().game()).toBe(id));
+      expect(await playOut(root, { 1: 1 }), id).toBe(8);
+      await tick(9000);
+      expect(root.querySelector('.la-end'), id).toBeTruthy();
+      expect(root.querySelector('.la-headline')!.textContent).toBe('7 of 8 right first time');
+      close();
+    }
+  });
+  it('Roll-a-Ball: eight in a row puts most of the balls in the 50', () => {
+    const rings = Array.from({ length: 8 }, (_, i) => ringFor({ firstTry: true, streak: i + 1 }, i));
+    expect(rings.filter((x) => x === 50).length).toBeGreaterThanOrEqual(5);
+    expect([0, 1, 2].map((i) => ringFor({ firstTry: false, streak: 0 }, i)).every((x) => x < 40)).toBe(true);
+  });
+  it('Table Pinball: every way stays on the table and ends back in the plunger lane; a run takes the ramp', () => {
+    for (const way of [...WAYS, SHORT, MEGA]) {
+      for (const [x, y] of way) { expect(x).toBeGreaterThan(TABLE.left); expect(x).toBeLessThan(TABLE.right); expect(y).toBeGreaterThan(TABLE.top); expect(y).toBeLessThan(TABLE.bottom); }
+      expect(way.at(-1)).toEqual(way[0]);
+      expect(way.some((p) => p[2] !== undefined)).toBe(true);
+    }
+    expect(WAYS).toHaveLength(6);
+    expect(wayFor({ firstTry: true, streak: 3 }, 0, false)).toBe(MEGA);
+    expect(wayFor({ firstTry: false, streak: 0 }, 0, false)).toBe(SHORT);
+    expect(wayFor({ firstTry: true, streak: 9 }, 0, true)).toBe(SHORT);
+  });
+  it('the Riddle Box has a joke for at least forty of its words, and a line for the rest', () => {
+    const words = new Set(MEANING_WORDS.map((w) => w.word)), have = Object.keys(JOKES);
+    expect(have.filter((w) => words.has(w) || w === 'grammar').length).toBeGreaterThanOrEqual(40);
+    for (const w of have) expect(words.has(w), w).toBe(true);
+    expect(new Set(Object.values(JOKES)).size).toBe(have.length);
+    for (const j of Object.values(JOKES)) expect(j).not.toMatch(/\b(stupid|fat|ugly|dumb|birthday|christmas|kill|dead|die)\b/i);
+    expect(jokeFor('although', 0)).toBeTruthy();
+  });
+});
+
+describe('The Token Pusher', () => {
+  it('pays by the count of right answers alone: a token each time, and two every fourth', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(pushedOff)).toEqual([1, 1, 1, 2, 1, 1, 1, 2]);
+  });
+  it('eight right pay the same whatever the questions and the dice, with the machine or the plain buttons', async () => {
+    const seen = new Set<number>();
+    for (const seed of [2, 11, 23]) for (const machine of [true, false]) {
+      useFamilyStorage(mem());
+      if (machine) GAMES.mixed = REAL.mixed; else delete GAMES.mixed;
+      const { c, root, close } = open(1, seed);
+      root.querySelector<HTMLElement>('[data-cab="mixed"]')!.click();
+      root.querySelector<HTMLElement>('[data-mode="practice"]')!.click();
+      if (machine) await vi.waitFor(() => expect(api().game()).toBe('mixed'));
+      expect(await playOut(root)).toBe(8);
+      seen.add(tokensOf(c));
+      close();
+    }
+    expect([...seen]).toEqual([8 + 1 + 10]);
   });
 });

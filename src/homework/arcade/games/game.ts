@@ -32,7 +32,11 @@ export interface Target {
   paint(el: HTMLElement): void;
 }
 
-export interface Win { firstTry: boolean; streak: number; el?: HTMLElement; golden: boolean }
+export interface Win {
+  firstTry: boolean; streak: number; el?: HTMLElement; golden: boolean;
+  /** Tokens the Token Pusher pushes off its edge for this answer. */
+  bonus?: number;
+}
 
 export interface CabinetGame {
   id: CabinetId;
@@ -44,6 +48,8 @@ export interface CabinetGame {
   present(q: ArcadeQ, index: number): Target[] | null;
   /** The toy moment for a right answer: 900 ms at most, 500 on the clock. */
   right(value: string, o: Win): Promise<void>;
+  /** Something short to hear before the next question, in an unhurried practice round. A tap moves on. */
+  after?(value: string): { say: string } | null;
   /** A soft "not that one", 400 ms at most. It never takes anything away. */
   miss(value: string, o: { el?: HTMLElement; willRetry: boolean }): void;
   /** After the hint, the right one shows itself. */
@@ -59,6 +65,11 @@ export const GAMES: Partial<Record<CabinetId, () => Promise<CabinetGame>>> = {
   sounds: async () => (await import('./bubblePop')).bubblePop(),
   words: async () => (await import('./wordFishing')).wordFishing(),
   pattern: async () => (await import('./shapeParade')).shapeParade(),
+  mental: async () => (await import('./rollABall')).rollABall(),
+  tables: async () => (await import('./tablePinball')).tablePinball(),
+  spell: async () => (await import('./spellingRacers')).spellingRacers(),
+  meaning: async () => (await import('./riddleBox')).riddleBox(),
+  mixed: async () => (await import('./tokenPusher')).tokenPusher(),
 };
 
 // ---------------------------------------------------------------- for the games
@@ -87,6 +98,12 @@ export const dotsUnder = (n: number, fill: string): string => `<svg class="la-do
 export function rowOf(n: number, o: { y: number; w: number; h: number; from?: number; to?: number }): Target['slot'][] {
   const a = o.from ?? 0.08, b = o.to ?? 0.92;
   return Array.from({ length: n }, (_, i) => ({ x: a + ((b - a) * (i + 0.5)) / n, y: o.y, w: o.w, h: o.h }));
+}
+
+/** Cards in one or two columns (three or more take two), filling part of the field. */
+export function gridOf(n: number, a: { left: number; right: number; top: number; bottom: number }): Target['slot'][] {
+  const cols = n > 2 ? 2 : 1, rows = Math.ceil(n / cols), w = (a.right - a.left) / cols, h = (a.bottom - a.top) / rows;
+  return Array.from({ length: n }, (_, i) => ({ x: a.left + w * ((i % cols) + 0.5), y: a.top + h * (Math.floor(i / cols) + 0.5), w: w * 0.94, h: h * 0.88 }));
 }
 
 /**

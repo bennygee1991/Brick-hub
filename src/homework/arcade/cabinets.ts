@@ -42,7 +42,7 @@ export const YOUNG_CABINETS: Cabinet[] = [
 
 export const OLDER_CABINETS: Cabinet[] = [
   { id: 'mental', name: 'Mental Maths', about: 'Add, subtract, count on', colour: '#F5A524', screen: SCREENS.mental, subject: 'number' },
-  { id: 'tables', name: 'Table Blaster', about: 'Times tables facts', colour: '#3BA7E8', screen: SCREENS.tables, subject: 'tables' },
+  { id: 'tables', name: 'Table Pinball', about: 'Times tables facts', colour: '#3BA7E8', screen: SCREENS.tables, subject: 'tables' },
   { id: 'spell', name: 'Spelling Sprint', about: 'Spot the right spelling', colour: '#7BC74D', screen: SCREENS.spell, subject: 'spelling' },
   { id: 'meaning', name: 'Word Meanings', about: 'Which word means…?', colour: '#F2729B', screen: SCREENS.meaning, subject: 'tricky' },
   { id: 'mixed', name: 'Mixed Bag', about: 'A bit of everything', colour: '#E5484D', screen: SCREENS.mixed, subject: 'number' },

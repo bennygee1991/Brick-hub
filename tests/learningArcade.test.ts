@@ -57,7 +57,7 @@ describe('Cabinets', () => {
     for (const m of MEANING_WORDS) expect(m.meaning.toLowerCase()).not.toContain(m.word.toLowerCase());
     expect(MEANING_WORDS.length).toBeGreaterThanOrEqual(30);
   });
-  it('Table Blaster stays inside her tables', () => {
+  it('Table Pinball stays inside her tables', () => {
     const x = ctx(false, 3);
     for (let i = 0; i < 200; i++) {
       const q = makeQ('tables', x);

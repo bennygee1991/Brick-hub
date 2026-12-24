@@ -770,14 +770,14 @@ Played through from the first card to the results on 24 December, by a script wi
 **Session Arcade M6**
 
 - [x] **LA-13** Shape Parade floats
-- [ ] **LA-15** Table Pinball (was Table Blaster)
-- [ ] **LA-14** Roll-a-Ball (Mental Maths)
+- [x] **LA-15** Table Pinball (was Table Blaster)
+- [x] **LA-14** Roll-a-Ball (Mental Maths)
 
 **Session Arcade M7**
 
-- [ ] **LA-16** Spelling Racers (Spelling Sprint)
-- [ ] **LA-17** Riddle Box (Word Meanings)
-- [ ] **LA-18** Token Pusher (Mixed Bag)
+- [x] **LA-16** Spelling Racers (Spelling Sprint)
+- [x] **LA-17** Riddle Box (Word Meanings)
+- [x] **LA-18** Token Pusher (Mixed Bag)
 
 **Session Arcade M8**
 

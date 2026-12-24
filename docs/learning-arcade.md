@@ -25,7 +25,7 @@ area. The arcade is the brief's wider version of it.
 | Cabinet | What it asks | Built from |
 | --- | --- | --- |
 | Mental Maths | add and subtract three-digit numbers, 10 or 100 more or less, counting in 4s, 8s, 50s and 100s | Year 3 maths |
-| Table Blaster | times tables facts, including missing numbers | her school tables; facts she has missed come back more often |
+| Table Pinball | times tables facts, including missing numbers | her school tables; facts she has missed come back more often |
 | Spelling Sprint | which spelling is right (the word and two near misses) | the Year 3 and 4 words |
 | Word Meanings | which word means...? | the Year 3 and 4 words with meanings (only meanings that don't give the word away) |
 | Mixed Bag | a bit of all four | |
@@ -70,6 +70,11 @@ round both ways and compares everything that was saved.
 | Sound Pop | Bubble Pop | Bubbles the frog blows a bubble for each spelling; the right one paints a stripe of rainbow |
 | Word Pop | Word Fishing | The magnet rod catches the right word. It swims in Ezra's aquarium for good (`arcade.aquarium`) |
 | Shape Parade | the parade | The right trolley rolls into the gap, and the band plays |
+| Mental Maths | Roll-a-Ball | A right answer rolls the ball into a ring: the 50 on a run. Ring points are only for fun |
+| Table Pinball (was Table Blaster; the saved id is still `tables`) | pinball | The answer is the plunger. Ready-made ways, always home again; a run takes the mega ramp |
+| Spelling Sprint | Spelling Racers | The car with the right flag does a lap, then the word is spelt out |
+| Word Meanings | Riddle Box | Professor Puzzlebox rises slowly to tell a joke about the word (`puzzlebox.ts`) |
+| Mixed Bag | Token Pusher | Each right answer also pushes a token off the edge, and every fourth one two. Never chance (`pushedOff`) |
 
 ## Penny Tokens, stars and plaques
 
@@ -111,7 +116,7 @@ round both ways and compares everything that was saved.
   were still there after a reload, then back to the classroom. No button smaller than 56 px, no
   errors.
 - Ebony-Rose (1280 x 800, keyboard only): the same checks with Mental Maths (warm-up), Table
-  Blaster, Spelling Sprint, Word Meanings and Mixed Bag, using the number pad (digits, Backspace
+  Pinball, Spelling Sprint, Word Meanings and Mixed Bag, using the number pad (digits, Backspace
   and Enter) as well as choices. The clock was off until she switched it on; the timed challenge
   showed the clock, ended after 61 s ("7 right in 60 seconds"), and its score was kept apart
   from the untimed ones. Still there after a reload. No button smaller than 56 px, no errors.

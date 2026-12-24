@@ -44,7 +44,7 @@ import { playClock, type PlayClock } from './clock';
 import { buildFloor, type Floor } from './floor';
 import { GAMES, type CabinetGame, type Kit, type Target } from './games/game';
 import { greeting, JAR_FULL } from './penny';
-import { addMiss, arcadeOf, cabinetPlays, clearMiss, creditRound, earnTokens, endLine, findTokens, jarFull, plaqueFor, scoreKey, scoreRound, tidyMisses, tokensFor, tokensOf } from './state';
+import { addMiss, arcadeOf, cabinetPlays, clearMiss, creditRound, earnTokens, endLine, findTokens, jarFull, plaqueFor, pushedOff, scoreKey, scoreRound, tidyMisses, tokensFor, tokensOf } from './state';
 
 export * from './state';
 
@@ -200,7 +200,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
       if (warmed[cab.id] !== day) { warmed[cab.id] = day; gentle = WARM_FIRST; }
     }
     const level = () => levelFor(progressFor(c.key), settingsFor(c.key), current?.subject ?? cab.subject);
-    let k = 0, right = 0, answered = 0, streak = 0, tokens = 0, told = false;
+    let k = 0, right = 0, answered = 0, streak = 0, tokens = 0, pushes = 0, told = false;
     const missed: ArcadeQ[] = [];
     const pips = timed ? null : h('div', { class: 'la-pips', 'aria-hidden': 'true' }, ...Array.from({ length: total }, () => h('i')));
     const clockEl = timed ? h('div', { class: 'la-clock', role: 'timer' }, h('i'), h('b', {}, String(ROUND.timedSeconds)), h('span', { class: 'la-clock-wait', 'aria-hidden': 'true' })) : null;
@@ -290,8 +290,8 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
         k++;
       };
       /** Tokens for a right answer hop into the jar. */
-      const pay = (from: HTMLElement | undefined) => {
-        const n = tokensFor({ ok: true, tries, streak, young });
+      const pay = (from: HTMLElement | undefined, bonus: number) => {
+        const own = tokensFor({ ok: true, tries, streak, young }), n = own && own + bonus;
         if (!n) return;
         const was = jarFull(c), got = earnTokens(c, n);
         tokens += got;
@@ -312,12 +312,23 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
         sfx('coin');
         const first = tries === 0;
         if (!locked) done(first);
-        pay(el);
-        if (!timed) void speak(first ? ['Yes!', 'Brilliant!', 'Spot on!', 'Ding-ding!'][Math.floor(r() * 4)] : 'Got it!');
+        // In Mixed Bag, each right answer also pushes something off the edge
+        const bonus = cab.id === 'mixed' && tries <= 1 ? pushedOff(++pushes) : 0;
+        pay(el, bonus);
+        const story = game && !timed && mode === 'practice' ? game.after : undefined;
+        if (!timed && !story) void speak(first ? ['Yes!', 'Brilliant!', 'Spot on!', 'Ding-ding!'][Math.floor(r() * 4)] : 'Got it!');
         if (!game) { timers.after(timed ? 0.35 : 0.7, next); return; }
         const g = game;
         keys(null);
-        void Promise.race([g.right(q.answer, { firstTry: first, streak, el, golden: false }).catch((e) => console.warn(e)), kit.wait(timed ? 500 : 1200)]).then(() => { if (game === g) timers.after(timed ? 0.05 : 0.15, next); });
+        void Promise.race([g.right(q.answer, { firstTry: first, streak, el, golden: false, bonus }).catch((e) => console.warn(e)), kit.wait(timed ? 500 : 1200)]).then(async () => {
+          const more = game === g && !closed ? story?.call(g, q.answer) : null;
+          if (more) {
+            // Long enough to hear, and a tap anywhere in the field moves on
+            const tapped = new Promise<void>((ok) => field.addEventListener('pointerdown', () => ok(), { once: true }));
+            await Promise.race([Promise.all([speak(more.say), kit.wait(1500)]), kit.wait(7000), tapped]);
+          }
+          if (game === g) timers.after(timed ? 0.05 : 0.15, next);
+        });
       };
 
       // ------------------------------------------------ the answers: toys in the field, or big buttons

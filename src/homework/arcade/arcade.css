@@ -228,7 +228,11 @@
   .la-entry { min-height: 48px; font-size: 30px; }
   .la-pad { grid-template-columns: repeat(3, 72px); gap: 5px; }
   .la-key { min-height: 56px; font-size: 24px; }
-  .la-game.padq .la-side { gap: 4px; }
+  /* The question goes under the field, so the pad has the whole height */
+  .la-game.padq { grid-template-rows: minmax(50%, 1fr) auto; }
+  .la-game.padq .la-side { display: contents; }
+  .la-game.padq .la-qstrip { min-height: 72px; }
+  .la-game.padq .la-padwrap { grid-area: 1 / 2 / span 2 / 3; justify-content: center; }
   .la-game.padq .la-padwrap { padding: 4px; gap: 4px; }
   .la-cab-note { font-size: 14px; padding: 0 7px; } .la-cab-word { display: none; } .la-cab-bests { flex-wrap: nowrap; }
   .la-end { gap: 5px; padding: 6px 10px 9px; }

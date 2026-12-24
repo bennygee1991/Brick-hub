@@ -108,6 +108,9 @@ export function findTokens(c: Child): number {
 export const tokensFor = (o: { ok: boolean; tries: number; streak: number; young: boolean }): number =>
   (!o.ok || o.tries > 1 ? 0 : 1 + (o.tries === 0 && o.streak > 0 && o.streak % streakLength(o.young) === 0 ? 1 : 0));
 
+/** The Token Pusher (Mixed Bag): what goes over the edge for the nth right answer of a round. Never chance. */
+export const pushedOff = (nth: number): number => (nth % 4 === 0 ? 2 : 1);
+
 /** Kind words for the end of a round: about the child's own progress, never speed or anyone else. */
 export function endLine(o: { right: number; total: number; isBest: boolean; first: boolean; change: number | null; young: boolean }): string {
   if (o.isBest) return o.young ? 'A new best! Brilliant!' : 'A new personal best! Brilliant!';
