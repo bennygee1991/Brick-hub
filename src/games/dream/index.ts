@@ -644,7 +644,7 @@ function goRoom(s: Session, i: number, quiet = false) {
   enter(s, ROOMS[i].id as SpaceId, { x: 0.4, z: 2.6 });
   s.walker.put(0.4, 2.6, s.boxes);
   s.walker.dir = 0;
-  if (s.pet) { s.pet.x = s.walker.x - 0.9; s.pet.z = s.walker.z; }
+  if (s.pet) Object.assign(s.pet, atHeel(s));
   s.guests?.moved(0, s.walker);
   if (!quiet) tune([0, 4, 7].map((n) => n + i * 2), { step: 0.07, volume: 0.06 });
 }
@@ -910,9 +910,11 @@ function follow(s: Session, p: NonNullable<Session['pet']>, dt: number, t: numbe
   p.group.rotation.y = p.dir;
   p.update(dt, t, p.go);
 }
+/** Where the pet sits: a little in front of you, clear of Pom-Pom. */
+const atHeel = (s: Session) => ({ x: s.walker.x - 0.4, z: Math.min(2.75, s.walker.z + 0.85) });
 function bringPet(s: Session, kind: PetKind) {
   s.pet?.group.removeFromParent();
-  s.pet = { ...petBody(kind), x: s.walker.x - 0.9, z: s.walker.z, dir: 0, go: false };
+  s.pet = { ...petBody(kind), ...atHeel(s), dir: 0, go: false };
   s.stage.scene.add(s.pet.group);
 }
 

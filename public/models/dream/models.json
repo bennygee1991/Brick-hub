@@ -215,6 +215,33 @@
   "script": "bathroom",
   "hash": "df4029df"
  },
+ "nb_barnaby": {
+  "bytes": 152256,
+  "tris": {
+   "lod0": 3764,
+   "lod1": 1440
+  },
+  "script": "people",
+  "hash": "e92ff50d"
+ },
+ "nb_bumble": {
+  "bytes": 145004,
+  "tris": {
+   "lod0": 3778,
+   "lod1": 1272
+  },
+  "script": "people",
+  "hash": "9847a20f"
+ },
+ "nb_lulu": {
+  "bytes": 159764,
+  "tris": {
+   "lod0": 4530,
+   "lod1": 2132
+  },
+  "script": "people",
+  "hash": "f659daec"
+ },
  "oven": {
   "bytes": 54948,
   "tris": {
@@ -223,6 +250,33 @@
   },
   "script": "kitchen",
   "hash": "89a778ff"
+ },
+ "pet_bunny": {
+  "bytes": 125964,
+  "tris": {
+   "lod0": 2384,
+   "lod1": 1032
+  },
+  "script": "people",
+  "hash": "cf1b884a"
+ },
+ "pet_kitten": {
+  "bytes": 134296,
+  "tris": {
+   "lod0": 2556,
+   "lod1": 1204
+  },
+  "script": "people",
+  "hash": "6d0150f8"
+ },
+ "pet_puppy": {
+  "bytes": 134064,
+  "tris": {
+   "lod0": 2762,
+   "lod1": 1148
+  },
+  "script": "people",
+  "hash": "1550bf51"
  },
  "picture": {
   "bytes": 26800,
@@ -241,6 +295,15 @@
   },
   "script": "bedroom",
   "hash": "e5db6c86"
+ },
+ "pompom": {
+  "bytes": 125088,
+  "tris": {
+   "lod0": 3126,
+   "lod1": 1160
+  },
+  "script": "people",
+  "hash": "3a065e8e"
  },
  "rug": {
   "bytes": 35184,

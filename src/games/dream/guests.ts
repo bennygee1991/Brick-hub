@@ -66,7 +66,7 @@ const STEP = new THREE.Vector3(1.0, 0, 1.9);
 
 export function makeGuests(H: House): Guests {
   const group = new THREE.Group(), pom = pomPom(), d = H.save;
-  const pp = { x: 1.2, z: 2.4, dir: 0.2, go: false };
+  const pp = { x: -0.95, z: 1.9, dir: 0.2, go: false };
   group.add(pom.group);
   H.scene.add(group);
 
@@ -177,7 +177,7 @@ export function makeGuests(H: House): Guests {
     body = b;
     b.group.position.copy(H.hall(STEP));
     b.group.rotation.y = 0.2;
-    b.animate(0.016, 0, { walking: false, speed: 0, wave: 0, hop: 0 });
+    b.animate(0.016, 1, { walking: false, speed: 0, wave: 0, hop: 0 });
     group.add(b.group);
     const needs = req!.needs, shots = needs.map((n) => ('item' in n ? H.piece(n.item, n.colour) : null));
     const got = portraits([{ o: b.group, face: true }, ...shots.filter((o): o is THREE.Object3D => !!o).map((o) => ({ o }))]);
@@ -200,7 +200,9 @@ export function makeGuests(H: House): Guests {
 
   /** Pom-Pom bounces along behind your animal. */
   const follow = (dt: number) => {
-    const dx = H.me.x + 0.9 - pp.x, dz = H.me.z + 0.25 - pp.z, far = Math.hypot(dx, dz);
+    // Beside you, on the other side from whoever is calling
+    const near = !!body && Math.hypot(body.group.position.x - H.me.x, body.group.position.z - H.me.z) < 1.8 && body.group.position.x > H.me.x;
+    const dx = H.me.x + (near ? -0.95 : 0.9) - pp.x, dz = H.me.z + (near ? -0.1 : 0.25) - pp.z, far = Math.hypot(dx, dz);
     pp.go = far > (pp.go ? 0.15 : 0.9);
     if (pp.go) { const v = Math.min(3.2, far * 1.8) * dt; pp.x += (dx / far) * v; pp.z += (dz / far) * v; if (hopIn <= 0) { pom.hop(); hopIn = 0.7; } }
     hopIn -= dt;

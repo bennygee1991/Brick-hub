@@ -5,6 +5,7 @@ import { PAL } from '../../core/palette';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import type { Body, Pose } from '../../hub/visitors';
 import type { PetKind } from './progress';
+import { neighbour, petToy, pomToy } from './toys';
 import type { VisitorId } from './visitors';
 
 const PEACH = '#FFC2A1';
@@ -74,9 +75,9 @@ async function wickBody(): Promise<Body> {
 
 export async function visitorBody(id: VisitorId): Promise<Body> {
   switch (id) {
-    case 'lulu': return lulu();
-    case 'barnaby': return barnaby();
-    case 'bumble': return bumble();
+    case 'lulu': return neighbour('lulu') ?? lulu();
+    case 'barnaby': return neighbour('barnaby') ?? barnaby();
+    case 'bumble': return neighbour('bumble') ?? bumble();
     case 'toad': return toad();
     case 'wick': return wickBody();
     default: {
@@ -98,12 +99,16 @@ export function pomPom(): Pom {
   const smile = put(body, new THREE.TorusGeometry(0.06, 0.014, 6, 12, Math.PI), ink, 0, 0.41, 0.35, false); smile.rotation.z = Math.PI;
   const tuft = new THREE.Group(); tuft.position.y = 0.78; body.add(tuft);
   for (let i = 0; i < 5; i++) put(tuft, sphere(0.065 - i * 0.007, 8, 6), mat(PAL.pink, 0.9), Math.sin(i * 1.1) * 0.08, i * 0.065, Math.cos(i * 1.1) * 0.03, false);
-  let jump = 0, blink = 2;
+  let jump = 0, blink = 2, toy: ReturnType<typeof pomToy> = null;
   return {
     group, hop() { jump = 1; },
     update(dt, t) {
       jump = Math.max(0, jump - dt * 1.4);
-      const h = jump ? Math.abs(Math.sin(jump * Math.PI * 2)) * 0.45 : 0, breathe = Math.sin(t * 2.2) * 0.02;
+      const h = jump ? Math.abs(Math.sin(jump * Math.PI * 2)) * 0.45 : 0;
+      // The model takes over as soon as it has loaded
+      if (!toy && (toy = pomToy())) { body.removeFromParent(); group.add(toy.group); }
+      if (toy) { toy.update(t, h); return; }
+      const breathe = Math.sin(t * 2.2) * 0.02;
       body.position.y = h; body.scale.set(1 - breathe, 1 + breathe + (h ? 0.05 : 0), 1 - breathe);
       tuft.rotation.z = Math.sin(t * 3) * 0.15 + h * 0.6; body.rotation.z = Math.sin(t * 1.3) * 0.05;
       blink -= dt; if (blink < 0) blink = 2.5 + Math.random() * 2;
@@ -118,6 +123,17 @@ const COAT: Record<PetKind, { coat: string; ears: string; nose: string }> = {
 };
 /** The house pet: Mitten the kitten, Biscuit the puppy or Clover the bunny. */
 export function petBody(kind: PetKind): Pet {
+  const group = new THREE.Group(), made = petToy(kind);
+  if (made) return made;
+  const drawn = petShapes(kind);
+  let now: { group: THREE.Object3D; update: Pet['update'] } = drawn, toy = false;
+  group.add(drawn.group);
+  return { group, update(dt, t, walking) {
+    if (!toy) { const m = petToy(kind); if (m) { toy = true; now.group.removeFromParent(); group.add(m.group); now = m; } }
+    now.update(dt, t, walking);
+  } };
+}
+function petShapes(kind: PetKind): Pet {
   const c = COAT[kind], group = new THREE.Group(), body = new THREE.Group(), coat = mat(c.coat, 0.85), ear = mat(c.ears, 0.85), ink = mat(PAL.ink, 0.2);
   group.add(body);
   put(body, sphere(0.2, 14, 10), coat, 0, 0.27, -0.05).scale.set(0.95, 0.9, 1.35);

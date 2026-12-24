@@ -21,6 +21,8 @@ With the walk-through house, every one of its six rooms filled with 30 pieces (1
 | Walking in the garden | 120 / 200k | 73 / 101k |
 | Walking on the top floor | 120 / 200k | 107 / 91k |
 
+With a visitor, Pom-Pom and a pet there as well: hall 107, living room 118, garden 86, top floor 121 (one over), whole house 179.
+
 The whole-house view is two over with every room full. The pieces have no far-away versions yet (`lod1`), which would bring its 280k triangles down.
 
 ## How

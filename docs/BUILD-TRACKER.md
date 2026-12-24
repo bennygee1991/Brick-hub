@@ -564,6 +564,8 @@ M7 done 24 December. The game opens on the whole dolls' house, then goes to your
 
 **Session Dream M-art** (may take several sittings)
 
+People done 24 December: Pom-Pom, Lulu Lamb, Barnaby Bun, Mr Bumble, and the kitten, puppy and bunny (`art/blender/dream/people.py`). They are moved by turning their parts in `toys.ts`, not by a rig, and the code-made ones step in if a file is missing. The furniture was done with M3 and M4. Next: the hall, stairs, frame and roof.
+
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
 - [ ] **28** Tests for the new rules (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
