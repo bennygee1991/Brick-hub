@@ -11,7 +11,7 @@ import type { TowerHud } from './hud';
 import { keepShared } from '../../hub/toy';
 import { greatLantern, type BaddieModel, type BossModel, type WickModel } from './models';
 import { ROOM, type BuiltRoom, type Theme } from './room';
-import type { BaddieKind, CharmId, Floor, TowerSave } from './rules';
+import type { BaddieKind, CharmId, Floor, FloorId, TowerSave } from './rules';
 
 // ---------------------------------------------------------------- tuning
 
@@ -36,7 +36,15 @@ export interface Baddie {
 }
 export interface Shot { g: THREE.Object3D; p: THREE.Vector3; v: THREE.Vector3; life: number; dmg: number; r: number; pierce: boolean; bounces: number; hit: Set<unknown>; mine: boolean; spin?: boolean }
 export interface Pickup { g: THREE.Object3D; p: THREE.Vector3; kind: 'ember' | 'heart'; t: number; vy: number; y: number }
-export interface Boss { kind: 'mop' | 'ticktock'; model: BossModel; p: THREE.Vector3; v: THREE.Vector3; hp: number; max: number; r: number; state: string; st: number; t: number; summoned: boolean; /** The Little Climb's: half as long, with none of the later tricks. */ gentle: boolean; flash: number; dying: number }
+export interface Boss { kind: 'mop' | 'ticktock'; model: BossModel; p: THREE.Vector3; v: THREE.Vector3; hp: number; max: number; r: number; state: string; st: number; t: number; /** The Little Climb's: half as long, and only ever phase 1. */ gentle: boolean; flash: number; dying: number;
+  /** 1, 2 or 3 (at 5, 3 and 2 pips left), and whether this phase's new idea has been seen yet: it never ends before it has. */
+  phase: 1 | 2 | 3; shown: boolean; turn: number;
+  /** Puffs count double: the ticklish spot or the golden key is showing. */
+  soft: boolean;
+  /** How long until what it is warning about, out of how long. Which way it will go, and the gap in the ring. */
+  warn: number; warnOf: number; aim: THREE.Vector3; gapAt: number; gap: number;
+  /** How tall it stands (1 is usual), and its glow. */
+  sit: number; glow: THREE.Sprite }
 export interface Spark { g: THREE.Object3D; p: THREE.Vector3; life: number }
 
 export type State = 'camp' | 'room' | 'busy' | 'pick' | 'over';
@@ -47,6 +55,8 @@ export interface Run {
   little: boolean;
   visited: Set<number>; cleared: Set<number>; opened: Set<number>;
   roomsCleared: number; embers: number; bossesBeaten: number; lantern: boolean;
+  /** Floor stars won on this climb. */
+  earned: { floor: FloorId; n: number }[];
 }
 
 export interface Session {
@@ -66,6 +76,10 @@ export interface Session {
   camX: number; camZ: number; light: THREE.PointLight;
   /** Where Wick is walking by himself after a tap, and how long he has been stuck. */
   walk: { x: number; z: number }[] | null; walkT: number;
+  /** This room's Lantern Star. */
+  star: { n: number; at: { x: number; z: number }; on: boolean; g: THREE.Object3D } | null;
+  /** Time stands still for a moment (seconds), Wick's squash (1 to 0), and puffs landed and baddies tucked out lately. */
+  freeze: number; squash: number; pops: number; popAt: number; tucks: number[];
   /** How often Shuffle has said why the doors are shut, when Wick got to camp, and how often Shuffle has pointed at the door. */
   doorTips: number; campAt: number; campNag: number;
 }
@@ -87,10 +101,25 @@ export const shotK = (s: Session) => (little(s) ? 0.7 : speedK(s));
 
 // Templates cloned for every shot and pickup, so they share geometry and materials
 export const tpl = new Map<string, THREE.Object3D>();
+/** Puffs, bubbles, embers and stars that have been used, ready to be used again. */
+const spare = new Map<string, THREE.Object3D[]>();
 export function clone(key: string, make: () => THREE.Object3D): THREE.Object3D {
+  const old = spare.get(key)?.pop();
+  if (old) return old;
   let t = tpl.get(key);
   if (!t) { t = keepShared(make()); tpl.set(key, t); }
-  return t.clone();
+  const g = t.clone();
+  g.userData.kind = key;
+  return g;
+}
+/** Takes a cloned thing out of the room and keeps it for next time. */
+export function bin(s: Session, g: THREE.Object3D) {
+  s.world.remove(g);
+  const key = g.userData.kind as string | undefined;
+  if (!key) return;
+  g.scale.setScalar(1); g.rotation.set(0, 0, 0); g.visible = true;
+  const box = spare.get(key) ?? spare.set(key, []).get(key)!;
+  if (box.length < 40 && !box.includes(g)) box.push(g);
 }
 
 // ---------------------------------------------------------------- the camera

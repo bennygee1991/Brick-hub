@@ -14,16 +14,21 @@ import { freeOwn } from '../../hub/toy';
 import { glowSprite, greatLantern, mrsTeacup, prop, puffMesh, shuffle } from './models';
 import { buildRoom, skyBehind, type Theme } from './room';
 import { charm, climbResult, dailyScore, dailySeed, FLOORS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, LITTLE_CLIMB, type CharmId, type Dir } from './rules';
-import { startBoss } from './bosses';
+import { BOSSES, startBoss } from './bosses';
+import { earn, placeStar } from './stars';
+import { LANTERN_STAR } from './hud';
 import { toCamp } from './camp';
 import { spawnBaddie, dropPickup } from './combat';
-import { type Session, clock, has, helped, later, little, clone, placeCamera, type Run } from './session';
+import { type Session, clock, has, helped, later, little, clone, placeCamera, bin, type Run } from './session';
 
 // ---------------------------------------------------------------- rooms
 
 export function clearWorld(s: Session) {
+  // Used puffs, embers and stars are kept for the next room
+  for (const g of [...s.shots.map((x) => x.g), ...s.pickups.map((x) => x.g), ...s.sparks.map((x) => x.g), ...(s.star ? [s.star.g] : [])]) bin(s, g);
+  s.star = null;
   for (const o of [
-    ...s.baddies.map((b) => b.model.group), ...s.shots.map((x) => x.g), ...s.pickups.map((x) => x.g), ...s.sparks.map((x) => x.g),
+    ...s.baddies.map((b) => b.model.group),
     ...s.helpers, ...s.friends.map((f) => f.g), s.boss?.model.group, s.stairs, s.lantern?.group,
   ]) if (o) { s.world.remove(o); freeOwn(o); }
   s.baddies = []; s.shots = []; s.pickups = []; s.sparks = []; s.helpers = []; s.friends = [];
@@ -40,7 +45,7 @@ export function setRoom(s: Session, theme: Theme, layout: number | Parameters<ty
   s.world.add(s.room.group);
   const night = theme === 'top';
   s.stage.scene.background = skyBehind();
-  s.stage.sun.intensity = night ? 0.8 : 1.5;
+  s.stage.sun.intensity = night ? 0.8 : 1.55;
 }
 
 export function addStairs(s: Session) {
@@ -61,7 +66,7 @@ const floorOf = (run: Pick<Run, 'little' | 'seed'>, index: number) => genFloor(r
 
 export function newRun(s: Session, daily: boolean, littleClimb = false) {
   const seed = daily ? dailySeed() : (Math.random() * 2 ** 31) >>> 0;
-  s.run = { seed, daily, little: littleClimb, floorIndex: 0, floor: floorOf({ seed, little: littleClimb }, 0), roomId: 0, visited: new Set(), cleared: new Set(), opened: new Set(), roomsCleared: 0, embers: 0, bossesBeaten: 0, lantern: false };
+  s.run = { seed, daily, little: littleClimb, floorIndex: 0, floor: floorOf({ seed, little: littleClimb }, 0), roomId: 0, visited: new Set(), cleared: new Set(), opened: new Set(), roomsCleared: 0, embers: 0, bossesBeaten: 0, lantern: false, earned: [] };
   s.held = [];
   if (s.save.upgrades.anvil > 0 && s.save.starter) s.held.push(s.save.starter);
   s.maxHearts = Math.max(1, startHearts(s.save, s.ctx.assist, little(s)) + (s.ctx.assist ? 0 : s.ctx.tune.hearts - 3)) + (has(s, 'tea') ? 1 : 0);
@@ -147,7 +152,14 @@ export function enterRoom(s: Session, id: number, from: Dir | null) {
     if (room.kind === 'boss') startBoss(s, f.id === 'library' ? 'mop' : 'ticktock');
     else { s.wave = [...room.wave]; s.waveT = 0.7; }
   } else if ((room.kind === 'stairs' || room.kind === 'boss')) addStairs(s);
-  s.hud.map(f, id, run.visited, run.cleared);
+  placeStar(s);
+  drawMap(s);
+}
+
+/** The little map, with each room's Lantern Star once it has been seen. */
+export function drawMap(s: Session) {
+  const run = s.run!;
+  s.hud.map(run.floor, run.roomId, run.visited, run.cleared, s.save.lanternStars[run.floor.id]);
 }
 
 export function topRoom(s: Session) {
@@ -222,7 +234,8 @@ export function clearRoom(s: Session) {
   commit();
   if (room.kind === 'stairs' || room.kind === 'boss') addStairs(s);
   showHint(s);
-  s.hud.map(run.floor, run.roomId, run.visited, run.cleared);
+  drawMap(s);
+  if (room.id === run.floor.end) earn(s, run.floor.id, 0);
   later(s, 0.9, () => offerPick(s, room.id));
 }
 
@@ -272,6 +285,8 @@ export function refreshCharmBits(s: Session) {
 export function puffOut(s: Session) {
   s.state = 'over';
   s.hearts = 0;
+  // The boss gets a little sleepier each time, until it is calmed
+  if (s.boss && s.boss.dying <= 0) { const id = BOSSES[s.boss.kind].save; s.save.bossTries[id] = Math.min(9, (s.save.bossTries[id] ?? 0) + 1); commit(); }
   sfx('oops');
   s.hud.say('shuffle', 'Puff! Off home to Cellar Camp. You keep every ember!', 4200);
   let k = 0;
@@ -303,6 +318,7 @@ export function endRun(s: Session, won: boolean) {
     stars,
     coins: Math.min(run.little ? 45 : 90, 5 + run.roomsCleared * 2 + run.floorIndex * 8 + run.bossesBeaten * 10 + (won ? 25 : 0)),
     headline: won ? (run.little ? 'The little lantern is lit!' : 'The Great Lantern is lit!') : run.floorIndex > 0 ? 'What a climb!' : 'Brave little flame!',
+    badges: run.earned.length ? [{ icon: LANTERN_STAR, text: `+${run.earned.length} floor star${run.earned.length === 1 ? '' : 's'}: ${[...new Set(run.earned.map((e) => FLOORS.find((f) => f.id === e.floor)!.name.replace('The ', '')))].join(', ')}` }] : undefined,
     score: run.little
       ? (won ? { board: 'little-climb', value: s.save.littleClimbs, lowerIsBetter: false, label: `Little Climbs: ${s.save.littleClimbs}` } : undefined)
       : run.daily
@@ -334,6 +350,8 @@ export function updateRoom(s: Session, dt: number, exit: Dir | null) {
     let k = 0;
     if (lid) s.effects.push((d) => { k += d * 3; lid.rotation.x = -1.6 * Math.min(1, k); return k < 1; });
     sfx('rescue');
+    // Until there are Lost Friends to find, the treasure is the second star
+    earn(s, run.floor.id, 1);
     for (let i = 0; i < 8; i++) dropPickup(s, 'ember', new THREE.Vector3(0, 0, 0.2));
     later(s, 0.6, () => offerPick(s, 50 + room.id));
   }

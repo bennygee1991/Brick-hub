@@ -14,6 +14,8 @@ export interface GameResult {
   coins: number;
   /** Big friendly headline, e.g. "Brilliant!" */
   headline?: string;
+  /** Little extras won, each a picture and a few words: "+2 floor stars". */
+  badges?: { icon: string; text: string }[];
   /** A score to record on a board. */
   score?: { board: string; value: number; lowerIsBetter?: boolean; label: string };
 }

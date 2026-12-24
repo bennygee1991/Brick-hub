@@ -58,6 +58,9 @@ const POOLS: BaddieKind[][] = [
   ['gear', 'cuckoo', 'windup', 'book', 'gear'],
 ];
 
+/** Who lives on a floor, each once. */
+export const floorBaddies = (index: number): BaddieKind[] => [...new Set(POOLS[index])];
+
 export type RoomKind = 'start' | 'fight' | 'treasure' | 'tea' | 'stairs' | 'boss';
 export type Dir = 'n' | 's' | 'e' | 'w';
 export const DIRS: Record<Dir, [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
@@ -75,6 +78,8 @@ export interface Room {
   wave: BaddieKind[];
   /** Steps from the start along the main path (for difficulty). */
   depth: number;
+  /** Which of the floor's three Lantern Stars hides here. */
+  star?: number;
 }
 
 export interface Floor { index: number; id: FloorId; rooms: Room[]; start: number; end: number; seed: number }
@@ -166,6 +171,11 @@ function buildFloor(seed: number, index: number, attempt: number, size?: FloorSi
     const n = Math.min(6, 2 + FLOORS[index].level + Math.floor(room.depth / 2) + (room.kind === 'stairs' ? 1 : 0) - (size ? 1 : 0));
     for (let i = 0; i < n; i++) room.wave.push(pool[Math.floor(r() * pool.length)]);
   }
+  // Three Lantern Stars: one with the treasure if there is one, the others anywhere but the start and the boss.
+  // They have their own dice, so the rooms are the same as they always were.
+  const dice = rng(seed ^ Math.imul(index + 11, 0x5bd1e995));
+  const hides = rooms.filter((x) => x.kind !== 'start' && x.kind !== 'boss').map((x) => ({ x, k: x.kind === 'treasure' ? -1 : dice() })).sort((a, b) => a.k - b.k).slice(0, 3);
+  hides.forEach(({ x }, n) => { x.star = n; });
   return { index, id: FLOORS[index].id, rooms, start: 0, end: end.id, seed };
 }
 
@@ -182,6 +192,20 @@ export function pathToEnd(f: Floor, from: number): Dir | null {
   if (step === undefined || step < 0) return null;
   const room = f.rooms[from];
   return (Object.keys(room.doors) as Dir[]).find((d) => room.doors[d] === step) ?? null;
+}
+
+// ---------------------------------------------------------------- bosses
+
+/** How many puffs it takes to calm a boss that has been tried this often: a tenth fewer each time, down to six tenths. */
+export const calmAfter = (puffs: number, tries = 0) => Math.max(1, Math.round(puffs * (1 - Math.min(4, tries) / 10)));
+/** How many of the five pips are still wide awake. */
+export const pipsLeft = (hp: number, max: number) => Math.max(0, Math.min(5, Math.ceil((hp / max) * 5 - 1e-6)));
+/** Three phases: at five pips, three and two. */
+export const phaseAt = (pips: number): 1 | 2 | 3 => (pips >= 4 ? 1 : pips === 3 ? 2 : 3);
+/** The angles for a ring of `n` things, evenly spread, all but a gap of `gap` radians in the middle of which is `gapAt`. */
+export function ringWithGap(n: number, gapAt: number, gap: number): number[] {
+  const from = gapAt + gap / 2, all = Math.PI * 2 - gap;
+  return Array.from({ length: n }, (_, i) => from + (all * i) / (n - 1));
 }
 
 // ---------------------------------------------------------------- charms
@@ -284,6 +308,7 @@ export interface TowerSave {
   littleFlame?: boolean;
 }
 export type FloorStars = [boolean, boolean, boolean];
+export const floorStars = (s: Pick<TowerSave, 'stars'>, id: FloorId): FloorStars => [...(s.stars[id] ?? [false, false, false])] as FloorStars;
 export const FLAME_COLOURS = ['orange', 'blue', 'pink', 'green', 'rainbow'] as const;
 export type FlameColour = (typeof FLAME_COLOURS)[number];
 

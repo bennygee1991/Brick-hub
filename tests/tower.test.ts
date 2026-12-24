@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  FLOORS, LITTLE_CLIMB, buyHat, buyUpgrade, CHARMS, climbResult, dailyScore, dailySeed, DIRS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, towerSave, upgradeCost, type Dir,
+  calmAfter, FLOORS, LITTLE_CLIMB, phaseAt, pipsLeft, ringWithGap, buyHat, buyUpgrade, CHARMS, climbResult, dailyScore, dailySeed, DIRS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, towerSave, upgradeCost, type Dir,
 } from '../src/games/tower/rules';
 import { clearLine, doorNear, roomFor, wayTo } from '../src/games/tower/walk';
+import { wayIn } from '../src/games/tower/bosses/careful';
+import { lately } from '../src/games/tower/feel';
+import { WICK_R, type Session } from '../src/games/tower/session';
+import { earn, starSpot } from '../src/games/tower/stars';
 import { addPlayer } from '../src/core/profiles';
 import type { Store } from '../src/core/save';
 import { initState } from '../src/core/state';
@@ -269,5 +273,66 @@ describe('walking to where a finger tapped', () => {
   });
   it('knows a tap on a doorway, and only where there is a door', () => {
     expect([doorNear({ x: 0.5, z: -7 }, { n: 1 }), doorNear({ x: 0.5, z: -7 }, { e: 1 }), doorNear({ x: 10, z: 1 }, { e: 1 }), doorNear({ x: 0, z: 0 }, { n: 1 })]).toEqual(['n', null, 'e', null]);
+  });
+});
+
+describe('bosses that are fair', () => {
+  it('get a tenth sleepier each time they are tried, down to six tenths', () => {
+    expect([0, 1, 2, 3, 4, 5, 9].map((n) => calmAfter(30, n))).toEqual([30, 27, 24, 21, 18, 18, 18]);
+    expect(calmAfter(1, 9)).toBe(1);
+  });
+  it('have five pips and three phases', () => {
+    expect([30, 25, 24, 18.1, 18, 12.1, 12, 1, 0].map((hp) => pipsLeft(hp, 30))).toEqual([5, 5, 4, 4, 3, 3, 2, 1, 0]);
+    expect([5, 4, 3, 2, 1].map(phaseAt)).toEqual([1, 1, 2, 3, 3]);
+  });
+  it('always leave a gap in a ring at least two and a half Wicks wide, on the side away from the wall', () => {
+    for (const [x, z, way] of [[0, -5, Math.PI / 2], [0, 5, -Math.PI / 2], [-8.5, 0, 0], [8.5, 0, Math.PI]]) {
+      expect(wayIn({ x, z })).toBeCloseTo(way);
+      for (const gap of [1.6, 2]) {
+        const all = ringWithGap(12, way, gap), off = all.map((a) => Math.abs(Math.atan2(Math.sin(a - way), Math.cos(a - way))));
+        expect(all).toHaveLength(12);
+        expect(Math.min(...off)).toBeCloseTo(gap / 2);
+        // Clear floor between the two bubbles either side, by the time the ring is 2.3 out
+        expect(2 * 2.3 * Math.sin(gap / 2) - 2 * 0.3).toBeGreaterThanOrEqual(2.5 * 2 * WICK_R);
+        // And no other gap to be fooled by
+        const between = all.slice(1).map((a, i) => a - all[i]);
+        expect(Math.max(...between)).toBeLessThan(0.5);
+      }
+    }
+  });
+});
+
+describe('floor stars and Lantern Stars', () => {
+  it('hides exactly three on every floor, in rooms Wick can get to', () => {
+    for (let seed = 1; seed <= 500; seed++) for (const [i, size] of [[0], [1], [2], [3], [0, 0], [1, 1], [2, 2]] as [number, number?][]) {
+      const f = genFloor(seed, i, size === undefined ? undefined : LITTLE_CLIMB.size(size));
+      const with3 = f.rooms.filter((r) => r.star !== undefined);
+      expect(with3.map((r) => r.star).sort(), `seed ${seed} floor ${i}`).toEqual([0, 1, 2]);
+      expect(with3.every((r) => r.kind !== 'start' && r.kind !== 'boss' && (r.id === f.end || pathToEnd(f, r.id)))).toBe(true);
+    }
+  });
+  it('puts them where Wick can stand, never under the stairs or in a doorway', () => {
+    const solids = [{ kind: 'circle' as const, x: -6, z: -4, hx: 0, hz: 0, r: 0.7 }, { kind: 'box' as const, x: 5, z: 2, hx: 1.2, hz: 0.5, r: 0 }];
+    for (let seed = 0; seed < 200; seed++) {
+      const p = starSpot({ solids }, seed);
+      expect(roomFor(p.x, p.z, { solids })).toBe(true);
+      expect(Math.abs(p.x) < 2.6 && p.z < 1.4).toBe(false);
+      expect(starSpot({ solids }, seed)).toEqual(p);
+    }
+    expect(starSpot({ solids: [] }, 1)).toBeTruthy();
+  });
+  it('are saved the moment they are won, once each, and a full page is told to the town once', () => {
+    const p = addPlayer('Mia', 'fox'), save = towerSave(p), shown: unknown[] = [];
+    const s = { save, profile: p, t: 0, later: [], run: { earned: [] }, hud: { floorStars: (have: boolean[], n: number) => shown.push([[...have], n]), say: () => undefined } } as unknown as Session;
+    earn(s, 'cellar', 0); earn(s, 'cellar', 0); earn(s, 'cellar', 2);
+    expect(towerSave(p).stars.cellar).toEqual([true, false, true]);
+    expect(p.town.stats.tower?.floor_page_done).toBeUndefined();
+    earn(s, 'cellar', 1); earn(s, 'cellar', 1);
+    expect(p.town.stats.tower?.floor_page_done).toBe(1);
+    expect(shown).toHaveLength(3);
+    expect(s.run!.earned).toHaveLength(3);
+  });
+  it('knows a puff party', () => {
+    expect([lately([1, 2, 2.9], 3, 2), lately([0.5, 2, 2.9], 3, 2)]).toEqual([3, 2]);
   });
 });

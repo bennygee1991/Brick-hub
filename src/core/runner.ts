@@ -148,6 +148,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
         coins: result.coins,
         scoreLabel: result.score?.label,
         personalBest: pb,
+        badges: result.badges,
         newInTown: fresh,
         onAgain: limitReached || mustGo ? undefined : fo.onAgain ?? (() => { stopGame(); void begin(); }),
         againLabel: fo.againLabel,

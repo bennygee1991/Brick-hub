@@ -7,7 +7,8 @@ import { freeOwn, mat } from '../../hub/toy';
 import { bramble, flameMesh, glowSprite, mrsTeacup, prop, shuffle } from './models';
 import { ROOM } from './room';
 import type { Dir } from './rules';
-import { shopPanel, anvilPanel, bookPanel } from './panels';
+import { shopPanel, anvilPanel } from './panels';
+import { bookPanel } from './book';
 import { setRoom, newRun, refreshCharmBits } from './run';
 import { type Session, clock, later, little, placeCamera } from './session';
 

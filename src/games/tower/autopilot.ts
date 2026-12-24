@@ -23,10 +23,11 @@ export function autopilot(s: Session): { mx: number; mz: number; puff: boolean; 
     out.power = true;
     return out;
   }
-  if (s.lantern || s.stairs) { to({ x: 0, z: s.lantern ? 0.6 : -1.6 }); return out; }
+  if (s.lantern || (s.stairs && (!s.star || s.star.on))) { to({ x: 0, z: s.lantern ? 0.6 : -1.6 }); return out; }
   const run = s.run;
   if (!run.cleared.has(run.roomId)) return out;
   const room = run.floor.rooms[run.roomId];
+  if (s.star && !s.star.on && s.state === 'room') { to(s.star.at); return out; }
   if (room.kind === 'treasure' && !run.opened.has(room.id)) { to({ x: 0, z: 0.1 }); return out; }
   const d = pathToEnd(run.floor, run.roomId);
   if (d) to({ n: { x: 0, z: -ROOM.hd - 1 }, s: { x: 0, z: ROOM.hd + 1 }, e: { x: ROOM.hw + 1, z: 0 }, w: { x: -ROOM.hw - 1, z: 0 } }[d]);

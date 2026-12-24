@@ -11,8 +11,10 @@ import { blocked, collideRoom, ROOM } from './room';
 import { charm, type BaddieKind } from './rules';
 import { autopilot } from './autopilot';
 import { hitBoss } from './bosses';
+import { popUp, tucked, waveGoodbye } from './feel';
+import { lightStar } from './stars';
 import { puffOut } from './run';
-import { WICK_R, BAD_SCALE, STATS, type Baddie, type Session, clock, TEST, has, helped, little, shotK, speedK, clone } from './session';
+import { WICK_R, BAD_SCALE, STATS, type Baddie, type Session, clock, TEST, has, helped, little, shotK, speedK, bin, clone } from './session';
 import { canPuff, stepWalk } from './walk';
 
 // ---------------------------------------------------------------- Wick
@@ -92,10 +94,12 @@ export function updateWick(s: Session, dt: number) {
   if (dash && s.dashLeft > 0 && s.dashT <= 0) {
     s.dashLeft -= 1; s.dashCd = 0.7;
     s.dashT = 0.2 + s.save.upgrades.dash * 0.07;
+    s.squash = 1;
     sfx('whoosh');
   }
   if (s.dashT > 0) {
     s.dashT -= dt;
+    if (s.dashT <= 0) s.squash = 1;
     s.vel.copy(s.face).multiplyScalar(16);
     if (has(s, 'toasty') && Math.random() < dt * 40) {
       const g = clone('spark', () => puffMesh(false, 0.55)); g.position.copy(s.pos).setY(0.3); s.world.add(g);
@@ -112,6 +116,7 @@ export function updateWick(s: Session, dt: number) {
   if (puff && s.puffCd <= 0 && s.state === 'room') {
     s.puffCd = auto ? (has(s, 'quickpuff') ? 0.34 : 0.5) : has(s, 'quickpuff') ? 0.27 : 0.42;
     s.puffing = 1;
+    s.squash = 1;
     let dir = s.face.clone();
     // Friendly aim: puffs curve to a baddie roughly in front (or anyone near when standing still)
     const aim = helped(s) ? aimFrom(s, s.pos, moving && !little(s) ? s.face : null, 9, 0.9) : aimFrom(s, s.pos, s.face, 7, 0.35);
@@ -145,7 +150,10 @@ export function updateWick(s: Session, dt: number) {
     }
   }
   s.invuln = Math.max(0, s.invuln - dt);
-  // Model
+  // Model, with a squash for every puff and at each end of a whoosh
+  s.squash = Math.max(0, s.squash - dt * 6);
+  const sq = Math.sin(s.squash * Math.PI) * 0.1;
+  s.wick.group.scale.set(1 + sq, 1 - sq, 1 + sq);
   s.wick.group.position.copy(s.pos);
   if (s.face.lengthSq() > 0.01) {
     const want = Math.atan2(s.face.x, s.face.z);
@@ -199,15 +207,13 @@ export function hitBaddie(s: Session, b: Baddie, dmg: number, push: THREE.Vector
   b.hp -= dmg;
   b.flash = 0.15;
   if (push.lengthSq() > 1e-4) b.v.add(push.setY(0).normalize().multiplyScalar(4));
-  sfx('bonk');
+  popUp(s);
   if (b.hp > 0) return;
-  // Not hurt, just tuckered out: a happy sparkle and off they go
   s.baddies.splice(s.baddies.indexOf(b), 1);
   sfx('sparkle');
-  s.effects.push(sparkleBurst(s.stage.scene, b.p.clone().setY(0.6), '#FFF1A8'));
-  const g = b.model.group;
-  let k = 0;
-  s.effects.push((dt) => { k += dt * 2.5; g.scale.setScalar(Math.max(0.01, (b.small ? 0.7 : 1) * BAD_SCALE * (1 - k))); g.rotation.y += dt * 12; g.position.y += dt * 1.5; if (k >= 1) { s.world.remove(g); return false; } return true; });
+  tucked(s);
+  waveGoodbye(s, b);
+  if (!s.save.stickers.includes(b.kind)) s.save.stickers.push(b.kind);
   const n = (b.small ? 0 : 1) + (Math.random() < 0.45 ? 1 : 0) + (has(s, 'penny') ? 1 : 0);
   for (let i = 0; i < n; i++) dropPickup(s, 'ember', b.p);
   if (Math.random() < (helped(s) ? 0.12 : 0.07 / s.ctx.tune.pace) && s.hearts < s.maxHearts) dropPickup(s, 'heart', b.p);
@@ -306,8 +312,9 @@ export function updateBaddies(s: Session, dt: number) {
       let d = face - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
       g.rotation.y += d * Math.min(1, dt * 8);
     }
-    const sc = (b.small ? 0.7 : 1) * BAD_SCALE * (1 + b.flash * 2);
-    g.scale.setScalar(sc);
+    // Squashes flat and springs back when a puff lands
+    const sc = (b.small ? 0.7 : 1) * BAD_SCALE, f = b.flash / 0.15;
+    g.scale.set(sc * (1 + f * 0.25), sc * (1 - f * 0.3), sc * (1 + f * 0.25));
     b.model.update(dt, s.t, b.sleep > 0 ? 0 : b.v.length());
     if (b.sleep > 0) g.rotation.z = Math.sin(s.t * 2) * 0.1;
     // Bumping into Wick
@@ -347,11 +354,13 @@ export function updateShots(s: Session, dt: number) {
         hitBoss(s, x.dmg); x.hit.add(bo);
         if (!x.pierce) dead = true;
       }
+      const star = s.star;
+      if (star && !star.on && Math.hypot(star.at.x - x.p.x, star.at.z - x.p.z) < 0.7 + x.r) lightStar(s);
     } else if (!dead && Math.hypot(s.pos.x - x.p.x, s.pos.z - x.p.z) < WICK_R + x.r) {
       if (s.dashT <= 0 && s.invuln <= 0) { hurtWick(s, x.p); dead = true; }
     }
     if (dead) {
-      s.world.remove(x.g);
+      bin(s, x.g);
       s.shots.splice(s.shots.indexOf(x), 1);
     }
   }
@@ -360,8 +369,16 @@ export function updateShots(s: Session, dt: number) {
     sp.life -= dt;
     sp.g.scale.setScalar(Math.max(0.01, sp.life));
     for (const b of [...s.baddies]) if (b.toastCd <= 0 && b.p.distanceTo(sp.p) < b.r + 0.4) { b.toastCd = 0.5; hitBaddie(s, b, 1, b.p.clone().sub(sp.p)); }
-    if (sp.life <= 0) { s.world.remove(sp.g); s.sparks.splice(s.sparks.indexOf(sp), 1); }
+    if (sp.life <= 0) { bin(s, sp.g); s.sparks.splice(s.sparks.indexOf(sp), 1); }
   }
+}
+
+const at = new THREE.Vector3();
+/** An ember hops up to the ember pill. */
+function flyEmber(s: Session, from: THREE.Vector3) {
+  const r = s.stage.renderer.domElement;
+  at.copy(from).project(s.stage.camera);
+  s.hud.flyEmber(((at.x + 1) / 2) * r.clientWidth, ((1 - at.y) / 2) * r.clientHeight);
 }
 
 export function updatePickups(s: Session, dt: number) {
@@ -378,8 +395,8 @@ export function updatePickups(s: Session, dt: number) {
     p.g.rotation.y += dt * 3;
     if (p.t > 0.3 && d < WICK_R + 0.35) {
       if (p.kind === 'heart') { if (s.hearts >= s.maxHearts) continue; s.hearts += 1; sfx('sparkle'); }
-      else { s.save.embers += 1; if (s.run) s.run.embers += 1; sfx('coin'); }
-      s.world.remove(p.g);
+      else { s.save.embers += 1; if (s.run) s.run.embers += 1; flyEmber(s, p.g.position); }
+      bin(s, p.g);
       s.pickups.splice(s.pickups.indexOf(p), 1);
     }
   }

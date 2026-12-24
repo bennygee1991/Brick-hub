@@ -1,10 +1,10 @@
-/** Tumbledown Tower: the cards in Cellar Camp (Mrs Teacup's shop, Bramble's anvil, the Charm Book). */
+/** Tumbledown Tower: the cards in Cellar Camp (Mrs Teacup's shop, Bramble's anvil). The Lantern Book is in book.ts. */
 import { sfx } from '../../core/audio';
 import { commit } from '../../core/state';
 import { town } from '../../core/town';
 import { h } from '../../ui/dom';
 import { charmIcon, el, EMBER, FACES, FLAME, LOCKED_CHARM, PUFF, DASH } from './hud';
-import { buyHat, buyUpgrade, charm, CHARMS, HATS, upgradeCost, UPGRADES, type HatId, type UpgradeId } from './rules';
+import { buyHat, buyUpgrade, charm, HATS, upgradeCost, UPGRADES, type HatId, type UpgradeId } from './rules';
 import type { Session } from './session';
 
 // ---------------------------------------------------------------- camp panels
@@ -97,16 +97,5 @@ export function anvilPanel(s: Session) {
     }
   };
   draw();
-  card.append(grid);
-}
-
-export function bookPanel(s: Session) {
-  const { card } = panelShell(s, 'wick', `Charm Book ${s.save.found.length} / ${CHARMS.length}`);
-  const grid = h('div', { class: 'tower-grid book' });
-  for (const c of CHARMS) {
-    const got = s.save.found.includes(c.id);
-    grid.append(h('div', { class: `tower-tile charm${got ? '' : ' cant'}`, 'aria-label': got ? `${c.name}: ${c.says}` : 'Not found yet' },
-      h('span', { class: 'pic', html: got ? charmIcon(c.id) : LOCKED_CHARM }), got ? h('b', {}, c.name) : null, got ? h('span', { class: 'says' }, c.says) : null));
-  }
   card.append(grid);
 }

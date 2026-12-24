@@ -16,6 +16,8 @@ export interface ResultsView {
   coins: number;
   scoreLabel?: string;
   personalBest?: boolean;
+  /** Little extras won: a picture (SVG) and a few words. */
+  badges?: { icon: string; text: string }[];
   newInTown: Unlock[];
   /** Left out when today's play time is used up: then only Home is offered. */
   onAgain?: () => void;
@@ -49,6 +51,7 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
 
   if (v.scoreLabel) card.append(h('div', { style: 'font-size:22px;font-weight:600;margin-top:6px' }, v.scoreLabel));
   if (v.personalBest) card.append(h('div', { class: 'badge' }, iconEl('trophy'), 'New best!'));
+  for (const b of v.badges ?? []) card.append(h('div', { class: 'badge extra', html: b.icon }, b.text));
 
   if (v.newInTown.length) {
     const first = v.newInTown[0];

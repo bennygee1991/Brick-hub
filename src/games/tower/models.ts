@@ -298,7 +298,8 @@ export function baddie(kind: BaddieKind, small = false): BaddieModel {
 
 // ---------------------------------------------------------------- bosses
 
-export interface BossModel { group: THREE.Group; update(dt: number, t: number, mood: number): void; face?: THREE.Group; pendulum?: THREE.Group; door?: THREE.Group }
+/** `spot`: the ticklish place, shown when puffs count double. `happy`: calm at last. */
+export interface BossModel { spot?: THREE.Object3D; happy?(): void; group: THREE.Group; update(dt: number, t: number, mood: number): void; face?: THREE.Group; pendulum?: THREE.Group; door?: THREE.Group }
 
 /** Big Mop: a grumpy mop with lilac strands, a long wooden handle and bushy eyebrows. */
 export function bigMop(): BossModel {
@@ -317,10 +318,14 @@ export function bigMop(): BossModel {
   put(body, cyl(0.16, 0.16, 3.4, 12), mat('#A86B3C', 0.6), 0, 4.5, 0);
   const face = new THREE.Group(); face.position.set(0, 2.0, 0.95); body.add(face);
   eyes(face, 0.15, 0, 0.36, 0.2);
-  for (const s of [-1, 1]) { const b = put(face, rbox(0.42, 0.1, 0.1, 0.04), mat('#23324A'), s * 0.36, 0.48, 0.06, false); b.rotation.z = s * 0.3; }
+  const brows = [-1, 1].map((s) => { const b = put(face, rbox(0.42, 0.1, 0.1, 0.04), mat('#23324A'), s * 0.36, 0.48, 0.06, false); b.rotation.z = s * 0.3; return b; });
   const mouth = put(face, rbox(0.6, 0.08, 0.06, 0.03), mat('#23324A'), 0, -0.35, 0.1, false);
+  // The ticklish spot: a pink swirl low on the front
+  const spot = new THREE.Group(); spot.position.set(0, 1.05, 1.3); body.add(spot);
+  for (const [r, c] of [[0.42, '#FFF8EC'], [0.32, '#F2729B'], [0.18, '#FFF8EC'], [0.09, '#F2729B']] as const) put(spot, cyl(r, r, 0.06, 20), mat(c, 0.5), 0, 0, 0.12 - r * 0.25, false).rotation.x = Math.PI / 2;
   return {
-    group: g, face,
+    group: g, face, spot,
+    happy() { brows.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * 0.35; b.position.y = 0.56; }); mouth.visible = false; smile(face, -0.28, 0.1, 0.24); },
     update(_dt, t, mood) {
       strands.forEach((s, i) => (s.rotation.y = Math.sin(t * 4 + i) * 0.2 * (1 + mood)));
       body.rotation.z = Math.sin(t * 2.5) * 0.06 * (1 + mood * 2);
@@ -353,8 +358,13 @@ export function tickTock(): BossModel {
   put(face, cyl(0.8, 0.8, 0.05, 30), mat('#FFD84D', 0.4), 0, 0, 0).rotation.x = Math.PI / 2;
   eyes(face, 0.18, 0.06, 0.28, 0.17);
   smile(face, -0.25, 0.08, 0.2);
+  // The golden key on the back
+  const spot = new THREE.Group(); spot.position.set(0, 3.0, -0.95); g.add(spot);
+  const gold = new THREE.MeshStandardMaterial({ color: '#FFD84D', emissive: '#F5A524', emissiveIntensity: 0.7, roughness: 0.3 });
+  put(spot, cyl(0.12, 0.12, 0.6, 10), gold, 0, 0, 0, false).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) put(spot, new THREE.TorusGeometry(0.36, 0.12, 8, 18), gold, s * 0.42, 0, -0.35, false);
   return {
-    group: g, face, pendulum, door,
+    group: g, face, pendulum, door, spot,
     update(_dt, t) { hands.rotation.z = -t * 2; },
   };
 }

@@ -20,8 +20,10 @@ import { hitBoss, updateBoss } from './bosses';
 import { toCamp, updateCamp } from './camp';
 import { hurtWick, updateWick, hitBaddie, updateBaddies, updateShots, updatePickups, updateHelpers } from './combat';
 import { autoPick } from './autopilot';
+import { updateStar } from './stars';
 import { tapWalk, walkTo } from './walk';
-import { shopPanel, anvilPanel, bookPanel } from './panels';
+import { shopPanel, anvilPanel } from './panels';
+import { bookPanel } from './book';
 import { newRun, enterFloor, enterRoom, topRoom, takeCharm, updateRoom, updateTop } from './run';
 import { type Session, clock, little, TEST, placeCamera } from './session';
 
@@ -58,7 +60,7 @@ const tower: GameModule = {
       hearts: 3, maxHearts: 3, shield: false, secondWind: false, powerCd: 0, held: [],
       baddies: [], shots: [], pickups: [], sparks: [], boss: null, wave: [], waveT: 0,
       stairs: null, lantern: null, lanternT: -1, friends: [], helpers: [], run: null,
-      state: 'camp', t: 0, later: [], effects: [], camX: 0, camZ: 0, light, walk: null, walkT: 0, doorTips: 0, campAt: 0, campNag: 0,
+      state: 'camp', t: 0, later: [], effects: [], camX: 0, camZ: 0, light, walk: null, walkT: 0, star: null, freeze: 0, squash: 0, pops: 0, popAt: 0, tucks: [], doorTips: 0, campAt: 0, campNag: 0,
     };
     S = sess;
     sess.hud = createTowerHud(root, { onHome: () => ctx.menu(), onTap: (e) => { if (little(sess)) tapWalk(sess, e); } });
@@ -74,6 +76,8 @@ const tower: GameModule = {
       input.update();
       if (input.pressed('pause')) { ctx.menu(); return; }
       for (let i = sess.later.length - 1; i >= 0; i--) if (sess.later[i].at <= t) { const f = sess.later[i].fn; sess.later.splice(i, 1); f(); if (S !== sess) return; }
+      // A tiny pause when somebody is tucked out: everything holds its breath
+      if (sess.freeze > 0) { sess.freeze -= dt; placeCamera(sess, dt); return; }
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       sess.room?.update(dt, t);
       if (sess.state === 'pick') { if (TEST.autopilot) autoPick(); sess.wick.update(dt, t, false, 0); placeCamera(sess, dt); return; }
@@ -86,7 +90,7 @@ const tower: GameModule = {
         updateShots(sess, dt);
         updateHelpers(sess, dt);
         if (sess.lantern) updateTop(sess, dt);
-        else updateRoom(sess, dt, exit);
+        else { updateStar(sess); updateRoom(sess, dt, exit); if (sess.room) stage.sun.intensity = 1.2 + 0.35 * sess.room.warm(); }
       }
       updatePickups(sess, dt);
       if (sess.run) sess.hud.hearts(sess.hearts, sess.maxHearts, sess.shield);
@@ -102,7 +106,7 @@ const tower: GameModule = {
       (window as unknown as { __tower: unknown }).__tower = {
         state: () => ({
           state: sess.state, x: sess.pos.x, z: sess.pos.z, hearts: sess.hearts, maxHearts: sess.maxHearts, held: [...sess.held], embers: sess.save.embers,
-          baddies: sess.baddies.length, boss: sess.boss ? { kind: sess.boss.kind, hp: sess.boss.hp } : null, wave: sess.wave.length,
+          baddies: sess.baddies.length, boss: sess.boss ? { kind: sess.boss.kind, hp: sess.boss.hp, max: sess.boss.max, phase: sess.boss.phase, state: sess.boss.state, soft: sess.boss.soft } : null, star: sess.star ? { ...sess.star.at, on: sess.star.on } : null, wave: sess.wave.length,
           run: sess.run ? { floor: sess.run.floorIndex, room: sess.run.roomId, kind: sess.run.floor.rooms[sess.run.roomId]?.kind, rooms: sess.run.floor.rooms.length, cleared: sess.run.roomsCleared, daily: sess.run.daily, seed: sess.run.seed } : null,
           save: JSON.parse(JSON.stringify(sess.save)),
         }),
@@ -110,7 +114,7 @@ const tower: GameModule = {
         floor: (i: number) => { if (!sess.run) { newRun(sess, false); sess.state = 'room'; } enterFloor(sess, i); },
         room: (kind: string) => { const r = sess.run!.floor.rooms.find((x) => x.kind === kind); if (r) enterRoom(sess, r.id, null); },
         top: () => { if (!sess.run) { newRun(sess, false); sess.state = 'room'; } topRoom(sess); },
-        clear: () => { sess.wave = []; for (const b of [...sess.baddies]) hitBaddie(sess, b, 99, new THREE.Vector3()); if (sess.boss) { if (sess.boss.state === 'intro') sess.boss.state = sess.boss.kind === 'mop' ? 'walk' : 'tick'; hitBoss(sess, 999); } },
+        clear: () => { sess.wave = []; for (const b of [...sess.baddies]) hitBaddie(sess, b, 99, new THREE.Vector3()); if (sess.boss) { if (sess.boss.state === 'intro') sess.boss.state = sess.boss.kind === 'mop' ? 'walk' : 'tick'; hitBoss(sess, 999, true); } },
         charm: (id: CharmId) => takeCharm(sess, id),
         embers: (n: number) => { sess.save.embers += n; commit(); },
         teleport: (x: number, z: number) => { sess.pos.set(x, 0, z); },
@@ -118,6 +122,7 @@ const tower: GameModule = {
         camp: () => toCamp(sess),
         littleFlame: (on: boolean) => { sess.save.littleFlame = on; commit(); },
         tap: (x: number, z: number) => walkTo(sess, { x, z }, true),
+        bossHits: (n: number) => { for (let i = 0; i < n; i++) hitBoss(sess, 1); },
         panel: (id: 'teacup' | 'bramble' | 'book') => (id === 'teacup' ? shopPanel(sess) : id === 'bramble' ? anvilPanel(sess) : bookPanel(sess)),
         gpu: () => ({ ...stage.renderer.info.memory }),
         test: TEST,

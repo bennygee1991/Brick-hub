@@ -633,9 +633,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Tower M4**
 
-- [ ] **C19** Feel pass
-- [ ] **C25** Boss rework
-- [ ] **C28** Floor stars and the Lantern Book
+- [x] **C19** Feel pass
+- [x] **C25** Boss rework
+- [x] **C28** Floor stars and the Lantern Book (no Friends tab until there are friends to find, in C21)
 
 **Session Tower M-art** (may take several sittings)
 

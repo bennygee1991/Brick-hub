@@ -573,8 +573,33 @@ html.calm .touch .tbtn.glow { animation: none; box-shadow: 0 0 0 7px #FFD84D; }
 @media (max-height: 520px) { .tower-map { width: 112px; height: 112px; } .tower-map-wrap { top: max(76px, calc(env(safe-area-inset-top) + 64px)); } }
 .tower-boss { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(88px, calc(env(safe-area-inset-top) + 76px)); z-index: 15; display: flex; align-items: center; gap: 8px; background: #FFF8EC; border-radius: 999px; padding: 4px 16px 4px 4px; box-shadow: 0 5px 0 rgba(0,0,0,.25); pointer-events: none; }
 .tower-boss .face .icon { width: 48px; height: 48px; display: block; }
-.tower-boss .bar { width: min(240px, 30vw); height: 20px; border-radius: 10px; background: #D9C9A8; overflow: hidden; }
-.tower-boss .bar i { display: block; height: 100%; background: linear-gradient(90deg, #F5A524, #FFD84D); border-radius: 10px; transition: width .2s; }
+.tower-boss { left: auto; right: max(98px, calc(env(safe-area-inset-right) + 90px)); top: max(12px, env(safe-area-inset-top)); }
+.tower-bossing .tower-charms { display: none; }
+.tower-boss .pip { position: relative; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-style: normal; background: linear-gradient(to top, #7DD3FC calc(var(--k, 0) * 100%), #F5A524 0); box-shadow: inset 0 0 0 3px rgba(47, 59, 82, .35); }
+.tower-boss .pip b { font-size: 18px; color: #2F3B52; opacity: 0; transform: scale(.3); transition: opacity .2s, transform .35s cubic-bezier(.2, 1.8, .4, 1); }
+.tower-boss .pip.zz b { opacity: 1; transform: rotate(-8deg); }
+/* While a boss is about, what it says goes at the bottom, out of the way of its pips */
+.tower-bossing .tower-bubble { top: auto; bottom: 14px; max-width: min(420px, 46vw); }
+.tower-bossing .tower-ear { left: auto; right: max(118px, calc(env(safe-area-inset-right) + 110px)); top: max(84px, calc(env(safe-area-inset-top) + 76px)); }
+.tower-stars { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); z-index: 17; display: flex; gap: 10px; padding: 10px 22px; border-radius: 999px; background: #FFF8EC; box-shadow: 0 6px 0 #D9C9A8; pointer-events: none; animation: pop .35s cubic-bezier(.2, 1.5, .4, 1) both; }
+.tower-stars .icon { width: 58px; height: 58px; display: block; }
+.tower-stars .fresh { animation: pop .5s .35s cubic-bezier(.2, 1.9, .4, 1) both; }
+.tower-fly { position: absolute; left: 0; top: 0; z-index: 18; pointer-events: none; } .tower-fly .icon { width: 32px; height: 32px; display: block; }
+.tower-embers.bump { animation: bump .3s; }
+.tower-tabs { display: flex; gap: 10px; margin-bottom: 8px; }
+.tower-tab { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 20px 4px 12px; border: 0; border-radius: 20px; background: #F1E6D0; font: inherit; font-size: 20px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.tower-tab .icon { width: 36px; height: 36px; } .tower-tab[aria-selected=true] { background: #FFD84D; box-shadow: 0 4px 0 #D9A066; }
+.tower-page { display: flex; align-items: center; gap: 12px; } .tower-page > .tower-grid { flex: 1; } .tower-page > .btn { flex: none; }
+.tower-leaf { flex: 1; min-width: 0; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 5px var(--c); padding: 10px 14px 14px; text-align: center; }
+.tower-leaf h3 { margin: 0 0 6px; font-size: 28px; }
+.tower-slots { display: flex; justify-content: center; gap: 18px; }
+.tower-slot { position: relative; width: 132px; display: flex; flex-direction: column; align-items: center; }
+.tower-slot .star .icon { width: 84px; height: 84px; display: block; } .tower-slot .what { margin-top: -20px; background: #FFF8EC; border-radius: 50%; padding: 5px; box-shadow: 0 3px 0 #D9C9A8; } .tower-slot .what .icon { width: 38px; height: 38px; display: block; }
+.tower-slot b { position: absolute; right: 8px; bottom: 6px; font-size: 20px; } .tower-slot:not(.on) .what { filter: grayscale(.4); }
+.tower-stickers { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.tower-stickers > span { background: #FFF8EC; border-radius: 18px; padding: 6px; box-shadow: 0 3px 0 #D9C9A8; } .tower-stickers .icon { width: 54px; height: 54px; display: block; } .tower-stickers .big .icon { width: 70px; height: 70px; }
+@media (max-height: 520px) { .tower-book .panel-head { margin-bottom: 4px; } .tower-leaf h3 { font-size: 22px; margin: 0; } .tower-slot .star .icon { width: 60px; height: 60px; } .tower-slot .what .icon { width: 28px; height: 28px; } .tower-stickers { margin-top: 8px; } .tower-stickers .icon { width: 40px; height: 40px; } .tower-stickers .big .icon { width: 48px; height: 48px; } .tower-tab { min-height: 56px; } }
+.badge.extra .icon { width: 30px; height: 30px; }
 .tower-bubble { background: #FFF8EC; transition: transform .3s cubic-bezier(.2, 1.5, .4, 1), opacity .2s; }
 .tower-bubble:not(.on) { opacity: 0; }
 /* Say it again, just right of where the bubble is */

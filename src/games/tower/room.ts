@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { freeOwn, mat, put, rbox } from '../../hub/toy';
 import { glowSprite, prop, type PropKind } from './models';
+import { sfx } from '../../core/audio';
 import { PAL } from '../../core/palette';
 import type { Dir, FloorId } from './rules';
 
@@ -27,6 +28,8 @@ export interface BuiltRoom {
   setOpen(open: boolean): void;
   /** Gold glow on the door that leads on (assist). */
   setHint(d: Dir | null): void;
+  /** How warm it is, 0 to 1: the wall candles light when the room is clear. */
+  warm(): number;
   update(dt: number, t: number): void;
   /** Gives back the memory of everything made just for this room. */
   dispose(): void;
@@ -297,30 +300,42 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
     extras[kind] = p;
   }
 
-  // Wall candles for warm pools of light
+  // Wall candles, unlit until the room is clear, for warm pools of light
+  let warm = 1;
   if (theme !== 'top') {
     for (const x of [-hw * 0.55, hw * 0.55]) {
       const sconce = new THREE.Group(); sconce.position.set(x, 2.2, -hd + 0.05); g.add(sconce);
       put(sconce, rbox(0.3, 0.08, 0.3, 0.03), mat('#2F3B52', 0.5), 0, 0, 0.12, false);
       put(sconce, rbox(0.14, 0.32, 0.14, 0.05), mat('#FFF8EC', 0.5), 0, 0.2, 0.12, false);
       const fl2 = glowSprite('#F5A524', 1.8, 0.75); fl2.position.set(0, 0.5, 0.15); sconce.add(fl2);
-      updates.push((_dt, t) => { fl2.material.opacity = 0.6 + Math.sin(t * 9 + x) * 0.12; });
+      const pool = glowSprite('#F5A524', 7, 0); pool.position.set(0, 0.2, 0.3); sconce.add(pool);
+      updates.push((_dt, t) => { fl2.material.opacity = warm * (0.65 + Math.sin(t * 9 + x) * 0.12); pool.material.opacity = warm * 0.32; });
     }
   }
 
-  let open = false;
+  let open = false, first = true;
+  // How far shut each paper screen is: it folds up like a fan, in four flicks
+  let shut = 1;
   return {
     group: g, solids, doors, extras,
     doorAt: (d) => insideOf(d),
-    setOpen(o) { open = o; },
+    setOpen(o) {
+      if (first) { shut = o ? 0 : 1; warm = o ? 1 : 0; } else if (o && !open && screens.length) sfx('rustle');
+      open = o; first = false;
+    },
+    warm: () => warm,
     dispose() { freeOwn(g); },
     setHint(d) { for (const k of Object.keys(hints) as Dir[]) hints[k]!.visible = k === d; },
     update(dt, t) {
       for (const u of updates) u(dt, t);
+      shut = open ? Math.max(0, shut - dt * 3) : Math.min(1, shut + dt * 3);
+      warm = open ? Math.min(1, warm + dt * 1.2) : Math.max(0, warm - dt);
+      const step = Math.ceil(shut * 4 - 1e-6) / 4;
       for (const s of screens) {
-        const target = open ? 0.01 : 1;
-        s.scale.y += (target - s.scale.y) * Math.min(1, dt * 6);
-        s.visible = s.scale.y > 0.03;
+        s.scale.x = Math.max(0.02, step);
+        s.position.x = -(1 - step) * door;
+        s.rotation.y = step > 0 && step < 1 ? (step * 4) % 2 ? 0.12 : -0.12 : 0;
+        s.visible = step > 0;
       }
       screenMat.emissiveIntensity = 0.5 + Math.sin(t * 3) * 0.15;
       for (const h of Object.values(hints)) if (h?.visible) h.children[0].position.z = Math.sin(t * 5) * 0.2;

@@ -10,6 +10,7 @@ import { touchControls } from '../../ui/touchControls';
 import { icons } from '../../ui/icons';
 import { gamePause } from '../../core/engine';
 import { hush, sayAgain, sayAgainButton, speak, type SpeakOpts } from '../../core/speak';
+import { PAL } from '../../core/palette';
 import { CHARMS, charm, type CharmId, type Floor, type RoomKind } from './rules';
 
 const svg = (b: string, vb = '0 0 64 64') => `<svg viewBox="${vb}" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
@@ -21,8 +22,10 @@ export const FLAME = svg(`<path d="M32 4c4 10 18 18 18 34a18 18 0 0 1-36 0c0-10 
 export const FLAME_OUT = svg(`<path d="M32 4c4 10 18 18 18 34a18 18 0 0 1-36 0c0-10 6-14 8-22 3 6 6 8 8 8-2-8 0-14 2-20z" fill="#5B3FA8" opacity=".45"/>`);
 export const EMBER = svg(`<path d="M32 8l14 14-4 22-10 12-10-12-4-22z" fill="#F5A524"/><path d="M32 14l9 10-3 17-6 9-6-9-3-17z" fill="#FFD84D"/><circle cx="28" cy="24" r="3" fill="#FFFFFF"/>`);
 export const LANTERN = svg(`<rect x="22" y="6" width="20" height="6" rx="3" fill="#2F3B52"/><path d="M18 14h28l-4 36H22z" fill="#FFF1A8" stroke="#2F3B52" stroke-width="4" stroke-linejoin="round"/><path d="M32 22c3 6 7 9 7 15a7 7 0 0 1-14 0c0-6 4-9 7-15z" fill="#F5A524"/><rect x="18" y="50" width="28" height="8" rx="3" fill="#2F3B52"/>`);
-const STAIRS = svg(`<path d="M8 56V46h12V36h12V26h12V16h12v40z" fill="#D9A066" stroke="#A86B3C" stroke-width="3" stroke-linejoin="round"/>`);
-const CHEST = svg(`<rect x="10" y="26" width="44" height="28" rx="4" fill="#D9A066"/><path d="M10 30q0-16 22-16t22 16z" fill="#D9A066"/><rect x="10" y="28" width="44" height="5" fill="#A86B3C"/><rect x="28" y="30" width="8" height="10" rx="2" fill="#FFF1A8"/>`);
+const starSvg = (fill: string, edge: string) => svg(`<path d="M32 5l8 17 19 2-14 13 4 19-17-10-17 10 4-19L5 24l19-2z" fill="${fill}" stroke="${edge}" stroke-width="4" stroke-linejoin="round"/>`);
+export const LANTERN_STAR = starSvg(PAL.yellow, PAL.orange), STAR_OUT = starSvg(PAL.lilac, PAL.purple);
+export const STAIRS = svg(`<path d="M8 56V46h12V36h12V26h12V16h12v40z" fill="#D9A066" stroke="#A86B3C" stroke-width="3" stroke-linejoin="round"/>`);
+export const CHEST = svg(`<rect x="10" y="26" width="44" height="28" rx="4" fill="#D9A066"/><path d="M10 30q0-16 22-16t22 16z" fill="#D9A066"/><rect x="10" y="28" width="44" height="5" fill="#A86B3C"/><rect x="28" y="30" width="8" height="10" rx="2" fill="#FFF1A8"/>`);
 const TEACUP = svg(`<path d="M12 22h34v12a17 17 0 0 1-34 0z" fill="#7DD3FC"/><path d="M46 26q10 0 8 8t-10 6" fill="none" stroke="#7DD3FC" stroke-width="5"/><ellipse cx="29" cy="22" rx="17" ry="4" fill="#7DD3FC"/><path d="M24 14q-3-4 0-8M32 14q-3-4 0-8" stroke="#CBD5E1" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="30" cy="56" rx="22" ry="4" fill="#CBD5E1"/>`);
 const BOSS = svg(`<circle cx="32" cy="34" r="20" fill="#7DD3FC"/>${eyes(30, 7)}<path d="M24 44q8-4 16 0" stroke="#23324A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M14 18l8 8M50 18l-8 8" stroke="#2F3B52" stroke-width="5" stroke-linecap="round"/>`);
 export const PUFF = svg(`<circle cx="22" cy="34" r="12" fill="#fff"/><circle cx="36" cy="28" r="14" fill="#fff"/><circle cx="46" cy="38" r="10" fill="#fff"/><path d="M6 30h8M4 40h10" stroke="#FFF1A8" stroke-width="4" stroke-linecap="round"/>`);
@@ -84,7 +87,12 @@ export function sayAs(face: string, text: string): void {
 export interface TowerHud {
   hearts(n: number, max: number, shield?: boolean): void;
   embers(n: number): void;
-  map(f: Floor | null, current: number, visited: Set<number>, cleared: Set<number>): void;
+  /** `lit`: which of this floor's Lantern Stars are lit already. */
+  map(f: Floor | null, current: number, visited: Set<number>, cleared: Set<number>, lit?: number[]): void;
+  /** The floor's three stars pop up for a moment, the new one last. */
+  floorStars(have: boolean[], fresh: number): void;
+  /** An ember hops from here (px) up to the ember pill. */
+  flyEmber(x: number, y: number): void;
   charms(held: CharmId[]): void;
   power(id: CharmId | null, ready01: number): void;
   boss(face: string | null, hp01: number): void;
@@ -128,8 +136,8 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void; onT
 
   const bossBar = h('div', { class: 'tower-boss', style: 'display:none' });
   const bossFace = h('span', { class: 'face' });
-  const bossFill = h('i', {});
-  bossBar.append(bossFace, h('span', { class: 'bar' }, bossFill));
+  const pips = Array.from({ length: 5 }, () => h('i', { class: 'pip' }, h('b', {}, 'Zz')));
+  bossBar.append(bossFace, ...pips);
   parent.append(bossBar);
 
   const bubble = h('div', { class: 'turbo-bubble tower-bubble', role: 'status' });
@@ -139,6 +147,7 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void; onT
   const ear = h('div', { class: 'tower-ear' }, sayAgainButton(() => { bubble.classList.add('on'); hideLater(bubbleMs(text.textContent ?? '', 2600)); void sayAgain(); }));
   bubble.append(face, text);
   parent.append(bubble, ear);
+  const spareEmbers: HTMLElement[] = [];
   let bubbleT = 0, earT = 0;
   const hideLater = (ms: number) => {
     clearTimeout(bubbleT); clearTimeout(earT);
@@ -176,7 +185,7 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void; onT
       heartsBox.classList.toggle('low', n <= 1);
     },
     embers(n) { (emberPill.querySelector('b') as HTMLElement).textContent = String(n); },
-    map(f, current, visited, cleared) {
+    map(f, current, visited, cleared, lit = []) {
       const c = map.getContext('2d')!;
       c.clearRect(0, 0, MW, MH);
       mapWrap.style.visibility = f ? '' : 'hidden';
@@ -205,6 +214,7 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void; onT
         c.beginPath(); c.roundRect(x - s / 2, y - s / 2, s, s, 8); c.fill(); c.stroke();
         const icon = ROOM_ICONS[r.kind];
         if (icon) { const img = iconImage(icon); if (img.complete) c.drawImage(img, x - s * 0.36, y - s * 0.36, s * 0.72, s * 0.72); }
+        if (seen && r.star !== undefined) { const img = iconImage(lit.includes(r.star) ? LANTERN_STAR : STAR_OUT), w = s * 0.55; if (img.complete) c.drawImage(img, x + s * 0.12, y - s * 0.72, w, w); }
         if (r.id === current) { const img = iconImage(FLAME); if (img.complete) c.drawImage(img, x - s * 0.3, y - s * 0.34, s * 0.6, s * 0.6); }
       }
     },
@@ -222,7 +232,12 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void; onT
     },
     boss(f, hp) {
       bossBar.style.display = f ? '' : 'none';
-      if (f) { if (bossFace.dataset.f !== f) { bossFace.innerHTML = FACES[f] ?? ''; bossFace.dataset.f = f; } bossFill.style.width = `${Math.max(0, hp) * 100}%`; }
+      if (f) { if (bossFace.dataset.f !== f) { bossFace.innerHTML = FACES[f] ?? ''; bossFace.dataset.f = f; }
+        // Each pip falls asleep in turn, from the right
+        const left = Math.max(0, hp) * 5;
+        pips.forEach((p, i) => { p.style.setProperty('--k', String(1 - Math.max(0, Math.min(1, left - i)))); p.classList.toggle('zz', left - i <= 0.001); });
+        bossBar.setAttribute('aria-label', `${pips.filter((p) => p.classList.contains('zz')).length} of 5 calm`); }
+      parent.classList.toggle('tower-bossing', !!f);
     },
     say(f, t, ms = 3600) {
       face.innerHTML = FACES[f] ?? f;
@@ -230,6 +245,26 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void; onT
       bubble.classList.add('on');
       if (worthSaying(t)) hideLater(bubbleMs(t, ms)); else { clearTimeout(bubbleT); bubbleT = window.setTimeout(() => bubble.classList.remove('on'), ms); }
       sayAs(f, t);
+    },
+    floorStars(have, fresh) {
+      parent.querySelector('.tower-stars')?.remove();
+      const box = h('div', { class: 'tower-stars', role: 'status', 'aria-label': `${have.filter(Boolean).length} of 3 floor stars` },
+        ...have.map((on, i) => h('span', { class: i === fresh ? 'fresh' : '', html: on ? LANTERN_STAR : STAR_OUT })));
+      parent.append(box);
+      setTimeout(() => box.remove(), 2600);
+    },
+    flyEmber(x, y) {
+      const to = emberPill.getBoundingClientRect(), base = parent.getBoundingClientRect();
+      const land = () => { sfx('coin'); emberPill.classList.remove('bump'); void emberPill.offsetWidth; emberPill.classList.add('bump'); };
+      const e = spareEmbers.pop() ?? h('span', { class: 'tower-fly', html: EMBER });
+      if (!e.animate || document.documentElement.classList.contains('calm')) { land(); return; }
+      parent.append(e);
+      const ex = to.left - base.left + 8, ey = to.top - base.top + 6;
+      e.animate([
+        { transform: `translate(${x - 16}px, ${y - 16}px) scale(1)` },
+        { transform: `translate(${(x + ex) / 2}px, ${Math.min(y, ey) + Math.abs(y - ey) * 0.15}px) scale(1.25)`, offset: 0.55 },
+        { transform: `translate(${ex}px, ${ey}px) scale(.8)` },
+      ], { duration: 480, easing: 'ease-in' }).onfinish = () => { e.remove(); if (spareEmbers.length < 12) spareEmbers.push(e); land(); };
     },
     big(t, colour = '#FFF8EC') {
       bigText.textContent = t;

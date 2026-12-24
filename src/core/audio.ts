@@ -8,7 +8,7 @@
 import { Howl, Howler } from 'howler';
 import { commit, getSave } from './state';
 
-export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp';
+export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle';
 
 let ctx: AudioContext | null = null;
 const howls = new Map<string, Howl>();
@@ -106,6 +106,8 @@ const SFX: Record<Sfx, Note[]> = {
   ding: [{ f: 2093, t: 0, d: 0.6, type: 'sine', v: 0.2 }, { f: 4186, t: 0, d: 0.3, type: 'sine', v: 0.06 }],
   // A small bird, pleased
   chirp: [[1900, 0], [2300, 0.1], [2050, 0.21]].map(([f, t]) => ({ f, t, d: 0.09, type: 'sine' as OscillatorType, v: 0.07, slide: f * 1.35 })),
+  // A paper screen folding up, four quick flicks
+  rustle: [0, 1, 2, 3].flatMap((i) => [{ f: 2600 - i * 260, t: i * 0.07, d: 0.045, type: 'sawtooth' as OscillatorType, v: 0.035, slide: 900 }, { f: 3400, t: i * 0.07 + 0.01, d: 0.03, type: 'square' as OscillatorType, v: 0.012, slide: 1800 }]),
   cheer: [523, 659, 784, 1047].map((f, i) => ({ f, t: i * 0.11, d: i === 3 ? 0.45 : 0.14, type: 'triangle' as OscillatorType, v: 0.25 })),
 };
 
