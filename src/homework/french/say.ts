@@ -17,12 +17,24 @@ export function parts(text: string): { text: string; name?: boolean }[] {
   return out;
 }
 
+let onTalk: ((on: boolean) => void) | null = null, talks = 0;
+/** Tells the shopkeeper when somebody is speaking, so they move while they do. */
+export function whileTalking(fn: ((on: boolean) => void) | null): void { onTalk = fn; talks = 0; }
+function talking(p: Promise<void>): Promise<void> {
+  const to = onTalk;
+  if (!to) return p;
+  if (++talks === 1) to(true);
+  const off = () => { if (to === onTalk && --talks <= 0) { talks = 0; to(false); } };
+  void p.then(off, off);
+  return p;
+}
+
 export function fr(text: string, o: Pick<SpeakOpts, 'queue' | 'rate' | 'priority'> = {}): Promise<void> {
   let said = Promise.resolve();
   parts(text).forEach((p, k) => { said = speak(p.text, { ...(p.name ? {} : { lang: 'fr' as const }), ...o, ...(k ? { queue: true, priority: undefined } : {}) }); });
-  return said;
+  return talking(said);
 }
-export const en = (text: string): Promise<void> => speak(text);
+export const en = (text: string): Promise<void> => talking(speak(text));
 /** The same, once the line before has been said. Moving on (hush) drops it, so it never talks over the next screen. */
 export const thenFr = (text: string): Promise<void> => fr(text, { queue: true });
-export const thenEn = (text: string): Promise<void> => speak(text, { queue: true });
+export const thenEn = (text: string): Promise<void> => talking(speak(text, { queue: true }));

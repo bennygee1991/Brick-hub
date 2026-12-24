@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultFamily, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
 import { agesFor, deal, openPlace, wordsIn } from '../src/homework/french/place';
+import { errandPic, errandsAt, errandsFor, makeErrands, tickErrand, type Errand } from '../src/homework/french/errands';
+import { postcard } from '../src/homework/french/liste';
+import { placeLines } from '../src/homework/french/lines';
+import { lineKey } from '../src/core/frenchClips';
 import { openCarnet } from '../src/homework/french/carnet';
 import { wordId } from '../src/homework/french/memory';
 import { openPassport } from '../src/homework/french/passport';
@@ -321,6 +325,81 @@ describe('Little Explorer: Ezra needs no reading', () => {
       (root.querySelector('.hw-head .btn') as HTMLElement).click();
       const job = root.querySelector(`[data-act="${p.id}-job"]`) as HTMLElement; job.click(); job.click();
       expect(root.querySelector('.ft-job .ft-hear'), p.id).toBeTruthy();
+      close();
+    }
+  });
+});
+
+describe("La liste de Lucie", () => {
+  const make = (day: string, young = false, words = {}, before?: Errand[]) => makeErrands({ child: young ? 'ezra' : 'ebony', young, name: 'Sam', words, day, before });
+  it('is three errands at three places, the same on every tablet', () => {
+    for (const young of [true, false]) for (let d = 1; d <= 28; d++) {
+      const day = `2027-01-${String(d).padStart(2, '0')}`, list = make(day, young);
+      expect(list).toHaveLength(3); expect(new Set(list.map((e) => e.place)).size).toBe(3);
+      expect(make(day, young)).toEqual(list);
+      for (const e of list) {
+        const words = placeWords(PLACES.find((p) => p.id === e.place)!, defaultFamily().children[young ? 0 : 1]).map((i) => i.fr);
+        for (const w of e.words) expect(words).toContain(w);
+        if (young) expect(e.words).toHaveLength(1);
+        expect(errandPic(e, 'Sam')).toContain('<svg');
+      }
+      expect(make(`2027-02-${String(d).padStart(2, '0')}`, young, {}, list).map((e) => e.place + e.what)).not.toEqual(list.map((e) => e.place + e.what));
+    }
+  });
+  it('brings back words that are due, and never two new ones in one errand', () => {
+    const w = (due: string) => ({ seen: 2, right: 2, wrong: 0, level: 1 as const, due, last: '2027-01-01' });
+    const words = { 'parc:le chat': w('2027-01-02'), 'marche:une poire': w('2027-01-03'), 'maison:papa': w('2027-01-04'), 'gare:à gauche': w('2027-03-01') };
+    for (let d = 5; d < 25; d++) {
+      const list = make(`2027-01-${String(d).padStart(2, '0')}`, false, words);
+      expect(list.map((e) => e.place).sort()).toEqual(['maison', 'marche', 'parc']);
+      expect(list.flatMap((e) => e.words)).toEqual(expect.arrayContaining(['le chat', 'une poire', 'papa']));
+      for (const e of list) expect(e.words.filter((x) => !(`${e.place}:${x}` in words)).length).toBeLessThanOrEqual(1);
+    }
+  });
+  it('is saved for the day, ticks off, and is new tomorrow', () => {
+    const c = defaultFamily().children[1], a = errandsFor(c, '2027-01-05');
+    expect(errandsFor(c, '2027-01-05')).toBe(a);
+    expect(tickErrand(c, 0, '2027-01-05')).toBe(false); expect(tickErrand(c, 0, '2027-01-05')).toBe(false);
+    expect(tickErrand(c, 1, '2027-01-05')).toBe(false); expect(tickErrand(c, 2, '2027-01-05')).toBe(true);
+    expect(errandsFor(c, '2027-01-06').done).toEqual([false, false, false]);
+  });
+  it('can be done at every place by both children, straight from the door, and says only what is recorded', async () => {
+    vi.useFakeTimers();
+    for (const kid of [0, 1]) for (const p of PLACES) {
+      const c = defaultFamily().children[kid], young = c.track === 'rocket';
+      for (const e of errandsAt(p.id, young, c.displayName)) {
+        const root = document.createElement('div'); let done = 0, shut = false;
+        openPlace({ root, child: c, young, rng: () => 0.4, onTicket: () => {}, errand: e, onErrand: () => { done++; }, onClose: () => { shut = true; } }, p);
+        expect(root.querySelector('.ft-home')).toBeNull(); expect(root.querySelector('.ft-more')).toBeTruthy();
+        const n = Number((root.querySelector('.ft-basket') as HTMLElement | null)?.dataset.n ?? 0);
+        expect(root.querySelectorAll('.ft-job [data-right="true"]'), `${p.id} ${e.what}`).toHaveLength(1);
+        for (let k = 0; k < Math.max(1, n); k++) (root.querySelector('.ft-job [data-right="true"]') as HTMLElement).click();
+        if (n) (root.querySelector('.ft-job .btn.green') as HTMLElement).click();
+        await vi.advanceTimersByTimeAsync(9000);
+        expect(done, `${p.id} ${e.what}`).toBe(1); expect(root.querySelector('.ft-ticked')).toBeTruthy();
+        (root.querySelector('.hw-end .btn.blue') as HTMLElement).click(); expect(shut).toBe(true);
+        const lines = new Set(placeLines(p.id).map(lineKey));
+        expect(lines.has(lineKey(e.say.fr)), e.say.fr).toBe(true);
+      }
+    }
+    vi.useRealTimers();
+  }, 30_000);
+  it('ends with a postcard', () => {
+    const root = document.createElement('div'); let shut = false;
+    postcard(root, defaultFamily().children[0], () => { shut = true; });
+    expect(root.querySelector('.ft-post')!.textContent).toMatch(/^Merci .+ !À (demain|bientôt) !Lucie$/);
+    (root.querySelector('.btn.green') as HTMLElement).click(); expect(shut).toBe(true); expect(root.childElementCount).toBe(0);
+  });
+});
+
+describe('inside a place', () => {
+  it('has somebody behind the counter, who moves while they talk', () => {
+    const c = defaultFamily().children[1];
+    for (const p of PLACES) {
+      const root = document.createElement('div');
+      const close = openPlace({ root, child: c, young: false, rng: () => 0.3, onTicket: () => {}, onClose: () => {} }, p);
+      expect(root.querySelector(`.ft-keeper.${p.keeper}`)).toBeTruthy(); expect(root.querySelector(`.ft-back.${p.id}`)).toBeTruthy();
+      expect(root.querySelector('.ft-keeper')!.classList.contains('talk')).toBe(true);
       close();
     }
   });

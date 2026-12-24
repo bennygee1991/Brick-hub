@@ -598,8 +598,8 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session French M4**
 
-- [ ] **9** La liste de Lucie: three daily errands
-- [ ] **10** Diorama interiors and shopkeepers
+- [x] **9** La liste de Lucie: three daily errands
+- [x] **10** Diorama interiors and shopkeepers (drawn in code; the Blender pictures come with the art)
 - [ ] **32** Phone performance pass
 
 **Session French M-art** (may take several sittings)

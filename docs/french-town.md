@@ -71,6 +71,13 @@ Each place has its own page:
 - **M3, Mon carnet** (`carnet.ts`): a sticker for every word, a page a place, from the top bar or from any place.
 - **M3, Little Explorer**: Ezra's tiles say what they are and then open; no English on his cards; never more than four
   answers, 96 px or more; after two wrong tries Lucie's hand shows him, and he taps it himself; a calmer camera.
+- **M4, La liste de Lucie** (`errands.ts`, `liste.ts`): three errands a day, made once from the words that are due and
+  saved, so both tablets agree. Walking in does the errand first (one step of that place's job), with "Do more here"
+  for the rest. All three done brings Lucie's postcard and counts as a round. A missed day is never mentioned.
+- **M4, inside the places** (`scenes.ts`): a picture behind, and somebody behind the counter who moves while they
+  talk: Monsieur Miette, Madame Prune, Monsieur Tic-Tac, and Lucie. `MADE` lists the pictures that exist; anything
+  else is drawn in code. The house family are now la famille Lapin, dressed and in frames. On a phone, what is
+  being said goes up beside the place's name so the game has the rest of the screen.
 
 ## Files
 

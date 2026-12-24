@@ -15,16 +15,21 @@ import { input } from '../../core/input';
 import { getSave } from '../../core/state';
 import { signSprite } from '../../hub/signs';
 import { cone, cyl, mat, mergeStatic, put, rbox, sphere } from '../../hub/toy';
-import { progressFor, touchProgress, type Child, type Ticket } from '../../family/family';
+import { progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
 import { button, h, htmlEl, toast } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { hush, loadFrenchClips, readyClips, speak } from '../speech';
 import * as A from './art';
+import { countRound } from '../practice';
+import { levelFor } from '../learning';
 import { openCarnet } from './carnet';
+import { errandsFor, tickErrand } from './errands';
+import { listePanel, postcard } from './liste';
+import { readyScene } from './scenes';
 import { openPassport } from './passport';
 import { CARNET_ICON, openPlace } from './place';
 import { STAMPS_IN_ALL, frenchOf, hasStamp, stampCount } from './save';
-import { placeLines } from './lines';
+import { TOWN_LINES, placeLines } from './lines';
 import { thenFr } from './say';
 import { PLACES, type Place, type PlaceId } from './words';
 
@@ -38,14 +43,14 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   const young = c.track === 'rocket';
   const rng = o.rng ?? Math.random;
   let ticket: Ticket | null = null;
-  void loadFrenchClips();
+  void loadFrenchClips().then(() => readyClips(TOWN_LINES));
   /** Places whose French has been fetched, on the way to the door. */
   const heardOf = new Set<PlaceId>();
-  const fetchFor = (id: PlaceId) => { if (!heardOf.has(id)) { heardOf.add(id); readyClips(placeLines(id)); } };
+  const fetchFor = (id: PlaceId) => { if (!heardOf.has(id)) { heardOf.add(id); readyClips(placeLines(id)); readyScene(PLACES.find((p) => p.id === id)!); } };
   const root = h('div', { class: `ft${young ? ' young' : ''}`, role: 'dialog', 'aria-label': 'French Town', tabindex: '-1' });
   parent.append(root);
   const stage3 = createStage(root, { sky: '#BFE6FF', fov: 42, rest: () => busy() });
-  function busy() { return !!root.querySelector('.hw-round, .ft-passport, .ft-carnet'); }
+  function busy() { return !!root.querySelector('.hw-round, .ft-passport, .ft-carnet, .ft-post'); }
   const { scene, camera, sun } = stage3;
   scene.fog = new THREE.Fog('#D6EEFF', 30, 70);
   sun.position.set(-6, 14, 10);
@@ -300,7 +305,8 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   }
   const bubble = h('div', { class: 'ft-hello', role: 'status' }, h('span', { class: 'ft-lucie-face', html: A.LUCIE }), h('p', {}));
   bubble.addEventListener('click', () => bubble.classList.remove('on'));
-  root.append(top, dock, bubble);
+  const liste = listePanel(c, { frenchOnly: !young && levelFor(progressFor(c.key), settingsFor(c.key), 'french') >= 4, go: (id) => walkTo(id), onOpen: () => bubble.classList.remove('on') });
+  root.append(top, dock, liste.el, bubble);
   const offTouch = touchControls(root, [], { onTap: (e) => tapAt(e) });
   let bubbleT = 0;
   const lucieSays = (text: string, frText = '') => {
@@ -323,9 +329,9 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   function explain() {
     const n = stampCount(c);
     lucieSays(n === 0
-      ? (young ? "Bonjour! I'm Lucie. Welcome to French Town! Walk to a door to go in." : "Bonjour! I'm Lucie, your guide. Welcome to French Town! Walk up to a door, or tap a building, to go in. Do the job in each place to get a stamp in your passport.")
+      ? (young ? "Bonjour! I'm Lucie. Welcome to French Town! Tap a picture on my list to start." : "Bonjour! I'm Lucie, your guide. Welcome to French Town! Walk up to a door, or tap a building, to go in. Do the jobs on my list, and get a stamp in your passport from each place.")
       : n === STAMPS_IN_ALL ? (young ? 'You have every stamp! Bravo!' : 'Every stamp in your passport! Bravo! Visit any place to practise again.')
-        : (young ? 'Walk to a door to go in!' : `You have ${n} stamp${n === 1 ? '' : 's'}. Walk up to a door to visit another place.`), 'Bonjour !');
+        : (young ? 'Tap a picture on my list!' : `You have ${n} stamp${n === 1 ? '' : 's'}. Walk up to a door to visit another place.`), 'Bonjour !');
   }
 
   const still = () => { path = []; goal = null; vel.set(0, 0, 0); input.reset(); bubble.classList.remove('on'); };
@@ -340,12 +346,21 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
     fetchFor(id);
     tune([0, 4, 7], { step: 0.08 });
     bubble.classList.remove('on');
-    inside = openPlace({ root, child: c, young, rng, onTicket: (t) => { ticket = t; toast(root, 'You earned a train ticket!', 'star', 2400); }, onClose: () => {
+    // An errand for here comes first
+    const today = errandsFor(c), k = today.list.findIndex((e, i) => e.place === id && !today.done[i]);
+    let last = false;
+    liste.close();
+    inside = openPlace({ root, child: c, young, rng, ...(k >= 0 ? { errand: today.list[k], onErrand: () => { last = tickErrand(c, k) || last; liste.draw(); } } : {}), onTicket: (t) => { ticket = t; toast(root, 'You earned a train ticket!', 'star', 2400); }, onClose: () => {
       inside = null; drawPass();
       // Step back out of the door
       const s = spots.find((x) => x.id === id)!;
       pos.copy(s.stand); facing = 0;
       root.focus();
+      // All three done: Lucie's postcard, and it counts as a round
+      if (last) {
+        const t = countRound(c); if (t) { ticket = t; toast(root, 'You earned a train ticket!', 'star', 2400); }
+        postcard(root, c, () => root.focus());
+      }
     } }, p);
   }
 
@@ -445,7 +460,9 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   if (location.search.includes('test')) {
     (window as any).__town = {
       state: () => ({ x: pos.x, z: pos.z, inside: !!inside, goal, taps, path: path.length, stamps: PLACES.filter((p) => hasStamp(c, p.id, 'bronze')).map((p) => p.id), count: stampCount(c), saved: JSON.parse(JSON.stringify(frenchOf(c))) }),
-      walkTo: (id: PlaceId) => walkTo(id), goIn: (id: PlaceId) => goIn(id), passport, carnet,
+      walkTo: (id: PlaceId) => walkTo(id), goIn: (id: PlaceId) => goIn(id), passport, carnet, errands: () => errandsFor(c),
+      /** What it takes to draw the square: triangles and draw calls, shadows included. */
+      stats: () => { const i = stage3.renderer.info; i.autoReset = false; i.reset(); stage3.renderer.render(scene, camera); const out = { triangles: i.render.triangles, calls: i.render.calls, geometries: i.memory.geometries, textures: i.memory.textures }; i.autoReset = true; return out; },
       /** For pictures: stamps and words as they would be later on. */
       give: (f: (s: ReturnType<typeof frenchOf>) => void) => { f(frenchOf(c)); touchProgress(c.key); drawPass(); },
       resetStamps: () => { frenchOf(c).stamps = {}; for (const k of Object.keys(progressFor(c.key).bests)) if (k.startsWith('ft-')) delete progressFor(c.key).bests[k]; touchProgress(c.key); drawPass(); },

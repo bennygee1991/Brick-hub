@@ -130,25 +130,25 @@ export function animalPic(kind: AnimalKind, colour?: string): string {
   }
 }
 
-// ---------------------------------------------------------------- the home (a family, drawn as people)
-interface Person { skin: string; hair: string; top: string; long?: boolean; old?: boolean; beard?: boolean; baby?: boolean; small?: boolean }
-export function personPic(p: Person): string {
-  const s = p.baby ? 0.75 : p.small ? 0.88 : 1;
-  const hy = p.baby ? 28 : 24;
-  const t = `translate(${32 - 32 * s} ${64 - 64 * s}) scale(${s})`;
-  let b = '';
-  if (p.long) b += `<path d="M16 26c-2 14 0 26 4 30h24c4-4 6-16 4-30z" fill="${p.hair}" ${st(2)}/>`;
-  b += `<path d="M10 64c0-14 10-22 22-22s22 8 22 22z" fill="${p.top}" ${st()}/>`;
-  b += `<circle cx="32" cy="${hy}" r="${p.baby ? 15 : 14}" fill="${p.skin}" ${st()}/>`;
-  if (p.baby) b += `<path d="M30 10q2-4 5-2" fill="none" ${st(2)}/>`;
-  else if (p.old) b += `<path d="M18 22c0-10 6-14 14-14s14 4 14 14c-3-4-8-6-14-6s-11 2-14 6z" fill="${p.hair}" ${st(2)}/>`;
-  else b += `<path d="M17 24c-1-12 6-17 15-17s16 5 15 17c-4-6-9-9-15-8-6-1-11 2-15 8z" fill="${p.hair}" ${st(2)}/>`;
-  b += `<circle cx="27" cy="${hy + 1}" r="2" fill="${INK}"/><circle cx="37" cy="${hy + 1}" r="2" fill="${INK}"/>`;
-  b += `<path d="M27 ${hy + 7}q5 4 10 0" fill="none" ${st(2)}/>`;
-  b += `<ellipse cx="23" cy="${hy + 6}" rx="3" ry="1.8" fill="#F2729B" opacity=".5"/><ellipse cx="41" cy="${hy + 6}" rx="3" ry="1.8" fill="#F2729B" opacity=".5"/>`;
-  if (p.old) b += `<circle cx="27" cy="${hy + 1}" r="5" fill="none" ${st(1.6)}/><circle cx="37" cy="${hy + 1}" r="5" fill="none" ${st(1.6)}/><path d="M32 ${hy + 1}h0" ${st(1.6)}/>`;
-  if (p.beard) b += `<path d="M22 ${hy + 4}c2 10 18 10 20 0-3 3-7 4-10 4s-7-1-10-4z" fill="${p.hair}" ${st(1.8)}/>`;
-  return svg(`<g transform="${t}">${b}</g>`);
+// ---------------------------------------------------------------- the home (la famille Lapin, seen in their photo frames)
+interface Rabbit { fur: string; top: string; baby?: boolean; small?: boolean; flop?: boolean; bow?: boolean; tie?: boolean; beads?: boolean; glasses?: boolean; bun?: boolean; whiskers?: boolean }
+export function rabbitPic(p: Rabbit): string {
+  const s = p.baby ? 0.72 : p.small ? 0.84 : 1, pale = p.fur === '#FFF8EC' ? '#FFFFFF' : '#FFF8EC';
+  const ear = (x: number, tilt: number) => `<g transform="rotate(${tilt} ${x} 20)"><ellipse cx="${x}" cy="12" rx="5" ry="11" fill="${p.fur}" ${st(2.4)}/><ellipse cx="${x}" cy="13" rx="2.2" ry="7" fill="#F2729B"/></g>`;
+  let b = ear(25, -8) + (p.flop ? ear(41, 72) : ear(39, 8));
+  b += `<path d="M10 66c0-13 9-21 22-21s22 8 22 21z" fill="${p.top}" ${st()}/>`;
+  if (p.bun) b += `<circle cx="32" cy="16" r="6" fill="${p.fur}" ${st(2.2)}/>`;
+  b += `<ellipse cx="32" cy="32" rx="16" ry="14.5" fill="${p.fur}" ${st()}/><ellipse cx="32" cy="38" rx="8.5" ry="6.5" fill="${pale}"/>`;
+  b += `<circle cx="26" cy="31" r="2.6" fill="${INK}"/><circle cx="38" cy="31" r="2.6" fill="${INK}"/><circle cx="27" cy="30" r=".9" fill="#FFFFFF"/><circle cx="39" cy="30" r=".9" fill="#FFFFFF"/>`;
+  b += `<ellipse cx="32" cy="35.5" rx="2.2" ry="1.6" fill="#F2729B"/><path d="M28.5 39q3.5 3 7 0" fill="none" ${st(1.8)}/>`;
+  b += `<ellipse cx="21" cy="36" rx="2.8" ry="1.8" fill="#F2729B" opacity=".55"/><ellipse cx="43" cy="36" rx="2.8" ry="1.8" fill="#F2729B" opacity=".55"/>`;
+  if (p.glasses) b += `<circle cx="26" cy="31" r="5.4" fill="none" ${st(1.7)}/><circle cx="38" cy="31" r="5.4" fill="none" ${st(1.7)}/><path d="M31 30.5h2" ${st(1.7)}/>`;
+  if (p.whiskers) b += `<path d="M24 38c2 6 14 6 16 0-3 2-5 1-8 1s-5 1-8-1z" fill="#FFFFFF" ${st(1.6)}/>`;
+  if (p.tie) b += `<path d="M32 50l-8-5v10zM32 50l8-5v10z" fill="#E5484D" ${st(2)}/>`;
+  if (p.beads) b += [22, 27, 32, 37, 42].map((x) => `<circle cx="${x}" cy="${51 - Math.abs(x - 32) * 0.35}" r="2.4" fill="#FFF8EC" ${st(1.4)}/>`).join('');
+  if (p.bow) b += `<path d="M40 14l-7-5v10zM40 14l7-5v10z" fill="#E5484D" ${st(1.8)}/>`;
+  if (p.baby) b += `<path d="M22 52q10 9 20 0v12H22z" fill="#FFFFFF" ${st(2)}/><path d="M32 55l1.6 3 3.4.4-2.5 2.2.7 3.4-3.2-1.7-3.2 1.7.7-3.4-2.5-2.2 3.4-.4z" fill="#F5A524"/>`;
+  return svg(`<g transform="translate(${32 - 32 * s} ${64 - 64 * s}) scale(${s})">${b}</g>`);
 }
 
 // ---------------------------------------------------------------- the station (directions)
