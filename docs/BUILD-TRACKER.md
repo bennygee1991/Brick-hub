@@ -752,14 +752,14 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Arcade M3**
 
-- [ ] **LA-36** Big-buttons fallback, calm mode, phone performance
-- [ ] **LA-09** Cabinet game frame: "the answer is the joystick"
+- [x] **LA-36** Big-buttons fallback, calm mode, phone performance
+- [x] **LA-09** Cabinet game frame: "the answer is the joystick"
 
 **Session Arcade M4**
 
-- [ ] **LA-24** Penny Tokens
-- [ ] **LA-26** Three stars per cabinet and effort plaques
-- [ ] **LA-31** The new arcade floor
+- [x] **LA-24** Penny Tokens
+- [x] **LA-26** Three stars per cabinet and effort plaques
+- [x] **LA-31** The new arcade floor
 
 **Session Arcade M5**
 
@@ -1511,8 +1511,8 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Arcade S1**
 
-- [ ] **LA-05** Save the original question for Try Again; validate saved misses
-- [ ] **LA-06** Small fixes: Again after Try Again, duplicate hear button
+- [x] **LA-05** Save the original question for Try Again; validate saved misses
+- [x] **LA-06** Small fixes: Again after Try Again, duplicate hear button
 - [ ] **LA-30** Streak lights, the golden question and Penny's silly moments
 
 **Session Arcade S2**

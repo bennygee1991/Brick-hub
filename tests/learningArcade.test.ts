@@ -83,10 +83,10 @@ describe('Scores and Try Again', () => {
     const scores: Record<string, Score> = {};
     const k = scoreKey('tables', 'challenge', true);
     expect(k).toBe('tables:challenge:timed');
-    expect(scoreRound(scores, k, 7, 9)).toEqual({ isBest: false, first: true, change: null, best: 7 });
-    expect(scoreRound(scores, k, 5, 8)).toEqual({ isBest: false, first: false, change: -2, best: 7 });
-    expect(scoreRound(scores, k, 9, 10)).toEqual({ isBest: true, first: false, change: 4, best: 9 });
-    expect(scores[k]).toEqual({ best: 9, last: 9, plays: 3, acc: 90 });
+    expect(scoreRound(scores, k, 7, 9)).toEqual({ isBest: false, first: true, change: null, best: 7, stars: 1 });
+    expect(scoreRound(scores, k, 5, 8)).toEqual({ isBest: false, first: false, change: -2, best: 7, stars: 1 });
+    expect(scoreRound(scores, k, 9, 10)).toEqual({ isBest: true, first: false, change: 4, best: 9, stars: 3 });
+    expect(scores[k]).toEqual({ best: 9, last: 9, plays: 3, acc: 90, stars: 3 });
   });
   it('a missed question waits in Try Again once, and leaves when it is got right', () => {
     const c = fam().family.children[1];
@@ -122,7 +122,7 @@ describe('In the classroom', () => {
       expect(root.querySelectorAll('.la-cab').length).toBe(young ? 5 : 6);
       // Try Again is empty at first: it says so and stays on the floor
       (root.querySelector('[data-cab="review"]') as HTMLElement).click();
-      expect(root.querySelector('.la-home')).toBeTruthy();
+      expect(root.querySelector('.la-floor')).toBeTruthy();
       const first = young ? 'count' : 'mental';
       (root.querySelector(`[data-cab="${first}"]`) as HTMLElement).click();
       if (young) expect(root.querySelector('.la-mode'), 'one tap and Ezra is playing').toBeNull();

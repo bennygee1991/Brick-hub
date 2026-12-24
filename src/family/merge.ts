@@ -9,6 +9,7 @@
  *   nothing won is lost: best scores, stations, stars, stickers and trophies come from both,
  *   and a robot named on one tablet keeps its name. The Word Workshop's words, toys and cards likewise.
  *   Word Detectives keeps every mystery solved, friend and sticker.
+ *   The Learning Arcade keeps the best of every score, and its tokens and prizes.
  *   French Town keeps every stamp and the better-practised copy of each word.
  *   A Treasure Hunt carries on from whichever tablet got furthest.
  * - Family settings: the newer copy wins.
@@ -144,6 +145,16 @@ export function mergeDetective(base: DetectiveLike, older: DetectiveLike): Detec
   if (base.lastDaily || older.lastDaily) out.lastDaily = latest(base.lastDaily, older.lastDaily);
   return out;
 }
+interface ArcadeScoreLike { best: number; last: number; plays: number; acc: number; stars?: number }
+interface ArcadeLike { scores?: Record<string, ArcadeScoreLike>; tokens?: number; spent?: number; tokenDay?: { day: string; n: number }; [k: string]: unknown }
+/** Learning Arcade: the best of each score, and tokens from whichever has earned more. The questions to try again are the newer copy's. */
+export function mergeArcade(base: ArcadeLike, older: ArcadeLike): ArcadeLike {
+  const out: ArcadeLike = { ...older, ...base };
+  out.scores = eachOf(base.scores, older.scores, (x, y) => ({ ...y, ...x, best: Math.max(x.best, y.best), plays: Math.max(x.plays, y.plays), ...(x.stars || y.stars ? { stars: Math.max(x.stars ?? 0, y.stars ?? 0) } : {}) }));
+  for (const k of ['tokens', 'spent'] as const) if (base[k] !== undefined || older[k] !== undefined) out[k] = Math.max(base[k] ?? 0, older[k] ?? 0);
+  if (base.tokenDay && older.tokenDay && base.tokenDay.day === older.tokenDay.day) out.tokenDay = { day: base.tokenDay.day, n: Math.max(base.tokenDay.n, older.tokenDay.n) };
+  return out;
+}
 interface HuntLike { seed?: number; stop: number; right: number; asked: number; runs: number; told?: boolean }
 /** Whichever has finished more Hunts; in the same Hunt, whichever has got further; otherwise the newer one, `a`, unless it isn't hunting. */
 export function mergeHunt(a: HuntLike | undefined, b: HuntLike | undefined): HuntLike | undefined {
@@ -189,6 +200,8 @@ export function mergeProgress<T extends ProgressLike>(a: T | undefined, b: T | u
   if (wx || wy) (out as Record<string, unknown>).wordWorkshop = wx && wy ? mergeWords(wx, wy) : wx ?? wy;
   const dx = (base as { detective?: DetectiveLike }).detective, dy = (older as { detective?: DetectiveLike }).detective;
   if (dx || dy) (out as Record<string, unknown>).detective = dx && dy ? mergeDetective(dx, dy) : dx ?? dy;
+  const ax = (base as { arcade?: ArcadeLike }).arcade, ay = (older as { arcade?: ArcadeLike }).arcade;
+  if (ax || ay) (out as Record<string, unknown>).arcade = ax && ay ? mergeArcade(ax, ay) : ax ?? ay;
   const town = mergeFrench((base as Record<string, unknown>).frenchTown, (older as Record<string, unknown>).frenchTown, base.updatedAt.slice(0, 10));
   if (town) (out as Record<string, unknown>).frenchTown = town;
   for (const k of ['questHunt', 'questTogether']) {

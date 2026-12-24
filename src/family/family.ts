@@ -62,7 +62,7 @@ export interface HomeworkSettings {
   /** Learning level per subject, set by a grown-up, and whether it adjusts itself (see homework/learning.ts). */
   subjects?: Partial<Record<SubjectId, SubjectSetting>>;
   /** Access needs, kept apart from learning level: they never make the work easier or harder. */
-  access?: { bigText?: boolean; readAloud?: boolean; calm?: boolean; /** The little scenes above a round's questions (on unless turned off). */ scenes?: boolean };
+  access?: { bigText?: boolean; readAloud?: boolean; calm?: boolean; /** The little scenes above a round's questions (on unless turned off). */ scenes?: boolean; /** The arcade's answers as plain big buttons instead of toy games. */ bigButtons?: boolean };
   /** Number Rocket: every planet open, not one after another. */
   rocketOpen?: boolean;
   /** Word Workshop phonics: the last sound set school has taught (index into phonics SETS). Unset = by the date. */
@@ -199,7 +199,7 @@ export interface Progress {
   /** Word Workshop (Spellings). Read it through workshopOf() (homework/spell/save.ts), which brings an older one up to date. */
   wordWorkshop?: WordWorkshopSave;
   /** Learning Arcade: per cabinet and mode, the best score, last score and plays; and questions to try again. */
-  arcade?: { scores: Record<string, { best: number; last: number; plays: number; acc: number }>; misses: unknown[] };
+  arcade?: ArcadeSave;
   /** Sticker Book: the day each sticker was won, by sticker id. */
   stickers?: Record<string, string>;
   /** Today's Plan: the tables chosen for that day. */
@@ -234,6 +234,24 @@ export interface DetectiveSave {
   stickers: Record<string, string>;
   /** The neighbourhood where each word was first met. */
   met: Record<string, number>;
+}
+
+/** The Learning Arcade. Everything but scores and misses came later, so a missing one means none yet. */
+export interface ArcadeSave {
+  /** By cabinet and way of playing. `stars` is the most won. */
+  scores: Record<string, { best: number; last: number; plays: number; acc: number; stars?: number }>;
+  /** Questions to try again, checked as they are read (homework/arcade/state.ts). */
+  misses: { skill: string; answer: string; input: string; id?: string }[];
+  /** Answers given in rounds too short to count as one. */
+  shortAnswers?: number;
+  /** The day each of Ezra's cabinets was last warmed up. */
+  warmed?: Record<string, string>;
+  /** Penny Tokens ever earned, and ever spent. */
+  tokens?: number;
+  spent?: number;
+  tokenDay?: { day: string; n: number };
+  /** The cabinet played last. */
+  last?: string;
 }
 
 /** Word Workshop, version 2. Version 1 had only stars, rounds, jar and sounds. */

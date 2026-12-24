@@ -12,6 +12,7 @@ import { retellWith, type Swaps } from '../retell';
 import '../rocket/skills';
 import { soundsUpTo } from '../spell/phonics';
 import { MISTAKES } from '../spell/year3';
+import { visualSvg } from '../visuals';
 import { SCREENS } from './art';
 
 export type CabinetId = 'count' | 'sounds' | 'words' | 'pattern' | 'mental' | 'tables' | 'spell' | 'meaning' | 'mixed' | 'review';
@@ -19,6 +20,8 @@ export type Mode = 'warm' | 'practice' | 'challenge';
 
 /** A question in the arcade: a Hub question, plus a sound or word to hear, and which subject it counts towards. */
 export interface ArcadeQ extends Question {
+  /** Tells one missed question from another. */
+  id?: string;
   /** A phonics sound to play (its id). */
   sound?: string;
   /** A word to say (the grown-up's recording if there is one). */
@@ -166,5 +169,22 @@ export function asChoices(q: ArcadeQ, r: Rng): ArcadeQ {
   return { ...q, input: 'choice', choices: near(r, n, 3, spread, 0) };
 }
 
+/** What makes a question itself: its skill, its answer and its picture. */
+function idOf(q: ArcadeQ): string {
+  let n = 5381;
+  for (const ch of JSON.stringify([q.text, q.say, q.visual ?? null])) n = ((n * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return `${q.skill}|${q.answer}|${n.toString(36)}`;
+}
+export const withId = (q: ArcadeQ): ArcadeQ => (q.id ? q : { ...q, id: idOf(q) });
 /** The same question, to tell whether a missed one has come back right. */
-export const sameQ = (a: Question, b: Question) => a.say === b.say && a.answer === b.answer && a.text === b.text;
+export const sameQ = (a: ArcadeQ, b: ArcadeQ): boolean => (a.id ?? idOf(a)) === (b.id ?? idOf(b));
+
+const str = (x: unknown): x is string => typeof x === 'string';
+/** Whether a saved question can still be asked. */
+export function isArcadeQ(x: unknown): x is ArcadeQ {
+  const q = x as Partial<ArcadeQ> | null;
+  if (!q || typeof q !== 'object' || !str(q.skill) || !str(q.answer) || !q.answer || !str(q.say) || !str(q.text) || !str(q.cabinet) || !str(q.subject)) return false;
+  if (q.input === 'choice') { if (!Array.isArray(q.choices) || !q.choices.every(str) || !q.choices.includes(q.answer)) return false; } else if (q.input !== 'pad') return false;
+  try { for (const v of [q.visual, ...(q.choiceVisuals ?? [])]) if (v && !visualSvg(v)) return false; } catch { return false; }
+  return true;
+}

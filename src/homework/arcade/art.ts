@@ -1,20 +1,41 @@
 /** Pictures for the Learning Arcade. All original, drawn as small SVGs. */
-const slice = (x: string) => x.replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
+import { picture } from '../../core/spriteImage';
+import { PAL } from '../../core/palette';
+import type { Plaque } from './state';
+
 const svg = (b: string, vb = '0 0 64 64') => `<svg viewBox="${vb}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
 
-/** Penny, the arcade's host: a cheerful golden token with a star stamped on her back. */
+/** Penny, the arcade's host: a cheerful golden token in a striped usher's cap, with a star stamped on her back. */
 export const PENNY = svg(
-  `<ellipse cx="32" cy="60" rx="16" ry="3" fill="#23324A" opacity=".18"/>
-  <circle cx="32" cy="32" r="26" fill="#F5A524"/>
-  <circle cx="32" cy="31" r="24" fill="#FFD84D"/>
-  <circle cx="32" cy="31" r="19" fill="none" stroke="#F5A524" stroke-width="2.5" stroke-dasharray="3 3"/>
-  <circle cx="24" cy="28" r="4.2" fill="#fff"/><circle cx="40" cy="28" r="4.2" fill="#fff"/>
-  <circle cx="24.8" cy="28.6" r="2.4" fill="#23324A"/><circle cx="40.8" cy="28.6" r="2.4" fill="#23324A"/>
-  <circle cx="25.6" cy="27.6" r=".8" fill="#fff"/><circle cx="41.6" cy="27.6" r=".8" fill="#fff"/>
-  <circle cx="18" cy="35" r="3" fill="#F2729B" opacity=".55"/><circle cx="46" cy="35" r="3" fill="#F2729B" opacity=".55"/>
-  <path d="M25 37q7 6 14 0" fill="none" stroke="#23324A" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M14 18q4-8 12-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`,
+  `<ellipse cx="32" cy="61" rx="15" ry="2.6" fill="#23324A" opacity=".18"/>
+  <path d="M25 55v5M39 55v5" stroke="#F5A524" stroke-width="5" stroke-linecap="round"/>
+  <path d="M10 38q-6 2-6 8M54 38q6 2 6 8" fill="none" stroke="#F5A524" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="32" cy="35" r="23" fill="#F5A524"/>
+  <circle cx="32" cy="34" r="21" fill="#FFD84D"/>
+  <circle cx="32" cy="34" r="17" fill="none" stroke="#F5A524" stroke-width="2" stroke-dasharray="3 3"/>
+  <ellipse cx="25" cy="32" rx="4.4" ry="5" fill="#fff"/><ellipse cx="39" cy="32" rx="4.4" ry="5" fill="#fff"/>
+  <circle cx="25.8" cy="32.8" r="2.8" fill="#23324A"/><circle cx="39.8" cy="32.8" r="2.8" fill="#23324A"/>
+  <circle cx="26.8" cy="31.4" r="1" fill="#fff"/><circle cx="40.8" cy="31.4" r="1" fill="#fff"/>
+  <circle cx="18.5" cy="39" r="2.8" fill="#F2729B" opacity=".6"/><circle cx="45.5" cy="39" r="2.8" fill="#F2729B" opacity=".6"/>
+  <path d="M26 41q6 6 12 0" fill="none" stroke="#23324A" stroke-width="2.4" stroke-linecap="round"/>
+  <g transform="rotate(8 34 12)"><rect x="24" y="4" width="20" height="10" rx="3" fill="#5B3FA8"/><path d="M28 4v10M34 4v10M40 4v10" stroke="#FFF1A8" stroke-width="2.6"/><rect x="22" y="12.5" width="24" height="3.6" rx="1.8" fill="#FFF1A8"/></g>`,
 );
+
+/** A Penny Token: gold, with a star stamped in it. */
+export const TOKEN = svg(
+  picture('homework/arcade_penny/token', 32, 32, 60, `<circle cx="32" cy="34" r="27" fill="#F5A524"/><circle cx="32" cy="31" r="26" fill="#FFD84D"/><circle cx="32" cy="31" r="20" fill="none" stroke="#F5A524" stroke-width="3"/>
+  <path d="M32 18l4 8.4 9 1-6.7 6.2 1.8 9L32 38l-8.1 4.6 1.8-9L19 27.4l9-1z" fill="#F5A524"/>`),
+);
+
+/** Penny's token jar. */
+export const JAR = svg(
+  picture('homework/arcade_penny/jar', 32, 34, 58, `<rect x="14" y="16" width="36" height="42" rx="9" fill="#FFFFFF" stroke="#23324A" stroke-width="3"/><rect x="17" y="8" width="30" height="9" rx="4" fill="#5B3FA8" stroke="#23324A" stroke-width="3"/>
+  <g stroke="#F5A524" stroke-width="2" fill="#FFD84D"><circle cx="24" cy="49" r="6"/><circle cx="38" cy="50" r="6"/><circle cx="31" cy="41" r="6"/><circle cx="41" cy="38" r="6"/><circle cx="23" cy="36" r="6"/></g>
+  <path d="M19 24v24" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round" opacity=".7"/>`),
+);
+
+/** The sign over the floor, with a bulb at every step along its edge. */
+export const SIGN = `<svg viewBox="0 0 300 64" role="img" aria-label="Learning Arcade" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="296" height="58" rx="22" fill="#5B3FA8"/><rect x="10" y="10" width="280" height="42" rx="15" fill="none" stroke="#FFF1A8" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 10.6"/><text x="150" y="41" text-anchor="middle" textLength="224" lengthAdjust="spacingAndGlyphs" fill="#FFF8EC" font-size="28" font-weight="700" font-family="Fredoka, sans-serif">Learning Arcade</text></svg>`;
 
 /** A small arcade cabinet in a colour, with a picture on its screen. */
 export function cabinet(colour: string, screen: string): string {
@@ -28,6 +49,32 @@ export function cabinet(colour: string, screen: string): string {
     <rect x="14" y="56" width="36" height="4" rx="2" fill="#23324A" opacity=".22"/>`,
   );
 }
+
+/** The trim of a cabinet that has earned a plaque. */
+const TRIM: Record<Plaque, [string, string]> = { bronze: [PAL.wood, PAL.orange], silver: [PAL.silver, PAL.slate], gold: [PAL.yellow, PAL.orange] };
+
+/** A whole cabinet for the arcade floor: bulbs, a picture on its screen, big round buttons and a plaque once it is earned. */
+export function bigCabinet(colour: string, screen: string, plaque: Plaque | null): string {
+  const [a, b] = plaque ? TRIM[plaque] : [colour, colour];
+  return svg(
+    `<rect x="6" y="170" width="108" height="8" rx="4" fill="#23324A" opacity=".25"/>
+    <rect x="3" y="8" width="114" height="166" rx="16" fill="${a}"${plaque ? ` stroke="${b}" stroke-width="3"` : ''}/>
+    <rect x="9" y="14" width="102" height="154" rx="12" fill="${colour}"/>
+    <rect x="9" y="14" width="102" height="14" rx="10" fill="#fff" opacity=".28"/>
+    <g fill="#FFF1A8" stroke="#F5A524" stroke-width="1">${Array.from({ length: 8 }, (_, i) => `<circle class="bulb" cx="${17 + i * 12.3}" cy="8" r="4"/>`).join('')}</g>
+    <rect x="17" y="24" width="86" height="58" rx="8" fill="#FFF8EC" stroke="#23324A" stroke-width="3"/>
+    <g transform="translate(24 28) scale(1.12 1.06)">${screen}</g>
+    <rect x="13" y="89" width="94" height="19" rx="7" fill="#23324A"/>
+    <circle cx="36" cy="98.5" r="5.5" fill="#E5484D"/><circle cx="60" cy="98.5" r="5.5" fill="#FFD84D"/><circle cx="84" cy="98.5" r="5.5" fill="#3BA7E8"/>
+    ${plaque ? `<rect x="42" y="158" width="36" height="13" rx="6" fill="${a}" stroke="${b}" stroke-width="2.5"/><path d="M60 160l1.7 3.4 3.8.5-2.8 2.6.7 3.7-3.4-1.8-3.4 1.8.7-3.7-2.8-2.6 3.8-.5z" fill="${b}"/>` : ''}`,
+    '0 0 120 180',
+  );
+}
+
+/** The sticker for a cabinet's gold plaque. */
+export const plaqueArt = (p: Plaque, screen: string): string => svg(
+  `<circle cx="32" cy="32" r="29" fill="${TRIM[p][0]}" stroke="${TRIM[p][1]}" stroke-width="4"/><rect x="13" y="18" width="38" height="28" rx="5" fill="#FFF8EC" stroke="#23324A" stroke-width="2.5"/><g transform="translate(15 20) scale(.53)">${screen}</g>`,
+);
 
 /** What each cabinet shows on its screen: a cream card with a picture (drawn in a 64 x 48 box). */
 const INK = '#23324A';
@@ -52,16 +99,6 @@ export const ROSETTE = svg(
   <circle cx="32" cy="26" r="20" fill="#FFD84D"/><circle cx="32" cy="26" r="14" fill="#FFF1A8"/>
   <path d="M32 16l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#F5A524"/>`,
 );
-
-/** The arcade room: lilac walls, a strip of warm bulbs and a plum carpet, behind the cabinets. */
-export const ROOM = slice(svg(
-  `<rect width="400" height="220" fill="#C9A7FF"/>
-  <rect y="150" width="400" height="70" fill="#5B3FA8"/><rect y="146" width="400" height="6" fill="#D9A066"/>
-  <g opacity=".4">${Array.from({ length: 10 }, (_, i) => `<rect x="${i * 40}" y="152" width="20" height="68" fill="#8B5CF6"/>`).join('')}</g>
-  <rect y="9" width="400" height="10" fill="#FFF1A8"/>
-  ${Array.from({ length: 14 }, (_, i) => `<circle cx="${14 + i * 29}" cy="14" r="4" fill="${['#FFD84D', '#7BC74D', '#F2729B', '#3BA7E8'][i % 4]}"/>`).join('')}`,
-  '0 0 400 220',
-));
 
 /** A stopwatch, for the clock switch. */
 export const WATCH = svg(

@@ -50,6 +50,30 @@ shows the right one before moving on. Ezra's arcade never has a clock.
 The clock counts play, not time: it waits while the app is hidden or paused, and while a word is
 being said (3 seconds at the most).
 
+## Toy games: the answer is the joystick
+
+A cabinet can be a little toy game (`src/homework/arcade/games/`). `arcade.ts` asks the question,
+keeps the score and makes the answer buttons; the game only draws its field, puts a toy inside each
+button and plays the toy moments (`games/game.ts` says exactly what a game must do). So the clues,
+hints, Try Again, tickets and learning levels are the same in every cabinet, and a test plays one
+round both ways and compares everything that was saved.
+
+- Answers are at least 96 px for Ezra and 72 px for Ebony-Rose. Keys 1 to 9 still pick them.
+- **Big buttons**: a grown-up's switch for each child (also on when "moving scenes" is off) plays
+  every cabinet with plain buttons. A game that won't load or draw does the same by itself.
+- Nothing runs a loop. Idle movement is CSS, which stops by itself when the app is hidden, in calm
+  mode and for reduced motion.
+
+## Penny Tokens, stars and plaques
+
+- One token for a right answer on the first or second try, and one more each time 5 (Ezra: 3) are
+  right first time in a row. Nothing is ever taken away, and speed earns nothing.
+- The jar holds 150 a day. A child who played before there were tokens found 10.
+- Three stars, by the Hub's rule. On the clock: 10 right for two, and 20 or a new best for three.
+- A cabinet gets a bronze, silver then gold plaque after 3, 10 and 25 rounds, however they went.
+  A gold one is a sticker.
+- Two tablets: the best of every score, and the most tokens, are kept (`mergeArcade`).
+
 ## Scores, bests and review
 
 - Each cabinet and way of playing keeps a **personal best**, the **last score** and the number of
@@ -95,8 +119,11 @@ being said (3 seconds at the most).
 
 ## Files
 
-- `src/homework/arcade/arcade.ts`: the arcade floor, choosing how to play, a round (choices and
-  the number pad, clock), the end of a round, scores and Try Again.
+- `src/homework/arcade/arcade.ts`: choosing how to play, a round (choices and the number pad,
+  clock) and the end of a round.
+- `floor.ts`: the row of cabinets, and Penny. `penny.ts`: what she says.
+- `state.ts`: scores, stars, plaques, tokens and Try Again. `clock.ts`: the 60 seconds.
+- `games/`: the toy games. `arcade.css`: how it all looks.
 - `src/homework/arcade/cabinets.ts`: the cabinets and their questions.
 - `src/homework/arcade/art.ts`: Penny, the cabinets, the room, the rosette and the stopwatch.
 - `src/homework/activities.ts`, `classroom.ts`: the new `arcade` table for both children. It
