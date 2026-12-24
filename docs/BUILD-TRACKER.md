@@ -568,8 +568,10 @@ People done 24 December: Pom-Pom, Lulu Lamb, Barnaby Bun, Mr Bumble, and the kit
 
 House done 24 December: the stairs, front door, coat hooks and roof (`art/blender/dream/house.py`). The rooms' walls, floors, archways and floor edges stay code-made, because the children paint them and each room is merged for speed. They already have the shapes the art list asks for (`room_*`, `house_frame`, `house_hall`, `house_landing`), so no models are needed. Still to make: `present_box` (drawn as a picture now), `glitter_star`, and the effect and screen pictures.
 
+Played through from the first card to the results on 24 December, by a script with one finger, as a new Little Helper and a new older child, on a phone and a tablet size (`node scripts/dream-smoke.mjs`, change 28). It is not the children, and not their tablets. That found and fixed: a visitor rang before a new child had touched anything (now after the first piece goes in), a visitor's card could cover the results, a slanting pull from the tray only scrolled it, and "1 things". Daily stars and the shop have no tests because they are not built (changes 16 and 21).
+
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **28** Tests for the new rules (add tests with every change; tick once pass 1 is covered)
+- [x] **28** Tests for the new rules (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

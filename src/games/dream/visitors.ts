@@ -108,6 +108,8 @@ export function describe(req: Ask): string {
 
 /** Twenty minutes between callers, or a new day. */
 export const REST_MS = 20 * 60 * 1000;
+/** Somebody new has a look round, and puts something in the house, before the very first caller. */
+export const notYet = (d: DreamSave): boolean => !d.visitor && !d.lastGuest && !d.rooms.some((r) => r.items.length);
 export function visitorDue(d: DreamSave, now: number, today: string): boolean {
   if (d.visitor) return false;
   if (!d.lastGuest) return true;

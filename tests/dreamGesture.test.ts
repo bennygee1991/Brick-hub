@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOLD, trayGesture } from '../src/games/dream/gesture';
+import { HOLD, lifted, trayGesture } from '../src/games/dream/gesture';
 
 describe('a finger on the furniture tray', () => {
   it('pulls a piece out when it goes up', () => {
@@ -21,5 +21,13 @@ describe('a finger on the furniture tray', () => {
     expect(trayGesture(2, 3, 120, true)).toBe('tap');
     expect(trayGesture(2, 3, 120)).toBe('pending');
     expect(trayGesture(30, 0, 120, true)).toBe('scroll');
+  });
+});
+
+describe('a slanting pull from the tray', () => {
+  it('counts once the finger is well above the tray, and not for a wobbly scroll', () => {
+    expect(lifted(250, 300)).toBe(true);
+    expect(lifted(280, 300)).toBe(false);
+    expect(lifted(340, 300)).toBe(false);
   });
 });

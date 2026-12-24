@@ -56,6 +56,8 @@ export interface Guests {
   tapped(ray: THREE.Raycaster): boolean;
   ready(): void;
   readonly state: { ask: string | null; met: boolean[]; card: boolean; party: boolean; leading: boolean; hearts: number };
+  /** Puts a card away, because something else is coming up. */
+  quiet(): void;
   dispose(): void;
 }
 
@@ -258,6 +260,7 @@ export function makeGuests(H: House): Guests {
     },
     ready: start,
     get state() { return { ask: req?.id ?? null, met: [...met], card: !!card, party: !!party, leading, hearts: d.hearts }; },
+    quiet() { closeCard(); },
     dispose() { gone = true; closePresent?.(); card?.remove(); list.remove(); hearts.remove(); group.removeFromParent(); },
   };
 }

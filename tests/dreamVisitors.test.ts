@@ -1,7 +1,7 @@
 import { describe as group, expect, it } from 'vitest';
 import { FLOORS, item, PAINTS, ROOMS } from '../src/games/dream/catalog';
 import { addHearts, LEVELS, migrate, newDream, nextPresent, presentWaiting, PRESENTS, READY, type DreamSave } from '../src/games/dream/progress';
-import { bestRoom, checkRequest, describe, goodbye, invite, pickRequest, request, REQUESTS, REST_MS, visitorDue, VISITORS } from '../src/games/dream/visitors';
+import { bestRoom, checkRequest, describe, goodbye, invite, pickRequest, request, REQUESTS, REST_MS, notYet, visitorDue, VISITORS } from '../src/games/dream/visitors';
 
 const seeded = (n: number) => () => (n = (n * 16807) % 2147483647) / 2147483647;
 const place = (d: DreamSave, room: number, k: string, c = 0) => d.rooms[room].items.push({ k, x: 0, z: 0, r: 0, c });
@@ -72,6 +72,15 @@ group('who calls, and when', () => {
     const d = newDream();
     for (const k of ['teddy', 'flowerbed', 'lamp', 'bookshelf', 'plant']) place(d, 0, k);
     for (let i = 1; i < 60; i++) expect(['lulu-teddy', 'bumble-flowers', 'wick-lamp', 'bobbin-books', 'pebbling-plant']).not.toContain(pickRequest(d, false, 0, seeded(i)).id);
+  });
+
+  it('lets somebody new put something in the house before anyone rings', () => {
+    const d = newDream();
+    expect(notYet(d)).toBe(true);
+    place(d, 2, 'sofa');
+    expect(notYet(d)).toBe(false);
+    d.rooms[2].items = []; d.lastGuest = { at: 5, day: 'A' };
+    expect(notYet(d)).toBe(false); // an empty house later on doesn't keep anyone away
   });
 
   it('waits twenty minutes, or until a new day, before the next one', () => {

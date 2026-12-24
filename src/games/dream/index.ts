@@ -33,12 +33,13 @@ import { touchControls } from '../../ui/touchControls';
 import type { IconName } from '../../ui/icons';
 import { COLOURS, FLOOR_ICON, FLOORS, HOUSE_ICON, item, ITEMS, type ItemDef, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, UNDO_ICON, RX, RZ } from './catalog';
 import { addItem, clampItem, freeSpot, loadDream, MAX_ITEMS, removeItem, rotateItem, showTown, storeDream, type DreamSave, type Placed } from './house';
-import { HOLD, trayGesture } from './gesture';
+import { HOLD, lifted, trayGesture } from './gesture';
 import { history, type History } from './history';
 import { line, type LineId } from './lines';
 import { batterySaver } from '../../core/saver';
 import { Blobs, RoomBake, SHADOW_TALL } from './bake';
 import { Fx } from './fx';
+import { notYet } from './visitors';
 import { petBody, type Pet } from './friends';
 import { makeGuests, type Guests } from './guests';
 import { PETS, type PetKind } from './progress';
@@ -494,7 +495,7 @@ function bindPointer(s: Session) {
       // A mouse has a wheel for scrolling, so with one any pull picks the piece up
       const g = q.mouse ? (Math.hypot(dx, dy) > 8 ? 'drag' : 'pending') : trayGesture(dx, dy, performance.now() - q.at);
       if (g === 'pending') return;
-      if (g === 'scroll') { endPending(s); return; }
+      if (g === 'scroll') { endPending(s); slide(q); return; }
       pickUp(s);
     }
     const d = s.drag;
@@ -546,7 +547,7 @@ function bindPointer(s: Session) {
   /** The touch was taken away (the tray scrolled, or a call came in): nothing is placed. */
   const cancel = (e: PointerEvent) => {
     press = null;
-    if (s.pending?.id === e.pointerId) { endPending(s); return; }
+    if (s.pending?.id === e.pointerId) { const q = s.pending; endPending(s); slide(q); return; }
     const d = s.drag;
     if (!d || d.id !== e.pointerId) return;
     s.drag = null;
@@ -557,6 +558,23 @@ function bindPointer(s: Session) {
       s.ui.undo.disabled = !s.undo.size;
       select(s, null); buildRoom(s); persist(s);
     } else select(s, s.selected);
+  };
+  // Once the tray scrolls, only touch events still say where the finger is
+  const SLID = -7;
+  const slide = (q: Pending) => {
+    if (q.mouse) return;
+    const tray = s.ui.tray, at = (e: TouchEvent) => { const f = e.targetTouches[0] ?? e.changedTouches[0]; return { pointerId: SLID, clientX: f.clientX, clientY: f.clientY } as PointerEvent; };
+    const follow = (e: TouchEvent) => {
+      const f = at(e);
+      if (!s.drag && !s.paused && s.deco && lifted(f.clientY, tray.getBoundingClientRect().top)) { s.pending = { ...q, id: SLID }; pickUp(s); tray.style.overflowX = 'hidden'; }
+      if (s.drag?.id === SLID) move(f);
+    };
+    const over = (e: TouchEvent) => {
+      q.tile.removeEventListener('touchmove', follow); q.tile.removeEventListener('touchend', over); q.tile.removeEventListener('touchcancel', over);
+      tray.style.overflowX = '';
+      if (s.drag?.id === SLID) (e.type === 'touchend' ? up : cancel)(at(e));
+    };
+    q.tile.addEventListener('touchmove', follow, { passive: true }); q.tile.addEventListener('touchend', over); q.tile.addEventListener('touchcancel', over);
   };
   el.addEventListener('pointerdown', down);
   window.addEventListener('pointermove', move);
@@ -954,6 +972,7 @@ function finish(s: Session) {
   closePopup(s);
   if (!s.save.rooms.some((r) => r.items.length)) { sfx('pop'); say(s, 'empty', 'plus'); return; }
   select(s, null);
+  s.guests?.quiet();
   const res = showTown(s.save, ukDay(new Date()));
   persist(s);
   town.report({ game: 'dream', event: 'room_done', data: { walls: s.save.rooms.map((r) => r.wall), items: res.items } }, s.profile);
@@ -965,7 +984,7 @@ function finish(s: Session) {
   s.ctx.finish({
     // Stars are for doing what a visitor asked. Decorating is just for fun
     coins: res.coins, headline: res.coins ? 'What a lovely home!' : 'Saved! Your house looks lovely.',
-    score: { board: 'dream-items', value: res.items, lowerIsBetter: false, label: `${res.items} things` },
+    score: { board: 'dream-items', value: res.items, lowerIsBetter: false, label: `${res.items} ${res.items === 1 ? 'thing' : 'things'}` },
   }, { againLabel: 'Keep decorating', onAgain: () => { s.paused = false; } });
 }
 
@@ -1075,7 +1094,7 @@ const game: GameModule = {
     ctx.timers.after(1.5, () => { if (S === s && s.zoom === 'whole') s.zoom = 'walk'; });
     if (s.save.pet) bringPet(s, s.save.pet.kind);
     // Whoever is calling gives you a moment to come in first
-    const ring = () => { if (S === s) { if (s.paused || s.drag || s.deco) ctx.timers.after(1.5, ring); else s.guests?.arrive(); } };
+    const ring = () => { if (S === s) { if (s.paused || s.drag || s.deco || s.climb || notYet(s.save)) ctx.timers.after(1.5, ring); else s.guests?.arrive(); } };
     s.rooms.forEach((_, i) => furnish(s, i));
     placeCamera(s, 0);
     stage.onFrame((dt, t) => frame(s, dt, t));
