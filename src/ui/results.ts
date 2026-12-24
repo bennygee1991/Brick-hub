@@ -36,7 +36,8 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
   const stopStars = v.stars !== undefined ? threeStars(card, finishStars(v.stars)) : () => {};
 
   const amount = h('span', {}, '+0');
-  card.append(h('div', { class: 'earn', 'aria-label': `${v.coins} coins` }, iconEl('coin'), amount));
+  // Nothing earned is nothing to show
+  if (v.coins || v.stars !== undefined) card.append(h('div', { class: 'earn', 'aria-label': `${v.coins} coins` }, iconEl('coin'), amount));
   // Count the coins up
   const steps = Math.min(v.coins, 30);
   for (let i = 1; i <= steps; i++) {

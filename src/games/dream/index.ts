@@ -4,8 +4,11 @@
  * in the toy box, or undo it. Six rooms, wall paints and floors. "Show the town" saves it,
  * and the house's windows in town take on the rooms' colours.
  *
- * Visiting the other child's house opens it look-only (ctx.viewOnly): the
- * rooms can be walked through, but nothing can be moved and nothing is saved.
+ * The child's own animal lives here. It walks about (walk.ts) and plays with the
+ * furniture (play.ts); the big paintbrush opens decorating and the tick closes it.
+ *
+ * Visiting the other child's house (ctx.viewOnly), the visitor's animal walks and
+ * plays, but nothing can be moved and nothing is saved.
  */
 import * as THREE from 'three';
 import { pickRay } from '../../core/bake';
@@ -14,20 +17,28 @@ import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
 import { addScore } from '../../core/rewards';
 import { speak } from '../../core/speak';
+import { cloneModel, modelReady, preloadArea, recolour as recolourModel } from '../../core/models';
 import { PAL } from '../../core/palette';
-import { commit } from '../../core/state';
+import { ukDay } from '../../family/purse';
+import { activePlayer, commit } from '../../core/state';
+import { profileAvatar, type Avatar } from '../../core/avatar3d';
+import { isCalm } from '../../core/calm';
+import { input } from '../../core/input';
 import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
 import { mat, put, rbox } from '../../hub/toy';
 import { button, confetti, h, htmlEl, iconEl, toast } from '../../ui/dom';
 import { avatarIcon } from '../../ui/avatarIcon';
-import { starPop } from '../../ui/celebrate';
+import { touchControls } from '../../ui/touchControls';
 import type { IconName } from '../../ui/icons';
 import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, type ItemDef, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, UNDO_ICON, RX, RZ, WALL_H } from './catalog';
 import { addItem, clampItem, freeSpot, loadDream, MAX_ITEMS, removeItem, rotateItem, showTown, storeDream, type DreamSave, type Placed } from './house';
 import { HOLD, trayGesture } from './gesture';
 import { history, type History } from './history';
 import { line, type LineId } from './lines';
+import { Fx } from './fx';
+import { DOING, Player, type Doing, type PlayId } from './play';
+import { BODY, boxes, pushOut, standBy, Walker, type Box } from './walk';
 
 interface Drag { it: Placed | null; k?: string; id: number; sx: number; sy: number; moved: boolean; off: THREE.Vector3; fromTray: boolean; /** The room before this piece was moved has been remembered. */ kept?: boolean }
 /** A finger on a tray piece that has not yet said whether it is a tap, a pull or a scroll. */
@@ -40,16 +51,36 @@ interface Session {
   undo: History;
   /** Pieces shrinking into the toy box. */
   leaving: { o: THREE.Object3D; t: number }[];
-  ui: { tabs: HTMLElement; tray: HTMLElement; sel: HTMLElement; box: HTMLElement; undo: HTMLButtonElement; popup: HTMLElement | null; count: HTMLElement };
+  ui: { tabs: HTMLElement; tray: HTMLElement; sel: HTMLElement; box: HTMLElement; undo: HTMLButtonElement; brush: HTMLElement; popup: HTMLElement | null; count: HTMLElement };
   shell: Shell;
   highlight: THREE.Mesh; offs: (() => void)[]; t: number;
   /** Someone else's house: look, don't touch. */
   view: boolean;
+  /** Decorating (the tray is out), rather than walking about. */
+  deco: boolean;
+  /** How far the camera stands back: 0 decorating, 1 walking. */
+  wide: number;
+  me: Avatar; walker: Walker; player: Player; fx: Fx; boxes: Box[];
+  /** The piece being walked to, and the one to play with after this. */
+  target: { it: Placed; id: PlayId } | null; next: { it: Placed; id: PlayId } | null;
+  /** The stick is still being pushed from walking into something, so it doesn't end the game that started. */
+  held: boolean;
+  /** Lamps that have been switched on. */
+  lit: Set<Placed>; halos: Map<Placed, THREE.Object3D>;
 }
 
 let S: Session | null = null;
 
 // ---------------------------------------------------------------- pictures of the furniture
+
+/** The Blender model in the child's colour, or the built-in one if it hasn't loaded. */
+function makePiece(def: ItemDef, colour: number): THREE.Object3D {
+  const c = COLOURS[colour] ?? COLOURS[def.colour];
+  const m = def.model && modelReady('dream', def.model) ? cloneModel('dream', def.model, { lod: false }) : null;
+  if (!m) return def.build(c);
+  recolourModel(m, 'accent', c);
+  return m;
+}
 
 /** Made once a page: a second visit has them straight away. */
 const THUMBS = new Map<string, string>();
@@ -75,7 +106,7 @@ function makeThumbs(alive: () => boolean, done: (id: string, src: string) => voi
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
   const draw = (def: ItemDef) => {
-    const g = def.build(COLOURS[def.colour]);
+    const g = makePiece(def, def.colour);
     scene.add(g);
     const sph = new THREE.Box3().setFromObject(g).getBoundingSphere(new THREE.Sphere());
     const dir = def.wall ? new THREE.Vector3(0, 0, 1) : def.flat ? new THREE.Vector3(0.4, 1.4, 1).normalize() : new THREE.Vector3(0.9, 0.7, 1.4).normalize();
@@ -196,22 +227,32 @@ function dressShell(sh: Shell, wall: string, floor: string, pattern: number) {
 }
 
 function buildRoom(s: Session) {
+  s.player.stop();
+  s.fx.clear();
+  s.target = s.next = null;
+  s.halos.clear();
   const r = s.save.rooms[s.room];
   s.roomGroup.clear();
   s.objs.clear();
   s.leaving = [];
   dressShell(s.shell, r.wall, r.floor, s.room % 3);
   for (const it of r.items) addObj(s, it);
-  s.roomGroup.add(s.shell.group, s.highlight);
+  s.roomGroup.add(s.shell.group, s.highlight, s.me.group, s.player.props, s.fx.group);
+  s.boxes = boxes(r);
+  pushOut(s.walker, s.boxes);
   s.ui.count.textContent = `${r.items.length}`;
 }
 
 function addObj(s: Session, it: Placed): THREE.Object3D {
   const def = item(it.k)!;
-  const o = def.build(COLOURS[it.c] ?? COLOURS[def.colour]);
+  const o = makePiece(def, it.c);
   o.traverse((c) => (c.userData.placed = it));
   s.roomGroup.add(o);
   s.objs.set(it, o);
+  // For the things that pop out of toy boxes and cookers
+  o.userData.toy = () => makePiece(item(it.k === 'wardrobe' ? 'teddy' : it.k === 'tent' ? 'duck' : 'horse')!, 8);
+  o.userData.bake = () => makePiece(item('cake')!, 0);
+  o.userData.lit = s.lit.has(it);
   poseObj(s, it);
   return o;
 }
@@ -363,19 +404,9 @@ function pickUp(s: Session) {
 
 function bindPointer(s: Session) {
   const el = s.stage.renderer.domElement;
-  let hinted = 0;
+  let press: { id: number; x: number; y: number; at: number } | null = null;
   const down = (e: PointerEvent) => {
-    if (s.view) {
-      // Someone else's: admire it. It wiggles and sparkles, with a kind word now and then
-      const it = pickItem(s, e.clientX, e.clientY), o = it && s.objs.get(it);
-      if (!o) return;
-      o.userData.wiggle = 0;
-      sfx('sparkle');
-      const r = s.root.getBoundingClientRect();
-      starPop(s.root, e.clientX - r.left, e.clientY - r.top);
-      if (performance.now() - hinted > 6000) { hinted = performance.now(); say(s, 'visitTap', 'star', s.profile.name); }
-      return;
-    }
+    if (!s.deco) { if (!s.paused) press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() }; return; }
     if (s.paused || s.drag || s.pending) return;
     closePopup(s);
     const it = pickItem(s, e.clientX, e.clientY);
@@ -417,6 +448,12 @@ function bindPointer(s: Session) {
     s.ui.box.classList.toggle('hot', overEl(s.ui.box, e.clientX, e.clientY));
   };
   const up = (e: PointerEvent) => {
+    if (press?.id === e.pointerId) {
+      const p = press;
+      press = null;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 16) tapAt(s, e.clientX, e.clientY, performance.now() - p.at > 450);
+      return;
+    }
     const q = s.pending;
     if (q && q.id === e.pointerId) {
       const g = q.mouse ? 'tap' : trayGesture(e.clientX - q.sx, e.clientY - q.sy, performance.now() - q.at, true);
@@ -440,6 +477,7 @@ function bindPointer(s: Session) {
   };
   /** The touch was taken away (the tray scrolled, or a call came in): nothing is placed. */
   const cancel = (e: PointerEvent) => {
+    press = null;
     if (s.pending?.id === e.pointerId) { endPending(s); return; }
     const d = s.drag;
     if (!d || d.id !== e.pointerId) return;
@@ -467,10 +505,10 @@ function bindPointer(s: Session) {
     const it = s.selected;
     const items = s.save.rooms[s.room].items;
     if (e.key === 'Escape') { e.preventDefault(); if (it) select(s, null); else s.ctx.menu(); return; }
-    if (s.view) {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); goRoom(s, (s.room + (e.key === 'ArrowLeft' ? ROOMS.length - 1 : 1)) % ROOMS.length); }
-      return;
-    }
+    // Numbers go to the rooms, and B is the paintbrush
+    if (/^Digit[1-6]$/.test(e.code)) { goRoom(s, Number(e.code.slice(5)) - 1); return; }
+    if (e.code === 'KeyB' && !s.view) { decorate(s, !s.deco); return; }
+    if (!s.deco) return;
     if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undoLast(s); return; }
     if (e.ctrlKey || e.metaKey) return;
     if (e.code === 'KeyN' && items.length) { const i = it ? items.indexOf(it) : -1; select(s, items[(i + 1) % items.length]); sfx('tap'); return; }
@@ -526,6 +564,8 @@ function goRoom(s: Session, i: number, quiet = false) {
   s.room = i;
   select(s, null);
   closePopup(s);
+  s.walker.put(1.6, RZ, []);
+  s.walker.dir = 0;
   buildRoom(s);
   s.ui.tabs.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); });
   orderTray(s);
@@ -555,15 +595,20 @@ function buildUi(s: Session) {
   const undo = h('button', { class: 'btn white round dream-undo', type: 'button', 'aria-label': 'Undo', html: UNDO_ICON });
   undo.disabled = true;
   undo.addEventListener('click', () => undoLast(s));
-  const done = h('button', { class: 'btn green dream-done', type: 'button', 'aria-label': 'Show the town' }, iconEl('tick'));
-  done.addEventListener('click', () => { sfx('tap'); finish(s); });
+  const done = h('button', { class: 'btn green dream-done deco-only', type: 'button', 'aria-label': 'Finished decorating' }, iconEl('tick'));
+  done.addEventListener('click', () => { sfx('tap'); decorate(s, false); });
+  for (const b of [undo, paint, floor]) b.classList.add('deco-only');
+  const show = h('button', { class: 'btn green dream-done walk-only', type: 'button', 'aria-label': 'Show the town' }, iconEl('home'));
+  show.addEventListener('click', () => { sfx('tap'); finish(s); });
+  const brush = h('button', { class: 'btn round dream-brush walk-only', type: 'button', 'aria-label': 'Decorate' }, iconEl('brush'));
+  brush.addEventListener('click', () => { sfx('pop'); decorate(s, true); });
   const count = h('span', {}, '0');
   if (s.view) {
     // Whose house this is: their face and name, and no tools
     const face = htmlEl(avatarIcon(s.profile.animal, s.profile.colour));
     const who = h('div', { class: 'dream-visit', role: 'status' }, face, h('b', {}, `${s.profile.name}'s House`));
     s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), who));
-  } else s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), undo, paint, floor, done));
+  } else s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), undo, paint, floor, done, show), brush);
 
   // The tray of furniture
   const tray = h('div', { class: 'dream-tray', role: 'toolbar', 'aria-label': 'Furniture' });
@@ -603,7 +648,131 @@ function buildUi(s: Session) {
   box.hidden = true;
   box.addEventListener('click', () => { if (s.selected) { remember(s); boxIt(s, s.selected); } });
   if (!s.view) s.root.append(sel, box, tray);
-  s.ui = { tabs, tray, sel, box, undo, popup: null, count };
+  s.ui = { tabs, tray, sel, box, undo, brush, popup: null, count };
+}
+
+// ---------------------------------------------------------------- walking and playing
+
+/** How big an animal is beside the furniture. */
+const BIG = 0.85;
+
+/** Opens the tray and tools, or puts them away and goes back to walking. */
+function decorate(s: Session, on: boolean) {
+  if (s.view || s.paused || s.deco === on) return;
+  s.player.stop();
+  s.target = s.next = null;
+  s.walker.way = [];
+  endPending(s);
+  if (!on && s.drag) return;
+  closePopup(s);
+  select(s, null);
+  s.deco = on;
+  s.root.classList.toggle('walk', !on);
+  s.ui.brush.classList.remove('look');
+  s.boxes = boxes(s.save.rooms[s.room]);
+  if (on) { if (!s.save.rooms[s.room].items.length) say(s, 'decorate', 'brush'); } else { pushOut(s.walker, s.boxes); s.me.move(); sfx('sparkle'); }
+}
+
+/** A tap while walking: play with the piece there, or walk to that bit of floor. */
+function tapAt(s: Session, x: number, y: number, long = false) {
+  const it = pickItem(s, x, y);
+  // A rug is floor too: only its middle starts the dance
+  const p = hitPlane(s, x, y, false);
+  if (it && (!item(it.k)!.flat || (p && Math.hypot(p.x - it.x, p.z - it.z) < 0.7))) { goPlay(s, it, long); return; }
+  if (!p || Math.abs(p.x) > RX + 0.6 || Math.abs(p.z) > RZ + 1) return;
+  s.player.stop();
+  s.target = s.next = null;
+  s.held = false;
+  s.walker.go({ x: Math.max(-RX + BODY, Math.min(RX - BODY, p.x)), z: Math.max(-RZ + BODY, Math.min(RZ, p.z)) }, s.boxes);
+  s.fx.puff('star', new THREE.Vector3(p.x, 0.1, p.z), 1, { spread: 0.02, up: 0.3, life: 0.6 });
+  sfx('tap');
+}
+
+/** Walks to a piece and plays with it. While something else is being played with, it waits its turn. */
+function goPlay(s: Session, it: Placed, long = false) {
+  const def = item(it.k)!, id = (long && def.long) || def.play || 'wiggle';
+  sfx('tap');
+  if (s.player.busy) { if (s.player.piece !== it) s.next = { it, id }; return; }
+  s.target = { it, id };
+  const to = standBy(it, s.boxes, s.walker, !!(DOING[id] as Doing).seat || id === 'slide');
+  s.walker.go(to, s.boxes);
+  if (!s.walker.way.length) begin(s);
+}
+
+/** Turns to face the piece, and off it goes. */
+function begin(s: Session) {
+  const g = s.target;
+  s.target = null;
+  const o = g && s.objs.get(g.it);
+  if (!g || !o) return;
+  const w = s.walker, dx = o.position.x - w.x, dz = item(g.it.k)!.wall ? -1 : o.position.z - w.z;
+  if (Math.hypot(dx, dz) > 0.1) w.dir = Math.atan2(dx, dz);
+  s.player.start(g.id, g.it, o, w);
+}
+
+/** The piece on the wall that someone pushing up against it can reach. */
+const onWall = (s: Session): Placed | null => (s.walker.z > -RZ + BODY + 0.08 || input.move.y < 0.5 ? null
+  : s.save.rooms[s.room].items.find((it) => item(it.k)?.wall && Math.abs(it.x - s.walker.x) < 0.7) ?? null);
+
+/** One step of life at home: walking, playing, and the lamps. */
+function live(s: Session, dt: number, t: number) {
+  input.update();
+  const g = s.me.group, w = s.walker, step = Math.min(dt, 0.1);
+  s.me.speed = 0;
+  if (s.paused) { s.me.update(step, t); return; }
+  if (s.deco) {
+    // It moves out of the way of whatever is put down
+    if (!s.drag) { s.boxes = boxes(s.save.rooms[s.room]); pushOut(w, s.boxes); }
+  } else {
+    const push = Math.hypot(input.move.x, input.move.y);
+    if (push < 0.12) s.held = false;
+    if (s.player.busy && push > 0.3 && !s.held) { s.player.stop(); s.next = null; }
+    if (!s.player.busy) {
+      const { speed, arrived } = w.step(step, s.held ? { x: 0, y: 0 } : input.move, s.boxes);
+      s.me.speed = speed;
+      if (push > 0.12 && !s.held) s.target = null;
+      if (arrived && s.target) begin(s);
+      const wall = !s.held && onWall(s);
+      wallFor = wall ? wallFor + step : 0;
+      const it = w.leanFor > 0.4 ? w.leaning?.it : wallFor > 0.4 ? wall : null;
+      if (it && !s.held) { s.held = true; wallFor = 0; w.leaning = null; w.leanFor = 0; s.target = { it, id: item(it.k)!.play ?? 'wiggle' }; begin(s); }
+    }
+  }
+  const was = s.player.busy;
+  if (s.player.update(step)) { s.me.speed = 0; } else {
+    if (was) { pushOut(w, s.boxes); if (s.next) { const n = s.next; s.next = null; if (s.objs.has(n.it)) { goPlay(s, n.it); if (s.target) (s.target as { id: PlayId }).id = n.id; } } }
+    g.position.set(w.x, 0, w.z);
+    g.rotation.set(0, w.dir, 0, 'YXZ');
+  }
+  s.me.update(step, t);
+  s.fx.update(step);
+  lamps(s);
+}
+let wallFor = 0;
+
+let haloMat: THREE.SpriteMaterial | null = null;
+/** A lamp that is on glows, until you leave the house. */
+function lamps(s: Session) {
+  for (const [it, o] of s.objs) {
+    const on = !!o.userData.lit, have = s.halos.get(it);
+    if (on === !!have) continue;
+    if (!on) { s.lit.delete(it); have!.removeFromParent(); s.halos.delete(it); continue; }
+    s.lit.add(it);
+    if (!haloMat) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      if (g) { const r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, PAL.butter); r.addColorStop(1, 'transparent'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      haloMat = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0.75, blending: THREE.AdditiveBlending });
+    }
+    const all = new THREE.Group();
+    const spots = item(it.k)!.wall ? [-0.75, -0.38, 0, 0.38, 0.75].map((x) => new THREE.Vector3(x, -0.1, 0.25)) : [new THREE.Vector3(0, 1.6, 0.1)];
+    for (const v of spots) { const sp = new THREE.Sprite(haloMat); sp.position.copy(v); sp.scale.setScalar(spots.length > 1 ? 0.55 : 2.4); all.add(sp); }
+    o.add(all);
+    s.halos.set(it, all);
+  }
 }
 
 // ---------------------------------------------------------------- finish
@@ -613,7 +782,7 @@ function finish(s: Session) {
   closePopup(s);
   if (!s.save.rooms.some((r) => r.items.length)) { sfx('pop'); say(s, 'empty', 'plus'); return; }
   select(s, null);
-  const res = showTown(s.save);
+  const res = showTown(s.save, ukDay(new Date()));
   persist(s);
   town.report({ game: 'dream', event: 'room_done', data: { walls: s.save.rooms.map((r) => r.wall), items: res.items } }, s.profile);
   if (res.allRooms) town.report({ game: 'dream', event: 'all_rooms' }, s.profile);
@@ -622,7 +791,8 @@ function finish(s: Session) {
   tune([0, 4, 7, 12, 7, 12, 16], { step: 0.09, volume: 0.08 });
   addScore({ game: 'dream', board: 'dream-rooms', value: s.save.rooms.filter((r) => r.items.length >= 4).length, lowerIsBetter: false, assist: s.ctx.assist }, s.profile);
   s.ctx.finish({
-    coins: res.coins, stars: res.stars, headline: 'What a lovely home!',
+    // Stars are for doing what a visitor asked. Decorating is just for fun
+    coins: res.coins, headline: res.coins ? 'What a lovely home!' : 'Saved! Your house looks lovely.',
     score: { board: 'dream-items', value: res.items, lowerIsBetter: false, label: `${res.items} things` },
   }, { againLabel: 'Keep decorating', onAgain: () => { s.paused = false; } });
 }
@@ -633,12 +803,15 @@ function placeCamera(s: Session) {
   const cam = s.stage.camera;
   const a = cam.aspect || 1.6;
   const k = Math.max(1, 1.45 / a);
-  cam.position.set(4.2 * k, 6.4 * k, 10.2 * k);
-  cam.lookAt(0.3, 0.9 - (k - 1) * 0.8, 0);
+  // Walking there is no tray, so it stands back to show the pictures on the wall below the top bar
+  const far = k * (1 + 0.14 * s.wide), up = 0.45 * s.wide;
+  cam.position.set(4.2 * far, 6.4 * far, 10.2 * far);
+  cam.lookAt(0.3 - 0.25 * s.wide, 0.9 - (k - 1) * 0.8 + up, 0);
 }
 
 function frame(s: Session, dt: number, t: number) {
   s.t = t;
+  s.wide += ((s.deco ? 0 : 1) - s.wide) * (isCalm() ? 1 : Math.min(1, dt * 5));
   placeCamera(s);
   const it = s.selected;
   const hl = s.highlight;
@@ -658,15 +831,10 @@ function frame(s: Session, dt: number, t: number) {
       o.scale.setScalar(p < 1 ? 0.3 + p * 0.7 + Math.sin(p * Math.PI) * 0.25 : 1);
       if (p >= 1) delete o.userData.pop;
     }
-    if (o.userData.wiggle !== undefined) {
-      o.userData.wiggle += dt / 0.4;
-      const w = Math.min(1, o.userData.wiggle);
-      o.rotation.z = Math.sin(w * Math.PI * 4) * 0.12 * (1 - w);
-      if (w >= 1) { o.rotation.z = 0; delete o.userData.wiggle; }
-    }
   }
   for (const l of s.leaving) { l.t += dt * 4; l.o.scale.setScalar(Math.max(0.01, 1 - l.t)); if (l.t >= 1) l.o.removeFromParent(); }
   s.leaving = s.leaving.filter((l) => l.t < 1);
+  live(s, dt, t);
 }
 
 // ---------------------------------------------------------------- module
@@ -690,24 +858,40 @@ const game: GameModule = {
     const roomGroup = new THREE.Group();
     stage.scene.add(roomGroup);
     const highlight = new THREE.Mesh(rbox(1, 0.04, 1, 0.02), new THREE.MeshBasicMaterial({ color: PAL.yellow, transparent: true, opacity: 0.4, depthWrite: false }));
+    // In someone else's house, the visitor's own animal is the one walking about
+    const me = profileAvatar((view && activePlayer()) || profile), fx = new Fx();
+    me.group.scale.setScalar(BIG);
     const s: Session = {
       root, profile, ctx, stage, save: loadDream(profile), room: 0, roomGroup, objs: new Map(), selected: null, drag: null, pending: null, paused: false, undo: history(), leaving: [],
       ui: null as unknown as Session['ui'], shell: makeShell(), highlight, offs: [], t: 0, view,
+      deco: false, wide: 1, me, walker: new Walker(), player: new Player(fx, me.group, 1.5 * BIG), fx, boxes: [], target: null, next: null, held: false, lit: new Set(), halos: new Map(),
     };
     S = s;
     buildUi(s);
     bindPointer(s);
     // Visitors start in the first room with something in it
+    root.classList.add('walk');
+    const pad = touchControls(root, [], { onTap: (e) => { if (!s.paused) tapAt(s, e.clientX, e.clientY); } });
+    s.offs.push(() => pad());
     goRoom(s, view ? Math.max(0, s.save.rooms.findIndex((r) => r.items.length)) : 0);
     placeCamera(s);
     stage.onFrame((dt, t) => frame(s, dt, t));
     stage.start();
-    if (!view) makeThumbs(() => S === s, (id, src) => s.ui.tray.querySelector(`[data-k="${id}"]`)?.replaceChildren(h('img', { src, alt: '', draggable: 'false' })));
+    const pictures = () => makeThumbs(() => S === s, (id, src) => s.ui.tray.querySelector(`[data-k="${id}"]`)?.replaceChildren(h('img', { src, alt: '', draggable: 'false' })));
+    if (!ITEMS.some((d) => d.model)) { if (!view) pictures(); } else {
+      // The room is up straight away with built-in furniture, and changes to the models once they are in
+      void preloadArea('dream').then(() => {
+        if (S !== s) return;
+        const swap = () => { if (S !== s) return; if (s.drag) { setTimeout(swap, 200); return; } const it = s.selected, going = s.target; buildRoom(s); s.target = going; if (it) select(s, it); };
+        swap();
+        if (!view) pictures();
+      });
+    }
     if (view) say(s, s.save.rooms.some((r) => r.items.length) ? 'visitWelcome' : 'visitEmpty', 'home', profile.name, 2600);
-    else if (!s.save.shown) say(s, 'welcome', 'home', '', 2600);
+    else if (!s.save.rooms.some((r) => r.items.length)) { say(s, 'welcome', 'brush', '', 3000); s.ui.brush.classList.add('look'); }
 
     (window as unknown as { __dream?: unknown }).__dream = {
-      get state() { return { view: s.view, room: s.room, items: s.save.rooms.map((r) => r.items.length), selected: s.selected?.k ?? null, walls: s.save.rooms.map((r) => r.wall) }; },
+      get state() { return { view: s.view, room: s.room, items: s.save.rooms.map((r) => r.items.length), selected: s.selected?.k ?? null, deco: s.deco, x: s.walker.x, z: s.walker.z, playing: s.player.id, target: s.target?.it.k ?? null, walls: s.save.rooms.map((r) => r.wall) }; },
       add: (k: string, x?: number, z?: number) => placeNew(s, k, x === undefined ? undefined : { x, z: z ?? 0 }),
       room: (i: number) => goRoom(s, i),
       paint: (c: string) => { s.save.rooms[s.room].wall = c; buildRoom(s); persist(s); },
@@ -720,6 +904,9 @@ const game: GameModule = {
       },
       finish: () => finish(s),
       undo: () => undoLast(s),
+      decorate: (on: boolean) => decorate(s, on),
+      play: (i: number, long = false) => { const it = s.save.rooms[s.room].items[i]; if (it) goPlay(s, it, long); },
+      stand: (x: number, z: number) => s.walker.put(x, z, s.boxes),
       memory: () => s.stage.renderer.info.memory.textures,
     };
   },
@@ -727,8 +914,10 @@ const game: GameModule = {
     const s = S;
     if (!s) return;
     endPending(s);
+    s.player.stop();
     persist(s);
     s.offs.forEach((f) => f());
+    s.fx.dispose();
     s.stage.dispose();
     s.root.remove();
     S = null;

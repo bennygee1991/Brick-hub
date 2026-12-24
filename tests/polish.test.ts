@@ -150,11 +150,11 @@ describe('Dream House', () => {
     const p = addPlayer('Leo', 'panda');
     const d = loadDream(p);
     for (const [i, r] of d.rooms.entries()) for (let n = 0; n < 4; n++) addItem(r, freeSpot(r, ITEMS[(i * 4 + n) % ITEMS.length].id));
-    const first = showTown(d);
+    const first = showTown(d, '2026-12-24');
     expect(first.items).toBe(4 * ROOMS.length);
     expect(first.coins).toBeGreaterThan(3);
     expect(first.allRooms).toBe(true);
-    expect(showTown(d).coins).toBe(1);
+    expect(showTown(d, '2026-12-24').coins).toBe(0);
     d.rooms[1].wall = '#B8E4FF';
     storeDream(p, d);
     expect(windowColours(p)).toEqual([ROOMS[0].wall, '#B8E4FF', ROOMS[2].wall]);

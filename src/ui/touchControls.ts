@@ -139,7 +139,7 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     pid = e.pointerId;
     try { zone.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     const r = zone.getBoundingClientRect();
-    sx = e.clientX; sy = e.clientY; t0 = performance.now();
+    sx = e.clientX; sy = e.clientY; t0 = e.timeStamp;
     stick.classList.add('held');
     hideHint(0);
     if (style === 'stick') {
@@ -172,7 +172,7 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     if (e.pointerId !== pid) return;
     release();
     // A quick tap (not a push) can mean "walk there" in the village
-    if (opts.onTap && e.type === 'pointerup' && performance.now() - t0 < 300 && Math.hypot(e.clientX - sx, e.clientY - sy) < 12) opts.onTap(e);
+    if (opts.onTap && e.type === 'pointerup' && e.timeStamp - t0 < 300 && Math.hypot(e.clientX - sx, e.clientY - sy) < 12) opts.onTap(e);
   };
   zone.addEventListener('pointerup', end);
   zone.addEventListener('pointercancel', end);

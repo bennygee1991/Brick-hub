@@ -84,18 +84,17 @@ export function storeDream(p: Profile, d: DreamSave): void { p.games.dream = d; 
 
 export const totalItems = (d: DreamSave) => d.rooms.reduce((n, r) => n + r.items.length, 0);
 
-/** What "Show the town" earns: coins only for new pieces since last time, so it can't be farmed. */
-export function showTown(d: DreamSave): { coins: number; stars: number; items: number; allRooms: boolean } {
+/** Most coins that new pieces can earn in one go. */
+export const NEW_THINGS_MAX = 6;
+/** What the tick earns: a coin for every two new pieces, and one a day for tidying up. Pressing it again earns nothing more. */
+export function showTown(d: DreamSave, today: string): { coins: number; items: number; allRooms: boolean } {
   const items = totalItems(d);
   const fresh = Math.max(0, items - d.paid);
+  const tidy = d.lastPaidDay === today ? 0 : 1;
   d.paid = Math.max(d.paid, items);
+  d.lastPaidDay = today;
   d.shown++;
-  return {
-    coins: Math.min(8, 1 + Math.floor(fresh / 2)),
-    stars: items >= 15 ? 3 : items >= 8 ? 2 : 1,
-    items,
-    allRooms: d.rooms.every((r) => r.items.length >= 4),
-  };
+  return { coins: Math.min(NEW_THINGS_MAX, Math.floor(fresh / 2)) + tidy, items, allRooms: FIRST_ROOMS.every((id) => (d.rooms[ROOMS.findIndex((r) => r.id === id)]?.items.length ?? 0) >= 4) };
 }
 
 /** The colours the cottage windows show (bedroom, kitchen, living room). */

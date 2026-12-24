@@ -1,0 +1,344 @@
+{
+ "armchair": {
+  "bytes": 37988,
+  "tris": {
+   "lod0": 1466,
+   "lod1": 822
+  },
+  "script": "lounge",
+  "hash": "5f480b10"
+ },
+ "basin": {
+  "bytes": 29596,
+  "tris": {
+   "lod0": 786,
+   "lod1": 422
+  },
+  "script": "bathroom",
+  "hash": "02310d8e"
+ },
+ "bath": {
+  "bytes": 39284,
+  "tris": {
+   "lod0": 1464,
+   "lod1": 648
+  },
+  "script": "bathroom",
+  "hash": "c5688581"
+ },
+ "beanbag": {
+  "bytes": 35920,
+  "tris": {
+   "lod0": 676,
+   "lod1": 228
+  },
+  "script": "lounge",
+  "hash": "0da680bf"
+ },
+ "bed": {
+  "bytes": 98448,
+  "tris": {
+   "lod0": 2810,
+   "lod1": 1414
+  },
+  "script": "bedroom",
+  "hash": "408a9d54"
+ },
+ "bench": {
+  "bytes": 34056,
+  "tris": {
+   "lod0": 1192,
+   "lod1": 904
+  },
+  "script": "garden",
+  "hash": "638d95b9"
+ },
+ "birdbath": {
+  "bytes": 43760,
+  "tris": {
+   "lod0": 694,
+   "lod1": 374
+  },
+  "script": "garden",
+  "hash": "35d4cb00"
+ },
+ "birdhouse": {
+  "bytes": 29064,
+  "tris": {
+   "lod0": 600,
+   "lod1": 344
+  },
+  "script": "garden",
+  "hash": "df48b168"
+ },
+ "blocks": {
+  "bytes": 21748,
+  "tris": {
+   "lod0": 568,
+   "lod1": 456
+  },
+  "script": "playroom",
+  "hash": "12362424"
+ },
+ "bookshelf": {
+  "bytes": 70844,
+  "tris": {
+   "lod0": 1692,
+   "lod1": 1388
+  },
+  "script": "bedroom",
+  "hash": "498416e5"
+ },
+ "cake": {
+  "bytes": 45376,
+  "tris": {
+   "lod0": 892,
+   "lod1": 274
+  },
+  "script": "kitchen",
+  "hash": "4cc82fda"
+ },
+ "chair": {
+  "bytes": 40088,
+  "tris": {
+   "lod0": 734,
+   "lod1": 414
+  },
+  "script": "kitchen",
+  "hash": "bfcf544d"
+ },
+ "clock": {
+  "bytes": 36128,
+  "tris": {
+   "lod0": 718,
+   "lod1": 552
+  },
+  "script": "lounge",
+  "hash": "44ac774a"
+ },
+ "counter": {
+  "bytes": 46836,
+  "tris": {
+   "lod0": 1544,
+   "lod1": 1112
+  },
+  "script": "kitchen",
+  "hash": "dfd52f8a"
+ },
+ "drum": {
+  "bytes": 45108,
+  "tris": {
+   "lod0": 704,
+   "lod1": 296
+  },
+  "script": "playroom",
+  "hash": "c2b3ebd2"
+ },
+ "duck": {
+  "bytes": 20192,
+  "tris": {
+   "lod0": 602,
+   "lod1": 298
+  },
+  "script": "bathroom",
+  "hash": "3a29703f"
+ },
+ "easel": {
+  "bytes": 40628,
+  "tris": {
+   "lod0": 576,
+   "lod1": 468
+  },
+  "script": "playroom",
+  "hash": "240a9296"
+ },
+ "fishtank": {
+  "bytes": 65256,
+  "tris": {
+   "lod0": 1264,
+   "lod1": 872
+  },
+  "script": "lounge",
+  "hash": "5b35ddb5"
+ },
+ "flowerbed": {
+  "bytes": 89176,
+  "tris": {
+   "lod0": 1720,
+   "lod1": 1764
+  },
+  "script": "garden",
+  "hash": "08b9fbf7"
+ },
+ "fridge": {
+  "bytes": 53564,
+  "tris": {
+   "lod0": 1528,
+   "lod1": 1136
+  },
+  "script": "kitchen",
+  "hash": "3a1f279a"
+ },
+ "horse": {
+  "bytes": 66244,
+  "tris": {
+   "lod0": 1556,
+   "lod1": 904
+  },
+  "script": "playroom",
+  "hash": "7ae9f0ee"
+ },
+ "lamp": {
+  "bytes": 50212,
+  "tris": {
+   "lod0": 932,
+   "lod1": 264
+  },
+  "script": "bedroom",
+  "hash": "b20aa1cc"
+ },
+ "lights": {
+  "bytes": 30036,
+  "tris": {
+   "lod0": 584,
+   "lod1": 652
+  },
+  "script": "lounge",
+  "hash": "89d0d218"
+ },
+ "mirror": {
+  "bytes": 16568,
+  "tris": {
+   "lod0": 504,
+   "lod1": 224
+  },
+  "script": "bathroom",
+  "hash": "df4029df"
+ },
+ "oven": {
+  "bytes": 54948,
+  "tris": {
+   "lod0": 1526,
+   "lod1": 986
+  },
+  "script": "kitchen",
+  "hash": "89a778ff"
+ },
+ "picture": {
+  "bytes": 26800,
+  "tris": {
+   "lod0": 372,
+   "lod1": 300
+  },
+  "script": "lounge",
+  "hash": "ed521b7f"
+ },
+ "plant": {
+  "bytes": 58360,
+  "tris": {
+   "lod0": 1156,
+   "lod1": 684
+  },
+  "script": "bedroom",
+  "hash": "e5db6c86"
+ },
+ "rug": {
+  "bytes": 35184,
+  "tris": {
+   "lod0": 690,
+   "lod1": 72
+  },
+  "script": "bedroom",
+  "hash": "d9e92035"
+ },
+ "slide": {
+  "bytes": 32036,
+  "tris": {
+   "lod0": 1224,
+   "lod1": 704
+  },
+  "script": "playroom",
+  "hash": "967ba713"
+ },
+ "sofa": {
+  "bytes": 60164,
+  "tris": {
+   "lod0": 1408,
+   "lod1": 944
+  },
+  "script": "lounge",
+  "hash": "19e42712"
+ },
+ "table": {
+  "bytes": 54936,
+  "tris": {
+   "lod0": 954,
+   "lod1": 656
+  },
+  "script": "kitchen",
+  "hash": "d87752bf"
+ },
+ "teddy": {
+  "bytes": 71372,
+  "tris": {
+   "lod0": 1296,
+   "lod1": 720
+  },
+  "script": "bedroom",
+  "hash": "26a847d0"
+ },
+ "tent": {
+  "bytes": 52812,
+  "tris": {
+   "lod0": 786,
+   "lod1": 540
+  },
+  "script": "playroom",
+  "hash": "f599eee8"
+ },
+ "towels": {
+  "bytes": 41376,
+  "tris": {
+   "lod0": 436,
+   "lod1": 364
+  },
+  "script": "bathroom",
+  "hash": "16d7a44b"
+ },
+ "toybox": {
+  "bytes": 40516,
+  "tris": {
+   "lod0": 1356,
+   "lod1": 840
+  },
+  "script": "bedroom",
+  "hash": "cc0587db"
+ },
+ "tree": {
+  "bytes": 36948,
+  "tris": {
+   "lod0": 1066,
+   "lod1": 516
+  },
+  "script": "garden",
+  "hash": "f0331f1d"
+ },
+ "tv": {
+  "bytes": 43128,
+  "tris": {
+   "lod0": 1324,
+   "lod1": 756
+  },
+  "script": "lounge",
+  "hash": "1dbfae8e"
+ },
+ "wardrobe": {
+  "bytes": 85316,
+  "tris": {
+   "lod0": 1904,
+   "lod1": 1132
+  },
+  "script": "bedroom",
+  "hash": "5c0daa22"
+ }
+}

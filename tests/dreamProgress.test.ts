@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { migrate as bringUpToDate } from '../src/core/saveSteps';
 import type { Profile } from '../src/core/types';
 import { mergeGame } from '../src/family/gameMerge';
-import { COLOURS, ITEMS, nearestPaint, PAINTS, ROOMS, V1_COLOUR_MAP, V1_ITEMS } from '../src/games/dream/catalog';
-import { FIRST_ROOMS, loadDream, migrate, newDream, storeDream, windowColours } from '../src/games/dream/progress';
+import { COLOURS, ITEMS, MODELLED, nearestPaint, PAINTS, ROOMS, V1_COLOUR_MAP, V1_ITEMS } from '../src/games/dream/catalog';
+import { FIRST_ROOMS, loadDream, migrate, newDream, showTown, storeDream, windowColours } from '../src/games/dream/progress';
 
 const V1_COLOURS = ['#F2729B', '#FFB020', '#FFD84D', '#7BC74D', '#3BA7E8', '#8B5CF6', '#FFFFFF', '#A86B3C'];
 const V1_PAINTS: [string, string][] = [['#FFA8C2', '#F8B5C4'], ['#FFCF8F', '#FACE88'], ['#FFEE94', '#FFF4CA'], ['#B3EAA0', '#BDE09C'], ['#CDBBFF', '#C9A7FF'], ['#A6DAFF', '#BEE6F4'], ['#FFFFFF', '#FFF8EC']];
@@ -74,5 +74,33 @@ describe('Dream House saves', () => {
     const a = { ...newDream(), hearts: 9, owned: [...V1_ITEMS, 'x'], paid: 4 }, b = { ...newDream(), hearts: 12, level: 2, owned: [...V1_ITEMS, 'y'], paid: 30 };
     const m = mergeGame('dream', a, b) as any;
     expect(m).toMatchObject({ hearts: 12, level: 2, paid: 30, owned: [...V1_ITEMS, 'x', 'y'] });
+  });
+});
+
+describe('what the tick earns', () => {
+  const fill = (d: ReturnType<typeof newDream>, n: number) => { for (let i = 0; i < n; i++) d.rooms[i % 6].items.push({ k: 'duck', x: 0, z: 0, r: 0, c: 0 }); };
+  it('is a coin for two new things, and one a day for tidying up', () => {
+    const d = newDream();
+    fill(d, 4);
+    expect(showTown(d, '2026-12-24').coins).toBe(3);
+    for (let i = 0; i < 5; i++) expect(showTown(d, '2026-12-24').coins).toBe(0);
+    expect(showTown(d, '2026-12-25').coins).toBe(1);
+    // Putting things away and getting them out again is not new
+    d.rooms.forEach((r) => (r.items = []));
+    showTown(d, '2026-12-25'); fill(d, 4);
+    expect(showTown(d, '2026-12-25').coins).toBe(0);
+  });
+  it('is never more than six for new things', () => {
+    const d = newDream();
+    fill(d, 60);
+    expect(showTown(d, '2026-12-24')).toMatchObject({ coins: 7, items: 60, allRooms: true });
+  });
+});
+
+describe('Dream House models', () => {
+  const list = 'public/models/dream/models.json';
+  it.skipIf(!existsSync(list))('are all there for the pieces that say they have one', () => {
+    const have = Object.keys(JSON.parse(readFileSync(list, 'utf8')));
+    for (const id of MODELLED) { expect(have, id).toContain(id); expect(V1_ITEMS, id).toContain(id); }
   });
 });

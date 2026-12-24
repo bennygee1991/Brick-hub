@@ -112,9 +112,12 @@ export const HELP: Partial<Record<GameId, HelpStep[]>> = {
     { pic: TAP, say: (d) => (d === 'touch' ? 'Tap a block to dig it out, or tap a space to build. Pick Dig or Build and a colour at the bottom.' : 'Click a block to dig it out, or click a space to build. T swaps Dig and Build, Q and E change the colour.') },
   ],
   dream: [
-    { pic: ROOM, say: 'Make your dream house, one room at a time.' },
+    { pic: ROOM, say: 'This is your dream house, and your animal lives here!' },
+    move('walk'),
+    { pic: TAP, say: (d) => `${d === 'touch' ? 'Tap' : 'Click'} the furniture to play with it. Bounce on the bed, splash in the bath, or have a go on the slide!` },
+    { pic: BIG(icons.brush), say: 'The big paintbrush lets you decorate. The green tick takes you back to walking.' },
     { pic: DRAG, say: (d) => `Drag furniture from the tray into the room. ${d === 'touch' ? 'Tap' : 'Click'} it to pick it, then turn it, colour it, or pop it in the toy box.` },
-    { pic: BIG(icons.star), say: 'When you like it, press Show the town. Your house windows in town will glow in your colours!' },
+    { pic: BIG(icons.home), say: 'When you like it, press Show the town. Your house windows in town will glow in your colours!' },
   ],
   dragon: [
     { pic: PAIR(SCALE, STONE), say: 'Help Wren find the Dragon Scales hidden in every level. Clue Stones tell you where to look.' },

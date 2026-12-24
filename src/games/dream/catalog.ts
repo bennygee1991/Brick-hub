@@ -3,6 +3,7 @@
  * rounded toy shapes and has one main colour the child can change.
  */
 import * as THREE from 'three';
+import type { PlayId } from './play';
 import { PAL } from '../../core/palette';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 
@@ -55,6 +56,12 @@ export interface ItemDef {
   flat?: boolean;
   colour: number;
   build(c: string): THREE.Group;
+  /** Its Blender model in public/models/dream/. `build` makes it instead until that has loaded. */
+  model?: string;
+  /** What happens when your animal plays with it (play.ts). Without one it does a happy wiggle. */
+  play?: PlayId;
+  /** What a long press does instead. */
+  long?: PlayId;
 }
 
 const wood = '#D9A066', white = '#FFFFFF', dark = '#2F3B52', metal = '#CBD5E1';
@@ -392,6 +399,25 @@ export const ITEMS: ItemDef[] = [
     return g;
   } },
 ];
+
+/** Pieces with a Blender model (art/blender/dream/). Add each as it is made. */
+export const MODELLED: string[] = [
+  'bed', 'wardrobe', 'toybox', 'teddy', 'lamp', 'plant', 'rug', 'bookshelf', 'sofa', 'armchair',
+  'beanbag', 'table', 'chair', 'cake', 'fridge', 'oven', 'counter', 'tv', 'fishtank', 'horse',
+  'picture', 'clock', 'lights', 'bath', 'duck', 'basin', 'mirror', 'towels', 'slide', 'tent',
+  'easel', 'drum', 'blocks', 'bench', 'flowerbed', 'birdbath', 'tree', 'birdhouse',
+];
+for (const i of ITEMS) if (MODELLED.includes(i.id)) i.model = i.id;
+
+/** What each piece does. */
+const PLAYS: Record<string, PlayId> = {
+  bed: 'sleep', wardrobe: 'peek', toybox: 'peek', teddy: 'cuddle', lamp: 'glow', plant: 'sway', rug: 'dance', bookshelf: 'read',
+  sofa: 'sit', armchair: 'sit', beanbag: 'flump', table: 'wiggle', chair: 'sit', cake: 'yum', fridge: 'fridge', oven: 'cook', counter: 'wash',
+  tv: 'watch', fishtank: 'fish', horse: 'rock', picture: 'shine', clock: 'tick', lights: 'glow', bath: 'splash', duck: 'squeak', basin: 'wash',
+  mirror: 'shine', towels: 'sway', slide: 'slide', tent: 'peek', easel: 'paint', drum: 'drum', blocks: 'tumble', bench: 'sit', flowerbed: 'sway',
+  birdbath: 'bird', tree: 'sway', birdhouse: 'bird',
+};
+for (const i of ITEMS) { i.play = PLAYS[i.id]; if (i.id === 'bed') i.long = 'bounce'; }
 
 /** The pieces every child has had from the start, so they are always theirs. */
 export const V1_ITEMS = ITEMS.map((i) => i.id);

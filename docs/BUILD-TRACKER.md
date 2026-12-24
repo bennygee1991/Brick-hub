@@ -526,12 +526,16 @@ M2 done 24 December. Fifty repaints leave the texture count at 7. Furniture pict
 
 **Session Dream M3**
 
-- [ ] **7** Fair rewards: no coin tap, stars from requests
-- [ ] **8** Load Blender furniture (glb) with a recolourable accent and a fallback
+- [x] **7** Fair rewards: no coin tap, stars from requests
+- [x] **8** Load Blender furniture (glb) with a recolourable accent and a fallback
+
+M3 done 24 December. Showing the town earns one coin for every two new pieces (six at most) and one a day for tidying, and pressing it again earns nothing. All 38 pieces have Blender models that take any of the ten colours, with the built-in ones used until they load. The tray pictures are drawn from the models themselves, so there is no separate picture file to keep in step. The cake has strawberries, not candles.
 
 **Session Dream M4**
 
-- [ ] **9** Walk and play: your animal lives at home, and furniture does things
+- [x] **9** Walk and play: your animal lives at home, and furniture does things
+
+M4 done 24 December. The child's animal walks by stick, tap or keys and goes round the furniture; all 38 pieces do something when tapped or walked into. The big paintbrush opens decorating and the tick closes it, so "Show the town" is now the green house button. Visiting, your own animal walks and plays and nothing can be moved. Every piece was played with in the browser.
 
 **Session Dream M5**
 
