@@ -7,7 +7,7 @@ import { clueFor, HUNT_STOPS, hunting, huntOf, huntStops, placesOf } from '../sr
 import { REGIONS } from '../src/homework/quest/regions';
 import { bothDone, mapDone, pair, TURNS, turns } from '../src/homework/quest/togetherHunt';
 import { openMathsQuest } from '../src/homework/quest/world';
-import { clearStickerQueue, hasSticker } from '../src/homework/stickers';
+import { award, clearStickerQueue, hasSticker, showStickers } from '../src/homework/stickers';
 
 const kid = (key: string): Child => fam().family.children.find((c) => c.key === key)!;
 const w = window as any;
@@ -75,6 +75,14 @@ describe('alone', () => {
     close = openMathsQuest(document.body, { child: kid('ezra'), onClose() {} });
     expect(document.querySelector('.hunt-open')).toBeTruthy();
     expect(document.querySelector('.hunt-news')).toBeTruthy();
+    // A new sticker waits until Rowan's question has been answered
+    clearStickerQueue(); award(kid('ezra'), 'quest:test', { art: '<svg></svg>', kind: 'special' });
+    const world = document.querySelector<HTMLElement>('.hunt-news')!.parentElement!;
+    showStickers(world, kid('ezra'));
+    expect(document.querySelector('.sticker-moment')).toBeNull();
+    [...document.querySelectorAll<HTMLElement>('.hunt-news .btn')].find((b) => /Later/.test(b.textContent!))!.click();
+    expect(document.querySelector('.sticker-moment')).toBeTruthy();
+    clearStickerQueue();
     expect(document.querySelector('.hunt-open.both')).toBeNull();
     close();
     close = openMathsQuest(document.body, { child: kid('ezra'), onClose() {} });

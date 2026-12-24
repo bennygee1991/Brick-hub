@@ -9,13 +9,14 @@ import { isCalm } from '../../core/calm';
 import type { Child } from '../../family/family';
 import type { Question } from '../questions';
 
-export interface SkinOpts { young: boolean; total: number; calm: boolean; /** Who is playing, for a scene that shows what they have built. */ child?: Child; /** A picture of the place the round is at (the machine, for the conveyor). */ art?: string; /** And which place that is. */ place?: string }
+export interface SkinOpts { young: boolean; total: number; calm: boolean; /** Who is playing, for a scene that shows what they have built. */ child?: Child; /** A picture of the place the round is at (the machine, for the conveyor). */ art?: string; /** And which place that is. */ place?: string; /** A story is being told in this round, so nothing silly. */ story?: boolean }
 export interface RoundSkin {
   /** Called once with the strip. Draw into it. */
   mount(strip: HTMLElement, o: SkinOpts): void;
   /** A new question appears. */
   question(index: number, q?: Question): void;
-  right(index: number, firstTry: boolean, streak: number): void;
+  /** May ask the round to wait a little (ms) before the next question. A tap still moves it on. */
+  right(index: number, firstTry: boolean, streak: number): number | void;
   /** A soft wobble, nothing more. */
   miss(index: number, willRetry: boolean): void;
   /** The finale, before the results card. */
@@ -42,7 +43,8 @@ export function play(el: Element, frames: Keyframe[], ms: number, o: KeyframeAni
 
 export interface SkinSeat {
   question(index: number, q?: Question): void;
-  right(index: number, firstTry: boolean, streak: number): void;
+  /** How long the scene would like the next question to wait (ms). */
+  right(index: number, firstTry: boolean, streak: number): number;
   miss(index: number, willRetry: boolean): void;
   end(stars: 0 | 1 | 2 | 3): Promise<void>;
   dispose(): void;
@@ -67,7 +69,7 @@ export function seatSkin(load: () => Promise<RoundSkin>, strip: HTMLElement, o: 
   }).catch(() => drop());
   return {
     question: (i, q) => tell((s) => s.question(i, q)),
-    right: (i, first, streak) => tell((s) => s.right(i, first, streak)),
+    right: (i, first, streak) => { let wait = 0; tell((s) => { wait = s.right(i, first, streak) || 0; }); return wait; },
     miss: (i, again) => tell((s) => s.miss(i, again)),
     end: (stars) => (skin && !gone ? skin.end(stars).catch(() => {}) : Promise.resolve()),
     dispose: drop,

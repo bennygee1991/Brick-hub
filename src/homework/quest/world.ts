@@ -23,6 +23,7 @@ import { REGIONS, type Region } from './regions';
 import { marketStall } from './play/marketStall';
 import { questEarned, questSpecials, questSticker, regionStickers } from './stickers';
 import { questRound, savedQuest } from './story';
+import { showStickers } from '../stickers';
 
 const EXPLORE = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#FFF8EC" stroke="#23324A" stroke-width="4"/><path d="M32 12l7 20-7 20-7-20z" fill="#E5484D" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M32 32l7 0-7 20-7-20z" fill="#23324A"/><circle cx="32" cy="32" r="4" fill="#FFD84D"/></svg>`;
 
@@ -77,10 +78,10 @@ function huntOnMap(ctx: WorldCtx, area: HTMLElement): void {
   if (had.told || had.runs) return;
   saveHunt(ctx.child, { ...had, told: true });
   const news = 'Every treasure is found! Now for the Great Treasure Hunt. Follow my clues, and Fidget will dig up the chest!';
-  const close = () => { card.remove(); go.focus({ preventScroll: true }); };
+  const close = () => { card.remove(); go.focus({ preventScroll: true }); showStickers(ctx.shell.box, ctx.child); };
   const start = button({ icon: 'play', label: 'Start the Hunt', colour: 'green', big: true, onClick: () => { sfx('tap'); card.remove(); startHunt(ctx); } });
   const rowan = questActor('rowan', { voice: true });
-  const card = h('div', { class: 'hunt-news', role: 'dialog', 'aria-label': 'The Great Treasure Hunt' }, h('div', { class: 'hunt-news-card' }, rowan.el, h('div', {}, h('b', {}, 'The Great Treasure Hunt!'), h('p', {}, news), h('div', { class: 'row' }, button({ icon: 'back', label: 'Later', colour: 'white', big: true, onClick: close }), start)), htmlEl(HUNT_ICON)));
+  const card = h('div', { class: 'hunt-news', role: 'dialog', 'data-hold-stickers': '', 'aria-label': 'The Great Treasure Hunt' }, h('div', { class: 'hunt-news-card' }, rowan.el, h('div', {}, h('b', {}, 'The Great Treasure Hunt!'), h('p', {}, news), h('div', { class: 'row' }, button({ icon: 'back', label: 'Later', colour: 'white', big: true, onClick: close }), start)), htmlEl(HUNT_ICON)));
   ctx.shell.box.append(card);
   ctx.say(news);
   rowan.act('cheer');

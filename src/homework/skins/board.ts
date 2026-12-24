@@ -4,6 +4,7 @@ import { PAL } from '../../core/palette';
 import { htmlEl } from '../../ui/dom';
 import { FIDGET_PAWN as PAWN } from '../quest/pawns';
 import { chestPic, dicePic, dustPic, spacePic, stripPic } from '../quest/blender';
+import { pawnMoments, type PawnMoments } from '../quest/pawnComesAlive';
 import { REGIONS } from '../quest/regions';
 import { play, type RoundSkin } from './skin';
 
@@ -16,6 +17,7 @@ const STAR = `<path d="M0 -22l6.5 14 15 2-11 10.500 3 15L0 12l-13.500 7.500 3-15
 
 export function board(): RoundSkin {
   let root: SVGSVGElement, world: SVGGElement, pawn: SVGGElement, spaces: SVGGElement[] = [];
+  let moments: PawnMoments | null = null;
   let at = 0, last = 0, fit = FIT.older, calm = false, big = 1;
   const gap = () => 800 / fit;
   const xAt = (i: number) => gap() * (i + 0.5);
@@ -50,11 +52,14 @@ export function board(): RoundSkin {
       root = strip.querySelector('svg.skin-board')!;
       world = root.querySelector('.along')!; pawn = root.querySelector('.pawn')!; spaces = [...root.querySelectorAll<SVGGElement>('.space')];
       pawn.style.transform = stand(0);
+      if (!calm && !o.story) moments = pawnMoments(strip, root, pawn);
       pivot(root.querySelector('.lean')!, '50% 100%'); const lid = root.querySelector<SVGGElement>('.chest-lid'); if (lid) pivot(lid, '0% 100%');
       root.querySelectorAll<SVGGElement>('.ear').forEach((e, i) => pivot(e, i ? '0% 100%' : '100% 100%'));
     },
-    question() { /* The pawn waits where it is */ },
+    // The pawn waits where it is
+    question() { moments?.stop(); },
     right() {
+      moments?.stop();
       if (at >= last) return;
       const from = at, to = ++at, ms = calm ? 467 : 400;
       sfx('block'); tune([0, 5, 2, 7, 4], { step: 0.045, type: 'triangle', volume: 0.05 });
@@ -69,12 +74,15 @@ export function board(): RoundSkin {
       if (puff) { puff.classList.remove('go'); void puff.getBoundingClientRect(); puff.style.transform = stand(to); puff.classList.add('go'); }
       s.classList.add('lit'); s.setAttribute('fill', PAL.butter);
       play(s, [{ fill: PAL.cream }, { fill: PAL.cream, offset: 0.9 }, { fill: PAL.butter }], ms);
+      // Not on the first answer, nor the last, when the chest opens
+      if (to > 1 && to < last) return moments?.maybe(x(to) + slide(to), PATH);
     },
     miss() {
       play(root.querySelector('.lean')!, [0, -7, 6, -3, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 420);
       root.querySelectorAll('.ear').forEach((e, i) => play(e, [0, 1, 1, 0].map((k) => ({ transform: `rotate(${(i ? 1 : -1) * k * 55}deg)` })), 1000));
     },
     end() {
+      moments?.stop();
       // The chest is always opened, wherever the pawn has got to
       const lid = root.querySelector<SVGGElement>('.chest-lid'), chest = root.querySelector<SVGGElement>('.chest')!;
       const home = slide(last), was = slide(at);
@@ -93,6 +101,6 @@ export function board(): RoundSkin {
       const a = play(star, calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translate(0, -14px) scale(.2)' }, { transform: 'translate(0, -80px) scale(1.25)', offset: 0.7 }, { transform: 'translate(0, -72px) scale(1)' }], 600, { delay: 550 });
       return a ? a.finished.then(() => new Promise<void>((ok) => { setTimeout(ok, 500); }), () => {}) : Promise.resolve();
     },
-    dispose() { root?.remove(); },
+    dispose() { moments?.stop(); root?.remove(); },
   };
 }

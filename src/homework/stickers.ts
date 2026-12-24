@@ -47,11 +47,11 @@ export function clearStickerQueue(): void { queue = []; busy = false; }
 
 /**
  * Shows the stickers that are waiting, one at a time, over `box`. It never
- * covers a button or stops play, and it waits if `box` is not on show.
+ * covers a button or stops play, and it waits if `box` is not on show or is asking something.
  */
 export function showStickers(box: HTMLElement, c: Child, sayNow = false): void {
   queue = queue.filter((m) => m.child === c.key);
-  if (busy || !queue.length || !box.isConnected || box.hidden) return;
+  if (busy || !queue.length || !box.isConnected || box.hidden || box.querySelector('[data-hold-stickers]')) return;
   busy = true;
   const m = queue.shift()!;
   const own = box.querySelector<HTMLElement>('.book-btn');

@@ -1031,7 +1031,8 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
   .has-skin .hw-visual { max-height: 22vh; }
   /* Charts with writing on them need the room. The welcome line is spoken, so on a phone it gives way to the picture. */
   .mq-round .has-skin .hw-visual.mq-seachart { max-height: 31vh; }
-  .mq-round .has-skin .hw-visual:is(.mq-bits, .mq-hoop, .mq-rows, .mq-stumps, .mq-cards, .mq-price, .mq-table, .mq-tower, .mq-scales, .mq-bars, .mq-bar, .mq-chart) { max-height: 34vh; }
+  .mq-round .has-skin .hw-visual:is(.mq-bits, .mq-hoop, .mq-rows, .mq-stumps, .mq-cards, .mq-price, .mq-table, .mq-tower, .mq-scales, .mq-bars, .mq-bar, .mq-chart) { max-height: 30vh; }
+  .mq-round .has-skin .hw-asked { font-size: 18px; margin: 0; line-height: 1.2; }
   .mq-round .hw-q:has(.hw-visual) .intro, .mq-round :has(> .hw-visual) ~ .intro { display: none; }
 }
 /* The whole number pad fits on a phone */
@@ -1651,6 +1652,10 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
   .nr-end { gap: 6px; } .nr-end .hw-big { font-size: 32px; } .nr-end .row { margin-top: 2px; } .nr-end .stars .icon { width: 42px; height: 42px; } .nr-end-rocket .nr-rocket { max-height: 62px; }
   .nr-mission .hw-stars3-small { margin-top: 0; } .nr-mission .hw-stars3-small svg { width: 18px; height: 18px; } .nr-end-line { font-size: 16px; margin: 0; }
   .nr-ex .hw-pips i { width: 16px; height: 16px; border-width: 3px; }
+  /* Watch: the picture gives way, so Next and Got it! are always on the screen */
+  .nr-ex-pic { min-height: 0; } .nr-ex-pic .hw-visual { max-height: 32vh; } .nr-ex-text { min-height: 0; line-height: 1.1; } .nr-ex .btn { min-height: 60px; padding-block: 6px; } .nr-ex .row { margin: 0; }
+  /* A place: its story is enough */
+  .mq-land .nr-about { display: none; } .mq-land .nr-planet-left { gap: 6px; }
 }
 
 /* ---------------------------------------------------------------- Times Tables: the Invention Workshop (shares the world layout above) */
@@ -1696,6 +1701,7 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .nr-crew .tw-actor.cog { animation: none; }
 .cs-cog .tw-actor { width: 100%; } .hw-skin { position: relative; }
 .cv-cog.tw-actor { position: absolute; aspect-ratio: 224 / 280; } .cv-cog.tw-actor canvas { width: 100%; bottom: 0; }
+.bd-fidget.tw-actor.fidget { position: absolute; z-index: 1; margin: 0; aspect-ratio: 224 / 253; transform-origin: 48% 91%; animation: none; } .bd-fidget.tw-actor.fidget canvas { width: 100%; bottom: 0; }
 .tw-shop .nr-crew .tw-cog { animation: tw-spin-bob 3s ease-in-out infinite; }
 @keyframes tw-spin-bob { 50% { transform: translateY(-6px) rotate(18deg); } }
 .calm .nr-crew .tw-cog { animation: none; }
@@ -1819,7 +1825,7 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .hunt-open > span { max-width: 84px; } .hunt-open:active { transform: translateY(3px); } .hunt-open:focus-visible { outline: 5px solid var(--c-french-blue); outline-offset: 3px; }
 .hunt-open .hunt-icon { width: clamp(52px, 9vmin, 84px); height: auto; } .hunt-open.both { right: auto; left: 1%; top: 3%; bottom: auto; background: var(--c-white); }
 .hunt-faces { display: flex; align-items: center; justify-content: center; gap: 4px; } .hunt-faces > svg { width: 42px; height: 42px; }
-.hunt-news { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(35, 50, 74, .5); }
+.hunt-news { position: absolute; inset: 0; z-index: 29; display: grid; place-items: center; padding: 16px; background: rgba(35, 50, 74, .5); }
 .hunt-news-card { display: flex; align-items: center; gap: 20px; max-width: 1000px; padding: 20px 26px; border: 8px solid var(--c-oak); border-radius: 30px; background: var(--c-cream); color: var(--ink); animation: pop .35s; } .hunt-news-card b { font-size: clamp(26px, 4vw, 42px); line-height: 1.1; } .hunt-news-card p { font-size: clamp(18px, 2.2vw, 24px); margin: 10px 0 16px; }
 .hunt-news-card .rowan { margin-right: 2.5%; width: clamp(90px, 16vw, 190px); height: auto; flex: none; } .hunt-news-card .hunt-icon { width: clamp(80px, 14vw, 170px); flex: none; }
 .hw-main.hunt-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px; place-items: stretch; place-content: stretch; }

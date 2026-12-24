@@ -38,6 +38,14 @@ describe('Maths Quest regions', () => {
     }
   });
 
+  it('keeps every saved id: the places and discoveries of the first map, and the two new ones', () => {
+    // Children's saves hold these words. Never change one.
+    expect(Object.fromEntries(REGIONS.map((r) => [r.id, r.part.id]))).toEqual({
+      meadow: 'acorn', village: 'key', pwoods: 'feather', sfalls: 'pearl', mmountain: 'crystal', market: 'purse',
+      valley: 'compass', harbour: 'bell', mwoods: 'lantern', ffalls: 'shell', mountain: 'telescope', city: 'crown', cove: 'anchor', island: 'chest',
+    });
+  });
+
   it('never repeats a place\'s own skills in its Quest or Extra mission, in any of the three maths worlds', () => {
     const all: [string, Station[]][] = [['rocket', PLANETS], ['workshop', MACHINES], ['quest', REGIONS]];
     for (const [w, list] of all) for (const st of list) for (const t of ['R', '3'] as const) {

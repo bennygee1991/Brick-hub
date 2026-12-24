@@ -141,7 +141,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
   const skinId = o.source ? o.source.skin : o.activity === 'rocket' ? 'launch' : o.activity === 'tables' || isSpeed ? 'conveyor' : undefined;
   const useSkin = skinId && set.access?.scenes !== false ? SKINS[skinId] : undefined;
   if (useSkin) { main.classList.add('has-skin'); main.prepend(strip); }
-  const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm(), child: c, art: o.source?.art, place: o.source?.place }) : null;
+  const skin = useSkin ? seatSkin(useSkin, strip, { young, total, calm: isCalm(), child: c, art: o.source?.art, place: o.source?.place, story: !!o.source?.story }) : null;
   const story = o.source?.story;
   story?.mount(main);
   let gone = false;
@@ -214,7 +214,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
 
   function showChoices(qq: Question) {
     const pics = qq.choiceVisuals;
-    const wide = pics && pics.some((v) => v.kind === 'tenframe' || (v.kind === 'thing' && v.item === 'snake') || (!!story && v.kind === 'coins' && v.pence.length > 1));
+    const wide = pics && pics.some((v) => v.kind === 'tenframe' || (v.kind === 'thing' && v.item === 'snake') || (v.kind === 'coins' && v.pence.length > 1));
     const row = h('div', { class: `hw-choices n${qq.choices!.length}${pics ? ' pics' : ''}${wide ? ' wide' : ''}` });
     qq.choices!.forEach((ch, i) => {
       const b = pics
@@ -323,14 +323,15 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
       else display.classList.add('good');
       streak = tries === 0 ? streak + 1 : 0;
       streakSparkle(choiceBtn ?? (q.input === 'letters' ? slots : display), streak);
-      skin?.right(index, tries === 0, streak);
+      const wait = (skin?.right(index, tries === 0, streak) ?? 0) / 1000;
       learnt(tries === 0, secs);
       story?.done(index, tries === 0, false);
       const pip = pips.children[index];
       pip?.classList.add(tries === 0 ? 'star' : 'done');
       if (!young && !isSpeed) speak(pick(['Brilliant!', 'Yes!', 'Spot on!', 'Great!']));
       else if (young) speak(pick(['Yes! Well done!', 'Brilliant!', 'You got it!']));
-      timers.after(isSpeed ? 0.35 : 0.9, advance);
+      const cancel = timers.after(Math.max(isSpeed ? 0.35 : 0.9, wait), advance);
+      if (wait > 0.9) tapOn(() => { cancel(); advance(); });
       return;
     }
     tries++;
@@ -371,6 +372,15 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
     const next = button({ icon: 'play', label: 'Next', colour: 'green', big: true, onClick: advance });
     pad.replaceChildren(next);
     next.focus();
+  }
+
+  /**
+   * The scene is having a silly moment: a tap moves on. Whole taps only (not the finger going down), so the same
+   * tap can't also land on the next question's answers. A second tap on the answer just given doesn't count.
+   */
+  function tapOn(go: () => void) {
+    const at = index;
+    timers.after(0.6, () => box.addEventListener('click', () => { if (!closed && index === at) go(); }, { once: true }));
   }
 
   const pick = (xs: string[]) => xs[Math.floor(rng() * xs.length)];
