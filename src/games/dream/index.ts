@@ -1,7 +1,7 @@
 /**
  * Dream House, re-skinned. A cut-away toy room the child decorates by
  * dragging furniture from the tray: move it, turn it, recolour it, drop it
- * in the bin. Three rooms, wall paints and floors. "Show the town" saves it,
+ * in the toy box, or undo it. Six rooms, wall paints and floors. "Show the town" saves it,
  * and the house's windows in town take on the rooms' colours.
  *
  * Visiting the other child's house opens it look-only (ctx.viewOnly): the
@@ -13,22 +13,33 @@ import { sfx, tune } from '../../core/audio';
 import { createStage, type Stage } from '../../core/engine';
 import type { GameContext, GameModule } from '../../core/game';
 import { addScore } from '../../core/rewards';
+import { speak } from '../../core/speak';
 import { commit } from '../../core/state';
 import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
 import { mat, put, rbox } from '../../hub/toy';
 import { button, confetti, h, htmlEl, iconEl, toast } from '../../ui/dom';
 import { avatarIcon } from '../../ui/avatarIcon';
-import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, RX, RZ, WALL_H } from './catalog';
+import { starPop } from '../../ui/celebrate';
+import type { IconName } from '../../ui/icons';
+import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, UNDO_ICON, RX, RZ, WALL_H } from './catalog';
 import { addItem, clampItem, freeSpot, loadDream, MAX_ITEMS, removeItem, rotateItem, showTown, storeDream, type DreamSave, type Placed } from './house';
+import { HOLD, trayGesture } from './gesture';
+import { history, type History } from './history';
+import { line, type LineId } from './lines';
 
-interface Drag { it: Placed | null; k?: string; id: number; sx: number; sy: number; moved: boolean; off: THREE.Vector3; fromTray: boolean }
+interface Drag { it: Placed | null; k?: string; id: number; sx: number; sy: number; moved: boolean; off: THREE.Vector3; fromTray: boolean; /** The room before this piece was moved has been remembered. */ kept?: boolean }
+/** A finger on a tray piece that has not yet said whether it is a tap, a pull or a scroll. */
+interface Pending { k: string; id: number; sx: number; sy: number; at: number; tile: HTMLElement; timer: number; mouse: boolean }
 
 interface Session {
   root: HTMLElement; profile: Profile; ctx: GameContext; stage: Stage; save: DreamSave;
   room: number; roomGroup: THREE.Group; objs: Map<Placed, THREE.Object3D>;
-  selected: Placed | null; drag: Drag | null; paused: boolean;
-  ui: { tabs: HTMLElement; tray: HTMLElement; sel: HTMLElement; bin: HTMLElement; popup: HTMLElement | null; count: HTMLElement };
+  selected: Placed | null; drag: Drag | null; pending: Pending | null; paused: boolean;
+  undo: History;
+  /** Pieces shrinking into the toy box. */
+  leaving: { o: THREE.Object3D; t: number }[];
+  ui: { tabs: HTMLElement; tray: HTMLElement; sel: HTMLElement; box: HTMLElement; undo: HTMLButtonElement; popup: HTMLElement | null; count: HTMLElement };
   thumbs: Map<string, string>;
   highlight: THREE.Mesh; offs: (() => void)[]; t: number;
   /** Someone else's house: look, don't touch. */
@@ -189,7 +200,7 @@ function poseObj(s: Session, it: Placed) {
 function select(s: Session, it: Placed | null) {
   s.selected = it;
   s.ui.sel.hidden = !it;
-  s.ui.bin.hidden = !it && !s.drag;
+  s.ui.box.hidden = !it && !s.drag;
   if (it) {
     const def = item(it.k)!;
     s.ui.sel.querySelector('.rotate')?.toggleAttribute('hidden', !!def.wall);
@@ -198,6 +209,8 @@ function select(s: Session, it: Placed | null) {
 }
 
 function recolour(s: Session, it: Placed, c: number) {
+  if (it.c === c) return;
+  remember(s);
   it.c = c;
   const o = s.objs.get(it);
   if (o) { s.roomGroup.remove(o); s.objs.delete(it); }
@@ -207,26 +220,49 @@ function recolour(s: Session, it: Placed, c: number) {
   sfx('pop');
 }
 
-function binIt(s: Session, it: Placed) {
+/** Into the toy box. It is only out of the room: the piece stays in the tray, and Undo brings it back. */
+function boxIt(s: Session, it: Placed, back = false) {
   if (s.view) return;
   const r = s.save.rooms[s.room];
   removeItem(r, it);
   const o = s.objs.get(it);
-  if (o) { s.roomGroup.remove(o); s.objs.delete(it); }
+  if (o) { s.objs.delete(it); s.leaving.push({ o, t: 0 }); }
   select(s, null);
   s.ui.count.textContent = `${r.items.length}`;
   persist(s);
-  sfx('whoosh');
+  if (back) sfx('whoosh'); else { sfx('pop'); tune([12, 7], { step: 0.09, volume: 0.07 }); }
+}
+
+/** Call before every change, so that it can be undone. */
+function remember(s: Session) { s.undo.push(s.save, s.room); s.ui.undo.disabled = false; }
+
+function undoLast(s: Session) {
+  if (s.view || s.paused || s.drag) return;
+  const room = s.undo.undo(s.save);
+  s.ui.undo.disabled = !s.undo.size;
+  if (room === null) return;
+  closePopup(s);
+  if (room !== s.room) goRoom(s, room, true); else { select(s, null); buildRoom(s); }
+  persist(s);
+  tune([7, 4, 0], { step: 0.07, volume: 0.07 });
+}
+
+/** Shows a line and says it. */
+function say(s: Session, id: LineId, icon: IconName, name = '', ms = 2400) {
+  const text = line(id, name);
+  toast(s.root, text, icon, ms);
+  void speak(text, { key: id });
 }
 
 function placeNew(s: Session, k: string, at?: { x: number; z: number; y?: number }): Placed | null {
   if (s.view) return null;
   const r = s.save.rooms[s.room];
-  if (r.items.length >= MAX_ITEMS) { sfx('oops'); toast(s.root, 'This room is full!', 'home', 1600); return null; }
+  if (r.items.length >= MAX_ITEMS) { sfx('pop'); say(s, 'full', 'home'); return null; }
   const spot = freeSpot(r, k);
   if (at) { spot.x = at.x; spot.z = at.z; if (at.y !== undefined) spot.y = at.y; clampItem(spot); }
+  remember(s);
   const it = addItem(r, spot);
-  if (!it) return null;
+  if (!it) { s.undo.drop(); return null; }
   const o = addObj(s, it);
   // A little drop-in bounce
   o.scale.setScalar(0.3);
@@ -275,16 +311,33 @@ function moveTo(s: Session, it: Placed, x: number, y: number, off: THREE.Vector3
   poseObj(s, it);
 }
 
+/** The finger has turned out to be something else, or has gone. */
+function endPending(s: Session) { if (s.pending) clearTimeout(s.pending.timer); s.pending = null; }
+
+/** The piece under the finger comes off the tray. */
+function pickUp(s: Session) {
+  const q = s.pending!;
+  endPending(s);
+  s.drag = { it: null, k: q.k, id: q.id, sx: q.sx, sy: q.sy, moved: false, off: new THREE.Vector3(), fromTray: true };
+  s.ui.box.hidden = false;
+}
+
 function bindPointer(s: Session) {
   const el = s.stage.renderer.domElement;
   let hinted = 0;
   const down = (e: PointerEvent) => {
     if (s.view) {
-      // Just looking: a friendly reminder now and then
-      if (pickItem(s, e.clientX, e.clientY) && performance.now() - hinted > 4000) { hinted = performance.now(); sfx('pop'); toast(s.root, 'Just looking! This is not your house.', 'home', 1800); }
+      // Someone else's: admire it. It wiggles and sparkles, with a kind word now and then
+      const it = pickItem(s, e.clientX, e.clientY), o = it && s.objs.get(it);
+      if (!o) return;
+      o.userData.wiggle = 0;
+      sfx('sparkle');
+      const r = s.root.getBoundingClientRect();
+      starPop(s.root, e.clientX - r.left, e.clientY - r.top);
+      if (performance.now() - hinted > 6000) { hinted = performance.now(); say(s, 'visitTap', 'star', s.profile.name); }
       return;
     }
-    if (s.paused || s.drag) return;
+    if (s.paused || s.drag || s.pending) return;
     closePopup(s);
     const it = pickItem(s, e.clientX, e.clientY);
     if (!it) { select(s, null); return; }
@@ -294,9 +347,18 @@ function bindPointer(s: Session) {
     const p = hitPlane(s, e.clientX, e.clientY, !!def.wall);
     const off = p ? new THREE.Vector3(it.x - p.x, def.wall ? (it.y ?? 2.6) - p.y : 0, def.wall ? 0 : it.z - p.z) : new THREE.Vector3();
     s.drag = { it, id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, off, fromTray: false };
-    s.ui.bin.hidden = false;
+    s.ui.box.hidden = false;
   };
   const move = (e: PointerEvent) => {
+    const q = s.pending;
+    if (q && q.id === e.pointerId) {
+      const dx = e.clientX - q.sx, dy = e.clientY - q.sy;
+      // A mouse has a wheel for scrolling, so with one any pull picks the piece up
+      const g = q.mouse ? (Math.hypot(dx, dy) > 8 ? 'drag' : 'pending') : trayGesture(dx, dy, performance.now() - q.at);
+      if (g === 'pending') return;
+      if (g === 'scroll') { endPending(s); return; }
+      pickUp(s);
+    }
     const d = s.drag;
     if (!d || d.id !== e.pointerId) return;
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) d.moved = true;
@@ -308,30 +370,59 @@ function bindPointer(s: Session) {
       d.it = placeNew(s, d.k!, p ? { x: p.x, z: p.z, y: def.wall ? p.y : undefined } : undefined);
       if (!d.it) { s.drag = null; return; }
     }
-    if (d.it) moveTo(s, d.it, e.clientX, e.clientY, d.off);
-    s.ui.bin.classList.toggle('hot', overEl(s.ui.bin, e.clientX, e.clientY));
+    s.ui.sel.hidden = true; // out of the way until the piece is put down
+    if (d.it) {
+      if (!d.fromTray && !d.kept) { remember(s); d.kept = true; }
+      moveTo(s, d.it, e.clientX, e.clientY, d.off);
+    }
+    s.ui.box.classList.toggle('hot', overEl(s.ui.box, e.clientX, e.clientY));
   };
   const up = (e: PointerEvent) => {
+    const q = s.pending;
+    if (q && q.id === e.pointerId) {
+      const g = q.mouse ? 'tap' : trayGesture(e.clientX - q.sx, e.clientY - q.sy, performance.now() - q.at, true);
+      endPending(s);
+      if (g === 'tap') placeNew(s, q.k);
+      return;
+    }
     const d = s.drag;
     if (!d || d.id !== e.pointerId) return;
     s.drag = null;
-    s.ui.bin.classList.remove('hot');
+    s.ui.box.classList.remove('hot');
+    // Held until it came loose, then let go again: it drops in, like a tap
     if (d.fromTray && !d.moved) { placeNew(s, d.k!); return; }
     if (!d.it) { select(s, s.selected); return; }
-    if (overEl(s.ui.bin, e.clientX, e.clientY) || (d.fromTray && overEl(s.ui.tray, e.clientX, e.clientY))) { binIt(s, d.it); return; }
+    const onBox = overEl(s.ui.box, e.clientX, e.clientY);
+    // Put straight away again, it was never in the room, so there is nothing to undo
+    if (d.fromTray && (onBox || overEl(s.ui.tray, e.clientX, e.clientY))) { boxIt(s, d.it, !onBox); s.undo.drop(); s.ui.undo.disabled = !s.undo.size; return; }
+    if (onBox) { if (!d.kept) remember(s); boxIt(s, d.it); return; }
     if (d.moved) { sfx('land'); persist(s); }
     select(s, d.it);
+  };
+  /** The touch was taken away (the tray scrolled, or a call came in): nothing is placed. */
+  const cancel = (e: PointerEvent) => {
+    if (s.pending?.id === e.pointerId) { endPending(s); return; }
+    const d = s.drag;
+    if (!d || d.id !== e.pointerId) return;
+    s.drag = null;
+    s.ui.box.classList.remove('hot');
+    if (d.it && (d.fromTray || d.kept)) {
+      // Everything goes back to how it was before the finger went down
+      s.undo.undo(s.save);
+      s.ui.undo.disabled = !s.undo.size;
+      select(s, null); buildRoom(s); persist(s);
+    } else select(s, s.selected);
   };
   el.addEventListener('pointerdown', down);
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
-  window.addEventListener('pointercancel', up);
+  window.addEventListener('pointercancel', cancel);
   s.offs.push(() => {
     el.removeEventListener('pointerdown', down);
-    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel);
   });
 
-  // Keys: arrows move, R turns, C recolours, Delete bins, N picks the next piece, Escape lets go (or leaves)
+  // Keys: arrows move, R turns, C recolours, Delete puts away, N picks the next piece, Ctrl+Z undoes, Escape lets go (or leaves)
   const key = (e: KeyboardEvent) => {
     if (s.paused || s.ui.popup) { if (e.key === 'Escape' && s.ui.popup) closePopup(s); return; }
     const it = s.selected;
@@ -341,6 +432,8 @@ function bindPointer(s: Session) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); goRoom(s, (s.room + (e.key === 'ArrowLeft' ? ROOMS.length - 1 : 1)) % ROOMS.length); }
       return;
     }
+    if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undoLast(s); return; }
+    if (e.ctrlKey || e.metaKey) return;
     if (e.code === 'KeyN' && items.length) { const i = it ? items.indexOf(it) : -1; select(s, items[(i + 1) % items.length]); sfx('tap'); return; }
     if (!it) return;
     const def = item(it.k)!;
@@ -349,12 +442,13 @@ function bindPointer(s: Session) {
     const m = moves[e.key];
     if (m) {
       e.preventDefault();
+      if (!e.repeat) remember(s);
       it.x += m[0];
       if (def.wall) it.y = (it.y ?? 2.6) - m[1]; else it.z += m[1];
       clampItem(it); poseObj(s, it); persist(s);
-    } else if (e.code === 'KeyR') { rotateItem(it); poseObj(s, it); persist(s); sfx('tap'); }
+    } else if (e.code === 'KeyR') { if (def.wall) return; remember(s); rotateItem(it); poseObj(s, it); persist(s); sfx('tap'); }
     else if (e.code === 'KeyC') recolour(s, it, (it.c + 1) % COLOURS.length);
-    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); binIt(s, it); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remember(s); boxIt(s, it); }
   };
   window.addEventListener('keydown', key);
   s.offs.push(() => window.removeEventListener('keydown', key));
@@ -388,14 +482,14 @@ function orderTray(s: Session) {
   s.ui.tray.scrollLeft = 0;
 }
 
-function goRoom(s: Session, i: number) {
+function goRoom(s: Session, i: number, quiet = false) {
   s.room = i;
   select(s, null);
   closePopup(s);
   buildRoom(s);
   s.ui.tabs.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); });
   orderTray(s);
-  tune([0, 4, 7].map((n) => n + i * 2), { step: 0.07, volume: 0.06 });
+  if (!quiet) tune([0, 4, 7].map((n) => n + i * 2), { step: 0.07, volume: 0.06 });
 }
 
 function buildUi(s: Session) {
@@ -403,21 +497,24 @@ function buildUi(s: Session) {
   const tabs = h('div', { class: 'dream-tabs', role: 'group', 'aria-label': 'Rooms' });
   ROOMS.forEach((r, i) => {
     const b = h('button', { class: 'dream-tab', type: 'button', 'aria-label': r.name, 'aria-pressed': 'false', html: ROOM_ICONS[r.id] });
-    b.addEventListener('click', () => { sfx('tap'); goRoom(s, i); });
+    b.addEventListener('click', () => { sfx('tap'); goRoom(s, i); void speak(r.name, { priority: 'chatter' }); });
     tabs.append(b);
   });
   const paint = h('button', { class: 'btn white round', type: 'button', 'aria-label': 'Paint the walls', html: PAINT_ICON });
   paint.addEventListener('click', () => {
     sfx('tap');
     const r = s.save.rooms[s.room];
-    popup(s, 'Wall colours', PAINTS.map((c, i) => ({ swatch: c, label: `Paint ${i + 1}`, on: r.wall === c, pick: () => { r.wall = c; buildRoom(s); select(s, s.selected); persist(s); sfx('sparkle'); } })));
+    popup(s, 'Wall colours', PAINTS.map((c, i) => ({ swatch: c, label: `Paint ${i + 1}`, on: r.wall === c, pick: () => { if (r.wall === c) return; remember(s); r.wall = c; buildRoom(s); select(s, s.selected); persist(s); sfx('sparkle'); } })));
   });
   const floor = h('button', { class: 'btn white round', type: 'button', 'aria-label': 'Change the floor', html: FLOOR_ICON });
   floor.addEventListener('click', () => {
     sfx('tap');
     const r = s.save.rooms[s.room];
-    popup(s, 'Floors', FLOORS.map((f) => ({ swatch: f.a, pattern: `repeating-conic-gradient(${f.a} 0 25%, ${f.b} 0 50%) 0 0 / 24px 24px`, label: f.name, on: r.floor === f.id, pick: () => { r.floor = f.id; buildRoom(s); select(s, s.selected); persist(s); sfx('sparkle'); } })));
+    popup(s, 'Floors', FLOORS.map((f) => ({ swatch: f.a, pattern: `repeating-conic-gradient(${f.a} 0 25%, ${f.b} 0 50%) 0 0 / 24px 24px`, label: f.name, on: r.floor === f.id, pick: () => { if (r.floor === f.id) return; remember(s); r.floor = f.id; buildRoom(s); select(s, s.selected); persist(s); sfx('sparkle'); } })));
   });
+  const undo = h('button', { class: 'btn white round dream-undo', type: 'button', 'aria-label': 'Undo', html: UNDO_ICON });
+  undo.disabled = true;
+  undo.addEventListener('click', () => undoLast(s));
   const done = h('button', { class: 'btn green dream-done', type: 'button', 'aria-label': 'Show the town' }, iconEl('tick'));
   done.addEventListener('click', () => { sfx('tap'); finish(s); });
   const count = h('span', {}, '0');
@@ -426,7 +523,7 @@ function buildUi(s: Session) {
     const face = htmlEl(avatarIcon(s.profile.animal, s.profile.colour));
     const who = h('div', { class: 'dream-visit', role: 'status' }, face, h('b', {}, `${s.profile.name}'s House`));
     s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), who));
-  } else s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), paint, floor, done));
+  } else s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), undo, paint, floor, done));
 
   // The tray of furniture
   const tray = h('div', { class: 'dream-tray', role: 'toolbar', 'aria-label': 'Furniture' });
@@ -434,20 +531,26 @@ function buildUi(s: Session) {
     const pic = s.thumbs.get(def.id);
     const t = h('button', { class: 'dream-thing', type: 'button', 'aria-label': `Add ${def.name}`, 'data-k': def.id }, pic ? h('img', { src: pic, alt: '', draggable: 'false' }) : h('span', { class: 'n' }, def.name));
     t.addEventListener('pointerdown', (e) => {
-      if (s.paused || s.drag) return;
-      e.preventDefault();
+      if (s.paused || s.drag || s.pending || (e.pointerType === 'mouse' && e.button)) return;
       closePopup(s);
-      s.drag = { it: null, k: def.id, id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, off: new THREE.Vector3(), fromTray: true };
+      const mouse = e.pointerType === 'mouse';
+      if (mouse) e.preventDefault();
+      // Held still, the piece comes loose with a little wiggle
+      const timer = mouse ? 0 : window.setTimeout(() => { if (s.pending?.id === e.pointerId && !s.paused) { pickUp(s); t.animate?.([{ transform: 'none' }, { transform: 'translateY(-10px) rotate(-5deg)' }, { transform: 'translateY(-8px) rotate(5deg)' }, { transform: 'translateY(-6px)' }], 260); sfx('tap'); } }, HOLD);
+      s.pending = { k: def.id, id: e.pointerId, sx: e.clientX, sy: e.clientY, at: performance.now(), tile: t, timer, mouse };
       try { t.releasePointerCapture(e.pointerId); } catch { /* not captured */ }
     });
     // Keyboard (Enter or Space): drop it somewhere sensible
     t.addEventListener('click', (e) => { if ((e as MouseEvent).detail === 0) placeNew(s, def.id); });
     tray.append(t);
   }
+  // Once a piece has been picked up, the same finger must not scroll the tray
+  tray.addEventListener('touchmove', (e) => { if (s.drag && e.cancelable) e.preventDefault(); }, { passive: false });
+  tray.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // Selected piece: turn, colours, bin
+  // Selected piece: turn, colours, toy box
   const rotate = h('button', { class: 'btn blue round rotate', type: 'button', 'aria-label': 'Turn it', html: ROTATE_ICON });
-  rotate.addEventListener('click', () => { if (s.selected) { rotateItem(s.selected); poseObj(s, s.selected); persist(s); sfx('tap'); } });
+  rotate.addEventListener('click', () => { if (s.selected) { remember(s); rotateItem(s.selected); poseObj(s, s.selected); persist(s); sfx('tap'); } });
   const swatches = COLOURS.map((c, i) => {
     const b = h('button', { class: 'swatch', type: 'button', 'aria-label': `Colour ${i + 1}` });
     b.style.background = c;
@@ -456,11 +559,11 @@ function buildUi(s: Session) {
   });
   const sel = h('div', { class: 'dream-sel', role: 'toolbar', 'aria-label': 'Change this thing' }, rotate, h('div', { class: 'swatches' }, ...swatches));
   sel.hidden = true;
-  const bin = h('button', { class: 'btn red round dream-bin', type: 'button', 'aria-label': 'Put it in the bin' }, iconEl('bin'));
-  bin.hidden = true;
-  bin.addEventListener('click', () => { if (s.selected) binIt(s, s.selected); });
-  if (!s.view) s.root.append(sel, bin, tray);
-  s.ui = { tabs, tray, sel, bin, popup: null, count };
+  const box = h('button', { class: 'dream-box', type: 'button', 'aria-label': 'Put it in the toy box' }, iconEl('toybox'));
+  box.hidden = true;
+  box.addEventListener('click', () => { if (s.selected) { remember(s); boxIt(s, s.selected); } });
+  if (!s.view) s.root.append(sel, box, tray);
+  s.ui = { tabs, tray, sel, box, undo, popup: null, count };
 }
 
 // ---------------------------------------------------------------- finish
@@ -468,7 +571,7 @@ function buildUi(s: Session) {
 function finish(s: Session) {
   if (s.view) return;
   closePopup(s);
-  if (!s.save.rooms.some((r) => r.items.length)) { sfx('oops'); toast(s.root, 'Add some things first!', 'plus', 1800); return; }
+  if (!s.save.rooms.some((r) => r.items.length)) { sfx('pop'); say(s, 'empty', 'plus'); return; }
   select(s, null);
   const res = showTown(s.save);
   persist(s);
@@ -515,7 +618,15 @@ function frame(s: Session, dt: number, t: number) {
       o.scale.setScalar(p < 1 ? 0.3 + p * 0.7 + Math.sin(p * Math.PI) * 0.25 : 1);
       if (p >= 1) delete o.userData.pop;
     }
+    if (o.userData.wiggle !== undefined) {
+      o.userData.wiggle += dt / 0.4;
+      const w = Math.min(1, o.userData.wiggle);
+      o.rotation.z = Math.sin(w * Math.PI * 4) * 0.12 * (1 - w);
+      if (w >= 1) { o.rotation.z = 0; delete o.userData.wiggle; }
+    }
   }
+  for (const l of s.leaving) { l.t += dt * 4; l.o.scale.setScalar(Math.max(0.01, 1 - l.t)); if (l.t >= 1) l.o.removeFromParent(); }
+  s.leaving = s.leaving.filter((l) => l.t < 1);
 }
 
 // ---------------------------------------------------------------- module
@@ -540,7 +651,7 @@ const game: GameModule = {
     stage.scene.add(roomGroup);
     const highlight = new THREE.Mesh(rbox(1, 0.04, 1, 0.02), new THREE.MeshBasicMaterial({ color: '#FFD84D', transparent: true, opacity: 0.4, depthWrite: false }));
     const s: Session = {
-      root, profile, ctx, stage, save: loadDream(profile), room: 0, roomGroup, objs: new Map(), selected: null, drag: null, paused: false,
+      root, profile, ctx, stage, save: loadDream(profile), room: 0, roomGroup, objs: new Map(), selected: null, drag: null, pending: null, paused: false, undo: history(), leaving: [],
       ui: null as unknown as Session['ui'], thumbs: makeThumbs(), highlight, offs: [], t: 0, view,
     };
     S = s;
@@ -551,8 +662,8 @@ const game: GameModule = {
     placeCamera(s);
     stage.onFrame((dt, t) => frame(s, dt, t));
     stage.start();
-    if (view) toast(root, s.save.rooms.some((r) => r.items.length) ? `Welcome to ${profile.name}'s house!` : `${profile.name} has not decorated yet!`, 'home', 2600);
-    else if (!s.save.shown) toast(root, 'Drag things into your room!', 'home', 2600);
+    if (view) say(s, s.save.rooms.some((r) => r.items.length) ? 'visitWelcome' : 'visitEmpty', 'home', profile.name, 2600);
+    else if (!s.save.shown) say(s, 'welcome', 'home', '', 2600);
 
     (window as unknown as { __dream?: unknown }).__dream = {
       get state() { return { view: s.view, room: s.room, items: s.save.rooms.map((r) => r.items.length), selected: s.selected?.k ?? null, walls: s.save.rooms.map((r) => r.wall) }; },
@@ -567,11 +678,13 @@ const game: GameModule = {
         return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
       },
       finish: () => finish(s),
+      undo: () => undoLast(s),
     };
   },
   stop() {
     const s = S;
     if (!s) return;
+    endPending(s);
     persist(s);
     s.offs.forEach((f) => f());
     s.stage.dispose();

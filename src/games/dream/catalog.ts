@@ -402,4 +402,6 @@ export const ROOM_ICONS: Record<string, string> = {
 };
 export const PAINT_ICON = S(`<rect x="10" y="8" width="40" height="18" rx="6" fill="#F2729B"/><rect x="46" y="14" width="8" height="18" rx="3" fill="#94A3B8"/><path d="M50 32H30v8" stroke="#94A3B8" stroke-width="5" fill="none"/><rect x="25" y="38" width="10" height="20" rx="4" fill="#A86B3C"/>`);
 export const FLOOR_ICON = S(`<path d="M4 44L32 30l28 14-28 14z" fill="#D9A066"/><path d="M18 37l28 14M32 30l-14 21M46 37l-14 21" stroke="#B9824A" stroke-width="2.5"/>`);
+/** A curved arrow going back, in ink because its button is white. */
+export const UNDO_ICON = S(`<path d="M20 24h20a13 13 0 0 1 0 26H26" fill="none" stroke="#23324A" stroke-width="7" stroke-linecap="round"/><path d="M26 10L10 24l16 14z" fill="#23324A" stroke="#23324A" stroke-width="4" stroke-linejoin="round"/>`);
 export const ROTATE_ICON = S(`<path d="M48 22A20 20 0 1 0 52 38" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M40 10l14 4-4 14z" fill="#fff"/>`);

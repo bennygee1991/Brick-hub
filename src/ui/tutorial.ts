@@ -113,7 +113,7 @@ export const HELP: Partial<Record<GameId, HelpStep[]>> = {
   ],
   dream: [
     { pic: ROOM, say: 'Make your dream house, one room at a time.' },
-    { pic: DRAG, say: (d) => (d === 'touch' ? 'Drag furniture from the tray into the room. Tap it to turn it, change its colour, or put it in the bin.' : 'Drag furniture from the tray into the room. Click it to turn it, change its colour, or put it in the bin.') },
+    { pic: DRAG, say: (d) => `Drag furniture from the tray into the room. ${d === 'touch' ? 'Tap' : 'Click'} it to pick it, then turn it, colour it, or pop it in the toy box.` },
     { pic: BIG(icons.star), say: 'When you like it, press Show the town. Your house windows in town will glow in your colours!' },
   ],
   dragon: [

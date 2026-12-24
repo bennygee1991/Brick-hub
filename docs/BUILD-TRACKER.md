@@ -510,9 +510,11 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Dream M1**
 
-- [ ] **1** Fix tray scrolling and stray drops on touch
-- [ ] **2** Safe bin (the toy box) and Undo
-- [ ] **3** Speak every message; a kind visiting line
+- [x] **1** Fix tray scrolling and stray drops on touch
+- [x] **2** Safe bin (the toy box) and Undo
+- [x] **3** Speak every message; a kind visiting line
+
+M1 done 24 December. The tray scrolls with a sideways swipe; pull a piece up, or hold it still, to pick it up; a quick tap drops it in. A touch that is taken away places nothing. The toy box replaces the bin, Undo goes back 20 changes, and every message is spoken. Checked by touch in the browser at 844×390 and 1180×820. The voice was not listened to.
 
 **Session Dream M2**
 
