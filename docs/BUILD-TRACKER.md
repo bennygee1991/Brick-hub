@@ -740,15 +740,15 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Arcade M1**
 
-- [ ] **LA-01** Arcade answers count like every other round
-- [ ] **LA-02** Fair round credit for tiny Try Again rounds
-- [ ] **LA-03** Bests per way of playing on the floor
+- [x] **LA-01** Arcade answers count like every other round
+- [x] **LA-02** Fair round credit for tiny Try Again rounds
+- [x] **LA-03** Bests per way of playing on the floor
 
 **Session Arcade M2**
 
-- [ ] **LA-04** Pause the clock when the app is hidden
-- [ ] **LA-07** Palette pass and Penny's voice for borrowed questions
-- [ ] **LA-08** Ezra: shorter rounds and a one-tap start
+- [x] **LA-04** Pause the clock when the app is hidden
+- [x] **LA-07** Palette pass and Penny's voice for borrowed questions
+- [x] **LA-08** Ezra: shorter rounds and a one-tap start
 
 **Session Arcade M3**
 

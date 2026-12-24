@@ -3289,7 +3289,7 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 }
 
 /* ---------------------------------------------------------------- Learning Arcade */
-.la { background: #2B2F6B; }
+.la { background: #C9A7FF; }
 .la .hw-head { background: #5B3FA8; }
 .la .hw-title b { white-space: nowrap; color: #FFF8EC; }
 .la .hw-main { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; padding: 6px 0; position: relative; color: var(--ink); }
@@ -3329,10 +3329,22 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .la-timer-ic svg { width: 36px; height: 36px; display: block; }
 /* A question */
 .la-step { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 980px); padding: 10px 14px 16px; border-radius: 24px; background: #FFF8EC; }
-.la-head { color: #5B3FA8; width: 100%; }
+.hw-head .spacer { flex: 1; pointer-events: none; }
+.la-head { display: flex; align-items: center; gap: 10px; color: #5B3FA8; width: 100%; font-size: 20px; }
+.la-pips { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.la-pips i { width: 20px; height: 20px; border-radius: 50%; background: #CBD5E1; }
+.la-pips i.star { background: #FFD84D; box-shadow: inset 0 0 0 3px #F5A524; }
+.la-pips i.was { background: #C9A7FF; }
 .la-head .la-cab-pic svg { width: 42px; height: 42px; }
 .la-clock { position: relative; flex: 1; max-width: 340px; height: 30px; border-radius: 99px; background: #C9A7FF; overflow: hidden; margin-left: auto; }
 .la-clock i { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(90deg, #7BC74D, #FFD84D); transition: width .2s linear; }
+.la-clock-wait { display: none; position: absolute; right: 10px; top: 8px; width: 12px; height: 14px; border: solid #23324A; border-width: 0 4px; }
+.la-clock.waiting .la-clock-wait { display: block; }
+.la-clock.waiting i { opacity: .55; }
+.la-cab-bests { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.la-cab-note.timed { display: inline-flex; align-items: center; gap: 4px; background: #FFF1A8; color: #23324A; }
+.la-cab-note.timed svg { width: 16px; height: 16px; display: block; }
+.la-big { animation: glowPulse 1.2s infinite; }
 .la-clock b { position: relative; display: block; text-align: center; line-height: 30px; font-size: 18px; }
 .la-score { min-width: 54px; padding: 2px 12px; border-radius: 99px; background: #5B3FA8; color: #fff; font-size: 22px; font-weight: 800; text-align: center; }
 .la-qbox { display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -3398,7 +3410,8 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
   .la-step { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; align-items: center; gap: 6px 14px; padding: 6px 10px 10px; }
   .la-head { grid-column: 1 / -1; }
   .la-head .la-cab-pic svg { width: 32px; height: 32px; }
-  .la-visual svg { max-height: 150px; max-width: 46vw; }
+  .la-visual svg { max-height: 124px; max-width: 46vw; }
+  .la-qbox { gap: 4px; }
   .la-text { font-size: 40px; }
   .la-ask { font-size: 19px; }
   .la-hear .btn { min-width: 72px; min-height: 64px; }
@@ -3412,6 +3425,11 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
   .la-end { gap: 6px; padding: 10px; }
   .la-rosette svg, .la-end .la-guide-pic svg { width: 64px; height: 64px; }
   .la-headline { font-size: 22px; }
+  .la-end .dt-reveal-line { margin: 0; font-size: 17px; }
+  .la-end .row { gap: 8px; flex-wrap: nowrap; }
+  .la-end .row .btn { min-height: 60px; padding: 6px 16px; font-size: 19px; white-space: nowrap; }
+  .la-review { padding: 4px 10px; }
+  .la-review h3 { font-size: 16px; margin: 0 0 2px; }
 }
 @media (min-height: 700px) and (min-width: 900px) {
   .la-cab { min-height: 190px; }

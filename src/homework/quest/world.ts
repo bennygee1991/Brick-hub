@@ -17,18 +17,19 @@ import { friendActor, mapFidget, questActor } from './actors';
 import { boxLid, FIDGET, prizeSvg, regionSvg, ROWAN, treasureMapSvg } from './art';
 import { HUNT_ICON, hunting, huntOf, openHunt, saveHunt } from './hunt';
 import { bothDone, mapDone, openTogether, pair } from './togetherHunt';
-import type { Question, Visual } from '../questions';
+import type { Question } from '../questions';
 import { boardPic, fetchQuestions, watchQuest } from './blender';
 import { REGIONS, type Region } from './regions';
 import { marketStall } from './play/marketStall';
 import { questEarned, questSpecials, questSticker, regionStickers } from './stickers';
+import { retellWith, type Swaps } from '../retell';
 import { questRound, savedQuest } from './story';
 import { showStickers } from '../stickers';
 
 const EXPLORE = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#FFF8EC" stroke="#23324A" stroke-width="4"/><path d="M32 12l7 20-7 20-7-20z" fill="#E5484D" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M32 32l7 0-7 20-7-20z" fill="#23324A"/><circle cx="32" cy="32" r="4" fill="#FFD84D"/></svg>`;
 
 /** Number Rocket and workshop questions told the Maths Quest way: acorns, not moon rocks. */
-const SWAPS: [RegExp, string][] = [
+const SWAPS: Swaps = [
   [/Beep found some moon rocks\. How many rocks\?/g, 'Fidget found some acorns. How many acorns?'],
   [/Beep's box holds 10 rocks, but some are lost/g, "Fidget's basket holds 10 acorns, but some are lost"],
   [/One more lands!/g, 'One more falls from the tree!'],
@@ -44,16 +45,7 @@ const SWAPS: [RegExp, string][] = [
   [/\bBeep\b/g, 'Fidget'],
   [/\brocket\b/g, 'tower'],
 ];
-export function retell(q: Question): Question {
-  const say = (t: string | undefined) => t && SWAPS.reduce((acc, [re, to]) => acc.replace(re, to), t);
-  const pic = (x: Visual | undefined): Visual | undefined => !x ? x
-    : x.kind === 'rocks' || x.kind === 'groups' ? { ...x, item: x.item ?? 'acorn' }
-      : x.kind === 'thing' && x.item === 'rocket' ? { ...x, item: 'tower' } : x;
-  return {
-    ...q, say: say(q.say)!, ask: say(q.ask), text: say(q.text)!, clue: say(q.clue), hint: say(q.hint), answer: say(q.answer)!,
-    visual: pic(q.visual), ...(q.choices ? { choices: q.choices.map((c) => say(c)!) } : {}), ...(q.choiceVisuals ? { choiceVisuals: q.choiceVisuals.map((x) => pic(x)!) } : {}),
-  };
-}
+export const retell = (q: Question): Question => retellWith(q, SWAPS, 'acorn', (x) => (x.kind === 'thing' && x.item === 'rocket' ? { ...x, item: 'tower' } : x));
 
 const SPOTS: Record<Track, [number, number][]> = {
   R: [[10, 70], [26, 25], [42, 70], [58, 25], [74, 70], [90, 25]],

@@ -8,6 +8,7 @@
 import { YEAR_3, YEAR_R_WORDS } from '../detective/bank';
 import type { SubjectId } from '../learning';
 import { near, pick, shuffle, skillById, tablesQ, type Question, type Rng } from '../questions';
+import { retellWith, type Swaps } from '../retell';
 import '../rocket/skills';
 import { soundsUpTo } from '../spell/phonics';
 import { MISTAKES } from '../spell/year3';
@@ -49,6 +50,11 @@ export const cabinetsFor = (young: boolean) => (young ? YOUNG_CABINETS : OLDER_C
 
 /** How many questions a round has. A timed challenge keeps going until the clock runs out. */
 export const ROUND = { warm: 4, practice: 8, challenge: 12, timedSeconds: 60 };
+/** Ezra's rounds are shorter. He taps a cabinet and plays; a big round is offered once he knows it. */
+export const ROUND_YOUNG = { warm: 3, practice: 6, challenge: 8 };
+export const roundOf = (mode: Mode, young: boolean): number => (young ? ROUND_YOUNG : ROUND)[mode];
+/** The first questions of Ezra's first round of the day in a cabinet are warm-ups. */
+export const WARM_FIRST = 2;
 
 export interface Ctx {
   r: Rng;
@@ -68,10 +74,24 @@ const COUNT_SKILLS = ['nr-count', 'nr-dice', 'nr-frame', 'nr-fingers', 'nr-match
 const SHAPE_SKILLS = ['nr-pattern', 'nr-pattern', 'nr-shape', 'nr-size', 'nr-heavy'];
 const MENTAL_SKILLS = ['y3-add', 'y3-sub', 'y3-moreless', 'y3-count'];
 
+/** Number Rocket's questions, told Penny's way: ducks, not Beep's moon rocks. */
+const SWAPS: Swaps = [
+  [/Beep found some moon rocks\. How many rocks\?/g, 'Some ducks are swimming. How many ducks?'],
+  [/Captain Nova holds up/g, 'Penny holds up'],
+  [/One more lands!/g, 'One more swims up!'],
+  [/floats away/g, 'swims away'],
+  [/float away/g, 'swim away'],
+  [/moon rocks?/g, 'ducks'],
+  [/\brocks\b/g, 'ducks'],
+  [/\brock\b/g, 'duck'],
+  [/\bBeep\b/g, 'Penny'],
+];
+export const pennys = (q: ArcadeQ): ArcadeQ => retellWith(q, SWAPS, 'duck');
+
 function fromSkill(id: string, r: Rng, cabinet: CabinetId, subject: SubjectId): ArcadeQ {
   const s = skillById(id);
   if (!s) throw new Error(`No skill ${id}`);
-  return { ...s.gen(r), subject, cabinet };
+  return pennys({ ...s.gen(r), subject, cabinet });
 }
 
 /** Three different graphemes: the sound played, and two others Ezra has been taught. */

@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { fam, progressFor, settingsFor, useFamilyStorage } from '../src/family/family';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PAL } from '../src/core/palette';
+import { setGamePaused } from '../src/core/pause';
+import { dayKey, fam, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
 import { ACTIVITIES, tablesFor } from '../src/homework/activities';
-import { MAX_MISSES, addMiss, arcadeOf, clearMiss, endLine, openArcade, scoreKey, scoreRound, type Score } from '../src/homework/arcade/arcade';
-import { MEANING_WORDS, OLDER_CABINETS, ROUND, SPELL_WORDS, YOUNG_CABINETS, asChoices, makeQ, warmUp, type ArcadeQ, type Ctx } from '../src/homework/arcade/cabinets';
+import { MAX_MISSES, addMiss, arcadeOf, clearMiss, creditRound, endLine, floorBest, openArcade, scoreKey, scoreRound, type Score } from '../src/homework/arcade/arcade';
+import { MEANING_WORDS, OLDER_CABINETS, ROUND, ROUND_YOUNG, SPELL_WORDS, WARM_FIRST, YOUNG_CABINETS, asChoices, makeQ, warmUp, type ArcadeQ, type Ctx } from '../src/homework/arcade/cabinets';
+import { playClock } from '../src/homework/arcade/clock';
 import { seeded } from '../src/homework/questions';
 import { MISTAKES } from '../src/homework/spell/year3';
 import { soundsUpTo } from '../src/homework/spell/phonics';
@@ -122,13 +125,18 @@ describe('In the classroom', () => {
       expect(root.querySelector('.la-home')).toBeTruthy();
       const first = young ? 'count' : 'mental';
       (root.querySelector(`[data-cab="${first}"]`) as HTMLElement).click();
-      expect(root.querySelectorAll('.la-mode').length).toBe(3);
-      expect(!!root.querySelector('.la-timer'), 'only Ebony-Rose has a clock switch').toBe(!young);
-      (root.querySelector('[data-mode="practice"]') as HTMLElement).click();
-      for (let i = 0; i < ROUND.practice; i++) {
+      if (young) expect(root.querySelector('.la-mode'), 'one tap and Ezra is playing').toBeNull();
+      else {
+        expect(root.querySelectorAll('.la-mode').length).toBe(3);
+        expect(root.querySelector('.la-timer')).toBeTruthy();
+        (root.querySelector('[data-mode="practice"]') as HTMLElement).click();
+      }
+      const n = young ? ROUND_YOUNG.practice : ROUND.practice;
+      for (let i = 0; i < n; i++) {
         const step = root.querySelector('.la-step');
         expect(step, `question ${i}`).toBeTruthy();
         if (young) expect(step!.querySelector('.la-pad')).toBeNull();
+        if (young && i < WARM_FIRST) expect(step!.querySelectorAll('.la-choice').length, 'he starts with two to choose from').toBe(2);
         const right = step!.querySelector('[data-right="true"]') as HTMLElement | null;
         if (i === 0 && right) {
           // One wrong answer first, so it comes back in Try Again
@@ -145,9 +153,149 @@ describe('In the classroom', () => {
       expect(root.querySelector('.la-end'), 'end card').toBeTruthy();
       const st = arcadeOf(c);
       expect(st.scores[`${first}:practice`].plays).toBe(1);
+      expect(today(c.key).rounds).toBe(1);
+      expect(Object.keys(progressFor(c.key).skills).filter((id) => id.startsWith(young ? 'nr-' : 'y3-')).length, 'the skills practised are written down').toBeGreaterThan(0);
+      expect(root.querySelector('[data-act="big"]'), 'no big round yet').toBeNull();
       if (young) expect(st.misses.length, 'the wrong first answer waits in Try Again').toBe(1);
       close();
       expect(closed).toBe(true);
     }, 20000);
   }
+});
+
+/** Plays the round that is open, getting the questions in `slips` wrong first. */
+async function playOut(root: HTMLElement, slips: number[] = [], tick = (ms: number) => new Promise<unknown>((r) => setTimeout(r, ms)), most = 99): Promise<number> {
+  let i = 0;
+  for (; i < most && root.querySelector('.la-step'); i++) {
+    const step = root.querySelector('.la-step')!;
+    if (slips.includes(i)) {
+      const bad = step.querySelector<HTMLElement>('[data-right="false"]');
+      if (bad) bad.click();
+      else { step.querySelector<HTMLElement>('[data-k="1"]')!.click(); step.querySelector<HTMLElement>('[data-k="ok"]')!.click(); }
+    }
+    const right = step.querySelector<HTMLElement>('[data-right="true"]');
+    if (right) right.click();
+    else { for (const d of (window as any).__arcade.current().answer) step.querySelector<HTMLElement>(`[data-k="${d}"]`)!.click(); step.querySelector<HTMLElement>('[data-k="ok"]')!.click(); }
+    await tick(760);
+  }
+  return i;
+}
+const openFor = (kid: number, seed = 4) => {
+  history.replaceState(null, '', '/?test');
+  const c = fam().family.children[kid], root = document.createElement('div');
+  document.body.append(root);
+  return { c, root, close: openArcade(root, { child: c, rng: seeded(seed), onClose: () => {} }) };
+};
+
+describe('Answers count like everywhere else', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+  it('a table fact missed in the arcade is remembered, and asked more often', async () => {
+    const { c, root, close } = openFor(1);
+    root.querySelector<HTMLElement>('[data-cab="tables"]')!.click();
+    root.querySelector<HTMLElement>('[data-mode="practice"]')!.click();
+    const key = ((window as any).__arcade.current().factKey as string);
+    await playOut(root, [0], tick, 1);
+    expect(progressFor(c.key).facts![key].miss).toBeGreaterThanOrEqual(1);
+    expect((window as any).__arcade.focus()).toContain(key);
+    // Tables go to the tables level, not to number work
+    expect(progressFor(c.key).levels?.tables).toBeTruthy();
+    expect(progressFor(c.key).levels?.number).toBeFalsy();
+    close();
+  });
+  it('tiny rounds add up to one round, not five', () => {
+    const c = fam().family.children[1];
+    for (let i = 0; i < 5; i++) creditRound(c, 1);
+    expect(today(c.key).rounds).toBe(1);
+    expect(arcadeOf(c).shortAnswers).toBe(1);
+    creditRound(c, 8);
+    expect(today(c.key).rounds).toBe(2);
+    expect(arcadeOf(c).shortAnswers).toBe(1);
+  });
+  it('after two rounds Ezra is offered a big round of eight, and only warms up once a day', async () => {
+    const { c, root, close } = openFor(0);
+    settingsFor(c.key).phonicsUpTo = 8;
+    root.querySelector<HTMLElement>('[data-cab="count"]')!.click();
+    expect(await playOut(root, [], tick)).toBe(ROUND_YOUNG.practice);
+    expect(arcadeOf(c).warmed!.count).toBe(dayKey());
+    expect(root.querySelector('[data-act="big"]')).toBeNull();
+    root.querySelector<HTMLElement>('[data-act="again"]')!.click();
+    expect(root.querySelectorAll('.la-choice').length, 'warmed up already').toBeGreaterThanOrEqual(2);
+    await playOut(root, [], tick);
+    root.querySelector<HTMLElement>('[data-act="big"]')!.click();
+    expect(await playOut(root, [], tick)).toBe(ROUND_YOUNG.challenge);
+    expect(arcadeOf(c).scores['count:challenge'].plays).toBe(1);
+    (window as any).__arcade.home();
+    expect(root.querySelector('[data-cab="count"]')!.textContent!.trim(), 'no scores on his floor').toBe('Count & Match');
+    close();
+  });
+});
+
+describe('The best on the floor', () => {
+  const s = (best: number): Score => ({ best, last: best, plays: 1, acc: 90 });
+  it('is the longest untimed way played, never the clock', () => {
+    expect(floorBest({}, 'tables')).toBeNull();
+    expect(floorBest({ 'tables:challenge:timed': s(23) }, 'tables')).toBeNull();
+    expect(floorBest({ 'tables:warm': s(4) }, 'tables')).toEqual({ key: 'tables:warm', best: 4, out: 4 });
+    expect(floorBest({ 'tables:warm': s(4), 'tables:practice': s(7) }, 'tables')).toEqual({ key: 'tables:practice', best: 7, out: 8 });
+    expect(floorBest({ 'tables:warm': s(4), 'tables:practice': s(7), 'tables:challenge': s(9), 'tables:challenge:timed': s(23) }, 'tables')).toEqual({ key: 'tables:challenge', best: 9, out: 12 });
+    expect(floorBest({ 'spell:challenge': s(9) }, 'tables')).toBeNull();
+  });
+  it('shows both on the card', () => {
+    const c = fam().family.children[1];
+    Object.assign(arcadeOf(c).scores, { 'tables:challenge:timed': s(23), 'tables:practice': s(7) });
+    const { root, close } = openFor(1);
+    const notes = [...root.querySelectorAll('[data-cab="tables"] .la-cab-note')].map((x) => x.textContent!.trim());
+    expect(notes).toEqual(['Best 7 / 8', '23']);
+    close();
+  });
+});
+
+describe('The clock counts play, not time', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); setGamePaused(false); });
+  const hidden = (on: boolean) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => on }); document.dispatchEvent(new Event('visibilitychange')); };
+  it('waits while the app is hidden, paused or behind something, and while a word is said', () => {
+    const end = vi.fn(), tick = vi.fn(), clock = playClock(60_000, { tick, end });
+    vi.advanceTimersByTime(10_000);
+    hidden(true); expect(tick).toHaveBeenLastCalledWith(50_000, true);
+    vi.advanceTimersByTime(20_000); hidden(false);
+    expect(clock.left()).toBe(50_000);
+    setGamePaused(true); vi.advanceTimersByTime(5000); setGamePaused(false);
+    window.dispatchEvent(new Event('blur')); vi.advanceTimersByTime(5000); window.dispatchEvent(new Event('focus'));
+    expect(clock.left()).toBe(50_000);
+    // Three seconds of listening at the most
+    clock.during(new Promise(() => {}));
+    vi.advanceTimersByTime(8000);
+    expect(clock.left()).toBe(45_000);
+    vi.advanceTimersByTime(44_000); expect(end).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1200); expect(end).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60_000); expect(end).toHaveBeenCalledTimes(1);
+  });
+  it('stops for good when the arcade closes', () => {
+    const end = vi.fn(), clock = playClock(1000, { tick: () => {}, end });
+    clock.stop(); vi.advanceTimersByTime(5000);
+    expect(end).not.toHaveBeenCalled();
+  });
+});
+
+describe("Penny's own words and colours", () => {
+  it('no arcade question talks about Beep, Captain Nova or moon rocks', () => {
+    for (const cab of ['count', 'pattern'] as const) {
+      const x = ctx(true, 11);
+      for (let i = 0; i < 400; i++) {
+        const q = makeQ(cab, x);
+        expect([q.say, q.ask, q.text, q.clue, q.hint, q.answer, ...(q.choices ?? [])].join(' ')).not.toMatch(/Beep|Nova|moon|\brocks?\b/);
+        for (const v of [q.visual, ...(q.choiceVisuals ?? [])]) if (v && (v.kind === 'rocks' || v.kind === 'groups')) expect(v.item).toBe('duck');
+      }
+    }
+  });
+  it('every colour comes from the palette', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const ok = new Set(Object.values(PAL).map((x) => String(x).toUpperCase()));
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(`${d}/${f.name}`) : [`${d}/${f.name}`]));
+    for (const f of walk('src/homework/arcade')) for (const [hex] of readFileSync(f, 'utf8').matchAll(/#[0-9a-f]{6}\b/gi)) expect(ok.has(hex.toUpperCase()), `${f}: ${hex}`).toBe(true);
+  });
 });

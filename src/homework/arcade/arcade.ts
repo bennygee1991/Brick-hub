@@ -4,33 +4,44 @@
  * each one quick practice of something the children already learn in the Hub
  * (cabinets.ts).
  *
- * Every cabinet has three ways to play:
+ * Ebony-Rose's cabinets have three ways to play:
  *   Warm-up    a few easy ones (fewer choices)
  *   Practice   untimed, with clues and hints
- *   Challenge  a longer round; Ebony-Rose can switch on a 60-second clock
+ *   Challenge  a longer round, with a 60-second clock if she switches it on
  *
- * Ezra's arcade is never timed. Each cabinet keeps a personal best and the
+ * Ezra taps a cabinet and plays: the day's first two questions are warm-ups, and once he has
+ * played it twice the end card offers a big round. His arcade is never timed. Each cabinet keeps a personal best and the
  * last score, so the end of a round shows accuracy, a best and how it went
  * compared with last time (never with anyone else). Questions missed come back
  * in the Try Again cabinet and in a review at the end of the round.
  */
 import { sfx } from '../../core/audio';
-import { progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
+import { sceneTimers } from '../../core/timers';
+import { dayKey, progressFor, settingsFor, touchProgress, type Child, type Ticket } from '../../family/family';
 import { activeWords } from '../../family/wordLists';
 import { button, h, iconEl } from '../../ui/dom';
 import { confettiBurst, fanfare } from '../celebrate';
-import { fitChoices, levelFor, noteAnswer, teaching } from '../learning';
-import { countAnswer, countRound, shell, shuffled } from '../practice';
+import { fitChoices, levelFor, teaching } from '../learning';
+import { countRound, shell, shuffled } from '../practice';
+import { scoreAnswer } from '../scoring';
 import { speak } from '../speech';
 import { phonicsSet } from '../spell/workshop';
 import { playSound } from '../spell/phonics';
 import { sayWord } from '../trickyWords';
 import { visualSvg } from '../visuals';
 import * as A from './art';
-import { ROUND, asChoices, cabinetsFor, makeQ, sameQ, warmUp, type ArcadeQ, type Cabinet, type CabinetId, type Ctx, type Mode } from './cabinets';
+import { ROUND, WARM_FIRST, asChoices, cabinetsFor, makeQ, pennys, roundOf, sameQ, warmUp, type ArcadeQ, type Cabinet, type CabinetId, type Ctx, type Mode } from './cabinets';
+import { playClock, type PlayClock } from './clock';
 
 export interface Score { best: number; last: number; plays: number; acc: number }
-export interface ArcadeState { scores: Record<string, Score>; misses: ArcadeQ[] }
+export interface ArcadeState {
+  scores: Record<string, Score>;
+  misses: ArcadeQ[];
+  /** Answers given in rounds too short to count as one (see creditRound). */
+  shortAnswers?: number;
+  /** The day each of Ezra's cabinets was last warmed up. */
+  warmed?: Partial<Record<CabinetId, string>>;
+}
 export const arcadeOf = (c: Child): ArcadeState => (progressFor(c.key).arcade ??= { scores: {}, misses: [] }) as ArcadeState;
 
 /** At most this many questions wait in the Try Again cabinet. */
@@ -59,6 +70,25 @@ export function clearMiss(st: ArcadeState, q: ArcadeQ): void {
   st.misses = st.misses.filter((m) => !sameQ(m, q));
 }
 
+/** A round this long counts as one. Answers in shorter ones (a question or two from Try Again) add up to one. */
+export const MIN_ROUND_FOR_CREDIT = 4;
+export function creditRound(c: Child, answers: number): Ticket | null {
+  if (answers >= MIN_ROUND_FOR_CREDIT) return countRound(c);
+  const st = arcadeOf(c), n = (st.shortAnswers ?? 0) + answers;
+  st.shortAnswers = n % MIN_ROUND_FOR_CREDIT;
+  touchProgress(c.key);
+  return n >= MIN_ROUND_FOR_CREDIT ? countRound(c) : null;
+}
+
+/** The best to show on a cabinet: from the longest untimed way it has been played, and out of how many. */
+export function floorBest(scores: Record<string, Score>, cab: CabinetId): { key: string; best: number; out: number } | null {
+  for (const mode of ['challenge', 'practice', 'warm'] as Mode[]) {
+    const key = scoreKey(cab, mode, false);
+    if (scores[key]) return { key, best: scores[key].best, out: ROUND[mode] };
+  }
+  return null;
+}
+
 /** Kind words for the end of a round: about the child's own progress, never speed or anyone else. */
 export function endLine(o: { right: number; total: number; isBest: boolean; first: boolean; change: number | null; young: boolean }): string {
   if (o.isBest) return o.young ? 'A new best! Brilliant!' : 'A new personal best! Brilliant!';
@@ -69,11 +99,13 @@ export function endLine(o: { right: number; total: number; isBest: boolean; firs
   return o.young ? 'Well played! Every go makes your brain stronger.' : 'Every go makes your brain stronger. Have a look at the ones to practise.';
 }
 
-const MODE_NAMES: Record<Mode, { young: string; old: string; about: string }> = {
-  warm: { young: 'Warm-up', old: 'Warm-up', about: `${ROUND.warm} easy ones` },
-  practice: { young: 'Play', old: 'Practice', about: `${ROUND.practice}, no clock` },
-  challenge: { young: 'Big round', old: 'Challenge', about: `${ROUND.challenge} in a row` },
+const MODE_NAMES: Record<Mode, { name: string; about: string }> = {
+  warm: { name: 'Warm-up', about: `${ROUND.warm} easy ones` },
+  practice: { name: 'Practice', about: `${ROUND.practice}, no clock` },
+  challenge: { name: 'Challenge', about: `${ROUND.challenge} in a row` },
 };
+/** After this many rounds of a cabinet, Ezra is offered a big round. */
+const BIG_AFTER = 2;
 
 export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => number; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   const c = o.child;
@@ -82,15 +114,16 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
   let ticket: Ticket | null = null;
   let closed = false;
   let offKeys: (() => void) | null = null;
-  let clock: number | null = null;
+  let clock: PlayClock | null = null;
+  const timers = sceneTimers();
   let view: 'home' | 'modes' | 'play' | 'end' = 'home';
   let timedPref = false;
   let current: ArcadeQ | null = null;
   const s = shell(parent, { title: 'Learning Arcade', icon: A.PENNY, colour: '#5B3FA8', cls: 'la', young, onClose: () => (view === 'home' ? leave() : home()) });
   const closeBtn = s.head.firstElementChild as HTMLElement;
   const setView = (v: typeof view) => { view = v; closeBtn.setAttribute('aria-label', v === 'home' ? 'Back to the classroom' : 'Back to the arcade'); };
-  const stopClock = () => { if (clock !== null) { clearInterval(clock); clock = null; } };
-  const leave = () => { if (closed) return; closed = true; stopClock(); offKeys?.(); window.removeEventListener('keydown', onEsc); s.close(); o.onClose({ ticket }); };
+  const stopClock = () => { clock?.stop(); clock = null; timers.clear(); };
+  const leave = () => { if (closed) return; closed = true; stopClock(); timers.close(); offKeys?.(); window.removeEventListener('keydown', onEsc); s.close(); o.onClose({ ticket }); };
   const onEsc = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; e.preventDefault(); if (view === 'home') leave(); else home(); };
   window.addEventListener('keydown', onEsc);
   const keys = (fn: ((e: KeyboardEvent) => void) | null) => { offKeys?.(); offKeys = null; if (fn) { window.addEventListener('keydown', fn); offKeys = () => window.removeEventListener('keydown', fn); } };
@@ -118,10 +151,12 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
       ? (young ? "Hi! I'm Penny. Welcome to the Learning Arcade! Pick a game." : "Hello! I'm Penny. Welcome to the Learning Arcade. Pick a cabinet, warm up, then see if you can beat your own best!")
       : (young ? 'Pick a game!' : 'Which cabinet today?');
     const cards = cabs.map((cab) => {
-      const best = Math.max(0, ...Object.entries(st.scores).filter(([k]) => k.startsWith(`${cab.id}:`)).map(([, v]) => v.best));
+      const best = young ? null : floorBest(st.scores, cab.id), timed = young ? undefined : st.scores[scoreKey(cab.id, 'challenge', true)];
       const extra = cab.id === 'review'
         ? h('small', { class: 'la-cab-note' }, st.misses.length ? `${st.misses.length} to try` : 'All clear')
-        : best ? h('small', { class: 'la-cab-note' }, `Best ${best}`) : null;
+        : best || timed ? h('span', { class: 'la-cab-bests' },
+          best ? h('small', { class: 'la-cab-note' }, `Best ${best.best} / ${best.out}`) : null,
+          timed ? h('small', { class: 'la-cab-note timed', 'aria-label': `Best on the clock: ${timed.best}` }, h('span', { html: A.WATCH }), String(timed.best)) : null) : null;
       const b = h('button', { class: `la-cab ${cab.id === 'review' && !st.misses.length ? 'empty' : ''}`, type: 'button', 'data-cab': cab.id, style: `--cab:${cab.colour}` },
         cabPic(cab), h('b', {}, cab.name), young ? null : h('i', {}, cab.about), extra);
       b.addEventListener('click', () => { sfx('tap'); openCabinet(cab); });
@@ -149,57 +184,66 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
       play(cab, 'practice', false, shuffled(st.misses, r).slice(0, ROUND.practice), 'review');
       return;
     }
+    if (young) { play(cab, 'practice', false); return; }
     setView('modes'); keys(null);
     const st = arcadeOf(c);
     const modes: Mode[] = ['warm', 'practice', 'challenge'];
-    const timer = young ? null : h('button', { class: 'la-timer', type: 'button', 'aria-pressed': String(timedPref) }, h('span', { class: 'la-timer-ic', html: A.WATCH }), h('span', {}, ''));
-    const timerText = () => { if (!timer) return; timer.setAttribute('aria-pressed', String(timedPref)); timer.querySelector('span')!.textContent = timedPref ? `Clock on: ${ROUND.timedSeconds} seconds` : 'Clock off'; };
+    const timer = h('button', { class: 'la-timer', type: 'button', 'aria-pressed': String(timedPref) }, h('span', { class: 'la-timer-ic', html: A.WATCH }), h('span', {}, ''));
+    const timerText = () => { timer.setAttribute('aria-pressed', String(timedPref)); timer.querySelector('span')!.textContent = timedPref ? `Clock on: ${ROUND.timedSeconds} seconds` : 'Clock off'; };
     timerText();
-    timer?.addEventListener('click', () => { sfx('tap'); timedPref = !timedPref; timerText(); draw(); });
+    timer.addEventListener('click', () => { sfx('tap'); timedPref = !timedPref; timerText(); draw(); });
     const row = h('div', { class: 'la-modes' });
     const draw = () => row.replaceChildren(...modes.map((m) => {
       const timed = m === 'challenge' && timedPref;
       const sc = st.scores[scoreKey(cab.id, m, timed)];
       const b = h('button', { class: `la-mode ${m}`, type: 'button', 'data-mode': m },
-        h('b', {}, young ? MODE_NAMES[m].young : MODE_NAMES[m].old),
-        young ? null : h('i', {}, timed ? `${ROUND.timedSeconds} seconds` : MODE_NAMES[m].about),
+        h('b', {}, MODE_NAMES[m].name),
+        h('i', {}, timed ? `${ROUND.timedSeconds} seconds` : MODE_NAMES[m].about),
         h('span', { class: 'la-mode-dots', 'aria-hidden': 'true' }, ...Array.from({ length: m === 'warm' ? 1 : m === 'practice' ? 2 : 3 }, () => h('i'))),
-        sc ? h('small', {}, `Best ${sc.best}`) : null);
+        sc ? h('small', {}, timed ? `Best ${sc.best} in ${ROUND.timedSeconds} s` : `Best ${sc.best}`) : null);
       b.addEventListener('click', () => { sfx('tap'); play(cab, m, timed); });
       return b;
     }));
     draw();
-    const line = young ? `${cab.name}! Warm up first, or have a big round?` : `${cab.name}. Warm up, practise, or take the challenge. The clock is up to you.`;
+    const line = `${cab.name}. Warm up, practise, or take the challenge. The clock is up to you.`;
     s.main.replaceChildren(h('div', { class: 'la-pick', style: `--cab:${cab.colour}` },
       h('div', { class: 'la-pick-top' }, cabPic(cab), h('div', {}, h('h2', {}, cab.name), penny(line))),
       row, timer));
     s.setAgain(() => void speak(line));
     void speak(line);
-    (row.children[young ? 0 : 1] as HTMLElement | undefined)?.focus();
+    (row.children[1] as HTMLElement | undefined)?.focus();
   }
 
   // ---------------------------------------------------------------- a round
   function play(cab: Cabinet, mode: Mode, timed: boolean, fixed?: ArcadeQ[], kind: 'normal' | 'review' | 'retry' = 'normal') {
     setView('play'); stopClock();
     const st = arcadeOf(c);
-    const total = fixed ? fixed.length : ROUND[mode];
+    const total = fixed ? fixed.length : roundOf(mode, young);
+    // Ezra's first round of the day in a cabinet starts gently
+    let gentle = 0;
+    if (young && kind === 'normal' && mode === 'practice') {
+      const warmed = (st.warmed ??= {}), day = dayKey();
+      if (warmed[cab.id] !== day) { warmed[cab.id] = day; gentle = WARM_FIRST; }
+    }
     const level = () => levelFor(progressFor(c.key), settingsFor(c.key), current?.subject ?? cab.subject);
     let k = 0, right = 0, answered = 0;
     const missed: ArcadeQ[] = [];
     const pips = timed ? null : h('div', { class: 'dt-pips la-pips', 'aria-hidden': 'true' }, ...Array.from({ length: total }, () => h('i')));
-    const clockEl = timed ? h('div', { class: 'la-clock', role: 'timer' }, h('i'), h('b', {}, String(ROUND.timedSeconds))) : null;
+    const clockEl = timed ? h('div', { class: 'la-clock', role: 'timer' }, h('i'), h('b', {}, String(ROUND.timedSeconds)), h('span', { class: 'la-clock-wait', 'aria-hidden': 'true' })) : null;
     const scoreEl = timed ? h('span', { class: 'la-score' }, '0') : null;
     const head = h('div', { class: 'dt-case-head la-head', style: `--cab:${cab.colour}` }, cabPic(cab), h('b', {}, cab.name), pips, clockEl, scoreEl);
     let ended = false;
     const end = () => { if (ended) return; ended = true; stopClock(); keys(null); finish(cab, mode, timed, right, answered, missed, kind); };
     if (timed) {
-      const until = performance.now() + ROUND.timedSeconds * 1000;
-      clock = window.setInterval(() => {
-        const left = Math.max(0, until - performance.now());
-        (clockEl!.firstElementChild as HTMLElement).style.width = `${(left / (ROUND.timedSeconds * 1000)) * 100}%`;
-        clockEl!.lastElementChild!.textContent = String(Math.ceil(left / 1000));
-        if (left <= 0) end();
-      }, 200);
+      const [bar, num] = [...clockEl!.children] as HTMLElement[];
+      clock = playClock(ROUND.timedSeconds * 1000, {
+        tick(left, waiting) {
+          bar.style.width = `${(left / (ROUND.timedSeconds * 1000)) * 100}%`;
+          num.textContent = String(Math.ceil(left / 1000));
+          clockEl!.classList.toggle('waiting', waiting);
+        },
+        end: () => end(),
+      });
     }
 
     const next = () => {
@@ -207,7 +251,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
       if (!timed && k >= total) { end(); return; }
       let q = fixed ? fixed[k] : makeQ(cab.id, ctx());
       if (young || timed) q = asChoices(q, r);
-      if (mode === 'warm') q = warmUp(q, r);
+      if (mode === 'warm' || k < gentle) q = warmUp(q, r);
       else if (q.input === 'choice' && q.choices && !q.choiceVisuals) q = { ...q, choices: fitChoices(q.choices, q.answer, teaching(level(), young), r) };
       ask(q);
     };
@@ -222,7 +266,11 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
         if (q.hear) return sayWord(c, q.hear);
         return Promise.resolve();
       };
-      const say = () => { void (young || q.sound || q.hear ? speak(q.say).then(hear) : speak(q.ask ?? q.say)); };
+      const say = () => {
+        const said = young || q.sound || q.hear ? speak(q.say).then(hear) : speak(q.ask ?? q.say);
+        // Listening doesn't use up the clock
+        if (timed) clock?.during(said); else void said;
+      };
       const note = h('p', { class: 'dt-why la-note', role: 'status' });
       const done = (ok: boolean) => {
         locked = true;
@@ -230,9 +278,8 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
         if (ok) right++;
         if (scoreEl) scoreEl.textContent = String(right);
         pips?.children[k]?.classList.add(ok ? 'star' : 'was');
-        noteAnswer(progressFor(c.key), settingsFor(c.key), q.subject, ok);
-        const tk = countAnswer(c, ok, (performance.now() - t0) / 1000, 'arcade');
-        if (tk) { ticket = tk; s.toast('You earned a train ticket!'); }
+        const got = scoreAnswer(c, q, { activity: 'arcade', subject: q.subject, firstTry: ok, miss: !ok, secs: (performance.now() - t0) / 1000, young });
+        if (got.ticket) { ticket = got.ticket; s.toast('You earned a train ticket!'); }
         if (ok && kind !== 'normal') clearMiss(st, q);
         if (!ok) { missed.push(q); addMiss(st, q); }
         touchProgress(c.key);
@@ -240,12 +287,12 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
       };
       const wrongAgain = (reveal: () => void) => {
         tries++; sfx('oops');
-        if (timed) { done(false); reveal(); setTimeout(next, 1100); return true; }
+        if (timed) { done(false); reveal(); timers.after(1.1, next); return true; }
         if (tries >= allowed) { if (q.hint) note.textContent = q.hint; reveal(); return false; }
         if (q.clue) note.textContent = q.clue;
         return false;
       };
-      const good = () => { sfx('coin'); const first = tries === 0; if (!locked) done(first); setTimeout(next, timed ? 350 : 700); if (!timed) void speak(first ? ['Yes!', 'Brilliant!', 'Spot on!', 'Great!'][Math.floor(r() * 4)] : 'Got it!'); };
+      const good = () => { sfx('coin'); const first = tries === 0; if (!locked) done(first); timers.after(timed ? 0.35 : 0.7, next); if (!timed) void speak(first ? ['Yes!', 'Brilliant!', 'Spot on!', 'Great!'][Math.floor(r() * 4)] : 'Got it!'); };
 
       const top: (HTMLElement | null)[] = [
         !young && q.ask ? h('p', { class: 'la-ask' }, q.ask) : null,
@@ -285,7 +332,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
             const out = wrongAgain(() => { entry = q.answer; shown.classList.add('glow'); });
             show();
             // After the hint in an untimed round, the answer is shown and the round moves on
-            if (!timed && tries >= allowed && !out) { if (!locked) done(false); setTimeout(next, 2200); }
+            if (!timed && tries >= allowed && !out) { if (!locked) done(false); timers.after(2.2, next); }
             return;
           } else if (entry.length < 5) entry += d;
           show();
@@ -318,12 +365,14 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
     const st = arcadeOf(c);
     const res = kind === 'normal' ? scoreRound(st.scores, scoreKey(cab.id, mode, timed), right, total) : { isBest: false, first: false, change: null, best: 0 };
     touchProgress(c.key);
-    const tk = countRound(c);
+    const tk = creditRound(c, total);
     if (tk) ticket = tk;
     const acc = total ? Math.round((right / total) * 100) : 0;
-    const line = kind === 'normal'
+    const big = young && kind === 'normal' && (st.scores[scoreKey(cab.id, 'practice', false)]?.plays ?? 0) >= BIG_AFTER && mode === 'practice';
+    const words = kind === 'normal'
       ? endLine({ right, total, isBest: res.isBest, first: res.first, change: res.change, young })
       : right === total ? (young ? 'You got them all this time!' : 'All of them right this time. They are learnt!') : 'Good practice! The tricky ones will come back.';
+    const line = big ? `${words} Want a big round? Tap the star!` : words;
     const headline = timed ? `${right} right in ${ROUND.timedSeconds} seconds` : young ? `${right} right first time!` : `${right} of ${total} right first time`;
     const dots = timed ? null : h('div', { class: 'la-dots', 'aria-hidden': 'true' }, ...Array.from({ length: total }, (_, i) => h('i', { class: i < right ? 'on' : '' })));
     const stats = young ? null : h('div', { class: 'la-stats' },
@@ -345,13 +394,15 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
     const backB = button({ icon: 'back', label: 'Arcade', colour: 'blue', big: true, onClick: () => home() });
     const againB = button({ icon: 'play', label: 'Again', colour: 'green', big: true, onClick: () => (kind === 'normal' ? play(cab, mode, timed) : openCabinet(cab)) });
     const retryB = missed.length ? button({ icon: 'again', label: young ? 'Try these' : 'Practise these', colour: 'pink', big: true, onClick: () => play(cab, 'practice', false, [...missed], 'retry') }) : null;
+    const bigB = big ? button({ icon: 'star', label: 'Big round!', colour: 'orange', big: true, onClick: () => play(cab, 'challenge', false) }) : null;
+    bigB?.setAttribute('data-act', 'big'); bigB?.classList.add('la-big');
     backB.setAttribute('data-act', 'home'); againB.setAttribute('data-act', 'again'); retryB?.setAttribute('data-act', 'retry');
     s.main.replaceChildren(h('div', { class: `hw-end la-end ${review ? 'has-review' : ''}` },
       h('div', { class: 'la-end-top' },
         res.isBest ? h('span', { class: 'la-rosette', html: A.ROSETTE }) : h('span', { class: 'la-guide-pic', html: A.PENNY }),
         h('div', {}, h('p', { class: 'la-headline' }, headline), dots, h('p', { class: 'dt-reveal-line' }, line), stats)),
       review,
-      h('div', { class: 'row' }, backB, retryB, againB)));
+      h('div', { class: 'row' }, backB, retryB, againB, bigB)));
     fanfare('part');
     if (res.isBest || (total && right === total)) confettiBurst(s.box, { amount: 40 });
     s.setAgain(() => void speak(line));
@@ -361,13 +412,15 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
 
   if (location.search.includes('test')) {
     (window as any).__arcade = {
-      view: () => view, home, current: () => (current ? { answer: current.answer, input: current.input, cabinet: current.cabinet } : null),
+      view: () => view, home, current: () => (current ? { answer: current.answer, input: current.input, cabinet: current.cabinet, factKey: current.factKey } : null),
+      focus: () => ctx().focus,
       state: () => JSON.parse(JSON.stringify(arcadeOf(c))),
       reset: () => { delete progressFor(c.key).arcade; touchProgress(c.key); },
     };
   }
+  // Questions saved before Penny told them her own way
+  const saved = arcadeOf(c);
+  saved.misses = saved.misses.map(pennys);
   home();
   return leave;
 }
-
-

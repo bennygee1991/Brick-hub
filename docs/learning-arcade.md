@@ -33,21 +33,28 @@ area. The arcade is the brief's wider version of it.
 
 ## Ways to play
 
-Every cabinet except Try Again has three:
+**Ezra** taps a cabinet and plays straight away: 6 questions. The first two in each cabinet each
+day are warm-ups, with only two answers to choose from. Once he has played a cabinet twice, the
+end card also offers a **Big round** of 8 (a glowing star button, and Penny says so).
+
+**Ebony-Rose** has three ways to play every cabinet except Try Again:
 
 - **Warm-up**: 4 easy ones. Only two answers to choose from, and number answers become choices.
-- **Practice** (Ezra: **Play**): 8, no clock. A clue after a first wrong answer, then the hint,
+- **Practice**: 8, no clock. A clue after a first wrong answer, then the hint,
   and the right answer glows (how soon depends on the child's learning level).
-- **Challenge** (Ezra: **Big round**): 12 in a row, no clock.
+- **Challenge**: 12 in a row, no clock.
 
 Ebony-Rose has a clock switch on the cabinet screen. It is **off** unless she switches it on.
 With it on, the challenge is as many as she can in 60 seconds: one try each, and a wrong answer
 shows the right one before moving on. Ezra's arcade never has a clock.
+The clock counts play, not time: it waits while the app is hidden or paused, and while a word is
+being said (3 seconds at the most).
 
 ## Scores, bests and review
 
 - Each cabinet and way of playing keeps a **personal best**, the **last score** and the number of
-  plays. A timed score is kept apart from an untimed one.
+  plays. A timed score is kept apart from an untimed one, and the floor shows both ("Best 7 / 8",
+  and the stopwatch with her best on the clock). Ezra's floor shows no scores.
 - The end of a round shows how many were right first time (a row of coins for Ezra), and for
   Ebony-Rose the accuracy, her best, and the change since last time.
 - Kind words only: a new best, every one right, "That's 2 more than last time!", "The same as last
@@ -58,8 +65,9 @@ shows the right one before moving on. Ezra's arcade never has a clock.
   to hear each one), and a **Try these** button plays them again straight away.
 - **Try Again cabinet**: missed questions wait here (up to 20). Getting one right first time takes
   it off the list.
-- Every answer counts towards the day's goal and tickets and the child's learning level, like
-  everywhere else in the Hub.
+- Every answer goes through the Hub's shared scoring (`src/homework/scoring.ts`): the day's goal
+  and ticket, the learning level of its own subject, the skill itself, and the tables facts to
+  practise. A round of 4 or more counts as a round; shorter ones add up (4 answers make one).
 
 ## Tested
 
