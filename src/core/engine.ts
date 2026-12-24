@@ -18,6 +18,8 @@ export interface Stage {
   sun: THREE.DirectionalLight;
   /** Called every frame with seconds since the last frame (capped at 1/20 s). */
   onFrame(fn: (dt: number, time: number) => void): () => void;
+  /** Nothing much is going on: draw only this many frames a second, until told null. */
+  idle(fps: number | null): void;
   start(): void;
   stop(): void;
   dispose(): void;
@@ -212,7 +214,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     const cpuMs = perf.cpu / perf.frames;
     perf.frames = 0; perf.since = 0; perf.cpu = 0;
     // Slow means well under the frame rate we asked for (not while resting behind a menu)
-    perf.slow = !resting && perf.fps < budget.fps * 0.75 ? perf.slow + 1 : 0;
+    perf.slow = !resting && idleFps === null && perf.fps < budget.fps * 0.75 ? perf.slow + 1 : 0;
     if (perf.slow >= 3 && pixelRatio > 1) {
       pixelRatio = Math.max(1, Math.round((pixelRatio - 0.25) * 4) / 4);
       renderer.setPixelRatio(pixelRatio);
@@ -224,6 +226,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   // Frame cap: skip screen refreshes we don't need (120 Hz screens, Battery saver, menus open)
   let lastDraw = -1e9;
   let resting = false;
+  let idleFps: number | null = null;
   let covered = false;
   let restCheck = 0;
   const tick = (now: number) => {
@@ -236,7 +239,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       if (was && !covered) timer.reset();
     }
     if (covered) return;
-    const gap = 1000 / (resting ? budget.restFps : budget.fps);
+    const gap = 1000 / Math.min(resting ? budget.restFps : budget.fps, idleFps ?? Infinity);
     if (now - lastDraw < gap - 3) return;
     lastDraw = now;
     timer.update(now);
@@ -286,6 +289,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   return {
     renderer, scene, camera, sun,
     onFrame(fn) { frames.add(fn); return () => frames.delete(fn); },
+    idle(fps) { if (idleFps !== null && fps === null) lastDraw = -1e9; idleFps = fps; },
     start() { running = true; timer.reset(); renderer.setAnimationLoop(tick); },
     stop() { running = false; renderer.setAnimationLoop(null); },
     dispose() {

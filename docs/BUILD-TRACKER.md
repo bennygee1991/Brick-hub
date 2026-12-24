@@ -548,6 +548,8 @@ M5 done 24 December. Eight visitors, 32 picture wishes (the first few callers as
 
 - [ ] **12** Phone performance budget for a full room and the whole house
 
+The room half is done (24 December): numbers in `docs/dream-house.md`. Tick it when the whole house is measured too, after change 15. `?perf` already does what the prompt's `?stats` asks for.
+
 **Session Dream M7**
 
 - [ ] **15** The walk-through house: one connected house, stop in any room to decorate

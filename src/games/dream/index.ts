@@ -36,6 +36,8 @@ import { addItem, clampItem, freeSpot, loadDream, MAX_ITEMS, removeItem, rotateI
 import { HOLD, trayGesture } from './gesture';
 import { history, type History } from './history';
 import { line, type LineId } from './lines';
+import { batterySaver } from '../../core/saver';
+import { Blobs, RoomBake, SHADOW_TALL } from './bake';
 import { Fx } from './fx';
 import { petBody, type Pet } from './friends';
 import { makeGuests, type Guests } from './guests';
@@ -66,6 +68,8 @@ interface Session {
   /** Pom-Pom and callers; nobody calls at someone else's house. */
   guests: Guests | null;
   pet: (Pet & { x: number; z: number; dir: number; go: boolean }) | null;
+  /** The still furniture, merged, and how long since anything last changed or moved. */
+  bake: RoomBake; blobs: Blobs | null; still: number; quiet: number; since: number;
   me: Avatar; walker: Walker; player: Player; fx: Fx; boxes: Box[];
   /** The piece being walked to, and the one to play with after this. */
   target: { it: Placed; id: PlayId } | null; next: { it: Placed; id: PlayId } | null;
@@ -207,7 +211,7 @@ function makeShell(): Shell {
   box(RX * 2 + 0.3, WALL_H, 0.3, wall, -0.15, WALL_H / 2, -RZ - 0.15);
   box(0.3, WALL_H, RZ * 2, wall, -RX - 0.15, WALL_H / 2, 0);
   // Skirting boards and a window with a garden view
-  const white = (rough: number) => mat(PAL.white, rough);
+  const w5 = mat(PAL.white, 0.5), white = (_rough: number) => w5;
   put(g, rbox(RX * 2, 0.24, 0.08, 0.03), white(0.5), 0, 0.12, -RZ + 0.04, false);
   put(g, rbox(0.08, 0.24, RZ * 2, 0.03), white(0.5), -RX + 0.04, 0.12, 0, false);
   put(g, rbox(0.1, 1.7, 1.9, 0.06), white(0.4), -RX + 0.02, 2.5, -0.2, false);
@@ -237,13 +241,16 @@ function buildRoom(s: Session) {
   s.fx.clear();
   s.target = s.next = null;
   s.halos.clear();
+  s.bake.clear();
   const r = s.save.rooms[s.room];
   s.roomGroup.clear();
   s.objs.clear();
   s.leaving = [];
   dressShell(s.shell, r.wall, r.floor, s.room % 3);
   for (const it of r.items) addObj(s, it);
-  s.roomGroup.add(s.shell.group, s.highlight, s.me.group, s.player.props, s.fx.group);
+  s.roomGroup.add(s.shell.group, s.highlight, s.me.group, s.player.props, s.fx.group, s.bake.group);
+  if (s.blobs) s.roomGroup.add(s.blobs.mesh);
+  s.bake.build(s.objs);
   s.boxes = boxes(r);
   pushOut(s.walker, s.boxes);
   s.ui.count.textContent = `${r.items.length}`;
@@ -252,6 +259,8 @@ function buildRoom(s: Session) {
 function addObj(s: Session, it: Placed): THREE.Object3D {
   const def = item(it.k)!;
   const o = makePiece(def, it.c);
+  // Merged by the room (bake.ts), not by the engine
+  o.userData.live = true;
   o.traverse((c) => (c.userData.placed = it));
   s.roomGroup.add(o);
   s.objs.set(it, o);
@@ -260,10 +269,13 @@ function addObj(s: Session, it: Placed): THREE.Object3D {
   o.userData.bake = () => makePiece(item('cake')!, 0);
   o.userData.lit = s.lit.has(it);
   poseObj(s, it);
+  // Small things don't throw a shadow of their own
+  if (new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y < SHADOW_TALL) o.traverse((c) => (c.castShadow = false));
   return o;
 }
 
 function poseObj(s: Session, it: Placed) {
+  s.bake.loosen(it);
   const o = s.objs.get(it);
   if (!o) return;
   const def = item(it.k)!;
@@ -288,6 +300,7 @@ function select(s: Session, it: Placed | null) {
   s.ui.sel.hidden = !it;
   s.ui.box.hidden = !it && !s.drag;
   if (it) {
+    s.bake.loosen(it);
     const def = item(it.k)!;
     s.ui.sel.querySelector('.rotate')?.toggleAttribute('hidden', !!def.wall);
     s.ui.sel.querySelectorAll('.swatch').forEach((b, i) => b.classList.toggle('on', i === it.c));
@@ -299,6 +312,7 @@ function recolour(s: Session, it: Placed, c: number) {
   remember(s);
   it.c = c;
   const o = s.objs.get(it);
+  s.bake.loosen(it);
   if (o) { s.roomGroup.remove(o); s.objs.delete(it); }
   addObj(s, it);
   select(s, it);
@@ -310,6 +324,7 @@ function recolour(s: Session, it: Placed, c: number) {
 function boxIt(s: Session, it: Placed, back = false) {
   if (s.view) return;
   const r = s.save.rooms[s.room];
+  s.bake.loosen(it);
   removeItem(r, it);
   const o = s.objs.get(it);
   if (o) { s.objs.delete(it); s.leaving.push({ o, t: 0 }); }
@@ -716,6 +731,7 @@ function begin(s: Session) {
   if (!g || !o) return;
   const w = s.walker, dx = o.position.x - w.x, dz = item(g.it.k)!.wall ? -1 : o.position.z - w.z;
   if (Math.hypot(dx, dz) > 0.1) w.dir = Math.atan2(dx, dz);
+  s.bake.loosen(g.it);
   s.player.start(g.id, g.it, o, w);
 }
 
@@ -723,10 +739,27 @@ function begin(s: Session) {
 const onWall = (s: Session): Placed | null => (s.walker.z > -RZ + BODY + 0.08 || input.move.y < 0.5 ? null
   : s.save.rooms[s.room].items.find((it) => item(it.k)?.wall && Math.abs(it.x - s.walker.x) < 0.7) ?? null);
 
+/** Puts pieces back in the merged room once they are still, and draws less when nothing is happening. */
+function rest(s: Session, dt: number) {
+  s.blobs?.set([...s.objs].filter(([it]) => !item(it.k)!.wall && !item(it.k)!.flat).map(([it, o]) => ({ x: o.position.x, z: o.position.z, w: item(it.k)!.size[0], d: item(it.k)!.size[1], turn: o.rotation.y })));
+  const moving = !!s.drag || !!s.pending || s.player.busy || s.leaving.length > 0;
+  s.still = moving ? 0 : s.still + dt;
+  if (s.still > 0.6 && [...s.objs].some(([it, o]) => !s.bake.has(it) && it !== s.selected && o.userData.pop === undefined)) s.bake.build([...s.objs].filter(([it]) => it !== s.selected));
+  const busy = moving || s.fx.busy || s.me.speed > 0 || s.me.moving || !!s.target || !!s.guests?.state.party || Math.hypot(input.move.x, input.move.y) > 0.1 || (s.wide > 0.01 && s.wide < 0.99);
+  // By the clock: slow frames count short
+  const now = performance.now();
+  if (busy) s.since = now;
+  s.quiet = (now - s.since) / 1000;
+  // Just looking: a gentle rate, then almost nothing. Any touch or key wakes it at once
+  s.stage.idle(s.quiet > NAP ? 2 : s.quiet > 3 ? 12 : null);
+}
+/** Seconds of nothing at all before the room holds quite still. */
+const NAP = 12;
+
 /** One step of life at home: walking, playing, and the lamps. */
 function live(s: Session, dt: number, t: number) {
   input.update();
-  const g = s.me.group, w = s.walker, step = Math.min(dt, 0.1);
+  const g = s.me.group, w = s.walker, step = s.quiet > NAP ? 0 : Math.min(dt, 0.1);
   s.me.speed = 0;
   if (s.paused) { s.me.update(step, t); s.guests?.update(step, t); s.fx.update(step); return; }
   if (s.deco) {
@@ -870,6 +903,7 @@ function frame(s: Session, dt: number, t: number) {
   for (const l of s.leaving) { l.t += dt * 4; l.o.scale.setScalar(Math.max(0.01, 1 - l.t)); if (l.t >= 1) l.o.removeFromParent(); }
   s.leaving = s.leaving.filter((l) => l.t < 1);
   live(s, dt, t);
+  rest(s, dt);
 }
 
 // ---------------------------------------------------------------- module
@@ -878,7 +912,7 @@ const game: GameModule = {
   start(container, profile, ctx) {
     const root = h('div', { class: 'dream-root' });
     container.append(root);
-    const stage = createStage(root, { sky: PAL.cream, fov: 36 });
+    const stage = createStage(root, { sky: PAL.cream, fov: 36, shadows: !batterySaver() });
     stage.scene.fog = null;
     stage.renderer.domElement.setAttribute('role', 'img');
     const view = !!ctx.viewOnly;
@@ -896,14 +930,18 @@ const game: GameModule = {
     // In someone else's house, the visitor's own animal is the one walking about
     const me = profileAvatar((view && activePlayer()) || profile), fx = new Fx();
     me.group.scale.setScalar(BIG);
+    const bake = new RoomBake();
     const s: Session = {
       root, profile, ctx, stage, save: loadDream(profile), room: 0, roomGroup, objs: new Map(), selected: null, drag: null, pending: null, paused: false, undo: history(), leaving: [],
       ui: null as unknown as Session['ui'], shell: makeShell(), highlight, offs: [], t: 0, view,
+      bake, blobs: batterySaver() ? new Blobs() : null, still: 0, quiet: 0, since: performance.now(),
       deco: false, wide: 1, guests: null, pet: null, me, walker: new Walker(), player: new Player(fx, me.group, 1.5 * BIG), fx, boxes: [], target: null, next: null, held: false, lit: new Set(), halos: new Map(),
     };
     S = s;
     buildUi(s);
     bindPointer(s);
+    const wake = () => { s.quiet = 0; s.since = performance.now(); stage.idle(null); };
+    for (const e of ['pointerdown', 'pointermove', 'keydown'] as const) { window.addEventListener(e, wake, true); s.offs.push(() => window.removeEventListener(e, wake, true)); }
     // Visitors start in the first room with something in it
     root.classList.add('walk');
     const pad = touchControls(root, [], { onTap: (e) => { if (!s.paused) tapAt(s, e.clientX, e.clientY); } });
@@ -959,6 +997,7 @@ const game: GameModule = {
       finish: () => finish(s),
       undo: () => undoLast(s),
       get guests() { return s.guests?.state ?? null; },
+      rebake: () => { const t = performance.now(); s.bake.build([...s.objs].filter(([it]) => it !== s.selected)); return performance.now() - t; },
       ready: () => s.guests?.ready(),
       decorate: (on: boolean) => decorate(s, on),
       play: (i: number, long = false) => { const it = s.save.rooms[s.room].items[i]; if (it) goPlay(s, it, long); },
@@ -975,6 +1014,8 @@ const game: GameModule = {
     s.guests?.dispose();
     s.offs.forEach((f) => f());
     s.fx.dispose();
+    s.bake.dispose();
+    s.blobs?.dispose();
     s.stage.dispose();
     s.root.remove();
     S = null;
