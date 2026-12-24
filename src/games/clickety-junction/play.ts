@@ -86,7 +86,7 @@ export function startDriving(root: HTMLElement, opts: PlayOptions) {
     bot.update();
     sim.step();
   };
-  const view = mountRailway3D(root, sim, region, {
+  const view: ReturnType<typeof mountRailway3D> = mountRailway3D(root, sim, region, {
     dress: (i) => (i === 0 ? { stripe: look.stripe, number: look.number, brightLamps: hasUpgrade(progress, engineId, 'lamps') } : undefined),
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     advance(dt) {
@@ -94,6 +94,7 @@ export function startDriving(root: HTMLElement, opts: PlayOptions) {
         if (!gamePause.on) acc += Math.min(dt, 0.25);
         while (acc >= step) { tick(); acc -= step; }
       }
+      view?.setDoors(0, cab.doorsOpen);
       hud?.update();
       return Math.min(1, acc / step);
     },

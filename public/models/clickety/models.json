@@ -1,0 +1,200 @@
+{
+ "branch_steamer": {
+  "bytes": 179708,
+  "tris": {
+   "lod0": 7854,
+   "lod1": 3774
+  },
+  "script": "engines",
+  "hash": "9b3a0999"
+ },
+ "coach_big": {
+  "bytes": 105048,
+  "tris": {
+   "lod0": 3624,
+   "lod1": 2480
+  },
+  "script": "coaches",
+  "hash": "439b0967"
+ },
+ "coach_little": {
+  "bytes": 74424,
+  "tris": {
+   "lod0": 2360,
+   "lod1": 1584
+  },
+  "script": "coaches",
+  "hash": "6492de4c"
+ },
+ "guards_van": {
+  "bytes": 69852,
+  "tris": {
+   "lod0": 2292,
+   "lod1": 1292
+  },
+  "script": "coaches",
+  "hash": "6ae5b265"
+ },
+ "hopper": {
+  "bytes": 48632,
+  "tris": {
+   "lod0": 1660,
+   "lod1": 1092
+  },
+  "script": "wagons",
+  "hash": "9b5aa91d"
+ },
+ "load_apples": {
+  "bytes": 10732,
+  "tris": {
+   "lod0": 276,
+   "lod1": 252
+  },
+  "script": "loads",
+  "hash": "292d04d1"
+ },
+ "load_bricks": {
+  "bytes": 5476,
+  "tris": {
+   "lod0": 220,
+   "lod1": 220
+  },
+  "script": "loads",
+  "hash": "07c2670b"
+ },
+ "load_crates": {
+  "bytes": 6884,
+  "tris": {
+   "lod0": 144,
+   "lod1": 80
+  },
+  "script": "loads",
+  "hash": "54bf7301"
+ },
+ "load_flour": {
+  "bytes": 12008,
+  "tris": {
+   "lod0": 308,
+   "lod1": 264
+  },
+  "script": "loads",
+  "hash": "77aac7d0"
+ },
+ "load_letters": {
+  "bytes": 9360,
+  "tris": {
+   "lod0": 264,
+   "lod1": 136
+  },
+  "script": "loads",
+  "hash": "5de3a9b4"
+ },
+ "load_logs": {
+  "bytes": 10032,
+  "tris": {
+   "lod0": 300,
+   "lod1": 200
+  },
+  "script": "loads",
+  "hash": "516db0fa"
+ },
+ "load_milk": {
+  "bytes": 8512,
+  "tris": {
+   "lod0": 200,
+   "lod1": 120
+  },
+  "script": "loads",
+  "hash": "ded62179"
+ },
+ "load_stone": {
+  "bytes": 5292,
+  "tris": {
+   "lod0": 180,
+   "lod1": 180
+  },
+  "script": "loads",
+  "hash": "eb9d464a"
+ },
+ "log_flatbed": {
+  "bytes": 59840,
+  "tris": {
+   "lod0": 2224,
+   "lod1": 1184
+  },
+  "script": "wagons",
+  "hash": "533dd55a"
+ },
+ "mail_van": {
+  "bytes": 58772,
+  "tris": {
+   "lod0": 1932,
+   "lod1": 1252
+  },
+  "script": "coaches",
+  "hash": "e728fc67"
+ },
+ "mainline_diesel": {
+  "bytes": 195892,
+  "tris": {
+   "lod0": 7240,
+   "lod1": 4464
+  },
+  "script": "diesels",
+  "hash": "5927bf32"
+ },
+ "milk_tank": {
+  "bytes": 54136,
+  "tris": {
+   "lod0": 2096,
+   "lod1": 1152
+  },
+  "script": "wagons",
+  "hash": "db57d624"
+ },
+ "observation_car": {
+  "bytes": 81348,
+  "tris": {
+   "lod0": 2904,
+   "lod1": 1768
+  },
+  "script": "coaches",
+  "hash": "a543ec0a"
+ },
+ "tank_engine": {
+  "bytes": 170524,
+  "tris": {
+   "lod0": 7324,
+   "lod1": 3793
+  },
+  "script": "engines",
+  "hash": "26814c7d"
+ },
+ "tender_engine": {
+  "bytes": 240212,
+  "tris": {
+   "lod0": 10314,
+   "lod1": 4792
+  },
+  "script": "engines",
+  "hash": "ecc6e830"
+ },
+ "wagon_open": {
+  "bytes": 51920,
+  "tris": {
+   "lod0": 1856,
+   "lod1": 1328
+  },
+  "script": "wagons",
+  "hash": "37c58218"
+ },
+ "yard_shunter": {
+  "bytes": 153292,
+  "tris": {
+   "lod0": 5820,
+   "lod1": 3156
+  },
+  "script": "diesels",
+  "hash": "01baad6a"
+ }
+}

@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cyl, mat, mergeStatic, put, rbox, sphere } from '../../../hub/toy';
 import type { CarSpec, TrainSpec } from '../data/schema';
+import { carArt, engineArt } from './trainArt';
 
 export interface Model {
   root: THREE.Group;
@@ -26,6 +27,13 @@ export interface Model {
   cab?: THREE.Object3D;
   /** Crates or sacks in an open wagon, a five frame: show 0 to 5 of them. */
   load?: THREE.InstancedMesh;
+  /** Made from a Blender file. */
+  art?: boolean;
+  /** Doors that slide open at a stop, and roof fans that spin (the Blender models). */
+  doors?: THREE.Object3D[];
+  fans?: THREE.Object3D[];
+  /** The brass plates on the cab sides. */
+  plates?: { at: THREE.Vector3; side: number }[];
 }
 
 /** The child's own touches from the Engine Shed: a stripe, a number board and bright lamps. */
@@ -233,6 +241,18 @@ function tenderEngine(spec: TrainSpec, d?: Dress): Model {
   return m;
 }
 
+/** The child's number on the brass plates of a Blender engine. */
+function finish(m: Model, d?: Dress) {
+  const nm = d?.number ? numberMat(d.number) : null;
+  if (nm) for (const p of m.plates ?? []) {
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.12), nm);
+    plate.name = 'number';
+    plate.position.set(p.at.x, p.at.y, p.at.z + p.side * 0.012);
+    if (p.side < 0) plate.rotation.y = Math.PI;
+    m.root.add(plate);
+  }
+}
+
 /** Bake the parts that never move into a few meshes (wheels and rods keep moving). */
 function bake(m: Model): Model {
   for (const r of m.rods) r.userData.keep = true;
@@ -241,6 +261,8 @@ function bake(m: Model): Model {
 }
 
 export function engineModel(spec: TrainSpec, d?: Dress): Model {
+  const art = engineArt(spec, d);
+  if (art) { finish(art, d); return art; }
   if (spec.kind === 'diesel' || spec.kind === 'electric' || spec.kind === 'tube') return bake(diesel(spec, d));
   if (spec.kind === 'tender') return bake(tenderEngine(spec, d));
   return bake(tankEngine(spec, d));
@@ -249,7 +271,7 @@ export function engineModel(spec: TrainSpec, d?: Dress): Model {
 const COACH = { body: '#E5484D', band: '#FFF8EC', roof: '#66768D' };
 
 export function carModel(car: CarSpec): Model {
-  return bake(buildCar(car));
+  return carArt(car) ?? bake(buildCar(car));
 }
 
 function buildCar(car: CarSpec): Model {

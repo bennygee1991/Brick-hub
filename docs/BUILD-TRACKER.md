@@ -714,7 +714,7 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Clickety M4**
 
-- [ ] **13** Build the remaining train and car models
+- [x] **13** Build the remaining train and car models (14 trains and cars, 8 loads, all with code-made stand-ins)
 - [ ] **11** Train Yard v1: build your train, couple wagons, buy with Coppers (C5a)
 
 **Session Clickety M5**

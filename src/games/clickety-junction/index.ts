@@ -12,6 +12,7 @@ import { addCoins } from '../../core/rewards';
 import { commit } from '../../core/state';
 import type { Profile } from '../../core/types';
 import { sceneTimers } from '../../core/timers';
+import { loadTrainArt } from './scenes/trainArt';
 import { hush, speak } from '../../homework/speech';
 import { loadProgress, memoryStore, type CjProgress, type Store } from './core/progress';
 import { PROFILES } from './data/schema';
@@ -188,6 +189,7 @@ const mod: GameModule = {
 
     keyHandler = (e) => { if ((e.key === 'Escape' || e.code === 'KeyP') && !document.querySelector('.pause-sheet, .panel, .results')) { e.preventDefault(); ctx.menu(); } };
     window.addEventListener('keydown', keyHandler);
+    void loadTrainArt();
     showHub();
   },
   stop() {

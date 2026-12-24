@@ -5,7 +5,7 @@ const frames = vi.hoisted(() => ({ advance: null as ((dt: number) => number) | n
 vi.mock('../src/games/clickety-junction/scenes/railway3d', () => ({
   mountRailway3D: (_c: unknown, _s: unknown, _r: unknown, o: { advance(dt: number): number }) => {
     frames.advance = o.advance;
-    const v = { camera: 'chase', beforeStep() {}, setCamera(m: string) { v.camera = m; frames.views.push(m); }, follow() {}, setSafeArea() {}, setStar() {}, setNight() {}, setLoads() {}, dispose() {}, diorama: { showGoal() {} } };
+    const v = { camera: 'chase', beforeStep() {}, setCamera(m: string) { v.camera = m; frames.views.push(m); }, follow() {}, setSafeArea() {}, setStar() {}, setNight() {}, setLoads() {}, setDoors() {}, dispose() {}, diorama: { showGoal() {} } };
     return v;
   },
 }));

@@ -11,6 +11,7 @@ import type { Sim } from '../core/sim';
 import { vehicles, type Vehicle } from '../core/train';
 import { buildDiorama, toTable, type Diorama } from './diorama';
 import { starShape } from './signs';
+import { artReady, loadGeo, loadTrainArt } from './trainArt';
 import { carModel, engineModel, LOAD_COLOUR, type Dress, type Model } from './trainModels';
 import { sphere } from '../../../hub/toy';
 import { cam } from '../../../core/calm';
@@ -22,7 +23,7 @@ export { CAMERA_MODES, type CameraMode } from './view';
 /** TODO(guess): one whole day and night every 6 minutes of play. */
 const DAY_SECONDS = 360;
 
-interface TrainView { models: Model[]; prev: Vehicle[]; cur: Vehicle[]; odo: number; prevOdo: number; puffTimer: number }
+interface TrainView { models: Model[]; prev: Vehicle[]; cur: Vehicle[]; odo: number; prevOdo: number; puffTimer: number; doors: number; doorsOpen: boolean; loads: { counts: number[]; kind: string } | null }
 
 export interface Railway3D {
   stage: Stage;
@@ -32,6 +33,8 @@ export interface Railway3D {
   setCamera(mode: CameraMode): void;
   readonly camera: CameraMode;
   follow(train: number): void;
+  /** Slide a train's doors open or shut. */
+  setDoors(train: number, open: boolean): void;
   /** The bands of the screen the buttons cover: the train is kept in the part left clear. */
   setSafeArea(a: SafeArea): void;
   /** Where the star is (grid cells), ringed in the bird's eye view; null for none. */
@@ -87,12 +90,36 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
 
   // ---------------------------------------------------------------- trains
   const gap = sim.physics.carGap;
-  const views: TrainView[] = sim.trains.map((tr, i) => {
-    const models = [engineModel(tr.spec, opts.dress?.(i)), ...tr.cars.map(carModel)];
+  const makeTrain = (i: number) => {
+    const models = [engineModel(sim.trains[i].spec, opts.dress?.(i)), ...sim.trains[i].cars.map(carModel)];
     models.forEach((m) => scene.add(m.root));
+    return models;
+  };
+  const views: TrainView[] = sim.trains.map((tr, i) => {
+    const models = makeTrain(i);
     const v = vehicles(sim.t, tr, gap);
-    return { models, prev: v, cur: v, odo: tr.odometer, prevOdo: tr.odometer, puffTimer: 0 };
+    return { models, prev: v, cur: v, odo: tr.odometer, prevOdo: tr.odometer, puffTimer: 0, doors: 0, doorsOpen: false, loads: null };
   });
+  // The Blender trains arrive a moment later the first time: change over to them without stopping the game.
+  let gone = false;
+  if (!artReady()) void loadTrainArt().then(() => {
+    if (gone || !artReady()) return;
+    views.forEach((v, i) => {
+      v.models.forEach((m) => scene.remove(m.root));
+      v.models = makeTrain(i);
+      if (v.loads) showLoads(v, v.loads.counts, v.loads.kind);
+    });
+  });
+  const showLoads = (v: TrainView, counts: number[], kind: string) => {
+    v.loads = { counts, kind };
+    v.models.slice(1).forEach((m, i) => {
+      if (!m.load) return;
+      m.load.count = Math.max(0, Math.min(5, counts[i] ?? 0));
+      const geo = m.art ? loadGeo(kind) : null;
+      if (geo) m.load.geometry = geo;
+      else if (!m.art) (m.load.material as THREE.MeshStandardMaterial).color.set(LOAD_COLOUR[kind] ?? LOAD_COLOUR.crates);
+    });
+  };
   const order = (i: number, m: Model[]) => (sim.trains[i].engineFront ? m : [...m].reverse());
 
   // ---------------------------------------------------------------- steam: soft round puffs, one draw call
@@ -273,10 +300,14 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
         if (m === vw.models[0] && !sim.trains[i].engineFront) h += Math.PI;
         m.root.rotation.y = h;
         const spin = odo / m.wheelRadius;
-        for (const w of m.wheels) w.rotation.z = -spin * (m === vw.models[0] && !sim.trains[i].engineFront ? -1 : 1);
+        for (const w of m.wheels) w.rotation.z = -(odo / ((w.userData.r as number) ?? m.wheelRadius)) * (m === vw.models[0] && !sim.trains[i].engineFront ? -1 : 1);
+        const way = m === vw.models[0] && !sim.trains[i].engineFront ? -1 : 1;
+        for (const f of m.fans ?? []) f.rotation.y = odo * 6;
+        const slide = (vw.doors += ((vw.doorsOpen ? 1 : 0) - vw.doors) * Math.min(1, dt / 0.12 / models.length));
+        for (const d of m.doors ?? []) d.position.x = (d.userData.x ??= d.position.x) + slide * 0.09;
         m.rods.forEach((r, j) => {
           r.userData.base ??= r.position.clone();
-          const ph = -spin + j * Math.PI / 2;
+          const ph = -spin * way + j * Math.PI / 2;
           r.position.set(r.userData.base.x + Math.cos(ph) * 0.05, r.userData.base.y + Math.sin(ph) * 0.05, r.userData.base.z);
         });
       }
@@ -343,18 +374,14 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
     setCamera(m) { mode = m; snap = true; },
     get camera() { return mode; },
     follow(i) { followed = i; snap = true; },
+    setDoors(train, open) { if (views[train]) views[train].doorsOpen = open; },
     setSafeArea(a) { safe = a; },
     setStar(at) { rings.star.visible = !!at; if (at) rings.star.position.copy(toTable(at.x, at.y, 0.9)); },
     setNight(k) { fixedNight = k; },
     get night() { return night; },
     setLoads(train, counts, kind) {
-      const cars = views[train]?.models.slice(1) ?? [];
-      cars.forEach((m, i) => {
-        if (!m.load) return;
-        m.load.count = Math.max(0, Math.min(5, counts[i] ?? 0));
-        (m.load.material as THREE.MeshStandardMaterial).color.set(LOAD_COLOUR[kind] ?? LOAD_COLOUR.crates);
-      });
+      if (views[train]) showLoads(views[train], counts, kind);
     },
-    dispose() { offFrame(); veil.dispose(); stage.dispose(); },
+    dispose() { gone = true; offFrame(); veil.dispose(); stage.dispose(); },
   };
 }

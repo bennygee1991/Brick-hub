@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { createStage } from '../../../core/engine';
 import { cyl, mat, put, rbox } from '../../../hub/toy';
 import { PHYSICS, carSpec, type TrainSpec } from '../data/schema';
+import { artReady } from './trainArt';
 import { carModel, engineModel, type Dress, type Model } from './trainModels';
 
 export interface ShowTrain { spec?: TrainSpec; dress?: Dress; cars: string[] }
@@ -41,7 +42,7 @@ function lineUp(t: ShowTrain): { group: THREE.Group; length: number; models: Mod
 }
 
 function disposeGroup(g: THREE.Object3D) {
-  g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
+  g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !m.userData.shared) m.geometry.dispose(); });
 }
 
 export function mountShowroom(container: HTMLElement): Showroom {
@@ -96,7 +97,7 @@ export function mountShowroom(container: HTMLElement): Showroom {
       frame();
     },
     thumb(t) {
-      const key = JSON.stringify([t.spec?.id, t.spec?.colour, t.dress, t.cars]);
+      const key = JSON.stringify([artReady(), t.spec?.id, t.spec?.colour, t.dress, t.cars]);
       const got = thumbs.get(key); if (got) return got;
       const W = 240, H = 150;
       const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 });

@@ -13,6 +13,7 @@ import {
   buyCar, buyStation, buyTrain, buyUpgrade, checkConsist, chooseEngine, drivenSpec, hasUpgrade, hooks, looksOf, setConsist, setLook, weightOf,
   type BuyResult, type StationId,
 } from '../core/yard';
+import { artReady, loadTrainArt } from '../scenes/trainArt';
 import { mountShowroom, type ShowTrain } from '../scenes/showroom';
 import { HORN_NAMES, playHorn } from './horns';
 import { COIN } from './jobs';
@@ -134,6 +135,9 @@ function screen(parent: HTMLElement, title: string, o: YardOptions): Screen {
   return s;
 }
 
+/** The Blender trains may arrive just after the screen opens. */
+function redrawWithArt(s: Screen, draw: () => void) { if (!artReady()) void loadTrainArt().then(() => { if (s.root.isConnected && artReady()) draw(); }); }
+
 const showTin = (s: Screen, p: CjProgress) => { s.tin.innerHTML = `${COIN(40)}<span>${p.coppers}</span>`; s.tin.setAttribute('aria-label', `${p.coppers} Coppers`); };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] {
@@ -253,6 +257,7 @@ export function openYard(parent: HTMLElement, o: YardOptions) {
   };
 
   draw();
+  redrawWithArt(s, draw);
   void speak(`Welcome to the Train Yard! You have ${p.coppers} Coppers.`);
   return s;
 }
@@ -409,6 +414,7 @@ export function openShed(parent: HTMLElement, o: YardOptions) {
   };
 
   draw();
+  redrawWithArt(s, draw);
   void speak(`The Engine Shed. You drive the ${trainSpec(p.engine).name}.`);
   return s;
 }
