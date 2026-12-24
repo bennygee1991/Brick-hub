@@ -8,7 +8,7 @@ vi.mock('../src/core/speak', async (real) => ({
   speak: (t: string, o: Record<string, unknown>) => { said.lines.push([t, o]); return Promise.resolve(); },
   sayAgain: () => { said.again++; return Promise.resolve(); }, hush: () => { said.hushed++; },
 }));
-import { bubbleMs, createTowerHud, worthSaying, type TowerHud } from '../src/games/tower/hud';
+import { bubbleMs, createTowerHud, shufflesPick, worthSaying, type TowerHud } from '../src/games/tower/hud';
 import { PAL } from '../src/core/palette';
 
 describe('the tower talks', () => {
@@ -47,6 +47,30 @@ describe('the tower talks', () => {
     expect([said.again, bubble.classList.contains('on')]).toEqual([1, true]);
     vi.advanceTimersByTime(20000);
     expect(ear.classList.contains('on')).toBe(false);
+  });
+
+  it('one tap on a charm only says what it does; a second one, or the tick, takes it', () => {
+    const got: string[] = [];
+    for (const how of ['card', 'tick'] as const) {
+      hud.pick(['magnet', 'jam', 'boots'], true, (id) => got.push(id));
+      const slots = [...root.querySelectorAll<HTMLElement>('.tower-pick-slot')], card = slots[2].querySelector<HTMLElement>('.tower-charm-card')!, tick = slots[2].querySelector<HTMLElement>('.tower-tick')!;
+      expect(slots.map((s) => !!s.querySelector('.tower-best'))).toEqual([false, true, false]);
+      tick.click(); vi.advanceTimersByTime(1000);
+      expect(got.length).toBe(how === 'card' ? 0 : 1);
+      card.click(); vi.advanceTimersByTime(1000);
+      expect(got.length).toBe(how === 'card' ? 0 : 1);
+      expect(tick.classList.contains('on')).toBe(true);
+      expect(said.lines.at(-1)![0]).toBe('Spark Boots. Walk faster.');
+      (how === 'card' ? card : tick).click(); vi.advanceTimersByTime(1000);
+    }
+    expect(got).toEqual(['boots', 'boots']);
+    expect(root.querySelector('.tower-pick')).toBeNull();
+  });
+
+  it('stars the simplest useful charm, only for Little Flame', () => {
+    expect([shufflesPick(['bigpuff', 'jam', 'moths']), shufflesPick(['firefly', 'tea', 'jam']), shufflesPick(['moths', 'socks', 'boots'])]).toEqual(['jam', 'tea', 'moths']);
+    hud.pick(['tea', 'jam', 'boots'], false, () => undefined);
+    expect(root.querySelector('.tower-best')).toBeNull();
   });
 
   it('stops talking when the game closes', () => { hud.dispose(); expect(said.hushed).toBeGreaterThan(0); });

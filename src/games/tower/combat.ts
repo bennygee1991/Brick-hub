@@ -12,7 +12,8 @@ import { charm, type BaddieKind } from './rules';
 import { autopilot } from './autopilot';
 import { hitBoss } from './bosses';
 import { puffOut } from './run';
-import { WICK_R, BAD_SCALE, STATS, type Baddie, type Session, clock, TEST, has, speedK, clone } from './session';
+import { WICK_R, BAD_SCALE, STATS, type Baddie, type Session, clock, TEST, has, helped, little, shotK, speedK, clone } from './session';
+import { canPuff, stepWalk } from './walk';
 
 // ---------------------------------------------------------------- Wick
 
@@ -69,11 +70,19 @@ export function aimFrom(s: Session, from: THREE.Vector3, facing: THREE.Vector3 |
   return best;
 }
 
+/** Somebody within reach who a puff would get to. */
+const near = (s: Session, range: number) => (s.boss && s.boss.dying <= 0 && s.boss.p.distanceTo(s.pos) < range) || s.baddies.some((b) => b.spawn <= 0 && b.p.distanceTo(s.pos) < range && canPuff(s, b.p));
+
 export function updateWick(s: Session, dt: number) {
   if (s.run && s.state !== 'over') { clock.t += dt; clock.timer?.set(clock.t); }
   let mx = input.move.x, mz = -input.move.y;
+  let auto = false;
   let puff = input.held('a'), dash = input.pressed('b'), power = input.pressed('c');
   if (TEST.autopilot) { const a = autopilot(s); mx = a.mx; mz = a.mz; puff = a.puff; dash = false; power = a.power; }
+  // A push on the stick ends a walk to where a finger tapped
+  if (Math.hypot(mx, mz) > 0.1) { if (!TEST.autopilot) s.walk = null; } else { const w = stepWalk(s, dt); if (w) { mx = w.x; mz = w.z; } }
+  // Little Flame: Wick puffs by himself at anyone near
+  if (little(s) && !puff && s.state === 'room' && s.puffCd <= dt && near(s, 7)) { puff = true; auto = true; }
   const len = Math.hypot(mx, mz);
   const moving = len > 0.08;
   if (moving) s.face.set(mx / Math.max(len, 1e-6), 0, mz / Math.max(len, 1e-6));
@@ -101,11 +110,11 @@ export function updateWick(s: Session, dt: number) {
   // Puffs
   s.puffCd -= dt;
   if (puff && s.puffCd <= 0 && s.state === 'room') {
-    s.puffCd = has(s, 'quickpuff') ? 0.27 : 0.42;
+    s.puffCd = auto ? (has(s, 'quickpuff') ? 0.34 : 0.5) : has(s, 'quickpuff') ? 0.27 : 0.42;
     s.puffing = 1;
     let dir = s.face.clone();
     // Friendly aim: puffs curve to a baddie roughly in front (or anyone near when standing still)
-    const aim = s.ctx.assist ? aimFrom(s, s.pos, moving ? s.face : null, 9, 0.9) : aimFrom(s, s.pos, s.face, 7, 0.35);
+    const aim = helped(s) ? aimFrom(s, s.pos, moving && !little(s) ? s.face : null, 9, 0.9) : aimFrom(s, s.pos, s.face, 7, 0.35);
     if (aim) dir = aim;
     s.face.copy(dir);
     firePuff(s, dir);
@@ -182,7 +191,7 @@ export function enemyShot(s: Session, kind: 'bubble' | 'feather' | 'ink', from: 
   g.position.copy(p);
   g.rotation.y = Math.atan2(dir.x, dir.z);
   s.world.add(g);
-  s.shots.push({ g, p, v: dir.clone().setY(0).normalize().multiplyScalar(speed * speedK(s)), life: 4, dmg: 1, r: 0.3, pierce: false, bounces: 0, hit: new Set(), mine: false });
+  s.shots.push({ g, p, v: dir.clone().setY(0).normalize().multiplyScalar(speed * shotK(s)), life: 4, dmg: 1, r: 0.3, pierce: false, bounces: 0, hit: new Set(), mine: false });
 }
 
 export function hitBaddie(s: Session, b: Baddie, dmg: number, push: THREE.Vector3) {
@@ -201,7 +210,7 @@ export function hitBaddie(s: Session, b: Baddie, dmg: number, push: THREE.Vector
   s.effects.push((dt) => { k += dt * 2.5; g.scale.setScalar(Math.max(0.01, (b.small ? 0.7 : 1) * BAD_SCALE * (1 - k))); g.rotation.y += dt * 12; g.position.y += dt * 1.5; if (k >= 1) { s.world.remove(g); return false; } return true; });
   const n = (b.small ? 0 : 1) + (Math.random() < 0.45 ? 1 : 0) + (has(s, 'penny') ? 1 : 0);
   for (let i = 0; i < n; i++) dropPickup(s, 'ember', b.p);
-  if (Math.random() < (s.ctx.assist ? 0.12 : 0.07 / s.ctx.tune.pace) && s.hearts < s.maxHearts) dropPickup(s, 'heart', b.p);
+  if (Math.random() < (helped(s) ? 0.12 : 0.07 / s.ctx.tune.pace) && s.hearts < s.maxHearts) dropPickup(s, 'heart', b.p);
   if (b.kind === 'ink' && !b.small) for (const sd of [-1, 1]) { const c = spawnBaddie(s, 'ink', b.p.clone().add(new THREE.Vector3(sd * 0.6, 0, 0)), true); c.spawn = 0.2; }
 }
 

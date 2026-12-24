@@ -13,11 +13,11 @@ import { sparkleBurst } from '../../hub/props';
 import { freeOwn } from '../../hub/toy';
 import { glowSprite, greatLantern, mrsTeacup, prop, puffMesh, shuffle } from './models';
 import { buildRoom, skyBehind, type Theme } from './room';
-import { charm, climbResult, dailyScore, dailySeed, FLOORS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, type CharmId, type Dir } from './rules';
+import { charm, climbResult, dailyScore, dailySeed, FLOORS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, LITTLE_CLIMB, type CharmId, type Dir } from './rules';
 import { startBoss } from './bosses';
 import { toCamp } from './camp';
 import { spawnBaddie, dropPickup } from './combat';
-import { type Session, clock, has, later, clone, placeCamera } from './session';
+import { type Session, clock, has, helped, later, little, clone, placeCamera, type Run } from './session';
 
 // ---------------------------------------------------------------- rooms
 
@@ -27,6 +27,7 @@ export function clearWorld(s: Session) {
     ...s.helpers, ...s.friends.map((f) => f.g), s.boss?.model.group, s.stairs, s.lantern?.group,
   ]) if (o) { s.world.remove(o); freeOwn(o); }
   s.baddies = []; s.shots = []; s.pickups = []; s.sparks = []; s.helpers = []; s.friends = [];
+  s.walk = null;
   s.boss = null; s.stairs = null; s.lantern = null; s.wave = [];
   s.hud.boss(null, 0);
   if (s.room) { s.world.remove(s.room.group); s.room.dispose(); s.room = null; }
@@ -54,20 +55,24 @@ export function addStairs(s: Session) {
 
 // ---------------------------------------------------------------- the run
 
-export function newRun(s: Session, daily: boolean) {
+/** How many floors this climb has, and one of them. */
+const floorsOf = (run: Pick<Run, 'little'>) => (run.little ? LITTLE_CLIMB.floors : FLOORS.length);
+const floorOf = (run: Pick<Run, 'little' | 'seed'>, index: number) => genFloor(run.seed, index, run.little ? LITTLE_CLIMB.size(index) : undefined);
+
+export function newRun(s: Session, daily: boolean, littleClimb = false) {
   const seed = daily ? dailySeed() : (Math.random() * 2 ** 31) >>> 0;
-  s.run = { seed, daily, floorIndex: 0, floor: genFloor(seed, 0), roomId: 0, visited: new Set(), cleared: new Set(), opened: new Set(), roomsCleared: 0, embers: 0, bossesBeaten: 0, lantern: false };
+  s.run = { seed, daily, little: littleClimb, floorIndex: 0, floor: floorOf({ seed, little: littleClimb }, 0), roomId: 0, visited: new Set(), cleared: new Set(), opened: new Set(), roomsCleared: 0, embers: 0, bossesBeaten: 0, lantern: false };
   s.held = [];
   if (s.save.upgrades.anvil > 0 && s.save.starter) s.held.push(s.save.starter);
-  s.maxHearts = Math.max(1, startHearts(s.save, s.ctx.assist) + (s.ctx.assist ? 0 : s.ctx.tune.hearts - 3)) + (has(s, 'tea') ? 1 : 0);
+  s.maxHearts = Math.max(1, startHearts(s.save, s.ctx.assist, little(s)) + (s.ctx.assist ? 0 : s.ctx.tune.hearts - 3)) + (has(s, 'tea') ? 1 : 0);
   s.hearts = s.maxHearts;
   s.secondWind = false; s.powerCd = 0; s.dashLeft = has(s, 'socks') ? 2 : 1;
   s.save.runs += 1;
-  if (s.save.bestFloor < 1) s.save.bestFloor = 1;
+  if (!littleClimb && s.save.bestFloor < 1) s.save.bestFloor = 1;
   commit();
-  town.report({ game: 'tower', event: 'run_started', data: { daily } }, s.profile);
+  town.report({ game: 'tower', event: 'run_started', data: { daily, little: littleClimb } }, s.profile);
   clock.timer?.dispose(); clock.timer = null; clock.t = 0;
-  if (!daily) clock.timer = runTimer(s.root, 'tower', 'climb-time', s.profile);
+  if (!daily && !littleClimb && !little(s)) clock.timer = runTimer(s.root, 'tower', 'climb-time', s.profile);
   s.hud.showRunBits(true);
   s.hud.charms(s.held);
   refreshCharmBits(s);
@@ -77,9 +82,9 @@ export function newRun(s: Session, daily: boolean) {
 export function enterFloor(s: Session, index: number) {
   const run = s.run!;
   run.floorIndex = index;
-  run.floor = genFloor(run.seed, index);
+  run.floor = floorOf(run, index);
   run.visited = new Set(); run.cleared = new Set(); run.opened = new Set();
-  if (index + 1 > s.save.bestFloor) {
+  if (!run.little && index + 1 > s.save.bestFloor) {
     s.save.bestFloor = index + 1;
     commit();
     town.report({ game: 'tower', event: 'floor_reached', data: { floor: index + 1 } }, s.profile);
@@ -88,7 +93,7 @@ export function enterFloor(s: Session, index: number) {
   s.hud.big(FLOORS[index].name, FLOORS[index].colour === '#D9774B' ? '#FFD84D' : FLOORS[index].colour);
   const lines = [
     'The tower moved again! Find the stairs, Wick.',
-    'Shh! The Library. Big Mop lives up here.',
+    run.little ? 'Shh! The Library. Mind Big Mop, who is only a bit cross today.' : 'Shh! The Library. Big Mop lives up here.',
     'The Greenhouse! Mind the Grumble Pots among the plants.',
     'The Clock Loft! Tick-Tock guards the top.',
   ];
@@ -114,7 +119,6 @@ export function enterRoom(s: Session, id: number, from: Dir | null) {
   else s.pos.set(0, 0, 3.6);
   s.vel.set(0, 0, 0);
   s.shield = has(s, 'jam');
-  s.auto.phase = 0;
   placeCamera(s, 0, true);
   const done = run.cleared.has(id) || room.kind === 'start' || room.kind === 'treasure' || room.kind === 'tea';
   if (room.kind === 'start' || room.kind === 'treasure' || room.kind === 'tea') run.cleared.add(id);
@@ -148,7 +152,7 @@ export function enterRoom(s: Session, id: number, from: Dir | null) {
 
 export function topRoom(s: Session) {
   const run = s.run!;
-  run.floorIndex = FLOORS.length;
+  run.floorIndex = floorsOf(run);
   s.hud.map(null, 0, new Set(), new Set());
   setRoom(s, 'top', [], false, {});
   s.pos.set(0, 0, 3.8);
@@ -156,24 +160,24 @@ export function topRoom(s: Session) {
   placeCamera(s, 0, true);
   const l = greatLantern();
   l.group.position.set(0, 0, -1.6);
-  l.group.scale.setScalar(1.35);
+  l.group.scale.setScalar(run.little ? 0.8 : 1.35);
   s.world.add(l.group);
   s.lantern = l;
   s.lanternT = -1;
-  s.room!.solids.push({ kind: 'circle', x: 0, z: -1.6, hx: 0, hz: 0, r: 1.7 });
+  s.room!.solids.push({ kind: 'circle', x: 0, z: -1.6, hx: 0, hz: 0, r: run.little ? 1.1 : 1.7 });
   s.room!.setOpen(false);
   // Stars and the sleeping town far below
   const sky = new THREE.Group();
   for (let i = 0; i < 60; i++) { const st = glowSprite('#FFF1A8', 0.5 + Math.random() * 0.5, 0.8); st.position.set((Math.random() - 0.5) * 60, -2 - Math.random() * 6, -12 - Math.random() * 20); sky.add(st); }
   s.world.add(sky); s.helpers.push(sky);
   s.hud.big('The Top!', '#FFD84D');
-  later(s, 0.8, () => s.hud.say('shuffle', 'There it is! Walk up and give the Great Lantern your flame.', 4600));
+  later(s, 0.8, () => s.hud.say('shuffle', run.little ? 'The little lantern! Walk up and give it your flame.' : 'There it is! Walk up and give the Great Lantern your flame.', 4600));
 }
 
 export function showHint(s: Session) {
   const run = s.run!;
-  // The glowing path: always on Easy, and for everyone until they have reached floor 2
-  if (!(s.ctx.assist || s.save.bestFloor <= 1) || !s.room) { s.room?.setHint(null); return; }
+  // The glowing path: always on Easy and in Little Flame, and for everyone until they have reached floor 2
+  if (!(helped(s) || s.save.bestFloor <= 1) || !s.room) { s.room?.setHint(null); return; }
   const room = run.floor.rooms[run.roomId];
   if (room.kind === 'stairs' || room.kind === 'boss') { s.room.setHint(null); return; }
   s.room.setHint(pathToEnd(run.floor, run.roomId));
@@ -195,7 +199,7 @@ export function climb(s: Session) {
   s.hud.fade(true);
   tune([0, 4, 7, 12], { step: 0.09, volume: 0.08 });
   later(s, 0.4, () => {
-    if (run.floorIndex >= FLOORS.length - 1) topRoom(s); else enterFloor(s, run.floorIndex + 1);
+    if (run.floorIndex >= floorsOf(run) - 1) topRoom(s); else enterFloor(s, run.floorIndex + 1);
     s.hud.fade(false); s.state = 'room';
   });
 }
@@ -212,6 +216,8 @@ export function clearRoom(s: Session) {
   s.hud.big('Clear!', '#FFD84D');
   if (run.floorIndex === 0) later(s, 1.4, () => s.hud.say('shuffle', room.kind === 'stairs' ? 'The stairs are here! Walk onto them to go up.' : 'The doors are open! Find the room with the stairs.', 3800));
   if (has(s, 'scarf') && s.hearts < s.maxHearts) s.hearts += 1;
+  // Little Flame: nobody goes on with only one heart
+  if (little(s) && s.hearts === 1) dropPickup(s, 'heart', s.pos);
   town.report({ game: 'tower', event: 'room_cleared', data: { floor: run.floorIndex + 1 } }, s.profile);
   commit();
   if (room.kind === 'stairs' || room.kind === 'boss') addStairs(s);
@@ -225,7 +231,7 @@ export function offerPick(s: Session, key: number) {
   const ids = offerCharms(run.seed, run.floorIndex * 100 + key, s.held);
   if (!ids.length || s.state === 'over') return;
   s.state = 'pick';
-  s.hud.pick(ids, (id) => { takeCharm(s, id); if (s.state === 'pick') s.state = 'room'; });
+  s.hud.pick(ids, little(s), (id) => { takeCharm(s, id); if (s.state === 'pick') s.state = 'room'; });
 }
 
 export function takeCharm(s: Session, id: CharmId) {
@@ -283,7 +289,7 @@ export function endRun(s: Session, won: boolean) {
   clock.timer?.dispose(); clock.timer = null;
   const run = s.run!;
   const floor = run.floorIndex + 1;
-  const { reached, stars } = climbResult(floor, won);
+  const { reached, stars } = climbResult(floor, won, floorsOf(run));
   const score = dailyScore(Math.min(FLOORS.length, floor), run.roomsCleared, run.embers, won);
   if (run.daily) {
     const today = todayKey();
@@ -291,20 +297,22 @@ export function endRun(s: Session, won: boolean) {
     s.save.daily.best = Math.max(s.save.daily.best, score);
   }
   commit();
-  town.report({ game: 'tower', event: 'run_finished', data: { floor: reached, rooms: run.roomsCleared, embers: run.embers, daily: run.daily, won } }, s.profile);
+  town.report({ game: 'tower', event: 'run_finished', data: { floor: reached, rooms: run.roomsCleared, embers: run.embers, daily: run.daily, little: run.little, won } }, s.profile);
   const where = won ? 'Relit the Great Lantern' : `Reached ${FLOORS[Math.min(FLOORS.length - 1, run.floorIndex)].name}`;
   const result: GameResult = {
     stars,
-    coins: Math.min(90, 5 + run.roomsCleared * 2 + run.floorIndex * 8 + run.bossesBeaten * 10 + (won ? 25 : 0)),
-    headline: won ? 'The Great Lantern is lit!' : run.floorIndex > 0 ? 'What a climb!' : 'Brave little flame!',
-    score: run.daily
+    coins: Math.min(run.little ? 45 : 90, 5 + run.roomsCleared * 2 + run.floorIndex * 8 + run.bossesBeaten * 10 + (won ? 25 : 0)),
+    headline: won ? (run.little ? 'The little lantern is lit!' : 'The Great Lantern is lit!') : run.floorIndex > 0 ? 'What a climb!' : 'Brave little flame!',
+    score: run.little
+      ? (won ? { board: 'little-climb', value: s.save.littleClimbs, lowerIsBetter: false, label: `Little Climbs: ${s.save.littleClimbs}` } : undefined)
+      : run.daily
       ? { board: 'daily', value: score, lowerIsBetter: false, label: `Daily Tower: ${score}` }
       : { board: 'highest-floor', value: reached, lowerIsBetter: false, label: where },
   };
   s.ctx.finish(result, {
     continueLabel: 'Cellar Camp',
     onContinue: () => toCamp(s),
-    onAgain: () => { toCamp(s, true); newRun(s, run.daily); s.state = 'room'; },
+    onAgain: () => { toCamp(s, true); newRun(s, run.daily, run.little); s.state = 'room'; },
   });
 }
 
@@ -351,12 +359,15 @@ export function updateTop(s: Session, dt: number) {
     const run = s.run!;
     run.lantern = true;
     clock.timer?.stop(clock.t);
-    if (!run.daily) addScore({ game: 'tower', board: 'climb-time', value: Math.round(clock.t * 10) / 10, lowerIsBetter: true, assist: s.ctx.assist }, s.profile);
-    s.save.lanternLit = true;
+    if (run.little) s.save.littleClimbs += 1;
+    else {
+      if (!run.daily) addScore({ game: 'tower', board: 'climb-time', value: Math.round(clock.t * 10) / 10, lowerIsBetter: true, assist: helped(s) }, s.profile);
+      s.save.lanternLit = true;
+      town.report({ game: 'tower', event: 'great_lantern_lit' }, s.profile);
+    }
     commit();
-    town.report({ game: 'tower', event: 'great_lantern_lit' }, s.profile);
     tune([0, 4, 7, 12, 16, 19, 24, 28], { step: 0.12, volume: 0.1 });
-    s.hud.say('shuffle', 'You did it! The Great Lantern shines over the whole town!', 5200);
+    s.hud.say('shuffle', run.little ? 'You did it! The little lantern shines, all because of you!' : 'You did it! The Great Lantern shines over the whole town!', 5200);
     later(s, 4.2, () => endRun(s, true));
   }
   if (s.lanternT >= 0) {

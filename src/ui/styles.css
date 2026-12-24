@@ -596,6 +596,21 @@ html.calm .touch .tbtn.glow { animation: none; box-shadow: 0 0 0 7px #FFD84D; }
 .tower-charm-card .pic .icon { width: 96px; height: 96px; }
 .tower-charm-card b { font-size: 21px; }
 .tower-charm-card .says { font-size: 16px; color: #66768D; line-height: 1.15; }
+.tower-pick-slot { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.tower-pick-slot .tower-charm-card { flex: 1; position: relative; }
+.screen.game .tower-pick .btn.round.tower-tick { width: 96px; height: 96px; min-height: 96px; align-self: center; visibility: hidden; transform: scale(.6); transition: transform .2s cubic-bezier(.2, 1.6, .4, 1); }
+.screen.game .tower-pick .btn.round.tower-tick.on { visibility: visible; transform: none; }
+.tower-tick .icon { width: 56px !important; height: 56px !important; }
+.tower-best { position: absolute; right: -10px; top: -14px; width: 58px; height: 58px; animation: playpulse 1.2s infinite; border-radius: 50%; }
+.tower-best svg { width: 100%; height: 100%; }
+@media (max-height: 520px) {
+  .tower-pick-card { padding: 8px 14px 10px !important; }
+  .tower-pick-head .icon { width: 40px; height: 40px; } .tower-pick-head h2 { font-size: 24px; }
+  .tower-pick-row { margin-top: 6px; } .tower-pick-slot { gap: 10px; }
+  .tower-charm-card { min-height: 0; padding: 8px 6px; gap: 2px; } .tower-charm-card .pic .icon { width: 76px; height: 76px; }
+  .tower-charm-card b { font-size: 18px; } .tower-charm-card .says { font-size: 14px; }
+}
+.game-tower .touch .buttons { gap: 14px; }
 .tower-charm-card.sel { transform: translateY(-6px); box-shadow: 0 13px 0 #D9C9A8, inset 0 0 0 7px var(--c); }
 .tower-charm-card:active, .tower-charm-card.chosen { transform: scale(1.08); }
 @media (max-width: 560px) { .tower-charm-card { min-height: 160px; } .tower-charm-card .pic .icon { width: 70px; height: 70px; } .tower-charm-card .says { display: none; } }
@@ -3326,7 +3341,7 @@ body:has(.screen.game) .ticket-badge:not(.low) small { font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .turbo-bubble { transition: opacity .2s; } }
 /* Tumbledown Tower: a smaller map */
 .tower-map { width: 128px; height: 128px; border-width: 3px; border-radius: 20px; }
-@media (max-height: 520px) { .tower-map { width: 88px; height: 88px; border-radius: 16px; } .tower-map-wrap { top: max(62px, calc(env(safe-area-inset-top) + 54px)); } }
+@media (max-height: 520px) { .tower-map { width: 88px; height: 88px; border-radius: 16px; } .tower-map-wrap { top: max(84px, calc(env(safe-area-inset-top) + 78px)); } }
 /* Pebble Hollow: 64 px tools with readable words; only the next locked room shows */
 .hollow-floor.locked ~ .hollow-floor.locked { display: none; }
 @media (max-height: 520px) {

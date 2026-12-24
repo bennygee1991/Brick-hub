@@ -7,6 +7,7 @@
 import { sfx } from '../../core/audio';
 import { button, h } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
+import { icons } from '../../ui/icons';
 import { gamePause } from '../../core/engine';
 import { hush, sayAgain, sayAgainButton, speak, type SpeakOpts } from '../../core/speak';
 import { CHARMS, charm, type CharmId, type Floor, type RoomKind } from './rules';
@@ -89,8 +90,8 @@ export interface TowerHud {
   boss(face: string | null, hp01: number): void;
   say(face: string, text: string, ms?: number): void;
   big(text: string, colour?: string): void;
-  /** Big picture cards: pick 1 of 3 charms. */
-  pick(ids: CharmId[], onPick: (id: CharmId) => void): void;
+  /** Big picture cards: pick 1 of 3 charms. Tap one to hear it, then the tick (or the card again) to take it. `star` marks an easy good one. */
+  pick(ids: CharmId[], star: boolean, onPick: (id: CharmId) => void): void;
   fade(on: boolean): void;
   showRunBits(on: boolean): void;
   dispose(): void;
@@ -108,7 +109,10 @@ function iconImage(markup: string): HTMLImageElement {
   return img;
 }
 
-export function createTowerHud(parent: HTMLElement, o: { onHome: () => void }): TowerHud {
+/** The one to follow if you can't read them all: the simplest useful charm on offer. */
+export const shufflesPick = (ids: CharmId[]): CharmId => (['tea', 'jam', 'firefly', 'bigpuff'] as CharmId[]).find((id) => ids.includes(id)) ?? ids[0];
+
+export function createTowerHud(parent: HTMLElement, o: { onHome: () => void; onTap?: (e: PointerEvent) => void }): TowerHud {
   const top = h('div', { class: 'topbar tower-top' });
   const heartsBox = h('div', { class: 'pill tower-hearts', 'aria-label': 'hearts' });
   const emberPill = h('div', { class: 'pill tower-embers', 'aria-label': 'embers' }, el(EMBER), h('b', {}, '0'));
@@ -148,10 +152,10 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void }): 
   parent.append(fader);
 
   const offTouch = touchControls(parent, [
-    { button: 'c', label: 'Charm', colour: 'purple', small: true },
-    { button: 'b', label: 'Whoosh', colour: 'blue', small: true },
-    { button: 'a', label: 'Puff', colour: 'orange' },
-  ]);
+    { button: 'c', label: 'Charm', colour: 'purple', small: true, size: 72 },
+    { button: 'b', label: 'Whoosh', colour: 'blue', small: true, size: 72 },
+    { button: 'a', label: 'Puff', colour: 'orange', size: 96 },
+  ], { onTap: o.onTap });
   const btn = (label: string) => parent.querySelector<HTMLElement>(`.touch .tbtn[aria-label="${label}"]`)!;
   const puffBtn = btn('Puff'), dashBtn = btn('Whoosh'), charmBtn = btn('Charm');
   puffBtn.innerHTML = PUFF; dashBtn.innerHTML = DASH;
@@ -232,39 +236,50 @@ export function createTowerHud(parent: HTMLElement, o: { onHome: () => void }): 
       bigText.style.color = colour;
       bigText.classList.remove('pop'); void bigText.offsetWidth; bigText.classList.add('pop');
     },
-    pick(ids, onPick) {
+    pick(ids, star, onPick) {
       const wrap = h('div', { class: 'panel tower-pick' });
       const card = h('div', { class: 'card tower-pick-card', role: 'dialog', 'aria-label': 'Pick a charm' });
       card.append(h('div', { class: 'tower-pick-head', html: FACES.shuffle }, h('h2', {}, 'Pick a charm!')));
       const row = h('div', { class: 'tower-pick-row' });
-      let chosen = false;
+      let chosen = false, sel = -1;
+      const best = star ? shufflesPick(ids) : null;
+      const cards: HTMLElement[] = [], ticks: HTMLElement[] = [];
+      const take = (i: number) => {
+        if (chosen) return;
+        chosen = true;
+        sfx('sparkle');
+        cards[i].classList.add('chosen');
+        setTimeout(() => { wrap.remove(); onPick(ids[i]); }, 380);
+      };
+      const mark = (i: number, aloud: boolean) => {
+        sel = i;
+        cards.forEach((b, k) => b.classList.toggle('sel', k === i));
+        ticks.forEach((b, k) => { b.classList.toggle('on', k === i); b.tabIndex = k === i ? 0 : -1; });
+        if (aloud) { sfx('tap'); sayAs('wick', `${charm(ids[i]).name}. ${charm(ids[i]).says}.`); }
+      };
       ids.forEach((id, i) => {
         const c = charm(id);
-        const b = h('button', { class: 'tower-charm-card', type: 'button', 'aria-label': `${c.name}: ${c.says}`, style: `--c:${c.colour};animation-delay:${i * 0.08}s` },
-          h('span', { class: 'pic', html: charmIcon(id) }), h('b', {}, c.name), h('span', { class: 'says' }, c.says));
-        b.addEventListener('click', () => {
-          if (chosen) return;
-          chosen = true;
-          sfx('sparkle');
-          b.classList.add('chosen');
-          setTimeout(() => { wrap.remove(); onPick(id); }, 380);
-        });
-        row.append(b);
+        const b = h('button', { class: 'tower-charm-card', type: 'button', 'aria-label': `${c.name}: ${c.says}${id === best ? ". Shuffle's pick" : ''}`, style: `--c:${c.colour};animation-delay:${i * 0.08}s` },
+          h('span', { class: 'pic', html: charmIcon(id) }), h('b', {}, c.name), h('span', { class: 'says' }, c.says),
+          id === best ? h('span', { class: 'tower-best', html: icons.star }) : null);
+        const tick = h('button', { class: 'btn round green tower-tick', type: 'button', 'aria-label': `Take ${c.name}`, tabindex: '-1', html: icons.tick });
+        // One tap to hear it, another to take it
+        b.addEventListener('click', () => { if (sel === i) take(i); else mark(i, true); });
+        tick.addEventListener('click', () => { if (sel === i) take(i); });
+        cards.push(b); ticks.push(tick);
+        row.append(h('div', { class: 'tower-pick-slot' }, b, tick));
       });
       card.append(row);
       wrap.append(card);
       parent.append(wrap);
-      sayAs('shuffle', 'Pick a charm!');
+      sayAs('shuffle', best ? 'Pick a charm! Tap one to hear about it. I like the one with the star.' : 'Pick a charm!');
       // Keyboard and gamepad: 1, 2, 3 or arrows then A
-      let sel = 1;
-      const mark = () => row.querySelectorAll('.tower-charm-card').forEach((b, i) => b.classList.toggle('sel', i === sel));
-      mark();
       const key = (e: KeyboardEvent) => {
         if (!wrap.isConnected) { window.removeEventListener('keydown', key); return; }
-        if (e.key === 'ArrowLeft') { sel = Math.max(0, sel - 1); mark(); }
-        else if (e.key === 'ArrowRight') { sel = Math.min(ids.length - 1, sel + 1); mark(); }
-        else if (['1', '2', '3'].includes(e.key)) { sel = Number(e.key) - 1; mark(); (row.children[sel] as HTMLElement | undefined)?.click(); }
-        else if (e.key === 'Enter' || e.key === ' ' || e.key === 'j') { e.preventDefault(); (row.children[sel] as HTMLElement | undefined)?.click(); }
+        if (e.key === 'ArrowLeft') mark(sel < 0 ? 0 : Math.max(0, sel - 1), true);
+        else if (e.key === 'ArrowRight') mark(sel < 0 ? Math.min(1, ids.length - 1) : Math.min(ids.length - 1, sel + 1), true);
+        else if (['1', '2', '3'].includes(e.key) && ids[Number(e.key) - 1]) { mark(Number(e.key) - 1, false); take(sel); }
+        else if (e.key === 'Enter' || e.key === ' ' || e.key === 'j') { e.preventDefault(); if (sel < 0) mark(Math.min(1, ids.length - 1), true); else take(sel); }
       };
       window.addEventListener('keydown', key);
     },

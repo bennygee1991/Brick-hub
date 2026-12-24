@@ -627,9 +627,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Tower M3**
 
-- [ ] **C15** Little Flame rules
-- [ ] **C16** Little Climb mode
-- [ ] **C17** Charm cards: tap to hear, tick to choose; bigger buttons
+- [x] **C15** Little Flame rules
+- [x] **C16** Little Climb mode
+- [x] **C17** Charm cards: tap to hear, tick to choose; bigger buttons
 
 **Session Tower M4**
 

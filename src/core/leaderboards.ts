@@ -58,6 +58,7 @@ export const BOARDS: BoardDef[] = [
   { game: 'turbo', board: 'turbo-spanners', name: 'Golden Spanners found', lowerIsBetter: false, format: 'number' },
   { game: 'tower', board: 'highest-floor', name: 'Highest floor climbed', lowerIsBetter: false, format: 'number' },
   { game: 'tower', board: 'daily', name: "Today's Daily Tower", lowerIsBetter: false, format: 'number', today: true },
+  { game: 'tower', board: 'little-climb', name: 'Little Climbs finished', lowerIsBetter: false, format: 'number' },
   { game: 'tower', board: 'climb-time', name: 'Fastest to the Great Lantern', lowerIsBetter: true, format: 'time' },
   { game: 'tower', board: 'big_mop-time', name: 'Fastest to calm Big Mop', lowerIsBetter: true, format: 'time' },
   { game: 'hollow', board: 'hollow-size', name: 'Biggest Hollow', lowerIsBetter: false, format: 'number' },

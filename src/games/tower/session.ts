@@ -36,13 +36,15 @@ export interface Baddie {
 }
 export interface Shot { g: THREE.Object3D; p: THREE.Vector3; v: THREE.Vector3; life: number; dmg: number; r: number; pierce: boolean; bounces: number; hit: Set<unknown>; mine: boolean; spin?: boolean }
 export interface Pickup { g: THREE.Object3D; p: THREE.Vector3; kind: 'ember' | 'heart'; t: number; vy: number; y: number }
-export interface Boss { kind: 'mop' | 'ticktock'; model: BossModel; p: THREE.Vector3; v: THREE.Vector3; hp: number; max: number; r: number; state: string; st: number; t: number; summoned: boolean; flash: number; dying: number }
+export interface Boss { kind: 'mop' | 'ticktock'; model: BossModel; p: THREE.Vector3; v: THREE.Vector3; hp: number; max: number; r: number; state: string; st: number; t: number; summoned: boolean; /** The Little Climb's: half as long, with none of the later tricks. */ gentle: boolean; flash: number; dying: number }
 export interface Spark { g: THREE.Object3D; p: THREE.Vector3; life: number }
 
 export type State = 'camp' | 'room' | 'busy' | 'pick' | 'over';
 
 export interface Run {
   seed: number; daily: boolean; floorIndex: number; floor: Floor; roomId: number;
+  /** The Little Climb: three short floors to a little lantern. */
+  little: boolean;
   visited: Set<number>; cleared: Set<number>; opened: Set<number>;
   roomsCleared: number; embers: number; bossesBeaten: number; lantern: boolean;
 }
@@ -62,18 +64,26 @@ export interface Session {
   run: Run | null;
   state: State; t: number; later: { at: number; fn: () => void }[]; effects: ((dt: number) => boolean)[];
   camX: number; camZ: number; light: THREE.PointLight;
-  auto: { phase: number };
+  /** Where Wick is walking by himself after a tap, and how long he has been stuck. */
+  walk: { x: number; z: number }[] | null; walkT: number;
   /** How often Shuffle has said why the doors are shut, when Wick got to camp, and how often Shuffle has pointed at the door. */
   doorTips: number; campAt: number; campNag: number;
 }
 
 /** The climb stopwatch (not on the Daily Tower, which is scored on rooms and embers). */
 export const clock: { timer: RunTimer | null; t: number } = { timer: null, t: 0 };
-export const TEST = { autopilot: false, god: false };
+/** `taps`: the autopilot only taps where to go, and never puffs. */
+export const TEST = { autopilot: false, god: false, taps: false };
 
 export const has = (s: Session, id: CharmId) => s.held.includes(id);
 export const later = (s: Session, sec: number, fn: () => void) => s.later.push({ at: s.t + sec, fn });
-export const speedK = (s: Session) => (s.ctx.assist ? 0.72 : s.ctx.tune.pace);
+/** Little Flame rules: chosen on the camp mat, or on by itself for a child playing on Easy. */
+export const little = (s: Session) => s.save.littleFlame ?? s.ctx.assist;
+/** Any help on at all: Easy or Little Flame. */
+export const helped = (s: Session) => s.ctx.assist || little(s);
+/** How fast baddies go, and how fast what they throw flies. */
+export const speedK = (s: Session) => (little(s) ? 0.6 : s.ctx.assist ? 0.72 : s.ctx.tune.pace);
+export const shotK = (s: Session) => (little(s) ? 0.7 : speedK(s));
 
 // Templates cloned for every shot and pickup, so they share geometry and materials
 export const tpl = new Map<string, THREE.Object3D>();

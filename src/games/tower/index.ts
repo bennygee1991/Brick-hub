@@ -19,9 +19,11 @@ import { towerSave, type CharmId } from './rules';
 import { hitBoss, updateBoss } from './bosses';
 import { toCamp, updateCamp } from './camp';
 import { hurtWick, updateWick, hitBaddie, updateBaddies, updateShots, updatePickups, updateHelpers } from './combat';
+import { autoPick } from './autopilot';
+import { tapWalk, walkTo } from './walk';
 import { shopPanel, anvilPanel, bookPanel } from './panels';
 import { newRun, enterFloor, enterRoom, topRoom, takeCharm, updateRoom, updateTop } from './run';
-import { type Session, clock, TEST, placeCamera } from './session';
+import { type Session, clock, little, TEST, placeCamera } from './session';
 
 let S: Session | null = null;
 
@@ -56,10 +58,15 @@ const tower: GameModule = {
       hearts: 3, maxHearts: 3, shield: false, secondWind: false, powerCd: 0, held: [],
       baddies: [], shots: [], pickups: [], sparks: [], boss: null, wave: [], waveT: 0,
       stairs: null, lantern: null, lanternT: -1, friends: [], helpers: [], run: null,
-      state: 'camp', t: 0, later: [], effects: [], camX: 0, camZ: 0, light, auto: { phase: 0 }, doorTips: 0, campAt: 0, campNag: 0,
+      state: 'camp', t: 0, later: [], effects: [], camX: 0, camZ: 0, light, walk: null, walkT: 0, doorTips: 0, campAt: 0, campNag: 0,
     };
     S = sess;
-    sess.hud = createTowerHud(root, { onHome: () => ctx.menu() });
+    sess.hud = createTowerHud(root, { onHome: () => ctx.menu(), onTap: (e) => { if (little(sess)) tapWalk(sess, e); } });
+    // A quick tap on the picture itself (the stick passes on the taps on its own side)
+    let downAt = 0, dx = 0, dy = 0;
+    const cv = stage.renderer.domElement;
+    cv.addEventListener('pointerdown', (e) => { downAt = e.timeStamp; dx = e.clientX; dy = e.clientY; });
+    cv.addEventListener('pointerup', (e) => { if (little(sess) && e.timeStamp - downAt < 600 && Math.hypot(e.clientX - dx, e.clientY - dy) < 24) tapWalk(sess, e); });
     toCamp(sess);
 
     stage.onFrame((dt, t) => {
@@ -69,7 +76,7 @@ const tower: GameModule = {
       for (let i = sess.later.length - 1; i >= 0; i--) if (sess.later[i].at <= t) { const f = sess.later[i].fn; sess.later.splice(i, 1); f(); if (S !== sess) return; }
       for (let i = sess.effects.length - 1; i >= 0; i--) if (!sess.effects[i](dt)) sess.effects.splice(i, 1);
       sess.room?.update(dt, t);
-      if (sess.state === 'pick') { if (TEST.autopilot) document.querySelector<HTMLElement>('.tower-charm-card')?.click(); sess.wick.update(dt, t, false, 0); placeCamera(sess, dt); return; }
+      if (sess.state === 'pick') { if (TEST.autopilot) autoPick(); sess.wick.update(dt, t, false, 0); placeCamera(sess, dt); return; }
       if (sess.state === 'over') { if (sess.lantern) updateTop(sess, dt); placeCamera(sess, dt); return; }
       const exit = sess.state === 'room' || sess.state === 'camp' ? updateWick(sess, dt) : null;
       if (sess.state === 'camp') updateCamp(sess, exit);
@@ -99,7 +106,7 @@ const tower: GameModule = {
           run: sess.run ? { floor: sess.run.floorIndex, room: sess.run.roomId, kind: sess.run.floor.rooms[sess.run.roomId]?.kind, rooms: sess.run.floor.rooms.length, cleared: sess.run.roomsCleared, daily: sess.run.daily, seed: sess.run.seed } : null,
           save: JSON.parse(JSON.stringify(sess.save)),
         }),
-        start: (daily = false) => { document.querySelectorAll('.tower-shop').forEach((x) => x.remove()); newRun(sess, daily); sess.state = 'room'; },
+        start: (daily = false, littleClimb = false) => { document.querySelectorAll('.tower-shop').forEach((x) => x.remove()); newRun(sess, daily, littleClimb); sess.state = 'room'; },
         floor: (i: number) => { if (!sess.run) { newRun(sess, false); sess.state = 'room'; } enterFloor(sess, i); },
         room: (kind: string) => { const r = sess.run!.floor.rooms.find((x) => x.kind === kind); if (r) enterRoom(sess, r.id, null); },
         top: () => { if (!sess.run) { newRun(sess, false); sess.state = 'room'; } topRoom(sess); },
@@ -109,6 +116,8 @@ const tower: GameModule = {
         teleport: (x: number, z: number) => { sess.pos.set(x, 0, z); },
         hurt: () => { sess.invuln = 0; hurtWick(sess, sess.pos.clone().add(new THREE.Vector3(1, 0, 0))); },
         camp: () => toCamp(sess),
+        littleFlame: (on: boolean) => { sess.save.littleFlame = on; commit(); },
+        tap: (x: number, z: number) => walkTo(sess, { x, z }, true),
         panel: (id: 'teacup' | 'bramble' | 'book') => (id === 'teacup' ? shopPanel(sess) : id === 'bramble' ? anvilPanel(sess) : bookPanel(sess)),
         gpu: () => ({ ...stage.renderer.info.memory }),
         test: TEST,
@@ -122,7 +131,7 @@ const tower: GameModule = {
     S.hud.dispose();
     S.stage.dispose();
     document.querySelectorAll('.tower-shop, .tower-pick').forEach((x) => x.remove());
-    TEST.autopilot = false; TEST.god = false;
+    TEST.autopilot = false; TEST.god = false; TEST.taps = false;
     S = null;
   },
 };

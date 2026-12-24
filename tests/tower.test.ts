@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  FLOORS, buyHat, buyUpgrade, CHARMS, climbResult, dailyScore, dailySeed, DIRS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, towerSave, upgradeCost, type Dir,
+  FLOORS, LITTLE_CLIMB, buyHat, buyUpgrade, CHARMS, climbResult, dailyScore, dailySeed, DIRS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, towerSave, upgradeCost, type Dir,
 } from '../src/games/tower/rules';
+import { clearLine, doorNear, roomFor, wayTo } from '../src/games/tower/walk';
 import { addPlayer } from '../src/core/profiles';
 import type { Store } from '../src/core/save';
 import { initState } from '../src/core/state';
@@ -210,7 +211,7 @@ describe('Tumbledown Tower in the village', () => {
 
   it('has a highest-floor board, a today-only Daily Tower board, trophies and the Tower Climber badge', () => {
     const boards = BOARDS.filter((b) => b.game === 'tower');
-    expect(boards.map((b) => b.board)).toEqual(['highest-floor', 'daily', 'climb-time', 'big_mop-time']);
+    expect(boards.map((b) => b.board)).toEqual(['highest-floor', 'daily', 'little-climb', 'climb-time', 'big_mop-time']);
     expect(TROPHIES.filter((t) => t.game === 'tower')).toHaveLength(5);
     const p = addPlayer('Mia', 'fox');
     const yesterday = new Date(Date.now() - 2 * 864e5).toISOString();
@@ -221,5 +222,52 @@ describe('Tumbledown Tower in the village', () => {
     expect(familyTop([p], daily)[0].entry.value).toBe(1200);
     p.scores.push({ game: 'tower', board: 'highest-floor', value: 3, lowerIsBetter: false, assist: true, date: new Date().toISOString() });
     expect(BADGES.find((b) => b.id === 'climber')!.score(p, new Date(Date.now() - 864e5))).toBe(3);
+  });
+
+  it('gives Little Flame one more heart, on by itself only for Easy', () => {
+    const p = addPlayer('Mia', 'fox'), s = towerSave(p);
+    expect([startHearts(s, false), startHearts(s, false, true), startHearts(s, true, true)]).toEqual([3, 4, 6]);
+  });
+});
+
+describe('the Little Climb', () => {
+  it('is three floors of four rooms, one more on the second, with every room reachable', () => {
+    for (let seed = 1; seed <= 400; seed++) for (let i = 0; i < LITTLE_CLIMB.floors; i++) {
+      const f = genFloor(seed, i, LITTLE_CLIMB.size(i));
+      expect(f.rooms.length, `seed ${seed} floor ${i}`).toBe(i === 1 ? 5 : 4);
+      expect(f.rooms.filter((r) => r.kind === 'treasure' || r.kind === 'tea').length).toBe(i === 1 ? 1 : 0);
+      expect(f.rooms[f.end].kind).toBe(['stairs', 'boss', 'stairs'][i]);
+      const seen = new Set([f.start]), q = [f.start];
+      while (q.length) for (const to of Object.values(f.rooms[q.pop()!].doors)) if (to !== undefined && !seen.has(to)) { seen.add(to); q.push(to); }
+      expect(seen.size).toBe(f.rooms.length);
+      expect(pathToEnd(f, f.start)).toBeTruthy();
+      expect(Math.max(...f.rooms.map((r) => r.wave.length))).toBeLessThanOrEqual(4);
+    }
+  });
+  it('is the same tower for the same seed, and leaves the big climb as it was', () => {
+    expect(genFloor(7, 1, LITTLE_CLIMB.size(1))).toEqual(genFloor(7, 1, LITTLE_CLIMB.size(1)));
+    for (let seed = 1; seed < 60; seed++) expect(genFloor(seed, 1).rooms.length).toBeGreaterThanOrEqual(6);
+  });
+  it('gives three stars for the little lantern', () => {
+    expect([climbResult(1, false, 3).stars, climbResult(2, false, 3).stars, climbResult(4, true, 3).stars]).toEqual([1, 2, 3]);
+  });
+});
+
+describe('walking to where a finger tapped', () => {
+  const shelf = { solids: [{ kind: 'box' as const, x: 0, z: 0, hx: 3, hz: 0.5, r: 0 }] };
+  it('goes straight there when nothing is in the way', () => { expect(wayTo({ x: -4, z: -3 }, { x: 4, z: -3 }, shelf)).toEqual([{ x: 4, z: -3 }]); });
+  it('goes round furniture, never through it', () => {
+    const way = [{ x: 0, z: 3 }, ...wayTo({ x: 0, z: 3 }, { x: 0, z: -3 }, shelf)];
+    expect(way.length).toBeGreaterThan(2);
+    expect(way.at(-1)).toEqual({ x: 0, z: -3 });
+    for (let i = 1; i < way.length; i++) expect(clearLine(way[i - 1], way[i], shelf)).toBe(true);
+  });
+  it('stops beside furniture that was tapped', () => {
+    const end = wayTo({ x: 0, z: 4 }, { x: 0, z: 0.2 }, shelf).at(-1)!;
+    expect(roomFor(end.x, end.z, shelf)).toBe(true);
+    expect(Math.hypot(end.x, end.z)).toBeLessThan(1.8);
+  });
+  it('knows a tap on a doorway, and only where there is a door', () => {
+    expect([doorNear({ x: 0.5, z: -7 }, { n: 1 }), doorNear({ x: 0.5, z: -7 }, { e: 1 }), doorNear({ x: 10, z: 1 }, { e: 1 }), doorNear({ x: 0, z: 0 }, { n: 1 })]).toEqual(['n', null, 'e', null]);
   });
 });

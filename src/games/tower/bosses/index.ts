@@ -12,7 +12,7 @@ import { dropPickup, hurtWick, spawnBaddie } from '../combat';
 import type { BossModel } from '../models';
 import type { BaddieKind } from '../rules';
 import { clearRoom } from '../run';
-import { clock, speedK, WICK_R, type Boss, type Session } from '../session';
+import { clock, helped, speedK, WICK_R, type Boss, type Session } from '../session';
 import { mop } from './mop';
 import { ticktock } from './ticktock';
 
@@ -39,13 +39,14 @@ export const BOSSES: Record<BossKind, BossDef> = { mop, ticktock };
 export function startBoss(s: Session, kind: BossKind) {
   const d = BOSSES[kind];
   const model = d.make();
-  const max = Math.round((s.ctx.assist ? d.calm[0] : d.calm[1]) * (s.ctx.assist ? 1 : s.ctx.tune.pace));
+  const gentle = !!s.run?.little;
+  const max = Math.round((helped(s) ? d.calm[0] : d.calm[1] * s.ctx.tune.pace) * (gentle ? 0.5 : 1));
   const p = new THREE.Vector3(0, 0, d.z);
   model.group.position.copy(p);
   model.group.scale.setScalar(d.scale);
   model.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   s.world.add(model.group);
-  s.boss = { kind, model, p, v: new THREE.Vector3(), hp: max, max, r: d.r, state: 'intro', st: 2.4, t: 0, summoned: false, flash: 0, dying: 0 };
+  s.boss = { kind, model, p, v: new THREE.Vector3(), hp: max, max, r: d.r, state: 'intro', st: 2.4, t: 0, summoned: false, gentle, flash: 0, dying: 0 };
   s.hud.boss(kind, 1);
   s.hud.say(kind, d.lines.hello, 3800);
   sfx(d.noise);
@@ -69,7 +70,7 @@ export function hitBoss(s: Session, dmg: number) {
   s.hud.say(b.kind, d.lines.calm, 4600);
   for (let i = 0; i < 12; i++) dropPickup(s, 'ember', b.p);
   s.run!.bossesBeaten += 1;
-  if (!s.run!.daily) addScore({ game: 'tower', board: `${d.save}-time`, value: Math.round(clock.t * 10) / 10, lowerIsBetter: true, assist: s.ctx.assist }, s.profile);
+  if (!s.run!.daily && !b.gentle) addScore({ game: 'tower', board: `${d.save}-time`, value: Math.round(clock.t * 10) / 10, lowerIsBetter: true, assist: helped(s) }, s.profile);
   if (!s.save.bosses.includes(d.save)) { s.save.bosses.push(d.save); town.report({ game: 'tower', event: 'boss_beaten', data: { boss: d.save } }, s.profile); }
   commit();
 }
@@ -91,7 +92,7 @@ export function updateBoss(s: Session, dt: number) {
     if (b.dying <= 0) { s.world.remove(g); s.boss = null; s.hud.boss(null, 0); clearRoom(s); }
     return;
   }
-  const angry = b.hp < b.max * 0.5;
+  const angry = !b.gentle && b.hp < b.max * 0.5;
   if (angry && !b.summoned) {
     b.summoned = true;
     for (let i = 0; i < 2; i++) spawnBaddie(s, d.helper);

@@ -81,8 +81,17 @@ export interface Floor { index: number; id: FloorId; rooms: Room[]; start: numbe
 
 export const LAYOUTS = 8;
 
+/** What makes a floor shorter than usual: rooms on the way up (the first and last ones too), and side rooms. */
+export interface FloorSize { rooms: number; sideRooms: number }
+/** The Little Climb: the first three floors, four rooms each, and Mrs Teacup or a treasure on the second. */
+export const LITTLE_CLIMB = { floors: 3, size: (index: number): FloorSize => ({ rooms: 4, sideRooms: index === 1 ? 1 : 0 }) };
+
 /** Builds one floor: a winding main path up to the stairs or boss, with a side room or two. */
-export function genFloor(seed: number, index: number): Floor {
+export function genFloor(seed: number, index: number, size?: FloorSize): Floor {
+  if (size) {
+    for (let attempt = 0; attempt < 30; attempt++) { const f = buildFloor(seed, index, attempt, size); if (f.rooms.length === size.rooms + size.sideRooms) return f; }
+    return buildFloor(seed, index, 0, size);
+  }
   // Rarely a shuffle boxes itself in; then shuffle again (still the same tower for the same seed)
   for (let attempt = 0; attempt < 30; attempt++) {
     const f = buildFloor(seed, index, attempt);
@@ -92,7 +101,7 @@ export function genFloor(seed: number, index: number): Floor {
   return buildFloor(seed, index, 0);
 }
 
-function buildFloor(seed: number, index: number, attempt: number): Floor {
+function buildFloor(seed: number, index: number, attempt: number, size?: FloorSize): Floor {
   const r = rng(seed ^ Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(attempt, 0x27d4eb2d));
   const rooms: Room[] = [];
   const at = new Map<string, Room>();
@@ -109,7 +118,7 @@ function buildFloor(seed: number, index: number, attempt: number): Floor {
     }
   };
   // Main path: mostly up, sometimes sideways, never back on itself
-  const length = 5 + (r() < 0.5 ? 1 : 0);
+  const length = size?.rooms ?? 5 + (r() < 0.5 ? 1 : 0);
   let cur = add(0, 0, 'start', 0);
   const main = [cur];
   while (main.length < length) {
@@ -126,7 +135,7 @@ function buildFloor(seed: number, index: number, attempt: number): Floor {
   const end = main[main.length - 1];
   end.kind = FLOORS[index].end;
   // Side rooms: a treasure room, sometimes Mrs Teacup's tea, sometimes a fight on the way
-  const branches = 1 + (r() < 0.6 ? 1 : 0);
+  const branches = size?.sideRooms ?? 1 + (r() < 0.6 ? 1 : 0);
   const prizes: RoomKind[] = r() < 0.5 ? ['treasure', 'tea'] : ['tea', 'treasure'];
   for (let b = 0; b < branches; b++) {
     for (let tries = 0; tries < 20; tries++) {
@@ -138,7 +147,7 @@ function buildFloor(seed: number, index: number, attempt: number): Floor {
       const x1 = from.gx + DIRS[d][0], y1 = from.gy + DIRS[d][1];
       const x2 = x1 + DIRS[d][0], y2 = y1 + DIRS[d][1];
       // Floors stay between 6 and 9 rooms
-      if (long && !at.has(key(x2, y2)) && rooms.length + 2 <= 9) {
+      if (long && !size && !at.has(key(x2, y2)) && rooms.length + 2 <= 9) {
         const mid = add(x1, y1, 'fight', from.depth + 1);
         link(from, mid);
         const prize = add(x2, y2, prizes[b], from.depth + 2);
@@ -154,7 +163,7 @@ function buildFloor(seed: number, index: number, attempt: number): Floor {
   const pool = POOLS[index];
   for (const room of rooms) {
     if (room.kind !== 'fight' && room.kind !== 'stairs') continue;
-    const n = Math.min(6, 2 + FLOORS[index].level + Math.floor(room.depth / 2) + (room.kind === 'stairs' ? 1 : 0));
+    const n = Math.min(6, 2 + FLOORS[index].level + Math.floor(room.depth / 2) + (room.kind === 'stairs' ? 1 : 0) - (size ? 1 : 0));
     for (let i = 0; i < n; i++) room.wave.push(pool[Math.floor(r() * pool.length)]);
   }
   return { index, id: FLOORS[index].id, rooms, start: 0, end: end.id, seed };
@@ -267,6 +276,8 @@ export interface TowerSave {
   stripes: string;
   campRooms: string[];
   campDecor: string[];
+  /** Little Climbs finished. */
+  littleClimbs: number;
   /** Climbs that ended at each boss since it was last calmed: it gets a little sleepier each time. */
   bossTries: Record<string, number>;
   /** Little Flame rules, if someone chose. Not set: on for Ezra and for Easy. */
@@ -309,6 +320,7 @@ export function towerSave(p: Profile): TowerSave {
     stripes: typeof raw.stripes === 'string' ? raw.stripes : 'plain',
     campRooms: texts(raw.campRooms),
     campDecor: texts(raw.campDecor),
+    littleClimbs: Math.max(0, Math.floor(Number(raw.littleClimbs) || 0)),
     bossTries: Object.fromEntries(Object.entries(raw.bossTries ?? {}).filter(([, n]) => Number.isFinite(n)).map(([k, n]) => [k, Math.min(9, Math.max(0, Math.floor(n)))])),
     ...(typeof raw.littleFlame === 'boolean' ? { littleFlame: raw.littleFlame } : {}),
   };
@@ -343,9 +355,9 @@ export function buyHat(s: TowerSave, id: HatId): boolean {
   return true;
 }
 
-/** Hearts at the start of a run: 3, +1 per upgrade, +2 with assist. */
-export function startHearts(s: TowerSave, assist: boolean): number {
-  return 3 + s.upgrades.hearts + (assist ? 2 : 0);
+/** Hearts at the start of a run: 3, +1 per upgrade, +2 with assist, +1 with Little Flame. */
+export function startHearts(s: TowerSave, assist: boolean, littleFlame = false): number {
+  return 3 + s.upgrades.hearts + (assist ? 2 : 0) + (littleFlame ? 1 : 0);
 }
 
 /**
@@ -353,10 +365,10 @@ export function startHearts(s: TowerSave, assist: boolean): number {
  * Lantern was relit), and its stars: one for any climb, two for getting half way
  * up, three for the Lantern. `floor` counts from 1.
  */
-export function climbResult(floor: number, won: boolean): { reached: number; stars: number } {
+export function climbResult(floor: number, won: boolean, floors = FLOORS.length): { reached: number; stars: number } {
   return {
-    reached: won ? FLOORS.length + 1 : Math.min(FLOORS.length, floor),
-    stars: won ? 3 : floor >= Math.ceil(FLOORS.length / 2) ? 2 : 1,
+    reached: won ? floors + 1 : Math.min(floors, floor),
+    stars: won ? 3 : floor >= Math.ceil(floors / 2) ? 2 : 1,
   };
 }
 

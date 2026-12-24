@@ -57,7 +57,7 @@ export interface WickModel {
   update(dt: number, t: number, moving: boolean, puffing: number): void;
 }
 
-function flameMesh(colourOut: string, colourIn: string): THREE.Group {
+export function flameMesh(colourOut: string, colourIn: string): THREE.Group {
   const g = new THREE.Group();
   const prof = (k: number) => {
     const pts: THREE.Vector2[] = [];
