@@ -592,9 +592,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session French M3**
 
-- [ ] **7** Passport v2 and save version 2
-- [ ] **8** Mon carnet sticker album
-- [ ] **6** Little Explorer mode for Ezra
+- [x] **7** Passport v2 and save version 2
+- [x] **8** Mon carnet sticker album
+- [x] **6** Little Explorer mode for Ezra
 
 **Session French M4**
 

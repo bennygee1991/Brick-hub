@@ -13,6 +13,7 @@ import { lineKey, slower } from '../src/core/frenchClips';
 import { defaultFamily, useFamilyStorage } from '../src/family/family';
 import { frenchLines, placeLines } from '../src/homework/french/lines';
 import { openPlace } from '../src/homework/french/place';
+import { giveStamp } from '../src/homework/french/save';
 import { PLACES } from '../src/homework/french/words';
 
 const DIR = 'public/assets/audio/french/';
@@ -35,13 +36,17 @@ describe('recorded French', () => {
   for (const kid of [0, 1]) it(`covers everything said to ${kid ? 'Ebony-Rose' : 'Ezra'}`, async () => {
     const c = defaultFamily().children[kid], young = c.track === 'rocket';
     for (const p of PLACES) for (let seed = 1; seed <= 4; seed++) {
+      if (seed > 1) giveStamp(c, p.id, 'bronze');   // The harder job too
       const root = document.createElement('div');
       document.body.append(root);
       let n = seed * 7919;
       const close = openPlace({ root, child: c, young, rng: () => (n = (n * 16807) % 2147483647) / 2147483647, onTicket: () => {}, onClose: () => {} }, p);
       const acts = root.querySelectorAll('.ft-act').length;
       for (let a = 0; a < acts; a++) {
-        (root.querySelectorAll('.ft-act')[a] as HTMLElement).click();
+        const act = root.querySelectorAll('.ft-act')[a] as HTMLElement;
+        act.click(); if (young) act.click();   // Ezra hears what it is first
+        const book = root.querySelector('.ft-carnet');
+        if (book) { book.querySelectorAll<HTMLElement>('.ft-sticker').forEach((x) => x.click()); (book.querySelector('[aria-label="Close the sticker book"]') as HTMLElement).click(); continue; }
         for (let step = 0; step < 60 && !root.querySelector('.hw-end, .ft-home'); step++) {
           const main = root.querySelector('.hw-main')!;
           const click = (sel: string) => { const b = [...main.querySelectorAll<HTMLButtonElement>(sel)].find((x) => !x.hidden && !x.disabled); b?.click(); return b; };

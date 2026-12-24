@@ -179,7 +179,15 @@ export const SIGN = {
 };
 
 /** A passport stamp: a round inked stamp with a place's picture. */
-export function stampSvg(pic: string, colour: string): string {
+export function stampSvg(pic: string, colour: string, gold = false): string {
   const inner = pic.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-  return svg(`<circle cx="32" cy="32" r="29" fill="#FFFFFF" stroke="${colour}" stroke-width="4" stroke-dasharray="5 3"/><circle cx="32" cy="32" r="23" fill="none" stroke="${colour}" stroke-width="2"/><g transform="translate(14 14) scale(.5625)">${inner}</g>`);
+  // Ink stamps have a perforated ring; the gold one is a sticker, solid with a shine
+  const ring = gold
+    ? `<circle cx="32" cy="32" r="30" fill="#FFD84D" stroke="${colour}" stroke-width="3.5"/><circle cx="32" cy="32" r="23.5" fill="#FFF8EC" stroke="${colour}" stroke-width="2"/><path d="M12 22q5-10 14-14" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" fill="none"/>`
+    : `<circle cx="32" cy="32" r="29" fill="#FFFFFF" stroke="${colour}" stroke-width="4" stroke-dasharray="5 3"/><circle cx="32" cy="32" r="23" fill="none" stroke="${colour}" stroke-width="2"/>`;
+  return svg(`${ring}<g transform="translate(14 14) scale(.5625)">${inner}</g>`);
 }
+/** A stamp still to get. */
+export const ringSvg = (colour: string) => svg(`<circle cx="32" cy="32" r="28" fill="#FFFFFF" fill-opacity=".5" stroke="${colour}" stroke-opacity=".6" stroke-width="3.5" stroke-dasharray="7 6"/>`);
+export const SPARK = svg(`<path d="M32 4l7 21 21 7-21 7-7 21-7-21-21-7 21-7z" fill="#FFD84D" stroke="#F5A524" stroke-width="3" stroke-linejoin="round"/>`);
+export const RIBBON = svg(`<path d="M22 34l-8 24 10-5 6 9 6-24zM42 34l8 24-10-5-6 9-6-24z" fill="#F5A524" ${st(2)}/><circle cx="32" cy="24" r="18" fill="#FFD84D" ${st()}/><path d="M24 24l6 6 11-11" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);

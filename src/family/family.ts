@@ -7,7 +7,7 @@
 import type { AnimalId } from '../core/types';
 import { mergeById, mergeProgress, mergeTickets, newer } from './merge';
 
-import type { FrenchWords } from '../homework/french/memory';
+import type { FrenchTownSave } from './frenchMerge';
 import type { SubjectId, SubjectSetting, SubjectState } from '../homework/learning';
 import type { PlanetRecord } from '../homework/rocket/planets';
 import type { Plant as GardenPlant } from '../bible/garden';
@@ -192,8 +192,8 @@ export interface Progress {
   garden?: Record<string, GardenPlant>;
   /** Discovery Museum's My Garden: seeds growing in real time (see homework/museum/growGarden.ts). */
   myGarden?: MyGarden;
-  /** French Town: passport stamps, one per place whose job is done (see homework/french/place.ts). */
-  frenchTown?: { stamps: string[]; /** How each French word is going, by place and word (homework/french/memory.ts). */ words?: FrenchWords };
+  /** French Town. Read it through frenchOf() (homework/french/save.ts), which brings an older one up to date. */
+  frenchTown?: FrenchTownSave;
   /** Word Detective Agency: cases solved, and who did it in each (for the clue board). */
   detective?: { cases: number; culprits: string[] };
   /** Word Workshop (Spellings). Read it through workshopOf() (homework/spell/save.ts), which brings an older one up to date. */

@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultFamily, progressFor, settingsFor, today, useFamilyStorage } from '../src/family/family';
-import { agesFor, deal, openPlace, stampsOf, wordsIn, wordsOf } from '../src/homework/french/place';
+import { agesFor, deal, openPlace, wordsIn } from '../src/homework/french/place';
+import { openCarnet } from '../src/homework/french/carnet';
+import { wordId } from '../src/homework/french/memory';
+import { openPassport } from '../src/homework/french/passport';
+import { STAMPS_IN_ALL, frenchOf, giveStamp, hasStamp, migrateFrenchTown, placeWords, stampCount, wordsKnown, wordsOf } from '../src/homework/french/save';
+import { mergeFrench } from '../src/family/frenchMerge';
 import { OLDER_ROUTES, YOUNG_ROUTES, ahead, onScreen, turned, walkOf } from '../src/homework/french/route';
 import { satnav } from '../src/homework/french/satnav';
 import { ANIMALS, FAMILY, FOOD, FRUIT, FRUIT_PLURAL, LIKES, PLACES, sentenceText, setItems, setsFor } from '../src/homework/french/words';
+import { mergeProgress } from '../src/family/merge';
 import { LIVE_SUBJECTS, setLevel } from '../src/homework/learning';
 import * as A from '../src/homework/french/art';
 
@@ -78,7 +84,8 @@ describe('French Town places', () => {
       const acts = root.querySelectorAll('.ft-act');
       expect(acts.length).toBeGreaterThanOrEqual(kid ? 4 : 2);
       expect(root.querySelector('[data-act$="-job"]')).toBeTruthy();
-      (root.querySelector('[data-act$="-job"]') as HTMLElement).click();
+      const jobTile = root.querySelector('[data-act$="-job"]') as HTMLElement;
+      jobTile.click(); if (!kid) jobTile.click();   // Ezra hears it first
       expect(root.querySelector('.ft-job, .ft-idcard')).toBeTruthy();
       close();
       expect(closed).toBe(true);
@@ -88,9 +95,11 @@ describe('French Town places', () => {
   }
   it('stamps live in the child\'s progress', () => {
     const c = defaultFamily().children[1];
-    expect(stampsOf(c)).toEqual([]);
-    stampsOf(c).push('gare');
-    expect(progressFor(c.key).frenchTown?.stamps).toEqual(['gare']);
+    expect(stampCount(c)).toBe(0);
+    expect(giveStamp(c, 'gare', 'bronze')).toBe(true);
+    expect(giveStamp(c, 'gare', 'bronze')).toBe(false);
+    expect(Object.keys(progressFor(c.key).frenchTown!.stamps)).toEqual(['gare']);
+    expect(stampCount(c)).toBe(1); expect(STAMPS_IN_ALL).toBe(18);
   });
 });
 
@@ -118,9 +127,9 @@ describe('French Town: put right', () => {
     const c = defaultFamily().children[0], root = document.createElement('div');
     document.body.append(root);
     const close = openPlace({ root, child: c, young: true, rng: () => 0.3, onTicket: () => {}, onClose: () => {} }, PLACES.find((p) => p.id === 'ecole')!);
-    (root.querySelector('[data-act$="-job"]') as HTMLElement).click();
+    (root.querySelector('[data-act$="-job"]') as HTMLElement).click(); await vi.advanceTimersByTimeAsync(1300);
     for (let k = 0; k < 3; k++) { (root.querySelector('.ft-job [data-right="true"]') as HTMLElement).click(); await vi.advanceTimersByTimeAsync(8000); }
-    expect(root.querySelector('.ft-stamp')).toBeTruthy();
+    expect(root.querySelector('.ft-circle.bronze.new')).toBeTruthy();
     expect(today(c.key).correct + today(c.key).wrong).toBe(2);
     close(); root.remove();
   });
@@ -162,7 +171,7 @@ describe('French Town and the learning level', () => {
     document.body.append(root);
     setLevel(progressFor(c.key), settingsFor(c.key), 'french', level);
     const close = openPlace({ root, child: c, young: c.track === 'rocket', rng: () => 0.3, onTicket: () => {}, onClose: () => {} }, PLACES.find((p) => p.id === id)!);
-    return { c, root, go: (key: string) => (root.querySelector(`[data-act="${key}"]`) as HTMLElement).click(), end: () => { close(); root.remove(); } };
+    return { c, root, go: (key: string) => { const b = root.querySelector(`[data-act="${key}"]`) as HTMLElement; b.click(); if (!kid) b.click(); }, end: () => { close(); root.remove(); } };
   };
   it('is a subject the grown-ups can set', () => { expect(LIVE_SUBJECTS).toContain('french'); });
   it('gives two choices at the first level and four at the usual one', () => {
@@ -197,5 +206,122 @@ describe('French Town and the learning level', () => {
   it('knows which words a sentence uses', () => {
     expect(wordsIn("Je voudrais trois pommes, s'il vous plaît", FRUIT)).toEqual(['une pomme']);
     expect(wordsIn('Le chat est noir', ANIMALS)).toEqual(['le chat']);
+  });
+});
+
+describe('the passport, version 2', () => {
+  it('brings an old save up to date: each old stamp is a bronze', () => {
+    expect(migrateFrenchTown({ stamps: ['gare', 'parc'] }, '2026-12-24')).toEqual({ v: 2, stamps: { gare: { bronze: '2026-12-24' }, parc: { bronze: '2026-12-24' } }, words: {} });
+    for (const old of [undefined, null, {}, { stamps: [] }]) expect(migrateFrenchTown(old, '2026-12-24')).toEqual({ v: 2, stamps: {}, words: {} });
+    const words = { 'parc:le chat': { seen: 1, right: 1, wrong: 0, level: 1 as const } };
+    expect(migrateFrenchTown({ stamps: ['parc'], words }, '2026-12-24').words).toEqual(words);
+    const c = defaultFamily().children[0];
+    (progressFor(c.key) as any).frenchTown = { stamps: ['gare', 'parc'] };
+    expect(stampCount(c)).toBe(2); expect(hasStamp(c, 'gare', 'bronze')).toBe(true);
+    expect(frenchOf(c)).toBe(frenchOf(c));
+  });
+  it('joins two tablets: every stamp from both, old and new shapes together', () => {
+    const w = (seen: number) => ({ seen, right: 1, wrong: 0, level: 1 as const });
+    const a = { v: 2, stamps: { gare: { bronze: '2026-12-22', silver: '2026-12-23' } }, words: { x: w(2), y: w(1) }, souvenirs: ['a'] };
+    const b = { v: 2, stamps: { gare: { bronze: '2026-12-20' }, parc: { gold: '2026-12-21' } }, words: { x: w(5) }, souvenirs: ['b'] };
+    const m = mergeFrench(a, b, '2026-12-24')!;
+    expect(m.stamps).toEqual({ gare: { bronze: '2026-12-20', silver: '2026-12-23' }, parc: { gold: '2026-12-21' } });
+    expect(m.words).toEqual({ x: w(5), y: w(1) }); expect(m.souvenirs!.sort()).toEqual(['a', 'b']);
+    expect(mergeFrench({ stamps: ['maison'] }, a, '2026-12-24')!.stamps).toEqual({ gare: a.stamps.gare, maison: { bronze: '2026-12-24' } });
+    expect(mergeFrench(m, m, '2026-12-24')).toEqual(m);
+    const day = { day: '2026-12-24', list: [1, 2, 3] };
+    expect(mergeFrench({ ...a, errands: { ...day, done: [true, false, false] } }, { ...b, errands: { ...day, done: [false, true, false] } }, '')!.errands!.done).toEqual([true, true, false]);
+  });
+  it('goes through the family\'s own join', () => {
+    const p = (at: string, frenchTown: unknown) => ({ updatedAt: at, days: {}, frenchTown });
+    const m = mergeProgress(p('2026-12-24T10:00:00Z', { v: 2, stamps: {}, words: {} }) as any, p('2026-12-23T10:00:00Z', { stamps: ['parc'] }) as any) as any;
+    expect(m.frenchTown.stamps.parc.bronze).toBeTruthy();
+  });
+
+  const play = async (kid: number, id: string, act: string, wrong = 0) => {
+    const c = defaultFamily().children[kid], root = document.createElement('div');
+    document.body.append(root);
+    const close = openPlace({ root, child: c, young: c.track === 'rocket', rng: () => 0.3, onTicket: () => {}, onClose: () => {} }, PLACES.find((p) => p.id === id)!);
+    (root.querySelector(`[data-act="${id}-${act}"]`) as HTMLElement).click(); await vi.advanceTimersByTimeAsync(1300);
+    for (let k = 0; k < 40 && !root.querySelector('.hw-end'); k++) {
+      if (wrong-- > 0) { (root.querySelector('.ft-job [data-right="false"]') as HTMLElement).click(); await vi.advanceTimersByTimeAsync(3000); (root.querySelector('.ft-job [data-right="false"]:not([disabled])') as HTMLElement | null)?.click(); await vi.advanceTimersByTimeAsync(3000); }
+      (root.querySelector('.ft-job [data-right="true"]') as HTMLElement).click(); await vi.advanceTimersByTimeAsync(8000);
+    }
+    return { c, root, end: () => { close(); root.remove(); } };
+  };
+  it('gives silver for the harder job, and Ezra only without the hand', async () => {
+    vi.useFakeTimers();
+    for (const kid of [0, 1]) {
+      const c = defaultFamily().children[kid]; giveStamp(c, 'boulangerie', 'bronze');
+      if (!kid) {
+        const helped = await play(0, 'boulangerie', 'hard', 1);
+        expect(helped.root.querySelector('.hw-end')).toBeTruthy(); expect(hasStamp(c, 'boulangerie', 'silver')).toBe(false); helped.end();
+      }
+      const a = await play(kid, 'boulangerie', 'hard');
+      expect(hasStamp(c, 'boulangerie', 'silver')).toBe(true);
+      expect(a.root.querySelector('.ft-circle.silver.new')).toBeTruthy(); a.end();
+    }
+    vi.useRealTimers();
+  });
+  it('the harder job is not there until the first is done', () => {
+    const c = defaultFamily().children[1], root = document.createElement('div');
+    const close = openPlace({ root, child: c, young: false, rng: () => 0.3, onTicket: () => {}, onClose: () => {} }, PLACES[0]);
+    expect(root.querySelector('[data-act$="-hard"]')).toBeNull(); close();
+  });
+  it('gives the gold sticker once every word of a place is known', () => {
+    const c = defaultFamily().children[0], parc = PLACES.find((p) => p.id === 'parc')!;
+    for (const i of placeWords(parc, c)) wordsOf(c)[wordId('parc', i.fr)] = { seen: 3, right: 3, wrong: 0, level: 2 };
+    expect(wordsKnown(c, parc)).toEqual({ known: 9, of: 9 });
+    const root = document.createElement('div');
+    const close = openPlace({ root, child: c, young: true, rng: () => 0.3, onTicket: () => {}, onClose: () => {} }, parc);
+    expect(hasStamp(c, 'parc', 'gold')).toBe(true); expect(root.querySelector('.ft-goldline')).toBeTruthy(); close();
+  });
+  it('is a book with a page a place', () => {
+    const c = defaultFamily().children[1], root = document.createElement('div'); let shut = false;
+    giveStamp(c, 'ecole', 'bronze');
+    const close = openPassport(root, c, () => { shut = true; });
+    expect(root.textContent).toContain('1/18'); expect(root.querySelectorAll('.ft-circle')).toHaveLength(3);
+    const first = root.querySelector('.ft-page b')!.textContent;
+    (root.querySelector('[aria-label="Next page"]') as HTMLElement).click();
+    expect(root.querySelector('.ft-page b')!.textContent).not.toBe(first);
+    close(); expect(shut).toBe(true); expect(root.childElementCount).toBe(0);
+  });
+});
+
+describe('Mon carnet', () => {
+  it('has a page for every place and a sticker for every word, showing how each is going', () => {
+    for (const kid of [0, 1]) {
+      const c = defaultFamily().children[kid], root = document.createElement('div');
+      const level = (id: string, l: 0 | 1 | 2 | 3) => { wordsOf(c)[wordId('marche', id)] = { seen: 1, right: 1, wrong: 0, level: l }; };
+      level('une pomme', 0); level('une banane', 1); level('une fraise', 2); level('une poire', 3);
+      const close = openCarnet(root, c, 'marche', () => {});
+      const is = (fr: string) => root.querySelector(`[data-word="${fr}"]`)!.className;
+      expect(is('une pomme')).toContain('met'); expect(is('une banane')).toContain('heard'); expect(is('une fraise')).toContain('known'); expect(is('une poire')).toContain('star');
+      if (kid) expect(is('une orange')).toContain('none');
+      expect(root.querySelector('.ft-known')!.textContent).toContain('2 /');
+      for (const p of PLACES) {
+        (root.querySelector(`[data-page="${p.id}"]`) as HTMLElement).click();
+        const words = [...root.querySelectorAll('.ft-sticker')].map((x) => (x as HTMLElement).dataset.word);
+        expect(new Set(words)).toEqual(new Set(placeWords(p, c).map((i) => i.fr)));
+      }
+      close(); expect(root.childElementCount).toBe(0);
+    }
+  });
+});
+
+describe('Little Explorer: Ezra needs no reading', () => {
+  it('has no English to read on his cards, and a big hear-it-again on every job step', () => {
+    for (const p of PLACES) {
+      const c = defaultFamily().children[0], root = document.createElement('div');
+      const close = openPlace({ root, child: c, young: true, rng: () => 0.3, onTicket: () => {}, onClose: () => {} }, p);
+      const tiles = [...root.querySelectorAll<HTMLElement>('.ft-act')];
+      expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Look and listen', 'Find it', p.job.young, 'My sticker book']);
+      tiles[0].click(); expect(root.querySelector('.ft-card')).toBeNull(); tiles[0].click();
+      expect(root.querySelector('.ft-look .fr-en, .ft-look .fr-sound')).toBeNull();
+      (root.querySelector('.hw-head .btn') as HTMLElement).click();
+      const job = root.querySelector(`[data-act="${p.id}-job"]`) as HTMLElement; job.click(); job.click();
+      expect(root.querySelector('.ft-job .ft-hear'), p.id).toBeTruthy();
+      close();
+    }
   });
 });

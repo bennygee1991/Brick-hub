@@ -20,7 +20,10 @@ import { button, h, htmlEl, toast } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { hush, loadFrenchClips, readyClips, speak } from '../speech';
 import * as A from './art';
-import { openPlace, stampsOf } from './place';
+import { openCarnet } from './carnet';
+import { openPassport } from './passport';
+import { CARNET_ICON, openPlace } from './place';
+import { STAMPS_IN_ALL, frenchOf, hasStamp, stampCount } from './save';
 import { placeLines } from './lines';
 import { thenFr } from './say';
 import { PLACES, type Place, type PlaceId } from './words';
@@ -39,9 +42,10 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   /** Places whose French has been fetched, on the way to the door. */
   const heardOf = new Set<PlaceId>();
   const fetchFor = (id: PlaceId) => { if (!heardOf.has(id)) { heardOf.add(id); readyClips(placeLines(id)); } };
-  const root = h('div', { class: 'ft', role: 'dialog', 'aria-label': 'French Town', tabindex: '-1' });
+  const root = h('div', { class: `ft${young ? ' young' : ''}`, role: 'dialog', 'aria-label': 'French Town', tabindex: '-1' });
   parent.append(root);
-  const stage3 = createStage(root, { sky: '#BFE6FF', fov: 42, rest: () => !!root.querySelector('.hw-round, .ft-passport') });
+  const stage3 = createStage(root, { sky: '#BFE6FF', fov: 42, rest: () => busy() });
+  function busy() { return !!root.querySelector('.hw-round, .ft-passport, .ft-carnet'); }
   const { scene, camera, sun } = stage3;
   scene.fog = new THREE.Fog('#D6EEFF', 30, 70);
   sun.position.set(-6, 14, 10);
@@ -285,7 +289,9 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   const sayBtn = button({ icon: 'soundOn', aria: 'What do I do?', colour: 'white', round: true, onClick: () => explain() });
   const passBtn = h('button', { class: 'btn white ft-pass-btn', type: 'button' }, htmlEl(PASSPORT_ICON), h('b', {}, ''));
   passBtn.addEventListener('click', () => { sfx('tap'); passport(); });
-  const top = h('div', { class: 'ft-top' }, homeBtn, h('div', { class: 'pill ft-title' }, htmlEl(A.SIGN.ecole), h('span', { lang: 'fr' }, 'La ville')), passBtn, h('div', { class: 'spacer' }), sayBtn);
+  const bookBtn = h('button', { class: 'btn white round ft-book-btn', type: 'button', 'aria-label': 'Mon carnet, my sticker book' }, htmlEl(CARNET_ICON));
+  bookBtn.addEventListener('click', () => { sfx('tap'); carnet(); });
+  const top = h('div', { class: 'ft-top' }, homeBtn, h('div', { class: 'pill ft-title' }, htmlEl(A.SIGN.ecole), h('span', { lang: 'fr' }, 'La ville')), passBtn, h('div', { class: 'spacer' }), bookBtn, sayBtn);
   const dock = h('div', { class: 'ft-dock', role: 'group', 'aria-label': 'Places' });
   for (const p of PLACES) {
     const b = h('button', { class: 'ft-dock-btn', type: 'button', 'data-place': p.id, 'aria-label': `${p.name}: ${p.en}`, style: `--c:${p.colour}` }, htmlEl(p.sign));
@@ -305,34 +311,26 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
     void speak(text); if (frText) void thenFr(frText);
   };
   const drawPass = () => {
-    const n = stampsOf(c).length;
-    passBtn.querySelector('b')!.textContent = `${n}/${PLACES.length}`;
-    passBtn.setAttribute('aria-label', `My passport: ${n} of ${PLACES.length} stamps`);
+    const n = stampCount(c);
+    passBtn.querySelector('b')!.textContent = `${n}/${STAMPS_IN_ALL}`;
+    passBtn.setAttribute('aria-label', `My passport: ${n} of ${STAMPS_IN_ALL} stamps`);
     for (const s of spots) {
-      const got = stampsOf(c).includes(s.id);
+      const got = hasStamp(c, s.id, 'bronze');
       dock.querySelector(`[data-place="${s.id}"]`)?.classList.toggle('stamped', got);
     }
   };
   drawPass();
   function explain() {
-    const n = stampsOf(c).length;
+    const n = stampCount(c);
     lucieSays(n === 0
       ? (young ? "Bonjour! I'm Lucie. Welcome to French Town! Walk to a door to go in." : "Bonjour! I'm Lucie, your guide. Welcome to French Town! Walk up to a door, or tap a building, to go in. Do the job in each place to get a stamp in your passport.")
-      : n === PLACES.length ? (young ? 'You have every stamp! Bravo!' : 'Every stamp in your passport! Bravo! Visit any place to practise again.')
-        : (young ? 'Walk to a door to go in!' : `You have ${n} stamps. Walk up to a door to visit another place.`), 'Bonjour !');
+      : n === STAMPS_IN_ALL ? (young ? 'You have every stamp! Bravo!' : 'Every stamp in your passport! Bravo! Visit any place to practise again.')
+        : (young ? 'Walk to a door to go in!' : `You have ${n} stamp${n === 1 ? '' : 's'}. Walk up to a door to visit another place.`), 'Bonjour !');
   }
 
-  function passport() {
-    const got = stampsOf(c);
-    const card = h('div', { class: 'ft-passport', role: 'dialog', 'aria-label': 'My passport' });
-    const shut = button({ icon: 'tick', label: 'OK', colour: 'blue', big: true, onClick: () => { card.remove(); root.focus(); } });
-    card.append(h('div', { class: 'card' }, h('h2', { lang: 'fr' }, 'Mon passeport'),
-      h('div', { class: 'ft-stamps' }, ...PLACES.map((p) => h('div', { class: `ft-stamp-slot${got.includes(p.id) ? ' got' : ''}` }, got.includes(p.id) ? htmlEl(A.stampSvg(p.sign, p.colour)) : htmlEl(p.sign), h('small', { lang: 'fr' }, p.name)))),
-      h('div', { class: 'row' }, shut)));
-    root.append(card);
-    void speak(got.length ? `You have ${got.length} stamp${got.length === 1 ? '' : 's'}!` : 'No stamps yet. Do the job in a place to get one!');
-    shut.focus();
-  }
+  const still = () => { path = []; goal = null; vel.set(0, 0, 0); input.reset(); bubble.classList.remove('on'); };
+  function passport() { if (busy()) return; still(); openPassport(root, c, () => root.focus()); }
+  function carnet() { if (busy()) return; still(); openCarnet(root, c, PLACES[0].id, () => root.focus()); }
 
   // ---------------------------------------------------------------- going in
   function goIn(id: PlaceId) {
@@ -356,7 +354,7 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   const ndc = new THREE.Vector2();
   let taps = 0;
   function tapAt(ev: PointerEvent) {
-    if (inside || root.querySelector('.ft-passport')) return;
+    if (inside || busy()) return;
     const r = stage3.renderer.domElement.getBoundingClientRect();
     taps++;
     ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
@@ -375,19 +373,19 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   stage3.renderer.domElement.addEventListener('pointerup', (ev) => tapAt(ev));
 
   const onKey = (e: KeyboardEvent) => {
-    if (inside || e.key !== 'Escape') return;
+    if (inside || busy() || e.key !== 'Escape') return;
     e.preventDefault();
-    const pass = root.querySelector('.ft-passport');
-    if (pass) { pass.remove(); root.focus(); return; }
     leave();
   };
   window.addEventListener('keydown', onKey);
 
   // ---------------------------------------------------------------- every frame
+  // Ezra's camera follows more gently
+  const follow = young || isCalm() ? 2 : 4;
   const camPos = new THREE.Vector3(0, 7.5, 14), camLook = new THREE.Vector3(0, 1.5, 3);
   stage3.onFrame((dt, t) => {
     input.update();
-    if (!inside && !root.querySelector('.ft-passport')) {
+    if (!inside && !busy()) {
       let mx = input.move.x, mz = -input.move.y;
       if (Math.hypot(mx, mz) > 0.1) { path = []; goal = null; }
       else if (path.length) {
@@ -423,8 +421,8 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
     // Wide, short screens see less height, so the camera sits higher and further back
     const wide = Math.min(1, Math.max(0, (camera.aspect - 1.4) / 0.8));
     const tx = pos.x * (0.75 - wide * 0.15), tz = Math.max(-2.5, pos.z);
-    camPos.lerp(new THREE.Vector3(tx, 8.5 + wide * 2.5, tz + 9.5 + wide * 1.5), Math.min(1, dt * 4));
-    camLook.lerp(new THREE.Vector3(tx, 1.8, tz - 5 - wide), Math.min(1, dt * 4));
+    camPos.lerp(new THREE.Vector3(tx, 8.5 + wide * 2.5, tz + 9.5 + wide * 1.5), Math.min(1, dt * follow));
+    camLook.lerp(new THREE.Vector3(tx, 1.8, tz - 5 - wide), Math.min(1, dt * follow));
     camera.position.copy(camPos); camera.lookAt(camLook);
   });
   stage3.start();
@@ -446,9 +444,11 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
 
   if (location.search.includes('test')) {
     (window as any).__town = {
-      state: () => ({ x: pos.x, z: pos.z, inside: !!inside, goal, taps, path: path.length, stamps: [...stampsOf(c)] }),
-      walkTo: (id: PlaceId) => walkTo(id), goIn: (id: PlaceId) => goIn(id), passport,
-      resetStamps: () => { stampsOf(c).length = 0; for (const k of Object.keys(progressFor(c.key).bests)) if (k.startsWith('ft-')) delete progressFor(c.key).bests[k]; touchProgress(c.key); drawPass(); },
+      state: () => ({ x: pos.x, z: pos.z, inside: !!inside, goal, taps, path: path.length, stamps: PLACES.filter((p) => hasStamp(c, p.id, 'bronze')).map((p) => p.id), count: stampCount(c), saved: JSON.parse(JSON.stringify(frenchOf(c))) }),
+      walkTo: (id: PlaceId) => walkTo(id), goIn: (id: PlaceId) => goIn(id), passport, carnet,
+      /** For pictures: stamps and words as they would be later on. */
+      give: (f: (s: ReturnType<typeof frenchOf>) => void) => { f(frenchOf(c)); touchProgress(c.key); drawPass(); },
+      resetStamps: () => { frenchOf(c).stamps = {}; for (const k of Object.keys(progressFor(c.key).bests)) if (k.startsWith('ft-')) delete progressFor(c.key).bests[k]; touchProgress(c.key); drawPass(); },
       screenOf: (id: PlaceId) => { const s = spots.find((x) => x.id === id)!; const v = s.door.clone().setY(1.2).project(camera); const r = stage3.renderer.domElement.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
     };
   }

@@ -16,7 +16,7 @@ each place, and asks the questions in the jobs.
   walks you to its door. Walking into a door takes you inside.
 - The row of place buttons at the bottom does the same, for touch and for the keyboard (Tab,
   then Enter).
-- **My passport** (top bar) shows a stamp for each place whose job is done (0 to 6).
+- **My passport** (top bar) shows a stamp for each place whose job is done (0 to 18: bronze, silver and gold in six places).
 - The train at the station has no face.
 
 ## Six places
@@ -64,6 +64,13 @@ Each place has its own page:
   replay comes after the first miss, how long rounds are, and (top two levels, readers only) whether English shows.
 - **M2, word memory** (`memory.ts`): met, heard, known (right first time on two days), star (still right after three
   days or more). Rounds are mostly words that are due, with a few new.
+- **M3, passport version 2** (`save.ts`, `passport.ts`, `src/family/frenchMerge.ts`): three stamps a place. Bronze is the
+  job, silver the harder job (all by listening for Ebony-Rose; without the pointing hand for Ezra), and gold comes when
+  every word of the place is known. An old save's stamps each become a bronze. Two tablets' stamps are joined, with
+  the earlier day kept, and each word follows whichever tablet has practised it more.
+- **M3, Mon carnet** (`carnet.ts`): a sticker for every word, a page a place, from the top bar or from any place.
+- **M3, Little Explorer**: Ezra's tiles say what they are and then open; no English on his cards; never more than four
+  answers, 96 px or more; after two wrong tries Lucie's hand shows him, and he taps it himself; a calmer camera.
 
 ## Files
 

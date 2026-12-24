@@ -8,6 +8,7 @@
  * - Homework progress: the newer copy wins, but each day's counts keep the higher number, and
  *   nothing won is lost: best scores, stations, stars, stickers and trophies come from both,
  *   and a robot named on one tablet keeps its name. The Word Workshop's words, toys and cards likewise.
+ *   French Town keeps every stamp and the better-practised copy of each word.
  *   A Treasure Hunt carries on from whichever tablet got furthest.
  * - Family settings: the newer copy wins.
  * - Word lists: matched by id, the newer copy wins (a deleted list stays as a marker).
@@ -17,6 +18,7 @@
  *
  * Joining is safe to repeat, and gives the same whichever tablet asks first.
  */
+import { mergeFrench } from './frenchMerge.ts';
 import { mergeGames } from './gameMerge.ts';
 import { balance, mergePurse, purseOf, type Purse } from './purse.ts';
 
@@ -166,6 +168,8 @@ export function mergeProgress<T extends ProgressLike>(a: T | undefined, b: T | u
   }
   const wx = (base as { wordWorkshop?: WorkshopLike }).wordWorkshop, wy = (older as { wordWorkshop?: WorkshopLike }).wordWorkshop;
   if (wx || wy) (out as Record<string, unknown>).wordWorkshop = wx && wy ? mergeWords(wx, wy) : wx ?? wy;
+  const town = mergeFrench((base as Record<string, unknown>).frenchTown, (older as Record<string, unknown>).frenchTown, base.updatedAt.slice(0, 10));
+  if (town) (out as Record<string, unknown>).frenchTown = town;
   for (const k of ['questHunt', 'questTogether']) {
     const hunt = mergeHunt((base as Record<string, unknown>)[k] as HuntLike | undefined, (older as Record<string, unknown>)[k] as HuntLike | undefined);
     if (hunt) (out as Record<string, unknown>)[k] = hunt;

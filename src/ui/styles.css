@@ -2215,14 +2215,62 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .ft-lucie-face { flex: none; border-radius: 50%; background: #fff; border: 4px solid #3B5BDB; overflow: hidden; box-shadow: 0 4px 0 rgba(47, 59, 82, .18); }
 .ft-lucie-face svg { width: 84px; height: 84px; display: block; }
 .ft-passport { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(30, 40, 60, .45); animation: fade .2s; padding: 16px; }
-.ft-passport .card { background: #FFF9EE; border-radius: 30px; padding: 18px 22px; max-width: 720px; width: 100%; max-height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; border: 6px solid #3B5BDB; }
-.ft-passport h2 { margin: 0; color: #3B5BDB; font-size: 30px; }
-.ft-stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; }
-.ft-stamp-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border: 3px dashed #CBD5E1; border-radius: 20px; }
-.ft-stamp-slot svg { width: 76px; height: 76px; opacity: .25; filter: grayscale(1); }
-.ft-stamp-slot.got { border-style: solid; border-color: #5DB143; background: #fff; }
-.ft-stamp-slot.got svg { opacity: 1; filter: none; transform: rotate(-8deg); }
-.ft-stamp-slot small { font-size: 17px; font-weight: 700; }
+.ft-booklet { display: flex; flex-direction: column; gap: 10px; width: min(100%, 760px); max-height: 100%; padding: 14px 18px; border-radius: 30px; background: #FFF9EE; border: 8px solid #3B5BDB; overflow: auto; }
+.ft-book-top, .ft-book-foot, .ft-book-row { display: flex; align-items: center; gap: 12px; }
+.ft-book-top h2 { margin: 0; flex: 1; color: #3B5BDB; font-size: 28px; }
+.ft-book-foot .ft-dots { flex: 1; }
+.ft-count-pill { padding: 6px 16px; border-radius: 99px; background: #3B5BDB; color: #fff; font-size: 20px; }
+.ft-pages { flex: 1; display: grid; grid-template-columns: 1fr 1.3fr; touch-action: pan-y; }
+.ft-page { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 180px; padding: 12px; background: #fff; border-radius: 18px 0 0 18px; box-shadow: inset -8px 0 12px -10px rgba(47, 59, 82, .35); text-align: center; }
+.ft-page + .ft-page { border-radius: 0 18px 18px 0; box-shadow: inset 8px 0 12px -10px rgba(47, 59, 82, .35); }
+.ft-page > svg { width: 100px; height: 100px; }
+.ft-page b { font-size: 24px; }
+.ft-page small { font-size: 18px; }
+.ft-page p { margin: 0; font-size: 19px; font-weight: 700; }
+.ft-circles { display: inline-flex; gap: 4px; }
+.ft-circle svg { width: 30px; height: 30px; display: block; }
+.ft-circles.big { gap: 10px; }
+.ft-circles.big .ft-circle svg { width: 84px; height: 84px; }
+.ft-circles.big .ft-circle.got { transform: rotate(-6deg); }
+.ft-circle.new svg { animation: ft-stamp .5s cubic-bezier(.3, 1.6, .5, 1); }
+.ft-goldline { display: flex; align-items: center; gap: 16px; padding: 8px 20px; border-radius: 24px; background: #fff; border: 4px solid #F5A524; font-size: 22px; }
+
+/* Mon carnet: the sticker book */
+.ft-carnet { position: absolute; inset: 0; z-index: 45; display: grid; place-items: stretch; padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: #A86B3C; animation: fade .2s; }
+.ft-carnet-page { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 8px 14px; border-radius: 24px; background: #FFF8EC; }
+.ft-carnet-head { display: flex; align-items: center; gap: 12px; }
+.ft-carnet-title { flex: 1; display: flex; align-items: center; gap: 10px; font-size: 26px; }
+.ft-carnet-title > svg { width: 44px; height: 44px; }
+.ft-known { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 22px; font-weight: 700; }
+.ft-known .icon, .ft-known svg { width: 28px; height: 28px; }
+.ft-stickers { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; align-content: start; padding: 8px; }
+.ft-sticker { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 132px; padding: 8px 6px; border: 4px solid transparent; border-radius: 20px; background: #fff; font-family: inherit; color: var(--ink); cursor: pointer; box-shadow: 0 4px 0 #D6DEE8; }
+.ft-sticker .pic svg { width: 72px; height: 72px; display: block; }
+.ft-sticker .say { display: flex; flex-direction: column; text-align: center; line-height: 1.15; }
+.ft-sticker .say b { font-size: 17px; }
+.ft-sticker .say small { font-size: 14px; }
+.ft-sticker.none { background: #CBD5E1; box-shadow: none; }
+.ft-sticker.none .pic { filter: grayscale(1) contrast(0) brightness(1.55); opacity: .75; }
+.ft-sticker.none .say { opacity: .7; }
+.ft-sticker.met { border: 4px dashed #CBD5E1; box-shadow: none; }
+.ft-sticker.met .pic { opacity: .45; }
+.ft-sticker.star { border-color: #F5A524; background: #FFD84D; }
+.ft-sticker.star .pic { background: #fff; border-radius: 14px; }
+.ft-sticker .spark { position: absolute; right: -4px; top: -6px; }
+.ft-sticker .spark svg { width: 34px; height: 34px; }
+.ft-sticker.up { z-index: 1; transform: scale(1.12); }
+.ft-sticker.up .pic { filter: none; opacity: 1; }
+.ft-sticker:focus-visible, .ft-carnet-tab:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
+.ft-carnet.young .ft-stickers { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.ft-carnet.young .ft-sticker { min-height: 112px; }
+.ft-carnet.young .ft-sticker .pic svg { width: 84px; height: 84px; }
+.ft-carnet-tabs { display: flex; gap: 12px; justify-content: center; }
+.ft-carnet-tab { width: 64px; height: 60px; padding: 4px; border: 3px solid transparent; border-radius: 16px; background: transparent; cursor: pointer; }
+.ft-carnet-tab svg { width: 100%; height: 100%; }
+.ft-carnet-tab[aria-pressed='true'] { border-color: var(--c); background: #fff; }
+.ft-carnet.young .ft-carnet-tab { width: 76px; height: 72px; }
+.ft-book-btn { min-width: 64px; min-height: 64px; padding: 6px; display: grid; place-items: center; }
+.ft-book-btn svg { width: 44px; height: 44px; }
 
 /* A place: its own page and the games inside */
 .ft-place .hw-main { display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 8px 0; }
@@ -2244,6 +2292,17 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .ft-done .icon { width: 26px; height: 26px; }
 .ft-place.young .ft-act { min-height: 140px; }
 .ft-place.young .ft-act svg { width: 74px; height: 74px; }
+.ft-act .ft-circle svg, .ft-place.young .ft-act .ft-circle svg { width: 28px; height: 28px; }
+.ft-act.said { outline: 5px solid var(--act); outline-offset: 2px; transform: scale(1.04); }
+/* Little Explorer (Ezra): nothing smaller than 72 px, answers 88 px and up, room between */
+.ft.young .btn, .ft-place.young .btn, .ft-passport.young .btn, .ft-carnet.young .btn { min-width: 72px; min-height: 72px; }
+.ft.young .ft-dock { gap: 12px; }
+.ft-place.young .ft-opt, .ft-place.young .fr-choice { min-width: 96px; min-height: 96px; }
+.ft-place.young .ft-job-opts, .ft-place.young .ft-choices, .ft-place.young .ft-stall { gap: 12px; }
+.ft-place.young .ft-animal { width: 96px; height: 96px; margin: -48px 0 0 -48px; }
+.ft-place.young .ft-hear { min-width: 96px; min-height: 80px; }
+.ft-look .fr-word { font-size: 22px; opacity: .55; }
+.ft-place.young .ft-look .fr-pic svg { width: min(44vh, 300px); height: min(44vh, 300px); }
 .ft-card { position: relative; }
 .ft-card .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .ft-turn { display: flex; align-items: center; gap: 8px; min-height: 64px; }
@@ -2334,8 +2393,6 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .ft-idcard-in p { margin: 4px 0; }
 .ft-idcard-in svg { width: 110px; height: 110px; }
 .ft-idcard .row { display: flex; gap: 12px; }
-.ft-stamp svg { width: 150px; height: 150px; transform: rotate(-8deg); }
-.ft-stamp.new svg { animation: ft-stamp .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes ft-stamp { from { transform: scale(2.4) rotate(10deg); opacity: 0; } }
 @media (max-height: 480px) {
   .ft-lucie-face svg { width: 62px; height: 62px; }
@@ -2352,6 +2409,24 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
   .ft-job.park .ft-job-opts { height: 62vh; }
   .ft-hello { top: 74px; }
   .ft-place .hw-head .btn { min-height: 56px; }
+  .ft-place.young .hw-head .btn { min-height: 72px; }
+  .ft-place.young .hw-head { margin-bottom: -8px; }
+  .ft-place .hw-main { padding: 4px 0; }
+  .ft-place .fr-quiz { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 6px 18px; width: 100%; }
+  .ft-place .fr-quiz > .ft-dots, .ft-place .fr-quiz > .fr-choices { grid-column: 1 / -1; }
+  .ft-choices.n4 { grid-template-columns: repeat(4, 1fr); }
+  .ft-place .fr-choice { padding: 8px; font-size: 23px; }
+  /* The word card: picture beside the words, so it all fits */
+  .ft-place .ft-card { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 26px; width: min(100%, 700px); }
+  .ft-place .ft-card > .fr-pic { grid-row: 1 / span 3; }
+  .ft-place .ft-card > .fr-word { grid-column: 2; align-self: end; }
+  .ft-place .ft-card > .fr-en, .ft-place .ft-card > .fr-sound, .ft-place .ft-card > .ft-peek { grid-column: 2; }
+  .ft-place .ft-card > .ft-dots, .ft-place .ft-card > .row { grid-column: 1 / -1; }
+  .ft-place .ft-card .fr-pic svg, .ft-place.young .ft-look .fr-pic svg { width: 116px; height: 116px; }
+  .ft-place.young .ft-look { width: min(100%, 600px); }
+  .ft-place.young .ft-job.market > .ft-stall { grid-template-columns: repeat(2, auto); }
+  .ft-acts { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+  .ft-act { padding: 8px 5px; font-size: 16px; line-height: 1.15; }
   .ft-card { padding: 10px 18px; gap: 2px; }
   .ft-card .fr-pic svg { width: 92px; height: 92px; }
   .ft-card .fr-word { font-size: 36px; }
@@ -2364,13 +2439,17 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
   .ft-basket { width: min(40vw, 340px); }
   .ft-count { width: 60px; height: 60px; font-size: 30px; }
   .ft-job.park .ft-job-opts { height: calc(100vh - 170px); min-height: 200px; }
-  .ft-stamps { grid-template-columns: repeat(6, 1fr); gap: 8px; }
-  .ft-stamp-slot { padding: 6px 2px; }
-  .ft-stamp-slot svg { width: 60px; height: 60px; }
-  .ft-stamp-slot small { font-size: 14px; }
-  .ft-passport h2 { font-size: 24px; }
-  .ft-passport .card { padding: 10px 14px; gap: 8px; }
-  .ft-stamp svg { width: 96px; height: 96px; }
+  .ft-booklet { padding: 8px 14px; gap: 6px; }
+  .ft-page { min-height: 150px; padding: 8px; }
+  .ft-page > svg { width: 72px; height: 72px; }
+  .ft-circles.big .ft-circle svg { width: 68px; height: 68px; }
+  .ft-carnet-title { font-size: 22px; }
+  .ft-stickers { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; padding: 6px; }
+  .ft-sticker { min-height: 112px; }
+  .ft-sticker .pic svg { width: 56px; height: 56px; }
+  .ft-carnet.young .ft-sticker { min-height: 96px; }
+  .ft-carnet.young .ft-sticker .pic svg { width: 72px; height: 72px; }
+  .ft.young .ft-dock-btn { width: 72px; height: 72px; }
   .ft-place .hw-end { gap: 6px; }
   .ft-place .hw-end .hw-big { font-size: 34px; line-height: 1.1; }
   .ft-hello p { font-size: 17px; }
