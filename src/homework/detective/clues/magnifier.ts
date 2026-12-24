@@ -1,10 +1,10 @@
 /** The Magnifier Hunt: words are stuck on things in the picture. Dot says one; find it with the magnifier, by dragging or just tapping. */
-import { sfx } from '../../../core/audio';
 import { h } from '../../../ui/dom';
 import { shuffled } from '../../practice';
 import { distractors, sayWord } from '../../trickyWords';
 import { scene } from '../scene';
 import type { Spot } from '../stories';
+import { shimmer } from '../sounds';
 import { dot, same, step, type Clue } from './kit';
 
 /** Places far enough apart for `n` labels. */
@@ -43,7 +43,7 @@ export const magnifier: Clue = {
     view.el.addEventListener('pointerdown', (e) => over(e.clientX, e.clientY, true));
     view.el.addEventListener('pointermove', (e) => over(e.clientX, e.clientY, true));
     for (const ev of ['pointerleave', 'pointercancel']) view.el.addEventListener(ev, () => over(0, 0, false));
-    view.onPoke(() => sfx('tap'));
+    view.onPoke(shimmer);
     // Levels 1 and 2: after five seconds the right one twinkles
     if (k.teach().earlyHint) k.later(() => { const o = opts.find((x) => x.dataset.right === 'true'); if (o?.isConnected) o.classList.add('twinkle'); }, 5000);
   },

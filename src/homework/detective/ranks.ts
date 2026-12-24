@@ -1,4 +1,5 @@
 /** Detective ranks, and the gadget each one brings. */
+import { layeredSvg } from '../spell/sprites';
 import { INK, svg } from './art';
 
 export interface Rank { name: string; at: number; colour: string; gadget: string; say: string }
@@ -18,7 +19,7 @@ const O = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linec
 export function badge(i: number): string {
   const n = i + 1, star = (x: number, y: number, r: number) => `<path d="M${Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, q = k % 2 ? r * 0.46 : r; return `${(x + Math.cos(a) * q).toFixed(1)} ${(y + Math.sin(a) * q).toFixed(1)}`; }).join('L')}z" fill="#FFF8EC" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`;
   const at = [[[32, 30, 11]], [[25, 30, 8], [39, 30, 8]], [[32, 23, 7], [24, 36, 7], [40, 36, 7]], [[25, 23, 6], [39, 23, 6], [25, 37, 6], [39, 37, 6]], [[32, 30, 6], [22, 23, 5], [42, 23, 5], [22, 38, 5], [42, 38, 5]], [[32, 30, 10], [32, 15, 3.6], [19, 25, 3.6], [45, 25, 3.6], [23, 41, 3.6], [41, 41, 3.6]]][n - 1];
-  return svg(`<path d="M20 44l-5 16 9-4 5 6 3-14 3 14 5-6 9 4-5-16z" fill="#F2729B" ${O}/><circle cx="32" cy="30" r="25" fill="#D9A066" ${O}/><circle cx="32" cy="30" r="19" fill="${RANKS[i].colour}" ${O}/>${at.map(([x, y, r]) => star(x, y, r)).join('')}`);
+  return layeredSvg(svg(`<path d="M20 44l-5 16 9-4 5 6 3-14 3 14 5-6 9 4-5-16z" fill="#F2729B" ${O}/><circle cx="32" cy="30" r="25" fill="#D9A066" ${O}/><circle cx="32" cy="30" r="19" fill="${RANKS[i].colour}" ${O}/>${at.map(([x, y, r]) => star(x, y, r)).join('')}`), 'dt_bits', `bit_badge_${i}`, 32, 32, 0.3);
 }
 export const GADGETS: Record<string, string> = {
   magnifier: svg(`<path d="M40 40l16 16" stroke="#A86B3C" stroke-width="8" stroke-linecap="round"/><circle cx="27" cy="27" r="17" fill="#BFE6FF" stroke="#CBD5E1" stroke-width="6"/><circle cx="27" cy="27" r="20.5" fill="none" ${O}/>`),

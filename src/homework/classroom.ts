@@ -191,7 +191,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     g.add(sign);
     g.traverse((m) => (m.userData.table = id));
     scene.add(g);
-    // The times tables have a workbench of their own, and Maths Quest its board game. The plain table stands in until it is here
+    // The times tables have a workbench of their own, Maths Quest its board game, and Word Detectives its kiosk. The plain table stands in until it is here
     if (hasTable3d(id)) void loadTable3d(id).then(() => {
       const made = disposed ? null : table3d(id);
       if (!made) return;

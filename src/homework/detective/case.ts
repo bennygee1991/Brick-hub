@@ -4,7 +4,8 @@ import { isCalm } from '../../core/calm';
 import { dayKey, progressFor, settingsFor } from '../../family/family';
 import { activeWords, listsFor, practiseOrder, recordWord } from '../../family/wordLists';
 import { button, h, htmlEl, iconEl } from '../../ui/dom';
-import { confettiBurst, fanfare } from '../celebrate';
+import { confettiBurst } from '../celebrate';
+import { fanfare, stamp, tiptoe } from './sounds';
 import { levelFor, noteAnswer, teaching } from '../learning';
 import { countAnswer, countRound } from '../practice';
 import { speak } from '../speech';
@@ -90,6 +91,7 @@ export function openCase(d: Desk, storyId?: string): void {
   k.show('intro', h('div', { class: 'dt-file' }, h('small', {}, `Case ${save.cases + 1} in ${hood.name}`), h('p', {}, story.intro), h('div', { class: 'dt-file-row' }, htmlEl(A.CASE_FILE), h('p', { class: 'dt-small' }, young ? `Find ${pick.length} words.` : `Find ${pick.length} clues to solve it.`))),
     dot(young ? 'Help me find out!' : "Let's investigate!"), begin);
   frame.classList.add('intro');
+  tiptoe();
   begin.addEventListener('click', () => frame.classList.remove('intro'));
   s.setAgain(() => void speak(line)); void speak(line);
   d.keys(null);
@@ -116,7 +118,7 @@ export function openCase(d: Desk, storyId?: string): void {
       h('p', { class: 'dt-small' }, `${right} of ${total} right first time.`, bravo ? ` ${bravo}` : ''),
       d.hasTicket() ? h('p', { class: 'dt-train' }, iconEl('star'), 'You have a ticket. Ride the train!') : null,
       h('div', { class: 'row' }, button({ icon: 'back', label: 'The agency', colour: 'blue', big: true, onClick: () => d.home() }), mapBtn, next)));
-    sfx('pop'); fanfare('part'); confettiBurst(s.box, { amount: story.big ? 90 : 50 });
+    sfx('pop'); fanfare(!!story.big); later(stamp, 900); confettiBurst(s.box, { amount: story.big ? 90 : 50 });
     const say = () => speak(`Mystery solved! ${story.reveal}`);
     s.setAgain(() => void say());
     void say().then(() => { if (live() && bravo) return speak(bravo); }).then(() => { if (live() && !up && now.opened !== null) return speak(`${HOODS[now.opened].name} is open now! Look on the map.`); });
@@ -129,7 +131,7 @@ export function openCase(d: Desk, storyId?: string): void {
     const ok = button({ icon: 'tick', label: 'Hooray!', colour: 'green', big: true, onClick: () => { card.remove(); (s.main.querySelector('.row .btn.green') as HTMLElement | null)?.focus(); } });
     const card = h('div', { class: 'dt-rank', role: 'dialog', 'aria-label': R.name }, h('div', { class: 'dt-rank-card' }, h('span', { class: 'dt-rank-badge', html: badge(i) }), h('b', {}, R.name), h('div', { class: 'dt-rank-row' }, h('span', { html: GADGETS[R.gadget] }), h('p', {}, R.say)), ok));
     s.main.append(card);
-    fanfare('part'); void speak(line); s.setAgain(() => void speak(line));
+    fanfare(true); void speak(line); s.setAgain(() => void speak(line));
     ok.focus({ preventScroll: true });
   }
 }

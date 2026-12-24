@@ -1,9 +1,9 @@
-/** The tables that have a model of their own in the classroom: the workbench and the board game (art/blender/homework/*_table_set.py). */
+/** The tables that have a model of their own in the classroom: the workbench, the board game and Dot's kiosk (art/blender/homework/*_table_set.py). */
 import type * as THREE from 'three';
 import { cloneModel, loadSome } from '../../core/models';
 import type { ActivityId } from '../activities';
 
-const SETS: Partial<Record<ActivityId, string>> = { tables: 'workshop_table_set', maths3: 'quest_table_set' };
+const SETS: Partial<Record<ActivityId, string>> = { tables: 'workshop_table_set', maths3: 'quest_table_set', tricky: 'dt_table_set' };
 export const hasTable3d = (id: ActivityId): boolean => id in SETS;
 
 /** In the background, so it may come late on a slow connection. */

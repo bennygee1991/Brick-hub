@@ -1,5 +1,7 @@
 /** Little pictures for "Read it alone": the Word Workshop's, and a few of our own. */
 import { PICS, svg, st } from '../spell/pics';
+import { layeredSvg } from '../spell/sprites';
+import { READ_ALONE } from './bank';
 
 const face = (hair: string, more = '') => svg(`${hair}<circle cx="32" cy="32" r="16" fill="#FFC2A1" ${st()}/>${more}<circle cx="26" cy="31" r="2.4" fill="#23324A"/><circle cx="38" cy="31" r="2.4" fill="#23324A"/><path d="M26 38q6 5 12 0" fill="none" ${st()}/><path d="M12 62q2-14 20-14t20 14z" fill="#2EC4B6" ${st()}/>`);
 const kid = (legs: string, armsD: string, shirt = '#F5A524', y = 0) => `<g transform="translate(0 ${y})"><path d="${legs}" fill="none" stroke="#23324A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="${armsD}" fill="none" stroke="#23324A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${armsD}" fill="none" stroke="#FFC2A1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 26h16l2 18H22z" fill="${shirt}" ${st()}/><circle cx="32" cy="15" r="10" fill="#FFC2A1" ${st()}/><path d="M22 13q2-10 10-10t10 10q-10-5-20 0z" fill="#A86B3C" ${st(2)}/><circle cx="29" cy="16" r="1.7" fill="#23324A"/><circle cx="36" cy="16" r="1.7" fill="#23324A"/><path d="M29 20q3.500 3 7 0" fill="none" ${st(1.8)}/></g>`;
@@ -21,5 +23,7 @@ const MINE: Record<string, string> = {
   clap: svg(`${kid('M27 44v14M37 44v14', 'M24 30L18 38 31 36M40 30L46 38 33 36', '#5DB143', 2)}<path d="M20 30l-5-4M44 30l5-4M32 28v0" ${st(3)}/>`),
 };
 export const PIC_NAMES = Object.keys(MINE);
-export const picture = (name: string): string => MINE[name] ?? PICS[name] ?? PICS.box;
+/** The ones Read it alone uses have a Blender picture each, all of one family. */
+const MADE = new Set(Object.values(READ_ALONE).map((x) => x.pic));
+export const picture = (name: string): string => { const drawing = MINE[name] ?? PICS[name] ?? PICS.box; return MADE.has(name) ? layeredSvg(drawing, 'dt_pics', `pic_${name}`, 32, 60, 0.29) : drawing; };
 export const hasPicture = (name: string): boolean => name in MINE || name in PICS;

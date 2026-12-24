@@ -22,7 +22,7 @@ export function openCasebook(d: Desk): void {
   const pages = [...HOODS.map((x, i) => ({ name: x.name, colour: x.colour, words: all.filter((w) => pageOf(w) === i) })), { name: 'Still to find', colour: '#CBD5E1', words: all.filter((w) => pageOf(w) === HOODS.length) }].filter((p, i) => p.words.length || i === 0);
   let at = 0;
   const sticker = (w: string) => {
-    const b = h('button', { class: `dt-sticker ${state(w)}${w.length > 7 ? ' long' : ''}`, type: 'button', 'data-word': w }, h('b', {}, w));
+    const b = h('button', { class: `dt-sticker ${state(w)}${w.length > 7 ? ' long' : w.length > 5 ? ' mid' : ''}`, type: 'button', 'data-word': w }, h('b', {}, w));
     b.addEventListener('click', () => {
       sfx('tap'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
       void sayWord(c, w).then(() => { if (!live()) return; const sn = sentenceOf(c, w), m = word3(w); return m && !young ? speak(`It means ${m.meaning}.`) : sn ? speak(sn, { rate: 0.85 }) : undefined; });

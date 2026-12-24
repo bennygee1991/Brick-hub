@@ -140,5 +140,5 @@ function draw(f: Friend): string {
 /** A friend's picture. Its Blender one takes its place when that has loaded. */
 export function friendPic(id: string, pose: 'idle' | 'cheer' = 'idle'): string {
   const f = friendById(id) ?? FRIENDS[0];
-  return layeredSvg(`<svg viewBox="0 0 120 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${draw(f)}</svg>`, `dt_${f.hood.replace('-', '_')}`, `${f.id.replace('-', '_')}_${pose}`, 60, 118, 0.42);
+  return layeredSvg(`<svg viewBox="0 0 120 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${draw(f)}</svg>`, `dt_${f.hood.replace('-', '_')}`, `${f.id.replace('-', '_')}_${pose}`, 60, 118, 0.4514);
 }

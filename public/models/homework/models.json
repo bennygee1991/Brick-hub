@@ -1,4 +1,13 @@
 {
+ "dt_table_set": {
+  "bytes": 122872,
+  "tris": {
+   "lod0": 3064,
+   "lod1": 1986
+  },
+  "script": "dt_table_set",
+  "hash": "f3cef8e2"
+ },
  "quest_chest": {
   "bytes": 81076,
   "tris": {

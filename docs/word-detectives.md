@@ -59,12 +59,21 @@ word is never also one of the case's words. Then, for each word:
 - `stories.ts`: the neighbourhoods and 42 mysteries. `friends.ts`: the 36 friends and their drawings. `scene.ts`, `scenes.ts`: the pictures.
 - `map.ts`, `album.ts`, `caseBoard.ts`, `ranks.ts`: the map, the two albums, the board, the badges.
 - `save.ts`: what is remembered (version 2), and bringing an older save up to date. Joining two tablets: `mergeDetective` in `src/family/merge.ts`.
-- `bank.ts`: words, sentences, meanings, parts, chunks, homophones, and Read it alone. `art.ts`, `pics.ts`: other drawings.
+- `bank.ts`: words, sentences, meanings, parts, chunks, homophones, and Read it alone. `art.ts`, `pics.ts`: other drawings. `sounds.ts`: footsteps, stamp, shimmer and fanfare, made in code.
 - `src/homework/letterPad.ts`: the letter pad, shared with the Word Workshop.
+
+## Pictures
+
+Made in Blender by `art/blender/homework/sprites/dt_*.py` (`npm run sprites -- homework --only dt_scenes`). Each takes the
+place of its drawing when it has loaded, and the drawing stays if it does not.
+
+- `dt_people` (Dot), `dt_bits` (kiosk, neighbourhoods, badges, small things): on opening. One sheet of friends for each neighbourhood.
+- `dt_scene_bakery`, `dt_scene_pond`: a whole place, and each thing in it by itself. `MADE` in `scenes.ts` lists the places that have one.
+- `dt_pics`: the pictures for Read it alone. The classroom table is `art/blender/homework/dt_table_set.py`.
 
 ## Tested
 
-- `tests/detective.test.ts` (12) and `tests/detective2.test.ts` (21): the word bank, the stories (kind words only), old saves,
+- `tests/detective.test.ts` (12) and `tests/detective2.test.ts` (22): every picture asked for is on its sheet, the word bank, the stories (kind words only), old saves,
   joining two tablets, all 42 mysteries in order, and whole cases played for both children at Explore, Develop and Master.
 - In a desktop browser at 844 x 390 and 1280 x 800: every page opened and a whole case played as each child. No button smaller
   than 56 px (72 px for Ezra, except the two in the header), nothing cut off, no errors.

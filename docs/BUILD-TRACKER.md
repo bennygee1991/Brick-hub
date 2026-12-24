@@ -680,11 +680,14 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Detectives M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **23** Sprites, sound and the classroom prop (Must, moved up so the new art shows)
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - Done: Dot, all 36 friends, the kiosk, the six neighbourhoods and the wrapped one, the Bakery Row and Pond Park pictures with every thing in them, the badges, the small things, and 31 pictures for Read it alone. Four pictures (Garden Patch, Toy Shop Square, Harbour Steps, Hilltop Fair) and the gadgets are Should items, and are still drawn in code.
+- [x] **23** Sprites, sound and the classroom prop (Must, moved up so the new art shows)
+  - The sounds are made in code (`sounds.ts`), so there are no sound files, and there is no background tune: the words are the thing to hear. Clover and Mrs Mop come with their own changes.
 - [x] **25** Tests and autoplay for both children (add tests with every change; tick once pass 1 is covered)
   - `finds.ts`. Done with change 19, which needs it.
-- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+  - Played in a browser at 844x390 and 1280x800, not on the family's tablet.
 - [ ] **STOP: the children try it**
 
 ### 1.14 Clickety Junction

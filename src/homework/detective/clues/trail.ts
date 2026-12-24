@@ -5,6 +5,7 @@ import { speak } from '../../speech';
 import { sayWord } from '../../trickyWords';
 import * as A from '../art';
 import { friendPic } from '../friends';
+import { steps } from '../sounds';
 import { boop, ding, dot, same, wobble, type Kit } from './kit';
 
 export function trail(k: Kit, done: () => void): void {
@@ -21,7 +22,7 @@ export function trail(k: Kit, done: () => void): void {
         if (missed.size && slips > 1) prints.find((x) => same(x.dataset.word!, order[at]))?.classList.add('glow');
         void sayWord(k.c, order[at]); return;
       }
-      b.classList.add('good'); b.classList.remove('glow'); ding(!missed.has(order[at]));
+      b.classList.add('good'); b.classList.remove('glow'); steps(); ding(!missed.has(order[at]));
       k.record(order[at], !missed.has(order[at]));
       k.note(!missed.has(order[at]), (performance.now() - t0) / 1000 / order.length);
       at++; slips = 0; box.dataset.next = order[at] ?? '';

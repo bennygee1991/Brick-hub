@@ -2,7 +2,7 @@
 import { layered } from '../spell/sprites';
 import { PICS } from '../spell/pics';
 import { INK } from './art';
-import { HOODS } from './stories';
+import { HOODS, type Hood } from './stories';
 
 const S = `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
 const p = (d: string, fill = 'none', more = S) => `<path d="${d}" fill="${fill}" ${more}/>`;
@@ -52,7 +52,7 @@ const T: Record<string, string> = {
   blocks: b(6, 36, 22, 22, '#E5484D') + b(32, 36, 22, 22, '#3BA7E8') + b(19, 13, 22, 22, '#FFD84D') + c(17, 47, 5, '#FFF8EC', '') + p('M43 41l6 11H37z', '#FFF8EC', '') + b(26, 20, 8, 8, '#FFF8EC', 1),
   'toy train': b(4, 24, 18, 24, '#E5484D') + b(20, 32, 32, 16, '#3BA7E8') + b(40, 18, 8, 14, '#FFD84D') + b(8, 29, 10, 9, '#BFE6FF') + wheel(14, 52, 7) + wheel(32, 52, 7) + wheel(48, 52, 7),
   'spinning top': p('M8 28h48L32 60z', '#8B5CF6') + p('M8 28q24-16 48 0-24 10-48 0z', '#FFD84D') + p('M32 22V6', 'none', `stroke="${INK}" stroke-width="5" stroke-linecap="round"`) + c(32, 6, 4, '#E5484D'),
-  lighthouse: p('M22 22h20l6 38H16z', '#FFF8EC') + p('M20.500 32h23l2 10H19z', '#E5484D') + p('M17 52h30l1 8H16z', '#E5484D') + b(24, 10, 16, 12, '#FFD84D') + p('M20 11L32 2l12 9z', '#E5484D'),
+  lighthouse: p('M22 22h20l6 38H16z', '#FFF8EC') + p('M20.5 32h23l2 10H19z', '#E5484D') + p('M17 52h30l1 8H16z', '#E5484D') + b(24, 10, 16, 12, '#FFD84D') + p('M20 11L32 2l12 9z', '#E5484D'),
   sail: p('M30 4v54', 'none', `stroke="#A86B3C" stroke-width="5"`) + p('M33 6q24 18 24 40H33z', '#FFD84D') + p('M27 12v34H8q2-20 19-34z', '#FFF8EC') + p('M33 28h20', 'none', 'stroke="#E5484D" stroke-width="5"'),
   'little boat': p('M4 34h56l-8 20H12z', '#E5484D') + p('M4 34h56', 'none', 'stroke="#FFF8EC" stroke-width="5"') + b(22, 16, 20, 18, '#FFF8EC') + b(27, 21, 10, 8, '#BFE6FF'),
   'café': b(6, 26, 52, 32, '#FFF8EC') + p('M4 14h56l4 12H0z', '#2EC4B6') + p('M16 14l-3 12M32 14v12M48 14l3 12', 'none', 'stroke="#FFF8EC" stroke-width="5"') + b(12, 34, 20, 14, '#BFE6FF') + b(40, 34, 12, 24, '#F5A524'),
@@ -60,7 +60,7 @@ const T: Record<string, string> = {
   crates: b(6, 32, 26, 26, '#D9A066') + b(34, 32, 26, 26, '#D9A066') + b(20, 6, 26, 26, '#D9A066') + p('M6 32l26 26M34 58l26-26M20 32L46 6', 'none', 'stroke="#A86B3C" stroke-width="4"'),
   'fishing net': p('M14 10h36l-6 40q-12 12-24 0z', '#FFF1A8') + p('M16 20l28 26M20 12l28 24M48 20L20 46M44 12L16 36', 'none', 'stroke="#A86B3C" stroke-width="2"') + p('M10 10h44', 'none', 'stroke="#A86B3C" stroke-width="6" stroke-linecap="round"'),
   rope: [46, 38, 30].map((y) => `<ellipse cx="32" cy="${y}" rx="24" ry="10" fill="#D9A066" ${S}/>`).join('') + `<ellipse cx="32" cy="28" rx="10" ry="4" fill="#A86B3C" ${S}/>`,
-  bucket: p('M10 22h44l-6 36H16z', '#3BA7E8') + p('M10 22Q32-6 54 22', 'none', `stroke="${INK}" stroke-width="3.500"`) + p('M12 32h40', 'none', 'stroke="#FFF8EC" stroke-width="5"'),
+  bucket: p('M10 22h44l-6 36H16z', '#3BA7E8') + p('M10 22Q32-6 54 22', 'none', `stroke="${INK}" stroke-width="3.5"`) + p('M12 32h40', 'none', 'stroke="#FFF8EC" stroke-width="5"'),
   shells: inside(PICS.shell),
   'helter-skelter': p('M22 14h20l8 46H14z', '#FFF8EC') + p('M20 26l24 6M18 38l28 6M16 50l32 6', 'none', 'stroke="#E5484D" stroke-width="7"') + p('M18 14L32 0l14 14z', '#FFD84D') + p('M46 20q14 6 4 16t8 22', 'none', 'stroke="#3BA7E8" stroke-width="6" stroke-linecap="round"'),
   'hot-air balloon': p('M32 4q22 0 22 20 0 12-16 22H26Q10 36 10 24 10 4 32 4z', '#E5484D') + p('M32 4q-10 20-6 42h12q4-22-6-42z', '#FFD84D') + b(26, 51, 12, 9, '#D9A066') + p('M27 46v5M37 46v5', 'none'),
@@ -83,11 +83,18 @@ const BACK: Record<string, string> = {
   fair: `<rect width="1600" height="900" fill="#C9A7FF"/><path d="M0 0h1600v420H0z" fill="#7DD3FC"/><path d="M0 500q500-140 900-60t700-20v480H0z" fill="#86CC63"/><path d="M0 640h1600v90H0z" fill="#FFF1A8"/>`,
 };
 
+/** The neighbourhoods that have their Blender pictures so far. */
+const MADE = ['bakery-row', 'pond-park'];
+/** One thing in its box of 64, standing at the bottom of it. */
+function one(h: Hood, name: string): string {
+  const drawing = T[name] ?? T.cake;
+  return MADE.includes(h.id) ? layered(`dt_${h.scene}`, `thing_${name.replace(' ', '_')}`, 32, 60, 0.266, drawing) : drawing;
+}
 /** The whole picture. Each thing is a group of its own, so it can jump when it is tapped. */
 export function sceneSvg(hood: string): string {
   const h = HOODS.find((x) => x.id === hood) ?? HOODS[0];
-  const things = h.hotspots.map((s, i) => `<g transform="translate(${s.x * 16 - 100} ${s.y * 9 - 140}) scale(3.1)"><g class="dt-thing" data-i="${i}">${T[s.name] ?? ''}</g></g>`).join('');
-  return `<svg viewBox="0 0 1600 900" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${layered(h.scene.replace('scene', 'dt_scene'), 'back', 800, 450, 1, BACK[h.id])}${layered(h.scene.replace('scene', 'dt_scene'), 'things', 800, 450, 1, things)}</svg>`;
+  const things = h.hotspots.map((s, i) => `<g transform="translate(${s.x * 16 - 100} ${s.y * 9 - 140}) scale(3.1)"><g class="dt-thing" data-i="${i}">${one(h, s.name)}</g></g>`).join('');
+  return `<svg viewBox="0 0 1600 900" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${MADE.includes(h.id) ? layered(`dt_${h.scene}`, 'place_back', 800, 900, 1, BACK[h.id]) : BACK[h.id]}${things}</svg>`;
 }
 export const thing = (name: string): string => `<svg viewBox="-2 -2 68 68" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${T[name] ?? T.cake}</svg>`;
 export const hasThing = (name: string): boolean => !!T[name];

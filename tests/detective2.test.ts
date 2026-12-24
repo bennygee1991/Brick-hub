@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dayKey, defaultFamily, fam, progressFor, useFamilyStorage, type DetectiveSave } from '../src/family/family';
 import { mergeDetective } from '../src/family/merge';
@@ -7,12 +8,13 @@ import { affixDecoy, chunkDecoy, READ_ALONE, readAlone, YEAR_3, YEAR_3_WORDS, YE
 import type { Kit } from '../src/homework/detective/clues/kit';
 import { pickSpots } from '../src/homework/detective/clues/magnifier';
 import { trail } from '../src/homework/detective/clues/trail';
+import * as ART from '../src/homework/detective/art';
 import { friendById, friendPic, FRIENDS } from '../src/homework/detective/friends';
-import { hasPicture } from '../src/homework/detective/pics';
+import { hasPicture, picture } from '../src/homework/detective/pics';
 import { buildPlan } from '../src/homework/detective/plan';
-import { rankAt, RANKS } from '../src/homework/detective/ranks';
+import { badge, rankAt, RANKS } from '../src/homework/detective/ranks';
 import { detectiveOf, nextStory, solve, solvedIn, upgrade } from '../src/homework/detective/save';
-import { hasThing } from '../src/homework/detective/scenes';
+import { hasThing, sceneSvg } from '../src/homework/detective/scenes';
 import { HOODS, storiesIn, STORIES } from '../src/homework/detective/stories';
 
 const mem = () => { const d: Record<string, string> = {}; return { getItem: (k: string) => d[k] ?? null, setItem: (k: string, v: string) => { d[k] = v; } }; };
@@ -202,5 +204,18 @@ describe('a whole case, from the first page to the friend', () => {
     const root = document.createElement('div');
     const close = openAgency(root, { child: defaultFamily().children[0], onClose: () => {} });
     expect(root.textContent).toContain('No tricky words yet'); close();
+  });
+});
+
+describe('the Blender pictures', () => {
+  it('every one asked for is on its sheet, in both sizes', () => {
+    const all = [...FRIENDS.flatMap((f) => [friendPic(f.id), friendPic(f.id, 'cheer')]), ...HOODS.map((h) => sceneSvg(h.id)), ...RANKS.map((_, i) => badge(i)), ...Object.values(READ_ALONE).map((x) => picture(x.pic)), ...Object.values(ART).filter((x) => typeof x === 'string')].join('');
+    const marks = [...all.matchAll(/data-ww="([^"]+)"/g)].map((m) => m[1].split('|'));
+    expect(marks.length).toBeGreaterThan(100);
+    for (const [sheet, layers] of marks) {
+      const file = `public/assets/sprites/homework/${sheet}`, { frames } = JSON.parse(readFileSync(`${file}.json`, 'utf8'));
+      for (const l of layers.split(' ')) expect(frames, `${sheet} ${l}`).toHaveProperty([l.split(':')[0]]);
+      for (const size of ['1x', '2x']) expect(existsSync(`${file}@${size}.webp`)).toBe(true);
+    }
   });
 });

@@ -4,7 +4,9 @@ import { isCalm } from '../../core/calm';
 import { h, htmlEl } from '../../ui/dom';
 import { speak } from '../speech';
 import type { Desk } from './agency';
+import { layeredSvg } from '../spell/sprites';
 import * as A from './art';
+import { steps } from './sounds';
 import { openCase } from './case';
 import { friendById, friendPic, FRIENDS } from './friends';
 import { detectiveOf, isOpen, nextStory, solvedIn } from './save';
@@ -19,9 +21,9 @@ const ROOFS = ['#E5484D', '#2EC4B6', '#8B5CF6'];
 function houses(i: number): string {
   const hood = HOODS[i], ink = `stroke="${A.INK}" stroke-width="3" stroke-linejoin="round"`;
   const one = (x: number, w: number, t: number, k: number) => `<path d="M${x} 92V${t}h${w}v${92 - t}z" fill="${hood.colour}" ${ink}/><path d="M${x - 6} ${t}l${w / 2 + 6}-26 ${w / 2 + 6} 26z" fill="${ROOFS[(i + k) % 3]}" ${ink}/><path d="M${x + w / 2 - 7} 92V${t + 18}h14v${74 - t}z" fill="#FFF8EC" ${ink}/>`;
-  return `<svg viewBox="0 0 160 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${one(12, 36, 50, 0)}${one(110, 36, 54, 1)}${one(54, 50, 40, 2)}</svg>`;
+  return layeredSvg(`<svg viewBox="0 0 160 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${one(12, 36, 50, 0)}${one(110, 36, 54, 1)}${one(54, 50, 40, 2)}</svg>`, 'dt_bits', hood.scene.replace('scene', 'bit_hood'), 80, 48, 0.42);
 }
-const present = `<svg viewBox="0 0 160 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M24 30h112v64H24z" fill="#FFF8EC" stroke="#D9C9A8" stroke-width="4"/><path d="M80 30v64M24 60h112" stroke="#F2729B" stroke-width="12"/><path d="M80 30Q50 0 48 18t32 12Q110 0 112 18T80 30z" fill="#F2729B" stroke="#B5523B" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const present = layeredSvg(`<svg viewBox="0 0 160 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M24 30h112v64H24z" fill="#FFF8EC" stroke="#D9C9A8" stroke-width="4"/><path d="M80 30v64M24 60h112" stroke="#F2729B" stroke-width="12"/><path d="M80 30Q50 0 48 18t32 12Q110 0 112 18T80 30z" fill="#F2729B" stroke="#B5523B" stroke-width="3" stroke-linejoin="round"/></svg>`, 'dt_bits', 'bit_hood_wrapped', 80, 48, 0.42);
 
 export function openMap(d: Desk, justOpened?: number): void {
   const live = d.go('map'), { c, s } = d, save = detectiveOf(c), next = nextStory(save), here = hoodOf(next);
@@ -29,7 +31,7 @@ export function openMap(d: Desk, justOpened?: number): void {
   const token = h('span', { class: 'dt-token', html: A.DOT, style: `left:${AT[save.hood][0]}px;top:${AT[save.hood][1]}px` });
   const walkTo = (i: number, then: () => void) => {
     if (busy) return;
-    busy = true; sfx('tap'); token.classList.add('walk');
+    busy = true; if (i === save.hood) sfx('tap'); else steps(Math.min(6, 2 + Math.abs(i - save.hood))); token.classList.add('walk');
     token.style.left = `${AT[i][0]}px`; token.style.top = `${AT[i][1]}px`;
     save.hood = i;
     d.later(() => { if (live()) then(); }, isCalm() ? 0 : 620);
@@ -49,7 +51,7 @@ export function openMap(d: Desk, justOpened?: number): void {
   const lens = h('span', { class: 'dt-next', 'aria-hidden': 'true', html: A.LENS, style: `left:${AT[here][0] + 74}px;top:${AT[here][1] - 66}px` });
   const strip = h('div', { class: 'dt-lane' }, h('div', { class: 'dt-lane-in' }, htmlEl(`<svg class="dt-road" viewBox="0 0 1500 300" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="${ROAD}" fill="none" stroke="#D9C9A8" stroke-width="46" stroke-linecap="round"/><path d="${ROAD}" fill="none" stroke="#FFF8EC" stroke-width="5" stroke-dasharray="18 16"/></svg>`), ...hoods, lens, token));
   s.main.replaceChildren(strip);
-  const see = justOpened ?? save.hood, target = AT[see][0];
+  const see = justOpened ?? here, target = AT[see][0];
   strip.scrollLeft = Math.max(0, target - strip.clientWidth / 2);
   const line = justOpened !== undefined ? `Look! ${HOODS[justOpened].name} is open now!` : 'This is Puzzle Lane. Tap the magnifier for the next mystery.';
   s.setAgain(() => void speak(line)); void speak(line);

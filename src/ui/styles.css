@@ -2653,12 +2653,15 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .dt .hw-end { margin: auto; }
 .dt-dot { display: flex; align-items: flex-end; gap: 4px; }
 .dt-dot-pic { flex: none; transform-origin: 50% 100%; animation: dt-peek 4s ease-in-out infinite; }
-.dt-dot-pic svg { width: 88px; height: 88px; display: block; }
+.dt-dot-pic svg { width: 88px; height: 88px; display: block; overflow: visible; }
 .dt-dot.yes .dt-dot-pic { animation: dt-hop .5s; } .dt-dot.oops .dt-dot-pic { animation: dt-shrug .5s; }
 .dt-bubble { margin-bottom: 26px; font-size: 22px; }
 @keyframes dt-peek { 0%, 60%, 100% { transform: none; } 70%, 85% { transform: rotate(7deg) translateY(-3px); } }
 @keyframes dt-hop { 30% { transform: translateY(-16px) scaleY(1.08); } 60% { transform: scaleY(.92); } }
 @keyframes dt-shrug { 30%, 70% { transform: scaleY(.86) rotate(-6deg); } }
+
+/* Her Blender pictures: one pose at a time */
+.dt .l-yes, .dt .l-oops, .dt-dot.yes .l-idle, .dt-dot.oops .l-idle { display: none; } .dt-dot.yes .l-yes, .dt-dot.oops .l-oops, .dt-five .l-yes { display: inline; } .dt-five .l-idle { display: none; }
 
 /* The front page: Dot by the kiosk, the next case in the middle, and a shelf of albums */
 .dt-home { flex: 1; min-height: 0; position: relative; display: grid; grid-template-columns: 1fr minmax(200px, 30%) 1fr; grid-template-rows: auto 1fr auto; gap: 10px 14px; padding: 14px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left));
@@ -2666,6 +2669,8 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .dt-kiosk { grid-column: 2; grid-row: 1 / 3; position: relative; justify-self: center; align-self: end; height: 100%; max-height: 420px; aspect-ratio: 1; min-height: 0; }
 .dt-kiosk > svg { width: 100%; height: 100%; display: block; }
 .dt-board { position: absolute; left: 22%; right: 22%; top: 47%; height: 32%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; align-content: center; padding: 5px; border-radius: 6px; background: var(--dt-oak); border: 4px solid var(--dt-wood); }
+/* The Blender kiosk has its own board */
+.dt-kiosk:has(> svg.dressed) .dt-board { left: 28.5%; right: 28.5%; top: 65.5%; height: 22.5%; background: none; border: 0; }
 .dt-photo { background: #fff; border-radius: 2px; padding: 1px; transform: rotate(var(--tilt)); box-shadow: 0 2px 3px rgba(47, 59, 82, .3); }
 .dt-photo svg { width: 100%; display: block; background: #BFE6FF; }
 .dt-board-empty { grid-column: 1 / -1; justify-self: center; opacity: .5; } .dt-board-empty svg { width: 54px; height: 54px; display: block; }
@@ -2817,7 +2822,8 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .dt-road { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dt-hood { position: absolute; transform: translate(-50%, -50%); width: 206px; padding: 0 0 8px; border: 0; background: none; font-family: inherit; color: var(--dt-ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; scroll-snap-align: center; }
 .dt-houses { position: relative; display: block; } .dt-houses svg:first-child { width: 176px; height: 110px; display: block; } .dt-houses svg + svg { position: absolute; left: -14px; bottom: -6px; width: 62px; height: 62px; }
-.dt-hood > b { padding: 2px 14px; border-radius: 99px; background: var(--dt-cream); border: 4px solid var(--hood); font-size: 20px; white-space: nowrap; }
+.dt-houses svg { overflow: visible; } .dt-houses svg.dressed + svg { display: none; }
+.dt-hood > b { position: relative; padding: 2px 14px; border-radius: 99px; background: var(--dt-cream); border: 4px solid var(--hood); font-size: 20px; white-space: nowrap; }
 .dt-hood-row { display: flex; align-items: center; gap: 4px; }
 .dt-ring { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#FFD84D calc(var(--done) * 360deg), #FFFFFF 0); border: 3px solid var(--dt-ink); } .dt-ring em { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--dt-cream); font-style: normal; font-weight: 700; font-size: 18px; }
 .dt-faces { display: flex; } .dt-faces i { width: 27px; height: 27px; margin-left: -3px; border-radius: 50%; background: var(--dt-cream); overflow: hidden; } .dt-faces svg { width: 40px; height: 40px; margin: -2px 0 0 -6px; display: block; }
@@ -2836,7 +2842,7 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .dt-book-body { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; } .dt-book-body .btn { flex: none; }
 .dt-page { flex: 1; align-self: stretch; min-width: 0; overflow-y: auto; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 12px; padding: 16px; border-radius: 10px 26px 26px 10px; background: var(--dt-cream); border-left: 16px solid var(--hood); box-shadow: 0 6px 0 rgba(47, 59, 82, .2); }
 .dt-page.from-r { animation: dt-turn-r .3s; } .dt-page.from-l { animation: dt-turn-l .3s; } @keyframes dt-turn-r { from { transform: translateX(60px) rotateY(-30deg); opacity: 0; } } @keyframes dt-turn-l { from { transform: translateX(-60px) rotateY(30deg); opacity: 0; } }
-.dt-sticker { position: relative; width: 104px; height: 104px; padding: 4px; border-radius: 50%; border: 5px dashed #CBD5E1; background: #fff; font-family: inherit; font-size: 26px; color: var(--dt-ink); cursor: pointer; display: grid; place-items: center; } .dt-sticker.long { font-size: 17px; } .dt-sticker b { line-height: 1; }
+.dt-sticker { position: relative; width: 104px; height: 104px; padding: 4px; border-radius: 50%; border: 5px dashed #CBD5E1; background: #fff; font-family: inherit; font-size: 26px; color: var(--dt-ink); cursor: pointer; display: grid; place-items: center; } .dt-sticker.mid { font-size: 21px; } .dt-sticker.long { font-size: 17px; } .dt-sticker b { line-height: 1; }
 .dt-sticker.oncase { border: 5px solid var(--dt-oak); background: var(--dt-cream); } .dt-sticker.solved { border: 5px solid #F5A524; background: linear-gradient(135deg, #FFD84D 38%, #FFF1A8 50%, #FFD84D 62%); }
 .dt-sticker.solved::after { content: ''; position: absolute; right: 2px; top: 0; width: 26px; height: 26px; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: dt-bump 2s infinite; }
 .dt-sticker.pop { animation: dt-bump .35s; }
@@ -2865,13 +2871,13 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
   .dt-body.note { gap: 4px; padding-top: 2px; padding-bottom: 4px; } .dt-body.note > .dt-dot { position: absolute; left: 10px; top: 4px; margin: 0; } .dt-body.note > .dt-dot .dt-bubble { display: none; } .dt-body.note .dt-dot-pic svg { width: 44px; height: 44px; } .dt-note { padding: 0 20px; } .dt-note p { font-size: 20px; margin-top: 4px; }
   .dt .hw-letters { gap: 4px; } .dt .hw-letter { width: 58px; height: 56px; }
   .dt-trail { padding: 10px 12px; gap: 8px; } .dt-print { min-width: 100px; min-height: 104px; } .dt-print:nth-child(odd) { margin-top: 18px; } .dt-print:nth-child(even) { margin-bottom: 18px; } .dt-print svg { width: 40px; height: 40px; } .dt-hide { width: 92px; height: 92px; }
-  .dt-reveal { gap: 4px; padding: 4px 12px 8px; } .dt-reveal-title { font-size: 28px; } .dt-solved svg { width: 60px; height: 60px; } .dt-reveal-line { font-size: 20px; } .dt-reveal .dt-small { font-size: 16px; } .dt-reveal .btn { padding: 6px 18px; } .dt-train { font-size: 18px; }
+  .dt-reveal { gap: 4px; padding: 4px 12px 8px; } .dt-reveal-title { font-size: 28px; } .dt-solved { left: -14px; top: -26px; } .dt-solved svg { width: 52px; height: 52px; } .dt-party { max-width: 48vw; flex-wrap: nowrap; } .dt-party svg { width: 66px; height: 66px; } .dt-reveal-line { font-size: 20px; } .dt-reveal .dt-small { font-size: 16px; } .dt-reveal .btn { padding: 6px 18px; } .dt-train { font-size: 18px; }
   .dt-lane-in { zoom: .92; }
-  .dt-book-head > svg { width: 34px; height: 34px; } .dt-book-head h2 { font-size: 22px; } .dt-tally { font-size: 15px; } .dt-sticker { width: 92px; height: 92px; } .dt-page { padding: 10px; gap: 8px; }
+  .dt-book-head > svg { width: 34px; height: 34px; } .dt-book-head h2 { font-size: 22px; } .dt-tally { font-size: 15px; } .dt-sticker { width: 92px; height: 92px; } .dt-sticker.mid { font-size: 18px; } .dt-sticker.long { font-size: 14px; } .dt-body.parts { gap: 5px; } .parts .dt-slot { min-height: 46px; font-size: 26px; padding: 2px 10px; } .parts .dt-card { min-height: 72px; padding: 8px 18px; } .parts .dt-big-word svg { width: 40px; height: 40px; } .parts .dt-why { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 18px; } .dt-page { padding: 10px; gap: 8px; }
   .dt-about { min-height: 46px; font-size: 16px; } .dt-about b { font-size: 19px; } .dt-friend { min-height: 100px; } .dt-friend svg { width: 66px; height: 66px; } .dt-friend b { font-size: 14px; }
   .dt-rank-badge svg { width: 104px; height: 104px; } .dt-rank-card > b { font-size: 26px; } .dt-rank-row svg { width: 50px; height: 50px; } .dt-rank-row p { font-size: 18px; } .dt-files { gap: 6px; } .dt-files-row { gap: 8px; } .dt-files h2 { font-size: 22px; } .dt-filecard { width: 150px; padding: 4px; } .dt-filecard svg { width: 58px; height: 58px; } .dt-filecard b { font-size: 15px; }
 }
-@media (min-width: 1000px) and (min-height: 650px) { .dt-body:not(.scene) > * { zoom: 1.25; } .dt-strip { min-height: 104px; } .dt-slotcard { height: 72px; } .dt-who { width: 92px; height: 92px; } .dt-strip-name { font-size: 26px; } .dt-reveal-line { font-size: 32px; } .dt-reveal .dt-small { font-size: 24px; } .dt-sticker { width: 128px; height: 128px; font-size: 32px; } .dt-sticker.long { font-size: 21px; } .dt-lane-in { zoom: 1.8; } .dt-dot-pic svg { width: 116px; height: 116px; } .dt-bubble { font-size: 26px; } .dt-start b { font-size: 26px; } .dt-start i { font-size: 19px; } .dt-shelf .dt-start { width: 330px; min-height: 104px; } .dt-greet .dt-bubble { max-width: 400px; } .dt-friend { min-height: 170px; } .dt-friend svg { width: 124px; height: 124px; } .dt-friend b { font-size: 19px; } }
+@media (min-width: 1000px) and (min-height: 650px) { .dt-body:not(.scene) > * { zoom: 1.25; } .dt-strip { min-height: 104px; } .dt-slotcard { height: 72px; } .dt-who { width: 92px; height: 92px; } .dt-strip-name { font-size: 26px; } .dt-reveal-line { font-size: 32px; } .dt-reveal .dt-small { font-size: 24px; } .dt-sticker { width: 128px; height: 128px; font-size: 32px; } .dt-sticker.mid { font-size: 26px; } .dt-sticker.long { font-size: 21px; } .dt-lane-in { zoom: 1.8; } .dt-dot-pic svg { width: 116px; height: 116px; } .dt-bubble { font-size: 26px; } .dt-start b { font-size: 26px; } .dt-start i { font-size: 19px; } .dt-shelf .dt-start { width: 330px; min-height: 104px; } .dt-greet .dt-bubble { max-width: 400px; } .dt-friend { min-height: 170px; } .dt-friend svg { width: 124px; height: 124px; } .dt-friend b { font-size: 19px; } }
 
 /* ---------------------------------------------------------------- Word Workshop (Spellings) */
 .ww {
