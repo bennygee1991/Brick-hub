@@ -615,15 +615,15 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Tower M1**
 
-- [ ] **C1** Fix floor numbers for 4+ floors
-- [ ] **C2** Stop GPU memory growing every room
-- [ ] **C3** Split `index.ts` into modules before adding content
+- [x] **C1** Fix floor numbers for 4+ floors
+- [x] **C2** Stop GPU memory growing every room
+- [x] **C3** Split `index.ts` into modules before adding content
 
 **Session Tower M2**
 
-- [ ] **C14** Save version 2
-- [ ] **C4** Speak every line, with a "say it again" button
-- [ ] **C12** Palette pass to Toy Box Town colours
+- [x] **C14** Save version 2
+- [x] **C4** Speak every line, with a "say it again" button (the ear is 64 px and stays 8 seconds after the bubble)
+- [x] **C12** Palette pass to Toy Box Town colours
 
 **Session Tower M3**
 

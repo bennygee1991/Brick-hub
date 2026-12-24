@@ -4,9 +4,13 @@
  * four doors. Also the room's simple 2D collision.
  */
 import * as THREE from 'three';
-import { mat, put, rbox } from '../../hub/toy';
+import { freeOwn, mat, put, rbox } from '../../hub/toy';
 import { glowSprite, prop, type PropKind } from './models';
+import { PAL } from '../../core/palette';
 import type { Dir, FloorId } from './rules';
+
+/** A shade part way between two palette colours. */
+const soft = (a: string, b: string, k: number) => `#${new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()}`;
 
 export const ROOM = { hw: 9.6, hd: 6.2, wall: 3.2, door: 1.5 };
 
@@ -24,6 +28,8 @@ export interface BuiltRoom {
   /** Gold glow on the door that leads on (assist). */
   setHint(d: Dir | null): void;
   update(dt: number, t: number): void;
+  /** Gives back the memory of everything made just for this room. */
+  dispose(): void;
   extras: Record<string, THREE.Object3D>;
 }
 
@@ -31,6 +37,7 @@ export interface BuiltRoom {
 
 const texCache = new Map<string, THREE.Texture>();
 function canvasTex(key: string, w: number, h: number, draw: (x: CanvasRenderingContext2D) => void, repeat: [number, number]): THREE.Texture {
+  // One picture per kind of floor and wall, kept for the next room (each always repeats the same amount)
   let t = texCache.get(key);
   if (!t) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -38,20 +45,32 @@ function canvasTex(key: string, w: number, h: number, draw: (x: CanvasRenderingC
     t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(...repeat);
+    t.userData.shared = true;
     texCache.set(key, t);
   }
-  const out = t.clone();
-  out.repeat.set(...repeat);
-  out.needsUpdate = true;
-  return out;
+  return t;
 }
 
+type Pen = CanvasRenderingContext2D;
+const shade = 'rgba(35, 50, 74, .16)';
+/** Long boards with their ends staggered. */
+const boards = (a: string, b: string) => (x: Pen) => {
+  for (let i = 0; i < 8; i++) {
+    x.fillStyle = i % 2 ? a : b; x.fillRect(0, i * 32, 256, 32);
+    x.fillStyle = shade; x.fillRect(0, i * 32 + 30, 256, 2);
+    x.fillRect(((i * 97) % 200) + 20, i * 32, 2, 32);
+  }
+};
+/** A five-pointed star. */
+const star = (x: Pen, px: number, py: number, big: number) => { x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, r = k % 2 ? big * 0.42 : big; x.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } x.fill(); };
+
+/** Floors: flagstones, honey boards, mossy terracotta tiles, brown boards and roof tiles (colours from the pack's floor table). */
 function floorTex(theme: Theme): THREE.Texture {
   if (theme === 'cellar' || theme === 'camp') {
-    // Soft flagstones
     return canvasTex('flag', 256, 256, (x) => {
-      x.fillStyle = '#8A6458'; x.fillRect(0, 0, 256, 256);
-      const cols = ['#D8A07E', '#C98F84', '#DDB08A', '#B9A07E'];
+      x.fillStyle = PAL.stone; x.fillRect(0, 0, 256, 256);
+      const cols = [PAL.sand, soft(PAL.peach, PAL.sand, 0.45), PAL.sand, soft(PAL.stone, PAL.sand, 0.55)];
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
         x.fillStyle = cols[(r * 3 + c) % 4];
         const o = r % 2 ? 32 : 0;
@@ -61,72 +80,76 @@ function floorTex(theme: Theme): THREE.Texture {
     }, [5, 3.2]);
   }
   if (theme === 'greenhouse') {
-    // Terracotta tiles with moss in the cracks
     return canvasTex('terracotta', 128, 128, (x) => {
-      x.fillStyle = '#7FA86A'; x.fillRect(0, 0, 128, 128);
-      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { x.fillStyle = (r + c) % 2 ? '#D9875E' : '#E39A6E'; x.beginPath(); x.roundRect(c * 32 + 2, r * 32 + 2, 28, 28, 5); x.fill(); }
+      x.fillStyle = PAL.grass; x.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { x.fillStyle = (r + c) % 2 ? PAL.brick : soft(PAL.brick, PAL.peach, 0.3); x.beginPath(); x.roundRect(c * 32 + 2, r * 32 + 2, 28, 28, 5); x.fill(); }
     }, [6, 4]);
   }
   if (theme === 'top') {
     return canvasTex('roof', 128, 128, (x) => {
-      x.fillStyle = '#4A3A6A'; x.fillRect(0, 0, 128, 128);
-      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { x.fillStyle = (r + c) % 2 ? '#5B4A80' : '#54447A'; x.beginPath(); x.arc(c * 32 + (r % 2) * 16 + 16, r * 32 + 32, 18, Math.PI, 0); x.fill(); }
+      x.fillStyle = PAL.plum; x.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { x.fillStyle = soft(PAL.plum, PAL.purple, (r + c) % 2 ? 0.5 : 0.25); x.beginPath(); x.arc(c * 32 + (r % 2) * 16 + 16, r * 32 + 32, 18, Math.PI, 0); x.fill(); }
     }, [6, 4]);
   }
-  // Wooden planks: honey for the library, darker for the loft
-  const [a, b] = theme === 'library' ? ['#D9A066', '#C98F5A'] : ['#C08350', '#B0744A'];
-  return canvasTex(`planks${theme}`, 256, 256, (x) => {
-    for (let i = 0; i < 8; i++) {
-      x.fillStyle = i % 2 ? a : b; x.fillRect(0, i * 32, 256, 32);
-      x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, i * 32 + 30, 256, 2);
-      const cut = ((i * 97) % 200) + 20; x.fillRect(cut, i * 32, 2, 32);
-    }
-  }, [3, 2.2]);
+  if (theme === 'library') return canvasTex('planksL', 256, 256, boards(PAL.oak, soft(PAL.oak, PAL.wood, 0.25)), [3, 2.2]);
+  return canvasTex('planksC', 256, 256, boards(PAL.wood, soft(PAL.wood, PAL.oak, 0.25)), [3, 2.2]);
 }
 
+/** Walls: brick, striped paper with stars, glass panes in white frames, and the Clock Loft's golden boards. */
 function wallTex(theme: Theme): THREE.Texture {
   if (theme === 'cellar' || theme === 'camp') {
     return canvasTex('brick', 256, 128, (x) => {
-      x.fillStyle = '#7A4A3C'; x.fillRect(0, 0, 256, 128);
-      const cols = ['#D2784F', '#DE8A5E', '#C86E4A'];
+      x.fillStyle = PAL.brick_dark; x.fillRect(0, 0, 256, 128);
+      const cols = [PAL.brick, soft(PAL.brick, PAL.peach, 0.25), soft(PAL.brick, PAL.brick_dark, 0.35)];
       for (let r = 0; r < 4; r++) for (let c = -1; c < 5; c++) { x.fillStyle = cols[(r + c + 3) % 3]; x.beginPath(); x.roundRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28, 8); x.fill(); }
     }, [5, 1.6]);
   }
   if (theme === 'library') {
-    // Moonlight-blue wallpaper with little stars
     return canvasTex('paper', 128, 128, (x) => {
-      x.fillStyle = '#5B7FD6'; x.fillRect(0, 0, 128, 128);
-      x.fillStyle = '#6E95E8'; for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 16, 128);
-      x.fillStyle = '#F2C14E';
-      for (const [px, py] of [[24, 30], [88, 80], [56, 110], [104, 20]]) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, r = k % 2 ? 2.5 : 6; x.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } x.fill(); }
+      x.fillStyle = PAL.blue; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = soft(PAL.blue, PAL.sky, 0.55); for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 16, 128);
+      x.fillStyle = PAL.butter;
+      for (const [px, py] of [[24, 30], [88, 80], [56, 110], [104, 20]]) star(x, px, py, 6);
     }, [8, 2]);
   }
   if (theme === 'greenhouse') {
-    // Glass panes in white frames, with leaves beyond
     return canvasTex('glass', 128, 128, (x) => {
-      x.fillStyle = '#EAF5E4'; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = PAL.white; x.fillRect(0, 0, 128, 128);
       for (let c = 0; c < 2; c++) for (let r = 0; r < 2; r++) {
         const g = x.createLinearGradient(0, r * 64, 0, r * 64 + 60);
-        g.addColorStop(0, '#BFE7D0'); g.addColorStop(1, '#8FD0A4');
+        g.addColorStop(0, PAL.glass); g.addColorStop(1, PAL.mint);
         x.fillStyle = g; x.fillRect(c * 64 + 4, r * 64 + 4, 56, 56);
-        x.fillStyle = 'rgba(80,160,90,.55)';
+        x.fillStyle = PAL.leaf; x.globalAlpha = 0.5;
         for (let k = 0; k < 3; k++) { x.beginPath(); x.ellipse(c * 64 + 14 + k * 16, r * 64 + 50 - (k % 2) * 10, 9, 4, -0.6 + k * 0.5, 0, Math.PI * 2); x.fill(); }
-        x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(c * 64 + 10, r * 64 + 8, 4, 30);
+        x.fillStyle = PAL.white; x.fillRect(c * 64 + 10, r * 64 + 8, 4, 30);
+        x.globalAlpha = 1;
       }
     }, [8, 1.6]);
   }
-  if (theme === 'top') return canvasTex('night', 64, 64, (x) => { x.fillStyle = '#2B1E3F'; x.fillRect(0, 0, 64, 64); }, [1, 1]);
-  // Clock loft: golden boards
+  if (theme === 'top') return canvasTex('night', 64, 64, (x) => { x.fillStyle = PAL.night; x.fillRect(0, 0, 64, 64); }, [1, 1]);
   return canvasTex('loftwall', 128, 128, (x) => {
-    for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#C89A4A' : '#BC8E40'; x.fillRect(i * 16, 0, 16, 128); x.fillStyle = 'rgba(0,0,0,.15)'; x.fillRect(i * 16 + 14, 0, 2, 128); }
+    for (let i = 0; i < 8; i++) { x.fillStyle = soft(PAL.oak, PAL.orange, i % 2 ? 0.3 : 0.15); x.fillRect(i * 16, 0, 16, 128); x.fillStyle = shade; x.fillRect(i * 16 + 14, 0, 2, 128); }
   }, [8, 1.5]);
+}
+
+let nightSky: THREE.Texture | null = null;
+/** What is behind every room: night at the top, fading to plum. Never black. */
+export function skyBehind(): THREE.Texture {
+  if (nightSky) return nightSky;
+  const c = document.createElement('canvas'); c.width = 4; c.height = 128;
+  const x = c.getContext('2d')!, g = x.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, PAL.night); g.addColorStop(1, PAL.plum);
+  x.fillStyle = g; x.fillRect(0, 0, 4, 128);
+  nightSky = new THREE.CanvasTexture(c);
+  nightSky.colorSpace = THREE.SRGBColorSpace;
+  return nightSky;
 }
 
 // ---------------------------------------------------------------- layouts
 
 type Place = [PropKind, number, number, number?];
 /** Eight hand-made furniture layouts for each floor. Paths from each door to the middle stay clear. */
-const LAYOUTS: Record<FloorId, Place[][]> = {
+const LAYOUTS: Record<Exclude<FloorId, 'attic' | 'roof'>, Place[][]> = {
   cellar: [
     [['barrel', -7.6, -4.6], ['barrel', -6.3, -4.9], ['jar', -8.2, -3.2], ['crate', 7.4, 4.2], ['sack', 6, 4.6], ['rug', 0, 0.5]],
     [['crate', -4.2, -2.6], ['crate', 4.2, 2.6], ['barrel', -4.2, 2.6], ['barrel', 4.2, -2.6], ['jar', 7.8, -4.8], ['jar', -7.8, 4.8]],
@@ -188,10 +211,10 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(theme), roughness: 0.85 });
   const fl = put(g, new THREE.BoxGeometry(hw * 2 + 0.8, 0.5, hd * 2 + 0.8), floorMat, 0, -0.25, 0, false);
   fl.receiveShadow = true;
-  put(g, rbox(hw * 2 + 1.4, 0.9, hd * 2 + 1.4, 0.3), mat(theme === 'top' ? '#3A2B55' : '#5B3A24', 0.7), 0, -0.75, 0, false);
+  put(g, rbox(hw * 2 + 1.4, 0.9, hd * 2 + 1.4, 0.3), mat(theme === 'top' ? '#5B3FA8' : '#A86B3C', 0.7), 0, -0.75, 0, false);
 
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex(theme), roughness: 0.9 });
-  const trim = mat(theme === 'library' ? '#3D5F96' : theme === 'loft' ? '#8A5A34' : theme === 'greenhouse' ? '#F4F1E6' : '#5B3A24', 0.6);
+  const trim = mat(theme === 'library' ? '#2F3B52' : theme === 'loft' ? '#A86B3C' : theme === 'greenhouse' ? '#FFF8EC' : '#A86B3C', 0.6);
   const wallPiece = (x: number, z: number, w: number, h: number, d: number) => {
     const m = put(g, new THREE.BoxGeometry(w, h, d), wallMat, x, h / 2, z, false);
     m.receiveShadow = true;
@@ -216,13 +239,13 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
     else wallPiece(0, hd + 0.3, hw * 2, 0.45, 0.6);
   } else {
     // The roof top: a low parapet and the night sky
-    for (const [x, z, w, d] of [[0, -hd - 0.3, hw * 2 + 1.2, 0.6], [0, hd + 0.3, hw * 2 + 1.2, 0.6], [-hw - 0.3, 0, 0.6, hd * 2], [hw + 0.3, 0, 0.6, hd * 2]] as const) put(g, rbox(w, 0.7, d, 0.1), mat('#5B4A80', 0.7), x, 0.35, z, false);
+    for (const [x, z, w, d] of [[0, -hd - 0.3, hw * 2 + 1.2, 0.6], [0, hd + 0.3, hw * 2 + 1.2, 0.6], [-hw - 0.3, 0, 0.6, hd * 2], [hw + 0.3, 0, 0.6, hd * 2]] as const) put(g, rbox(w, 0.7, d, 0.1), mat('#5B3FA8', 0.7), x, 0.35, z, false);
   }
 
   // Doors: a warm archway, closed by Shuffle's glowing paper screen until the room is clear
   const screens: THREE.Mesh[] = [];
   const hints: Partial<Record<Dir, THREE.Object3D>> = {};
-  const screenMat = new THREE.MeshStandardMaterial({ color: '#F2C14E', emissive: '#F2A23E', emissiveIntensity: 0.6, transparent: true, opacity: 0.85, roughness: 0.9 });
+  const screenMat = new THREE.MeshStandardMaterial({ color: '#FFF1A8', emissive: '#F5A524', emissiveIntensity: 0.6, transparent: true, opacity: 0.85, roughness: 0.9 });
   const doorPos = (d: Dir): [number, number, number] => d === 'n' ? [0, -hd - 0.3, 0] : d === 's' ? [0, hd + 0.3, Math.PI] : d === 'e' ? [hw + 0.3, 0, -Math.PI / 2] : [-hw - 0.3, 0, Math.PI / 2];
   for (const d of Object.keys(doors) as Dir[]) {
     if (!doors[d]) continue;
@@ -231,15 +254,15 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
     const h = d === 'n' ? wall - 0.8 : d === 's' ? 0.45 : 1.6;
     for (const s of [-1, 1]) put(arch, rbox(0.3, h + 0.3, 0.75, 0.08), trim, s * (door + 0.05), (h + 0.3) / 2, 0);
     // Dark doorway with a warm glow beyond
-    if (d === 'n') put(arch, new THREE.PlaneGeometry(door * 2, h), new THREE.MeshBasicMaterial({ color: '#1A1226' }), 0, h / 2, -0.25, false);
+    if (d === 'n') put(arch, new THREE.PlaneGeometry(door * 2, h), new THREE.MeshBasicMaterial({ color: '#2B2F6B' }), 0, h / 2, -0.25, false);
     const scr = put(arch, rbox(door * 2, Math.max(1.2, h), 0.1, 0.04), screenMat, 0, Math.max(1.2, h) / 2, 0, false);
-    for (let i = -2; i <= 2; i++) put(scr, rbox(0.04, Math.max(1.2, h), 0.12, 0.01), mat('#B8862B', 0.6), i * door * 0.4, 0, 0, false);
+    for (let i = -2; i <= 2; i++) put(scr, rbox(0.04, Math.max(1.2, h), 0.12, 0.01), mat('#D9A066', 0.6), i * door * 0.4, 0, 0, false);
     screens.push(scr);
     // Assist hint: a gold arrow on the floor pointing out of the door
     const hint = new THREE.Group();
     const sh = new THREE.Shape(); sh.moveTo(0, 0.9); sh.lineTo(0.8, 0); sh.lineTo(0.35, 0); sh.lineTo(0.35, -0.7); sh.lineTo(-0.35, -0.7); sh.lineTo(-0.35, 0); sh.lineTo(-0.8, 0); sh.closePath();
     const hg = new THREE.ShapeGeometry(sh); hg.rotateX(-Math.PI / 2);
-    const hm = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ color: '#FFD45A', transparent: true, opacity: 0.85, depthWrite: false }));
+    const hm = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ color: '#FFD84D', transparent: true, opacity: 0.85, depthWrite: false }));
     hm.rotation.y = Math.PI; hm.position.y = 0.06;
     hint.add(hm);
     const ip = insideOf(d); hint.position.set(ip.x, 0, ip.z); hint.rotation.y = ry; hint.visible = false;
@@ -278,9 +301,9 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
   if (theme !== 'top') {
     for (const x of [-hw * 0.55, hw * 0.55]) {
       const sconce = new THREE.Group(); sconce.position.set(x, 2.2, -hd + 0.05); g.add(sconce);
-      put(sconce, rbox(0.3, 0.08, 0.3, 0.03), mat('#2B1E3F', 0.5), 0, 0, 0.12, false);
-      put(sconce, rbox(0.14, 0.32, 0.14, 0.05), mat('#FDF3E1', 0.5), 0, 0.2, 0.12, false);
-      const fl2 = glowSprite('#FFB347', 1.8, 0.75); fl2.position.set(0, 0.5, 0.15); sconce.add(fl2);
+      put(sconce, rbox(0.3, 0.08, 0.3, 0.03), mat('#2F3B52', 0.5), 0, 0, 0.12, false);
+      put(sconce, rbox(0.14, 0.32, 0.14, 0.05), mat('#FFF8EC', 0.5), 0, 0.2, 0.12, false);
+      const fl2 = glowSprite('#F5A524', 1.8, 0.75); fl2.position.set(0, 0.5, 0.15); sconce.add(fl2);
       updates.push((_dt, t) => { fl2.material.opacity = 0.6 + Math.sin(t * 9 + x) * 0.12; });
     }
   }
@@ -290,6 +313,7 @@ export function buildRoom(theme: Theme, layout: number | Place[], mirror: boolea
     group: g, solids, doors, extras,
     doorAt: (d) => insideOf(d),
     setOpen(o) { open = o; },
+    dispose() { freeOwn(g); },
     setHint(d) { for (const k of Object.keys(hints) as Dir[]) hints[k]!.visible = k === d; },
     update(dt, t) {
       for (const u of updates) u(dt, t);

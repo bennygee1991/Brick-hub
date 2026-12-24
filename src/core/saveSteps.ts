@@ -87,10 +87,34 @@ export const dreamV2 = (old: any) => ({
   hearts: 0, level: 0,
 });
 
+/**
+ * Tumbledown Tower 2: somewhere to keep floor stars, Lantern Stars, rescued friends, stickers, lifts,
+ * Wick's flame and stripes, camp rooms, and how often each boss has been tried.
+ * Floors already climbed get their first star (reached the end) straight away.
+ */
+export const towerV2 = (old: any) => {
+  const floors = ['cellar', 'library', 'greenhouse', 'loft'];
+  const ended = floors.filter((_, i) => old.lanternLit || i + 1 < (old.bestFloor ?? 0));
+  return {
+    ...old,
+    stars: { ...Object.fromEntries(ended.map((id) => [id, [true, false, false]])), ...old.stars },
+    lanternStars: old.lanternStars ?? {},
+    friends: old.friends ?? [],
+    stickers: old.stickers ?? [...(old.bosses ?? [])],
+    lifts: old.lifts ?? [],
+    flame: { colour: 'orange', size: 0, ...old.flame },
+    stripes: old.stripes ?? 'plain',
+    campRooms: old.campRooms ?? [],
+    campDecor: old.campDecor ?? [],
+    bossTries: old.bossTries ?? {},
+  };
+};
+
 export const STEPS: Record<string, Step[] | undefined> = {
   bolt: [{ to: 2, run: boltV2 }, { to: 3, run: boltV3 }],
   dragon: [{ to: 2, run: dragonV2 }],
   dream: [{ to: 2, run: dreamV2 }],
+  tower: [{ to: 2, run: towerV2 }],
 };
 /** The version a brand-new save of this game starts at. */
 export const latestVersion = (id: string): number => Math.max(1, ...(STEPS[id] ?? []).map((s) => s.to));

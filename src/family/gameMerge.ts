@@ -113,6 +113,9 @@ const RULES: Record<string, Rules> = {
   },
   tower: {
     upgrades: { each: 'max' }, hats: 'union', found: 'union', bestFloor: 'max', lanternLit: 'or', bosses: 'union', runs: 'max', introSeen: 'or',
+    stars: { each: 'flags' }, lanternStars: { each: 'union' }, friends: 'union', stickers: 'union', lifts: 'union', campRooms: 'union', campDecor: 'union',
+    flame: { of: { size: 'max' } },
+    // Tries at a boss go back to none when it is calmed, so they are the newer copy's, like the stripes worn
     daily: today('best', 'date', 'max'), embers: spent((s) => total(s.upgrades) + count(s.hats)),
   },
   hollow: { goal: sameWorld('max'), ideas: sameWorld('union'), flags: sameWorld({ each: 'or' }), stats: sameWorld({ each: 'max' }) },

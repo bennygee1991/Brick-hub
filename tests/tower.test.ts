@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  FLOORS, buyHat, buyUpgrade, CHARMS, dailyScore, dailySeed, DIRS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, towerSave, upgradeCost, type Dir,
+  FLOORS, buyHat, buyUpgrade, CHARMS, climbResult, dailyScore, dailySeed, DIRS, genFloor, offerCharms, OPPOSITE, pathToEnd, startHearts, todayKey, towerSave, upgradeCost, type Dir,
 } from '../src/games/tower/rules';
 import { addPlayer } from '../src/core/profiles';
 import type { Store } from '../src/core/save';
@@ -8,6 +8,7 @@ import { initState } from '../src/core/state';
 import { town } from '../src/core/town';
 import { BADGES, BOARDS, familyTop, TROPHIES } from '../src/core/leaderboards';
 import { UNLOCKS } from '../src/town/unlocks';
+import { towerV2 } from '../src/core/saveSteps';
 import { BUILDINGS, SPOTS } from '../src/town/buildings';
 import { GAMES } from '../src/core/game';
 
@@ -106,6 +107,38 @@ describe("Mrs Teacup's shop and the save", () => {
     expect(t.bestFloor).toBe(4);
   });
 
+  it('brings a first-version save up to date with nothing lost, and stars for the floors already climbed', () => {
+    const old = {
+      embers: 47, upgrades: { hearts: 2, puff: 1, dash: 1, anvil: 1 }, hats: ['bow', 'crown'], hat: 'crown', found: ['jam', 'tea'], bestFloor: 3, lanternLit: false,
+      bosses: ['big_mop'], runs: 12, starter: 'jam', daily: { date: '2026-12-01', best: 2310 }, introSeen: true,
+    };
+    const p = addPlayer('Mia', 'fox');
+    p.games.tower = towerV2(structuredClone(old));
+    const s = towerSave(p);
+    expect(s).toMatchObject(old);
+    expect(s.stars).toEqual({ cellar: [true, false, false], library: [true, false, false] });
+    expect(s.stickers).toEqual(['big_mop']);
+    expect([s.friends, s.lifts, s.flame, s.bossTries, s.littleFlame]).toEqual([[], [], { colour: 'orange', size: 0 }, {}, undefined]);
+    // Relighting the Lantern means every floor's end was reached; going twice changes nothing
+    const lit = towerV2({ ...old, lanternLit: true });
+    expect(Object.keys(lit.stars)).toEqual(['cellar', 'library', 'greenhouse', 'loft']);
+    expect(towerV2(lit)).toEqual(lit);
+  });
+
+  it('mends broken new fields, and keeps the ones it does not know the names of', () => {
+    const p = addPlayer('Mia', 'fox');
+    p.games.tower = {
+      stars: { cellar: [true, 'yes'], moon: [true, true, true] }, lanternStars: { library: [2, 0, 0, 7, 'x'] }, friends: ['lou', 'lou', 5], lifts: ['loft', 'moon'],
+      flame: { colour: 'black', size: 99 }, bossTries: { big_mop: -2, tick_tock: 40, x: 'no' }, littleFlame: 'on',
+    } as unknown as Record<string, unknown>;
+    expect(towerSave(p)).toMatchObject({
+      stars: { cellar: [true, false, false] }, lanternStars: { library: [0, 2] }, friends: ['lou'], lifts: ['loft'],
+      flame: { colour: 'orange', size: 4 }, bossTries: { big_mop: 0, tick_tock: 9 },
+    });
+    expect(towerSave(p).littleFlame).toBeUndefined();
+    expect(Object.keys(towerSave(p).stars)).toEqual(['cellar']);
+  });
+
   it('spends embers on upgrades and hats, and only once each', () => {
     const s = towerSave(addPlayer('Mia', 'fox'));
     expect(buyUpgrade(s, 'hearts')).toBe(false);
@@ -135,6 +168,21 @@ describe("Mrs Teacup's shop and the save", () => {
   it('daily scores rank floors first, then rooms, then embers', () => {
     expect(dailyScore(2, 1, 0, false)).toBeGreaterThan(dailyScore(1, 9, 99, false));
     expect(dailyScore(3, 20, 50, true)).toBeGreaterThan(dailyScore(3, 20, 50, false));
+  });
+});
+
+describe('how a climb is scored', () => {
+  it('every floor counts for more than the one below, and the Lantern for most', () => {
+    const lost = FLOORS.map((_, i) => climbResult(i + 1, false).reached), won = climbResult(FLOORS.length + 1, true).reached;
+    expect(lost).toEqual(FLOORS.map((_, i) => i + 1));
+    expect(won).toBe(FLOORS.length + 1);
+    const daily = FLOORS.map((_, i) => dailyScore(climbResult(i + 1, false).reached, 0, 0, false));
+    for (let i = 1; i < daily.length; i++) expect(daily[i]).toBeGreaterThan(daily[i - 1]);
+  });
+
+  it('gives a star for any climb, two from half way up and three for the Lantern', () => {
+    expect(FLOORS.map((_, i) => climbResult(i + 1, false).stars)).toEqual([1, 2, 2, 2]);
+    expect(climbResult(FLOORS.length + 1, true).stars).toBe(3);
   });
 });
 

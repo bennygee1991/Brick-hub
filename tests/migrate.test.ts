@@ -129,7 +129,7 @@ describe('bringing a save up to date', () => {
       const store = mem({ [SAVE_KEY]: file });
       const save = loadSave(store);
       expect((save.players[0].games.bolt as any).hats).toEqual(['crown']);
-      expect(JSON.parse(store.d[SAVE_KEY]).players[0].saveV).toEqual({ bolt: 3, dragon: 2, dream: 2 });
+      expect(JSON.parse(store.d[SAVE_KEY]).players[0].saveV).toEqual({ bolt: 3, dragon: 2, dream: 2, tower: 2 });
       writeSave(save, store);
       expect((loadSave(store).players[0].games.bolt as any).hats).toEqual(['crown']);
     } finally { STEPS.bolt = was; }
@@ -163,7 +163,7 @@ describe('joining two tablets that both played', () => {
     a.games.bobbin.levels['2-2'] = { done: true, coins: [true, false, false], page: true, secrets: ['q'], bestTime: 44 };
     a.games.comet.done.spoon = 3; b.games.comet.done.cake = 1; a.games.comet.regions.push('far'); a.games.comet.board.done.push('spoon');
     a.games.turbo.tracks.sunny.bestLap = 22.1; b.games.turbo.tracks.castle = { races: 1, wins: 1, bestLap: 40 }; a.games.turbo.chaseBest = 55;
-    a.games.tower.found.push('newcharm'); a.games.tower.bosses.push('moth');
+    a.games.tower.found.push('newcharm'); a.games.tower.bosses.push('moth'); a.games.tower.friends = ['lou']; a.games.tower.stars.loft = [false, true, false]; b.games.tower.friends = ['ned'];
     a.games.blocks.challenges.push('rainbow'); a.games.blocks.gems = 25;
     a.games.hollow.goal = 9; a.games.hollow.ideas = ['lanterns'];
     a.games.clickety.built.push('bridge'); a.games.clickety.goals.bridge = 15; a.games.clickety.stage = 3;
@@ -178,6 +178,7 @@ describe('joining two tablets that both played', () => {
     expect([g.comet.done.spoon, g.comet.done.cake, g.comet.regions.includes('far'), g.comet.board.done.sort()]).toEqual([3, 3, true, ['cake', 'spoon']]);
     expect([g.turbo.tracks.sunny.bestLap, g.turbo.tracks.castle.wins, g.turbo.chaseBest]).toEqual([22.1, 1, 55]);
     expect([g.tower.found.includes('newcharm'), g.tower.bosses.includes('moth')]).toEqual([true, true]);
+    expect([g.tower.friends.sort(), g.tower.stars.loft]).toEqual([['lou', 'ned'], [true, true, false]]);
     expect([g.blocks.challenges.includes('rainbow'), g.blocks.gems]).toEqual([true, 25]);
     expect([g.hollow.goal, g.hollow.ideas]).toEqual([9, ['lanterns']]);
     expect([g.clickety.built.sort(), g.clickety.goals.bridge, g.clickety.stage]).toEqual([['bakery', 'bridge'], 15, 3]);
@@ -225,6 +226,6 @@ describe('joining two tablets that both played', () => {
     a.saveV = { bolt: 99 }; a.games.bolt = { levels: {}, hats: ['cap'] };
     const m = both(a, b);
     expect(m.games.bolt).toEqual({ levels: {}, hats: ['cap'] });
-    expect(m.saveV).toEqual({ bolt: 99, dragon: 2, dream: 2 });
+    expect(m.saveV).toEqual({ bolt: 99, dragon: 2, dream: 2, tower: 2 });
   });
 });

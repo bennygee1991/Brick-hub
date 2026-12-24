@@ -35,13 +35,15 @@ export const dailySeed = (d = new Date()) => hashString(`tumbledown-${todayKey(d
 
 // ---------------------------------------------------------------- floors
 
-export type FloorId = 'cellar' | 'library' | 'greenhouse' | 'loft';
+/** Every floor there will be. The last two are not built yet (they are not in FLOORS), but saves have room for them. */
+export const FLOOR_IDS = ['cellar', 'library', 'greenhouse', 'loft', 'attic', 'roof'] as const;
+export type FloorId = (typeof FLOOR_IDS)[number];
 export const FLOORS: { id: FloorId; name: string; colour: string; end: 'stairs' | 'boss'; level: number }[] = [
-  { id: 'cellar', name: 'The Cellar', colour: '#8C5A3C', end: 'stairs', level: 0 },
-  { id: 'library', name: 'The Library', colour: '#6C9BD2', end: 'boss', level: 1 },
+  { id: 'cellar', name: 'The Cellar', colour: '#D9774B', end: 'stairs', level: 0 },
+  { id: 'library', name: 'The Library', colour: '#3BA7E8', end: 'boss', level: 1 },
   // Potted plants and glass walls between the books and the clocks
-  { id: 'greenhouse', name: 'The Greenhouse', colour: '#5FBF66', end: 'stairs', level: 1 },
-  { id: 'loft', name: 'The Clock Loft', colour: '#F2C14E', end: 'boss', level: 2 },
+  { id: 'greenhouse', name: 'The Greenhouse', colour: '#9EE6C9', end: 'stairs', level: 1 },
+  { id: 'loft', name: 'The Clock Loft', colour: '#F5A524', end: 'boss', level: 2 },
 ];
 
 export type BaddieKind = 'bunny' | 'pot' | 'sock' | 'book' | 'ink' | 'gear' | 'cuckoo' | 'windup';
@@ -184,24 +186,24 @@ export interface CharmDef { id: CharmId; name: string; says: string; colour: str
 export const CHARMS: CharmDef[] = [
   { id: 'socks', name: 'Bouncy Socks', says: 'Dash twice!', colour: '#F2729B' },
   { id: 'jam', name: 'Jam Shield', says: 'Blocks one bump in every room', colour: '#E5484D' },
-  { id: 'firefly', name: 'Firefly Friend', says: 'A friend who puffs too', colour: '#C7E86A' },
-  { id: 'bigpuff', name: 'Big Puff', says: 'Bigger, stronger puffs', colour: '#F28C28' },
-  { id: 'quickpuff', name: 'Quick Puff', says: 'Puff faster', colour: '#FFB84D' },
-  { id: 'triple', name: 'Triple Puff', says: 'Three puffs at once', colour: '#F2C14E' },
-  { id: 'blue', name: 'Blue Flame', says: 'Puffs go right through', colour: '#6C9BD2' },
-  { id: 'tea', name: 'Warm Tea', says: 'One more heart', colour: '#9ED0F0' },
-  { id: 'toasty', name: 'Toasty Toes', says: 'Dashing leaves warm sparks', colour: '#FF8A5B' },
-  { id: 'magnet', name: 'Ember Magnet', says: 'Embers zoom to you', colour: '#E8443A' },
-  { id: 'penny', name: 'Lucky Penny', says: 'More embers', colour: '#FFC93C' },
-  { id: 'scarf', name: 'Cosy Scarf', says: 'Heal a little after each room', colour: '#B48CF2' },
-  { id: 'boots', name: 'Spark Boots', says: 'Walk faster', colour: '#5EE0C8' },
-  { id: 'bouncy', name: 'Bouncy Puff', says: 'Puffs bounce off walls', colour: '#7BC74D' },
-  { id: 'sleepy', name: 'Sleepy Song', says: 'Button: everyone naps', colour: '#8EA7E9', power: true },
-  { id: 'burst', name: 'Lantern Burst', says: 'Button: a ring of flame', colour: '#F28C28', power: true },
-  { id: 'longpuff', name: 'Long Puff', says: 'Puffs fly further', colour: '#FDE68A' },
-  { id: 'jelly', name: 'Wobble Jelly', says: 'Bumps push baddies away', colour: '#F9A8D4' },
-  { id: 'secondwind', name: 'Second Wind', says: 'Relight once when tired', colour: '#FDF3E1' },
-  { id: 'moths', name: 'Moth Friends', says: 'Moths circle and bonk', colour: '#D6C8F5' },
+  { id: 'firefly', name: 'Firefly Friend', says: 'A friend who puffs too', colour: '#7BC74D' },
+  { id: 'bigpuff', name: 'Big Puff', says: 'Bigger, stronger puffs', colour: '#F5A524' },
+  { id: 'quickpuff', name: 'Quick Puff', says: 'Puff faster', colour: '#FFC2A1' },
+  { id: 'triple', name: 'Triple Puff', says: 'Three puffs at once', colour: '#FFF1A8' },
+  { id: 'blue', name: 'Blue Flame', says: 'Puffs go right through', colour: '#3BA7E8' },
+  { id: 'tea', name: 'Warm Tea', says: 'One more heart', colour: '#BFE6FF' },
+  { id: 'toasty', name: 'Toasty Toes', says: 'Dashing leaves warm sparks', colour: '#C2410C' },
+  { id: 'magnet', name: 'Ember Magnet', says: 'Embers zoom to you', colour: '#B5523B' },
+  { id: 'penny', name: 'Lucky Penny', says: 'More embers', colour: '#FFD84D' },
+  { id: 'scarf', name: 'Cosy Scarf', says: 'Heal a little after each room', colour: '#C9A7FF' },
+  { id: 'boots', name: 'Spark Boots', says: 'Walk faster', colour: '#2EC4B6' },
+  { id: 'bouncy', name: 'Bouncy Puff', says: 'Puffs bounce off walls', colour: '#86CC63' },
+  { id: 'sleepy', name: 'Sleepy Song', says: 'Button: everyone naps', colour: '#7DD3FC', power: true },
+  { id: 'burst', name: 'Lantern Burst', says: 'Button: a ring of flame', colour: '#D9774B', power: true },
+  { id: 'longpuff', name: 'Long Puff', says: 'Puffs fly further', colour: '#D9C9A8' },
+  { id: 'jelly', name: 'Wobble Jelly', says: 'Bumps push baddies away', colour: '#F2729B' },
+  { id: 'secondwind', name: 'Second Wind', says: 'Relight once when tired', colour: '#FFF8EC' },
+  { id: 'moths', name: 'Moth Friends', says: 'Moths circle and bonk', colour: '#C9A7FF' },
 ];
 export const charm = (id: CharmId) => CHARMS.find((c) => c.id === id)!;
 
@@ -242,7 +244,7 @@ export interface TowerSave {
   hat: HatId | null;
   /** Every charm ever picked up, for the Charm Book and Bramble's anvil. */
   found: CharmId[];
-  /** Highest floor reached (1 to 3), and whether the Great Lantern was relit. */
+  /** Highest floor reached (1 is the Cellar, FLOORS.length the last), and whether the Great Lantern was relit. */
   bestFloor: number;
   lanternLit: boolean;
   bosses: string[];
@@ -250,7 +252,34 @@ export interface TowerSave {
   starter: CharmId | null;
   daily: { date: string; best: number };
   introSeen?: boolean;
+  /** Each floor's three stars: reached its end, found its Lost Friend, lit all its Lantern Stars. */
+  stars: Partial<Record<FloorId, FloorStars>>;
+  /** Which of a floor's three Lantern Stars (0, 1, 2) are lit. */
+  lanternStars: Partial<Record<FloorId, number[]>>;
+  /** Candle Kin rescued. */
+  friends: string[];
+  /** Lantern Book stickers: baddies met and bosses calmed. */
+  stickers: string[];
+  /** Floors the camp's lift goes to. */
+  lifts: FloorId[];
+  flame: { colour: FlameColour; size: number };
+  /** The set of wax stripes Wick wears. */
+  stripes: string;
+  campRooms: string[];
+  campDecor: string[];
+  /** Climbs that ended at each boss since it was last calmed: it gets a little sleepier each time. */
+  bossTries: Record<string, number>;
+  /** Little Flame rules, if someone chose. Not set: on for Ezra and for Easy. */
+  littleFlame?: boolean;
 }
+export type FloorStars = [boolean, boolean, boolean];
+export const FLAME_COLOURS = ['orange', 'blue', 'pink', 'green', 'rainbow'] as const;
+export type FlameColour = (typeof FLAME_COLOURS)[number];
+
+const texts = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
+const isFloor = (v: unknown): v is FloorId => (FLOOR_IDS as readonly unknown[]).includes(v);
+const byFloor = <T>(v: unknown, read: (x: unknown) => T): Partial<Record<FloorId, T>> =>
+  (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => isFloor(k)).map(([k, x]) => [k, read(x)])) : {});
 
 export function towerSave(p: Profile): TowerSave {
   const raw = (p.games.tower ?? {}) as Partial<TowerSave>;
@@ -268,6 +297,20 @@ export function towerSave(p: Profile): TowerSave {
     starter: raw.starter && ids.has(raw.starter) ? raw.starter : null,
     daily: raw.daily && typeof raw.daily.date === 'string' ? raw.daily : { date: '', best: 0 },
     introSeen: raw.introSeen,
+    stars: byFloor(raw.stars, (x) => [0, 1, 2].map((i) => Array.isArray(x) && x[i] === true) as FloorStars),
+    lanternStars: byFloor(raw.lanternStars, (x) => (Array.isArray(x) ? [...new Set(x.filter((n) => n === 0 || n === 1 || n === 2))].sort() : [])),
+    friends: texts(raw.friends),
+    stickers: texts(raw.stickers),
+    lifts: texts(raw.lifts).filter(isFloor),
+    flame: {
+      colour: FLAME_COLOURS.find((c) => c === raw.flame?.colour) ?? 'orange',
+      size: Math.min(4, Math.max(0, Math.floor(Number(raw.flame?.size) || 0))),
+    },
+    stripes: typeof raw.stripes === 'string' ? raw.stripes : 'plain',
+    campRooms: texts(raw.campRooms),
+    campDecor: texts(raw.campDecor),
+    bossTries: Object.fromEntries(Object.entries(raw.bossTries ?? {}).filter(([, n]) => Number.isFinite(n)).map(([k, n]) => [k, Math.min(9, Math.max(0, Math.floor(n)))])),
+    ...(typeof raw.littleFlame === 'boolean' ? { littleFlame: raw.littleFlame } : {}),
   };
   for (const u of UPGRADES) s.upgrades[u.id] = Math.min(u.costs.length, Math.max(0, Math.floor(s.upgrades[u.id] || 0)));
   if (s.hat && !s.hats.includes(s.hat)) s.hat = null;
@@ -303,6 +346,18 @@ export function buyHat(s: TowerSave, id: HatId): boolean {
 /** Hearts at the start of a run: 3, +1 per upgrade, +2 with assist. */
 export function startHearts(s: TowerSave, assist: boolean): number {
   return 3 + s.upgrades.hearts + (assist ? 2 : 0);
+}
+
+/**
+ * How far a climb got, for the boards (one more than the last floor when the
+ * Lantern was relit), and its stars: one for any climb, two for getting half way
+ * up, three for the Lantern. `floor` counts from 1.
+ */
+export function climbResult(floor: number, won: boolean): { reached: number; stars: number } {
+  return {
+    reached: won ? FLOORS.length + 1 : Math.min(FLOORS.length, floor),
+    stars: won ? 3 : floor >= Math.ceil(FLOORS.length / 2) ? 2 : 1,
+  };
 }
 
 /** Daily Tower score: floors count most, then rooms, then embers. */

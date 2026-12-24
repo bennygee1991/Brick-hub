@@ -7,7 +7,7 @@ import { toyMaterial } from '../core/engine';
 const geoCache = new Map<string, THREE.BufferGeometry>();
 function cached<T extends THREE.BufferGeometry>(key: string, make: () => T): T {
   let g = geoCache.get(key) as T | undefined;
-  if (!g) { g = make(); geoCache.set(key, g); }
+  if (!g) { g = make(); g.userData.shared = true; geoCache.set(key, g); }
   return g;
 }
 
@@ -21,7 +21,7 @@ const matCache = new Map<string, THREE.MeshStandardMaterial>();
 export function mat(colour: string, rough = 0.45, emissive?: string): THREE.MeshStandardMaterial {
   const key = `${colour}|${rough}|${emissive ?? ''}`;
   let m = matCache.get(key);
-  if (!m) { m = toyMaterial(colour, { rough, emissive }); matCache.set(key, m); }
+  if (!m) { m = toyMaterial(colour, { rough, emissive }); m.userData.shared = true; matCache.set(key, m); }
   return m;
 }
 
@@ -33,6 +33,30 @@ export function put(parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.
   me.receiveShadow = true;
   parent.add(me);
   return me;
+}
+
+/** Gives back the graphics memory of a thing that has gone for good: everything but the shared shapes and paints above. */
+export function freeOwn(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    // A sprite's shape belongs to every sprite there is
+    if (m.geometry && !(o as THREE.Sprite).isSprite && !m.geometry.userData.shared) m.geometry.dispose();
+    for (const x of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) {
+      if (x.userData.shared) continue;
+      const map = (x as THREE.MeshStandardMaterial).map;
+      if (map && !map.userData.shared) map.dispose();
+      x.dispose();
+    }
+  });
+}
+/** Marks everything a thing is made of as shared, so `freeOwn` on a copy leaves it be. */
+export function keepShared<T extends THREE.Object3D>(root: T): T {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.geometry) m.geometry.userData.shared = true;
+    for (const x of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) x.userData.shared = true;
+  });
+  return root;
 }
 
 /** Freeze matrices of things that never move (saves work every frame). */
