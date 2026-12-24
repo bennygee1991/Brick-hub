@@ -1,26 +1,11 @@
 /** Dictation: hear the sentence, type the missing word. */
 import { sfx } from '../../../core/audio';
-import { button, h, iconEl } from '../../../ui/dom';
+import { button, h } from '../../../ui/dom';
 import { YEAR_3 } from '../../detective/bank';
+import { letterKeys, typed as fromKeyboard } from '../../letterPad';
 import { shuffled } from '../../practice';
 import { speak } from '../../speech';
 import { pick, shake, type GameDef, type Item, type Kit } from './kit';
-
-/** The letter keys, with rub out and check. `key` gets a letter, "del" or "ok". */
-export function letterKeys(key: (k: string) => void): HTMLElement {
-  const pad = h('div', { class: 'hw-letters ww-keys' });
-  for (const row of ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']) {
-    const rr = h('div', { class: 'hw-letter-row' });
-    for (const ch of row) { const b = h('button', { class: 'hw-letter', type: 'button' }, ch); b.addEventListener('click', () => key(ch)); rr.append(b); }
-    pad.append(rr);
-  }
-  const del = h('button', { class: 'hw-letter wide del', type: 'button', 'aria-label': 'Rub out' }, iconEl('back'));
-  del.addEventListener('click', () => key('del'));
-  const ok = h('button', { class: 'hw-letter wide ok', type: 'button', 'aria-label': 'Check' }, iconEl('tick'));
-  ok.addEventListener('click', () => key('ok'));
-  pad.lastElementChild!.append(del, ok);
-  return pad;
-}
 
 function dictationItem(k: Kit, word: string, gap: string): Item {
   return (done) => {
@@ -52,12 +37,7 @@ function dictationItem(k: Kit, word: string, gap: string): Item {
     const ask = () => void k.talk(() => speak(full, { rate: 0.85 }), () => speak(`Write the word: ${word}.`, { rate: 0.85 }));
     k.show('factory', 'dict', k.guide('Dictation! Listen, then write the missing word.'), h('div', { class: 'dt-clue gap' }, h('b', {}, gap.replace('___', '_____'))), k.hearBtn(ask), out, pad);
     k.s.setAgain(ask); ask();
-    k.keys((e) => {
-      if (e.target instanceof HTMLInputElement) return;
-      if (/^[a-zA-Z]$/.test(e.key)) { key(e.key.toLowerCase()); e.preventDefault(); }
-      else if (e.key === 'Backspace') { key('del'); e.preventDefault(); }
-      else if (e.key === 'Enter' && !(document.activeElement instanceof HTMLButtonElement && !document.activeElement.classList.contains('hw-letter'))) { key('ok'); e.preventDefault(); }
-    });
+    k.keys((e) => fromKeyboard(e, key));
   };
 }
 export const dictation: GameDef = {

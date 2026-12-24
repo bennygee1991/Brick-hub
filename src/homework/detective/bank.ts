@@ -32,6 +32,32 @@ export interface Word3 {
   gap: string;
   /** A prefix or suffix and its root, e.g. ['dis', 'appear', 'dis means the opposite']. */
   parts?: [string, string, string];
+  /** Spelling chunks that help remember it, for a word said in more than one way. Not syllables: li|brar|y keeps both r's. */
+  chunks?: string[];
+}
+const CHUNKS: Record<string, string> = {
+  actual: 'act|ual', century: 'cent|ur|y', different: 'dif|fer|ent', favourite: 'fav|our|ite', February: 'Feb|ru|ary', history: 'hi|story', interest: 'in|ter|est',
+  library: 'li|brar|y', medicine: 'med|i|cine', ordinary: 'ord|in|ary', probably: 'pro|bab|ly',
+};
+/** Beginnings and endings that change what a word means. */
+export const PREFIXES = ['un', 'dis', 'mis', 're', 'pre', 'in', 'im', 'il', 'ir', 'sub', 'super', 'anti', 'auto', 'inter'];
+export const SUFFIXES = ['ly', 'ous', 'ation', 'ment', 'ness', 'ful', 'less', 'er', 'ed', 'ing', 'ure', 'sion', 'tion'];
+export const AFFIXES: string[] = [...PREFIXES, ...SUFFIXES];
+/** A wrong tile for a word split in two: a beginning if it has one, an ending if it has one of those, and never one that is in the word. */
+export function affixDecoy(word: string, parts: [string, string, string?], r: () => number): string {
+  const kind = PREFIXES.includes(parts[0]) || parts[0] === 'bi' || parts[0] === 'al' ? PREFIXES : SUFFIXES;
+  const ok = kind.filter((a) => !word.toLowerCase().includes(a));
+  return ok[Math.floor(r() * ok.length)];
+}
+/** A chunk that could be the spelling, but isn't: two letters swapped, or a double letter dropped or added. */
+export function chunkDecoy(chunks: string[], r: () => number): string {
+  const all = chunks.flatMap((c) => {
+    const out: string[] = [];
+    for (let i = 0; i + 1 < c.length; i++) if (c[i] !== c[i + 1]) out.push(c.slice(0, i) + c[i + 1] + c[i] + c.slice(i + 2)); else out.push(c.slice(0, i) + c.slice(i + 1));
+    if (/[aeiou]/.test(c)) out.push(c.replace(/[aeiou]/, (v) => ({ a: 'e', e: 'i', i: 'e', o: 'u', u: 'o' })[v]!));
+    return out;
+  }).filter((x) => !chunks.includes(x) && !chunks.join('').toLowerCase().includes(x.toLowerCase()) && /^[a-z]/.test(x));
+  return all[Math.floor(r() * all.length)] ?? 'er';
 }
 
 // word: syllables (~ = more than one way to say it) | meaning | sentence | parts (prefix or suffix + root + note)
@@ -152,10 +178,31 @@ export const YEAR_3: Word3[] = Y3.trim().split('\n').map((line) => {
     const [a, b] = split.split('+');
     parts = [a, b, note];
   }
-  return { word: word.trim(), syl, meaning: meaning.trim(), gap: gap.trim(), parts };
+  const chunks = CHUNKS[word.trim()]?.split('|');
+  return { word: word.trim(), syl, meaning: meaning.trim(), gap: gap.trim(), parts, ...(chunks ? { chunks } : {}) };
 });
 export const YEAR_3_WORDS = YEAR_3.map((w) => w.word);
 export const word3 = (w: string) => YEAR_3.find((x) => x.word.toLowerCase() === w.toLowerCase());
+
+/**
+ * Reading a word without hearing it first. Most words are read in their own sentence, and `pic` is the picture that
+ * goes with it. Where a sentence can't be drawn, there are three short phrases for one picture (`pic`): the word is in
+ * the one that makes sense, and `not` holds the words that take its place in the others.
+ */
+export const READ_ALONE: Record<string, { pic: string } | { phrase: string; pic: string; not: [string, string] }> = {
+  is: { pic: 'cat' }, I: { pic: 'run' }, the: { pic: 'sun' }, put: { pic: 'box' }, pull: { pic: 'rope' }, full: { pic: 'cup' }, as: { pic: 'fox' },
+  and: { phrase: 'a cat ___ a dog', pic: 'dog', not: ['go', 'she'] }, has: { pic: 'hat' }, his: { pic: 'bag' }, her: { pic: 'pen' }, go: { pic: 'bed' },
+  no: { phrase: '___ hat on the cat', pic: 'cat', not: ['was', 'they'] }, to: { pic: 'park' }, into: { pic: 'box' }, she: { pic: 'hop' }, push: { pic: 'door' }, he: { pic: 'tent' },
+  of: { phrase: 'a cup ___ milk', pic: 'milk', not: ['she', 'was'] }, we: { pic: 'sing' }, me: { phrase: 'the dog and ___', pic: 'dog', not: ['is', 'the'] },
+  be: { phrase: 'I can ___ a cat', pic: 'cat', not: ['is', 'they'] }, was: { pic: 'dog' }, you: { phrase: 'Can ___ hop?', pic: 'hop', not: ['is', 'the'] }, they: { pic: 'shop' },
+  my: { pic: 'hat' }, by: { pic: 'chair' }, all: { pic: 'clap' }, are: { phrase: 'We ___ in bed', pic: 'bed', not: ['my', 'of'] },
+  sure: { phrase: 'I am ___ it is a pig', pic: 'pig', not: ['the', 'pull'] }, pure: { pic: 'snow' }, said: { pic: 'mum' }, so: { pic: 'sun' }, have: { pic: 'cat' }, like: { pic: 'jam' },
+  some: { pic: 'milk' }, come: { phrase: '___ to the park', pic: 'park', not: ['My', 'Of'] }, love: { pic: 'mum' }, do: { phrase: 'We ___ a big hop', pic: 'hop', not: ['is', 'the'] },
+  were: { pic: 'bath' }, here: { phrase: 'The cat is ___', pic: 'cat', not: ['to', 'my'] }, little: { pic: 'hen' }, says: { pic: 'dad' }, there: { pic: 'bug' },
+  when: { phrase: '___ can I go to bed?', pic: 'bed', not: ['Of', 'My'] }, what: { phrase: '___ is in the box?', pic: 'box', not: ['To', 'Of'] },
+  one: { pic: 'sock' }, out: { pic: 'mud' }, today: { pic: 'sun' },
+};
+export const readAlone = (word: string) => READ_ALONE[YEAR_R_WORDS.find((w) => w.toLowerCase() === word.toLowerCase()) ?? ''];
 
 /** Homophones and near-homophones: each word with a sentence (___ = the gap). */
 export const HOMOPHONES: [string, string][][] = [

@@ -1,5 +1,5 @@
 /** Pictures for the Word Detective Agency, all drawn for this app. */
-const INK = '#23324A';
+export const INK = '#23324A';
 export const svg = (b: string, vb = '0 0 64 64') => `<svg viewBox="${vb}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
 
 /** Detective Dot: a ladybird detective in a checked deerstalker hat, with a magnifying glass. */
@@ -99,3 +99,21 @@ export const OFFICE = svg(
   // desk lamp glow
   + `<path d="M150 150l20-38h28l20 38z" fill="#FFF1A8" opacity=".55"/>`,
   '0 0 400 220').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
+
+/** The bush that whoever did it hides behind. */
+export const BUSH = svg(`<path d="M4 58q-4-14 8-18 2-14 16-12 10-10 20 2 12 0 10 14 6 6 2 14z" fill="#5DB143" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="42" r="4" fill="#86CC63"/><circle cx="40" cy="38" r="5" fill="#86CC63"/><circle cx="50" cy="50" r="4" fill="#86CC63"/>`);
+
+/** Puzzle Lane: a folded map with a road on it. */
+export const MAP = svg(`<path d="M6 14l16-6 20 6 16-6v42l-16 6-20-6-16 6z" fill="#86CC63" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M22 8v42M42 14v42" stroke="${INK}" stroke-width="2.5"/><path d="M8 44q12-2 14-14t16-6 18-6" fill="none" stroke="#FFF8EC" stroke-width="6" stroke-linecap="round"/><circle cx="48" cy="22" r="5" fill="#E5484D" stroke="${INK}" stroke-width="2.5"/>`);
+
+/** Who's Who: a photo album of friends. */
+export const ALBUM = svg(`<rect x="7" y="8" width="50" height="48" rx="6" fill="#F2729B" stroke="${INK}" stroke-width="3.5"/><path d="M15 8v48" stroke="${INK}" stroke-width="3"/><rect x="21" y="15" width="29" height="28" rx="3" fill="#FFF8EC" stroke="${INK}" stroke-width="2.5"/><circle cx="35.500" cy="25" r="6" fill="#D9A066" stroke="${INK}" stroke-width="2"/><path d="M25 42q1-9 10.500-9T46 42z" fill="#2EC4B6" stroke="${INK}" stroke-width="2"/><path d="M24 50h22" stroke="#FFF8EC" stroke-width="4" stroke-linecap="round"/>`);
+
+/** Dot's Agency: a round wooden kiosk with a tin roof, a striped awning and a pinboard. */
+export const KIOSK = svg(
+  `<ellipse cx="150" cy="286" rx="132" ry="12" fill="${INK}" opacity=".14"/>`
+  + `<path d="M40 104h220v176q0 6-6 6H46q-6 0-6-6z" fill="#D9A066" stroke="${INK}" stroke-width="5"/><path d="M70 110v174M230 110v174" stroke="#A86B3C" stroke-width="4"/>`
+  + `<path d="M24 104q8-58 126-60 118 2 126 60z" fill="#2EC4B6" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M84 54q-26 18-30 48M150 46v56M216 54q26 18 30 48" stroke="${INK}" stroke-width="3" opacity=".35" fill="none"/>${[46, 98, 150, 202, 254].map((x) => `<circle cx="${x}" cy="97" r="4" fill="#9EE6C9"/>`).join('')}`
+  + `<path d="M172 34l14 16" stroke="#A86B3C" stroke-width="10" stroke-linecap="round"/><circle cx="154" cy="20" r="17" fill="#BFE6FF" stroke="#CBD5E1" stroke-width="8"/><circle cx="154" cy="20" r="21.500" fill="none" stroke="${INK}" stroke-width="3"/>`
+  + `<path d="M30 104h240v18q-10 14-20 0-10 14-20 0-10 14-20 0-10 14-20 0-10 14-20 0-10 14-20 0-10 14-20 0-10 14-20 0-10 14-20 0-10 14-20 0-10 14-20 0-10 14-20 0z" fill="#FFF8EC" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>${[30, 70, 110, 150, 190, 230].map((x) => `<path d="M${x + 1} 106h19v16q-10 13-19 0z" fill="#E5484D"/>`).join('')}`,
+  '0 0 300 300');

@@ -1,44 +1,40 @@
-# The Word Detective Agency (Tricky Words)
+# Word Detectives (Tricky Words)
 
-Tricky Words is now the **Word Detective Agency**, for both children. This is step 6a of the
-plan. Step 6b, the Spellings workshop, comes next.
+For both children. **Detective Dot**, a ladybird in a checked deerstalker hat, has a wooden kiosk on
+**Puzzle Lane**: a road through six neighbourhoods with seven little mysteries in each. Every word is a
+clue, and every mystery ends with a new friend who had a kind reason. Nobody is ever naughty.
 
-**Detective Dot**, a ladybird in a checked deerstalker hat with a magnifying glass, runs the
-agency. Every word is a mystery, and every few words make a case.
+## The front page
 
-## The agency's front page
-
-- Dot says hello (or what the next case is about).
-- **Case N**: a case file with the next case's name ("The missing bun", "The blue paw prints",
-  and so on: eight stories that take turns).
-- **My casebook**: every word, in three groups. Tap a word to hear it (and, for Ezra, its
-  sentence; for Ebony-Rose, its meaning).
-  - **Solved**: five right in a row.
-  - **On the case**: tried, not solved yet.
-  - **Not opened yet**.
-- **The clue board**: a pinned photo of who did it, for each solved case.
+- **Next case**: the biggest button, with the name of the mystery.
+- **Map**: Puzzle Lane. Bakery Row is open at first. Solving a neighbourhood's seven mysteries opens the
+  next; the others are wrapped up like presents. When all seven are solved, any of them can be played again.
+- **The badge**: Junior Detective, then Clue Finder (3 mysteries), Sharp Eye (9), Super Sleuth (18), Master
+  Detective (27) and Chief of Puzzle Lane (42). Each new badge comes with a gadget.
+- **My casebook**: a sticker for every word, on the page of the place it was first met. Gold is solved (five
+  right in a row), cream is on the case, a dotted ring is still to find. Tap one to hear it.
+- **Who's Who**: the 36 friends, in grey until they are found.
+- **The clue board** on the kiosk: photos of who it was, for the last eight mysteries.
 
 ## A case
 
-**Cold cases** come first: words already solved that are due to come back (one for Ezra, up to
-two for Ebony-Rose). Then each word in the case:
+**Cold cases** first: solved words that are due to come back (one for Ezra, up to two for Ebony-Rose). A cold
+word is never also one of the case's words. Then, for each word:
 
 | | Ezra (Year R) | Ebony-Rose (Year 3) |
 |---|---|---|
-| 1 | **Find the word**: hear it (a grown-up's recording if there is one), tap it among word cards | **Meaning clue**: "It means: a place where you borrow books." Pick the word |
-| 2 | **Read it in a sentence**: the sentence is read out; tap the word in it | **In context**: a sentence with a gap; pick the word that fits |
-| 3 | | **How it is built**: tap its two parts in order (dis + appear, with what the part means), or clap it and say how many syllables |
-| End | **Footprint trail**: Dot says each case word; follow the footprints to whoever did it | **Crack the code**: two homophone sentences (there, their, they're; here, hear; and so on) |
+| 1 | **Read it alone** (words tried twice or more, from Practise up): the word is written and nobody says it; which picture goes with it? | **Meaning clue**: which word is it? |
+| 2 | **Magnifier hunt**: words are stuck on things in the picture. Find the one Dot says, by tapping or by dragging the magnifier | **In context**: which word fits the gap? |
+| 3 | **In a sentence**: tap the word in it | **Secret note** (from Practise up): hear it and spell it on the letter pad |
+| 4 | | **How it is built**: its parts, its spelling chunks, or its syllables |
+| End | **Footprint trail** | **Crack the code**: homophones |
 
-Then **Case solved!**: who did it, a stamp, a photo on the clue board, and Next case.
-
-- A wrong card shakes and fades. At the Explore and Practise levels the right one glows straight
-  away; otherwise after two slips.
-- Each word's result goes into how the word is going (the same record the grown-ups' lists
-  page shows). Answers count towards today's goal, and a case is a round (train tickets as usual).
-- **Levels**: Tricky Words now has a level like Number, Tables and Spellings (grown-ups, Learning).
-  The level sets how many cards there are to choose from (2 at Explore, 3 at Practise, 3 or 4
-  after that) and how many words are in a case (3 to 5).
+- The **case board** along the top has a place for each word, and whoever did it fills with colour as they are found.
+- A wrong card wobbles and fades with an orange edge (never red). At Explore and Practise the right one glows
+  straight away, otherwise after two slips. In the picture it twinkles after five seconds.
+- **Secret notes**: after a wrong first try the right letters stay, in green. After a second, the word is shown
+  letter by letter, covered up, and written once more. A miss goes on her pile, which the Word Workshop uses too.
+- There is always a Next case button. If a train ticket has just been earned, a line says so.
 
 ## The school's words
 
@@ -58,25 +54,18 @@ Then **Case solved!**: who did it, a stamp, a photo on the clue board, and Next 
 
 ## Files
 
-- `src/homework/detective/agency.ts`: the agency, cases, finales, casebook, and the school lists.
-- `src/homework/detective/bank.ts`: the words, sentences, meanings, syllables, parts and homophones.
-- `src/homework/detective/art.ts`: Dot, the office, case files, the casebook, footprints and stamps.
-- `tests/detective.test.ts`: checks on the word bank, the school lists, and both children's cases opening.
+- `src/homework/detective/agency.ts`: the front page, moving between pages, the school's lists.
+- `case.ts`: a case from first page to friend. `plan.ts`: the recipes (lists of clue names). `clues/`: one file for each kind of clue.
+- `stories.ts`: the neighbourhoods and 42 mysteries. `friends.ts`: the 36 friends and their drawings. `scene.ts`, `scenes.ts`: the pictures.
+- `map.ts`, `album.ts`, `caseBoard.ts`, `ranks.ts`: the map, the two albums, the board, the badges.
+- `save.ts`: what is remembered (version 2), and bringing an older save up to date. Joining two tablets: `mergeDetective` in `src/family/merge.ts`.
+- `bank.ts`: words, sentences, meanings, parts, chunks, homophones, and Read it alone. `art.ts`, `pics.ts`: other drawings.
+- `src/homework/letterPad.ts`: the letter pad, shared with the Word Workshop.
 
 ## Tested
 
-- Ezra (844 x 390, touch only): opened the agency, a wrong card shook and faded, the close button
-  went back to the agency from inside a case, then two cases solved (Find the word, Tap it in the
-  sentence, and the footprint trail). Both cases saved with their culprits, the casebook showed
-  only the 4 words he had tried as "on the case" (out of 49), the cases and the two clue-board
-  photos were still there after a reload, and back to the classroom. No button smaller than 56 px,
-  no errors.
-- Ebony-Rose (1280 x 800, keyboard only): the same checks, with Meaning, Use it in a sentence,
-  syllables and the homophone code. 4 of 104 words on the case, matching the 4 tried. No button
-  smaller than 56 px, no errors. The word-parts step comes up only for words with a prefix or
-  suffix: it was played in an earlier run, not in this one.
-- Opening the agency from the classroom took 0.07 s (Ezra) and 0.2 s (Ebony-Rose).
-- This was in a desktop browser with software graphics and no speech voices; it has not been tried
-  on a real tablet. Spoken words were not heard, only timed.
-- Unit tests: `tests/detective.test.ts` (12), with the full suite at 584 passing.
-- Screenshots: `docs/screenshots/dt-01` to `dt-07` (Ezra) and `dt-08` (Ebony-Rose's steps).
+- `tests/detective.test.ts` (12) and `tests/detective2.test.ts` (21): the word bank, the stories (kind words only), old saves,
+  joining two tablets, all 42 mysteries in order, and whole cases played for both children at Explore, Develop and Master.
+- In a desktop browser at 844 x 390 and 1280 x 800: every page opened and a whole case played as each child. No button smaller
+  than 56 px (72 px for Ezra, except the two in the header), nothing cut off, no errors.
+- Not tried on a real tablet, and nobody has listened to the spoken lines.

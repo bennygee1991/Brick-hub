@@ -194,8 +194,8 @@ export interface Progress {
   myGarden?: MyGarden;
   /** French Town. Read it through frenchOf() (homework/french/save.ts), which brings an older one up to date. */
   frenchTown?: FrenchTownSave;
-  /** Word Detective Agency: cases solved, and who did it in each (for the clue board). */
-  detective?: { cases: number; culprits: string[] };
+  /** Word Detectives. Read it through detectiveOf() (homework/detective/save.ts), which brings an older one up to date. */
+  detective?: DetectiveSave;
   /** Word Workshop (Spellings). Read it through workshopOf() (homework/spell/save.ts), which brings an older one up to date. */
   wordWorkshop?: WordWorkshopSave;
   /** Learning Arcade: per cabinet and mode, the best score, last score and plays; and questions to try again. */
@@ -207,6 +207,33 @@ export interface Progress {
   /** Trophy shelf: a finished world's once-only celebration has been seen, by world. */
   trophies?: Record<string, 'celebrated'>;
   updatedAt: string;
+}
+
+/** Word Detectives, version 2. Version 1 had only cases and culprits. */
+export interface DetectiveSave {
+  v: 2;
+  /** Mysteries solved, replays too. */
+  cases: number;
+  /** Who did it in the last 40, for the clue board: friend ids, or "chien:#23324A" from version 1. */
+  culprits: string[];
+  /** Stories solved, by id. */
+  solved: string[];
+  /** Mystery friends met, by id. */
+  friends: string[];
+  /** The last rank that has been celebrated, and the gadgets won. */
+  rank: number;
+  gadgets: string[];
+  disguise?: string;
+  disguises: string[];
+  /** The neighbourhood last visited, and the furthest one open. */
+  hood: number;
+  open: number;
+  lastDaily?: string;
+  dailyStreakDays: string[];
+  /** The day each word was solved, by lower-case word. */
+  stickers: Record<string, string>;
+  /** The neighbourhood where each word was first met. */
+  met: Record<string, number>;
 }
 
 /** Word Workshop, version 2. Version 1 had only stars, rounds, jar and sounds. */

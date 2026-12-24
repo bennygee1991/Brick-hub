@@ -651,32 +651,32 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Detectives M1**
 
-- [ ] **1** Bug fixes: duplicate words, Next case, trail records, speech
-- [ ] **2** Palette, own culprit art and save version 2
-- [ ] **3** Word bank: parts or syllables for every word, affix decoys, capitals
+- [x] **1** Bug fixes: duplicate words, Next case, trail records, speech
+- [x] **2** Palette, own culprit art and save version 2
+- [x] **3** Word bank: parts or syllables for every word, affix decoys, capitals
 
 **Session Detectives M2**
 
-- [ ] **4** Case engine refactor (stories, scenes, clue types)
-- [ ] **5** 42 stories and 36 mystery friends (content)
-- [ ] **6** Puzzle Lane map and neighbourhoods
+- [x] **4** Case engine refactor (stories, scenes, clue types)
+- [x] **5** 42 stories and 36 mystery friends (content)
+- [x] **6** Puzzle Lane map and neighbourhoods
 
 **Session Detectives M3**
 
-- [ ] **7** The agency front page
-- [ ] **8** Investigation scenes and the Magnifier Hunt
-- [ ] **9** The case board and silhouette reveal
+- [x] **7** The agency front page
+- [x] **8** Investigation scenes and the Magnifier Hunt
+- [x] **9** The case board and silhouette reveal
 
 **Session Detectives M4**
 
-- [ ] **10** Ezra: Read it alone
-- [ ] **12** Ebony-Rose: Secret Notes (spell the word)
-- [ ] **17** Detective ranks and gadgets
+- [x] **10** Ezra: Read it alone
+- [x] **12** Ebony-Rose: Secret Notes (spell the word)
+- [x] **17** Detective ranks and gadgets
 
 **Session Detectives M5**
 
-- [ ] **18** Casebook sticker album and Who's Who album
-- [ ] **22** Celebrations and juice pass
+- [x] **18** Casebook sticker album and Who's Who album
+- [x] **22** Celebrations and juice pass
 
 **Session Detectives M-art** (may take several sittings)
 

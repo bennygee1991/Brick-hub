@@ -8,6 +8,7 @@
  * - Homework progress: the newer copy wins, but each day's counts keep the higher number, and
  *   nothing won is lost: best scores, stations, stars, stickers and trophies come from both,
  *   and a robot named on one tablet keeps its name. The Word Workshop's words, toys and cards likewise.
+ *   Word Detectives keeps every mystery solved, friend and sticker.
  *   French Town keeps every stamp and the better-practised copy of each word.
  *   A Treasure Hunt carries on from whichever tablet got furthest.
  * - Family settings: the newer copy wins.
@@ -102,7 +103,7 @@ const both = <T>(a: T[] = [], b: T[] = []) => [...new Set([...a, ...b])];
 const latest = (a?: string, b?: string) => ((a ?? '') > (b ?? '') ? a : b);
 function eachOf<T>(a: Record<string, T> = {}, b: Record<string, T> = {}, join: (x: T, y: T) => T): Record<string, T> {
   const out: Record<string, T> = { ...b, ...a };
-  for (const k of Object.keys(a)) if (b[k]) out[k] = join(a[k], b[k]);
+  for (const k of Object.keys(a)) if (k in b) out[k] = join(a[k], b[k]);
   return out;
 }
 /** The words from both jars; `base` is the newer copy, for what the characters wear. */
@@ -123,6 +124,24 @@ function mergeWords(base: WorkshopLike, older: WorkshopLike): WorkshopLike {
   out.cosmetics = { ...older.cosmetics, ...base.cosmetics, owned: both(older.cosmetics?.owned, base.cosmetics?.owned) };
   if (base.lastVisit || older.lastVisit) out.lastVisit = latest(base.lastVisit, older.lastVisit);
   if (base.lastParade || older.lastParade) out.lastParade = latest(base.lastParade, older.lastParade);
+  return out;
+}
+/** Word Detectives: an older copy has only cases and culprits. */
+interface DetectiveLike {
+  v?: number; cases?: number; culprits?: string[]; solved?: string[]; friends?: string[]; gadgets?: string[]; disguises?: string[]; dailyStreakDays?: string[];
+  rank?: number; open?: number; lastDaily?: string; stickers?: Record<string, string>; met?: Record<string, number>;
+}
+/** Mysteries, friends, ranks and stickers from both; `base` is the newer copy, for where they were and what Dot wears. */
+export function mergeDetective(base: DetectiveLike, older: DetectiveLike): DetectiveLike {
+  const cases = Math.max(base.cases ?? 0, older.cases ?? 0), culprits = (older.cases ?? 0) > (base.cases ?? 0) ? older.culprits : base.culprits;
+  const out: DetectiveLike = { ...older, ...base, cases, culprits: culprits ?? [] };
+  if (base.v !== 2 && older.v !== 2) return out;
+  if (base.v !== 2 || older.v !== 2) return { ...(base.v === 2 ? base : older), cases, culprits: culprits ?? [] };
+  for (const k of ['solved', 'friends', 'gadgets', 'disguises', 'dailyStreakDays'] as const) out[k] = both(older[k], base[k]);
+  out.rank = Math.max(base.rank ?? 0, older.rank ?? 0); out.open = Math.max(base.open ?? 0, older.open ?? 0);
+  out.stickers = eachOf(base.stickers, older.stickers, (x, y) => (x < y ? x : y));
+  out.met = eachOf(base.met, older.met, Math.min);
+  if (base.lastDaily || older.lastDaily) out.lastDaily = latest(base.lastDaily, older.lastDaily);
   return out;
 }
 interface HuntLike { seed?: number; stop: number; right: number; asked: number; runs: number; told?: boolean }
@@ -168,6 +187,8 @@ export function mergeProgress<T extends ProgressLike>(a: T | undefined, b: T | u
   }
   const wx = (base as { wordWorkshop?: WorkshopLike }).wordWorkshop, wy = (older as { wordWorkshop?: WorkshopLike }).wordWorkshop;
   if (wx || wy) (out as Record<string, unknown>).wordWorkshop = wx && wy ? mergeWords(wx, wy) : wx ?? wy;
+  const dx = (base as { detective?: DetectiveLike }).detective, dy = (older as { detective?: DetectiveLike }).detective;
+  if (dx || dy) (out as Record<string, unknown>).detective = dx && dy ? mergeDetective(dx, dy) : dx ?? dy;
   const town = mergeFrench((base as Record<string, unknown>).frenchTown, (older as Record<string, unknown>).frenchTown, base.updatedAt.slice(0, 10));
   if (town) (out as Record<string, unknown>).frenchTown = town;
   for (const k of ['questHunt', 'questTogether']) {
