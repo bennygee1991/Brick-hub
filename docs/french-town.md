@@ -46,7 +46,17 @@ Each place has its own page:
 - French is spoken by the tablet's own French voice. If the tablet has none, the place page says
   so, and the "say it like" guides are there for reading aloud.
 
+## The rebuild
+
+- **M1.** Words are dealt from one shuffled pack, so a round never repeats a word while others wait. Questions with
+  no wrong answer ("How do you feel?") aren't counted as right ones. Lucie gives her whole welcome once a visit.
+  Leaving a screen stops anything still waiting to be said. The ages offered follow the child's school year.
+- **The station map** turns like a satnav: the walker always faces up, so "à gauche" is always the left-hand road.
+  Only the road walked and the next junction show; the station appears after the last turn. Six routes each.
+
 ## Files
+
+- `src/homework/french/route.ts` and `satnav.ts`: the routes and the turning map.
 
 - `src/homework/french/town.ts`: the 3D square, walking, the passport, the dock.
 - `src/homework/french/place.ts`: a place's page, Learn, Listen, Read, Make a sentence, and the six jobs.

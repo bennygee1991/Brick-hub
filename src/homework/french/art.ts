@@ -155,6 +155,8 @@ const arrow = (rot: number, colour: string) => svg(`<circle cx="32" cy="32" r="2
 export const LEFT = arrow(-90, '#3B5BDB');
 export const RIGHT = arrow(90, '#E5484D');
 export const STRAIGHT = arrow(0, '#5DB143');
+/** Lucie's pointing hand (from below, in her striped sleeve). */
+export const HAND = svg(`<path d="M22 50h22v12H22z" fill="#FFFFFF" ${st()}/><path d="M22 56h22" stroke="#3B5BDB" stroke-width="3"/><path d="M27 32V10a5 5 0 0 1 10 0v17l9 2c4 1 5 4 4 8l-2 9c-1 4-3 5-6 5H28c-3 0-5-1-6-4l-6-9c-2-3 0-7 3-6 3 0 5 1 6 3z" fill="#FFC2A1" ${st()}/>`);
 export const BILLET = svg(`<path d="M6 18h52v10a4 4 0 0 0 0 8v10H6V36a4 4 0 0 0 0-8z" fill="#FFD84D" ${st()}/><path d="M42 18v28" stroke="${INK}" stroke-width="2" stroke-dasharray="3 3"/><rect x="12" y="26" width="22" height="4" rx="2" fill="#F5A524"/><rect x="12" y="34" width="14" height="4" rx="2" fill="#F5A524"/>`);
 /** A train with no face: windows, wheels and a funnel. */
 export const TRAIN = svg(`<rect x="6" y="20" width="36" height="26" rx="5" fill="#3B5BDB" ${st()}/><rect x="40" y="28" width="18" height="18" rx="4" fill="#E5484D" ${st()}/><rect x="12" y="25" width="10" height="9" rx="2" fill="#BFE6FF" ${st(2)}/><rect x="26" y="25" width="10" height="9" rx="2" fill="#BFE6FF" ${st(2)}/><rect x="46" y="16" width="7" height="12" rx="2" fill="${INK}"/><circle cx="16" cy="50" r="6" fill="${INK}"/><circle cx="34" cy="50" r="6" fill="${INK}"/><circle cx="50" cy="50" r="6" fill="${INK}"/><path d="M4 58h56" ${st(3)}/>`);

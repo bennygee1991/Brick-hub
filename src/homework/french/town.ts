@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { pickRay } from '../../core/bake';
+import { isCalm } from '../../core/calm';
 import { sfx, tune } from '../../core/audio';
 import { buildAvatar, profileAvatar } from '../../core/avatar3d';
 import { createStage } from '../../core/engine';
@@ -346,9 +347,11 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
   // ---------------------------------------------------------------- taps
   const ray = pickRay();
   const ndc = new THREE.Vector2();
+  let taps = 0;
   function tapAt(ev: PointerEvent) {
     if (inside || root.querySelector('.ft-passport')) return;
     const r = stage3.renderer.domElement.getBoundingClientRect();
+    taps++;
     ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const hits = ray.intersectObjects(spots.flatMap((s) => [s.group, s.sign]), true);
@@ -360,6 +363,8 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
     const p = new THREE.Vector3();
     if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) { path = route(p.setY(0)); goal = null; }
   }
+  // The thumb's side of the screen belongs to the stick, which passes its taps to tapAt itself; the canvas
+  // hears the rest (and the mouse, when there is no stick). A tap only ever reaches one of them.
   stage3.renderer.domElement.addEventListener('pointerup', (ev) => tapAt(ev));
 
   const onKey = (e: KeyboardEvent) => {
@@ -406,7 +411,7 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
     av.group.rotation.y += dr * Math.min(1, dt * 10);
     av.update(dt, t);
     spray.children.forEach((d, k) => { const a = d.userData.a as number; const ph = (t * 0.9 + k * 0.125) % 1; d.position.set(Math.cos(a) * (0.3 + ph * 1.2), 2.0 + Math.sin(ph * Math.PI) * 0.6 - ph * 1.3, Math.sin(a) * (0.3 + ph * 1.2)); });
-    for (const s of spots) s.sign.position.y += (Math.sin(t * 2 + s.door.x) * 0.002);
+    if (!isCalm()) for (const s of spots) s.sign.position.y += (Math.sin(t * 2 + s.door.x) * 0.002);
     // Wide, short screens see less height, so the camera sits higher and further back
     const wide = Math.min(1, Math.max(0, (camera.aspect - 1.4) / 0.8));
     const tx = pos.x * (0.75 - wide * 0.15), tz = Math.max(-2.5, pos.z);
@@ -433,7 +438,7 @@ export function openFrenchTown(parent: HTMLElement, o: { child: Child; rng?: () 
 
   if (location.search.includes('test')) {
     (window as any).__town = {
-      state: () => ({ x: pos.x, z: pos.z, inside: !!inside, goal, path: path.length, stamps: [...stampsOf(c)] }),
+      state: () => ({ x: pos.x, z: pos.z, inside: !!inside, goal, taps, path: path.length, stamps: [...stampsOf(c)] }),
       walkTo: (id: PlaceId) => walkTo(id), goIn: (id: PlaceId) => goIn(id), passport,
       resetStamps: () => { stampsOf(c).length = 0; for (const k of Object.keys(progressFor(c.key).bests)) if (k.startsWith('ft-')) delete progressFor(c.key).bests[k]; touchProgress(c.key); drawPass(); },
       screenOf: (id: PlaceId) => { const s = spots.find((x) => x.id === id)!; const v = s.door.clone().setY(1.2).project(camera); const r = stage3.renderer.domElement.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },

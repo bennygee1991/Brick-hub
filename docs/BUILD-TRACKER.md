@@ -581,8 +581,8 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session French M1**
 
-- [ ] **1** Bug sweep
-- [ ] **2** Satnav station map
+- [x] **1** Bug sweep
+- [x] **2** Satnav station map (Ezra's junctions are a T, not a crossroads, as he is never asked to go straight on; his hand points once only the right arrow is left)
 
 **Session French M2**
 

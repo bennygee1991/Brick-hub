@@ -186,4 +186,4 @@ export function setItems(set: WordSet, young: boolean, name: string): FrenchItem
 /** The sets a child sees at a place. */
 export const setsFor = (p: Place, young: boolean) => p.sets.filter((s) => !young || s.young);
 /** Tiles joined into a sentence the voice can say ("Je voudrais un croissant, s'il vous plaît"). */
-export const sentenceText = (tiles: string[]) => tiles.join(' ').replace(/ s'il vous plaît/g, ", s'il vous plaît");
+export const sentenceText = (tiles: string[]) => tiles.join(' ').replace(/ (s'il vous plaît|merci)(?=$|,)/g, ', $1');

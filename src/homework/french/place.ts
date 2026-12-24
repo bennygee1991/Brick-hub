@@ -18,6 +18,8 @@ import { confettiBurst, fanfare } from '../celebrate';
 import { countAnswer, countRound, shuffled } from '../practice';
 import { hasFrench, hush, speak } from '../speech';
 import * as A from './art';
+import { OLDER_ROUTES, YOUNG_ROUTES } from './route';
+import { satnav } from './satnav';
 import { ANIMALS, FAMILY, FOOD, FRUIT, FRUIT_PLURAL, LIKES, sentenceText, setItems, setsFor, type FrenchItem, type Place, type Sentence, type WordSet } from './words';
 import { FRENCH_TOPICS } from './topics';
 
@@ -30,9 +32,29 @@ export interface PlaceHost {
   onClose(): void;
 }
 
-const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
+const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix',
+  'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt'];
 const fr = (t: string) => speak(t.replace(/…/g, ''), { lang: 'fr' });
 const en = (t: string) => speak(t);
+/** The same, once the line before has been said. Moving on (hush) drops it, so it never talks over the next screen. */
+const thenFr = (t: string) => speak(t.replace(/…/g, ''), { lang: 'fr', queue: true });
+const thenEn = (t: string) => speak(t, { queue: true });
+
+/** Deals `n` from a shuffled pool in order. A new shuffle only when the pool runs out, and never the same one twice running. */
+export function deal<T>(pool: T[], n: number, r: () => number): T[] {
+  const out: T[] = [];
+  while (pool.length && out.length < n) {
+    const deck = shuffled(pool, r);
+    if (deck.length > 1 && deck[0] === out[out.length - 1]) deck.push(deck.shift()!);
+    out.push(...deck.slice(0, n - out.length));
+  }
+  return out;
+}
+/** Four ages to choose from, round the child's own (Year 3 is 7). */
+export const agesFor = (yearGroup: string): number[] => {
+  const age = Math.min(18, (Number(yearGroup) || 3) + 4);
+  return [age - 1, age, age + 1, age + 2];
+};
 
 export const stampsOf = (c: Child): string[] => (progressFor(c.key).frenchTown ??= { stamps: [] }).stamps;
 export const bestOf = (c: Child, key: string) => progressFor(c.key).bests[`ft-${key}`] ?? 0;
@@ -48,6 +70,14 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   let againFn: (() => void) | null = null;
   let offKeys: (() => void) | null = null;
   let closed = false;
+  let welcomed = false;
+  /** Goes up each time the screen changes, so nothing left over from the last one runs or speaks. */
+  let screen = 0;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  function later(fn: () => void, ms: number) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); }
+  /** Once `p` is over (something said, or a walk), and after a moment, unless the child has moved on. */
+  function after(p: Promise<unknown>, ms: number, fn: () => void) { const was = screen; void p.then(() => { if (was === screen && !closed) later(fn, ms); }); }
+  function fresh() { screen++; timers.forEach(clearTimeout); timers.clear(); hush(); }
 
   // ---------------------------------------------------------------- the frame
   const box = h('div', { class: `hw-round ft-place ${young ? 'young' : ''}`, role: 'dialog', 'aria-label': place.name, style: `--act:${place.colour}` });
@@ -62,7 +92,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   const lucie = (text: string) => h('div', { class: 'ft-lucie' }, h('span', { class: 'ft-lucie-face', html: A.LUCIE }), h('div', { class: 'nr-bubble ft-bubble', role: 'status' }, text));
   let view: 'home' | 'game' = 'home';
   function back() { if (view === 'game') home(); else close(); }
-  function close() { if (closed) return; closed = true; offKeys?.(); window.removeEventListener('keydown', onEsc); hush(); box.remove(); host.onClose(); }
+  function close() { if (closed) return; closed = true; fresh(); offKeys?.(); window.removeEventListener('keydown', onEsc); box.remove(); host.onClose(); }
   const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); back(); } };
   window.addEventListener('keydown', onEsc);
   const answer = (right: boolean, secs: number) => { const t = countAnswer(c, right, secs, 'french'); if (t) host.onTicket(t); };
@@ -70,7 +100,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
 
   // ---------------------------------------------------------------- the place's own page
   function home() {
-    offKeys?.(); offKeys = null; view = 'home';
+    fresh(); offKeys?.(); offKeys = null; view = 'home';
     const sets = setsFor(place, young);
     const stamped = stampsOf(c).includes(place.id);
     const tile = (label: string, sub: string, icon: string, cls: string, key: string, fn: () => void) => {
@@ -90,18 +120,19 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
     const line = young ? place.hello.young : place.hello.older;
     const note = hasFrench() ? null : h('p', { class: 'fr-note' }, 'This tablet has no French voice yet, so each word has a "say it like" guide. A grown-up can add a French voice in the tablet\'s settings.');
     main.replaceChildren(h('div', { class: 'ft-home' }, lucie(line), h('div', { class: 'ft-acts' }, ...btns), note));
-    const say = () => { void en(line).then(() => fr(place.name)); };
+    const say = () => { void en(line); void thenFr(place.name); };
     setAgain(say);
-    say();
+    // The whole welcome once; back from an activity, just where we are
+    if (welcomed) void fr(place.name); else { welcomed = true; say(); }
     (stamped ? btns[0] : btns.find((b) => !b.querySelector('.ft-done')) ?? jobBtn).focus();
   }
 
   // ---------------------------------------------------------------- learn
   function learn(s: WordSet, k: number) {
-    view = 'game';
+    fresh(); view = 'game';
     const items = setItems(s, young, name);
     const it = items[k];
-    const hear = button({ icon: 'soundOn', label: young ? '' : 'Hear it', aria: `Hear ${it.fr}`, colour: 'blue', big: true, onClick: () => void fr(it.fr) });
+    const hear = button({ icon: 'soundOn', label: young ? '' : 'Hear it', aria: `Hear ${it.fr}`, colour: 'blue', big: true, onClick: () => { stopTurn(card); void fr(it.fr); } });
     const turn = h('button', { class: 'btn green big ft-turn', type: 'button', 'aria-label': 'Your turn: say it' }, htmlEl(MOUTH_ICON), young ? null : 'Your turn');
     turn.addEventListener('click', () => yourTurn(card, it));
     const prev = button({ icon: 'back', aria: 'Back one', colour: 'white', round: true, onClick: () => learn(s, k - 1) });
@@ -120,26 +151,27 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
       h('div', { class: 'row' }, prev, hear, turn, next));
     main.replaceChildren(card);
     setAgain(() => void fr(it.fr));
-    void (k === 0 ? en(young ? `Listen, then say it!` : `Listen to each word, then say it yourself.`).then(() => fr(it.fr)) : fr(it.fr));
+    if (k === 0) { void en(young ? `Listen, then say it!` : `Listen to each word, then say it yourself.`); void thenFr(it.fr); } else void fr(it.fr);
     keys((e) => { if (e.key === 'ArrowRight' && !last) learn(s, k + 1); if (e.key === 'ArrowLeft' && k > 0) learn(s, k - 1); });
     hear.focus();
   }
 
   /** "Your turn": the tablet says it, then waits while the child says it out loud. Nothing is recorded. */
+  function stopTurn(card: HTMLElement) { fresh(); card.querySelector('.ft-wait')?.remove(); }
   function yourTurn(card: HTMLElement, it: FrenchItem) {
-    card.querySelector('.ft-wait')?.remove();
+    stopTurn(card);
     const ring = h('div', { class: 'ft-wait', role: 'status' }, htmlEl(MOUTH_ICON), h('b', {}, young ? 'Your turn!' : 'Your turn: say it out loud!'));
     card.append(ring);
-    void fr(it.fr).then(() => {
+    after(fr(it.fr), 0, () => {
       ring.classList.add('go');
-      setTimeout(() => { if (!ring.isConnected) return; ring.classList.remove('go'); ring.querySelector('b')!.textContent = young ? 'Brilliant!' : 'Très bien !'; sfx('coin'); void fr('Très bien !'); setTimeout(() => ring.remove(), 1600); }, 2600);
+      later(() => { ring.classList.remove('go'); ring.querySelector('b')!.textContent = young ? 'Brilliant!' : 'Très bien !'; sfx('coin'); void fr('Très bien !'); later(() => ring.remove(), 1600); }, 2600);
     });
   }
 
   // ---------------------------------------------------------------- a picture-choice quiz (Listen and Read share it)
   interface Q { ask: () => void; askText: string; prompt: HTMLElement; options: { el: HTMLElement; right: boolean }[]; after: string }
   function quiz(key: string, qs: Q[], done: (right: number) => void) {
-    view = 'game';
+    fresh(); view = 'game';
     let i = 0, right = 0, tries = 0, locked = false, t0 = 0;
     const pips = h('div', { class: 'ft-dots big', 'aria-hidden': 'true' }, ...qs.map(() => h('i')));
     const askEl = h('div', { class: 'hw-asked' });
@@ -170,7 +202,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
         if (tries === 0) right++;
         answer(tries === 0, secs);
         pips.children[i]?.classList.add(tries === 0 ? 'star' : 'was');
-        void fr(qs[i].after).then(() => setTimeout(next, 350));
+        after(fr(qs[i].after), 350, next);
         return;
       }
       tries++; sfx('oops'); el.classList.add('bad'); el.setAttribute('disabled', '');
@@ -178,8 +210,8 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
         locked = true; answer(false, secs);
         choices.querySelector('[data-right="true"]')?.classList.add('glow');
         pips.children[i]?.classList.add('was');
-        void fr(qs[i].after).then(() => setTimeout(next, 900));
-      } else void en(young ? 'Try again!' : 'Not quite. Listen again!').then(() => qs[i].ask());
+        after(fr(qs[i].after), 900, next);
+      } else after(en(young ? 'Try again!' : 'Not quite. Listen again!'), 0, () => qs[i].ask());
     };
     const next = () => { i++; if (i < qs.length) show(); else { offKeys?.(); offKeys = null; setBest(c, key, right); round(); done(right); } };
     keys((e) => { if (/^[1-6]$/.test(e.key)) choices.querySelector<HTMLButtonElement>(`[data-key="${e.key}"]`)?.click(); });
@@ -208,7 +240,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   function listen() {
     const pool = allItems();
     const n = young ? 5 : 6;
-    const plan = Array.from({ length: n }, (_, k) => shuffled(pool, r)[k % pool.length]);
+    const plan = deal(pool, n, r);
     const qs: Q[] = plan.map((it) => ({
       ask: () => void fr(it.fr), askText: young ? 'Listen. Tap the picture!' : 'Listen. Which picture is it?',
       prompt: button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void fr(it.fr) }),
@@ -222,7 +254,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
   function read() {
     const pool = allItems();
     const n = 6;
-    const plan = Array.from({ length: n }, (_, k) => shuffled(pool, r)[k % pool.length]);
+    const plan = deal(pool, n, r);
     const qs: Q[] = plan.map((it, k) => k % 2 === 0
       ? { ask: () => void en('Read the French. Which picture is it?'), askText: 'Read it. Which picture is it?', prompt: h('b', { class: 'ft-read', lang: 'fr' }, it.fr),
         options: shuffled([it, ...others(it, pool, 3)], r).map((x) => ({ el: picBtn(x), right: x === it })), after: it.fr }
@@ -233,7 +265,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
 
   // ---------------------------------------------------------------- build a sentence (Year 3)
   function build(k = 0, right = 0) {
-    view = 'game';
+    fresh(); view = 'game';
     const list = place.sentences(name);
     const s: Sentence = list[k];
     const order = s.tiles;
@@ -263,10 +295,10 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
         sfx('coin');
         const say = sentenceText(order);
         enEl.hidden = false;
-        void fr(say).then(() => setTimeout(() => {
+        after(fr(say), 900, () => {
           if (k + 1 < list.length) build(k + 1, right + (ok ? 1 : 0));
           else { setBest(c, `${place.id}-build`, right + (ok ? 1 : 0)); round(); endCard(right + (ok ? 1 : 0), list.length, () => build()); }
-        }, 900));
+        });
       } else (tiles.find((x) => !x.hidden) as HTMLElement)?.focus();
     };
     const enEl = h('p', { class: 'ft-en' }, s.en);
@@ -277,13 +309,13 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
       slots, h('div', { class: 'ft-tiles' }, ...tiles), enEl,
       h('div', { class: 'ft-dots', 'aria-hidden': 'true' }, ...list.map((_, j) => h('i', { class: j === k ? 'on' : j < k ? 'was' : '' })))));
     setAgain(() => void fr(sentenceText(order)));
-    void en(`Make this in French: ${s.en}`).then(() => fr(sentenceText(order)));
+    void en(`Make this in French: ${s.en}`); void thenFr(sentenceText(order));
     tiles[0].focus();
   }
 
   // ---------------------------------------------------------------- the job (a scene), different at each place
   function job() {
-    view = 'game';
+    fresh(); view = 'game';
     const steps = JOBS[place.id](ctx);
     let i = 0, right = 0;
     const run = () => {
@@ -309,10 +341,17 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
 
   // What the jobs need from here
   const ctx: JobCtx = {
-    young, name, r, main, place,
+    young, name, r, main, place, after,
+    ages: agesFor(c.yearGroup),
     lucie, setAgain, answer, keys,
     choose: (o) => chooseStep(o),
   };
+
+  /** Lucie's hand points at the right answer. The child still taps it themselves. */
+  function pointAt(el: HTMLElement) {
+    if (el.querySelector('.ft-hand')) return;
+    el.append(h('span', { class: 'ft-hand', 'aria-hidden': 'true', html: A.HAND }));
+  }
 
   /** One step of a job: something to see and hear, and buttons to pick from. */
   function chooseStep(o: ChooseOpts) {
@@ -326,13 +365,15 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
         if (locked) return;
         if (x.right) {
           locked = true; b.classList.add('good'); sfx('coin');
-          ctx.answer(tries === 0, (performance.now() - t0) / 1000);
-          void (x.then ?? o.then ?? (() => Promise.resolve()))().then(() => setTimeout(() => o.done(tries === 0), 450));
+          // "How do you feel?" has no wrong answer, so it isn't a right one either
+          if (!o.free) ctx.answer(tries === 0, (performance.now() - t0) / 1000);
+          after((x.then ?? o.then ?? (() => Promise.resolve()))(), 450, () => o.done(tries === 0));
           return;
         }
         tries++; sfx('oops'); b.classList.add('bad'); b.setAttribute('disabled', '');
         if (tries >= 2 && !o.noGiveaway) { (opts.find((y) => y.getAttribute('data-right') === 'true'))?.classList.add('glow'); }
-        void (o.wrong ? o.wrong(x) : en(young ? 'Try again!' : 'Not quite. Try again!')).then(() => o.ask());
+        if (o.point && opts.length - tries <= 1) pointAt(opts.find((y) => y.getAttribute('data-right') === 'true')!);
+        after(o.wrong ? o.wrong(x) : en(young ? 'Try again!' : 'Not quite. Try again!'), 0, () => o.ask());
       });
       return b;
     });
@@ -358,9 +399,15 @@ interface ChooseOpts {
   done: (firstTry: boolean) => void;
   cls?: string;
   noGiveaway?: boolean;
+  /** Every answer is a good one (how you feel, your age): it isn't counted. */
+  free?: boolean;
+  /** Lucie's hand points once only the right one is left. */
+  point?: boolean;
 }
 interface JobCtx {
   young: boolean; name: string; r: () => number; main: HTMLElement; place: Place;
+  ages: number[];
+  after(p: Promise<unknown>, ms: number, fn: () => void): void;
   lucie(text: string): HTMLElement;
   setAgain(fn: (() => void) | null): void;
   answer(right: boolean, secs: number): void;
@@ -383,7 +430,7 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
       (next) => x.choose({ top: lucieSays('Bonjour !', 'Lucie says: Bonjour! What does it mean?'), ask: () => void fr('Bonjour !'),
         options: shuffled([bonjour, revoir, merci], x.r).map((it) => ({ el: pic(it.pic, it.en), right: it === bonjour })), then: () => fr('Bonjour Lucie !'), done: next }),
       (next) => x.choose({ top: lucieSays('Comment ça va ?', 'Lucie asks: Comment ça va? How are you? Tap a face.'), ask: () => void fr('Comment ça va ?'),
-        options: moods.slice(1, 4).map((it) => ({ el: pic(it.pic, it.en), right: true, then: () => fr(it.fr) })), done: next }),
+        free: true, options: moods.slice(1, 4).map((it) => ({ el: pic(it.pic, it.en), right: true, then: () => fr(it.fr) })), done: next }),
       (next) => x.choose({ top: lucieSays('Au revoir !', 'Now Lucie says: Au revoir! What does it mean?'), ask: () => void fr('Au revoir !'),
         options: shuffled([bonjour, revoir, merci], x.r).map((it) => ({ el: pic(it.pic, it.en), right: it === revoir })), then: () => fr('Au revoir Lucie !'), done: next }),
     ];
@@ -393,11 +440,11 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
       (next) => x.choose({ top: lucieSays("Bonjour ! Comment tu t'appelles ?", "Hello! What's your name?"), ask: () => void fr("Bonjour ! Comment tu t'appelles ?"),
         options: shuffled([myName, "J'ai sept ans", 'Ça va bien, merci'], x.r).map((t) => ({ el: card('', t, 'text'), right: t === myName, then: () => fr(t) })), done: next }),
       (next) => x.choose({ top: lucieSays('Comment ça va ?', 'How are you? Pick how you feel.'), ask: () => void fr('Comment ça va ?'),
-        options: [...moods.slice(1, 4).map((it) => ({ el: card(it.pic, it.fr), right: true, then: () => fr(it.fr) })), { el: card(greet[2].pic, 'Au revoir'), right: false }], done: next }),
+        free: true, options: [...moods.slice(1, 4).map((it) => ({ el: card(it.pic, it.fr), right: true, then: () => fr(it.fr) })), { el: card(greet[2].pic, 'Au revoir'), right: false }], done: next }),
       (next) => x.choose({ top: lucieSays('Tu as quel âge ?', 'How old are you?'), ask: () => void fr('Tu as quel âge ?'),
-        options: [6, 7, 8, 9].map((n) => ({ el: card('', `J'ai ${NUMBERS[n]} ans`, 'text'), right: true, then: () => { age = n; return fr(`J'ai ${NUMBERS[n]} ans`); } })), done: next }),
+        free: true, options: x.ages.map((n) => ({ el: card('', `J'ai ${NUMBERS[n]} ans`, 'text'), right: true, then: () => { age = n; return fr(`J'ai ${NUMBERS[n]} ans`); } })), done: next }),
       (next) => x.choose({ top: lucieSays("Qu'est-ce que tu aimes ?", 'What do you like?'), ask: () => void fr("Qu'est-ce que tu aimes ?"),
-        options: LIKES.slice(0, 6).map((it) => ({ el: card(it.pic, it.fr.replace("J'aime ", '')), right: true, then: () => { like = it; return fr(it.fr); } })), done: next }),
+        free: true, options: LIKES.slice(0, 6).map((it) => ({ el: card(it.pic, it.fr.replace("J'aime ", '')), right: true, then: () => { like = it; return fr(it.fr); } })), done: next }),
       (next) => {
         // My card: what was said, written down in French
         const lines = [myName, `J'ai ${NUMBERS[age]} ans`, like.fr];
@@ -420,7 +467,7 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
       if (x.young) {
         const say = () => fr(`${it.fr} !`);
         x.choose({ top: scene('shop', x.lucie('Lucie would like…'), button({ icon: 'soundOn', aria: 'Hear it again', colour: 'blue', big: true, onClick: () => void say() })), cls: 'shelf',
-          ask: () => void en('Lucie would like').then(say),
+          ask: () => { void en('Lucie would like'); void thenFr(`${it.fr} !`); },
           options: shelf.map((f) => ({ el: pic(f.pic, f.en), right: f === it })), then: () => fr('Voilà ! Merci !'), done: next });
         return;
       }
@@ -429,7 +476,7 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
       x.choose({ top: scene('shop', h('div', { class: 'ft-want' }, h('span', { html: it.pic }), h('b', {}, 'You want this. Ask for it!')), x.lucie('Bonjour ! Vous désirez ?')),
         ask: () => void fr('Bonjour ! Vous désirez ?'),
         options: choices.map((f) => ({ el: card('', ask(f), 'text'), right: f === it })),
-        then: () => fr(ask(it)).then(() => fr('Voilà ! Merci, au revoir !')), done: next });
+        then: () => { void fr(ask(it)); return thenFr('Voilà ! Merci, au revoir !'); }, done: next });
     });
   },
 
@@ -439,7 +486,8 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
     const rounds = shuffled(fruit, x.r).slice(0, 3).map((f, k) => ({ f, n: x.young ? [3, 2, 5][k] : [4, 7, 6][k] }));
     return rounds.map(({ f, n }): Step => (next) => {
       const want = `${NUMBERS[n]} ${FRUIT_PLURAL[f.fr]}`;
-      const say = () => fr(x.young ? `${want} !` : `Je voudrais ${want}, s'il vous plaît.`);
+      const line = x.young ? `${want} !` : `Je voudrais ${want}, s'il vous plaît.`;
+      const say = () => fr(line);
       let got = 0, slips = 0;
       const t0 = performance.now();
       const basket = h('div', { class: 'ft-basket', 'aria-live': 'polite', 'aria-label': 'The basket', 'data-n': String(n) });
@@ -448,7 +496,7 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
         const b = pic(g.pic, g.en);
         b.setAttribute('data-right', String(g === f));
         b.addEventListener('click', () => {
-          if (g !== f) { slips++; sfx('oops'); void fr(`Non, ${g.fr}.`).then(() => en(x.young ? 'Listen again!' : 'Not that fruit.')).then(say); return; }
+          if (g !== f) { slips++; sfx('oops'); void fr(`Non, ${g.fr}.`); void thenEn(x.young ? 'Listen again!' : 'Not that fruit.'); void thenFr(line); return; }
           if (got >= 10) return;
           got++; sfx('pop'); void fr(NUMBERS[got]);
           basket.append(h('span', { class: 'ft-in', html: g.pic }));
@@ -460,10 +508,10 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
       const done = button({ icon: 'tick', label: 'Voilà !', colour: 'green', big: true, onClick: () => {
         if (got === n) {
           x.answer(slips === 0, (performance.now() - t0) / 1000); sfx('coin');
-          void fr(`${want}. Merci !`).then(() => setTimeout(() => next(slips === 0), 400));
+          x.after(fr(`${want}. Merci !`), 400, () => next(slips === 0));
         } else {
           slips++; sfx('oops');
-          void en(got < n ? (x.young ? 'More please!' : 'Not enough yet. Count them again.') : (x.young ? 'Too many!' : 'Too many. Take some out.')).then(say);
+          void en(got < n ? (x.young ? 'More please!' : 'Not enough yet. Count them again.') : (x.young ? 'Too many!' : 'Too many. Take some out.')); void thenFr(line);
         }
       } });
       x.main.replaceChildren(h('div', { class: 'ft-job market' },
@@ -502,36 +550,11 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
     });
   },
 
-  // Follow the directions to the station
+  // Follow the directions to the station, on a map that turns so you always face up
   gare: (x) => {
-    const route: ('gauche' | 'droite' | 'droit')[] = x.young ? shuffled([['gauche', 'droite', 'gauche'], ['droite', 'gauche', 'droite']], x.r)[0] as ('gauche' | 'droite')[]
-      : shuffled([['droit', 'gauche', 'droite', 'droit', 'droite'], ['gauche', 'droit', 'droite', 'droite', 'gauche'], ['droite', 'gauche', 'droit', 'gauche', 'droit']], x.r)[0] as ('gauche' | 'droite' | 'droit')[];
-    const say: Record<string, string> = { gauche: 'Tournez à gauche !', droite: 'Tournez à droite !', droit: 'Allez tout droit !' };
-    // Walk the route on a grid: start at the bottom, facing up
-    const pts: [number, number][] = [[0, 0], [0, -1]];
-    let dir: [number, number] = [0, -1];
-    for (const d of route) {
-      if (d === 'gauche') dir = [dir[1], -dir[0]];
-      else if (d === 'droite') dir = [-dir[1], dir[0]];
-      const [px, py] = pts[pts.length - 1];
-      pts.push([px + dir[0], py + dir[1]]);
-    }
-    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    const minX = Math.min(...xs), minY = Math.min(...ys), W = Math.max(...xs) - minX, H = Math.max(...ys) - minY;
-    const S = 24, P = 18;
-    const map = (k: number) => {
-      const xy = pts.slice(0, k + 2).map(([a, b]) => [(a - minX) * S + P, (b - minY) * S + P]);
-      const all = pts.map(([a, b]) => [(a - minX) * S + P, (b - minY) * S + P]);
-      const [ex, ey] = all[all.length - 1];
-      const [cx, cy] = xy[xy.length - 1];
-      const vb = `0 0 ${W * S + P * 2} ${H * S + P * 2}`;
-      return `<svg viewBox="${vb}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">`
-        + `<rect x="0" y="0" width="${W * S + P * 2}" height="${H * S + P * 2}" rx="10" fill="#9EE6C9"/>`
-        + `<polyline points="${all.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#D9C9A8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`
-        + `<polyline points="${xy.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#3B5BDB" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>`
-        + `<g transform="translate(${ex - 12} ${ey - 14}) scale(.38)">${A.GARE.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`
-        + `<circle cx="${cx}" cy="${cy}" r="7" fill="#E5484D" stroke="#23324A" stroke-width="2.5"/></svg>`;
-    };
+    const route = shuffled(x.young ? YOUNG_ROUTES : OLDER_ROUTES, x.r)[0];
+    const say = { gauche: 'Tournez à gauche !', droite: 'Tournez à droite !', droit: 'Allez tout droit !' };
+    const map = satnav(route, { straight: !x.young, step: () => sfx('land') });
     const arrows = [
       { d: 'gauche', it: A.LEFT, label: x.young ? '' : 'à gauche', en: 'left' },
       { d: 'droit', it: A.STRAIGHT, label: x.young ? '' : 'tout droit', en: 'straight on' },
@@ -539,10 +562,10 @@ const JOBS: Record<Place['id'], (x: JobCtx) => Step[]> = {
     ].filter((a) => !x.young || a.d !== 'droit');
     return route.map((d, k): Step => (next) => {
       const tell = () => fr(say[d]);
-      x.choose({ top: h('div', { class: 'ft-map-wrap' }, h('div', { class: 'ft-map', html: map(k) }), x.lucie(x.young ? 'Listen: left or right?' : 'Listen, then go that way to the station.')),
-        cls: 'station', ask: () => void tell(),
-        options: arrows.map((a) => ({ el: card(a.it, a.label, 'arrow'), right: a.d === d })),
-        then: () => fr(k === route.length - 1 ? 'Voilà la gare !' : 'Oui !'), done: next });
+      x.choose({ top: h('div', { class: 'ft-map-wrap' }, map.el, x.lucie(x.young ? 'Listen: left or right?' : 'Listen, then go that way to the station.')),
+        cls: 'station', ask: () => void tell(), point: true,
+        options: arrows.map((a) => { const el = card(a.it, a.label, `arrow ${a.d}`); el.setAttribute('aria-label', a.en); return { el, right: a.d === d }; }),
+        then: () => { const walked = map.go(); return fr(k === route.length - 1 ? 'Voilà la gare !' : 'Oui !').then(() => walked); }, done: next });
     });
   },
 
