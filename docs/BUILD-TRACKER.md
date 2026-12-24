@@ -546,13 +546,21 @@ M5 done 24 December. Eight visitors, 32 picture wishes (the first few callers as
 
 **Session Dream M6**
 
-- [ ] **12** Phone performance budget for a full room and the whole house
+- [x] **12** Phone performance budget for a full room and the whole house
 
-The room half is done (24 December): numbers in `docs/dream-house.md`. Tick it when the whole house is measured too, after change 15. `?perf` already does what the prompt's `?stats` asks for.
+Done 24 December, with change 15. Numbers in `docs/dream-house.md`: every view is inside its limit but one, the whole house with all 180 pieces in it, at 152 draw calls against 150. Measured in a browser on the build machine, not on a tablet. `?perf` already does what the prompt's `?stats` asks for.
 
 **Session Dream M7**
 
-- [ ] **15** The walk-through house: one connected house, stop in any room to decorate
+- [x] **15** The walk-through house: one connected house, stop in any room to decorate
+
+M7 done 24 December. The game opens on the whole dolls' house, then goes to your animal at the front door. Walk by the stick, by tapping a floor, a room in the house, or its picture at the top. Archways and stairs draw you in, so the stick needn't be exact. Different from the prompt:
+
+- The garden is out through the living room, on the right, as in the design's plan and mock-up 1. Behind the kitchen it could not be seen from the front.
+- The attic stays behind a curtain and the treehouse is not there until change 29 makes them. Neither is promised as a present yet.
+- The floors above lift away while walking, so that the pictures on the back wall can be seen.
+- Decorating stops with the tick or B. The stick is put away while decorating.
+- The hall, stairs, frame and roof are made in code for now (`house_*` in the art list).
 
 **Session Dream M-art** (may take several sittings)
 

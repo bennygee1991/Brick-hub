@@ -26,12 +26,12 @@ import { isCalm } from '../../core/calm';
 import { input } from '../../core/input';
 import { town } from '../../core/town';
 import type { Profile } from '../../core/types';
-import { mat, put, rbox } from '../../hub/toy';
+import { rbox } from '../../hub/toy';
 import { button, confetti, h, htmlEl, iconEl, toast } from '../../ui/dom';
 import { avatarIcon } from '../../ui/avatarIcon';
 import { touchControls } from '../../ui/touchControls';
 import type { IconName } from '../../ui/icons';
-import { COLOURS, FLOOR_ICON, FLOORS, item, ITEMS, type ItemDef, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, UNDO_ICON, RX, RZ, WALL_H } from './catalog';
+import { COLOURS, FLOOR_ICON, FLOORS, HOUSE_ICON, item, ITEMS, type ItemDef, PAINT_ICON, PAINTS, ROOM_ICONS, ROOM_THINGS, ROOMS, ROTATE_ICON, UNDO_ICON, RX, RZ } from './catalog';
 import { addItem, clampItem, freeSpot, loadDream, MAX_ITEMS, removeItem, rotateItem, showTown, storeDream, type DreamSave, type Placed } from './house';
 import { HOLD, trayGesture } from './gesture';
 import { history, type History } from './history';
@@ -43,7 +43,13 @@ import { petBody, type Pet } from './friends';
 import { makeGuests, type Guests } from './guests';
 import { PETS, type PetKind } from './progress';
 import { DOING, Player, type Doing, type PlayId } from './play';
-import { BODY, boxes, pushOut, standBy, Walker, type Box } from './walk';
+import { decorView, Follow, pinched, walkView, type Zoom } from './camera';
+import { dressShell, makeHouse, type House3D } from './house3d';
+import { ALL, ARCH, areaOf, climbWay, drawnIn, roomIndex, roomNear, route, SPACES, spaceY, STOREY, through, type SpaceId } from './layout';
+import { BODY, boxes, pushOut, SPEED, standBy, Walker, walkIn, type Box, type Spot } from './walk';
+
+/** One room's furniture. Only the room your animal is in has its pieces out; the others are merged pictures of themselves. */
+interface Furnished { objs: Map<Placed, THREE.Object3D>; bake: RoomBake; halos: Map<Placed, THREE.Object3D> }
 
 interface Drag { it: Placed | null; k?: string; id: number; sx: number; sy: number; moved: boolean; off: THREE.Vector3; fromTray: boolean; /** The room before this piece was moved has been remembered. */ kept?: boolean }
 /** A finger on a tray piece that has not yet said whether it is a tap, a pull or a scroll. */
@@ -57,14 +63,19 @@ interface Session {
   /** Pieces shrinking into the toy box. */
   leaving: { o: THREE.Object3D; t: number }[];
   ui: { tabs: HTMLElement; tray: HTMLElement; sel: HTMLElement; box: HTMLElement; undo: HTMLButtonElement; brush: HTMLElement; popup: HTMLElement | null; count: HTMLElement };
-  shell: Shell;
+  /** The house, and where in it your animal is. `room` is that room, or the last one they were in. */
+  house: House3D; space: SpaceId; rooms: Furnished[];
+  cam: Follow; zoom: Zoom;
+  /** Walking to another space, and what to do there. */
+  trip: { goal: SpaceId; at?: Spot; then?: () => void } | null;
+  climb: { way: THREE.Vector3[]; t: number; to: SpaceId } | null;
+  /** "Want to decorate?", for a few seconds after walking in. */
+  offer: { el: HTMLElement; until: number } | null;
   highlight: THREE.Mesh; offs: (() => void)[]; t: number;
   /** Someone else's house: look, don't touch. */
   view: boolean;
   /** Decorating (the tray is out), rather than walking about. */
   deco: boolean;
-  /** How far the camera stands back: 0 decorating, 1 walking. */
-  wide: number;
   /** Pom-Pom and callers; nobody calls at someone else's house. */
   guests: Guests | null;
   pet: (Pet & { x: number; z: number; dir: number; go: boolean }) | null;
@@ -76,7 +87,7 @@ interface Session {
   /** The stick is still being pushed from walking into something, so it doesn't end the game that started. */
   held: boolean;
   /** Lamps that have been switched on. */
-  lit: Set<Placed>; halos: Map<Placed, THREE.Object3D>;
+  lit: Set<Placed>;
 }
 
 let S: Session | null = null;
@@ -138,122 +149,158 @@ function makeThumbs(alive: () => boolean, done: (id: string, src: string) => voi
 
 // ---------------------------------------------------------------- the room
 
-function floorTexture(a: string, b: string): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  if (g) {
-    g.fillStyle = a; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = b;
-    g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(RX, RZ);
-  t.magFilter = THREE.NearestFilter;
-  return t;
+const inRoom = (s: Session) => roomIndex(s.space) >= 0;
+/** What is in the way here. Nothing ever blocks an archway: anything stood in one can be walked past. */
+function around(s: Session): Box[] {
+  const sp = SPACES[s.space];
+  if (!inRoom(s)) return sp.blocked;
+  return boxes(s.save.rooms[s.room]).filter((b) => !sp.arches.some((a) => !SPACES[a.to].locked && Math.abs(b.x - a.side * RX) < b.hx + BODY * 2 + 0.3 && Math.abs(b.z - ARCH.z) < b.hz + BODY + 0.1));
 }
 
-/** Wallpaper: the wall colour with a soft pattern on top and a deeper band along the bottom. */
-function wallTexture(colour: string, pattern: number): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
-  const g = c.getContext('2d');
-  if (g) {
-    const base = new THREE.Color(colour);
-    const hsl = { h: 0, s: 0, l: 0 }; base.getHSL(hsl);
-    const tint = (dl: number, ds = 0) => `#${new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s + ds), Math.max(0, Math.min(1, hsl.l + dl))).getHexString()}`;
-    g.fillStyle = colour; g.fillRect(0, 0, 256, 256);
-    g.fillStyle = tint(hsl.l > 0.92 ? -0.06 : 0.06);
-    if (pattern === 0) {
-      // Little stars
-      for (let i = 0; i < 8; i++) {
-        const x = (i % 4) * 64 + 32 + (Math.floor(i / 4) % 2) * 32, y = Math.floor(i / 4) * 128 + 40;
-        g.beginPath();
-        for (let k = 0; k < 10; k++) { const r = k % 2 ? 6 : 14, a = (k / 10) * Math.PI * 2 - Math.PI / 2; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
-        g.fill();
-      }
-    } else if (pattern === 1) {
-      // Polka dots
-      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc(x * 64 + (y % 2) * 32 + 16, y * 64 + 32, 9, 0, Math.PI * 2); g.fill(); }
-    } else {
-      // Soft stripes
-      for (let x = 0; x < 256; x += 64) g.fillRect(x, 0, 28, 256);
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(3, 1.6);
-  return t;
+/** Puts a room's furniture in afresh and merges it. */
+function furnish(s: Session, i: number) {
+  const f = s.rooms[i], here = i === s.room && inRoom(s), r = s.save.rooms[i], was = s.objs, id = ROOMS[i].id as SpaceId;
+  f.bake.clear();
+  for (const x of f.halos.values()) x.removeFromParent();
+  f.halos.clear();
+  for (const o of f.objs.values()) o.removeFromParent();
+  f.objs.clear();
+  dressShell(s.house.shells[id], r.wall, r.floor, i % 3);
+  s.objs = f.objs; const now = s.bake; s.bake = f.bake;
+  for (const it of r.items) addObj(s, it);
+  f.bake.build(f.objs);
+  lamps(s, f);
+  s.objs = was; s.bake = now;
+  s.house.spaces[id].add(f.bake.group);
+  // Only the room they are in needs its separate pieces
+  if (!here) for (const o of f.objs.values()) o.removeFromParent();
 }
 
-/** The walls, floor and window. Made once: painting only swaps the pictures on them. */
-interface Shell { group: THREE.Group; floor: THREE.MeshStandardMaterial; wall: THREE.MeshStandardMaterial; band: THREE.MeshStandardMaterial; key: string }
-
-function makeShell(): Shell {
-  const g = new THREE.Group();
-  const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, shade = true) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    b.position.set(x, y, z);
-    b.receiveShadow = shade;
-    g.add(b);
-  };
-  const floor = new THREE.MeshStandardMaterial({ roughness: 0.7 }), wall = new THREE.MeshStandardMaterial({ roughness: 0.85 });
-  // A deeper band along the bottom of the walls, with a white rail
-  const band = new THREE.MeshStandardMaterial({ roughness: 0.8 }), rail = new THREE.MeshStandardMaterial({ color: PAL.white, roughness: 0.5 });
-  box(RX * 2, 0.3, RZ * 2, floor, 0, -0.15, 0);
-  box(RX * 2 + 0.3, 1.1, 0.04, band, -0.15, 0.55, -RZ + 0.02);
-  box(0.04, 1.1, RZ * 2, band, -RX + 0.02, 0.55, 0);
-  box(RX * 2 + 0.3, 0.1, 0.1, rail, -0.15, 1.12, -RZ + 0.05, false);
-  box(0.1, 0.1, RZ * 2, rail, -RX + 0.05, 1.12, 0, false);
-  box(RX * 2 + 0.3, WALL_H, 0.3, wall, -0.15, WALL_H / 2, -RZ - 0.15);
-  box(0.3, WALL_H, RZ * 2, wall, -RX - 0.15, WALL_H / 2, 0);
-  // Skirting boards and a window with a garden view
-  const w5 = mat(PAL.white, 0.5), white = (_rough: number) => w5;
-  put(g, rbox(RX * 2, 0.24, 0.08, 0.03), white(0.5), 0, 0.12, -RZ + 0.04, false);
-  put(g, rbox(0.08, 0.24, RZ * 2, 0.03), white(0.5), -RX + 0.04, 0.12, 0, false);
-  put(g, rbox(0.1, 1.7, 1.9, 0.06), white(0.4), -RX + 0.02, 2.5, -0.2, false);
-  put(g, rbox(0.12, 1.4, 1.6, 0.05), mat(PAL.sky, 0.1, PAL.sky), -RX + 0.03, 2.5, -0.2, false);
-  put(g, rbox(0.14, 1.4, 0.07, 0.02), white(0.4), -RX + 0.04, 2.5, -0.2, false);
-  put(g, rbox(0.14, 0.07, 1.6, 0.02), white(0.4), -RX + 0.04, 2.5, -0.2, false);
-  // The base the room sits on, like a dolls' house tray
-  put(g, rbox(RX * 2 + 1, 0.5, RZ * 2 + 1, 0.2), mat(PAL.sand, 0.6), -0.2, -0.55, 0.2, false);
-  return { group: g, floor, wall, band, key: '' };
-}
-
-/** Puts the paint and floor on. The old pictures are thrown away, so painting all day costs nothing. */
-function dressShell(sh: Shell, wall: string, floor: string, pattern: number) {
-  const key = `${wall}|${floor}|${pattern}`;
-  if (sh.key === key) return;
-  sh.key = key;
-  const f = FLOORS.find((x) => x.id === floor) ?? FLOORS[0];
-  sh.floor.map?.dispose(); sh.wall.map?.dispose();
-  sh.floor.map = floorTexture(f.a, f.b);
-  sh.wall.map = wallTexture(wall, pattern);
-  sh.floor.needsUpdate = sh.wall.needsUpdate = true;
-  sh.band.color.set(wall).offsetHSL(0, 0.08, -0.1);
-}
-
+/** Furnishes the room they are in again, after a change to all of it. */
 function buildRoom(s: Session) {
   s.player.stop();
   s.fx.clear();
   s.target = s.next = null;
-  s.halos.clear();
-  s.bake.clear();
-  const r = s.save.rooms[s.room];
-  s.roomGroup.clear();
-  s.objs.clear();
+  s.leaving.forEach((l) => l.o.removeFromParent());
   s.leaving = [];
-  dressShell(s.shell, r.wall, r.floor, s.room % 3);
-  for (const it of r.items) addObj(s, it);
-  s.roomGroup.add(s.shell.group, s.highlight, s.me.group, s.player.props, s.fx.group, s.bake.group);
-  if (s.blobs) s.roomGroup.add(s.blobs.mesh);
-  s.bake.build(s.objs);
-  s.boxes = boxes(r);
+  if (inRoom(s)) furnish(s, s.room);
+  s.boxes = around(s);
   pushOut(s.walker, s.boxes);
-  s.ui.count.textContent = `${r.items.length}`;
+  s.ui.count.textContent = `${s.save.rooms[s.room].items.length}`;
+}
+
+const EMPTY: Furnished = { objs: new Map(), bake: new RoomBake(), halos: new Map() };
+/** Steps into another space: the house moves round so that it is in the middle, and nothing on screen jumps. */
+function enter(s: Session, id: SpaceId, at: Spot) {
+  const a = SPACES[s.space], b = SPACES[id], dx = a.x - b.x;
+  s.player.stop();
+  s.leaving.forEach((l) => l.o.removeFromParent());
+  s.leaving = [];
+  if (inRoom(s)) { if ([...s.objs.keys()].some((it) => !s.bake.has(it))) s.bake.build(s.objs); for (const o of s.objs.values()) o.removeFromParent(); }
+  s.space = id;
+  const i = roomIndex(id);
+  if (i >= 0) s.room = i;
+  const f = i >= 0 ? s.rooms[i] : EMPTY;
+  s.objs = f.objs; s.bake = f.bake;
+  for (const o of s.objs.values()) s.roomGroup.add(o);
+  s.house.centre(id);
+  walkIn(areaOf(b));
+  s.boxes = around(s);
+  s.fx.shift(dx, (a.floor - b.floor) * STOREY);
+  s.walker.x = at.x; s.walker.z = at.z; s.walker.way = [];
+  s.held = s.held && Math.hypot(input.move.x, input.move.y) > 0.12;
+  if (s.pet) { s.pet.x += dx; if (a.floor !== b.floor) { s.pet.x = at.x - 0.5; s.pet.z = at.z + 0.4; } }
+  s.guests?.moved(dx, a.floor !== b.floor ? at : null);
+  s.still = 0;
+  s.ui.count.textContent = `${s.save.rooms[s.room].items.length}`;
+  s.ui.tabs.querySelectorAll('button').forEach((t, j) => { t.classList.toggle('on', j === i); t.setAttribute('aria-pressed', String(j === i)); });
+  if (i >= 0) orderTray(s);
+}
+
+/** Walks to another space by itself, up the stairs if need be. */
+function walkTo(s: Session, goal: SpaceId, at?: Spot, then?: () => void) {
+  if (s.climb || !route(s.space, goal)) return;
+  s.player.stop();
+  s.target = s.next = null;
+  s.held = false;
+  dropOffer(s);
+  s.trip = { goal, at, then };
+  onward(s);
+}
+/** The next bit of the way. */
+function onward(s: Session) {
+  const t = s.trip;
+  if (!t) return;
+  const step = route(s.space, t.goal)?.[0];
+  if (step) { s.walker.go(step.at, s.boxes); if (!s.walker.way.length) arrivedAt(s); return; }
+  s.trip = null;
+  if (t.then) { t.then(); return; }
+  const side = SPACES[s.space].arches[0].side;
+  s.walker.go(t.at ?? (inRoom(s) ? { x: side * 1.9, z: ARCH.z + 0.6 } : { x: 0, z: 1.6 }), s.boxes);
+}
+/** At the archway or the stairs. */
+function arrivedAt(s: Session) {
+  const step = s.trip && route(s.space, s.trip.goal)?.[0];
+  if (!step) return;
+  if (step.by === 'stairs') { climb(s, step.to); return; }
+  // Something was in the way: squeeze through all the same
+  const side = Math.sign(step.at.x);
+  stepIn(s, step.to, { x: -side * (SPACES[step.to].hx - 0.1), z: ARCH.z });
+}
+/** Through an archway on foot. */
+function stepIn(s: Session, id: SpaceId, at: Spot) {
+  enter(s, id, at);
+  if (s.trip) { onward(s); if (s.trip) return; }
+  if (inRoom(s)) welcome(s);
+}
+function welcome(s: Session) {
+  tune([0, 4, 7].map((n) => n + s.room * 2), { step: 0.07, volume: 0.06 });
+  if (s.view || s.deco || s.guests?.state.party || s.guests?.state.leading) return;
+  offer(s);
+}
+/** A big paintbrush above the animal for six seconds. */
+function offer(s: Session) {
+  dropOffer(s);
+  const text = line('offer', ROOMS[s.room].name.toLowerCase());
+  const el = h('button', { class: 'dream-offer', type: 'button', 'aria-label': text, html: ROOM_ICONS[ROOMS[s.room].id] }, iconEl('brush'));
+  el.addEventListener('click', () => { sfx('pop'); decorate(s, true); });
+  s.root.append(el);
+  s.offer = { el, until: performance.now() + 6000 };
+  void speak(text, { priority: 'chatter' });
+}
+function dropOffer(s: Session) { s.offer?.el.remove(); s.offer = null; }
+
+/** Hop, hop, hop: up or down a flight by itself. */
+function climb(s: Session, to: SpaceId) {
+  if (s.climb) return;
+  s.walker.way = [];
+  dropOffer(s);
+  s.climb = { way: climbWay(s.space, to).map((p) => new THREE.Vector3(p.x, p.y, p.z)), t: 0, to };
+  sfx('boing');
+}
+function climbing(s: Session, dt: number) {
+  const c = s.climb!, last = Math.floor(c.t * 8);
+  c.t = Math.min(1, c.t + dt / 1.2);
+  // On to the steps, up them, and off at the top
+  const k = c.t < 0.15 ? c.t / 0.15 : c.t < 0.8 ? 1 + (c.t - 0.15) / 0.65 : 2 + (c.t - 0.8) / 0.2, i = Math.min(2, Math.floor(k));
+  const p = c.way[i].clone().lerp(c.way[i + 1], Math.min(1, k - i)), d = c.way[i + 1].clone().sub(c.way[i]);
+  p.y += Math.abs(Math.sin(c.t * Math.PI * 8)) * 0.16;
+  if (Math.floor(c.t * 8) !== last) sfx('tap');
+  if (c.t > 0.55 && s.space !== c.to) enter(s, c.to, { x: c.way[3].x, z: c.way[3].z });
+  const o = SPACES[s.space];
+  s.me.group.position.set(p.x - o.x, p.y - spaceY(o), p.z);
+  if (Math.hypot(d.x, d.z) > 0.05) s.walker.dir = Math.atan2(d.x, d.z);
+  s.me.group.rotation.set(0, s.walker.dir, 0, 'YXZ');
+  s.me.speed = 0.6;
+  if (c.t < 1) return;
+  s.climb = null;
+  s.held = Math.hypot(input.move.x, input.move.y) > 0.12;
+  onward(s);
+}
+/** Pushing the stick at the foot of the stairs starts the climb. */
+function stairsAhead(s: Session): SpaceId | null {
+  if (input.move.y < 0.4 || s.held) return null;
+  return SPACES[s.space].stairs.find((t) => Math.abs(s.walker.x - t.foot.x) < 0.6 && s.walker.z < t.foot.z + 0.22)?.to ?? null;
 }
 
 function addObj(s: Session, it: Placed): THREE.Object3D {
@@ -520,6 +567,13 @@ function bindPointer(s: Session) {
     window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel);
   });
 
+  // Two fingers on the house: closer, or further away
+  let apart = 0;
+  const gap = (e: TouchEvent) => (!s.deco && !s.paused && e.touches.length === 2 && [...e.touches].every((q) => q.target === el) ? Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) : 0);
+  const two = (e: TouchEvent) => { apart = gap(e); if (apart) press = null; };
+  const pinch = (e: TouchEvent) => { const g = gap(e), z = apart && g ? pinched(s.zoom, g / apart) : null; if (z) { s.zoom = z; apart = g; sfx('whoosh'); } };
+  el.addEventListener('touchstart', two, { passive: true }); el.addEventListener('touchmove', pinch, { passive: true });
+
   // Keys: arrows move, R turns, C recolours, Delete puts away, N picks the next piece, Ctrl+Z undoes, Escape lets go (or leaves)
   const key = (e: KeyboardEvent) => {
     if (s.paused || s.ui.popup) { if (e.key === 'Escape' && s.ui.popup) closePopup(s); return; }
@@ -527,7 +581,7 @@ function bindPointer(s: Session) {
     const items = s.save.rooms[s.room].items;
     if (e.key === 'Escape') { e.preventDefault(); if (it) select(s, null); else s.ctx.menu(); return; }
     // Numbers go to the rooms, and B is the paintbrush
-    if (/^Digit[1-6]$/.test(e.code)) { goRoom(s, Number(e.code.slice(5)) - 1); return; }
+    if (/^Digit[1-6]$/.test(e.code)) { toRoom(s, Number(e.code.slice(5)) - 1); return; }
     if (e.code === 'KeyB' && !s.view) { decorate(s, !s.deco); return; }
     if (!s.deco) return;
     if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undoLast(s); return; }
@@ -581,17 +635,24 @@ function orderTray(s: Session) {
   s.ui.tray.scrollLeft = 0;
 }
 
+/** Straight to a room, without the walk. */
 function goRoom(s: Session, i: number, quiet = false) {
-  s.room = i;
   select(s, null);
   closePopup(s);
-  s.walker.put(0.4, RZ, []);
+  s.trip = null; s.climb = null; s.target = s.next = null;
+  dropOffer(s);
+  enter(s, ROOMS[i].id as SpaceId, { x: 0.4, z: 2.6 });
+  s.walker.put(0.4, 2.6, s.boxes);
   s.walker.dir = 0;
   if (s.pet) { s.pet.x = s.walker.x - 0.9; s.pet.z = s.walker.z; }
-  buildRoom(s);
-  s.ui.tabs.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); });
-  orderTray(s);
+  s.guests?.moved(0, s.walker);
   if (!quiet) tune([0, 4, 7].map((n) => n + i * 2), { step: 0.07, volume: 0.06 });
+}
+
+/** From the pictures at the top: decorating, the next room opens at once. Walking, your animal goes there. */
+function toRoom(s: Session, i: number) {
+  void speak(ROOMS[i].name, { priority: 'chatter' });
+  if (s.deco) goRoom(s, i); else if (!s.paused) { s.zoom = 'walk'; walkTo(s, ROOMS[i].id as SpaceId); }
 }
 
 function buildUi(s: Session) {
@@ -599,7 +660,7 @@ function buildUi(s: Session) {
   const tabs = h('div', { class: 'dream-tabs', role: 'group', 'aria-label': 'Rooms' });
   ROOMS.forEach((r, i) => {
     const b = h('button', { class: 'dream-tab', type: 'button', 'aria-label': r.name, 'aria-pressed': 'false', html: ROOM_ICONS[r.id] });
-    b.addEventListener('click', () => { sfx('tap'); goRoom(s, i); void speak(r.name, { priority: 'chatter' }); });
+    b.addEventListener('click', () => { sfx('tap'); toRoom(s, i); });
     tabs.append(b);
   });
   const paint = h('button', { class: 'btn white round', type: 'button', 'aria-label': 'Paint the walls', html: PAINT_ICON });
@@ -623,14 +684,16 @@ function buildUi(s: Session) {
   const show = h('button', { class: 'btn green dream-done walk-only', type: 'button', 'aria-label': 'Show the town' }, iconEl('home'));
   show.addEventListener('click', () => { sfx('tap'); finish(s); });
   const brush = h('button', { class: 'btn round dream-brush walk-only', type: 'button', 'aria-label': 'Decorate' }, iconEl('brush'));
-  brush.addEventListener('click', () => { sfx('pop'); decorate(s, true); });
+  brush.addEventListener('click', () => { sfx('pop'); if (inRoom(s)) decorate(s, true); else if (!s.paused) { s.zoom = 'walk'; walkTo(s, ROOMS[roomNear(s.space)].id as SpaceId, undefined, () => decorate(s, true)); } });
+  const all = h('button', { class: 'btn white round dream-all walk-only', type: 'button', 'aria-label': 'See the whole house', html: HOUSE_ICON });
+  all.addEventListener('click', () => { sfx('whoosh'); s.zoom = s.zoom === 'whole' ? 'walk' : 'whole'; });
   const count = h('span', {}, '0');
   if (s.view) {
     // Whose house this is: their face and name, and no tools
     const face = htmlEl(avatarIcon(s.profile.animal, s.profile.colour));
     const who = h('div', { class: 'dream-visit', role: 'status' }, face, h('b', {}, `${s.profile.name}'s House`));
-    s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), who));
-  } else s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), undo, paint, floor, done, show), brush);
+    s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), who), all);
+  } else s.root.append(h('div', { class: 'topbar dream-bar' }, home, tabs, h('div', { class: 'spacer' }), undo, paint, floor, done, show), brush, all);
 
   // The tray of furniture
   const tray = h('div', { class: 'dream-tray', role: 'toolbar', 'aria-label': 'Furniture' });
@@ -680,7 +743,10 @@ const BIG = 0.85;
 
 /** Opens the tray and tools, or puts them away and goes back to walking. */
 function decorate(s: Session, on: boolean) {
-  if (s.view || s.paused || s.deco === on) return;
+  if (s.view || s.paused || s.deco === on || (on && (!inRoom(s) || s.climb))) return;
+  s.trip = null;
+  s.zoom = 'walk';
+  dropOffer(s);
   s.player.stop();
   s.target = s.next = null;
   s.walker.way = [];
@@ -691,31 +757,58 @@ function decorate(s: Session, on: boolean) {
   s.deco = on;
   s.root.classList.toggle('walk', !on);
   s.ui.brush.classList.remove('look');
-  s.boxes = boxes(s.save.rooms[s.room]);
+  s.boxes = around(s);
   if (on) { if (!s.save.rooms[s.room].items.length) say(s, 'decorate', 'brush'); } else { pushOut(s.walker, s.boxes); s.me.move(); sfx('sparkle'); }
 }
 
 /** A tap while walking: play with the piece there, or walk to that bit of floor. */
 function tapAt(s: Session, x: number, y: number, long = false) {
   ray.setFromCamera(ndc(s, x, y), s.stage.camera);
+  if (s.climb) return;
   if (s.guests?.tapped(ray)) return;
-  const it = pickItem(s, x, y);
+  const it = s.zoom === 'whole' ? null : pickItem(s, x, y);
   // A rug is floor too: only its middle starts the dance
   const p = hitPlane(s, x, y, false);
   if (it && (!item(it.k)!.flat || (p && Math.hypot(p.x - it.x, p.z - it.z) < 0.7))) { goPlay(s, it, long); return; }
-  if (!p || Math.abs(p.x) > RX + 0.6 || Math.abs(p.z) > RZ + 1) return;
+  const away = pickSpace(s);
+  if (away && away.id !== s.space) { sfx('tap'); s.zoom = 'walk'; if (SPACES[away.id].locked) { say(s, 'attic', 'star'); return; } walkTo(s, away.id, away.at); return; }
+  const hx = SPACES[s.space].hx;
+  if (s.zoom === 'whole') { s.zoom = 'walk'; return; }
+  if (!p || Math.abs(p.x) > hx + 0.6 || Math.abs(p.z) > RZ + 1) return;
+  s.trip = null;
+  dropOffer(s);
   s.player.stop();
   s.target = s.next = null;
   s.held = false;
-  s.walker.go({ x: Math.max(-RX + BODY, Math.min(RX - BODY, p.x)), z: Math.max(-RZ + BODY, Math.min(RZ, p.z)) }, s.boxes);
+  s.walker.go({ x: Math.max(-hx + BODY, Math.min(hx - BODY, p.x)), z: Math.max(-RZ + BODY, Math.min(RZ - 0.1, p.z)) }, s.boxes);
   s.fx.puff('star', new THREE.Vector3(p.x, 0.1, p.z), 1, { spread: 0.02, up: 0.3, life: 0.6 });
   sfx('tap');
+}
+
+/** Which space is under the finger: its floor or back wall, whichever is nearer. */
+function pickSpace(s: Session): { id: SpaceId; at: Spot } | null {
+  const here = SPACES[s.space], hit = new THREE.Vector3(), plane = new THREE.Plane();
+  let best: { id: SpaceId; at: Spot } | null = null, near = Infinity;
+  for (const sp of ALL) {
+    if (sp.floor > here.floor && s.zoom !== 'whole') continue;
+    const x = sp.x - here.x, y = spaceY(sp) - spaceY(here);
+    for (const back of [false, true]) {
+      plane.setComponents(0, back ? 0 : 1, back ? 1 : 0, back ? RZ : -y);
+      if (!ray.ray.intersectPlane(plane, hit) || Math.abs(hit.x - x) > sp.hx + 0.1) continue;
+      if (back ? hit.y < y || hit.y > y + STOREY : Math.abs(hit.z) > RZ + 0.1) continue;
+      const d = hit.distanceTo(ray.ray.origin);
+      if (d < near) { near = d; best = { id: sp.id, at: { x: hit.x - x, z: back ? -RZ + 0.8 : hit.z } }; }
+    }
+  }
+  return best;
 }
 
 /** Walks to a piece and plays with it. While something else is being played with, it waits its turn. */
 function goPlay(s: Session, it: Placed, long = false) {
   const def = item(it.k)!, id = (long && def.long) || def.play || 'wiggle';
   sfx('tap');
+  s.trip = null;
+  dropOffer(s);
   if (s.player.busy) { if (s.player.piece !== it) s.next = { it, id }; return; }
   s.target = { it, id };
   const to = standBy(it, s.boxes, s.walker, !!(DOING[id] as Doing).seat || id === 'slide');
@@ -736,16 +829,16 @@ function begin(s: Session) {
 }
 
 /** The piece on the wall that someone pushing up against it can reach. */
-const onWall = (s: Session): Placed | null => (s.walker.z > -RZ + BODY + 0.08 || input.move.y < 0.5 ? null
+const onWall = (s: Session): Placed | null => (!inRoom(s) || s.walker.z > -RZ + BODY + 0.08 || input.move.y < 0.5 ? null
   : s.save.rooms[s.room].items.find((it) => item(it.k)?.wall && Math.abs(it.x - s.walker.x) < 0.7) ?? null);
 
 /** Puts pieces back in the merged room once they are still, and draws less when nothing is happening. */
 function rest(s: Session, dt: number) {
   s.blobs?.set([...s.objs].filter(([it]) => !item(it.k)!.wall && !item(it.k)!.flat).map(([it, o]) => ({ x: o.position.x, z: o.position.z, w: item(it.k)!.size[0], d: item(it.k)!.size[1], turn: o.rotation.y })));
-  const moving = !!s.drag || !!s.pending || s.player.busy || s.leaving.length > 0;
+  const moving = !!s.drag || !!s.pending || s.player.busy || s.leaving.length > 0 || !!s.climb;
   s.still = moving ? 0 : s.still + dt;
   if (s.still > 0.6 && [...s.objs].some(([it, o]) => !s.bake.has(it) && it !== s.selected && o.userData.pop === undefined)) s.bake.build([...s.objs].filter(([it]) => it !== s.selected));
-  const busy = moving || s.fx.busy || s.me.speed > 0 || s.me.moving || !!s.target || !!s.guests?.state.party || Math.hypot(input.move.x, input.move.y) > 0.1 || (s.wide > 0.01 && s.wide < 0.99);
+  const busy = moving || s.fx.busy || s.me.speed > 0 || s.me.moving || !!s.target || !!s.guests?.state.party || Math.hypot(input.move.x, input.move.y) > 0.1 || s.cam.moving || s.house.moving || !!s.offer || !!s.trip;
   // By the clock: slow frames count short
   const now = performance.now();
   if (busy) s.since = now;
@@ -764,24 +857,29 @@ function live(s: Session, dt: number, t: number) {
   if (s.paused) { s.me.update(step, t); s.guests?.update(step, t); s.fx.update(step); return; }
   if (s.deco) {
     // It moves out of the way of whatever is put down
-    if (!s.drag) { s.boxes = boxes(s.save.rooms[s.room]); pushOut(w, s.boxes); }
-  } else {
+    if (!s.drag) { s.boxes = around(s); pushOut(w, s.boxes); }
+  } else if (s.climb) climbing(s, step); else {
     const push = Math.hypot(input.move.x, input.move.y);
     if (push < 0.12) s.held = false;
     if (s.player.busy && push > 0.3 && !s.held) { s.player.stop(); s.next = null; }
     if (!s.player.busy) {
       const { speed, arrived } = w.step(step, s.held ? { x: 0, y: 0 } : input.move, s.boxes);
       s.me.speed = speed;
-      if (push > 0.12 && !s.held) s.target = null;
-      if (arrived && s.target) begin(s);
+      if (push > 0.12 && !s.held) { s.target = null; s.trip = null; if (s.zoom === 'whole') s.zoom = 'walk'; }
+      if (!s.held && push > 0.3) { const d = drawnIn(s.space, w, input.move, step * SPEED * 0.9); w.x += d.x; w.z += d.z; }
+      const next = through(s.space, w.x), up = stairsAhead(s);
+      if (next) stepIn(s, next, { x: w.x + SPACES[s.space].x - SPACES[next].x, z: w.z });
+      else if (up) climb(s, up);
+      else if (arrived && s.target) begin(s);
+      else if (arrived && s.trip) arrivedAt(s);
       const wall = !s.held && onWall(s);
       wallFor = wall ? wallFor + step : 0;
       const it = w.leanFor > 0.4 ? w.leaning?.it : wallFor > 0.4 ? wall : null;
-      if (it && !s.held) { s.held = true; wallFor = 0; w.leaning = null; w.leanFor = 0; s.target = { it, id: item(it.k)!.play ?? 'wiggle' }; begin(s); }
+      if (it && item(it.k) && !s.held) { s.held = true; wallFor = 0; w.leaning = null; w.leanFor = 0; s.target = { it, id: item(it.k)!.play ?? 'wiggle' }; begin(s); }
     }
   }
   const was = s.player.busy;
-  if (s.player.update(step)) { s.me.speed = 0; } else {
+  if (s.player.update(step)) { s.me.speed = 0; } else if (!s.climb) {
     if (was) { pushOut(w, s.boxes); if (s.next) { const n = s.next; s.next = null; if (s.objs.has(n.it)) { goPlay(s, n.it); if (s.target) (s.target as { id: PlayId }).id = n.id; } } }
     g.position.set(w.x, 0, w.z);
     g.rotation.set(0, w.dir, 0, 'YXZ');
@@ -790,7 +888,7 @@ function live(s: Session, dt: number, t: number) {
   s.fx.update(step);
   s.guests?.update(step, t);
   if (s.pet) follow(s, s.pet, step, t);
-  lamps(s);
+  if (inRoom(s)) lamps(s, s.rooms[s.room]);
 }
 let wallFor = 0;
 
@@ -801,7 +899,7 @@ function follow(s: Session, p: NonNullable<Session['pet']>, dt: number, t: numbe
   if (p.go) {
     const v = Math.min(3, far * 1.6) * dt;
     p.x += (dx / far) * v; p.z += (dz / far) * v;
-    pushOut(p, s.boxes, 0.24);
+    if (Math.abs(p.x) < SPACES[s.space].hx - 0.5) { const x = p.x; pushOut(p, s.boxes, 0.24); if (Math.abs(p.x - x) > 0.4) p.x = x; }
   }
   const want = Math.atan2(dx, dz);
   let turn = want - p.dir;
@@ -820,11 +918,13 @@ function bringPet(s: Session, kind: PetKind) {
 
 let haloMat: THREE.SpriteMaterial | null = null;
 /** A lamp that is on glows, until you leave the house. */
-function lamps(s: Session) {
-  for (const [it, o] of s.objs) {
-    const on = !!o.userData.lit, have = s.halos.get(it);
+function lamps(s: Session, f: Furnished) {
+  for (const [it, x] of f.halos) if (!f.objs.has(it)) { x.removeFromParent(); f.halos.delete(it); }
+  for (const [it, o] of f.objs) {
+    const on = !!o.userData.lit, have = f.halos.get(it);
+    if (have) { have.position.copy(o.position); have.rotation.copy(o.rotation); }
     if (on === !!have) continue;
-    if (!on) { s.lit.delete(it); have!.removeFromParent(); s.halos.delete(it); continue; }
+    if (!on) { s.lit.delete(it); have!.removeFromParent(); f.halos.delete(it); continue; }
     s.lit.add(it);
     if (!haloMat) {
       const c = document.createElement('canvas');
@@ -838,8 +938,10 @@ function lamps(s: Session) {
     const all = new THREE.Group();
     const spots = item(it.k)!.wall ? [-0.75, -0.38, 0, 0.38, 0.75].map((x) => new THREE.Vector3(x, -0.1, 0.25)) : [new THREE.Vector3(0, 1.6, 0.1)];
     for (const v of spots) { const sp = new THREE.Sprite(haloMat); sp.position.copy(v); sp.scale.setScalar(spots.length > 1 ? 0.55 : 2.4); all.add(sp); }
-    o.add(all);
-    s.halos.set(it, all);
+    // Beside the furniture, not on it, so that it shines from the next room too
+    all.position.copy(o.position); all.rotation.copy(o.rotation);
+    s.house.spaces[ROOMS[s.rooms.indexOf(f)].id as SpaceId].add(all);
+    f.halos.set(it, all);
   }
 }
 
@@ -867,20 +969,17 @@ function finish(s: Session) {
 
 // ---------------------------------------------------------------- camera and frame
 
-function placeCamera(s: Session) {
-  const cam = s.stage.camera;
-  const a = cam.aspect || 1.6;
-  const k = Math.max(1, 1.45 / a);
-  // Walking there is no tray, so it stands back to show the pictures on the wall below the top bar
-  const far = k * (1 + 0.14 * s.wide), up = 0.45 * s.wide;
-  cam.position.set(4.2 * far, 6.4 * far, 10.2 * far);
-  cam.lookAt(0.3 - 0.25 * s.wide, 0.9 - (k - 1) * 0.8 + up, 0);
+function placeCamera(s: Session, dt: number) {
+  const cam = s.stage.camera, a = cam.aspect || 1.6, here = SPACES[s.space], off = new THREE.Vector3(-here.x, -spaceY(here), 0);
+  const v = s.deco ? decorView(s.space, a) : walkView(s.me.group.position.clone().sub(off).setY(s.climb ? s.me.group.position.y - off.y : spaceY(here)), a, s.zoom);
+  if (dt) s.cam.update(v, dt, (s.deco ? 0.6 : s.zoom === 'whole' ? 0.9 : 0.5) * (isCalm() ? 2 : 1)); else s.cam.snap(v);
+  s.cam.apply(cam, off);
+  s.root.classList.toggle('whole', s.zoom === 'whole');
+  s.house.show(s.space, s.deco, s.zoom === 'whole', dt, isCalm());
 }
 
 function frame(s: Session, dt: number, t: number) {
   s.t = t;
-  s.wide += ((s.deco ? 0 : 1) - s.wide) * (isCalm() ? 1 : Math.min(1, dt * 5));
-  placeCamera(s);
   const it = s.selected;
   const hl = s.highlight;
   hl.visible = !!it;
@@ -903,6 +1002,13 @@ function frame(s: Session, dt: number, t: number) {
   for (const l of s.leaving) { l.t += dt * 4; l.o.scale.setScalar(Math.max(0.01, 1 - l.t)); if (l.t >= 1) l.o.removeFromParent(); }
   s.leaving = s.leaving.filter((l) => l.t < 1);
   live(s, dt, t);
+  placeCamera(s, dt);
+  if (s.offer) {
+    if (performance.now() > s.offer.until || s.deco || s.paused) dropOffer(s); else {
+      const v = s.me.group.position.clone().setY(s.me.group.position.y + 1.75).project(s.stage.camera), r = s.stage.renderer.domElement;
+      s.offer.el.style.transform = `translate(-50%, -100%) translate(${Math.round(((v.x + 1) / 2) * r.clientWidth)}px, ${Math.round(((1 - v.y) / 2) * r.clientHeight)}px)`;
+    }
+  }
   rest(s, dt);
 }
 
@@ -920,22 +1026,19 @@ const game: GameModule = {
     const sh = stage.sun.shadow.camera;
     sh.left = -7; sh.right = 7; sh.top = 7; sh.bottom = -7; sh.updateProjectionMatrix();
     stage.sun.position.set(5, 11, 8);
-    // A garden outside the room
-    const garden = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: PAL.grass, roughness: 1 }));
-    garden.rotation.x = -Math.PI / 2; garden.position.y = -0.8; garden.receiveShadow = true;
-    stage.scene.add(garden);
     const roomGroup = new THREE.Group();
     stage.scene.add(roomGroup);
     const highlight = new THREE.Mesh(rbox(1, 0.04, 1, 0.02), new THREE.MeshBasicMaterial({ color: PAL.yellow, transparent: true, opacity: 0.4, depthWrite: false }));
     // In someone else's house, the visitor's own animal is the one walking about
     const me = profileAvatar((view && activePlayer()) || profile), fx = new Fx();
     me.group.scale.setScalar(BIG);
-    const bake = new RoomBake();
+    const save = loadDream(profile), house = makeHouse(save.rooms);
+    stage.scene.add(house.group);
     const s: Session = {
-      root, profile, ctx, stage, save: loadDream(profile), room: 0, roomGroup, objs: new Map(), selected: null, drag: null, pending: null, paused: false, undo: history(), leaving: [],
-      ui: null as unknown as Session['ui'], shell: makeShell(), highlight, offs: [], t: 0, view,
-      bake, blobs: batterySaver() ? new Blobs() : null, still: 0, quiet: 0, since: performance.now(),
-      deco: false, wide: 1, guests: null, pet: null, me, walker: new Walker(), player: new Player(fx, me.group, 1.5 * BIG), fx, boxes: [], target: null, next: null, held: false, lit: new Set(), halos: new Map(),
+      root, profile, ctx, stage, save, room: 0, house, space: 'hall', rooms: ROOMS.map(() => ({ objs: new Map(), bake: new RoomBake(!batterySaver()), halos: new Map() })), cam: new Follow(), zoom: 'whole', trip: null, climb: null, offer: null, roomGroup, objs: new Map(), selected: null, drag: null, pending: null, paused: false, undo: history(), leaving: [],
+      ui: null as unknown as Session['ui'], highlight, offs: [], t: 0, view,
+      bake: EMPTY.bake, blobs: batterySaver() ? new Blobs() : null, still: 0, quiet: 0, since: performance.now(),
+      deco: false, guests: null, pet: null, me, walker: new Walker(), player: new Player(fx, me.group, 1.5 * BIG), fx, boxes: [], target: null, next: null, held: false, lit: new Set(),
     };
     S = s;
     buildUi(s);
@@ -949,7 +1052,8 @@ const game: GameModule = {
     if (!view) {
       s.guests = makeGuests({
         root, scene: stage.scene, save: s.save, fx, easy: s.save.mode === 'helper' || ctx.assist,
-        room: () => s.room, goRoom: (i) => goRoom(s, i, true),
+        room: () => (inRoom(s) ? s.room : roomNear(s.space)), inside: (i) => inRoom(s) && s.room === i && !s.climb, goRoom: (i) => walkTo(s, ROOMS[i].id as SpaceId),
+        me: s.walker, around: () => s.boxes, side: () => SPACES[s.space].arches[0].side, hall: (at) => at.clone().add(new THREE.Vector3(-SPACES[s.space].x, -spaceY(SPACES[s.space]), 0)),
         busy: () => s.paused || !!s.drag || !!s.pending || s.player.busy || !!s.ui.popup,
         hold: (on) => { s.paused = on; }, tidy: () => decorate(s, false), persist: () => persist(s),
         piece: (k, c) => makePiece(item(k)!, c ?? item(k)!.colour),
@@ -962,11 +1066,16 @@ const game: GameModule = {
         pet: (kind) => { s.save.pet = { kind, name: PETS.find((p) => p.kind === kind)!.name }; bringPet(s, kind); },
       });
     }
-    goRoom(s, view ? Math.max(0, s.save.rooms.findIndex((r) => r.items.length)) : 0);
+    roomGroup.add(s.highlight, me.group, s.player.props, fx.group);
+    if (s.blobs) roomGroup.add(s.blobs.mesh);
+    // In at the front door, after a look at the whole house
+    enter(s, 'hall', { x: 0.1, z: 2.3 });
+    ctx.timers.after(1.5, () => { if (S === s && s.zoom === 'whole') s.zoom = 'walk'; });
     if (s.save.pet) bringPet(s, s.save.pet.kind);
     // Whoever is calling gives you a moment to come in first
     const ring = () => { if (S === s) { if (s.paused || s.drag || s.deco) ctx.timers.after(1.5, ring); else s.guests?.arrive(); } };
-    placeCamera(s);
+    s.rooms.forEach((_, i) => furnish(s, i));
+    placeCamera(s, 0);
     stage.onFrame((dt, t) => frame(s, dt, t));
     stage.start();
     const pictures = () => makeThumbs(() => S === s, (id, src) => s.ui.tray.querySelector(`[data-k="${id}"]`)?.replaceChildren(h('img', { src, alt: '', draggable: 'false' })));
@@ -974,7 +1083,9 @@ const game: GameModule = {
       // The room is up straight away with built-in furniture, and changes to the models once they are in
       void preloadArea('dream').then(() => {
         if (S !== s) return;
-        const swap = () => { if (S !== s) return; if (s.drag) { setTimeout(swap, 200); return; } const it = s.selected, going = s.target; buildRoom(s); s.target = going; if (it) select(s, it); };
+        const swap = () => { if (S !== s) return; if (s.drag) { setTimeout(swap, 200); return; } const it = s.selected, going = s.target; buildRoom(s); s.target = going; if (it) select(s, it); others(0); };
+        // The other rooms change one at a time, so that nothing stutters
+        const others = (i: number) => { if (S !== s || i >= ROOMS.length) return; if (i !== s.room || !inRoom(s)) furnish(s, i); requestAnimationFrame(() => others(i + 1)); };
         swap();
         if (!view) { pictures(); ctx.timers.after(s.save.rooms.some((r) => r.items.length) ? 1.2 : 4, ring); }
       });
@@ -983,9 +1094,11 @@ const game: GameModule = {
     else if (!s.save.rooms.some((r) => r.items.length)) { say(s, 'welcome', 'brush', '', 3000); s.ui.brush.classList.add('look'); }
 
     (window as unknown as { __dream?: unknown }).__dream = {
-      get state() { return { view: s.view, room: s.room, items: s.save.rooms.map((r) => r.items.length), selected: s.selected?.k ?? null, deco: s.deco, x: s.walker.x, z: s.walker.z, playing: s.player.id, target: s.target?.it.k ?? null, walls: s.save.rooms.map((r) => r.wall) }; },
+      get state() { return { view: s.view, room: s.room, space: s.space, zoom: s.zoom, climbing: !!s.climb, trip: s.trip?.goal ?? null, offer: !!s.offer, items: s.save.rooms.map((r) => r.items.length), selected: s.selected?.k ?? null, deco: s.deco, x: s.walker.x, z: s.walker.z, playing: s.player.id, target: s.target?.it.k ?? null, walls: s.save.rooms.map((r) => r.wall) }; },
       add: (k: string, x?: number, z?: number) => placeNew(s, k, x === undefined ? undefined : { x, z: z ?? 0 }),
-      room: (i: number) => goRoom(s, i),
+      room: (i: number) => { s.zoom = 'walk'; goRoom(s, i); },
+      go: (id: SpaceId) => { s.zoom = 'walk'; walkTo(s, id); },
+      zoom: (z: Zoom) => { s.zoom = z; },
       paint: (c: string) => { s.save.rooms[s.room].wall = c; buildRoom(s); persist(s); },
       floor: (f: string) => { s.save.rooms[s.room].floor = f; buildRoom(s); persist(s); },
       select: (i: number) => select(s, s.save.rooms[s.room].items[i] ?? null),
@@ -1014,7 +1127,9 @@ const game: GameModule = {
     s.guests?.dispose();
     s.offs.forEach((f) => f());
     s.fx.dispose();
-    s.bake.dispose();
+    s.rooms.forEach((f) => f.bake.dispose());
+    s.house.dispose();
+    walkIn(null);
     s.blobs?.dispose();
     s.stage.dispose();
     s.root.remove();

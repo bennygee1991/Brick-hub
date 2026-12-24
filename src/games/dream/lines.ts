@@ -1,6 +1,8 @@
 /** Everything Dream House says. Each line is shown and spoken, so keep them to twelve words or fewer. */
 export const LINES = {
   welcome: () => 'Welcome home! Tap the big paintbrush to decorate.',
+  offer: (name: string) => `The ${name}! Want to decorate?`,
+  attic: () => 'The attic is still being built. Come back soon!',
   decorate: () => 'Drag a toy into your room.',
   full: () => 'This room is very full! Try another room.',
   empty: () => 'Pop something in your house first!',

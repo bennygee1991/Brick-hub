@@ -63,6 +63,8 @@ export class Fx {
       return true;
     });
   }
+  /** The house has moved round under them. */
+  shift(x: number, y: number): void { for (const o of this.live) { o.s.position.x += x; o.s.position.y += y; } }
   get busy(): boolean { return this.live.length > 0; }
   clear(): void { for (const p of this.live) { p.s.removeFromParent(); this.spare.push(p.s); } this.live = []; }
   dispose(): void { this.clear(); for (const m of this.mats.values()) { m.map?.dispose(); m.dispose(); } this.mats.clear(); }

@@ -3712,3 +3712,12 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 @media (prefers-reduced-motion: reduce) { .hollow-find { animation: hollow-fade-in 3.6s both; transform: translateX(-50%); } .hollow-sing, .hollow-bookbtn.bump { animation: none; } }
 @keyframes hollow-fade-in { 0%, 100% { opacity: 0; } 10%, 88% { opacity: 1; } }
 .hollow-book-card .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- Dream House: the walk-through house */
+.dream-all { position: absolute; z-index: 16; right: max(18px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 88px); width: 64px; height: 64px; padding: 0; } .dream-all .icon { width: 42px; height: 42px; }
+.dream-offer { position: absolute; z-index: 15; left: 0; top: 0; display: flex; align-items: center; gap: 6px; height: 84px; padding: 8px 18px 8px 12px; border: 5px solid #FFF9EE; border-radius: 34px; background: #F2729B; box-shadow: 0 6px 0 #C9A7FF; cursor: pointer; }
+.dream-offer svg, .dream-offer .icon { width: 52px; height: 52px; }
+.dream-tabs, .dream-hearts, .dream-root .stick-zone { transition: opacity 0.25s; }
+/* With the whole house in view, its rooms are there to tap */
+.dream-root.whole .dream-tabs, .dream-root.whole .dream-hearts { opacity: 0; visibility: hidden; } .dream-root.whole .stick-zone, .dream-root.whole .thint.move { opacity: 0; }
+.dream-root.whole .dream-all { outline: 5px solid #FFD84D; }

@@ -8,7 +8,17 @@ export const SPEED = 2.2, BODY = 0.32;
 const CELL = 0.25;
 
 export interface Box { x: number; z: number; hx: number; hz: number; it: Placed }
+/** Stands in for the piece where a wall or staircase is in the way. */
+export const NOTHING: Placed = { k: 'wall', x: 0, z: 0, r: 0, c: 0 };
 export interface Spot { x: number; z: number }
+/** The floor of a space: how far to its side walls, back and front, and the gaps in the side walls (0.5 either side of `z`). */
+export interface Area { hx: number; back: number; front: number; gates: { side: -1 | 1; z: number }[] }
+const ROOM: Area = { hx: RX, back: -RZ, front: RZ + 0.3, gates: [] };
+let area = ROOM;
+/** Everyone walks in one space at a time. Without one, it is a plain room. */
+export function walkIn(a: Area | null): void { area = a ?? ROOM; }
+/** How far across someone can go, that far forward: further in an archway. */
+const across = (side: number, z: number, body: number) => (area.gates.some((g) => g.side === side && Math.abs(z - g.z) < 0.5) ? area.hx + 0.6 : area.hx - body);
 
 /** What stands on the floor. Rugs and things on the wall are no trouble. */
 export function boxes(room: Room): Box[] {
@@ -35,14 +45,16 @@ export function pushOut(p: Spot, all: Box[], body = BODY): Box | null {
       ];
       out.sort((u, v) => u[0] - v[0])[0][1]();
     }
-    p.x = Math.max(-RX + body, Math.min(RX - body, p.x));
-    p.z = Math.max(-RZ + body, Math.min(RZ + 0.3, p.z));
+    p.z = Math.max(area.back + body, Math.min(area.front, p.z));
+    // In an archway its sides are walls
+    if (Math.abs(p.x) > area.hx - 0.05) for (const g of area.gates) if (g.side === Math.sign(p.x)) p.z = Math.max(g.z - 0.45, Math.min(g.z + 0.45, p.z));
+    p.x = Math.max(-across(-1, p.z, body), Math.min(across(1, p.z, body), p.x));
   }
   return leaning;
 }
 
 export const isClear = (x: number, z: number, all: Box[], body = BODY - 0.02): boolean =>
-  Math.abs(x) <= RX - body && z >= -RZ + body && z <= RZ + 0.3 &&
+  Math.abs(x) <= across(Math.sign(x), z, body) && z >= area.back + body && z <= area.front &&
   !all.some((b) => Math.hypot(x - Math.max(b.x - b.hx, Math.min(b.x + b.hx, x)), z - Math.max(b.z - b.hz, Math.min(b.z + b.hz, z))) < body);
 
 const NX = Math.round((RX * 2) / CELL) + 1, NZ = Math.round((RZ * 2) / CELL) + 2;

@@ -36,9 +36,9 @@ function part(m: THREE.Mesh): Part {
 }
 
 /** Surfaces that look the same go together: shiny, toy and matte paint each become one. */
-function look(mat: THREE.MeshStandardMaterial): string {
+function look(mat: THREE.MeshStandardMaterial, fine: boolean): string {
   const glow = mat.emissive.getHex() && mat.emissiveIntensity ? `${mat.emissive.getHexString()}${mat.emissiveIntensity}` : '';
-  return `${mat.map?.uuid ?? ''}|${mat.map ? mat.roughness.toFixed(2) : mat.roughness < 0.32 ? 'shiny' : mat.roughness < 0.6 ? 'toy' : 'matte'}|${mat.metalness > 0.3 ? 'metal' : ''}|${glow}|${mat.side}`;
+  return `${mat.map?.uuid ?? ''}|${mat.map ? mat.roughness.toFixed(2) : !fine ? 'toy' : mat.roughness < 0.32 ? 'shiny' : mat.roughness < 0.6 ? 'toy' : 'matte'}|${fine && mat.metalness > 0.3 ? 'metal' : ''}|${glow}|${mat.side}`;
 }
 const canJoin = (m: THREE.Mesh): boolean => {
   const mat = m.material as THREE.MeshStandardMaterial;
@@ -53,7 +53,8 @@ export class RoomBake {
   private hidden = new Map<Placed, THREE.Mesh[]>();
   private mats = new Map<string, THREE.MeshStandardMaterial>();
 
-  constructor() { this.group.userData.live = true; }
+  /** In battery saver there are no shadows, and all plain paint shares one shine, so there is less to draw. */
+  constructor(private shadows = true) { this.group.name = 'furniture'; this.group.userData.live = true; }
   has(it: Placed): boolean { return this.ranges.has(it); }
 
   /** Merges these pieces. Any not given (one being moved or played with) is left as it is. */
@@ -63,11 +64,11 @@ export class RoomBake {
     const box = new THREE.Box3();
     for (const [it, o] of pieces) {
       o.updateWorldMatrix(true, true);
-      const cast = box.setFromObject(o).max.y - Math.max(0, box.min.y) > SHADOW_TALL, mine: THREE.Mesh[] = [];
+      const cast = this.shadows && box.setFromObject(o).max.y - Math.max(0, box.min.y) > SHADOW_TALL, mine: THREE.Mesh[] = [];
       o.traverse((c) => {
         const m = c as THREE.Mesh;
         if (!canJoin(m)) return;
-        const mat = m.material as THREE.MeshStandardMaterial, key = `${look(mat)}|${cast}`, p = part(m);
+        const mat = m.material as THREE.MeshStandardMaterial, key = `${look(mat, this.shadows)}|${cast}`, p = part(m);
         let l = lots.get(key);
         if (!l) { l = { mat, cast, parts: [], n: 0, i: 0 }; lots.set(key, l); }
         l.parts.push({ p, m: m.matrixWorld, it }); l.n += p.pos.length / 3; l.i += p.index.length;
