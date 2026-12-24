@@ -20,6 +20,7 @@ import { visitResult } from './core/results';
 import { PROFILES } from './data/schema';
 import { makeBank, type Bank } from './economy/bank';
 import { startDriving } from './play';
+import { loadValleyArt } from './scenes/sceneryArt';
 import { loadTrainArt } from './scenes/trainArt';
 import { openHub, type DoorId } from './ui/hub';
 import type { Place } from './ui/kit';
@@ -147,7 +148,8 @@ const mod: GameModule = {
 
     keyHandler = (e) => { if ((e.key === 'Escape' || e.code === 'KeyP') && !document.querySelector('.pause-sheet, .panel, .results')) { e.preventDefault(); ctx.menu(); } };
     window.addEventListener('keydown', keyHandler);
-    void loadTrainArt();
+    // The Engine Shed first, then the valley while the child is choosing
+    void loadTrainArt().then(loadValleyArt);
     showHub();
   },
   stop() {

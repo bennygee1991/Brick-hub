@@ -729,9 +729,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Clickety M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **35** Swap code-built scenery for the Blender kit, with phone budgets (Should, moved up so the new art shows)
-- [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time (the rabbit passenger waits for change 16, which puts passengers on the platforms; curved track, points and hills are shaped by the game to fit the line)
+- [x] **35** Swap code-built scenery for the Blender kit, with phone budgets (Should, moved up so the new art shows)
+- [x] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 
 ### 1.15 Learning Arcade

@@ -13,7 +13,8 @@ import { buildDiorama, toTable, type Diorama } from './diorama';
 import { starShape } from './signs';
 import { artReady, loadGeo, loadTrainArt } from './trainArt';
 import { carModel, engineModel, LOAD_COLOUR, type Dress, type Model } from './trainModels';
-import { sphere } from '../../../hub/toy';
+import { freeOwn, sphere } from '../../../hub/toy';
+import { loadValleyArt, sceneryReady } from './sceneryArt';
 import { cam } from '../../../core/calm';
 import { chasePitch, type CameraMode, type SafeArea } from './view';
 import { seeThrough } from './seeThrough';
@@ -27,7 +28,9 @@ interface TrainView { models: Model[]; prev: Vehicle[]; cur: Vehicle[]; odo: num
 
 export interface Railway3D {
   stage: Stage;
-  diorama: Diorama;
+  readonly diorama: Diorama;
+  /** Show something the child has built; `pop`: its pieces spring up one by one. */
+  showGoal(id: string, pop?: boolean): void;
   /** Call before each sim step, so trains can be drawn between ticks. */
   beforeStep(): void;
   setCamera(mode: CameraMode): void;
@@ -68,22 +71,32 @@ export interface Railway3DOptions {
 export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region, opts: Railway3DOptions): Railway3D {
   const stage = createStage(container, { sky: '#BFE6FF', ground: '#86CC63', fov: 42 });
   const { scene, camera, sun, renderer } = stage;
-  const diorama = buildDiorama(sim.world, region);
+  let diorama = buildDiorama(sim.world, region);
+  // While the Blender toys are still on their way the valley is not baked, because it is about to be made again
+  diorama.group.userData.live = !diorama.art;
   scene.add(diorama.group);
   // Trees, signals and roofs between the camera and the train thin out so the train is always in sight.
-  const veil = seeThrough(diorama.group);
+  let veil = seeThrough(diorama.group);
   const b = diorama.bounds;
   const centre = new THREE.Vector3((b.minX + b.maxX) / 2, 0, -(b.minY + b.maxY) / 2);
   scene.fog = new THREE.Fog(new THREE.Color('#BFE6FF'), 60, 180);
   camera.far = 400;
   camera.updateProjectionMatrix();
-  // One sun over the whole table.
+  // One sun. Its shadows are drawn only round the child's train (24 cells across), or over the whole table from the sky.
   const span = Math.max(b.maxX - b.minX, b.maxY - b.minY) / 2 + 4;
-  sun.shadow.camera.left = -span; sun.shadow.camera.right = span;
-  sun.shadow.camera.top = span; sun.shadow.camera.bottom = -span;
-  sun.shadow.camera.far = 120;
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.target.position.copy(centre);
+  const sunAt = centre.clone();
+  let reach = 0;
+  const shadowsRound = (at: THREE.Vector3, half: number) => {
+    if (reach !== half) {
+      reach = half;
+      Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, far: 120 });
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+    // In steps of a cell, so the edges of the shadows don't shimmer as it moves
+    sunAt.set(Math.round(at.x), 0, Math.round(at.z));
+    sun.target.position.copy(sunAt);
+  };
+  shadowsRound(centre, 12);
   scene.add(sun.target);
   const hemi = scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight;
   const reduced = opts.reducedMotion ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -102,9 +115,23 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
   });
   // The Blender trains arrive a moment later the first time: change over to them without stopping the game.
   let gone = false;
-  if (!artReady()) void loadTrainArt().then(() => {
-    if (gone || !artReady()) return;
-    views.forEach((v, i) => {
+  /** Everything the child has built, kept in case the valley is made again. */
+  const shown = new Set<string>();
+  if (!artReady() || !diorama.art) void Promise.all([loadTrainArt(), loadValleyArt()]).then(() => {
+    diorama.group.userData.live = false;
+    if (gone) return;
+    if (!diorama.art && sceneryReady()) {
+      // The valley too: built again with the Blender toys, with the same village as before
+      const old = diorama;
+      veil.dispose();
+      scene.remove(old.group);
+      freeOwn(old.group);
+      diorama = buildDiorama(sim.world, region);
+      scene.add(diorama.group);
+      veil = seeThrough(diorama.group);
+      for (const id of shown) diorama.showGoal(id);
+    }
+    if (artReady() && !views[0]?.models[0].art) views.forEach((v, i) => {
       v.models.forEach((m) => scene.remove(m.root));
       v.models = makeTrain(i);
       if (v.loads) showLoads(v, v.loads.counts, v.loads.kind);
@@ -125,7 +152,7 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
   // ---------------------------------------------------------------- steam: soft round puffs, one draw call
   const PUFFS = 90;
   const puffMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.9, transparent: true, opacity: 0.75, depthWrite: false });
-  const puffMesh = new THREE.InstancedMesh(sphere(1, 10, 8), puffMat, PUFFS);
+  const puffMesh = new THREE.InstancedMesh(sphere(1, 8, 6), puffMat, PUFFS);
   puffMesh.frustumCulled = false;
   scene.add(puffMesh);
   const puffs = Array.from({ length: PUFFS }, () => ({ life: 0, age: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), size: 0 }));
@@ -261,7 +288,9 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
   const applyLight = () => {
     // night 0..1; the sun swings low as it gets late.
     const elev = 1 - night;
-    sun.position.copy(centre).add(new THREE.Vector3(Math.cos(night * 2) * 20, 8 + elev * 26, 18));
+    const lead = views[followed]?.models[0].root.position;
+    if (mode === 'bird' || !lead) shadowsRound(centre, span); else shadowsRound(lead, 12);
+    sun.position.copy(sunAt).add(new THREE.Vector3(Math.cos(night * 2) * 20, 8 + elev * 26, 18));
     sun.intensity = 0.12 + 2.3 * Math.pow(elev, 1.3);
     sun.color.set(night > 0.35 && night < 0.75 ? '#FFC2A1' : night >= 0.75 ? '#C9D8FF' : '#FFF1D6');
     hemi.intensity = 0.4 + 0.75 * elev;
@@ -362,7 +391,8 @@ export function mountRailway3D(container: HTMLElement, sim: Sim, region: Region,
 
   return {
     stage,
-    diorama,
+    get diorama() { return diorama; },
+    showGoal(id, pop = false) { shown.add(id); diorama.showGoal(id, true, pop); },
     beforeStep() {
       views.forEach((vw, i) => {
         const tr = sim.trains[i];

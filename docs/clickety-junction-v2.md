@@ -28,3 +28,5 @@ The Train Yard and Engine Shed built before the pack arrived went in with this s
 - **Save version 2** adds `parts`, `painted`, `capSeen` and `tootJobs`.
 
 Checked in a browser at 1180x820 and 844x390 by touch, not on the family's tablet. Sounds were not listened to.
+
+The valley's own models are in `clickety-junction-art.md`.

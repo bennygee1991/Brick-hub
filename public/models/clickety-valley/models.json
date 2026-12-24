@@ -1,0 +1,299 @@
+{
+ "apple_tree": {
+  "bytes": 14432,
+  "tris": {
+   "lod0": 346,
+   "lod1": 264
+  },
+  "script": "nature",
+  "hash": "3b4fa300"
+ },
+ "baseboard_edge": {
+  "bytes": 18856,
+  "tris": {
+   "lod0": 420,
+   "lod1": 244
+  },
+  "script": "nature",
+  "hash": "7884d129"
+ },
+ "brick_station": {
+  "bytes": 127452,
+  "tris": {
+   "lod0": 5200,
+   "lod1": 2276
+  },
+  "script": "buildings",
+  "hash": "6cbafb3c"
+ },
+ "buffer_stop": {
+  "bytes": 62632,
+  "tris": {
+   "lod0": 900,
+   "lod1": 644
+  },
+  "script": "line",
+  "hash": "bb1c9ff1"
+ },
+ "cottage": {
+  "bytes": 81988,
+  "tris": {
+   "lod0": 2446,
+   "lod1": 1546
+  },
+  "script": "buildings",
+  "hash": "31e0fb36"
+ },
+ "cow": {
+  "bytes": 24344,
+  "tris": {
+   "lod0": 896,
+   "lod1": 656
+  },
+  "script": "nature",
+  "hash": "ccc5c99f"
+ },
+ "engine_shed_ext": {
+  "bytes": 161852,
+  "tris": {
+   "lod0": 5734,
+   "lod1": 3434
+  },
+  "script": "buildings",
+  "hash": "576c863b"
+ },
+ "farm_barn": {
+  "bytes": 112632,
+  "tris": {
+   "lod0": 2812,
+   "lod1": 2176
+  },
+  "script": "buildings",
+  "hash": "62657548"
+ },
+ "flowers_clump": {
+  "bytes": 12376,
+  "tris": {
+   "lod0": 168,
+   "lod1": 204
+  },
+  "script": "nature",
+  "hash": "2c2bc760"
+ },
+ "footbridge": {
+  "bytes": 116992,
+  "tris": {
+   "lod0": 3590,
+   "lod1": 3398
+  },
+  "script": "buildings",
+  "hash": "e7d20e84"
+ },
+ "giant_props": {
+  "bytes": 130852,
+  "tris": {
+   "lod0": 6046,
+   "lod1": 2510
+  },
+  "script": "nature",
+  "hash": "2d6fdf00"
+ },
+ "goal_bakery": {
+  "bytes": 102620,
+  "tris": {
+   "lod0": 2892,
+   "lod1": 1572
+  },
+  "script": "goals",
+  "hash": "09018842"
+ },
+ "goal_bridge": {
+  "bytes": 76444,
+  "tris": {
+   "lod0": 2428,
+   "lod1": 1520
+  },
+  "script": "goals",
+  "hash": "ffc17211"
+ },
+ "goal_cottages": {
+  "bytes": 244308,
+  "tris": {
+   "lod0": 7406,
+   "lod1": 4922
+  },
+  "script": "goals",
+  "hash": "1434ad00"
+ },
+ "goal_waiting_room": {
+  "bytes": 144276,
+  "tris": {
+   "lod0": 3812,
+   "lod1": 2664
+  },
+  "script": "goals",
+  "hash": "708d96ab"
+ },
+ "junction_station": {
+  "bytes": 206408,
+  "tris": {
+   "lod0": 7918,
+   "lod1": 4930
+  },
+  "script": "buildings",
+  "hash": "8a7f9840"
+ },
+ "level_crossing": {
+  "bytes": 56352,
+  "tris": {
+   "lod0": 1772,
+   "lod1": 1196
+  },
+  "script": "line",
+  "hash": "89383fb3"
+ },
+ "market_stalls": {
+  "bytes": 156456,
+  "tris": {
+   "lod0": 5376,
+   "lod1": 4056
+  },
+  "script": "buildings",
+  "hash": "e6f227c1"
+ },
+ "mill_house": {
+  "bytes": 94416,
+  "tris": {
+   "lod0": 2578,
+   "lod1": 1454
+  },
+  "script": "buildings",
+  "hash": "83c5b3db"
+ },
+ "platform_kit": {
+  "bytes": 33428,
+  "tris": {
+   "lod0": 680,
+   "lod1": 496
+  },
+  "script": "line",
+  "hash": "28665592"
+ },
+ "platform_sign": {
+  "bytes": 13052,
+  "tris": {
+   "lod0": 444,
+   "lod1": 260
+  },
+  "script": "line",
+  "hash": "e0f2d16e"
+ },
+ "playroom_floor": {
+  "bytes": 50456,
+  "tris": {
+   "lod0": 956,
+   "lod1": 752
+  },
+  "script": "nature",
+  "hash": "fe7a1f58"
+ },
+ "quarry_hut": {
+  "bytes": 53516,
+  "tris": {
+   "lod0": 1516,
+   "lod1": 972
+  },
+  "script": "buildings",
+  "hash": "34c72921"
+ },
+ "rock_set": {
+  "bytes": 8568,
+  "tris": {
+   "lod0": 168,
+   "lod1": 144
+  },
+  "script": "nature",
+  "hash": "069bf04f"
+ },
+ "sheep": {
+  "bytes": 36704,
+  "tris": {
+   "lod0": 382,
+   "lod1": 336
+  },
+  "script": "nature",
+  "hash": "aff54e6a"
+ },
+ "signal": {
+  "bytes": 24724,
+  "tris": {
+   "lod0": 704,
+   "lod1": 320
+  },
+  "script": "line",
+  "hash": "fe274cdb"
+ },
+ "signal_box": {
+  "bytes": 99508,
+  "tris": {
+   "lod0": 2764,
+   "lod1": 2204
+  },
+  "script": "buildings",
+  "hash": "e377cf60"
+ },
+ "track_straight": {
+  "bytes": 22368,
+  "tris": {
+   "lod0": 288,
+   "lod1": 288
+  },
+  "script": "line",
+  "hash": "6f2890ce"
+ },
+ "tree_pine": {
+  "bytes": 7780,
+  "tris": {
+   "lod0": 162,
+   "lod1": 108
+  },
+  "script": "nature",
+  "hash": "6da5a977"
+ },
+ "tree_round": {
+  "bytes": 9096,
+  "tris": {
+   "lod0": 250,
+   "lod1": 156
+  },
+  "script": "nature",
+  "hash": "a4509629"
+ },
+ "tunnel_portal": {
+  "bytes": 73864,
+  "tris": {
+   "lod0": 1654,
+   "lod1": 1108
+  },
+  "script": "line",
+  "hash": "3a55d5d1"
+ },
+ "turntable": {
+  "bytes": 43912,
+  "tris": {
+   "lod0": 892,
+   "lod1": 684
+  },
+  "script": "buildings",
+  "hash": "d9b3cef4"
+ },
+ "windmill": {
+  "bytes": 60308,
+  "tris": {
+   "lod0": 1812,
+   "lod1": 1095
+  },
+  "script": "buildings",
+  "hash": "4041da22"
+ }
+}

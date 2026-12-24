@@ -151,8 +151,8 @@ export function startDriving(root: HTMLElement, opts: PlayOptions) {
   const cap = capacity(cars);
   const canGo = reachability(region, sim.trains[0].spec.id, cars.map((c) => c.id));
   let here = { stop: home, platform: 1 };
-  for (const g of progress.built) view.diorama.showGoal(g);
-  for (const st of progress.station) view.diorama.showGoal(`st_${st}`);
+  for (const g of progress.built) view.showGoal(g);
+  for (const st of progress.station) view.showGoal(`st_${st}`);
   hud.setCoppers(progress.coppers);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -200,7 +200,7 @@ export function startDriving(root: HTMLElement, opts: PlayOptions) {
 
   const startJob = () => {
     timers.clear();
-    for (const g of progress.built) view.diorama.showGoal(g);
+    for (const g of progress.built) view.showGoal(g);
     hud.setCoppers(progress.coppers);
     hud.hideDone();
     hud.toot.clear();
@@ -257,7 +257,7 @@ export function startDriving(root: HTMLElement, opts: PlayOptions) {
     const drop = () => {
       if (k >= money.total) {
         for (const id of money.built) {
-          view.diorama.showGoal(id);
+          view.showGoal(id, true);
           const goal = goals(progress).find((x) => x.id === id)!;
           sfx('cheer');
           hud.toot.say(`Hooray! ${goal.builds}!`, COUNT);
