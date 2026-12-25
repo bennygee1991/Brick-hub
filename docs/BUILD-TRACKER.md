@@ -921,27 +921,27 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bobbin M1**
 
-- [ ] **1** Always at least one star for a finished level; new star rules
-- [ ] **2** Dragon Coin index fix and map check
-- [ ] **3** HUD chip opacity fix
+- [x] **1** Always at least one star for a finished level; new star rules
+- [x] **2** Dragon Coin index fix and map check
+- [x] **3** HUD chip opacity fix
 
 **Session Bobbin M2**
 
-- [ ] **4** Story pictures use real coin counts
-- [ ] **5** Save v2 and a data-driven world table
-- [ ] **6** Palette and Fredoka clean-up
+- [x] **4** Story pictures use real coin counts
+- [x] **5** Save v2 and a data-driven world table
+- [x] **6** Palette and Fredoka clean-up
 
 **Session Bobbin M3**
 
-- [ ] **9** Fewer draw calls and allocations when a level loads
-- [ ] **11** Down is never Action
-- [ ] **13** Buttons can't be farmed
+- [x] **9** Fewer draw calls and allocations when a level loads _(1-3 from 152 to 64 draw calls; 1-4 60; 2-3 74)_
+- [x] **11** Down is never Action
+- [x] **13** Buttons can't be farmed _(a replay's own pay is capped at 4 town coins; a new coin or secret found on it is always paid in full)_
 
 **Session Bobbin M4**
 
-- [ ] **14** One level list shared with the Town Hall
+- [x] **14** One level list shared with the Town Hall
 - [ ] **16** Two-spread storybook map with page turns
-- [ ] **17** Scamper in the validator from World 3
+- [x] **17** Scamper in the validator from World 3
 
 **Session Bobbin M5**
 

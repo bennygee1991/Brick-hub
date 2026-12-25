@@ -12,12 +12,12 @@ import type { BaddieDef, BaddieKind, Clue, DoorDef, ItemKind, LevelData, Platfor
 import { B, BOBBIN_FEEL, inPond, newHero, overlaps, setTile, stepHero, tileAt, type Body, type Box, type Hero } from './physics';
 import type { BobbinProfile } from './profiles';
 
-export interface SimInput { x: number; jumpHeld: boolean; jumpPressed: boolean; down: boolean; action: boolean }
+export interface SimInput { x: number; jumpHeld: boolean; jumpPressed: boolean; down: boolean; action: boolean; /** Pushing up: held for a moment by a door, it goes in. */ up?: boolean }
 export const NO_INPUT: SimInput = { x: 0, jumpHeld: false, jumpPressed: false, down: false, action: false };
 
 export type TumbleCause = 'fall' | 'pond' | 'hearts';
 export type SimEvent =
-  | { t: 'button'; x: number; y: number }
+  | { t: 'button'; x: number; y: number; ghost: boolean }
   | { t: 'coin'; i: number; x: number; y: number; had: boolean }
   | { t: 'page'; x: number; y: number }
   | { t: 'item'; kind: ItemKind }
@@ -69,6 +69,8 @@ export interface SimOptions {
   /** Dragon Coins this player already has from this level. */
   coinsHad?: boolean[];
   pageHad?: boolean;
+  /** Buttons collected on an earlier visit (their place in the map): ghosts now, worth nothing new. */
+  buttonsHad?: number[];
   bridgeBuilt?: boolean;
 }
 
@@ -81,7 +83,7 @@ export class Sim {
   invuln = 0;
   time = 0;
   events: SimEvent[] = [];
-  buttons: Thing[];
+  buttons: (Thing & { ghost: boolean })[];
   coins: (Thing & { i: number; had: boolean })[];
   page: (Thing & { hidden: boolean }) | null;
   items: (Thing & { kind: ItemKind })[];
@@ -90,7 +92,9 @@ export class Sim {
   blooms: Bloom[] = [];
   acorns: Acorn[] = [];
   seeds = 0;
+  /** New Buttons this time, and ghosts of ones collected before. */
   buttonsRun = 0;
+  ghostsRun = 0;
   coinsRun: boolean[];
   pageRun = false;
   found = new Set<string>();
@@ -124,7 +128,7 @@ export class Sim {
     if (o.profile.helpers) for (const [x, y] of d.helpers) if (tileAt(this.d.grid, x, y) === B.Empty) setTile(this.d.grid, x, y, B.Ledge);
     this.hero = newHero(d.start.x, d.start.y);
     this.maxHearts = this.hearts = o.profile.hearts;
-    this.buttons = d.buttons.map((b) => ({ ...b, taken: false, t: 0 }));
+    this.buttons = d.buttons.map((b, i) => ({ ...b, taken: false, t: 0, ghost: !!o.buttonsHad?.includes(i) }));
     this.coins = d.coins.map((c) => ({ ...c, taken: false, t: 0, had: !!o.coinsHad?.[c.i] }));
     this.coinsRun = d.coins.map(() => false);
     this.page = d.page ? { ...d.page, taken: false, t: 0, hidden: d.platforms.some((p) => p.kind === 'cart') } : null;
@@ -296,7 +300,7 @@ export class Sim {
     });
 
     this.secretsAndClues();
-    this.doorsAndPlanting(inp);
+    this.doorsAndPlanting(inp, dt);
 
     // The learning bridge
     if (!this.bridgeAsked && !this.bridgeBuilt) for (const b of this.d.bridges) {
@@ -330,10 +334,10 @@ export class Sim {
   private collect() {
     const h = this.hero;
     const box = (p: Pt, s = 0.8): Box => ({ x: p.x + 0.5 - s / 2, y: p.y + 0.5 - s / 2, w: s, h: s });
-    for (const b of this.buttons) if (!b.taken && overlaps(h, box(b, 0.6))) { b.taken = true; this.buttonsRun++; this.events.push({ t: 'button', x: b.x, y: b.y }); }
+    for (const b of this.buttons) if (!b.taken && overlaps(h, box(b, 0.6))) { b.taken = true; if (b.ghost) this.ghostsRun++; else this.buttonsRun++; this.events.push({ t: 'button', x: b.x, y: b.y, ghost: b.ghost }); }
     for (const c of this.coins) if (!c.taken && overlaps(h, box(c, 1))) {
       c.taken = true;
-      if (!c.had) this.coinsRun[this.coins.indexOf(c)] = true;
+      if (!c.had) this.coinsRun[c.i] = true;
       this.events.push({ t: 'coin', i: c.i, x: c.x, y: c.y, had: c.had });
     }
     if (this.page && !this.page.taken && !this.page.hidden && overlaps(h, box(this.page, 1))) {
@@ -475,23 +479,28 @@ export class Sim {
   }
 
   private prevAct = false;
-  private doorsAndPlanting(inp: SimInput) {
+  /** How long up has been held, standing still (-1: it has just been used, so it has to be let go first). */
+  private upT = 0;
+  private doorsAndPlanting(inp: SimInput, dt: number) {
     const h = this.hero;
-    const act = (inp.action || inp.down) && !this.prevAct;
-    this.prevAct = inp.action || inp.down;
+    // Down only ever drops through a ledge. Action goes in, or up held from a standstill
+    const act = inp.action && !this.prevAct;
+    this.prevAct = inp.action;
+    if (!inp.up) this.upT = 0; else if (this.upT >= 0 && h.onGround && Math.abs(h.vx) < 0.5) this.upT += dt; else this.upT = Math.min(this.upT, 0);
     const hx = h.x + h.w / 2;
     let door: DoorDef | null = null;
     for (const dr of this.d.doors) if (Math.abs(dr.x + 0.5 - hx) < 0.75 && Math.abs(dr.y + 1 - (h.y + h.h)) < 0.4) door = dr;
     if (door && this.nearDoor !== door.id) this.events.push({ t: 'doorNear', door });
     this.nearDoor = door?.id ?? null;
-    if (door && h.onGround && act) {
+    if (door && h.onGround && (act || this.upT >= 0.15)) {
+      this.upT = -1;
       this.events.push({ t: 'door', door });
       if (door.exit) { this.finished = 'exit'; this.exitTo = door.exit; this.events.push({ t: 'exit', to: door.exit }); return; }
       const to = this.d.doors.find((x) => x.id === door!.to);
       if (to) { const n = newHero(to.x, to.y); h.x = n.x; h.y = n.y; h.vx = 0; h.vy = 0; this.nearDoor = to.id; }
       return;
     }
-    if (act && inp.action && this.seeds > 0 && h.onGround && !door) {
+    if (act && this.seeds > 0 && h.onGround && !door) {
       const x = Math.floor(hx), y = Math.round(h.y + h.h) - 1;
       if (!this.blooms.some((b) => b.x === x && b.y === y)) {
         this.seeds--;

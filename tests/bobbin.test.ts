@@ -4,7 +4,7 @@ import { parseLevel, type LevelData } from '../src/games/bobbin/levels';
 import { profileFor } from '../src/games/bobbin/profiles';
 import { validateLevel } from '../src/games/bobbin/reach';
 import { NO_INPUT, Sim, type SimEvent, type SimInput } from '../src/games/bobbin/sim';
-import { newHero } from '../src/games/bobbin/physics';
+import { B, newHero } from '../src/games/bobbin/physics';
 
 const load = (id: string) => parseLevel(id, readFileSync(`${process.cwd()}/src/games/bobbin/levels/${id}.tmj`, 'utf8'));
 const normal = profileFor('normal');
@@ -84,9 +84,46 @@ describe('Bobbin', () => {
     const sim2 = new Sim(load('1-2'), { profile: normal });
     place(sim2, 53, 11);
     run(sim2, 0.3, () => ({}));
-    run(sim2, 0.1, () => ({ down: true }));
+    run(sim2, 0.5, () => ({ down: true }));
+    expect(sim2.finished, 'down never goes in').toBe(null);
+    run(sim2, 0.1, () => ({ up: true }));
+    expect(sim2.finished, 'a quick push up is not enough').toBe(null);
+    run(sim2, 0.3, () => ({}));
+    run(sim2, 0.3, () => ({ up: true }));
     expect(sim2.finished).toBe('exit');
     expect(sim2.exitTo).toBe('1-g');
+  });
+
+  it('drops through a ledge beside a door with down, without going in', () => {
+    const d = load('1-2'), dr = d.doors.find((x) => x.to)!;
+    const t = d.grid.t.slice(), at = (x: number, y: number) => y * d.grid.w + x;
+    for (let x = dr.x - 1; x <= dr.x + 1; x++) { for (let y = dr.y + 2; y < dr.y + 4; y++) t[at(x, y)] = 0; }
+    t.fill(B.Ledge, at(dr.x - 1, dr.y + 1), at(dr.x + 2, dr.y + 1));
+    const sim = new Sim({ ...d, grid: { ...d.grid, t } }, { profile: normal });
+    place(sim, dr.x, dr.y);
+    run(sim, 0.2, () => ({}));
+    const ev = run(sim, 0.25, () => ({ down: true }));
+    expect(ev.some((e) => e.t === 'door')).toBe(false);
+    expect(sim.hero.y).toBeGreaterThan(dr.y + 0.3);
+  });
+
+  it('Buttons from an earlier visit are ghosts: they go ding, but are not new', () => {
+    const d = load('1-1'), b = d.buttons[0];
+    const sim = new Sim(d, { profile: normal, buttonsHad: [0] });
+    place(sim, b.x, b.y);
+    const ev = run(sim, 0.05, () => ({}));
+    expect(ev).toContainEqual({ t: 'button', x: b.x, y: b.y, ghost: true });
+    expect([sim.buttonsRun, sim.ghostsRun]).toEqual([0, 1]);
+  });
+
+  it('lets a World 3 level need the wall scamper, but never a World 1 or 2 one', () => {
+    // A wall four tiles high between the start and the bell, too tall for a jump
+    const w = 20, h = 12, t = new Uint8Array(w * h);
+    for (let x = 0; x < w; x++) t[10 * w + x] = t[11 * w + x] = B.Ground;
+    for (let y = 5; y < 10; y++) t[y * w + 10] = B.Stone;
+    const made = (id: string): LevelData => ({ ...load('1-1'), id, grid: { w, h, t }, helpers: [], start: { x: 2, y: 9 }, bell: { x: 16, y: 9 }, buttons: [], coins: [], page: null, spools: [], secrets: [], clues: [], baddies: [], platforms: [], items: [], doors: [], bridges: [], plantSpots: [], gusts: [], deco: [] });
+    expect(validateLevel(made('2-9')).map((p) => p.what)).toContain('bell');
+    expect(validateLevel(made('3-9')).map((p) => p.what)).not.toContain('bell');
   });
 
   it('stops at the Counting Bridge until it is built', () => {
@@ -135,6 +172,21 @@ describe('Bobbin', () => {
   });
 });
 
+describe('Hidden rooms', () => {
+  it('need one drawing for each kind of wall, however big the room', async () => {
+    const { coverGroups } = await import('../src/games/bobbin/covers');
+    // An 8x5 hill with a 6x3 room in it, two of its cells behind roots
+    const w = 12, h = 9, t = new Uint8Array(w * h).fill(B.Dirt);
+    for (let y = 3; y < 6; y++) for (let x = 3; x < 9; x++) t[y * w + x] = B.Empty;
+    t[4 * w + 3] = t[5 * w + 3] = B.Roots;
+    const groups = coverGroups({ ...load('1-1'), grid: { w, h, t }, secrets: [{ id: 'room', x: 3, y: 3, w: 6, h: 3, clues: [] }] });
+    expect(groups.length).toBeLessThanOrEqual(4);
+    expect(groups.map((c) => [c.secret, c.kind, c.cells.length]).sort()).toEqual([['room', 'lidDeep', 16], ['room', 'roots', 2]]);
+    // And in every real level
+    for (const id of ['1-1', '1-2', '1-3', '1-4', '1-g', '2-1', '2-2', '2-3']) for (const s of load(id).secrets) expect(coverGroups(load(id)).filter((c) => c.secret === s.id).length, `${id} ${s.id}`).toBeLessThanOrEqual(4);
+  });
+});
+
 describe('Bobbin in Brick Town', () => {
   it('has the Dragon Gate building, its unlocks and boards', async () => {
     const { BUILDINGS, SPOTS } = await import('../src/town/buildings');
@@ -164,7 +216,7 @@ describe('Bobbin in Brick Town', () => {
     expect(isOpen(prog, '1-3')).toBe(true);
     expect(isOpen(prog, '1-g')).toBe(false);
     expect(nextOnPath('1-2')).toBe('1-g');
-    prog.glade = true;
+    prog.found['1-g'] = true;
     expect(isOpen(prog, '1-g')).toBe(true);
   });
 

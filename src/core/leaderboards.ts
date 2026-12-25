@@ -3,6 +3,7 @@
  * weekly "who's best at what" badges, trophies and head-to-head cards.
  * Everything is worked out from each player's saved scores and town stats.
  */
+import { BOBBIN_LEVEL_NAMES } from '../games/bobbin/levelNames';
 import type { GameId, Profile, ScoreEntry } from './types';
 
 export interface BoardDef {
@@ -20,12 +21,6 @@ export const GAME_NAMES: Partial<Record<GameId, string>> = {
   hollow: 'Pebble Hollow', blocks: 'Block Builder', dream: 'Dream House', dragon: "Dragon's Secret",
   bobbin: 'Bobbin and the Moonscale Door', clickety: 'Clickety Junction',
 };
-
-/** Bobbin and the Moonscale Door levels, kept here so the Town Hall need not load the game. */
-const BOBBIN_LEVELS: [string, string][] = [
-  ['1-1', 'Hello, Meadow'], ['1-2', 'Windmill Hop'], ['1-3', 'Under the Hill'], ['1-4', 'Puddle Fields'], ['1-g', 'Buttercup Glade'], ['1-f', 'Goose Gate'],
-  ['2-1', 'Whistlewood'], ['2-2', 'Gusty Glen'], ['2-3', 'Owl Lantern Lane'],
-];
 
 /** Dragon's Secret levels, kept here so the Town Hall need not load the game. */
 const DRAGON_LEVELS: [string, string][] = [
@@ -74,7 +69,7 @@ export const BOARDS: BoardDef[] = [
   { game: 'dream', board: 'dream-rooms', name: 'Rooms decorated', lowerIsBetter: false, format: 'number' },
   ...DRAGON_LEVELS.map(([id, name]) => ({ game: 'dragon' as GameId, board: `${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const })),
   ...DRAGON_LEVELS.map(([id, name]) => ({ game: 'dragon' as GameId, board: `${id}-ember`, name: `${name} (Ember) time`, lowerIsBetter: true, format: 'time' as const })),
-  ...BOBBIN_LEVELS.map(([id, name]) => ({ game: 'bobbin' as GameId, board: `bb-${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const })),
+  ...BOBBIN_LEVEL_NAMES.map(([id, name]) => ({ game: 'bobbin' as GameId, board: `bb-${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const })),
   { game: 'bobbin', board: 'bb-coins', name: 'Dragon Coins found', lowerIsBetter: false, format: 'number' },
   { game: 'bobbin', board: 'bb-secrets', name: 'Secrets found', lowerIsBetter: false, format: 'number' },
   { game: 'clickety', board: 'clickety-star-stops', name: 'Star stops', lowerIsBetter: false, format: 'number' },

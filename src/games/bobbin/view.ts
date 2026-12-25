@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { createStage, type Stage } from '../../core/engine';
 import { mat, put, rbox, sphere } from '../../hub/toy';
-import type { LevelData, Secret, Theme } from './levels';
+import { coverGroups, underground } from './covers';
+import type { LevelData, Theme } from './levels';
 import {
   acornModel, baddieModel, leafModel, bellModel, bloomModel, bobbinModel, cartModel, clueProp, clueStoneModel, decoModel, doorModel, dragonCoinModel, honkington,
   itemModel, pageModel, PAL, sailModel, snailModel, spoolModel, wispModel, type BaddieModel, type BobbinModel,
@@ -17,15 +18,16 @@ import type { Sim } from './sim';
 
 interface Look { sky: string; grass: string; earth: string; earthDark: string; back: string; hills: [string, string, string]; fog: [number, number] }
 const LOOKS: Record<Theme, Look> = {
-  meadow: { sky: '#9ED8FF', grass: '#72C653', earth: '#B47A4E', earthDark: '#93603C', back: '#6E4630', hills: ['#A8DC84', '#86CC63', '#C7EBA8'], fog: [40, 110] },
-  cart: { sky: '#FFD3A6', grass: '#7CC95A', earth: '#B47A4E', earthDark: '#93603C', back: '#6E4630', hills: ['#E9B98C', '#B9D98A', '#F6D6B0'], fog: [40, 110] },
-  burrow: { sky: '#9ED8FF', grass: '#72C653', earth: '#9C6844', earthDark: '#7E5135', back: '#4E3122', hills: ['#A8DC84', '#86CC63', '#C7EBA8'], fog: [60, 140] },
-  wood: { sky: '#BFE7D0', grass: '#5BAA5B', earth: '#8A5E3C', earthDark: '#6E4630', back: '#4E3122', hills: ['#7FBF7A', '#5E9F5E', '#A7D8A0'], fog: [30, 95] },
-  dusk: { sky: '#F4B9A0', grass: '#4E9A54', earth: '#7E5638', earthDark: '#644229', back: '#3E271B', hills: ['#8A9A7A', '#6E8A6A', '#B9A3A0'], fog: [30, 95] },
-  glade: { sky: '#FFE6A8', grass: '#8ED35E', earth: '#C08A55', earthDark: '#A06E40', back: '#6E4630', hills: ['#F4D27A', '#B9E07A', '#FFF0C0'], fog: [40, 110] },
+  meadow: { sky: '#7DD3FC', grass: '#86CC63', earth: '#D9774B', earthDark: '#A86B3C', back: '#7A5233', hills: ['#86CC63', '#86CC63', '#9EE6C9'], fog: [40, 110] },
+  cart: { sky: '#FFC2A1', grass: '#86CC63', earth: '#D9774B', earthDark: '#A86B3C', back: '#7A5233', hills: ['#D9A066', '#86CC63', '#FFF4DC'], fog: [40, 110] },
+  burrow: { sky: '#7DD3FC', grass: '#86CC63', earth: '#D9774B', earthDark: '#A86B3C', back: '#7A5233', hills: ['#86CC63', '#86CC63', '#9EE6C9'], fog: [60, 140] },
+  wood: { sky: '#9EE6C9', grass: '#5DB143', earth: '#A86B3C', earthDark: '#7A5233', back: '#7A5233', hills: ['#86CC63', '#5DB143', '#9EE6C9'], fog: [30, 95] },
+  dusk: { sky: '#FFC2A1', grass: '#5DB143', earth: '#A86B3C', earthDark: '#7A5233', back: '#7A5233', hills: ['#86CC63', '#5DB143', '#C9A7FF'], fog: [30, 95] },
+  glade: { sky: '#FFF1A8', grass: '#86CC63', earth: '#D9774B', earthDark: '#A86B3C', back: '#7A5233', hills: ['#FFF1A8', '#86CC63', '#FFF8EC'], fog: [40, 110] },
 };
 
 const DEPTH = 1.8;
+const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 function cardTexture(base: string, kind: 'hay' | 'earth' | 'crack' | 'roots' | 'wood' | 'stone'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -41,7 +43,7 @@ function cardTexture(base: string, kind: 'hay' | 'earth' | 'crack' | 'roots' | '
     for (let i = 0; i < 10; i++) { const y = r() * 64; x.beginPath(); x.moveTo(r() * 20, y); x.lineTo(30 + r() * 34, y + (r() - 0.5) * 8); x.stroke(); }
     x.fillStyle = 'rgba(120,70,20,.5)'; x.fillRect(0, 0, 64, 3); x.fillRect(0, 61, 64, 3);
     if (kind === 'crack') {
-      x.strokeStyle = '#5A3A14'; x.lineWidth = 4;
+      x.strokeStyle = '#7A5233'; x.lineWidth = 4;
       x.beginPath(); x.moveTo(30, 0); x.lineTo(24, 18); x.lineTo(36, 30); x.lineTo(26, 46); x.lineTo(34, 64); x.stroke();
       x.lineWidth = 2; x.beginPath(); x.moveTo(36, 30); x.lineTo(48, 36); x.stroke();
     }
@@ -66,13 +68,18 @@ function cardTexture(base: string, kind: 'hay' | 'earth' | 'crack' | 'roots' | '
   return tex;
 }
 
-const texCache = new Map<string, THREE.CanvasTexture>();
-const texMat = (base: string, kind: Parameters<typeof cardTexture>[1], rough = 0.9) => {
+/** Painted card, shared by every level that is open (only one, except for a moment as one takes over from another). */
+const texCache = new Map<string, { tex: THREE.CanvasTexture; uses: Set<object> }>();
+const cardFor = (view: object) => (base: string, kind: Parameters<typeof cardTexture>[1], rough = 0.9) => {
   const k = `${base}|${kind}`;
-  let tex = texCache.get(k);
-  if (!tex || !tex.image) { tex = cardTexture(base, kind); texCache.set(k, tex); }
-  return new THREE.MeshStandardMaterial({ map: tex, color: '#FFFFFF', roughness: rough });
+  let c = texCache.get(k);
+  if (!c) texCache.set(k, (c = { tex: cardTexture(base, kind), uses: new Set() }));
+  c.uses.add(view);
+  return new THREE.MeshStandardMaterial({ map: c.tex, color: '#FFFFFF', roughness: rough });
 };
+function letGo(view: object): void {
+  for (const [k, c] of texCache) if (c.uses.delete(view) && !c.uses.size) { c.tex.dispose(); texCache.delete(k); }
+}
 
 export interface ViewOpts { outfit: Outfit; wispTrail: boolean }
 
@@ -92,6 +99,7 @@ export interface View {
 export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View {
   const d: LevelData = sim.d;
   const look = LOOKS[d.theme];
+  const me = {}, texMat = cardFor(me);
   const stage = createStage(container, { sky: look.sky, fov: 34, action: true, saverFps: 30 });
   const { scene, camera } = stage;
   scene.fog = new THREE.Fog(look.sky, look.fog[0], look.fog[1]);
@@ -103,17 +111,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
 
   // ---------------------------------------------------------------- tiles
   const isFront = (t: B) => isSolid(t) || isPretend(t);
-  const underground = (x: number, y: number) => { for (let yy = y - 1; yy >= 0; yy--) if (isSolid(tileAt(g, x, yy)) || isPretend(tileAt(g, x, yy))) return true; return false; };
-  const secretOf = (x: number, y: number): Secret | undefined => d.secrets.find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h);
-  /** Hidden-room cells get a cover until the secret is found. */
-  const covered = (x: number, y: number) => {
-    const t = tileAt(g, x, y);
-    if (isPretend(t)) return true;
-    if (t !== B.Empty) return false;
-    let above = false, below = false;
-    for (let k = 1; k <= 3; k++) { if (isSolid(tileAt(g, x, y - k))) above = true; if (isSolid(tileAt(g, x, y + k))) below = true; }
-    return above && below;
-  };
+  const deepAt = (x: number, y: number) => underground(g, x, y);
 
   type Inst = { geo: THREE.BufferGeometry; mat: THREE.Material; list: THREE.Matrix4[]; colours?: THREE.Color[]; cast?: boolean };
   const buckets = new Map<string, Inst>();
@@ -130,40 +128,26 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   const dirtMat = texMat(look.earthDark, 'earth');
   const hayMat = texMat(PAL.hay, 'hay');
   const woodMat = texMat(PAL.wood, 'wood', 0.7);
-  const stoneMat = texMat('#B7B2A6', 'stone');
+  const stoneMat = texMat('#B9AE9A', 'stone');
   const grassMat = mat(look.grass, 0.85);
   const grassDark = mat(new THREE.Color(look.grass).multiplyScalar(0.8).getStyle(), 0.9);
-  const edgeMat = mat('#4A3426', 0.9);
+  const edgeMat = mat('#7A5233', 0.9);
   const backMat = mat(look.back, 0.95);
   const cap = rbox(1.02, 0.34, DEPTH + 0.14, 0.12, 2);
   const lip = new THREE.SphereGeometry(0.19, 8, 6);
   const ledgeGeo = rbox(1, 0.2, 1.3, 0.06, 2);
   const cloudPuff = new THREE.SphereGeometry(0.42, 12, 8);
   const tint = (base: number, x: number, y: number) => { const v = ((x * 73856093) ^ (y * 19349663)) & 255; return new THREE.Color().setScalar(base + (v / 255) * 0.12); };
-  const secretGroups = new Map<string, THREE.Group>();
-  const secretMats = new Map<string, THREE.Material[]>();
-  const coverFor = (s: Secret) => {
-    let grp = secretGroups.get(s.id);
-    if (!grp) { grp = new THREE.Group(); grp.renderOrder = 2; level.add(grp); secretGroups.set(s.id, grp); secretMats.set(s.id, []); }
-    return grp;
-  };
-  const coverMesh = (s: Secret, geo: THREE.BufferGeometry, base: THREE.MeshStandardMaterial, x: number, y: number, z: number, sz = 1) => {
-    const m = base.clone();
-    m.transparent = true;
-    const grp = coverFor(s);
-    secretMats.get(s.id)!.push(m);
-    const me = new THREE.Mesh(geo, m);
-    me.position.set(x, y, z); me.scale.z = sz;
-    me.receiveShadow = true;
-    grp.add(me);
-  };
+  // Made once each, however many ponds, edges and puddles a level has
+  const pondMat = new THREE.MeshStandardMaterial({ color: '#3BA7E8', roughness: 0.15, transparent: true, opacity: 0.85 });
+  const edgeBox = new THREE.BoxGeometry(1.1, 1.1, 0.2);
 
   for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
     const t = tileAt(g, x, y);
     const cx = W(x) + 0.5, cy = Y(y) - 0.5;
     const open = !isFront(tileAt(g, x, y - 1)) && tileAt(g, x, y - 1) !== B.Pond;
     if (t === B.Ground || t === B.Dirt) {
-      const deep = t === B.Dirt || underground(x, y) && !open;
+      const deep = t === B.Dirt || deepAt(x, y) && !open;
       add(deep ? 'dirt' : 'earth', box, deep ? dirtMat : earthMat, M(cx, cy), tint(0.86, x, y));
       if (open && y > 0) {
         add('cap', cap, grassMat, M(cx, cy + 0.38, 0.02));
@@ -177,30 +161,40 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     } else if (t === B.Cloud) {
       for (const [dx, dy, s] of [[-0.25, 0.3, 0.9], [0.22, 0.35, 1], [0, 0.48, 0.8]] as const) add('cloud', cloudPuff, mat('#FFFFFF', 0.95), M(cx + dx, cy + dy, 0, s * 1.1, s * 0.75, s * 1.2));
     } else if (t === B.Pond) {
-      add('pond', box, new THREE.MeshStandardMaterial({ color: '#4CB3E8', roughness: 0.15, transparent: true, opacity: 0.85 }), M(cx, cy - (open ? 0.08 : 0), 0, 1, open ? 0.84 : 1, 1), undefined, false);
+      add('pond', box, pondMat, M(cx, cy - (open ? 0.08 : 0), 0, 1, open ? 0.84 : 1, 1), undefined, false);
     }
     // Back wall behind open spaces underground
-    if (!isSolid(t) && underground(x, y)) add('back', backBox, backMat, M(cx, cy, -DEPTH / 2 - 0.1), tint(0.8, x, y), false);
-    // Secret walls and covers
-    const sec = secretOf(x, y);
-    if (isPretend(t) || (sec && covered(x, y))) {
-      const s = sec ?? { id: `wall-${x}-${y}`, x, y, w: 1, h: 1, clues: [] };
-      if (t === B.CrackHay) coverMesh(s, box, texMat(PAL.hay, tileAt(g, x - 1, y) === B.CrackHay ? 'hay' : 'crack'), cx, cy, 0);
-      else if (t === B.Roots) coverMesh(s, box, texMat(look.earthDark, 'roots'), cx, cy, 0);
-      else if (t === B.Puddle) {
-        coverMesh(s, box, earthMat, cx, cy, 0);
-        const p = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24), new THREE.MeshStandardMaterial({ color: '#9FDCFF', roughness: 0.05, metalness: 0.2, emissive: '#1F6E9A', emissiveIntensity: 0.25 }));
-        p.rotation.x = -Math.PI / 2; p.scale.set(1.2, 1.9, 1);
-        p.position.set(cx, Y(y) + 0.02, 0.3);
-        level.add(p);
-        add('cap', cap, grassMat, M(cx, cy + 0.38, 0.02));
-      } else if (sec) coverMesh(s, new THREE.BoxGeometry(1.001, 1.001, 0.25), underground(x, y) ? dirtMat : earthMat, cx, cy, DEPTH / 2 - 0.1);
+    if (!isSolid(t) && deepAt(x, y)) add('back', backBox, backMat, M(cx, cy, -DEPTH / 2 - 0.1), tint(0.8, x, y), false);
+    if (t === B.Puddle) add('cap', cap, grassMat, M(cx, cy + 0.38, 0.02));
+  }
+  // Secret walls and covers: one drawing for each kind of wall a secret has, all fading together when it is found
+  const secretMats = new Map<string, THREE.Material[]>();
+  const covers = coverGroups(d);
+  if (covers.length) {
+    const lid = new THREE.BoxGeometry(1.001, 1.001, 0.25);
+    const wall = { crackhay: () => texMat(PAL.hay, 'crack'), hay: () => texMat(PAL.hay, 'hay'), roots: () => texMat(look.earthDark, 'roots'), puddle: () => texMat(look.earth, 'earth'), lid: () => texMat(look.earth, 'earth'), lidDeep: () => texMat(look.earthDark, 'earth') };
+    for (const c of covers) {
+      const m = wall[c.kind]();
+      m.transparent = !!c.secret;
+      const thin = c.kind === 'lid' || c.kind === 'lidDeep';
+      const im = new THREE.InstancedMesh(thin ? lid : box, m, c.cells.length);
+      c.cells.forEach(([x, y], i) => im.setMatrixAt(i, M(W(x) + 0.5, Y(y) - 0.5, thin ? DEPTH / 2 - 0.1 : 0)));
+      im.receiveShadow = true; im.renderOrder = 2;
+      level.add(im);
+      if (c.secret) secretMats.set(c.secret, [...(secretMats.get(c.secret) ?? []), m]);
+    }
+    const wet = covers.filter((c) => c.kind === 'puddle').flatMap((c) => c.cells);
+    if (wet.length) {
+      const disc = new THREE.CircleGeometry(0.62, 24); disc.rotateX(-Math.PI / 2);
+      const im = new THREE.InstancedMesh(disc, new THREE.MeshStandardMaterial({ color: '#BFE6FF', roughness: 0.05, metalness: 0.2, emissive: '#3BA7E8', emissiveIntensity: 0.25 }), wet.length);
+      wet.forEach(([x, y], i) => im.setMatrixAt(i, M(W(x) + 0.5, Y(y) + 0.02, 0.3, 1.2, 1, 1.9)));
+      level.add(im);
     }
   }
   // Paper edge: a darker card just behind the whole play layer
   for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
     const t = tileAt(g, x, y);
-    if (isSolid(t) && !(isSolid(tileAt(g, x - 1, y)) && isSolid(tileAt(g, x + 1, y)) && isSolid(tileAt(g, x, y - 1)) && isSolid(tileAt(g, x, y + 1)))) add('edge', new THREE.BoxGeometry(1.1, 1.1, 0.2), edgeMat, M(W(x) + 0.5, Y(y) - 0.5, -DEPTH / 2 - 0.05), undefined, false);
+    if (isSolid(t) && !(isSolid(tileAt(g, x - 1, y)) && isSolid(tileAt(g, x + 1, y)) && isSolid(tileAt(g, x, y - 1)) && isSolid(tileAt(g, x, y + 1)))) add('edge', edgeBox, edgeMat, M(W(x) + 0.5, Y(y) - 0.5, -DEPTH / 2 - 0.05), undefined, false);
   }
   for (const b of buckets.values()) {
     const im = new THREE.InstancedMesh(b.geo, b.mat, b.list.length);
@@ -257,7 +251,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     back.add(c);
     clouds.push(c);
   }
-  const sun = new THREE.Mesh(new THREE.CircleGeometry(2.4, 32), new THREE.MeshBasicMaterial({ color: d.theme === 'cart' || d.theme === 'dusk' ? '#FFB36B' : '#FFF3B0' }));
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(2.4, 32), new THREE.MeshBasicMaterial({ color: d.theme === 'cart' || d.theme === 'dusk' ? '#D9A066' : '#FFF1A8' }));
   sun.position.set(g.w * 0.3, groundTop + 12, -40);
   back.add(sun);
   // Foreground grass tufts in front of the page
@@ -266,7 +260,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   let tn = 0;
   for (let x = 0; x < g.w && tn < tufts.count; x += 0.8) {
     const sy = surface(Math.floor(x));
-    if (sy >= g.h || underground(Math.floor(x), sy) || tileAt(g, Math.floor(x), sy) !== B.Ground) continue;
+    if (sy >= g.h || deepAt(Math.floor(x), sy) || tileAt(g, Math.floor(x), sy) !== B.Ground) continue;
     tufts.setMatrixAt(tn++, M(x, Y(sy) + 0.15, DEPTH / 2 + 0.15 + ((x * 10) % 3) * 0.05, 1, 0.7 + ((x * 7) % 4) * 0.15, 1));
   }
   tufts.count = tn;
@@ -293,8 +287,8 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     const arms = new THREE.Group();
     arms.position.set(p.cx!, -p.cy!, -0.6);
     put(arms, new THREE.CylinderGeometry(0.4, 0.4, 0.5, 14), mat(PAL.woodDark, 0.6), 0, 0, 0).rotation.x = Math.PI / 2;
-    for (let i = 0; i < 4; i++) { const h = new THREE.Group(); h.rotation.z = (p.phase ?? 0) * Math.PI * 2 + (i / 4) * Math.PI * 2; put(h, rbox(p.r!, 0.16, 0.12, 0.04, 1), mat('#F6EFE2', 0.7), p.r! / 2, 0, 0); arms.add(h); }
-    const tower = put(arms, new THREE.CylinderGeometry(0.7, 1.3, 7, 10), mat('#F6EFE2', 0.7), 0, -3.6, -1.2);
+    for (let i = 0; i < 4; i++) { const h = new THREE.Group(); h.rotation.z = (p.phase ?? 0) * Math.PI * 2 + (i / 4) * Math.PI * 2; put(h, rbox(p.r!, 0.16, 0.12, 0.04, 1), mat('#FFF8EC', 0.7), p.r! / 2, 0, 0); arms.add(h); }
+    const tower = put(arms, new THREE.CylinderGeometry(0.7, 1.3, 7, 10), mat('#FFF8EC', 0.7), 0, -3.6, -1.2);
     void tower;
     put(arms, new THREE.ConeGeometry(1, 1.3, 10), mat('#E5484D', 0.5), 0, 0.4, -1.2);
     scene.add(arms);
@@ -313,7 +307,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   }
   const bridgePlanks: THREE.Mesh[] = [];
   for (const br of d.bridges) for (let x = br.x; x < br.x + br.w; x++) {
-    const pl = put(scene, rbox(0.9, 0.22, 1.5, 0.05, 2), mat(x % 2 ? PAL.wood : '#C99662', 0.6), x + 0.5, Y(br.y) - 0.12, 0);
+    const pl = put(scene, rbox(0.9, 0.22, 1.5, 0.05, 2), mat(x % 2 ? PAL.wood : '#D9A066', 0.6), x + 0.5, Y(br.y) - 0.12, 0);
     pl.visible = sim.bridgeBuilt;
     bridgePlanks.push(pl);
   }
@@ -330,7 +324,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     scene.add(col);
     const n = Math.ceil(q.w * q.h * 0.9);
     const leafGeo = new THREE.SphereGeometry(0.12, 6, 4);
-    const leaves = new THREE.InstancedMesh(leafGeo, mat('#A6D96A', 0.7), n);
+    const leaves = new THREE.InstancedMesh(leafGeo, mat('#86CC63', 0.7), n);
     const seeds = Array.from({ length: n }, (_, i) => [((i * 0.618) % 1), ((i * 0.377) % 1), 0.6 + ((i * 0.53) % 1) * 0.8] as const);
     scene.add(leaves);
     const curls: THREE.Mesh[] = [];
@@ -382,14 +376,19 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   const capMat = new THREE.MeshStandardMaterial({ map: btex, roughness: 0.35 });
   const sideMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.35 });
   const buttons = new THREE.InstancedMesh(btnGeo, [sideMat, capMat, capMat], sim.buttons.length);
-  const BTN_COLOURS = ['#F2545B', '#2EC4B6', '#FFD23F', '#8B5CF6', '#FF9F5A', '#3BA7E8', '#7BC74D', '#FF7AB6'].map((c) => new THREE.Color(c));
-  sim.buttons.forEach((_b, i) => buttons.setColorAt(i, BTN_COLOURS[i % BTN_COLOURS.length]));
+  const BTN_COLOURS = ['#E5484D', '#2EC4B6', '#FFD84D', '#8B5CF6', '#D9774B', '#3BA7E8', '#7BC74D', '#F2729B'].map((c) => new THREE.Color(c));
+  sim.buttons.forEach((b, i) => { if (!b.ghost) buttons.setColorAt(i, BTN_COLOURS[i % BTN_COLOURS.length]); });
+  // Ones collected before: pale ghosts
+  const ghostMat = new THREE.MeshStandardMaterial({ color: '#CBD5E1', map: btex, roughness: 0.6, transparent: true, opacity: 0.4 });
+  const ghosts = new THREE.InstancedMesh(btnGeo, ghostMat, sim.buttons.length);
+  ghosts.visible = sim.buttons.some((b) => b.ghost);
+  scene.add(ghosts);
   buttons.castShadow = true;
   scene.add(buttons);
   const btnPop = new Float32Array(sim.buttons.length);
 
   // Wisp's dotted trail to the nearest Dragon Coin
-  const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 6, 5), new THREE.MeshBasicMaterial({ color: '#FFE88A', transparent: true, opacity: 0.8 }), 14);
+  const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 6, 5), new THREE.MeshBasicMaterial({ color: '#FFF1A8', transparent: true, opacity: 0.8 }), 14);
   trail.visible = o.wispTrail;
   scene.add(trail);
 
@@ -487,9 +486,11 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
       const sc = b.taken ? Math.max(0, 1 - pop) * 1.4 : 1;
       q.setFromAxisAngle(v3.set(0, 1, 0), t * 2.5 + i * 0.5);
       mx4.compose(v3.set(b.x + 0.5, Y(b.y) - 0.5 + pop * 0.8 + Math.sin(t * 3 + i) * 0.04, 0.2), q, s3.setScalar(sc));
-      buttons.setMatrixAt(i, mx4);
+      (b.ghost ? ghosts : buttons).setMatrixAt(i, mx4);
+      if (ghosts.visible) (b.ghost ? buttons : ghosts).setMatrixAt(i, NONE);
     });
     buttons.instanceMatrix.needsUpdate = true;
+    if (ghosts.visible) ghosts.instanceMatrix.needsUpdate = true;
     // Particles
     let n = 0;
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -543,6 +544,6 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
       const r = stage.renderer.domElement.getBoundingClientRect();
       return { x: (v.x * 0.5 + 0.5) * r.width, y: (-v.y * 0.5 + 0.5) * r.height };
     },
-    dispose() { stage.dispose(); },
+    dispose() { stage.dispose(); letGo(me); },
   };
 }

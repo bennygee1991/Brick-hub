@@ -13,7 +13,9 @@
  * Map properties: `version`, `name`, `theme`, `intro`.
  */
 import { z } from 'zod';
+import { BOBBIN_LEVEL_NAMES } from './levelNames';
 import { B, type Grid } from './physics';
+import { COINS_IN, worldNo, WORLDS } from './worlds';
 
 export type Theme = 'meadow' | 'burrow' | 'glade' | 'cart' | 'wood' | 'dusk';
 export type BaddieKind = 'beetle' | 'puffball' | 'gosling' | 'thistlehog' | 'crow';
@@ -23,6 +25,7 @@ export type DecoKind = 'windmill' | 'tree' | 'sunflower' | 'fence' | 'flowers' |
 
 export interface LevelInfo {
   id: string;
+  /** Its number in its world (hidden levels have none). */
   n: number;
   name: string;
   /** What this level teaches, for the map card. */
@@ -32,24 +35,27 @@ export interface LevelInfo {
   finale?: boolean;
 }
 
-export const WORLD1: LevelInfo[] = [
-  { id: '1-1', n: 1, name: 'Hello, Meadow', teaches: 'Run, jump and glide' },
-  { id: '1-2', n: 2, name: 'Windmill Hop', teaches: 'Windmill sails and Bumblebeetles' },
-  { id: '1-3', n: 3, name: 'Under the Hill', teaches: 'Burrows and the Bounce Bloom' },
-  { id: '1-4', n: 4, name: 'Puddle Fields', teaches: 'Puffballs, Sleepy Snails and a bridge' },
-  { id: '1-g', n: 5, name: 'Buttercup Glade', teaches: 'A hidden Button garden', hidden: true },
-  { id: '1-f', n: 6, name: 'Goose Gate', teaches: 'The runaway hay cart', finale: true },
-];
+/** What each level teaches. Its name is in levelNames.ts, and its world and order in worlds.ts. */
+const TEACHES: Record<string, string> = {
+  '1-1': 'Run, jump and glide', '1-2': 'Windmill sails and Bumblebeetles', '1-3': 'Burrows and the Bounce Bloom', '1-4': 'Puffballs, Sleepy Snails and a bridge',
+  '1-g': 'A hidden Button garden', '1-f': 'The runaway hay cart',
+  '2-1': 'Leaf platforms that drift down', '2-2': 'Glide up on the wind', '2-3': 'Rope bridges at owl-light',
+};
+/** Levels that are a ride. */
+const RIDES = ['1-f'];
 
+export const ALL_LEVELS: LevelInfo[] = WORLDS.flatMap((w) => {
+  const path = w.levels.filter((id) => !w.hidden.includes(id));
+  return w.levels.map((id) => ({
+    id, n: w.hidden.includes(id) ? 0 : path.indexOf(id) + 1, name: BOBBIN_LEVEL_NAMES.find(([x]) => x === id)?.[1] ?? id, teaches: TEACHES[id] ?? '',
+    hidden: w.hidden.includes(id) || undefined, finale: RIDES.includes(id) || undefined,
+  }));
+});
+const ofWorld = (n: number) => ALL_LEVELS.filter((l) => worldNo(l.id) === n);
+export const WORLD1 = ofWorld(1);
 /** World 2, Whistlewood: giant trees, drifting leaves and wind gusts. */
-export const WORLD2: LevelInfo[] = [
-  { id: '2-1', n: 1, name: 'Whistlewood', teaches: 'Leaf platforms that drift down' },
-  { id: '2-2', n: 2, name: 'Gusty Glen', teaches: 'Glide up on the wind' },
-  { id: '2-3', n: 3, name: 'Owl Lantern Lane', teaches: 'Rope bridges at owl-light' },
-];
-
-export const ALL_LEVELS: LevelInfo[] = [...WORLD1, ...WORLD2];
-export const worldOf = (id: string) => Number(id[0]) || 1;
+export const WORLD2 = ofWorld(2);
+export const worldOf = worldNo;
 export const levelInfo = (id: string) => ALL_LEVELS.find((l) => l.id === id);
 
 export interface Pt { x: number; y: number }
@@ -200,7 +206,10 @@ export function parseLevel(id: string, text: string): LevelData {
   const clueIds = new Set(d.clues.map((c) => c.id));
   for (const s of d.secrets) for (const c of s.clues) if (!clueIds.has(c)) throw new Error(`${id}: secret ${s.id} points to a missing clue ${c}`);
   for (const door of d.doors) if (door.to && !d.doors.some((o) => o.id === door.to)) throw new Error(`${id}: door ${door.id} leads to a missing door ${door.to}`);
+  // Dragon Coins are saved by their number, so the numbers have to be right
   d.coins.sort((a, b) => a.i - b.i);
+  if (d.coins.some((c, i) => c.i !== i)) throw new Error(`${id}: Dragon Coins must be numbered 0 to ${d.coins.length - 1}`);
+  if (id in COINS_IN && d.coins.length !== COINS_IN[id]) throw new Error(`${id}: worlds.ts says it has ${COINS_IN[id]} Dragon Coins, but the map has ${d.coins.length}`);
   return d;
 }
 

@@ -8,10 +8,11 @@
  *
  * Baddies are ignored. Moving platforms count as ledges along their whole
  * path (a leaf all the way down its drift). Wind gusts lift a gliding Bobbin
- * just as they do in the game. The learning bridge counts as built. The wall scamper is never
- * needed in World 1, so it is turned off here.
+ * just as they do in the game. The learning bridge counts as built. The wall scamper is only
+ * taught in World 3, so before then it is turned off here: no level may need it.
  */
 import type { LevelData, Pt } from './levels';
+import { worldNo } from './worlds';
 import { B, BOBBIN_FEEL, isOneWay, isPretend, isSolid, newHero, stepHero, tileAt, type Feel, type Grid } from './physics';
 
 const key = (x: number, y: number) => y * 10000 + x;
@@ -46,7 +47,7 @@ export function checkerGrid(d: LevelData, helpers: boolean): Grid {
   return g;
 }
 
-interface Pattern { dir: number; jump: number; run: boolean; release: number; delay: number; glide: boolean }
+interface Pattern { dir: number; jump: number; run: boolean; release: number; delay: number; glide: boolean; /** Let go this long after meeting a wall in the air. */ push?: number }
 const PATTERNS: Pattern[] = [];
 for (const dir of [-1, 0, 1]) for (const jump of [0, 0.1, 0.22, 9]) for (const run of dir ? [false, true] : [false]) for (const release of dir ? [9, 0.3, 0.55, 1] : [9]) for (const delay of dir && !run ? [0, 0.2, 0.45] : [0]) for (const glide of jump > 0 && jump < 9 ? [false, true] : [false]) {
   if (!dir && !jump) continue;
@@ -56,8 +57,13 @@ for (const dir of [-1, 0, 1]) for (const jump of [0, 0.1, 0.22, 9]) for (const r
 // Walk off a ledge and glide
 for (const dir of [-1, 1]) PATTERNS.push({ dir, jump: 0, run: false, release: 9, delay: 0, glide: true });
 
+// Run into a wall, from the ground or off a jump, and keep pushing: up it Bobbin scampers
+const SCAMPERS: Pattern[] = [];
+for (const dir of [-1, 1]) for (const jump of [0, 0.1, 9]) for (const push of [0.15, 0.28, 0.4]) for (const run of [false, true]) SCAMPERS.push({ dir, jump, run, release: 9, delay: 0, glide: false, push });
+
 export function reach(d: LevelData, o: { helpers?: boolean; feel?: Feel } = {}): ReachResult {
   const feel = o.feel ?? BOBBIN_FEEL;
+  const noScamper = worldNo(d.id) < 3, patterns = noScamper ? PATTERNS : [...PATTERNS, ...SCAMPERS];
   const g = checkerGrid(d, !!o.helpers);
   const stand = new Set<number>();
   const touched = new Set<number>();
@@ -88,10 +94,11 @@ export function reach(d: LevelData, o: { helpers?: boolean; feel?: Feel } = {}):
     if (p.run) h.vx = p.dir * feel.maxRun;
     if (spring) { h.vy = -feel.bloomSpeed; h.onGround = false; }
     if (bubble) { h.bubble = 5; h.onGround = false; }
-    let t = 0, left = false;
+    let t = 0, left = false, pushed = 0;
     for (let i = 0; i < 420; i++) {
       const jumpHeld = t < p.jump || (p.glide && t > p.jump + 0.05);
-      stepHero(h, { x: t < p.release && t >= p.delay ? p.dir : 0, jumpHeld, jumpPressed: i === 0 && p.jump > 0 && !spring && !bubble }, g, DT, { feel, noScamper: true, gusts: d.gusts });
+      const r = stepHero(h, { x: t < p.release && t >= p.delay && (!p.push || pushed < p.push) ? p.dir : 0, jumpHeld, jumpPressed: i === 0 && p.jump > 0 && !spring && !bubble }, g, DT, { feel, noScamper, gusts: d.gusts });
+      if (r.scampered) pushed += DT;
       t += DT;
       if (h.y > g.h + 1) return;
       const y0 = Math.floor(h.y), y1 = Math.floor(h.y + h.h - 0.01);
@@ -113,7 +120,7 @@ export function reach(d: LevelData, o: { helpers?: boolean; feel?: Feel } = {}):
     if (door?.exit) exits.add(door.exit);
     if (door?.to) { const t = d.doors.find((x) => x.id === door.to)!; link(k, t.x, t.y); }
     const spring = springs.has(k), bubble = berries.has(k);
-    for (const p of PATTERNS) {
+    for (const p of patterns) {
       fly(k, sx, sy, p, false, false);
       if (spring && p.jump === 0) fly(k, sx, sy, p, true, false);
       if (bubble && p.jump === 0 && !p.glide) fly(k, sx, sy, p, false, true);
