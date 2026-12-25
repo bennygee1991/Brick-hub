@@ -109,6 +109,19 @@ export const JOBS: Record<string, Job> = {
       for (const x of [0.75, 1.65]) put(block(PAL.wood, 0.08, 1.5, 0.08), x, 0.75, 0.05); put(block(PAL.cream, 1.3, 1, 0.08), 1.2, 1.1, 0.12);
       [PAL.red, PAL.yellow, PAL.green, PAL.blue].forEach((c, i) => { const a = mesh(new THREE.TorusGeometry(0.46 - i * 0.09, 0.045, 8, 20, Math.PI), paint(c)); put(a, 1.2, 0.85, 0.17); });
     } },
+  bouncer: { name: 'Boing the Bouncer', at: [10.5, 11.5, 0.4], hat: 'cap', hatColour: PAL.red, line: 'Boing! Want a go?',
+    make(put, live) {
+      put(can(PAL.cream, 0.28, 0.5, 20), 1.3, 0.25, 0.1); const cap = ball(PAL.red, 0.75); cap.scale.y = 0.5; const spots = [0, 1, 2, 3, 4].map((i) => at(ball(PAL.white, 0.11), Math.sin(i * 1.26) * 0.48, 0.27, Math.cos(i * 1.26) * 0.48));
+      const top = group(cap, ...spots); put(top, 1.3, 0.5, 0.1);
+      const duck = group(ball(PAL.yellow, 0.2), at(ball(PAL.yellow, 0.13), 0, 0.22, 0.08), at(cone(PAL.orange, 0.05, 0.12), 0, 0.2, 0.24)); duck.children[2].rotation.x = Math.PI / 2; const hop = group(duck); put(hop, 1.3, 1, 0.1);
+      live(hop, (t) => { const k = Math.abs(Math.sin(t * 2.6)); duck.position.y = k * 0.8; duck.rotation.y = t; top.scale.y = 0.85 + Math.min(1, k * 3) * 0.15; });
+    } },
+  bubbler: { name: 'Bubble the Bubble Maker', at: [-1.6, -2.4, 0.4], hat: 'beret', hatColour: PAL.teal, line: 'Pop! Pop! Pop!',
+    make(put, live) {
+      put(can(PAL.oak, 0.55, 0.45, 22), 1.25, 0.23, 0.1); put(can(PAL.sky, 0.48, 0.05, 22), 1.25, 0.45, 0.1);
+      const pops = [0, 1, 2, 3, 4].map((i) => ball([PAL.glass, PAL.mint, PAL.sky][i % 3], 0.1 + (i % 3) * 0.05)), g = group(...pops); put(g, 1.25, 0.5, 0.1);
+      live(g, (t) => pops.forEach((p, i) => { const k = (t * 0.32 + i / 5) % 1; p.position.set(Math.sin(k * 6 + i * 2) * 0.4, k * 1.9, Math.cos(k * 4 + i) * 0.25); p.scale.setScalar(k < 0.92 ? Math.min(1, k * 6) + 0.01 : 0.01); }));
+    } },
   gardener2: { name: 'Radish the Gardener', at: [-18.8, -4.6, 0.5], hat: 'straw', hatColour: PAL.oak, line: 'Crunchy carrots!',
     make(put) { bed(put, 1.4, 0.2, 1.9, 1.2); for (let i = 0; i < 6; i++) { const c = cone(PAL.orange, 0.13, 0.3); c.rotation.x = Math.PI; const top = group(at(cone(PAL.leaf, 0.12, 0.34), 0, 0.3, 0), at(c, 0, 0.05, 0)); put(top, 0.8 + (i % 3) * 0.6, 0.36, -0.1 + Math.floor(i / 3) * 0.55); } } },
 };

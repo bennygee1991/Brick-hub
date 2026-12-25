@@ -79,6 +79,8 @@ export interface LevelDef {
   enemies: EnemyDef[];
   mushrooms: V3[];
   finish?: V3;
+  /** Finish quicker than this (seconds) for the Speedy badge: about 1.3 times a good run. */
+  pipTime?: number;
   signs: { at: V3; kind: 'jump' | 'double' | 'spin' | 'pound' | 'arrow' | 'bubble' | 'kite' | 'fan' | 'cloud'; rot?: number }[];
   deco: {
     trees?: [number, number, number, number?][];

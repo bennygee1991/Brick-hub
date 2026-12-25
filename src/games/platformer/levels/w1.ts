@@ -1,5 +1,6 @@
 /** World 1: Sunny Meadows, and Baron Gloop. Adding a level here is all it takes: the doors, boards and order follow. */
 import { PAL } from '../../../core/palette';
+import { MUSHROOM_MANIA } from './bonus';
 import { arc, B, line, ring, MEADOW, type LevelDef, type WorldDef } from './types';
 
 const SKY = '#7DD3FC';
@@ -10,6 +11,7 @@ const PINK = '#F2729B', GREEN = '#7BC74D', YELLOW = '#FFD84D';
 const LEVEL_1: LevelDef = {
   id: 'w1-1',
   name: 'Windmill Walk',
+  pipTime: 50,
   intro: 'Beep! Let\'s find 3 Tinkerbots!',
   start: [0, 0, 1],
   killY: -8,
@@ -69,6 +71,7 @@ const LEVEL_1: LevelDef = {
 const LEVEL_2: LevelDef = {
   id: 'w1-2',
   name: 'Mushroom Hops',
+  pipTime: 55,
   intro: 'Bounce on the mushrooms! Boing!',
   start: [0, 0, 1],
   killY: -6,
@@ -123,6 +126,7 @@ const LEVEL_2: LevelDef = {
 const LEVEL_3: LevelDef = {
   id: 'w1-3',
   name: 'Rolling Ridge',
+  pipTime: 60,
   intro: 'Grumble Gears! Spin into them!',
   start: [0, 0, 1],
   killY: -7,
@@ -212,6 +216,6 @@ export const WORLD_1: WorldDef = {
   theme: { sky: SKY, fog: SKY, horizon: '#BFE6FF', sea: SKY, ...MEADOW, music: 'bolt', light: 'day' },
   levels: [LEVEL_1, LEVEL_2, LEVEL_3],
   boss: BOSS_1,
-  bonus: null,
+  bonus: MUSHROOM_MANIA,
   hubPath: { from: [-4, 0, 5.7], to: [-17.8, 0, 8], colour: PAL.leaf },
 };

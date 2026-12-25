@@ -13,7 +13,10 @@ export const HUB = makeHub(WORLDS);
 /** The levels to finish in a world, its boss last. */
 export const worldLevels = (w: WorldDef): LevelDef[] => [...w.levels, ...(w.boss ? [w.boss] : [])];
 export const LEVELS: LevelDef[] = WORLDS.flatMap(worldLevels);
-export const levelById = (id: string): LevelDef | undefined => LEVELS.find((l) => l.id === id);
+/** The bonus levels too, behind their Gear Doors. */
+export const ALL_LEVELS: LevelDef[] = WORLDS.flatMap((w) => [...worldLevels(w), ...(w.bonus ? [w.bonus] : [])]);
+export const isBonus = (l: LevelDef): boolean => WORLDS.some((w) => w.bonus === l);
+export const levelById = (id: string): LevelDef | undefined => ALL_LEVELS.find((l) => l.id === id);
 export const worldOf = (id: string): WorldDef | undefined => WORLDS.find((w) => id.startsWith(`${w.id}-`));
 /** The hub looks like World 1. */
 export const themeOf = (l: LevelDef): Theme => (worldOf(l.id) ?? WORLD_1).theme;
@@ -22,7 +25,7 @@ export const doorNumber = (l: LevelDef): number => (worldOf(l.id)?.levels.indexO
 /** What has to be finished before this one opens: the one before it, or the end of the world before. */
 export const levelBefore = (id: string): LevelDef | undefined => {
   const w = worldOf(id);
-  if (!w) return undefined;
+  if (!w || w.bonus?.id === id) return undefined;
   const all = worldLevels(w), i = all.findIndex((l) => l.id === id);
   if (i > 0) return all[i - 1];
   const before = WORLDS[WORLDS.indexOf(w) - 1];

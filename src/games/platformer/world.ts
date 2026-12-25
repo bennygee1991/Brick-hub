@@ -24,6 +24,7 @@ import { cloudberry, cloudFloor } from './kitModels';
 import { BOOTS, createGadgets, floatDown, MAGNET } from './gadgetKit';
 import type { GadgetId } from './gadgets';
 import { boltModel, paintOf, type Look } from './looks';
+import { cannons, conga, DANCE, jobDance, PARTY, partyTime, sprout } from './celebrate';
 import { createKit, type Bouncer, type Platform } from './mechanics';
 import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Theme, type V3 } from './levels';
 import {
@@ -48,6 +49,8 @@ const was = new THREE.Vector3(), dir = new THREE.Vector3(), step3 = new THREE.Ve
 
 export interface LevelRunStats {
   bolts: number;
+  /** Of the level's own bolts. */
+  placed: number;
   rescued: string[];
   gear: boolean;
   time: number;
@@ -360,6 +363,7 @@ export function createWorld(o: WorldOptions): World {
     old.traverse((m) => (m as THREE.Mesh).geometry?.dispose());
     scene.add(bolt.group);
   };
+  let cheerT = 0;
   let gear = createGadgets(scene, gadgets), floating = false;
   // Ghost: a see-through Bolt replaying the run to beat
   const rec = new GhostRecorder();
@@ -443,6 +447,9 @@ export function createWorld(o: WorldOptions): World {
   const boltAlive = def.bolts.map(() => true);
   /** Every bolt picked up, and the ones that belong to the level (the rest popped out of grumpy things). */
   let boltsGot = 0, placedGot = 0;
+  /** Bolts picked up in a run climb a scale, a step at a time. */
+  let streak = 0, lastBolt = -9;
+  const chime = () => { streak = time - lastBolt < 1 ? Math.min(8, streak + 1) : 0; lastBolt = time; sfx('coin', streak); };
   const dummy = new THREE.Object3D();
 
   // ---------------------------------------------------------------- tinkerbots, gear, checkpoints, finish
@@ -455,7 +462,7 @@ export function createWorld(o: WorldOptions): World {
     const friend = rescued.has(tb.id), job = JOBS[tb.id];
     if (friend && job) m.bot.head.add(jobHat(job.hat, job.hatColour));
     scene.add(m.group);
-    return { def: tb, m, friend, freed: false, t: 0 };
+    return { def: tb, m, friend, freed: false, t: 0, dance: 0 };
   });
 
   let gearObj: THREE.Group | null = null;
@@ -706,6 +713,8 @@ export function createWorld(o: WorldOptions): World {
   }
 
   let finished = false;
+  /** Seconds since the flag, and who is dancing. */
+  let partyT = 0, dancers: typeof bots = [];
   function finishLevel() {
     if (finished) return;
     finished = true;
@@ -713,7 +722,12 @@ export function createWorld(o: WorldOptions): World {
     sfx('cheer');
     o.onTime?.(time);
     const ghost = rec.done(time);
-    timers.after(1.4, () => o.onComplete?.({ bolts: boltsGot, rescued: [...runRescued], gear: gearGot, time, heartsLost: hearts.lost, ghost }));
+    // The friends found on this go drop in for a dance
+    partyT = 0;
+    const friends = bots.filter((b) => b.freed), wait = flag ? partyTime(friends.length) : PARTY.calm;
+    if (wait === PARTY.full) dancers = friends;
+    if (flag) { cannons(puff, flag.group.position); sfx('boing'); }
+    timers.after(wait, () => o.onComplete?.({ bolts: boltsGot, placed: placedGot, rescued: [...runRescued], gear: gearGot, time, heartsLost: hearts.lost, ghost }));
   }
 
   // ---------------------------------------------------------------- frame
@@ -929,7 +943,12 @@ export function createWorld(o: WorldOptions): World {
       bolt.arms[0].rotation.z = -2.6 + Math.sin(t * 12) * 0.3; bolt.arms[1].rotation.z = 2.6 - Math.sin(t * 12) * 0.3;
       bolt.body.position.y = Math.abs(Math.sin(t * 8)) * 0.5;
       facing = 0;
+    } else if (cheerT > 0) {
+      cheerT -= dt;
+      bolt.arms[0].rotation.z = -2.6; bolt.arms[1].rotation.z = 2.6;
+      bolt.body.position.y = grounded ? Math.abs(Math.sin(cheerT * 9)) * 0.22 : 0;
     } else bolt.body.position.y = 0;
+    if (finished) partyT += dt;
     hurtT = Math.max(0, hurtT - dt);
     bolt.group.visible = hurtT <= 0 || Math.floor(t * 16) % 2 === 0;
     if (Math.floor(t * 8) % 24 === 0) bolt.eyes.forEach((e) => (e.scale.y = 0.2)); else bolt.eyes.forEach((e) => (e.scale.y = 1.35));
@@ -969,7 +988,7 @@ export function createWorld(o: WorldOptions): World {
         const p = boltPos[i];
         if (pull && p.distanceTo(centre) < pullFrom) p.lerp(centre, Math.min(1, dt * pull));
         if (p.distanceTo(centre) < reach) {
-          boltAlive[i] = false; boltsGot++; placedGot++; sfx('coin'); o.onBolt?.(boltsGot, placedGot);
+          boltAlive[i] = false; boltsGot++; placedGot++; chime(); o.onBolt?.(boltsGot, placedGot);
           effects.push(sparkleBurst(scene, p.clone(), '#FFF1A8'));
           dummy.scale.setScalar(0);
         } else {
@@ -992,7 +1011,7 @@ export function createWorld(o: WorldOptions): World {
       if (gadgets.has('magnet') && b.m.position.distanceTo(centre) < MAGNET.reach) b.m.position.lerp(centre, Math.min(1, dt * MAGNET.pull));
       if (b.m.position.distanceTo(centre) < reach + 0.2) {
         drops.give(i);
-        boltsGot++; sfx('coin'); o.onBolt?.(boltsGot, placedGot);
+        boltsGot++; chime(); o.onBolt?.(boltsGot, placedGot);
       }
     }
 
@@ -1007,12 +1026,14 @@ export function createWorld(o: WorldOptions): World {
         const d = p.distanceTo(feet);
         nearBot = Math.min(nearBot, d);
         if (d < 1.3 && celebrate <= 0) {
-          b.freed = true; b.t = 0;
           const first = !rescued.has(b.def.id);
+          b.freed = true; b.t = 0; b.dance = first ? DANCE.first : DANCE.again; cheerT = first ? 1.1 : 0.5;
           rescued.add(b.def.id); runRescued.add(b.def.id);
           b.m.goo.visible = false;
-          sfx(first ? 'rescue' : 'pop');
-          puff(p.clone().setY(p.y + 0.6), '#C9A7FF', first ? 14 : 8, 3, 3, 0.6, 1.2);
+          sfx(first ? 'sploot' : 'pop'); if (first) timers.after(0.22, () => sfx('rescue'));
+          puff(p.clone().setY(p.y + 0.6), '#C9A7FF', first ? 18 : 8, first ? 4.5 : 3, first ? 4 : 3, 0.6, first ? 1.5 : 1.2);
+          if (first) puff(p.clone().setY(p.y + 0.8), PAL.gloop, 10, 3.2, 5, 0.7, 0.9);
+          if (first && b.def.tool === 'can') effects.push(sprout(scene, p));
           effects.push(sparkleBurst(scene, p.clone().setY(p.y + 0.8), '#FFFFFF'));
           if (first) { effects.push(sparkleBurst(scene, p.clone().setY(p.y + 1.4), '#FFD84D')); }
           o.onRescue?.(b.def.id, first, [...runRescued]);
@@ -1020,17 +1041,24 @@ export function createWorld(o: WorldOptions): World {
           const more = left ? `${left} more to find!` : 'All Tinkerbots found! Now the flag!';
           o.say?.(first ? `${left ? 'Yay! ' : ''}${more}` : `Thanks again! ${more}`);
         }
-      } else if (b.t < 3) {
-        // Cheer, then rocket off home to the workshop
+      } else if (dancers.includes(b)) {
+        // Back again, in the line behind Bolt
+        const { turn, kick } = conga(dancers.indexOf(b), partyT, feet, b.m.group.position);
+        b.m.group.visible = true;
+        b.m.bot.group.position.y = 0; b.m.bot.group.rotation.y = turn;
+        b.m.bot.arms[0].rotation.set(0, 0, -1.6 - kick * 0.9); b.m.bot.arms[1].rotation.set(0, 0, 1.6 - kick * 0.9);
+        b.m.bot.legs[0].rotation.x = kick * 0.7; b.m.bot.legs[1].rotation.x = -kick * 0.7;
+      } else if (b.t < b.dance + 1.8) {
+        // Its own little dance, then it rockets off home to the workshop
         b.t += dt;
         const bt = b.t;
-        b.m.bot.arms[0].rotation.z = -2.5; b.m.bot.arms[1].rotation.z = 2.5;
-        if (bt < 1.2) b.m.bot.group.position.y = Math.abs(Math.sin(bt * 8)) * 0.4;
+        if (bt < b.dance) jobDance(b.m.bot, b.def.tool, bt, b.dance, dt, puff, pipTarget.copy(p).setY(p.y + 1));
         else {
-          b.m.group.position.y += dt * (bt - 1.1) * 9;
-          if (Math.random() < 0.5) puff(b.m.group.position.clone(), '#F5A524', 1, 0.3, -2, 0.3, 0.6);
+          b.m.bot.arms[0].rotation.z = -2.5; b.m.bot.arms[1].rotation.z = 2.5; b.m.bot.group.position.y = 0;
+          p.y += dt * (bt - b.dance + 0.1) * 9;
+          if (Math.random() < 0.7) puff(p, Math.random() < 0.6 ? b.def.colour : PAL.lamp, 1, 0.3, -2, 0.45, 0.8);
         }
-        if (bt >= 3) b.m.group.visible = false;
+        if (bt >= b.dance + 1.8) b.m.group.visible = false;
       }
     }
     // Bolt's lamp glows when a Tinkerbot is near
@@ -1070,6 +1098,7 @@ export function createWorld(o: WorldOptions): World {
         pos.setZ(i, Math.sin(t * 5 + x * 4) * 0.12 * x);
       }
       pos.needsUpdate = true;
+      if (finished && partyT < 1.4) flag.group.rotation.y = (1 - (1 - partyT / 1.4) ** 3) * Math.PI * 4;
       if (!finished && flag.group.position.distanceTo(feet) < 1.7) {
         finishLevel();
         effects.push(sparkleBurst(scene, flag.group.position.clone().setY(flag.group.position.y + 3), '#FFF1A8'));
@@ -1158,9 +1187,13 @@ export function createWorld(o: WorldOptions): World {
     wide += ((along ? 1 : 0) - wide) * Math.min(1, dt * cam(1.6));
     if (along) wideAt.set((along.from[0] + along.to[0]) / 2, 0, (along.from[2] + along.to[2]) / 2);
     if (wide > 0.01) { lookTarget.x += (wideAt.x - lookTarget.x) * 0.45 * wide; lookTarget.z += (wideAt.z - 2 - lookTarget.z) * 0.45 * wide; }
+    // At the flag: round to the front, for a good look at Bolt and his friends
+    const party = finished && !!flag;
+    if (party) lookTarget.set(feet.x - dancers.length * 0.45, feet.y + 1, feet.z);
     camLook.lerp(lookTarget, Math.min(1, dt * cam(5)));
-    camWant.copy(camLook).addScaledVector(camOff, 1 + wide * 0.3);
-    camera.position.lerp(camWant, Math.min(1, dt * cam(4)));
+    if (party) camWant.set(feet.x + 2.2, feet.y + 2.6, feet.z + 7.4);
+    else camWant.copy(camLook).addScaledVector(camOff, 1 + wide * 0.3);
+    camera.position.lerp(camWant, Math.min(1, dt * cam(party ? 2.6 : 4)));
     shake = Math.max(0, shake - dt * 0.8);
     const sx = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
     const sy = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;

@@ -85,7 +85,7 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'bolt_all9', game: 'bolt', name: 'All 9 Tinkerbots', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 9 },
   { id: 'bolt_all18', game: 'bolt', name: 'All 18 Tinkerbots', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 18 },
   { id: 'bolt_gears', game: 'bolt', name: '3 Golden Gears', when: (p) => count(p, 'bolt', 'golden_gear') >= 3 },
-  { id: 'bolt_gears_all', game: 'bolt', name: 'Every Golden Gear', when: (p) => count(p, 'bolt', 'golden_gear') >= WORLD_NAMES.flatMap((w) => w.levels).length },
+  { id: 'bolt_gears_all', game: 'bolt', name: 'Every Golden Gear', when: (p) => { const l = (p.games.bolt as { levels?: Record<string, { gear?: boolean }> } | undefined)?.levels; return !!l && WORLD_NAMES.flatMap((w) => w.levels).every(([id]) => l[id]?.gear); } },
   { id: 'bolt_gloop', game: 'bolt', name: 'Beat Baron Gloop', when: (p) => count(p, 'bolt', 'boss_beaten') >= 1 },
   ...WORLD_NAMES.map((w, i) => ({ id: `bolt_world_${i + 1}`, game: 'bolt' as GameId, name: `Saved ${w.name}`, when: (p: Profile) => !!w.boss && !!(p.games.bolt as { levels?: Record<string, { done?: boolean }> } | undefined)?.levels?.[w.boss[0]]?.done })),
   { id: 'turbo_car', game: 'turbo', name: 'Built a car', when: (p) => count(p, 'turbo', 'car_built') >= 1 },

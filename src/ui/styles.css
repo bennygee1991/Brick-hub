@@ -4371,15 +4371,21 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .bt-slot.got img, .bt-slot.got .icon { width: 108%; height: 108%; margin: -4%; object-fit: contain; display: block; }
 .bt-slot.new { animation: bt-stick .6s cubic-bezier(.3, 1.5, .5, 1) backwards; }
 @keyframes bt-stick { from { transform: translate(60px, -90px) rotate(35deg) scale(1.9); opacity: 0; } 60% { opacity: 1; } }
-.bt-boss { position: relative; width: min(100%, 330px); height: clamp(48px, 10vh, 84px); border-radius: 14px; border: 4px dashed #94A3B8; color: #94A3B8; font-size: 30px; font-weight: 700; display: grid; place-items: center; overflow: hidden; flex: none; }
-.bt-boss.got { border: 4px solid #FFFFFF; box-shadow: 0 2px 0 #CBD5E1; }
-.bt-boss span { position: absolute; left: 8px; bottom: 4px; font-size: 16px; color: var(--ink); background: #FFFFFF; border-radius: 10px; padding: 1px 8px; } .bt-boss span:empty { display: none; }
+.bt-boss { width: clamp(136px, 27vh, 246px); height: clamp(60px, 12vh, 104px); padding: 0; border-radius: 14px; border: 4px dashed #94A3B8; background: #FFFFFF; color: #94A3B8; font: inherit; font-size: 30px; font-weight: 700; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+.bt-boss.got { border: 4px solid var(--c-yellow); }
 .bt-big { width: min(74%, 34vh); aspect-ratio: 1; display: block; } .bt-big.at { width: 90%; aspect-ratio: 16 / 7; border-radius: 18px; overflow: hidden; }
 .bt-big img, .bt-big .icon { width: 100%; height: 100%; object-fit: contain; display: block; }
 .bt-leaf.who b { font-size: 24px; line-height: 1.1; } .bt-leaf.who p { margin: 0; font-size: 20px; font-weight: 600; color: var(--c-slate); }
 @media (max-height: 460px) {
   .bt-sheet { padding-top: 6px; padding-bottom: 6px; gap: 6px; }
-  .bt-leaf { gap: 4px; padding: 6px 12px; } .bt-leaf h3 { font-size: 18px; line-height: 1; } .bt-slots { gap: 8px; } .bt-boss { height: 34px; font-size: 20px; } .bt-tab { height: 56px; width: 56px; }
+  .bt-leaf { gap: 4px; padding: 6px 12px; } .bt-leaf h3 { font-size: 18px; line-height: 1; } .bt-slots { gap: 8px; } .bt-where { height: 58px; } .bt-slot { width: 62px; height: 62px; } .bt-boss { height: 60px; width: 132px; } .bt-tab { height: 56px; width: 56px; }
   .bt-gadget { padding: 8px; gap: 5px; } .bt-says { min-height: 50px; padding: 4px 18px 4px 8px; } .bt-says .icon { width: 38px; height: 38px; }
   .bt-goods { padding: 8px 10px; gap: 8px; } .bt-turn { flex-basis: 34%; } .bt-tiles { grid-template-columns: repeat(8, 1fr); gap: 6px; } .bt-tile { min-height: 76px; padding: 2px; } .bt-swatch { width: 38px; height: 38px; } .bt-hat .icon { width: 46px; height: 46px; } .bt-tile small { font-size: 14px; } .bt-tile small .icon { width: 15px; height: 15px; } .bt-buy .btn { min-height: 56px; padding: 6px 16px; }
 }
+.bt-badges { display: flex; justify-content: center; gap: 18px; }
+.bt-badge { width: 92px; display: grid; justify-items: center; gap: 2px; font-weight: 700; color: var(--c-slate); } .bt-badge.on { color: var(--ink); }
+.bt-badge .icon { width: 60px; height: 60px; display: block; } .bt-badge small { font-size: 14px; line-height: 1.1; }
+.bt-badge.new { animation: bt-stamp .45s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes bt-stamp { from { transform: scale(2.6) rotate(-25deg); opacity: 0; } }
+@media (max-height: 460px) { .bt-badge .icon { width: 46px; height: 46px; } .bt-badge small { font-size: 12px; } }
+.bt-where i .icon { width: 22px; height: 22px; display: block; }

@@ -4,6 +4,7 @@
  * a fall costs nothing much, then uses it again higher up.
  */
 import { PAL } from '../../../core/palette';
+import { BUBBLE_EXPRESS } from './bonus';
 import { arc, B, line, ring, type LevelDef, type V3, type WorldDef } from './types';
 
 const BLUE = '#3BA7E8', ORANGE = '#F5A524', PURPLE = '#C9A7FF';
@@ -12,6 +13,7 @@ const BLUE = '#3BA7E8', ORANGE = '#F5A524', PURPLE = '#C9A7FF';
 const BRIDGES: LevelDef = {
   id: 'w2-1',
   name: 'Bubbly Bridges',
+  pipTime: 75,
   intro: 'Cloudberry Hills! Hop into a bubble for a ride!',
   start: [0, 0, 1],
   killY: -7,
@@ -72,6 +74,7 @@ const BRIDGES: LevelDef = {
 const KITES: LevelDef = {
   id: 'w2-2',
   name: 'Kite Cliffs',
+  pipTime: 75,
   intro: 'Whoosh! Step on the fan and up you go!',
   start: [0, 0, 1],
   killY: -7,
@@ -129,6 +132,7 @@ const KITES: LevelDef = {
 const CLOUDS: LevelDef = {
   id: 'w2-3',
   name: 'Cloud Hop',
+  pipTime: 75,
   intro: 'Quick, hop! The clouds puff away!',
   start: [0, 0, 1],
   killY: -7,
@@ -230,6 +234,6 @@ export const WORLD_2: WorldDef = {
   },
   levels: [BRIDGES, KITES, CLOUDS],
   boss: BOSS_2,
-  bonus: null,
+  bonus: BUBBLE_EXPRESS,
   hubPath: { from: [-3.1, 0, 2.5], to: [-15.8, 0, -8], colour: PAL.lilac },
 };

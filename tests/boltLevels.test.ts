@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadRapier } from '../src/core/physics';
 import type { Platform } from '../src/games/platformer/mechanics';
 import { box, floors, gap, lost, over, reach, standsOn } from './boltReach';
-import { doorNumber, HUB, levelBefore, levelById, LEVELS, themeOf, WORLDS, worldLevels, type LevelDef } from '../src/games/platformer/levels';
+import { ALL_LEVELS, doorNumber, HUB, isBonus, levelBefore, levelById, LEVELS, themeOf, WORLDS, worldLevels, type LevelDef } from '../src/games/platformer/levels';
 
 const alongLine = (a: number[], b: number[], p: number[]) => {
   const d = a.map((v, i) => b[i] - v), k = Math.max(0, Math.min(1, d.reduce((n, v, i) => n + v * (p[i] - a[i]), 0) / d.reduce((n, v) => n + v * v, 0)));
@@ -32,9 +32,9 @@ describe("Bolt's Big Rescue levels", () => {
           && !l.mushrooms.some((m) => Math.hypot(b[0] - m[0], b[2] - m[2]) < 2 && b[1] - m[1] < 6));
         expect(bad).toEqual([]);
       });
-      it('three Tinkerbots with ids no other level uses', () => {
-        expect(l.tinkerbots).toHaveLength(3);
-        const all = LEVELS.flatMap((x) => x.tinkerbots.map((t) => t.id));
+      it('three Tinkerbots (one in a bonus level) with ids no other level uses', () => {
+        expect(l.tinkerbots).toHaveLength(isBonus(l) ? 1 : 3);
+        const all = ALL_LEVELS.flatMap((x) => x.tinkerbots.map((t) => t.id));
         expect(new Set(all).size).toBe(all.length);
       });
     });
@@ -85,6 +85,16 @@ describe("Bolt's Big Rescue levels", () => {
       expect(w.levels.some((l) => l.boss)).toBe(false);
       if (w.boss) expect([!!w.boss.boss, doorNumber(w.boss)]).toEqual([true, 0]);
     }
+  });
+  it('a bonus level has nothing grumpy in it, no door number, and nothing waits on it', () => {
+    for (const w of WORLDS) if (w.bonus) {
+      expect([w.bonus.enemies.length, doorNumber(w.bonus), levelBefore(w.bonus.id), LEVELS.includes(w.bonus)]).toEqual([0, 0, undefined, false]);
+      expect(levelById(`${w.id}-bonus`)).toBe(w.bonus);
+      expect(themeOf(w.bonus)).toBe(w.theme);
+    }
+  });
+  it('every level but a boss has a time of Pip\'s to beat', () => {
+    for (const l of ALL_LEVELS) expect(l.boss ? !l.pipTime : l.pipTime! >= 40 && l.pipTime! <= 100, l.id).toBe(true);
   });
   it('each opens after the one before, and a world after the last of the world before', () => {
     expect(LEVELS.map((l) => levelBefore(l.id)?.id)).toEqual([undefined, ...LEVELS.slice(0, -1).map((l) => l.id)]);

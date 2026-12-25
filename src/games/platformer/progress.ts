@@ -3,7 +3,7 @@ import { boltV2, latestVersion } from '../../core/migrate';
 import { commit } from '../../core/state';
 import type { Ghost } from '../../core/timing';
 import type { Profile } from '../../core/types';
-import { levelBefore, LEVELS, worldLevels, WORLDS } from './levels';
+import { ALL_LEVELS, levelBefore, levelById, worldLevels, worldOf, WORLDS, type LevelDef } from './levels';
 
 export interface LevelProgress {
   done: boolean;
@@ -41,8 +41,16 @@ export function levelProgress(p: Profile, id: string): LevelProgress {
   return (prog.levels[id] ??= { done: false, rescued: [], gear: false, bestTime: null, bestStars: 0 });
 }
 
-/** A level is open when the one before it is done; a world, when the world before is finished. Once played, never locked again. */
+/** Golden Gears found in one world's own three levels: they open its Gear Door. */
+export const gearsIn = (p: Profile, world: string): number => WORLDS.find((x) => x.id === world)?.levels.filter((l) => levelProgress(p, l.id).gear).length ?? 0;
+
+/**
+ * A level is open when the one before it is done; a world, when the world before is finished; a
+ * bonus level, when its world's three gears are found. Once played, never locked again.
+ */
 export function isUnlocked(p: Profile, id: string): boolean {
+  const w = worldOf(id);
+  if (w?.bonus?.id === id) return gearsIn(p, w.id) >= 3 || levelProgress(p, id).done;
   const before = levelBefore(id);
   return !before || levelProgress(p, before.id).done || levelProgress(p, id).done;
 }
@@ -59,9 +67,9 @@ export const gearsTotal = (p: Profile): number => Object.values(progress(p).leve
 export function totals(p: Profile): { stars: number; maxStars: number; gears: number; maxGears: number; rescued: string[] } {
   let stars = 0, gears = 0, maxStars = 0, maxGears = 0;
   const rescued: string[] = [];
-  for (const l of LEVELS) {
+  for (const l of ALL_LEVELS) {
     const lp = levelProgress(p, l.id);
-    maxStars += l.boss ? 0 : 3;
+    maxStars += l.tinkerbots.length;
     stars += lp.rescued.length;
     rescued.push(...lp.rescued);
     if (l.gear) { maxGears++; if (lp.gear) gears++; }
@@ -70,6 +78,24 @@ export function totals(p: Profile): { stars: number; maxStars: number; gears: nu
 }
 
 export function save(): void { commit(); }
+
+export type Badge = 'bolts' | 'speedy' | 'nobump';
+/** Which badges a run wins. On Easy nothing can hurt, so No Bumps is for Normal and up. */
+export function badgesFor(l: LevelDef, run: { placed: number; time: number; heartsLost: number }, easy: boolean): Badge[] {
+  if (l.boss) return [];
+  return [
+    ...(l.bolts.length && run.placed >= l.bolts.length ? ['bolts' as const] : []),
+    ...(l.pipTime && run.time < l.pipTime ? ['speedy' as const] : []),
+    ...(!easy && !run.heartsLost ? ['nobump' as const] : []),
+  ];
+}
+/** Keeps them, and gives the ones that are new. A badge is never lost. */
+export function winBadges(p: Profile, id: string, won: Badge[]): Badge[] {
+  const lp = levelProgress(p, id), fresh = won.filter((b) => !lp.badges?.[b]);
+  if (fresh.length) { lp.badges = { ...lp.badges, ...Object.fromEntries(fresh.map((b) => [b, true])) }; commit(); }
+  return fresh;
+}
+export const allBadges = (p: Profile, id: string): boolean => { const b = levelProgress(p, id).badges; return !!(levelById(id) && b?.bolts && b.speedy && b.nobump); };
 
 /** Whoever in the family is quickest at a level, and their time. */
 export function familyBest(players: Profile[], id: string): { who: Profile; t: number } | null {

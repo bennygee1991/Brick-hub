@@ -18,11 +18,11 @@ import { hatIcon } from './looksIcons';
 import { openShop } from './shop';
 import { JOBS, jobHat, working } from './jobs';
 import { at, gearDoor, goldArrow, levelPad, path, plaza, stall, worldGate } from './hubModels';
-import { HUB, ISLAND, LEVELS, SOON, doorNumber, levelBefore, levelById, worldLevels, worldOf, WORLDS, type LevelDef, type V3 } from './levels';
+import { ALL_LEVELS, HUB, ISLAND, LEVELS, SOON, doorNumber, levelBefore, levelById, worldLevels, worldOf, WORLDS, type LevelDef, type V3 } from './levels';
 import { PRACTICE, STALLS } from './levels/hub';
 import { mat, workshop } from './models';
 import { bossOf } from './bosses';
-import { familyBest, isUnlocked, levelProgress, progress, totals, worldDone } from './progress';
+import { allBadges, familyBest, gearsIn, isUnlocked, levelProgress, progress, totals, worldDone } from './progress';
 import { crowd, fuse, lightRobot } from './robots';
 import { createWorld, type World, type WorldOptions } from './world';
 import * as THREE from 'three';
@@ -33,7 +33,9 @@ import { speak } from '../../core/speak';
 import { commit, getSave } from '../../core/state';
 import { confettiBurst } from '../../ui/celebrate';
 
-const BOTS = new Map(LEVELS.flatMap((l) => l.tinkerbots.map((b) => [b.id, b] as const)));
+export { gearsIn };
+
+const BOTS = new Map(ALL_LEVELS.flatMap((l) => l.tinkerbots.map((b) => [b.id, b] as const)));
 
 /** The first open door that hasn't been finished yet. */
 export function nextPad(p: Profile): { id: string; at: V3 } | null {
@@ -52,11 +54,6 @@ export const AGAIN = 8000;
 /** How to do a Bolt Bonk, for the way this child is playing. */
 export const bonkTip = (): string => (input.device === 'keyboard' ? 'Jump, then press Shift!' : 'Jump, then tap Bonk!');
 
-/** Golden Gears found in one world. */
-export const gearsIn = (p: Profile, world: string): number => {
-  const w = WORLDS.find((x) => x.id === world);
-  return w ? w.levels.filter((l) => levelProgress(p, l.id).gear).length : 0;
-};
 /** Whose picture is on a locked gate: the boss at the end of the world before. */
 const bossBefore = (id: string) => { const l = WORLDS.find((w) => w.id === id)?.levels[0]; const b = l && levelBefore(l.id); return b?.boss ? b : undefined; };
 const isOpen = (p: Profile, world: string) => { const w = WORLDS.find((x) => x.id === world); return !!w && isUnlocked(p, w.levels[0].id); };
@@ -73,7 +70,8 @@ export function spotLine(p: Profile, spot: string): string {
     return b.boss ? `Beat ${bossOf(b)!.name} to open!` : `Finish ${b.name} to open!`;
   }
   if (kind === 'gear') {
-    const n = gearsIn(p, id);
+    const n = gearsIn(p, id), bonus = WORLDS.find((x) => x.id === id)?.bonus;
+    if (bonus && isUnlocked(p, bonus.id)) return `The Gear Door is open! ${bonus.name}!`;
     return n >= 3 ? 'All three Golden Gears! Granny Sprocket is oiling the hinges!' : n ? `The Gear Door! ${n} found, ${3 - n} to go!` : 'The Gear Door! It needs three Golden Gears.';
   }
   return id === 'book' ? 'The Bot Book!' : id === 'bench' ? 'Granny Sprocket\'s Gadget Bench!' : shopOpen(p) ? 'Paint and Hats!' : 'Dotty the Painter runs this shop! Look in Windmill Walk!';
@@ -178,7 +176,7 @@ function island(p: Profile, goal: () => { id: string; at: V3 } | null, waving: M
     });
     for (const pad of HUB.pads ?? []) {
       const lv = levelById(pad.id)!, lp = levelProgress(p, pad.id), open = isUnlocked(p, pad.id);
-      const m = levelPad({ pic: `${open ? '' : 'shut'}${lv.boss ?? doorNumber(lv)}`, colour: worldOf(pad.id)!.hubPath.colour, open, done: lp.done, stars: lv.boss ? null : lp.rescued.length, big: !!lv.boss });
+      const m = levelPad({ pic: `${open ? '' : 'shut'}${lv.boss ?? doorNumber(lv)}`, colour: worldOf(pad.id)!.hubPath.colour, open, done: lp.done, gold: allBadges(p, pad.id), stars: lv.boss ? null : lp.rescued.length, big: !!lv.boss });
       put(m.group, pad.at);
       if (next?.id !== pad.id) continue;
       // Its ring glows
@@ -194,7 +192,8 @@ function island(p: Profile, goal: () => { id: string; at: V3 } | null, waving: M
 
     // Gear Doors, and the stalls round the workshop
     for (const s of HUB.spots ?? []) if (s.id.startsWith('gear:')) {
-      put(gearDoor(gearsIn(p, s.id.slice(5))), [s.at[0], 0, s.at[2] - 1.2]);
+      const bonus = WORLDS.find((w) => w.id === s.id.slice(5))?.bonus;
+      put(gearDoor(gearsIn(p, s.id.slice(5)), !!bonus && isUnlocked(p, bonus.id)), [s.at[0], 0, s.at[2] - 1.2]);
       solid(s.at[0], 0, s.at[2] - 1.2, 0.9, 1.2);
     }
     for (const s of STALLS) {
@@ -208,7 +207,7 @@ function island(p: Profile, goal: () => { id: string; at: V3 } | null, waving: M
 /** A level as it looks from its start (npm run bolt-pictures). If the picture is missing, its door number stands in. */
 function levelPicture(lv: LevelDef): HTMLElement {
   const w = worldOf(lv.id)!, box = h('div', { class: 'bt-pic', style: `background:${w.theme.horizon ?? w.theme.sky}` });
-  const door = lv.boss ? null : h('b', { style: `background:${w.hubPath.colour}` }, String(doorNumber(lv)));
+  const door = !doorNumber(lv) ? null : h('b', { style: `background:${w.hubPath.colour}` }, String(doorNumber(lv)));
   const im = h('img', { src: `${import.meta.env.BASE_URL}assets/bolt/${lv.id}.webp`, alt: '', draggable: 'false' });
   im.addEventListener('error', () => { im.remove(); box.classList.add('bare'); });
   box.append(im);
@@ -238,7 +237,7 @@ function levelCard(player: Profile, id: string, openLevel: (id: string) => void)
     c.append(row);
   }
   const foot = h('div', { class: 'bt-row' });
-  if (!lv.boss) for (const [k, label] of BADGES) foot.append(pic(badgeIcon(k, !!lp.badges?.[k]), 48, `${label}${lp.badges?.[k] ? '' : ' (not yet)'}`));
+  if (!lv.boss) for (const [k, label] of BADGES) foot.append(pic(badgeIcon(k, !!lp.badges?.[k]), 48, `${label}${k === 'speedy' && lv.pipTime ? `, quicker than ${fmtClock(lv.pipTime)}` : ''}${lp.badges?.[k] ? '' : ' (not yet)'}`));
   const best = familyBest(getSave().players, id);
   if (best) foot.append(h('span', { class: 'bt-best', 'aria-label': `Best time: ${best.who.name}, ${fmtClock(best.t)}` }, htmlEl(avatarIcon(best.who.animal, best.who.colour)), fmtClock(best.t)));
   if (foot.childNodes.length) c.append(foot);
@@ -315,6 +314,9 @@ export function hubWorld(o: { root: HTMLElement; R: Rapier; ctx: GameContext; p:
     onPad: (id) => {
       shut();
       if (id.startsWith('stall:') && (id !== 'stall:paint' || shopOpen(p))) { const st = id.slice(6); o.root.append((card = stallCard(p, st, () => openStall(st)))); if (!heard.has(id)) { heard.add(id); void speak(spotLine(p, id), { voice: 'small', key: id }); } return; }
+      // An open Gear Door leads to the bonus level
+      const bonus = id.startsWith('gear:') ? WORLDS.find((w) => w.id === id.slice(5))?.bonus : null;
+      if (bonus && isUnlocked(p, bonus.id)) id = bonus.id;
       const lv = levelById(id);
       if (lv) {
         o.root.append((card = levelCard(p, id, o.openLevel)));

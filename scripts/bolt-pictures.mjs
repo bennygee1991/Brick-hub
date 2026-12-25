@@ -25,11 +25,12 @@ const only = args[0] === 'stickers', keep = (name, webp) => { writeFileSync(join
 mkdirSync(out, { recursive: true });
 if (only || !args.length) for (const [id, webp] of await page.evaluate(async () => { const m = await import('/scripts/bolt-sticker.ts'); return m.BOT_IDS.map((id) => [id, m.sticker(id)]); })) keep(`bot-${id}`, webp);
 if (only) { await browser.close(); process.exit(0); }
-const ids = args.length ? args : await page.evaluate(async () => {
+const all = await page.evaluate(async () => {
   const m = await import('/src/core/profiles.ts'), s = await import('/src/core/state.ts');
   const p = m.addPlayer('Sam', 'fox'); p.helpSeen = ['bolt']; m.choosePlayer(p.id); s.commit();
-  return (await import('/src/games/platformer/levels/index.ts')).LEVELS.map((l) => l.id);
+  return (await import('/src/games/platformer/levels/index.ts')).ALL_LEVELS.map((l) => l.id);
 });
+const ids = args.length ? args : all;
 await page.reload();
 await page.waitForTimeout(1500);
 await page.evaluate(() => window.__runGame('bolt'));

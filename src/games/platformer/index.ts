@@ -16,10 +16,12 @@ import { ACTION_ICONS, touchControls, type TouchPad } from '../../ui/touchContro
 import { AGAIN, bonkTip, hubHud, hubWorld } from './hub';
 import { createHud, type Hud } from './hud';
 import { bossOf } from './bosses';
-import { levelById, worldOf, type LevelDef } from './levels';
+import { isBonus, levelById, worldOf, type LevelDef } from './levels';
 import { openBook } from './botbook';
 import { gadgetsOn } from './gadgets';
-import { ghostFor, levelProgress, progress } from './progress';
+import { badgeRow } from './badgeRow';
+import { JOBS } from './jobs';
+import { badgesFor, ghostFor, levelProgress, progress, winBadges } from './progress';
 import { createWorld, type World } from './world';
 
 let R: Rapier | null = null;
@@ -124,12 +126,14 @@ function openLevel(id: string, made?: LevelDef) {
     onComplete: (s) => {
       const firstClear = !lp.done;
       lp.done = true;
-      const stars = lv.boss ? (ctx!.assist ? 3 : Math.max(1, 3 - s.heartsLost)) : s.rescued.length;
+      const bonus = isBonus(lv);
+      const stars = lv.boss ? (ctx!.assist ? 3 : Math.max(1, 3 - s.heartsLost)) : bonus ? 2 + s.rescued.length : s.rescued.length;
       lp.bestStars = Math.max(lp.bestStars, stars);
       const t = Math.round(s.time * 10) / 10;
       timer?.stop(t);
       // Keep the run as this player's ghost when it's their fastest
       if (s.ghost && (!lp.ghost || t < lp.ghost.t)) lp.ghost = { t, d: s.ghost.d };
+      lp.bestBolts = Math.max(lp.bestBolts ?? 0, s.placed);
       lp.bestTime = lp.bestTime === null ? t : Math.min(lp.bestTime, t);
       commit();
       town.report({ game: 'bolt', event: 'level_finished', data: { level: id, stars, time: t } }, p);
@@ -138,13 +142,16 @@ function openLevel(id: string, made?: LevelDef) {
         town.report({ game: 'bolt', event: 'boss_beaten', data: { world: n } }, p);
         town.report({ game: 'bolt', event: 'world_finished', data: { world: n } }, p);
       }
-      if (!lv.boss) addScore({ game: 'bolt', board: `${id}-stars`, value: stars, assist: ctx!.assist }, p);
-      const bonus = lv.boss ? 25 : stars * 5;
+      const won = badgesFor(lv, s, ctx!.assist), fresh = winBadges(p, id, won);
+      for (const b of fresh) town.report({ game: 'bolt', event: 'badge_won', data: { level: id, badge: b } }, p);
+      if (!lv.boss && !bonus) addScore({ game: 'bolt', board: `${id}-stars`, value: stars, assist: ctx!.assist }, p);
+      const extra = lv.boss ? 25 : stars * 5;
       ctx!.finish({
         stars,
-        coins: s.bolts + bonus,
-        headline: lv.boss ? bossOf(lv)!.won : stars === 3 ? 'All Tinkerbots home!' : stars > 0 ? 'Brilliant!' : 'You made it!',
-        score: { board: `${id}-time`, value: t, lowerIsBetter: true, label: `Time ${fmtTime(t)}${!lv.boss && stars < 3 ? ` · ${3 - stars} Tinkerbot${3 - stars === 1 ? '' : 's'} still stuck` : ''}` },
+        coins: s.bolts + extra,
+        extra: lv.boss ? undefined : badgeRow(lv, won, fresh, levelProgress(p, id).badges ?? {}, ctx!.assist),
+        headline: bonus ? (stars === 3 ? `${JOBS[lv.tinkerbots[0].id].name.split(' ')[0]} is home!` : 'Boing! Brilliant!') : lv.boss ? bossOf(lv)!.won : stars === 3 ? 'All Tinkerbots home!' : stars > 0 ? 'Brilliant!' : 'You made it!',
+        score: bonus ? undefined : { board: `${id}-time`, value: t, lowerIsBetter: true, label: `Time ${fmtTime(t)}${!lv.boss && stars < 3 ? ` · ${3 - stars} Tinkerbot${3 - stars === 1 ? '' : 's'} still stuck` : ''}` },
       }, { continueLabel: 'Workshop', onContinue: () => openHub(), onAgain: () => openLevel(id) });
     },
   });

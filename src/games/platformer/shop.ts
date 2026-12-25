@@ -8,7 +8,7 @@ import type { Profile } from '../../core/types';
 import { button, h, iconEl } from '../../ui/dom';
 import { drum, paint } from './hubModels';
 import { hatIcon } from './looksIcons';
-import { boltModel, buyLook, HATS, ownsLook, PAINTS, wearLook, type Look, type LookKind } from './looks';
+import { boltModel, buyLook, HATS, ownsLook, PAINTS, secretHat, wearLook, type Look, type LookKind } from './looks';
 import { progress } from './progress';
 import { openSheet } from './sheet';
 
@@ -45,6 +45,7 @@ export function openShop(parent: HTMLElement, p: Profile, onClose: () => void): 
   // ---- what there is
   const say = (t: string) => { hush(); void speak(t); };
   const choose = (kind: LookKind, id: string | null) => {
+    if (kind === 'hat' && id && secretHat(p, id)) { sfx('land'); say('A secret hat! A friend behind a Gear Door has it!'); return; }
     if (kind === 'paint') now.paint = id!; else now.hat = id;
     dress();
     if (id === null || ownsLook(p, kind, id)) { trying = null; wearLook(p, kind, id); back(kind === 'paint' ? 'hat' : 'paint'); sfx('chirp'); say(id === null ? 'No hat!' : (kind === 'paint' ? PAINTS : HATS).find((x) => x.id === id)!.name); }
@@ -60,8 +61,8 @@ export function openShop(parent: HTMLElement, p: Profile, onClose: () => void): 
   }
   const tile = (kind: LookKind, id: string | null, name: string, price: number, look: Node) => {
     const own = id === null || ownsLook(p, kind, id), on = (kind === 'paint' ? now.paint : now.hat) === id;
-    const b = h('button', { type: 'button', class: `bt-tile ${kind}${on ? ' on' : ''}${own ? ' own' : ''}`, 'aria-pressed': String(on), 'aria-label': `${name}${own ? '' : `, ${price} coins`}` }, look,
-      own ? null : h('small', {}, iconEl('coin'), String(price)));
+    const b = h('button', { type: 'button', class: `bt-tile ${kind}${on ? ' on' : ''}${own ? ' own' : ''}`, 'aria-pressed': String(on), 'aria-label': `${name}${own || !price ? '' : `, ${price} coins`}` }, look,
+      own || !price ? null : h('small', {}, iconEl('coin'), String(price)));
     b.addEventListener('click', () => choose(kind, id));
     return b;
   };
@@ -72,7 +73,7 @@ export function openShop(parent: HTMLElement, p: Profile, onClose: () => void): 
     const y = goods.scrollTop;
     goods.replaceChildren(
       h('div', { class: 'bt-tiles' }, ...PAINTS.map((x) => tile('paint', x.id, x.name, x.price, h('i', { class: `bt-swatch ${x.with ?? ''}`, style: `background-color:${x.colour}` })))),
-      h('div', { class: 'bt-tiles hats' }, ...HATS.map((x) => tile('hat', x.id, x.name, x.price, h('i', { class: 'bt-hat', html: hatIcon(x.id) }))), tile('hat', null, 'No hat', 0, h('i', { class: 'bt-hat', html: hatIcon('none') }))));
+      h('div', { class: 'bt-tiles hats' }, ...HATS.map((x) => tile('hat', x.id, secretHat(p, x.id) ? 'A secret hat' : x.name, x.price, h('i', { class: 'bt-hat', html: hatIcon(secretHat(p, x.id) ? 'secret' : x.id) }))), tile('hat', null, 'No hat', 0, h('i', { class: 'bt-hat', html: hatIcon('none') }))));
     goods.scrollTop = y;
     buyRow.replaceChildren();
     if (!trying) { buyRow.classList.remove('show'); return; }

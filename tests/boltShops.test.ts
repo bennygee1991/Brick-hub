@@ -11,8 +11,8 @@ import { newStickers, openBook, pageFull } from '../src/games/platformer/botbook
 import { build, canBuild, GADGETS, gadgetsOn, giveEasy, isBuilt, switchGadget } from '../src/games/platformer/gadgets';
 import { createGadgets, FLOAT, floatDown } from '../src/games/platformer/gadgetKit';
 import { JOBS } from '../src/games/platformer/jobs';
-import { LEVELS, WORLDS } from '../src/games/platformer/levels';
-import { boltModel, buyLook, hatModel, HATS, ownsLook, PAINTS, wearLook } from '../src/games/platformer/looks';
+import { ALL_LEVELS, isBonus, WORLDS } from '../src/games/platformer/levels';
+import { boltModel, buyLook, hatModel, HATS, ownsLook, PAINTS, secretHat, wearLook } from '../src/games/platformer/looks';
 import { hatIcon } from '../src/games/platformer/looksIcons';
 import { gearsTotal, ghostFor, levelProgress, progress } from '../src/games/platformer/progress';
 
@@ -98,15 +98,26 @@ describe('the Paint and Hat Shop', () => {
     expect(wearLook(p, 'paint', 'blue')).toBe(true);
   });
   it('eight of each, at fair prices, each with a picture and a model that fits the head', () => {
-    expect(PAINTS).toHaveLength(8); expect(HATS).toHaveLength(8);
+    expect(PAINTS).toHaveLength(8); expect(HATS.filter((x) => !x.from)).toHaveLength(8);
     for (const x of PAINTS.slice(1)) { expect(x.price).toBeGreaterThanOrEqual(20); expect(x.price).toBeLessThanOrEqual(60); }
     for (const x of HATS) {
-      expect(x.price).toBeGreaterThanOrEqual(30); expect(x.price).toBeLessThanOrEqual(80);
+      if (!x.from) { expect(x.price).toBeGreaterThanOrEqual(30); expect(x.price).toBeLessThanOrEqual(80); }
       expect(hatIcon(x.id)).not.toBe(hatIcon('none'));
       const b = new THREE.Box3().setFromObject(hatModel(x.id));
       expect(b.min.y, x.id).toBeGreaterThan(-0.1); expect(b.max.y, x.id).toBeLessThan(1.1);
       expect(b.max.x - b.min.x, x.id).toBeLessThan(1.1);
     }
+  });
+  it('a secret hat comes with its friend from behind a Gear Door, and is never sold', () => {
+    addCoins(500, p);
+    for (const x of HATS.filter((k) => k.from)) {
+      const l = ALL_LEVELS.find((k) => k.tinkerbots.some((b) => b.id === x.from))!;
+      expect(isBonus(l)).toBe(true);
+      expect([secretHat(p, x.id), ownsLook(p, 'hat', x.id), buyLook(p, 'hat', x.id), wearLook(p, 'hat', x.id)]).toEqual([true, false, 'unknown', false]);
+      levelProgress(p, l.id).rescued.push(x.from!);
+      expect([secretHat(p, x.id), wearLook(p, 'hat', x.id)]).toEqual([false, true]);
+    }
+    expect(p.coins).toBe(500);
   });
   it('Bolt can wear all of it, in a few pieces', () => {
     for (const paint of PAINTS) for (const hat of [null, 'propeller', 'flowers']) {
@@ -126,15 +137,15 @@ describe('the Paint and Hat Shop', () => {
 
 describe('the Bot Book', () => {
   it('every Tinkerbot has a name of its own and a sticker', () => {
-    const names = LEVELS.flatMap((l) => l.tinkerbots.map((b) => JOBS[b.id].name));
+    const names = ALL_LEVELS.flatMap((l) => l.tinkerbots.map((b) => JOBS[b.id].name));
     expect(new Set(names).size).toBe(names.length);
-    for (const l of LEVELS) for (const b of l.tinkerbots) expect(existsSync(`public/assets/bolt/bot-${b.id}.webp`), `${b.id}: run npm run bolt-pictures -- stickers`).toBe(true);
+    for (const l of ALL_LEVELS) for (const b of l.tinkerbots) expect(existsSync(`public/assets/bolt/bot-${b.id}.webp`), `${b.id}: run npm run bolt-pictures -- stickers`).toBe(true);
   });
   it('a new friend is stuck in the next time it opens, once', () => {
     levelProgress(p, 'w1-1').rescued.push('painter');
     expect(newStickers(p)).toEqual(['painter']);
     const close = openBook(document.body, p, () => {});
-    expect(document.querySelectorAll('.bt-slot')).toHaveLength(9);
+    expect(document.querySelectorAll('.bt-slot')).toHaveLength(10);
     expect(document.querySelectorAll('.bt-slot.new')).toHaveLength(1);
     expect(document.querySelector('.who')!.textContent).toContain('Dotty the Painter');
     expect(progress(p).stickers).toEqual(['painter']);
@@ -145,7 +156,7 @@ describe('the Bot Book', () => {
   });
   it('a page is gold when everyone is home and its boss is beaten', () => {
     const w = WORLDS[0];
-    for (const l of w.levels) levelProgress(p, l.id).rescued = l.tinkerbots.map((b) => b.id);
+    for (const l of [...w.levels, w.bonus!]) levelProgress(p, l.id).rescued = l.tinkerbots.map((b) => b.id);
     expect(pageFull(p, w)).toBe(false);
     levelProgress(p, w.boss!.id).done = true;
     expect(pageFull(p, w)).toBe(true);

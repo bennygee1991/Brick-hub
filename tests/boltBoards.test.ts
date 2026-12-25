@@ -35,7 +35,13 @@ describe("Bolt's boards and trophies", () => {
     expect(TROPHIES.find((t) => t.id === 'bolt_gears')!.name).toBe('3 Golden Gears');
     sam.town.stats.bolt = { golden_gear: 3 };
     expect([has('bolt_gears'), has('bolt_gears_all')]).toEqual([true, false]);
-    sam.town.stats.bolt.golden_gear = WORLDS.flatMap((w) => w.levels.filter((l) => l.gear)).length;
+    // The three in each world: the bonus ones are extra, and don't stand in for one still to find
+    const all = WORLDS.flatMap((w) => w.levels.filter((l) => l.gear));
+    for (const l of all.slice(1)) levelProgress(sam, l.id).gear = true;
+    sam.town.stats.bolt.golden_gear = all.length;
+    levelProgress(sam, 'w1-bonus').gear = true;
+    expect(has('bolt_gears_all')).toBe(false);
+    levelProgress(sam, all[0].id).gear = true;
     expect(has('bolt_gears_all')).toBe(true);
     expect(has('bolt_world_2')).toBe(false);
     levelProgress(sam, 'w2-boss').done = true;

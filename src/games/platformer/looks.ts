@@ -8,7 +8,7 @@ import type { Profile } from '../../core/types';
 import { at, box, drum, paint } from './hubModels';
 import { jobHat } from './jobs';
 import { flower, PAL as BOT, type Robot } from './models';
-import { progress, type BoltProgress } from './progress';
+import { progress, totals, type BoltProgress } from './progress';
 import { lightRobot } from './robots';
 
 export interface Paint { id: string; name: string; price: number; colour: string; with?: 'stripes' | 'sparkle' }
@@ -23,7 +23,7 @@ export const PAINTS: Paint[] = [
   { id: 'sparkle', name: 'Sparkle', price: 60, colour: PAL.blue, with: 'sparkle' },
 ];
 
-export interface Hat { id: string; name: string; price: number }
+export interface Hat { id: string; name: string; price: number; /** Not for sale: the Tinkerbot who brings it, when it comes home from a bonus level. */ from?: string }
 export const HATS: Hat[] = [
   { id: 'propeller', name: 'Propeller cap', price: 30 },
   { id: 'straw', name: 'Straw hat', price: 30 },
@@ -33,6 +33,8 @@ export const HATS: Hat[] = [
   { id: 'bobble', name: 'Bobble hat', price: 50 },
   { id: 'crown', name: 'Tiny crown', price: 70 },
   { id: 'cone', name: 'Traffic cone', price: 80 },
+  { id: 'mushroom', name: 'Mushroom hat', price: 0, from: 'bouncer' },
+  { id: 'bubbles', name: 'Bubble hat', price: 0, from: 'bubbler' },
 ];
 
 export type Look = Pick<BoltProgress['looks'], 'paint' | 'hat'>;
@@ -40,7 +42,9 @@ export const paintOf = (id: string): Paint => PAINTS.find((p) => p.id === id) ??
 export type LookKind = 'paint' | 'hat';
 const item = (kind: LookKind, id: string) => (kind === 'paint' ? PAINTS : HATS).find((x) => x.id === id);
 
-export const ownsLook = (p: Profile, kind: LookKind, id: string): boolean => item(kind, id)?.price === 0 || progress(p).looks.owned.includes(`${kind}:${id}`);
+/** Still a secret: its Tinkerbot isn't home. */
+export const secretHat = (p: Profile, id: string): boolean => { const by = HATS.find((x) => x.id === id)?.from; return !!by && !totals(p).rescued.includes(by); };
+export const ownsLook = (p: Profile, kind: LookKind, id: string): boolean => (kind === 'hat' && secretHat(p, id) ? false : item(kind, id)?.price === 0) || progress(p).looks.owned.includes(`${kind}:${id}`);
 
 /** Puts on something that is theirs already. A hat can also be taken off. */
 export function wearLook(p: Profile, kind: LookKind, id: string | null): boolean {
@@ -58,6 +62,7 @@ export function buyLook(p: Profile, kind: LookKind, id: string): 'bought' | 'own
   const it = item(kind, id);
   if (!it) return 'unknown';
   if (ownsLook(p, kind, id)) return 'owned';
+  if (kind === 'hat' && secretHat(p, id)) return 'unknown';
   if (!spendCoins(it.price, p)) return 'coins';
   progress(p).looks.owned.push(`${kind}:${id}`);
   wearLook(p, kind, id);
@@ -97,6 +102,14 @@ export function hatModel(id: string): THREE.Group {
     g.add(at(mesh(box(0.72, 0.07, 0.72, 0.03), paint(PAL.orange)), 0, 0.03, 0));
     // Orange, white, orange, white, orange, each a slice of one cone
     for (let i = 0; i < 5; i++) { const r = (k: number) => 0.29 - k * 0.043; g.add(at(mesh(new THREE.CylinderGeometry(r(i + 1), r(i), 0.13, 22), paint(i % 2 ? PAL.white : PAL.orange)), 0, 0.12 + i * 0.13, 0)); }
+  }
+  else if (id === 'mushroom') {
+    const cap = mesh(new THREE.SphereGeometry(0.5, 26, 14, 0, Math.PI * 2, 0, Math.PI / 2), paint(PAL.red)); cap.scale.y = 0.8;
+    g.add(at(cap, 0, 0.08, 0), at(mesh(drum(0.5, 0.06, 26), paint(PAL.cream)), 0, 0.07, 0));
+    for (let i = 0; i < 7; i++) { const a = i * 1.05, up = i === 6 ? Math.PI / 2 : 0.62, d = ball(PAL.white, 0.085, 0.6); g.add(at(d, Math.sin(a) * Math.cos(up) * 0.5, 0.08 + Math.sin(up) * 0.4, Math.cos(a) * Math.cos(up) * 0.5)); }
+  } else if (id === 'bubbles') {
+    g.add(at(mesh(drum(0.36, 0.1, 26), paint(PAL.teal)), 0, 0.03, 0));
+    [[0, 0.24, 0, 0.23], [0.2, 0.2, 0.1, 0.16], [-0.2, 0.2, 0.08, 0.17], [0.05, 0.16, -0.22, 0.17], [-0.1, 0.44, 0.04, 0.13], [0.12, 0.46, -0.04, 0.1], [0.02, 0.6, 0.02, 0.07]].forEach(([x, y, z, r], i) => g.add(at(ball(i % 3 === 1 ? PAL.mint : i % 3 ? PAL.sky : PAL.glass, r), x, y, z)));
   }
   g.position.y = 0.29;
   return g;

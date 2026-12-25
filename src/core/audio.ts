@@ -8,7 +8,7 @@
 import { Howl, Howler } from 'howler';
 import { commit, getSave } from './state';
 
-export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle' | 'quack' | 'squeak' | 'horn' | 'chime' | 'stamp' | 'brush' | 'clink' | 'rattle' | 'unwrap' | 'hoot';
+export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'sploot' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle' | 'quack' | 'squeak' | 'horn' | 'chime' | 'stamp' | 'brush' | 'clink' | 'rattle' | 'unwrap' | 'hoot';
 
 let ctx: AudioContext | null = null;
 const howls = new Map<string, Howl>();
@@ -85,6 +85,8 @@ const SFX: Record<Sfx, Note[]> = {
   tap: [{ f: 660, t: 0, d: 0.07, type: 'triangle', v: 0.25 }],
   coin: [{ f: 988, t: 0, d: 0.08, type: 'square', v: 0.12 }, { f: 1319, t: 0.07, d: 0.18, type: 'square', v: 0.12 }],
   pop: [{ f: 420, t: 0, d: 0.12, type: 'sine', v: 0.35, slide: 900 }],
+  // A big wet pop: goo giving way
+  sploot: [{ f: 190, t: 0, d: 0.16, type: 'sine', v: 0.38, slide: 70 }, { f: 260, t: 0.12, d: 0.14, type: 'sine', v: 0.4, slide: 980 }, { f: 700, t: 0.22, d: 0.1, type: 'triangle', v: 0.14, slide: 1500 }],
   whoosh: [{ f: 200, t: 0, d: 0.3, type: 'sawtooth', v: 0.06, slide: 900 }],
   oops: [{ f: 440, t: 0, d: 0.16, type: 'triangle', v: 0.25, slide: 260 }, { f: 330, t: 0.15, d: 0.22, type: 'triangle', v: 0.25, slide: 220 }],
   sparkle: [1568, 2093, 2637, 3136].map((f, i) => ({ f, t: i * 0.06, d: 0.14, type: 'sine' as OscillatorType, v: 0.12 })),

@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { JOBS, jobHat } from '../src/games/platformer/jobs';
-import { LEVELS } from '../src/games/platformer/levels';
+import { ALL_LEVELS } from '../src/games/platformer/levels';
 import { robot, toolModel } from '../src/games/platformer/models';
 
-export const BOT_IDS = LEVELS.flatMap((l) => l.tinkerbots.map((b) => b.id));
+export const BOT_IDS = ALL_LEVELS.flatMap((l) => l.tinkerbots.map((b) => b.id));
 let r: THREE.WebGLRenderer | null = null;
 
 export function sticker(id: string): string {
-  const b = LEVELS.flatMap((l) => l.tinkerbots).find((x) => x.id === id)!, N = 512;
+  const b = ALL_LEVELS.flatMap((l) => l.tinkerbots).find((x) => x.id === id)!, N = 512;
   if (!r) { r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(N, N); r.toneMapping = THREE.NeutralToneMapping; }
   const scene = new THREE.Scene();
   scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;

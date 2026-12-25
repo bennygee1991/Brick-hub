@@ -1003,9 +1003,11 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bolt S4**
 
-- [ ] **25** Level badges and Pip's times
-- [ ] **26** Bonus Gear Door level per world
-- [ ] **27** Bigger celebrations (rescue dances, finish party)
+- [x] **25** Level badges and Pip's times
+  - Pip's times are 50 to 75 seconds, worked out from how far there is to go. If the children find Speedy too easy or too hard, change `pipTime` in the level.
+- [x] **26** Bonus Gear Door level per world
+  - Mushroom Mania and Bubble Express. Each friend brings a secret hat (never sold). Bonus levels have no board in the Town Hall.
+- [x] **27** Bigger celebrations (rescue dances, finish party)
 
 **Session Bolt S5**
 

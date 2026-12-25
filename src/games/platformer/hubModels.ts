@@ -116,11 +116,12 @@ export function plaza(r: number): THREE.Group {
 const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.1 : 0.22; if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(0, r); } s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false }); })();
 
 /** A door to a level: a round pad, an arch in the world's colour, its number (or the boss's face) and the stars won. */
-export function levelPad(o: { pic: string; colour: string; open: boolean; done: boolean; stars: number | null; big: boolean }): { group: THREE.Group; ring: THREE.Mesh; badge: THREE.Group } {
+export function levelPad(o: { pic: string; colour: string; open: boolean; done: boolean; /** All three badges won: a gold frame. */ gold?: boolean; stars: number | null; big: boolean }): { group: THREE.Group; ring: THREE.Mesh; badge: THREE.Group } {
   const group = new THREE.Group(), k = o.big ? 1.35 : 1;
   const ring = mesh(smooth(new THREE.TorusGeometry(1.1 * k, 0.1 * k, 6, 32)), paint(o.open ? (o.done ? PAL.yellow : PAL.blue) : PAL.steel));
   ring.rotation.x = Math.PI / 2;
-  const arch = mesh(smooth(new THREE.TorusGeometry(1.15 * k, 0.16 * k, 8, 20, Math.PI)), paint(o.open ? o.colour : PAL.steel));
+  const arch = mesh(smooth(new THREE.TorusGeometry(1.15 * k, 0.16 * k, 8, 20, Math.PI)), paint(o.gold ? PAL.yellow : o.open ? o.colour : PAL.steel));
+  if (o.gold) for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI; group.add(at(mesh(new THREE.SphereGeometry(0.13, 12, 9), paint(PAL.orange)), Math.cos(a) * 1.15 * k, 0.2 + Math.sin(a) * 1.15 * k, (-0.9 + 0.14) * k)); }
   const b = badge(o.pic, 0.46 * k * (o.big ? 1.3 : 1), o.open ? o.colour : PAL.silver);
   group.add(at(mesh(smooth(new THREE.CylinderGeometry(1.25 * k, 1.35 * k, 0.22, 32)), paint(o.open ? PAL.cream : PAL.silver)), 0, 0.11, 0), at(ring, 0, 0.24, 0), at(arch, 0, 0.2, -0.9 * k), at(b, 0, (o.big ? 1.75 : 1.65) * k, -0.85 * k));
   if (o.stars !== null) for (let i = 0; i < 3; i++) group.add(at(mesh(star, paint(i < o.stars ? PAL.yellow : PAL.silver)), (i - 1) * 0.5, 2.5, -0.95));
@@ -146,11 +147,21 @@ export function worldGate(o: { colour: string; pic: string; state: 'open' | 'loc
 }
 
 /** The Gear Door: a round metal door with a place for each of the world's three Golden Gears. */
-export function gearDoor(found: number): THREE.Group {
+export function gearDoor(found: number, open = false): THREE.Group {
   const g = new THREE.Group();
   g.add(at(mesh(box(2.5, 0.24, 1.4), paint(PAL.navy)), 0, 0.12, 0));
   const door = mesh(drum(1.2, 0.3, 36), paint(PAL.steel)); door.rotation.x = Math.PI / 2;
   const rim = mesh(new THREE.TorusGeometry(1.22, 0.16, 10, 36), paint(PAL.slate));
+  if (open) {
+    // Rolled to one side, with a bright rainbow way in
+    const way = new THREE.Group();
+    [PAL.red, PAL.orange, PAL.yellow, PAL.green, PAL.sky].forEach((c, i) => { const d = mesh(drum(1.18 - i * 0.2, 0.05, 36), paint(c)); d.rotation.x = Math.PI / 2; way.add(at(d, 0, 1.5, -0.08 + i * 0.03)); });
+    const rolled = new THREE.Group();
+    rolled.add(door);
+    for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + 0.7 + (i / 3) * Math.PI * 2, gear = goldenGear(); gear.children[1].removeFromParent(); gear.scale.setScalar(0.72); rolled.add(at(gear, Math.cos(a) * 0.56, Math.sin(a) * 0.56, 0.24)); }
+    g.add(way, at(rim, 0, 1.5, 0.08), at(rolled, 1.75, 1.45, -0.42));
+    return g;
+  }
   g.add(at(door, 0, 1.5, 0), at(rim, 0, 1.5, 0.08));
   for (let i = 0; i < 3; i++) {
     const a = Math.PI / 2 + (i / 3) * Math.PI * 2, x = Math.cos(a) * 0.56, y = 1.5 + Math.sin(a) * 0.56;

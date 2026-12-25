@@ -3,13 +3,13 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Profile } from '../src/core/types';
 import { createHud } from '../src/games/platformer/hud';
-import { HUB, ISLAND, LEVELS } from '../src/games/platformer/levels';
+import { ALL_LEVELS, HUB, ISLAND } from '../src/games/platformer/levels';
 import { STALLS } from '../src/games/platformer/levels/hub';
 import { JOBS, jobHat, working } from '../src/games/platformer/jobs';
 import { familyBest } from '../src/games/platformer/progress';
 import { crowd } from '../src/games/platformer/robots';
 
-const bots = LEVELS.flatMap((l) => l.tinkerbots);
+const bots = ALL_LEVELS.flatMap((l) => l.tinkerbots);
 
 describe('Tinkerbots at work', () => {
   it('every Tinkerbot has a job, a line and somewhere to be', () => {
@@ -36,7 +36,7 @@ describe('Tinkerbots at work', () => {
       expect(box.max.x - box.min.x, id).toBeLessThan(4);
       expect(jobHat(j.hat, j.hatColour).children.length, id).toBeGreaterThan(0);
     }
-    expect(live).toBeLessThan(6);
+    expect(live).toBeLessThan(8);
   });
   it('a crowd holds its tools, and they go where the arms go', () => {
     const c = crowd(['#E5484D', '#3BA7E8'], 0.6, ['brush', 'can']);
@@ -53,7 +53,7 @@ describe('Tinkerbots at work', () => {
 
 describe('the level card', () => {
   it('every level has its picture', () => {
-    for (const l of LEVELS) expect(existsSync(`public/assets/bolt/${l.id}.webp`), `${l.id}: run npm run bolt-pictures`).toBe(true);
+    for (const l of ALL_LEVELS) expect(existsSync(`public/assets/bolt/${l.id}.webp`), `${l.id}: run npm run bolt-pictures`).toBe(true);
   });
   it('the best time is the quickest in the family', () => {
     const kid = (name: string, t: number | null) => ({ name, games: { bolt: { levels: { 'w1-1': { bestTime: t } } } } }) as unknown as Profile;
