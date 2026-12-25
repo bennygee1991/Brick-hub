@@ -342,6 +342,7 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
       const s = pickSilly(roomId as GalleryId, sillySeen, app.rng);
       if (s) {
         if (s.id === 'cap') { curio.capOff(); sfx('whoosh'); }
+        if (s.id === 'dizzy') { curio.twirl(); sfx('whoosh'); }
         if (s.id === 'mobile') { curio.bonk(); sfx('block'); }
         if (s.id === 'snore' || s.id === 'ink') { room.cases?.find((x) => x.pack.id === (s.id === 'ink' ? 'octopuses' : 'hamsters'))?.play(); sfx(s.id === 'ink' ? 'gloop' : 'hoot'); if (s.id === 'ink') confettiBurst(root, { amount: 24 }); }
         void says(young ? s.say.young : s.say.older);
@@ -420,7 +421,7 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
       state: () => ({ room: roomId, x: pos.x, z: pos.z, near: near?.kind ?? null, waking: !!waking, covered, crates: crates.length, path: path.length, says: bubble.querySelector('p')!.textContent }),
       to: (id: string) => { const d = room!.doors.find((x) => x.id === id), k = room!.cases?.find((x) => x.pack.id === id); if (d) walkTo({ kind: 'door', door: d }); else if (k) walkTo({ kind: 'case', c: k }); else if (id === 'crate') walkTo({ kind: 'crate', k: 0 }); },
       room: (id: RoomId) => build(id, roomId), at: (x: number, z: number) => { pos.set(x, 0, z); snap = true; }, wake: (id: string) => room!.cases!.find((k) => k.pack.id === id)!.wake(),
-      silly: (id: SillyId) => { if (id === 'cap') curio.capOff(); else curio.bonk(); }, curio,
+      silly: (id: SillyId) => { if (id === 'cap') curio.capOff(); else if (id === 'dizzy') curio.twirl(); else curio.bonk(); }, curio,
       stats: () => { const i = stage.renderer.info; i.autoReset = false; i.reset(); stage.renderer.render(scene, camera); const out = { triangles: i.render.triangles, calls: i.render.calls, geometries: i.memory.geometries, textures: i.memory.textures }; i.autoReset = true; return out; },
     };
   }

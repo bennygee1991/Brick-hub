@@ -11,14 +11,15 @@ import { h } from '../../ui/dom';
 import { sfx } from '../../core/audio';
 import { LAB_NEED2, LABS2 } from './labs2';
 import { LAB_NEED3, LABS3 } from './labs3';
+import { LAB_MAX4, LAB_NEED4, LABS4 } from './labs4';
 
 const INK = '#23324A';
 export interface LabHost { young: boolean; say(text: string): void; seen(key: string): void }
 /** How many different things to try before the finding shows. */
-export const LAB_NEED: Record<LabId, number> = { ...LAB_NEED2, ...LAB_NEED3, grow: 2, hide: 2, tail: 2, daynight: 3, octopus: 3, phases: 4, planets: 4 };
+export const LAB_NEED: Record<LabId, number> = { ...LAB_NEED2, ...LAB_NEED3, ...LAB_NEED4, grow: 2, hide: 2, tail: 2, daynight: 3, octopus: 3, phases: 4, planets: 4 };
 
 /** The most different things there are to try. */
-export const LAB_MAX: Record<LabId, number> = { grow: 4, hide: 3, tail: 2, daynight: 4, octopus: 8, phases: 5, planets: 8, shadow: 9, magnet: 8, rockmaker: 3, weather: 6, seeds: 5, arm: 2, senses: 6, materials: 16 };
+export const LAB_MAX: Record<LabId, number> = { ...LAB_MAX4, grow: 4, hide: 3, tail: 2, daynight: 4, octopus: 8, phases: 5, planets: 8, shadow: 9, magnet: 8, rockmaker: 3, weather: 6, seeds: 5, arm: 2, senses: 6, materials: 16 };
 
 const art = (body: string, label: string) => `<svg class="mu-lab-art" viewBox="0 0 200 130" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
@@ -243,4 +244,4 @@ function planets(host: LabHost): HTMLElement {
   return frame(scene, note, c.el);
 }
 
-export const LABS: Record<LabId, (host: LabHost) => HTMLElement> = { ...LABS2, ...LABS3, grow, hide, tail, daynight, octopus, phases, planets };
+export const LABS: Record<LabId, (host: LabHost) => HTMLElement> = { ...LABS2, ...LABS3, ...LABS4, grow, hide, tail, daynight, octopus, phases, planets };

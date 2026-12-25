@@ -86,6 +86,8 @@ export interface Curio3D {
   capOff(): void;
   /** Something has bumped him. */
   bonk(): void;
+  /** Round and round, like a spinning top. */
+  twirl(): void;
   update(dt: number, t: number, calm: boolean): void;
 }
 export function curio3d(): Curio3D {
@@ -130,18 +132,20 @@ export function curio3d(): Curio3D {
   put(big, sphere(0.36, 22, 16), white, 0, 0, 0, false).scale.z = 0.5; put(big, sphere(0.2, 16, 12), ink, 0, 0, 0.12, false).scale.z = 0.5; put(big, sphere(0.06, 8, 6), white, 0.07, 0.08, 0.2, false);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.05, 8, 28), mat(GOLD, 0.3)); rim.position.z = 0.1; big.add(rim); body.add(big);
   let lookT = 0, waveT = 0;
-  let cheerT = 0, capT = 0, bonkT = 0, jaw = 0;
+  let cheerT = 0, capT = 0, bonkT = 0, twirlT = 0, jaw = 0;
   const c: Curio3D = {
     group, talk: false,
-    cheer: () => { cheerT = 1.4; }, capOff: () => { capT = 2.6; }, bonk: () => { bonkT = 0.9; }, wave: () => { waveT = 1.6; }, look: () => { lookT = 1.8; },
+    cheer: () => { cheerT = 1.4; }, capOff: () => { capT = 2.6; }, bonk: () => { bonkT = 0.9; }, twirl: () => { twirlT = 2.2; }, wave: () => { waveT = 1.6; }, look: () => { lookT = 1.8; },
     update(dt, t, calm) {
-      cheerT = Math.max(0, cheerT - dt); capT = Math.max(0, capT - dt); bonkT = Math.max(0, bonkT - dt);
+      cheerT = Math.max(0, cheerT - dt); capT = Math.max(0, capT - dt); bonkT = Math.max(0, bonkT - dt); twirlT = Math.max(0, twirlT - dt);
       lookT = Math.max(0, lookT - dt); waveT = Math.max(0, waveT - dt);
       big.visible = lookT > 0; if (lookT) big.scale.setScalar(Math.min(1, (1.8 - lookT) * 5, lookT * 5) || 0.01);
       const k = calm ? 0.3 : 1;
       body.position.y = Math.sin(t * 2) * 0.02 * k + (cheerT ? Math.abs(Math.sin(cheerT * 9)) * 0.3 * k : 0);
       body.rotation.z = c.talk ? Math.sin(t * 5) * 0.05 * k : 0;
       body.scale.y = 1 - (bonkT ? Math.sin((bonkT / 0.9) * Math.PI) * 0.2 * k : 0);
+      // It starts fast and slows down; calm is only a small turn there and back
+      const tw = twirlT / 2.2; body.rotation.y = calm ? Math.sin(tw * Math.PI) * 0.5 : -tw * tw * Math.PI * 6;
       jaw += ((c.talk ? 1 + Math.sin(t * 16) * 0.35 : 1) - jaw) * Math.min(1, dt * 14);
       beak.scale.set(jaw, 1, jaw);
       const up = cheerT ? 1.9 : waveT ? 1.7 + Math.sin(waveT * 12) * 0.4 * k : c.talk ? 0.5 + Math.sin(t * 6) * 0.2 * k : 0.1;
@@ -385,6 +389,11 @@ function roomToy(id: string, group: THREE.Group, still: THREE.Group, blocks: Blo
     put(still, rbox(2.4, 0.4, 1.7, 0.1, 1), mat('#A86B3C', 0.8), x, 0.2, z); put(still, rbox(2.1, 0.1, 1.4, 0.04, 1), mat('#D9C9A8', 0.95), x, 0.42, z);
     const sh = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.12, 10, 24), mat('#B9AE9A', 0.7)); sh.rotation.x = -1.1; sh.position.set(x - 0.4, 0.55, z); still.add(sh); put(still, sphere(0.16, 12, 8), mat('#B9AE9A', 0.7), x - 0.4, 0.55, z);
     put(still, cyl(0.04, 0.04, 0.9, 8), mat(OAK, 0.6), x + 0.6, 0.75, z).rotation.z = -0.6;
+  } else if (id === 'past') {
+    // A big wooden spinning top, resting on its side on a rug
+    const t = new THREE.Group(); t.position.set(x, 0.86, z); t.rotation.z = -1.05;
+    put(t, cyl(0.95, 0.12, 1.1, 28), mat(OAK, 0.55), 0, -0.45, 0); put(t, cyl(0.5, 0.97, 0.35, 28), mat('#E5484D', 0.45), 0, 0.27, 0); put(t, cyl(0.12, 0.12, 0.7, 12), mat('#A86B3C', 0.7), 0, 0.75, 0); put(t, sphere(0.18, 14, 10), mat(GOLD, 0.4), 0, 1.12, 0); put(t, cyl(0.84, 0.76, 0.1, 28), mat(CREAM, 0.6), 0, -0.06, 0);
+    still.add(t); put(still, cyl(1.5, 1.5, 0.05, 32), mat('#D9774B', 0.9), x, 0.06, z, false); put(still, cyl(1.2, 1.2, 0.05, 32), mat(CREAM, 0.9), x, 0.08, z, false);
   } else return null;
   blocks.push({ x0: x - 1.2, x1: x + 1.2, z0: z - 0.75, z1: z + 0.75 });
   return null;
@@ -404,6 +413,7 @@ function backdrop(id: string): string {
     space: `<defs><linearGradient id="n" x2="0" y2="1"><stop stop-color="#2B2F6B"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#n)"/>${Array.from({ length: 70 }, (_, k) => `<circle cx="${(k * 97) % W}" cy="${(k * 53) % H}" r="${1 + (k % 3) * 0.7}" fill="${k % 5 ? '#fff' : '#FFD84D'}"/>`).join('')}<circle cx="70" cy="48" r="26" fill="#FFF1A8"/><circle cx="62" cy="42" r="5" fill="#D9C9A8"/><circle cx="80" cy="58" r="7" fill="#D9C9A8"/><circle cx="430" cy="60" r="22" fill="#D9A066"/><ellipse cx="430" cy="60" rx="42" ry="9" fill="none" stroke="#FFC2A1" stroke-width="5"/><path d="M0 168q128-46 256-24t256-8v32z" fill="#C9A7FF"/>`,
     science: `<rect width="${W}" height="${H}" fill="#BFE6FF"/>${Array.from({ length: 16 * 5 }, (_, k) => `<circle cx="${16 + (k % 16) * 32}" cy="${16 + Math.floor(k / 16) * 24}" r="2.5" fill="#7DD3FC"/>`).join('')}<path d="M0 128h${W}v40H0z" fill="#D9A066"/><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M60 40h20M64 42v20L46 96c-2 5 0 8 5 8h38c5 0 7-3 5-8L76 62V42" fill="#fff"/><path d="M55 82h30l8 16c1 3 0 5-3 5H50c-3 0-4-2-3-5z" fill="#F2729B" stroke="none"/><circle cx="250" cy="66" r="26" fill="#FFD84D"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<path d="M${250 + Math.cos(k * 0.785) * 26} ${66 + Math.sin(k * 0.785) * 26}l${Math.cos(k * 0.785) * 9} ${Math.sin(k * 0.785) * 9}" stroke="#F5A524" stroke-width="9"/>`).join('')}<circle cx="250" cy="66" r="10" fill="#fff"/><path d="M400 34a26 26 0 0 1 52 0v38h-16V36a10 10 0 0 0-20 0v36h-16z" fill="#E5484D"/><path d="M400 60h16v12h-16zM436 60h16v12h-16z" fill="#CBD5E1"/></g>`,
     earth: `<rect width="${W}" height="${H}" fill="#BFE6FF"/><g fill="none" stroke-width="8">${['#E5484D', '#F5A524', '#FFD84D', '#7BC74D', '#3BA7E8', '#8B5CF6'].map((c, k) => `<path d="M${270 + k * 8} 120a${96 - k * 8} ${92 - k * 8} 0 0 1 ${192 - k * 16} 0" stroke="${c}"/>`).join('')}</g>${cloud(270, 104, 1.1)}${cloud(436, 104, 1.1)}<circle cx="60" cy="36" r="20" fill="#FFD84D"/>${cloud(150, 34)}<path d="M0 128l60-52 44 34 52-60 70 78z" fill="#B9AE9A"/><path d="M156 50l-22 26 14 6 10-8 12 8 6-10z" fill="#fff"/><path d="M0 122q130-14 256 0t256 0v14H0z" fill="#86CC63"/><path d="M0 134h${W}v12H0z" fill="#A86B3C"/><path d="M0 146h${W}v10H0z" fill="#D9A066"/><path d="M0 156h${W}v12H0z" fill="#D9774B"/>`,
+    past: `<rect width="${W}" height="${H}" fill="#FFF4DC"/>${Array.from({ length: 16 }, (_, k) => `<path d="M${k * 32 + 8} 0v${H}" stroke="#D9C9A8" stroke-width="7"/>`).join('')}<path d="M0 142h${W}v26H0z" fill="#A86B3C"/>${[60, 216, 372].map((x, k) => `<g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M${x} 36h84v106h-84z" fill="#D9A066"/><path d="M${x + 6} 64h72v40h-72z" fill="#BFE6FF"/><path d="M${x + 6} 110h72v26h-72z" fill="#D9774B"/><path d="M${x - 8} 28h100l-8 24H${x}z" fill="${['#D9774B', '#5DB143', '#3BA7E8'][k]}"/></g><path d="M${x + 14} 30l-3 20M${x + 42} 30v20M${x + 70} 30l3 20" stroke="#FFF8EC" stroke-width="8"/>${k === 0 ? `<path d="M${x + 24} 76q18-9 36 0-4 14-18 24-14-10-18-24z" fill="#F5A524"/><path d="M${x + 42} 66v8" stroke="#A86B3C" stroke-width="4"/>` : k === 1 ? `<circle cx="${x + 42}" cy="86" r="13" fill="#E5484D"/><path d="M${x + 30} 82q12 8 24 0" stroke="#fff" stroke-width="4" fill="none"/>` : `<path d="M${x + 20} 100h14v-14h-14zM${x + 36} 100h14v-14h-14zM${x + 28} 84h14v-14h-14z" fill="#FFD84D" stroke="${INK}" stroke-width="2"/>`}`).join('')}`,
   };
   return svg(pic[id] ?? `<rect width="${W}" height="${H}" fill="#C9A7FF"/>${Array.from({ length: 40 }, (_, k) => `<circle cx="${(k * 97) % W}" cy="${(k * 53) % H}" r="4" fill="#FFF1A8"/>`).join('')}`, `0 0 ${W} ${H}`).replace('<svg ', '<svg preserveAspectRatio="none" ');
 }

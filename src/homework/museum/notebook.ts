@@ -12,6 +12,7 @@ import { h } from '../../ui/dom';
 import { OCTO_COLOURS, OCTO_PLACES, PHASES, PLANET_FACTS } from './labs';
 import { MAGNET_ITEMS, ROCK_WAYS, shadowHeight, SHADOW_PLACES, SHADOW_THINGS, SKIES } from './labs2';
 import { goodMaterial, JOBS, MATERIALS, SENSE_THINGS } from './labs3';
+import { BEE_FLOWERS, LEG_ANIMALS, OLD_NEW, PLATE_FOODS, PLATE_JOBS, SOIL_LAYERS, YEAR } from './labs4';
 
 export interface Row {
   /** What was changed, as pictures (Ezra) and as words. `no` puts a line through a picture. */
@@ -52,6 +53,8 @@ const SEEDS: Record<string, [string, string]> = {
   Burr: [R.PIC_BURR, 'Stuck to a dog\'s fur'], Cherry: [R.PIC_CHERRY, 'Eaten and dropped by a bird'],
 };
 
+const PLATE_GROUPS = PLATE_JOBS.map((j) => `${j.name[0].toUpperCase()}${j.name.slice(1)}`);
+
 type Reader = (key: string) => Row | null;
 const READ: Record<LabId, Reader> = {
   grow: (k) => {
@@ -85,6 +88,15 @@ const READ: Record<LabId, Reader> = {
     const good = goodMaterial(j, m);
     return { pics: [{ svg: job.pic }, { svg: mat.pic }], changed: `${job.label}: ${low(mat.label)}`, happened: good ? 'Good choice' : 'Not so good', face: good ? 'smile' : 'think', value: good ? 1 : 0 };
   },
+  bee: (k) => {
+    const [a, b] = k.split('-').map(Number), from = BEE_FLOWERS[a], to = BEE_FLOWERS[b]; if (!from || !to) return null;
+    return { pics: [{ svg: dot(from.c) }, { svg: dot(to.c) }], changed: `${from.label} to ${low(to.label)}`, happened: 'Pollen moved', face: 'smile' };
+  },
+  legs: (k) => { const a = LEG_ANIMALS.find((x) => x.label === k); return a ? { pics: [{ svg: a.pic }], changed: a.label, happened: a.legs ? `${a.legs} legs` : 'No legs', face: 'smile', value: a.legs } : null; },
+  plate: (k) => { const f = PLATE_FOODS.find((x) => x.label === k); return f ? { pics: [{ svg: f.pic }], changed: f.label, happened: PLATE_GROUPS[f.job], face: 'smile', value: 1 } : null; },
+  season: (k) => { const y = YEAR.find((x) => x.label === k); return y ? { pics: [{ svg: y.pic }], changed: y.label, happened: `${y.light} hours of daylight`, face: 'smile', value: y.light } : null; },
+  soil: (k) => { const l = SOIL_LAYERS.find((x) => x.label === k); return l ? { pics: [{ svg: l.pic }], changed: l.label, happened: l.made, face: 'smile' } : null; },
+  oldnew: (k) => { const t = OLD_NEW.find((x) => x.label === k); return t ? { pics: [{ svg: t.pic }], changed: `${t.label}, made of ${t.made}`, happened: t.old ? 'Long ago' : 'Now', face: 'smile', value: 1 } : null; },
 };
 
 export const rowFor = (lab: LabId, key: string): Row | null => READ[lab](key) ?? null;
@@ -100,14 +112,18 @@ const MEASURED: Partial<Record<LabId, { y: string; x: string; q: string }>> = {
   grow: { y: 'Height in cm', x: 'What it had', q: 'Which made the tallest plant?' },
   shadow: { y: 'Shadow height in cm', x: 'What and where', q: 'Which made the tallest shadow?' },
   planets: { y: 'Times as wide as Earth', x: 'Planet', q: 'Which of these planets is the widest?' },
+  legs: { y: 'How many legs', x: 'Minibeast', q: 'Which has the most legs?' },
+  season: { y: 'Hours of daylight', x: 'Season', q: 'Which has the most daylight?' },
 };
 const COUNTED: Partial<Record<LabId, { groups: string[]; y: string; x: string; q: string }>> = {
   magnet: { groups: ['Pulled', 'Not pulled'], y: 'How many things', x: 'What the magnet did', q: 'How many things did the magnet pull?' },
   weather: { groups: ['A rainbow', 'No rainbow'], y: 'How many kinds of weather', x: 'What we saw', q: 'How many kinds of weather had no rainbow?' },
   materials: { groups: ['Good choice', 'Not so good'], y: 'How many tries', x: 'How it went', q: 'How many good choices did you find?' },
   senses: { groups: ['Taste', 'Hearing', 'Smell', 'Touch', 'Sight'], y: 'How many things', x: 'Sense', q: 'How many things used touch?' },
+  plate: { groups: PLATE_GROUPS, y: 'How many foods', x: 'What it is for', q: 'How many foods for energy did you try?' },
+  oldnew: { groups: ['Long ago', 'Now'], y: 'How many toys', x: 'When it is from', q: 'How many toys were from long ago?' },
 };
-const COUNT_ASKS: Partial<Record<LabId, string>> = { magnet: 'Pulled', weather: 'No rainbow', materials: 'Good choice', senses: 'Touch' };
+const COUNT_ASKS: Partial<Record<LabId, string>> = { magnet: 'Pulled', weather: 'No rainbow', materials: 'Good choice', senses: 'Touch', plate: 'Energy', oldnew: 'Long ago' };
 
 export function chartFor(lab: LabId, keys: string[]): Chart | null {
   const rows = rowsFor(lab, keys).filter((r) => r.value !== undefined);

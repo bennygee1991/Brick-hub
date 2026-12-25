@@ -66,6 +66,9 @@ describe('Labs', () => {
         b.click();
         for (const a of actions()) for (let k = 0; k < 3; k++) a.click();
       }
+      // A lab with two rows (a toy, then when it is from): every pair of choices
+      const rows = [...el.querySelectorAll('.mu-lab-row')].map((r) => [...r.querySelectorAll<HTMLButtonElement>('.mu-opt')]);
+      if (rows.length === 2) for (const a of rows[0]) for (const b of rows[1]) { a.click(); b.click(); }
       expect(seen.size).toBeGreaterThanOrEqual(LAB_NEED[id as keyof typeof LAB_NEED]);
       expect(el.innerHTML).not.toMatch(/<script|href=|<image/i);
     });

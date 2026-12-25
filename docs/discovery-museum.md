@@ -8,12 +8,13 @@ The Discovery Table has grown into the **Discovery Museum**. Every topic pack (s
 
 | Gallery | Ezra sees | Ebony-Rose sees | Exhibits |
 |---|---|---|---|
-| Plants | Garden Room | Plant Lab | Sunflowers, How plants grow |
-| Animals | Animal House | Animal World | Tigers, Monkeys, Hamsters, Octopuses |
+| Plants | Garden Room | Plant Lab | Sunflowers, How plants grow, Bee and Flower |
+| Animals | Animal House | Animal World | Tigers, Monkeys, Hamsters, Octopuses, Minibeasts |
 | Space | Sky Room | Space Gallery | The Moon, The planets |
 | Science | Science Corner | Science Lab | Light and shadows, Magnets, Materials |
-| Earth | Rocks and Weather | Planet Earth | Rocks and fossils, Weather |
-| Human Body | All About Me | Human Body | Skeletons and muscles, My five senses |
+| Earth | Rocks and Weather | Planet Earth | Rocks and fossils, Weather, The Seasons, Soil Sandwich |
+| Human Body | All About Me | Human Body | Skeletons and muscles, My five senses, Food and Teeth |
+| Past | Toys Long Ago | Toys Through Time | Old Toys, New Toys |
 
 A new pack without an exhibit yet goes in **New Arrivals**, with Meet, Explore and Discover.
 
@@ -181,6 +182,28 @@ Added 10 Dec: **How plants grow**, **Skeletons and muscles**, **My five senses**
 - Materials: pick a material for each job (see-through, waterproof, keeps heat in).
 
 Facts were checked against Britannica Kids and the RHS, as in batch 1.
+
+## Six new exhibits (batch 3)
+
+Added 25 Dec, with a seventh room, **Toys Long Ago / Toys Through Time**. Each has all six stages,
+its own picture to investigate (`src/discovery/scenes4.ts`) and its own lab
+(`src/homework/museum/labs4.ts`):
+
+| Exhibit | The lab | Facts from |
+|---|---|---|
+| Bee and Flower | Send the bee from flower to flower, and see which can make seeds | Natural History Museum (insect pollination; what is honey), RHS (garden bees), National Geographic Kids (honey bees) |
+| Minibeasts | Look under a log and count legs: 6, 8, 14 or none | Natural History Museum (classification; snails and slugs; spider webs; worms; pitfall trap), RHS (slugs and snails), National Geographic Kids (ladybirds) |
+| Food and Teeth | Build a balanced plate | NASA (food for astronauts), RHS (broccoli; peaches), National Geographic Kids (digestion; body facts), British Museum (tooth decay), Natural History Museum (cleaning teeth) |
+| The Seasons | Change the season; watch the tree, the Sun and the hours of daylight | Met Office (our seasons), RHS (deciduous trees) |
+| Soil Sandwich | Fill a jar with the layers | Natural History Museum (life in soil; worms), RHS (under your feet; worm facts) |
+| Old Toys, New Toys | Work out from what it is made of: long ago, or now? | British Museum (rag doll, wheeled horse, spinning tops, rocking horse print), Science Museum (DIY; plastic) |
+
+Each card in a pack lists which of its pages it came from (`src`). The Met Office and Natural
+History Museum pages were read directly. The others block automated reading, or can't be reached
+from here, so their facts came from passages quoted in search results: **a grown-up should read
+these six through once**, Food and Teeth most of all. No BBC, NHS or Britannica page could be read. Hours of daylight in the seasons
+lab are rounded, for the middle of the UK in the middle of each season. Food is only ever
+"everyday" or "sometimes".
 
 ## My Garden (a 3D garden room)
 

@@ -4,7 +4,7 @@ import { checkPack, TRUSTED_SITES, type DiscoveryPack } from '../src/discovery/t
 
 describe('Discovery packs', () => {
   it('has the seven first topics, then the science exhibitions (two batches)', () => {
-    expect(DISCOVERY_PACKS.map((p) => p.id)).toEqual(['sunflowers', 'tigers', 'monkeys', 'hamsters', 'octopuses', 'moon', 'planets', 'light', 'magnets', 'rocks', 'weather', 'plants', 'skeleton', 'senses', 'materials']);
+    expect(DISCOVERY_PACKS.map((p) => p.id)).toEqual(['sunflowers', 'tigers', 'monkeys', 'hamsters', 'octopuses', 'moon', 'planets', 'light', 'magnets', 'rocks', 'weather', 'plants', 'skeleton', 'senses', 'materials', 'bee-and-flower', 'minibeasts', 'food-and-teeth', 'seasons', 'soil-sandwich', 'toys-long-ago']);
   });
   for (const p of DISCOVERY_PACKS) {
     it(`${p.title}: follows every rule (sources, short sentences, quiz answers on the cards, no links, safe pictures)`, () => {

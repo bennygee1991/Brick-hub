@@ -152,7 +152,7 @@ describe('Discovery Stars and ranks', () => {
   });
   it('a new rank is told once, on the way back to the hall', () => {
     for (const id of ['tigers', 'moon', 'light']) progressFor('ebony').discovery![id] = { best: 5, passed: '2027-01-31', stages: { explore: '2027-01-30', experiment: '2027-01-30' } };
-    expect(starTotal(kid('ebony'))).toEqual({ have: 9, of: 45 });
+    expect(starTotal(kid('ebony'))).toEqual({ have: 9, of: DISCOVERY_PACKS.length * 3 });
     visit('ebony');
     expect($('.mu-rank')!.textContent).toMatch(/You are now an Explorer.*hat/);
     expect(progressFor('ebony').museum!.rank).toBe(1);
@@ -180,8 +180,8 @@ describe('Discovery Stars and ranks', () => {
     expect($('.mu-passport.cover')).not.toBeNull();
     key('ArrowLeft'); expect($('.mu-passport.cover')).not.toBeNull();
     for (let k = 0; k < 9; k++) key('ArrowRight');
-    expect($('.mu-passport h2')!.textContent).toBe('Planet Earth');
-    expect($('.mu-passport')!.textContent).toMatch(/0 of 2 stamped/);
+    expect($('.mu-passport h2')!.textContent).toBe('Toys Through Time');
+    expect($('.mu-passport')!.textContent).toMatch(/0 of 1 stamped/);
   });
   it('museum hats go in the wardrobe, and never knock off a hat they chose', () => {
     initState(mem() as never);

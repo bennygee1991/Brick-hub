@@ -19,5 +19,11 @@ import { plants } from './plants';
 import { skeleton } from './skeleton';
 import { senses } from './senses';
 import { materials } from './materials';
+import { beeAndFlower } from './beeAndFlower';
+import { minibeasts } from './minibeasts';
+import { foodAndTeeth } from './foodAndTeeth';
+import { seasons } from './seasons';
+import { soilSandwich } from './soilSandwich';
+import { toysLongAgo } from './toysLongAgo';
 
-export const DISCOVERY_PACKS: DiscoveryPack[] = [sunflowers, tigers, monkeys, hamsters, octopuses, moon, planets, light, magnets, rocks, weather, plants, skeleton, senses, materials];
+export const DISCOVERY_PACKS: DiscoveryPack[] = [sunflowers, tigers, monkeys, hamsters, octopuses, moon, planets, light, magnets, rocks, weather, plants, skeleton, senses, materials, beeAndFlower, minibeasts, foodAndTeeth, seasons, soilSandwich, toysLongAgo];

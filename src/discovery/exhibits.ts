@@ -13,12 +13,13 @@ import { SCENES, SPOT_R, W, H, type Scene } from './scenes';
 import type { DiscoveryPack } from './types';
 import { SCIENCE_EXHIBITS } from './exhibits2';
 import { BATCH2_EXHIBITS } from './exhibits3';
+import { BATCH3_EXHIBITS } from './exhibits4';
 import { miniGame } from './minigames';
 
 /** Said two ways: Ezra (short, spoken) and Ebony-Rose (Year 3). */
 export interface Two { young: string; older: string }
 
-export type GalleryId = 'plants' | 'animals' | 'body' | 'space' | 'science' | 'earth';
+export type GalleryId = 'plants' | 'animals' | 'body' | 'space' | 'science' | 'earth' | 'past';
 export const GALLERIES: { id: GalleryId; young: string; older: string; colour: string }[] = [
   { id: 'plants', young: 'Garden Room', older: 'Plant Lab', colour: '#7BC74D' },
   { id: 'animals', young: 'Animal House', older: 'Animal World', colour: '#F5A524' },
@@ -26,11 +27,12 @@ export const GALLERIES: { id: GalleryId; young: string; older: string; colour: s
   { id: 'space', young: 'Sky Room', older: 'Space Gallery', colour: '#8B5CF6' },
   { id: 'science', young: 'Science Corner', older: 'Science Lab', colour: '#3BA7E8' },
   { id: 'earth', young: 'Rocks and Weather', older: 'Planet Earth', colour: '#D9774B' },
+  { id: 'past', young: 'Toys Long Ago', older: 'Toys Through Time', colour: '#D9A066' },
 ];
 
 export interface Predict { q: Two; options: { label: string; pic: string }[]; answer: number; result: Two; card: number; evidence: string }
 
-export type LabId = 'grow' | 'hide' | 'tail' | 'daynight' | 'octopus' | 'phases' | 'planets' | 'shadow' | 'magnet' | 'rockmaker' | 'weather' | 'seeds' | 'arm' | 'senses' | 'materials';
+export type LabId = 'grow' | 'hide' | 'tail' | 'daynight' | 'octopus' | 'phases' | 'planets' | 'shadow' | 'magnet' | 'rockmaker' | 'weather' | 'seeds' | 'arm' | 'senses' | 'materials' | 'bee' | 'legs' | 'plate' | 'season' | 'soil' | 'oldnew';
 export interface Experiment { lab: LabId; how: Two; found: Two; card: number; evidence: string }
 
 export type Create =
@@ -261,6 +263,7 @@ export const EXHIBITS: Exhibit[] = [
   },
   ...SCIENCE_EXHIBITS,
   ...BATCH2_EXHIBITS,
+  ...BATCH3_EXHIBITS,
 ];
 
 export const exhibitFor = (packId: string) => EXHIBITS.find((e) => e.pack === packId);

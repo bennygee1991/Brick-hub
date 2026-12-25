@@ -871,7 +871,7 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Museum M6**
 
-- [ ] **26** Content batch 3: six new exhibits
+- [x] **26** Content batch 3: six new exhibits (a grown-up should read the facts through once: see docs/discovery-museum.md)
 
 **Session Museum M-art** (may take several sittings)
 

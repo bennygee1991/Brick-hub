@@ -4066,7 +4066,7 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .mu-map.zoomed { display: block; }
 .mu-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .mu-side > :last-child:nth-child(odd) { grid-column: span 2; }
-.mu-room-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 88px; padding: 6px; border: 7px solid var(--g); border-radius: 18px; background: color-mix(in srgb, var(--g) 16%, #FFF8EC); font: inherit; font-weight: 800; font-size: 17px; color: var(--ink); cursor: pointer; }
+.mu-room-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 88px; padding: 6px; border: 7px solid var(--g); border-radius: 18px; box-shadow: 0 0 0 2px #A86B3C; background: color-mix(in srgb, var(--g) 16%, #FFF8EC); font: inherit; font-weight: 800; font-size: 17px; color: var(--ink); cursor: pointer; }
 .mu-room-btn::after { content: ''; position: absolute; top: 50%; width: 14px; height: 46px; margin-top: -23px; border-radius: 8px; background: #FFF1A8; }
 .mu-side:first-child .mu-room-btn::after { right: -13px; }
 .mu-side:last-child .mu-room-btn::after { left: -13px; }
