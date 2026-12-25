@@ -17,7 +17,7 @@ import { avatarIcon } from '../ui/avatarIcon';
 import { button, h, htmlEl, toast } from '../ui/dom';
 import { touchControls } from '../ui/touchControls';
 import { PADLOCK, TICKET_ICON, progressRing } from '../family/art';
-import { activeTickets, goalProgress, goldCarriage, onFamily, ruleNow, ticketSeconds, type Child } from '../family/family';
+import { activeTickets, goalProgress, goldCarriage, onFamily, progressFor, ruleNow, ticketSeconds, type Child } from '../family/family';
 import { clockFace, ticketCard, trainRide } from '../family/train';
 import { ACTIVITIES, type ActivityId } from './activities';
 import { CORNERS, CUPBOARD, DOOR, dwell, keepIn, layoutFor, ROOM, route, RUG, standAt, WAIT, type Dwell, type Place, type Spot } from './room';
@@ -32,7 +32,7 @@ import { openFrench } from './french';
 import { openDiscovery } from './discovery';
 import { testSoon } from '../family/wordLists';
 import { speak } from './speech';
-import { catchUp, openStickerBook } from './stickerBook';
+import { catchUp, openStickerBook, payPages } from './stickerBook';
 import { award, clearStickerQueue, PLAN_STICKER, showStickers } from './stickers';
 import { drawPlanBoard } from './planBoard';
 import { cardDone, planCards, planDone, planSays } from './plan';
@@ -40,6 +40,10 @@ import { confettiBurst } from './celebrate';
 import { TROPHIES, trophySays, trophyShelf, type TrophyId } from './trophies';
 import { mix } from './worlds/locked';
 import { isCalm } from '../core/calm';
+import { getSave } from '../core/state';
+import { besideTable, BISCUIT_ART, BISCUIT_STICKER, biscuitMind, biscuitModel, CARROT_ART, feed, hasCarrot, hutch, HUTCH } from './biscuit';
+import { BIG_BED, FLOWER_STICKER, flowerBox, flowersFor } from './flowerBox';
+import { AT_PRINTER, PRINT, PRINTER, printStep, ticketPrinter } from './printer';
 import { PAL } from '../core/palette';
 
 export interface ClassroomOpts {
@@ -63,6 +67,9 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const screen = h('div', { class: 'screen classroom', 'data-child': c.key });
   root.replaceChildren(screen);
   let disposed = false;
+  // Anything said or shown a little later is dropped if the child has gone by then
+  const timers = new Set<number>();
+  const later = (ms: number, fn: () => void) => { const id = window.setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
   const stage = createStage(screen, { sky: rocket ? '#BFE6FF' : '#C9A7FF', fov: 45, hidden: () => !!screen.querySelector(':scope > .hw-round, :scope > .ft') });
   const { scene, camera, sun } = stage;
   scene.fog = null;
@@ -133,6 +140,20 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   }
   put(cupboard, rbox(0.7, 0.14, 0.5, 0.04, 1), mat(PAL.pink, 0.6), 0, 1.98, 0.02).rotation.y = 0.2;
   scene.add(cupboard);
+
+  // The ticket printer by the door, Biscuit's hutch, and the window box
+  const printer = ticketPrinter();
+  scene.add(printer.group);
+  const home = hutch();
+  home.position.set(HUTCH.x, 0, HUTCH.z);
+  scene.add(home);
+  let box = flowerBox(flowersFor(progressFor(c.key)));
+  scene.add(box.group);
+  const drawFlowers = () => {
+    const f = flowersFor(progressFor(c.key));
+    if (f.days.filter(Boolean).length !== box.count || (f.total >= BIG_BED) !== box.big) { scene.remove(box.group); box = flowerBox(f); scene.add(box.group); }
+    if (f.total >= BIG_BED) award(c, FLOWER_STICKER.id, { art: FLOWER_STICKER.art, kind: 'special' });
+  };
 
   // ---------------------------------------------------------------- tables
   // A ring on the floor that fills while the child stands still, so they see it is about to open
@@ -208,6 +229,26 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const doorRing = ringFor({ x: DOOR.x, z: DOOR.z + 1 }, PAL.red, 0.7);
   const bookRing = ringFor({ x: CUPBOARD.x, z: CUPBOARD.z + 0.7 }, PAL.pink, 0.5);
 
+  // ---------------------------------------------------------------- Biscuit
+  const pet = biscuitMind(tables), petToy = biscuitModel();
+  scene.add(petToy.group);
+  const zzz = h('div', { class: 'biscuit-zzz', 'aria-hidden': 'true' }, 'z', 'Z', 'Z');
+  function tapPet() {
+    const did = pet.tap();
+    if (!did) return;
+    sfx('squeak');
+    if (did === 'sneeze') later(620, () => { sfx('pop'); puffAt(pet.pos, 6); });
+  }
+  /** A few dandelion seeds. */
+  const seeds: { m: THREE.Mesh; v: THREE.Vector3; t: number }[] = [];
+  function puffAt(at: Spot, many: number) {
+    for (let i = 0; i < many; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: PAL.white, transparent: true }));
+      m.position.set(at.x + Math.sin(pet.facing) * 0.6, 0.4, at.z + Math.cos(pet.facing) * 0.6);
+      scene.add(m); seeds.push({ m, v: new THREE.Vector3(Math.sin(pet.facing + (i - many / 2) * 0.25) * 1.3, 0.8 + (i % 3) * 0.3, Math.cos(pet.facing + (i - many / 2) * 0.25) * 1.3), t: 0 });
+    }
+  }
+
   // ---------------------------------------------------------------- the child
   const look = avatarFor(c);
   const av = buildAvatar(look.animal, look.colour);
@@ -248,8 +289,44 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   tableDock.append(trainBtn);
   const grown = button({ icon: 'grownups', aria: 'Grown-ups', colour: 'white', round: true, onClick: o.onGrownups });
   const leftDock = h('div', { class: 'above-touch', style: 'left:16px;bottom:22px' }, grown);
-  screen.append(topbar, tableDock, leftDock);
+  // The day's carrot: drag it to Biscuit, or just tap it
+  const carrotBtn = h('button', { class: 'table-btn carrot-btn', type: 'button', 'aria-label': 'A carrot for Biscuit', style: `--act:${PAL.orange}` }, htmlEl(CARROT_ART));
+  tableDock.prepend(carrotBtn);
+  const drawCarrot = () => { carrotBtn.hidden = !hasCarrot(c); };
+  function giveCarrot() {
+    if (busy || !feed(c)) return;
+    drawCarrot();
+    pet.eat(pos);
+    sfx('squeak');
+    later(900, () => sfx('rustle'));
+    speak('Munch munch! Biscuit loves it!');
+    if (award(c, BISCUIT_STICKER, { art: BISCUIT_ART, kind: 'special' })) later(3000, () => { if (!busy) showStickers(screen, c); });
+    settlePages();
+  }
+  let held: { id: number; x: number; y: number } | null = null;
+  carrotBtn.addEventListener('pointerdown', (e) => { held = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { carrotBtn.setPointerCapture(e.pointerId); } catch { /* fine */ } });
+  carrotBtn.addEventListener('pointermove', (e) => { if (held?.id === e.pointerId) carrotBtn.style.transform = `translate(${e.clientX - held.x}px, ${e.clientY - held.y}px)`; });
+  const drop = (e: PointerEvent) => {
+    if (held?.id !== e.pointerId) return;
+    const far = Math.hypot(e.clientX - held.x, e.clientY - held.y);
+    held = null; carrotBtn.style.transform = '';
+    if (far < 14) return; // a tap: the click does it
+    const p = new THREE.Vector3(pet.pos.x, 0.4, pet.pos.z).project(camera), r = stage.renderer.domElement.getBoundingClientRect();
+    if (Math.hypot(e.clientX - (r.left + (p.x + 1) / 2 * r.width), e.clientY - (r.top + (1 - p.y) / 2 * r.height)) < 110) giveCarrot();
+  };
+  carrotBtn.addEventListener('pointerup', drop);
+  carrotBtn.addEventListener('pointercancel', () => { held = null; carrotBtn.style.transform = ''; });
+  let dragged = 0;
+  carrotBtn.addEventListener('pointermove', (e) => { if (held) dragged = Math.hypot(e.clientX - held.x, e.clientY - held.y); });
+  carrotBtn.addEventListener('click', () => { if (dragged < 14) giveCarrot(); dragged = 0; });
+  screen.append(topbar, tableDock, leftDock, zzz);
   const offTouch = touchControls(screen, [], { onTap: (e) => tapAt(e) });
+
+  /** A finished sticker page brings a present in Brick Town, once. */
+  function settlePages() {
+    const coins = payPages(c, getSave().players.find((p) => p.child === c.key));
+    if (coins) later(1400, () => { toast(screen, `${coins} coins for you in Brick Town!`, 'coin', 3000); sfx('coin'); });
+  }
 
   function drawBoard() {
     const g = goalProgress(c.key);
@@ -271,6 +348,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     const todo = planCards(c).filter((i) => !cardDone(i)).map((i) => i.id);
     tableDock.querySelectorAll<HTMLElement>('[data-table]').forEach((b) => b.classList.toggle('quest', todo.includes(b.dataset.table as ActivityId)));
     drawBoard();
+    drawCarrot();
+    drawFlowers();
   }
   const canRide = () => ruleNow(c.key) !== 'on' || ticketSeconds(c.key) > 0;
   drawHud();
@@ -300,17 +379,20 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     // While a table's activity is open the classroom behind is not drawn at all (keeps tablets cool)
     screen.classList.add('hw-busy');
     stage.stop();
-    const onClose = (sum: { ticket: unknown; again?: boolean }) => {
+    const onClose = (sum: { ticket: unknown; again?: boolean; right?: number; wrong?: number; early?: boolean }) => {
       screen.classList.remove('hw-busy');
       stage.start();
       closeRound = null;
       busy = false;
       shelf.refresh();
       drawHud();
-      if (!planned && planDone(c)) finishedPlan();
+      if (!planned && planDone(c)) { finishedPlan(); pet.cheer(); }
+      // Two stars or more
+      if (!sum.early && (sum.right ?? 0) > 0 && (sum.right ?? 0) >= ((sum.right ?? 0) + (sum.wrong ?? 0)) * 0.6) { pet.cheer(); later(300, () => sfx('squeak')); }
+      settlePages();
       if (sum.ticket) award(c, 'hub:ticket', { art: TICKET_ICON, kind: 'special' });
       if (sum.again) openTable(id);
-      else if (sum.ticket) showTicket();
+      else if (sum.ticket) printTicket();
       else { showStickers(screen, c); celebrateTrophy(); }
     };
     const opener = { rocket: openNumberRocket, tables: openTimesTables, maths3: openMathsQuest, tricky: openTricky, spell: openWordWorkshop, arcade: openArcade, french: openFrench, discover: openDiscovery }[id as 'tables'];
@@ -353,16 +435,56 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     closeRound = openStickerBook(screen, c, () => { screen.classList.remove('hw-busy'); stage.start(); closeRound = null; busy = false; });
   }
 
+  // ---------------------------------------------------------------- the ticket printer
+  let printing: { t: number; fed: boolean; up: THREE.Group | null } | null = null;
+  function printTicket() {
+    busy = true;
+    path = route(pos, AT_PRINTER, tables); pathGoal = null;
+    printer.load(goldCarriage(c.key));
+    printing = { t: 0, fed: false, up: null };
+    speak('Look! Your ticket is printing!');
+    later(PRINT.shake * 1000, () => sfx('whirr'));
+    // If the drawing has stopped for some reason, the ticket still comes
+    later(PRINT.end * 1000 + 3500, endPrint);
+  }
+  function endPrint() {
+    if (!printing) return;
+    printing.up?.removeFromParent();
+    printer.take(); printer.pose(printStep(0, true), 0);
+    printing = null; path = [];
+    showTicket();
+  }
+  function stepPrint(dt: number, t: number) {
+    const p = printing!;
+    p.t += dt;
+    const s = printStep(p.t, isCalm());
+    printer.pose(s, t);
+    // The child walks over while it prints, and turns to look
+    if (path.length) { const n = path[0], dx = n.x - pos.x, dz = n.z - pos.z, d = Math.hypot(dx, dz), go = 6.5 * dt; facing = Math.atan2(dx, dz); if (d <= go) { pos.x = n.x; pos.z = n.z; path.shift(); } else { pos.x += (dx / d) * go; pos.z += (dz / d) * go; } }
+    else facing = s.held ? 0 : Math.PI;
+    if (s.feed > 0 && !p.fed) { p.fed = true; sfx('clunk'); }
+    if (s.held && !p.up) {
+      Object.assign(pos, AT_PRINTER, { y: 0 }); path = [];
+      p.up = printer.take();
+      if (p.up) { p.up.rotation.set(0, 0, 0); scene.add(p.up); }
+      sfx('ding'); later(150, () => sfx('squeak'));
+      pet.cheer();
+      confettiBurst(screen, { amount: isCalm() ? 20 : 40 });
+    }
+    p.up?.position.set(pos.x, 1.2 + s.held * 1.25, pos.z + 0.1);
+    if (s.done) endPrint();
+  }
+
   function showTicket() {
     const t = activeTickets(c.key)[activeTickets(c.key).length - 1];
-    if (!t) return;
+    if (!t) { busy = false; return; }
     busy = true;
     tune([7, 7, 7, 4, 12], { step: 0.14, type: 'square', volume: 0.05 });
     speak('Toot toot! You earned a train ticket to Brick Town!');
     ticketCard(screen, c, t, {
       gold: goldCarriage(c.key),
       onGo: () => ride(),
-      onLater: () => { busy = false; showStickers(screen, c); celebrateTrophy(); toast(screen, 'Your ticket will wait for you', 'tick', 2400); },
+      onLater: () => { busy = false; drawCarrot(); showStickers(screen, c); celebrateTrophy(); toast(screen, 'Your ticket will wait for you', 'tick', 2400); },
     });
   }
 
@@ -409,13 +531,15 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const ndc = new THREE.Vector2();
   const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   function tapAt(ev: PointerEvent) {
+    if (printing && printing.t > 0.6) { endPrint(); return; }
     if (busy) return;
     const rect = stage.renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hits = ray.intersectObjects([...tables.map((t) => t.group), doorGroup, doorSign, cupboard, shelf.group], true);
+    const hits = ray.intersectObjects([...tables.map((t) => t.group), doorGroup, doorSign, cupboard, shelf.group, petToy.group, home], true);
     const hit = hits[0]?.object;
     const prize = shelf.hit(hit ?? null);
+    if (hit?.userData.biscuit) { tapPet(); return; }
     if (prize) { sfx('tap'); tapTrophy(prize); return; }
     if (hit) {
       let o2: THREE.Object3D | null = hit;
@@ -427,11 +551,13 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     const p = new THREE.Vector3();
     if (ray.ray.intersectPlane(floor, p)) { path = route(pos, p, tables); pathGoal = null; }
   }
-  stage.renderer.domElement.addEventListener('pointerup', (ev) => tapAt(ev));
+  const canvas = stage.renderer.domElement;
+  canvas.addEventListener('pointerup', tapAt);
 
   // ---------------------------------------------------------------- frame
   const camTarget = new THREE.Vector3(), aim = new THREE.Vector3();
-  let push: Spot | null = null;
+  const seat = new THREE.Vector3();
+  let push: Spot | null = null, close = 0;
   // Far enough back that the front tables, the nearest and widest things, fit whatever the shape of the screen
   let fitted = 0, far = 12;
   const EDGE = new THREE.Vector3(10.7, 0.5, 4.3);
@@ -445,6 +571,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   };
   stage.onFrame((dt, t) => {
     input.update();
+    if (printing) stepPrint(dt, t);
     if (!busy) {
       let mx = push?.x ?? input.move.x, mz = push?.z ?? -input.move.y;
       if (Math.hypot(mx, mz) > 0.1) { path = []; pathGoal = null; }
@@ -483,7 +610,14 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
         showRing(bookRing, bookDwell.held);
       }
     }
-    const moving = Math.hypot(vel.x, vel.z) > 0.4 && !busy;
+    const moving = (Math.hypot(vel.x, vel.z) > 0.4 && !busy) || (!!printing && path.length > 0);
+    // Biscuit keeps the child company at whichever table they are by
+    const by = tables.find((tb) => Math.hypot(tb.x - pos.x, tb.z - pos.z) < 2.6);
+    pet.update(dt, pos, by ? besideTable(standAt(by), by, tables) : null);
+    petToy.pose(pet, dt, t, isCalm());
+    box.update(t);
+    for (let i = seeds.length - 1; i >= 0; i--) { const q = seeds[i]; q.t += dt; q.v.y -= dt * 0.7; q.m.position.addScaledVector(q.v, dt); (q.m.material as THREE.MeshBasicMaterial).opacity = 1 - q.t / 1.6; if (q.t > 1.6) { scene.remove(q.m); q.m.geometry.dispose(); seeds.splice(i, 1); } }
+    zzz.hidden = pet.mood !== 'sleep' || busy;
     av.group.position.set(pos.x, 0, pos.z);
     av.speed = moving ? 1 : 0;
     let dr = facing - av.group.rotation.y;
@@ -498,18 +632,23 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     for (const tb of tables) tb.sign.position.y = tb.signY + Math.sin(t * 2 + tb.x) * 0.08 + (tb.dwell.held > 0 && !isCalm() ? Math.abs(Math.sin(tb.dwell.held * 12)) * 0.35 : 0);
     // Camera: in front and above, following gently
     if (camera.aspect !== fitted) { fitted = camera.aspect; far = howFar(fitted); }
+    // While a ticket prints the view goes over to it, unless things are to stay calm
+    const near = printing && !isCalm() ? 1 : 0;
+    close += (near - close) * Math.min(1, dt * 3.2);
     camTarget.lerp(aim.set(pos.x * 0.12, 0, pos.z * 0.2), Math.min(1, dt * 4));
-    camera.position.set(camTarget.x, far * 0.72, camTarget.z + 2.5 + far * 0.8);
-    camera.lookAt(camTarget.x, 0.8, camTarget.z + 0.4);
+    camera.position.set(camTarget.x + (PRINTER.x - camTarget.x) * close, far * 0.72 + (4 - far * 0.72) * close, camTarget.z + 2.5 + far * 0.8 + (PRINTER.z + 8 - (camTarget.z + 2.5 + far * 0.8)) * close);
+    camera.lookAt(camTarget.x + (PRINTER.x - camTarget.x) * close, 0.8 + 0.6 * close, camTarget.z + 0.4 + (PRINTER.z - camTarget.z - 0.4) * close);
+    if (!zzz.hidden) { const q = seat.set(HUTCH.x + 0.3, 1.5, HUTCH.z + 0.5).project(camera), r = canvas.getBoundingClientRect(); zzz.style.left = `${((q.x + 1) / 2) * r.width}px`; zzz.style.top = `${((1 - q.y) / 2) * r.height}px`; }
   });
   stage.start();
 
   if (o.arrived) {
     tune([12, 7, 4, 0], { step: 0.12, type: 'square', volume: 0.05 });
-    setTimeout(() => toast(screen, `Welcome back, ${c.displayName}!`, 'star', 2400), 300);
+    later(300, () => toast(screen, `Welcome back, ${c.displayName}!`, 'star', 2400));
   }
   // A finished trophy has its say first; otherwise, what to do
-  setTimeout(() => { if (!disposed) { if (!celebrateTrophy()) explain(); } }, 900);
+  later(900, () => { if (!celebrateTrophy()) explain(); });
+  settlePages();
 
   if (location.search.includes('test')) {
     (window as any).__classroom = {
@@ -518,6 +657,10 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       book: () => openBook(),
       trophy: (id: TrophyId) => tapTrophy(id),
       push: (v: Spot | null) => { push = v; },
+      print: () => printTicket(),
+      pet: () => ({ ...pet.pos, mood: pet.mood }),
+      tapPet, cheer: () => pet.cheer(),
+      draw: () => ({ calls: stage.renderer.info.render.calls, triangles: stage.renderer.info.render.triangles }),
       put: (x: number, z: number) => { pos.set(x, 0, z); path = []; pathGoal = null; },
       state: () => ({ x: pos.x, z: pos.z, busy, spots: tables.map(({ id, x, z }) => ({ id, x, z })), tables: tables.map((tb) => tb.id) }),
     };
@@ -526,6 +669,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    timers.forEach(clearTimeout); timers.clear();
+    canvas.removeEventListener('pointerup', tapAt);
     closeRound?.();
     offFamily(); offTouch(); stage.dispose();
   }

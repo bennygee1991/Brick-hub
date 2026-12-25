@@ -21,6 +21,8 @@ function spotPos(i: number, size: number): { x: number; z: number } {
 }
 
 export interface GardenPlot extends BuildingModel {
+  /** Little statues of the trophies the child has finished in the Homework Hub, behind the beds. */
+  statues(made: THREE.Object3D[]): void;
   /** Rebuild the plants that have grown (call every few seconds). */
   refresh(): void;
 }
@@ -85,6 +87,19 @@ export function gardenPlot(colour: string, garden: () => MyGarden | null): Garde
       shown[i] = next;
     }
   }
+  const plinths = new THREE.Group();
+  plinths.userData.live = true;
+  group.add(plinths);
+  function statues(made: THREE.Object3D[]) {
+    plinths.clear();
+    made.forEach((o, i) => {
+      const x = (i - (made.length - 1) / 2) * 1.12;
+      put(plinths, rbox(0.86, 0.75, 0.7, 0.05, 1), white, x, 0.37, -D / 2 - 0.5);
+      put(plinths, rbox(0.94, 0.1, 0.78, 0.03, 1), mat(colour, 0.5), x, 0.78, -D / 2 - 0.5);
+      o.position.set(x, 0.83, -D / 2 - 0.5);
+      plinths.add(o);
+    });
+  }
   refresh();
-  return { group, door: gate, windows: [], half: [W / 2, D / 2], refresh };
+  return { group, door: gate, windows: [], half: [W / 2, D / 2], refresh, statues };
 }

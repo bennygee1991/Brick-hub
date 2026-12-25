@@ -1036,15 +1036,16 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Hub S1**
 
-- [ ] **H-03** Seeded, fair shuffles in worlds
-- [ ] **H-08** Listener clean-up in the classroom
-- [ ] **H-17** The ticket printer
+- [x] **H-03** Seeded, fair shuffles in worlds
+- [x] **H-08** Listener clean-up in the classroom
+- [x] **H-17** The ticket printer
 
 **Session Hub S2**
 
-- [ ] **H-16** Biscuit the classroom guinea pig
-- [ ] **H-18** Streak flowers
-- [ ] **H-14** Learning rewards reach Brick Town
+- [x] **H-16** Biscuit the classroom guinea pig
+- [x] **H-18** Streak flowers
+- [x] **H-14** Learning rewards reach Brick Town
+  - Biscuit, the hutch, the printer and the flowers are made in code for now; the Blender ones come with the Hub art. Coins for a sticker page are 50, once a page, and a grown-up can turn them off.
 
 **Session Hub S3**
 

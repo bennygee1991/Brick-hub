@@ -73,6 +73,8 @@ export interface HomeworkSettings {
   workshopOpen?: boolean;
   /** Maths Quest: every region open, not one after another. */
   questOpen?: boolean;
+  /** A finished sticker page brings coins in Brick Town (on unless a grown-up turns it off). */
+  learningCoins?: boolean;
 }
 
 /** A word list a grown-up pasted or uploaded: tricky words (to read) or spellings (to write). */
@@ -150,6 +152,8 @@ export interface DayStats {
   rounds: number;
   ticket: boolean;
   bonus: boolean;
+  /** Biscuit has had today's carrot. */
+  fed?: boolean;
   /** Answers given today at each table, for Today's Plan. */
   byActivity?: Partial<Record<string, number>>;
   [k: string]: number | boolean | Partial<Record<string, number>> | undefined;

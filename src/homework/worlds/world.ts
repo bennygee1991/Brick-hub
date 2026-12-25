@@ -17,7 +17,7 @@ import { pickSkill } from '../adaptive';
 import { SUBJECT_OF, levelFor } from '../learning';
 import { celebrate, confettiBurst, fanfare } from '../celebrate';
 import { shell, type Shell } from '../practice';
-import { skillById, type Question, type Rng, type Skill, type Visual } from '../questions';
+import { shuffle, skillById, type Question, type Rng, type Skill, type Visual } from '../questions';
 import { openRound, type RoundOpts, type RoundSource, type RoundSummary } from '../round';
 import { openPlay, playMenu, type PlayGame } from '../play/play';
 import { COVER_LOCK } from './locked';
@@ -219,6 +219,19 @@ export const MISSION_ICONS = {
   own: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l8 17 18 2-13 13 4 19-17-9-17 9 4-19L6 23l18-2z" fill="#FFD84D" stroke="#23324A" stroke-width="4" stroke-linejoin="round"/></svg>`,
   extra: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l7 14 15 2-11 11 3 15-14-7-14 7 3-15L10 22l15-2z" fill="#C9A7FF" stroke="#23324A" stroke-width="4" stroke-linejoin="round"/><path d="M50 40v16M42 48h16" stroke="#7BC74D" stroke-width="6" stroke-linecap="round"/></svg>`,
 };
+
+/** The questions of one mission, in a fair order that comes from the round's own dice: the same dice give the same round. */
+export function missionPicker(c: Child, activity: ActivityId, kind: Mission | 'fly', skills: Skill[]): (index: number, rng: Rng) => Question {
+  let order: Skill[] | null = null;
+  return (index, rng) => {
+    const all = (order ??= shuffle(rng, [...skills]));
+    const level = levelFor(progressFor(c.key), settingsFor(c.key), SUBJECT_OF[activity] ?? 'number');
+    // Together goes round every skill in turn; On my own is half what the child needs most, half round the station
+    if (kind === 'together') return all[index % all.length].gen(rng, level);
+    if (kind === 'own' || kind === 'fly') return (index % 2 ? all[Math.floor(index / 2) % all.length] : pickSkill(progressFor(c.key), skills, rng)).gen(rng, level);
+    return skills[Math.floor(rng() * skills.length)].gen(rng, level);
+  };
+}
 
 export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   const cfg = cfgIn as unknown as WorldConfig<Station>;
@@ -431,8 +444,8 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
     const st = i === null ? null : ST[i];
     const ids = st ? (kind === 'extra' ? sideOf(st, track).extra : sideOf(st, track).skills) : ST.filter((_, k) => isOpen(k)).flatMap((x) => sideOf(x, track).skills);
     const skills = skillsOf([...new Set(ids)]);
-    const order = [...skills].sort(() => Math.random() - 0.5);
     const total = kind === 'fly' ? flyTotal : MISSION_SIZE[kind];
+    const pick = missionPicker(c, cfg.activity, kind, skills);
     return {
       name: st ? `${st.name}: ${{ together: 'Together', own: 'On my own', extra: EXTRA.name }[kind as Mission]}` : flyName,
       colour: st ? cfg.colourOf(st) : cfg.colour,
@@ -444,15 +457,8 @@ export function openWorld<S extends Station>(cfgIn: WorldConfig<S>, parent: HTML
       art: st ? cfg.art(st, false) : undefined,
       place: st?.id,
       intro: kind === 'together' ? `Let's do these together. If you get stuck, ${cfg.helperName} will give you a clue.` : kind === 'own' ? cfg.words.ownIntro : kind === 'extra' ? EXTRA.intro : flyIntro,
-      next: (index: number, rng: Rng): Question => (cfg.retell ?? ((q: Question) => q))(pickNext(index, rng)),
+      next: (index: number, rng: Rng): Question => (cfg.retell ?? ((q: Question) => q))(pick(index, rng)),
     };
-    function pickNext(index: number, rng: Rng): Question {
-        const level = levelFor(progressFor(c.key), settingsFor(c.key), SUBJECT_OF[cfg.activity] ?? 'number');
-        // Together goes round every skill in turn; On my own is half what the child needs most, half round the station
-        if (kind === 'together') return order[index % order.length].gen(rng, level);
-        if (kind === 'own' || kind === 'fly') return (index % 2 ? order[Math.floor(index / 2) % order.length] : pickSkill(progressFor(c.key), skills, rng)).gen(rng, level);
-        return skills[Math.floor(rng() * skills.length)].gen(rng, level);
-    }
   }
 
   function run(i: number, kind: Mission) {

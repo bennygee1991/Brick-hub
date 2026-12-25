@@ -971,6 +971,10 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .table-btn .icon { width: 52px; height: 52px; }
 .table-btn:active { transform: translateY(5px); }
 .table-btn.locked { opacity: .8; }
+.table-btn[hidden] { display: none; }
+.carrot-btn { touch-action: none; z-index: 5; animation: glowPulse 1.6s infinite; }
+.biscuit-zzz { position: absolute; left: 0; top: 0; pointer-events: none; color: #FFFFFF; font: 800 22px/1 var(--font, inherit); text-shadow: 0 2px 0 #2F3B52, 0 0 6px #2F3B52; letter-spacing: 4px; transform: translate(-10%, -100%); animation: zzz 3s ease-in-out infinite; }
+@keyframes zzz { 0%, 100% { opacity: .35; } 50% { opacity: 1; margin-top: -8px; } }
 
 /* A practice round */
 /* Access needs (grown-ups' settings): bigger text and buttons; calm = no movement */

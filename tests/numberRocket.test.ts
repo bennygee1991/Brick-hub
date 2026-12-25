@@ -9,6 +9,7 @@ import { REGIONS } from '../src/homework/quest/regions';
 import { PASS, PLANETS, trackOf } from '../src/homework/rocket/planets';
 import { PART_ORDER, rocketSvg } from '../src/homework/rocket/art';
 import { NOVA_3, NOVA_R } from '../src/homework/rocket/skills';
+import { missionPicker } from '../src/homework/worlds/world';
 import { partsMended, planetOpen, recordFor } from '../src/homework/rocket/world';
 import { visualSvg } from '../src/homework/visuals';
 import { seeded } from '../src/homework/questions';
@@ -201,5 +202,18 @@ describe('Number Rocket planets', () => {
     expect(PASS(6)).toBe(4);
     expect(PASS(8)).toBe(6);
     expect(PASS(5)).toBe(4);
+  });
+});
+
+describe('the order of a mission', () => {
+  it('comes from the round\'s own dice: the same dice give the same questions, and every skill gets its turn', () => {
+    const c = fam().family.children[0], skills = JOURNEY.slice(0, 5);
+    const play = (seed: number, kind: 'together' | 'own' | 'extra') => { const next = missionPicker(c, 'rocket', kind, skills), r = seeded(seed); return Array.from({ length: 10 }, (_, i) => next(i, r)); };
+    for (const kind of ['together', 'own', 'extra'] as const) expect(play(42, kind)).toEqual(play(42, kind));
+    expect(new Set(play(42, 'together').slice(0, 5).map((q) => q.skill)).size).toBe(5);
+    // Fair: over many rounds every skill comes first about as often
+    const first: Record<string, number> = {};
+    for (let s = 1; s <= 400; s++) { const k = play(s, 'together')[0].skill; first[k] = (first[k] ?? 0) + 1; }
+    for (const s of skills) expect(first[s.id], s.id).toBeGreaterThan(45);
   });
 });

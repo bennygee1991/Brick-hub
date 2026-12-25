@@ -151,6 +151,12 @@ export function trophyModel(id: TrophyId, s: TrophyState, places: string[]): THR
   return g;
 }
 
+/** The finished ones as little statues, for the child's garden in Brick Town. */
+export function gardenStatues(c: Child): THREE.Group[] {
+  const track = trackOf(c.yearGroup);
+  return TROPHIES.flatMap((t) => { const s = trophyState(c, t.id); if (!s.done) return []; const g = trophyModel(t.id, s, stationsFor(t.cfg, track).map((x) => x.part.id)); g.scale.setScalar(0.95); return [g]; });
+}
+
 const eyes = (g: THREE.Object3D, y: number, z: number, gap = 0.035, r = 0.014) => { for (const k of [-1, 1]) put(g, sphere(r, 8, 8), mat(PAL.ink), k * gap, y, z, false); };
 /** The toys chosen at the Prize Counter, about a hand high. */
 const ARCADE_TOYS: Record<string, (g: THREE.Group) => void> = {

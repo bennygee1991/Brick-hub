@@ -337,7 +337,12 @@ export function village(root: HTMLElement, o: VillageOpts): () => void {
     if (def.kind === 'house') { const c = sideChild(def.owner); if (c) def.colour = c.colour; def.name = houseName(def); }
     if (def.kind === 'garden') { const c = sideChild(def.owner); if (c) { def.colour = c.colour; def.name = `${c.displayName}'s Garden`; } }
     const plot = def.kind === 'garden' ? gardenPlot(def.colour, () => (def.owner ? progressFor(def.owner).myGarden ?? null : null)) : null;
-    if (plot) plots.push(plot);
+    if (plot) {
+      plots.push(plot);
+      // The Homework Hub's trophies are only fetched for somebody who has begun one
+      const kid = sideChild(def.owner), p = kid && progressFor(kid.key);
+      if (kid && p && (p.rocket || p.workshop || p.quest)) void import('../homework/trophies').then((t) => { if (!disposed) plot.statues(t.gardenStatues(kid)); });
+    }
     const model = plot ?? buildingModel(def.model, def.colour, playerColours);
     model.group.position.set(def.x, 0, def.z);
     if (def.facing === 'north') model.group.rotation.y = Math.PI;

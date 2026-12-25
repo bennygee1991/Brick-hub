@@ -3,7 +3,11 @@
  * sit in their slots; empty slots show a faint picture and say how to win it.
  */
 import { sfx } from '../core/audio';
-import { progressFor, type Child } from '../family/family';
+import { hasEarned, earn } from '../core/rewards';
+import type { Profile } from '../core/types';
+import { progressFor, settingsFor, type Child } from '../family/family';
+import { BISCUIT_ART, BISCUIT_STICKER } from './biscuit';
+import { FLOWER_STICKER } from './flowerBox';
 import { TICKET_ICON } from '../family/art';
 import { button, h, iconEl } from '../ui/dom';
 import { ACTIVITIES, shownTables, type ActivityId } from './activities';
@@ -83,8 +87,23 @@ export function pagesFor(c: Child): Page[] {
   shown.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: TICKET_ICON, columns: 2, stickers: [
     { id: 'hub:ticket', world: 'hub', name: 'Your first train ticket', art: TICKET_ICON, kind: 'special', how: 'Fill up the stars on the whiteboard to win a train ticket.' },
     { id: PLAN_STICKER.id, world: 'hub', name: "Finishing Today's Plan", art: PLAN_STICKER.art, kind: 'special', how: 'Do all three cards on the whiteboard in one day.' },
+    { id: BISCUIT_STICKER, world: 'hub', name: 'Feeding Biscuit', art: BISCUIT_ART, kind: 'special', how: 'Win a train ticket, then give Biscuit the carrot.' },
+    { id: FLOWER_STICKER.id, world: 'hub', name: 'A big flower bed', art: FLOWER_STICKER.art, kind: 'special', how: 'Practise on thirty different days to fill the window box with flowers.' },
   ] });
   return shown;
+}
+
+/** Coins for a page with every sticker. */
+export const PAGE_COINS = 50;
+/**
+ * Finished pages bring coins in Brick Town, once for each page. Each page is known by its first
+ * sticker, so pages with the same name are not mixed up. Returns the coins really paid.
+ */
+export function payPages(c: Child, player: Profile | undefined): number {
+  if (!player || settingsFor(c.key).learningCoins === false) return 0;
+  const have = progressFor(c.key).stickers ?? {};
+  return pagesFor(c).filter((p) => p.stickers.length && p.stickers.every((s) => have[s.id])).map((p) => ({ id: `learn:${p.stickers[0].id}`, amount: PAGE_COINS, source: 'learn' }))
+    .reduce((n, pay) => n + (hasEarned(player, pay.id) ? 0 : earn(player, pay)), 0);
 }
 
 /** Everything done before there were stickers gets its sticker, quietly. */
