@@ -76,6 +76,29 @@ three play stars (by how many were right first time, never by speed) and the bes
 say is in `src/discovery/minigames.ts`, and `checkMiniGame` checks its facts against the pack's cards.
 **Planet Hop** (The planets): fly outwards from the Sun, planet by planet.
 
+## Experiment Notebook
+
+Every new thing tried in an experiment goes down in the notebook beside it, and stays in My Museum.
+Ebony-Rose gets a table ("What I changed", "What happened"). Three tries that gave a number make a bar
+chart, with one question to answer from the bars; at Extend the chart comes before the finding. Ezra
+sticks in pictures with a smiley or a thinking face: nothing to read. What each try means is in
+`museum/notebook.ts`. A save holds only short keys (at most 16 for each experiment).
+
+## Discovery Stars, the Passport and ranks
+
+Each exhibit has three stars: Explored, Tested and Quizzed. Three stars earn a stamp in the Explorer
+Passport. Ranks: Junior Explorer (0), Explorer (9), Senior Explorer (24), Head Explorer (45), Curator
+(every star). A rank is never lost, even when new exhibits open. Explorer, Senior Explorer and Curator
+each bring a museum hat (plain, silver band, gold band) that waits in Brick Town's wardrobe. Old saves
+get their stars from the stages already done.
+
+## Mystery Crates
+
+A finished exhibit comes back as a secret crate 3, 7, 21 and then every 60 days on, two a day at most.
+Inside: three quick questions and one thing to find. It always opens. If fewer than two questions were
+right first time, it keeps its place and comes back in two days; the gold is never taken away. Exhibits
+finished before there were crates keep their three weeks. Two tablets keep the best of both.
+
 ## How it is built
 
 `src/homework/discovery.ts` opens the museum and looks after the keys. `museum/app.ts` knows who is

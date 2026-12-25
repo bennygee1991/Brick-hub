@@ -158,6 +158,30 @@ export function mergeArcade(base: ArcadeLike, older: ArcadeLike): ArcadeLike {
   if (base.tokenDay && older.tokenDay && base.tokenDay.day === older.tokenDay.day) out.tokenDay = { day: base.tokenDay.day, n: Math.max(base.tokenDay.n, older.tokenDay.n) };
   return out;
 }
+interface MuseumItemLike { best?: number; passed?: string; opened?: string; stages?: Record<string, string>; made?: number[]; play?: Scores; stars?: Record<string, string>; stamped?: string; reviewStep?: number; nextReview?: string; notebook?: string[]; [k: string]: unknown }
+const firstDay = (a?: string, b?: string) => (a && b ? (a < b ? a : b) : a ?? b);
+const firstDays = (a?: Record<string, string>, b?: Record<string, string>) => eachOf(a, b, (x, y) => (x < y ? x : y));
+/** One museum exhibit: every stage, star, stamp and notebook line from both; the crate that is further on. */
+export function mergeExhibit(base: MuseumItemLike, older: MuseumItemLike): MuseumItemLike {
+  const out: MuseumItemLike = { ...older, ...base, best: Math.max(base.best ?? 0, older.best ?? 0) };
+  const set = (k: string, v: unknown) => { if (v !== undefined) out[k] = v; };
+  set('passed', base.passed || older.passed ? latest(base.passed, older.passed) : undefined);
+  set('opened', firstDay(base.opened, older.opened)); set('stamped', firstDay(base.stamped, older.stamped));
+  if (base.stages || older.stages) out.stages = firstDays(base.stages, older.stages);
+  if (base.stars || older.stars) out.stars = firstDays(base.stars, older.stars);
+  if (base.play || older.play) out.play = mostOf(base.play, older.play);
+  if (base.notebook || older.notebook) out.notebook = both(older.notebook, base.notebook).slice(-16);
+  const ahead = (base.nextReview ?? '') >= (older.nextReview ?? '') ? base : older;
+  set('nextReview', ahead.nextReview); set('reviewStep', ahead.reviewStep);
+  return out;
+}
+interface MuseumLike { rank?: number; crates?: { day: string; ids: string[] }; [k: string]: unknown }
+export function mergeMuseum(base: MuseumLike, older: MuseumLike): MuseumLike {
+  const out: MuseumLike = { ...older, ...base };
+  if (base.rank || older.rank) out.rank = Math.max(base.rank ?? 0, older.rank ?? 0);
+  if (base.crates && older.crates && older.crates.day > base.crates.day) out.crates = older.crates;
+  return out;
+}
 interface HuntLike { seed?: number; stop: number; right: number; asked: number; runs: number; told?: boolean }
 /** Whichever has finished more Hunts; in the same Hunt, whichever has got further; otherwise the newer one, `a`, unless it isn't hunting. */
 export function mergeHunt(a: HuntLike | undefined, b: HuntLike | undefined): HuntLike | undefined {
@@ -205,6 +229,10 @@ export function mergeProgress<T extends ProgressLike>(a: T | undefined, b: T | u
   if (dx || dy) (out as Record<string, unknown>).detective = dx && dy ? mergeDetective(dx, dy) : dx ?? dy;
   const ax = (base as { arcade?: ArcadeLike }).arcade, ay = (older as { arcade?: ArcadeLike }).arcade;
   if (ax || ay) (out as Record<string, unknown>).arcade = ax && ay ? mergeArcade(ax, ay) : ax ?? ay;
+  type Museum = { discovery?: Record<string, MuseumItemLike>; museum?: MuseumLike };
+  const mx = base as Museum, my = older as Museum;
+  if (mx.discovery || my.discovery) (out as Museum).discovery = eachOf(mx.discovery, my.discovery, mergeExhibit);
+  if (mx.museum || my.museum) (out as Museum).museum = mergeMuseum(mx.museum ?? {}, my.museum ?? {});
   const town = mergeFrench((base as Record<string, unknown>).frenchTown, (older as Record<string, unknown>).frenchTown, base.updatedAt.slice(0, 10));
   if (town) (out as Record<string, unknown>).frenchTown = town;
   for (const k of ['questHunt', 'questTogether']) {

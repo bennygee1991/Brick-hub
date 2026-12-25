@@ -10,13 +10,18 @@ import type { MuseumApp } from '../app';
 import { PLAY } from '../minigames';
 import { create, experiment, investigate, type StageCtx } from '../stages';
 
-function context(app: MuseumApp, done: (made?: number[]) => void): StageCtx {
+function context(app: MuseumApp, p: DiscoveryPack, done: (made?: number[]) => void): StageCtx {
   const plan = app.plan();
   const { alive, later } = app;
   return {
     s: app.s, young: plan.easy, r: app.rng, plan, alive, later,
     say: (t) => { if (alive()) void app.say(t); },
     answered: (first, secs) => { app.answered(first, secs); },
+    note(key) {
+      const d = app.rec(p);
+      d.notebook = [...(d.notebook ?? []).filter((k) => k !== key), key].slice(-16);
+      touchProgress(app.child.key);
+    },
     done: (made) => { if (alive()) done(made); },
   };
 }
@@ -28,7 +33,7 @@ export function show(app: MuseumApp, p: DiscoveryPack, st: Stage): void {
   if (st === 'discover') return app.go('quiz', p);
   if (!e) return app.go('exhibit', p);
   app.up = () => app.go('exhibit', p);
-  const ctx = context(app, (made) => app.stageThen(p, st, made));
+  const ctx = context(app, p, (made) => app.stageThen(p, st, made));
   if (st === 'investigate') investigate(ctx, e);
   else if (st === 'experiment') experiment(ctx, e);
   else create(ctx, e);
@@ -54,7 +59,7 @@ export function game(app: MuseumApp, p: DiscoveryPack, id: string): void {
   if (!g || !play) return app.go('exhibit', p);
   app.up = () => app.go('exhibit', p);
   play({
-    ...context(app, () => app.go('exhibit', p)), game: g,
+    ...context(app, p, () => app.go('exhibit', p)), game: g,
     finish(right, total) {
       if (!app.alive()) return;
       const stars = right >= total ? 3 : right >= total * 0.6 ? 2 : 1;

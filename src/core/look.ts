@@ -73,6 +73,11 @@ export const OUTFITS: OutfitItem[] = [
   { ...I('hat', 'levercap', 'Lever cap', 100, '#3BA7E8', false), won: true },
   { ...I('hat', 'cabcap', 'Full cab cap', 100, '#E5484D', false), won: true },
 
+  // The Discovery Museum's Explorer hat: teal, then a silver band, then a gold one
+  { ...I('hat', 'museumhat', 'Museum hat', 100, '#2EC4B6', false), won: true },
+  { ...I('hat', 'museumhat2', 'Silver museum hat', 100, '#2EC4B6', false), won: true },
+  { ...I('hat', 'museumhat3', 'Gold museum hat', 100, '#2EC4B6', false), won: true },
+
   I('top', 'tshirt', 'T-shirt', 0, '#3BA7E8'),
   I('top', 'stripes', 'Stripy jumper', 15, '#E5484D'),
   I('top', 'raincoat', 'Raincoat', 25, '#FFD84D'),
@@ -181,6 +186,18 @@ export function giveDriverCap(p: Profile, stage: number): void {
   if (!owns(p, id)) (p.wardrobe ??= []).push(id);
   const look = lookOf(p);
   if (!look.hat || look.hat.id === 'levercap') { wear(look, p, 'hat', id); saveLook(p, look); } else commit();
+}
+
+/** The museum hats a rank brings (Explorer, then Senior and Head Explorer, then Curator). Returns the new one, if any. */
+export const MUSEUM_HATS = ['museumhat', 'museumhat2', 'museumhat3'];
+export function giveMuseumHat(p: Profile, rank: number): string | null {
+  const n = rank >= 4 ? 3 : rank >= 2 ? 2 : rank >= 1 ? 1 : 0;
+  const fresh = MUSEUM_HATS.slice(0, n).filter((id) => !owns(p, id));
+  if (!fresh.length) return null;
+  (p.wardrobe ??= []).push(...fresh);
+  const best = fresh[fresh.length - 1], look = lookOf(p);
+  if (!look.hat || MUSEUM_HATS.includes(look.hat.id)) { wear(look, p, 'hat', best); saveLook(p, look); } else commit();
+  return best;
 }
 
 /** Put on (or with null, take off) something already owned; anything else is refused. */

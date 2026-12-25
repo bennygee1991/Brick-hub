@@ -4,6 +4,7 @@ import { DESIGNS } from '../../../discovery/designs';
 import { exhibitFor, orderSteps } from '../../../discovery/exhibits';
 import { button, h } from '../../../ui/dom';
 import type { MuseumApp } from '../app';
+import { pageEl, rowsFor } from '../notebook';
 import { packsFor } from '../packs';
 import { orderStrip } from '../stages';
 
@@ -28,10 +29,18 @@ export function show(app: MuseumApp): void {
     b.addEventListener('click', () => { sfx('tap'); app.go('exhibit', p); });
     return b;
   });
+  // The Experiment Notebook: a page for every experiment tried
+  const pages = packsFor(c).flatMap((p) => {
+    const lab = exhibitFor(p.id)?.experiment.lab, keys = app.rec(p).notebook ?? [];
+    if (!lab || !rowsFor(lab, keys).length) return [];
+    const b = h('button', { class: 'mu-nb mu-nb-kept', type: 'button', 'aria-label': `Notebook: ${p.title}` }, h('b', { class: 'mu-nb-title' }, h('span', { html: p.icon }), p.title), pageEl(lab, keys, young));
+    b.addEventListener('click', () => { sfx('tap'); app.go('exhibit', p, 'experiment'); });
+    return [b];
+  });
   const line = packs.length ? (young ? 'Look at your museum! You made all this!' : `My Museum: ${packs.length} ${packs.length === 1 ? 'exhibit' : 'exhibits'} on show. Tap one to visit it again.`)
     : (young ? 'Your museum is empty. Make something to put in it!' : 'My Museum is empty for now. Finish Create, or the quiz, in any exhibit to put it on show.');
   const back = button({ icon: 'back', label: 'Museum', colour: 'white', onClick: () => app.go('hall') });
-  s.main.replaceChildren(h('div', { class: 'mu-mine' }, h('h2', {}, 'My Museum'), h('div', { class: 'mu-frames' }, ...frames), h('div', { class: 'mu-foot' }, app.bubble(line), back)));
+  s.main.replaceChildren(h('div', { class: 'mu-mine' }, h('h2', {}, 'My Museum'), h('div', { class: 'mu-frames' }, ...frames), ...(pages.length ? [h('h3', {}, young ? 'My notebook' : 'My Experiment Notebook'), h('div', { class: 'mu-nb-pages' }, ...pages)] : []), h('div', { class: 'mu-foot' }, app.bubble(line), back)));
   app.tell(line);
   (frames[0] ?? back).focus();
 }

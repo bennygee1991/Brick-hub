@@ -6,6 +6,8 @@ import { photosFor } from '../../../discovery/photos';
 import type { DiscoveryPack } from '../../../discovery/types';
 import { button, h, iconEl } from '../../../ui/dom';
 import type { MuseumApp } from '../app';
+import { starCount } from '../records';
+import { starRow } from './passport';
 
 export function show(app: MuseumApp, p: DiscoveryPack, focus?: Stage): void {
   const { young, s } = app;
@@ -43,14 +45,16 @@ export function show(app: MuseumApp, p: DiscoveryPack, focus?: Stage): void {
   });
   const say = next ? (young ? `Let's ${next === 'meet' ? 'say hello' : `do ${STAGE_NAMES[next]}`}!` : `Next: ${STAGE_NAMES[next]}. ${STAGE_ABOUT[next].older}.`)
     : (young ? 'You did it all! Well done!' : `You've finished this exhibit: ${p.title}. It's on show in My Museum.`);
+  const stamp = starCount(app.rec(p)) === 3 && !app.rec(p).stamped
+    ? button({ icon: 'star', label: 'Stamp my Passport!', colour: 'orange', onClick: () => app.go('passport', p.id) }) : null;
   const back = button({ icon: 'back', label: 'Museum', colour: 'white', onClick: () => app.go('hall') });
   const room = e && GALLERIES.find((g) => g.id === e.gallery)!;
   s.main.replaceChildren(h('div', { class: 'mu-exhibit nr-planet-main', style: `--c:${p.colour}` },
     h('div', { class: 'mu-ex-left' },
       photo ? h('figure', { class: 'mu-photo' }, h('img', { src: photo.src, alt: photo.alt })) : h('div', { class: 'mu-ex-icon', html: p.icon }),
       h('h2', {}, p.title),
-      room ? h('small', { class: 'nr-about' }, young ? room.young : room.older) : null,
-      app.bubble(say), back),
+      room ? h('small', { class: 'nr-about' }, young ? room.young : room.older) : null, starRow(app, p),
+      app.bubble(say), h('div', { class: 'row' }, stamp, back)),
     h('div', { class: 'nr-missions mu-steps' }, ...rows, ...plays)));
   app.tell(say);
   (rows[list.indexOf(focus ?? next ?? 'discover')] ?? rows[0]).focus();

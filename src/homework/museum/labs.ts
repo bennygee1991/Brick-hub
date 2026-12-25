@@ -1,7 +1,8 @@
 /**
  * Museum experiments: "change something and see what happens". Each lab is a
  * small scene with big choice buttons (touch and keyboard). Every new thing a
- * child tries calls `seen(key)`; once they have tried enough different ways,
+ * child tries calls `seen(key)` (notebook.ts knows what each key means, for the
+ * Experiment Notebook's table and chart); once they have tried enough different ways,
  * the stage shows "What did we find out?".
  */
 import { moonShape, type LabId } from '../../discovery/exhibits';
@@ -158,10 +159,11 @@ function daynight(host: LabHost): HTMLElement {
 }
 
 // ---------------------------------------------------------------- octopus: match the background
+export const OCTO_PLACES = [{ label: 'Sand', bg: '#D9C9A8', match: 2 }, { label: 'Rocks', bg: '#94A3B8', match: 3 }];
+export const OCTO_COLOURS = [{ label: 'Pink', c: '#F2729B' }, { label: 'Purple', c: '#8B5CF6' }, { label: 'Sandy', c: '#D9C9A8' }, { label: 'Rocky grey', c: '#94A3B8' }];
 function octopus(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
-  const places = [{ label: 'Sand', bg: '#D9C9A8', match: 2 }, { label: 'Rocks', bg: '#94A3B8', match: 3 }];
-  const colours = [{ label: 'Pink', c: '#F2729B' }, { label: 'Purple', c: '#8B5CF6' }, { label: 'Sandy', c: '#D9C9A8' }, { label: 'Rocky grey', c: '#94A3B8' }];
+  const places = OCTO_PLACES, colours = OCTO_COLOURS;
   let place = 0, colour = 0;
   const draw = () => {
     const p = places[place];

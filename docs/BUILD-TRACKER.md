@@ -853,9 +853,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Museum M3**
 
-- [ ] **16** Experiment Notebook: tables and bar charts
-- [ ] **9** Explorer Passport, Discovery Stars and ranks
-- [ ] **10** Mystery Crates (spaced review as unboxing)
+- [x] **16** Experiment Notebook: tables and bar charts
+- [x] **9** Explorer Passport, Discovery Stars and ranks
+- [x] **10** Mystery Crates (spaced review as unboxing)
 
 **Session Museum M4**
 

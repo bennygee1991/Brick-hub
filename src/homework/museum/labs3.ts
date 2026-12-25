@@ -78,16 +78,18 @@ function armLab(host: LabHost): HTMLElement {
 }
 
 // ---------------------------------------------------------------- which sense?
+export const SENSE_THINGS = [
+  { label: 'Lemon', pic: R.PIC_LEMON, part: R.PIC_TONGUE, sense: 'taste', young: 'Taste it with your tongue. Sour!', older: 'Your tongue\'s taste buds tell you the lemon is sour.' },
+  { label: 'Bell', pic: R.PIC_BELL, part: P.PIC_EAR, sense: 'hearing', young: 'Ding! You hear it with your ears.', older: 'The ringing sound travels through the air into your ears.' },
+  { label: 'Rose', pic: R.PIC_ROSE, part: P.PIC_NOSE, sense: 'smell', young: 'Sniff! You smell it with your nose.', older: 'Your nose picks up the sweet smell of the rose.' },
+  { label: 'Ice', pic: R.PIC_ICE, part: R.PIC_HAND, sense: 'touch', young: 'Brr! Your skin feels the cold.', older: 'The skin on your hand senses that the ice is cold.' },
+  { label: 'Rainbow', pic: Q.PIC_RAINBOW, part: P.PIC_EYE, sense: 'sight', young: 'Look at the colours! You see with your eyes.', older: 'Light from the rainbow goes into your eyes, so you see its colours.' },
+  { label: 'Teddy', pic: Q.PIC_TEDDY, part: R.PIC_HAND, sense: 'touch', young: 'So soft! You feel it with your skin.', older: 'Your skin tells you the teddy is soft.' },
+];
+
 function sensesLab(host: LabHost): HTMLElement {
+  const things = SENSE_THINGS;
   const scene = h('div', {}), note = noteEl();
-  const things = [
-    { label: 'Lemon', pic: R.PIC_LEMON, part: R.PIC_TONGUE, sense: 'taste', young: 'Taste it with your tongue. Sour!', older: 'Your tongue\'s taste buds tell you the lemon is sour.' },
-    { label: 'Bell', pic: R.PIC_BELL, part: P.PIC_EAR, sense: 'hearing', young: 'Ding! You hear it with your ears.', older: 'The ringing sound travels through the air into your ears.' },
-    { label: 'Rose', pic: R.PIC_ROSE, part: P.PIC_NOSE, sense: 'smell', young: 'Sniff! You smell it with your nose.', older: 'Your nose picks up the sweet smell of the rose.' },
-    { label: 'Ice', pic: R.PIC_ICE, part: R.PIC_HAND, sense: 'touch', young: 'Brr! Your skin feels the cold.', older: 'The skin on your hand senses that the ice is cold.' },
-    { label: 'Rainbow', pic: Q.PIC_RAINBOW, part: P.PIC_EYE, sense: 'sight', young: 'Look at the colours! You see with your eyes.', older: 'Light from the rainbow goes into your eyes, so you see its colours.' },
-    { label: 'Teddy', pic: Q.PIC_TEDDY, part: R.PIC_HAND, sense: 'touch', young: 'So soft! You feel it with your skin.', older: 'Your skin tells you the teddy is soft.' },
-  ];
   const show = (i: number) => {
     const t = things[i];
     scene.innerHTML = art(`<rect width="200" height="130" fill="#FFF8EC"/>${place(t.pic, 14, 20, 1.3)}<path d="M104 64h20" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M118 56l10 8-10 8" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="164" cy="62" r="34" fill="#FFF1A8" stroke="${INK}" stroke-width="2.5"/>${place(t.part, 136, 34, 0.88)}<text x="164" y="122" font-size="13" font-weight="800" text-anchor="middle" fill="${INK}">${t.sense}</text>`, `${t.label}: ${t.sense}`);
@@ -99,45 +101,51 @@ function sensesLab(host: LabHost): HTMLElement {
 }
 
 // ---------------------------------------------------------------- the right material for the job
+export const JOBS = [
+  { label: 'A window', pic: Q.PIC_WINDOW, best: 3, need: 'it must be see-through' },
+  { label: 'A pan', pic: R.PIC_PAN, best: 1, need: 'it must let heat through' },
+  { label: 'A raincoat', pic: R.PIC_RAINCOAT, best: 2, need: 'it must be waterproof and bendy' },
+  { label: 'A chair', pic: R.PIC_CHAIR, best: 0, need: 'it must be strong' },
+];
+
+export const MATERIALS = [
+  { label: 'Wood', pic: Q.PIC_WOOD, fill: '#D9A066' },
+  { label: 'Metal', pic: R.PIC_SPOON_METAL, fill: '#CBD5E1' },
+  { label: 'Plastic', pic: R.PIC_CUP_PLASTIC, fill: '#2EC4B6' },
+  { label: 'Glass', pic: R.PIC_GLASS_JAR, fill: '#BFE6FF' },
+];
+
+// What happens with each material for each job: [young, older]
+export const MATERIAL_SAYS: Record<string, [string, string]> = {
+  '0-0': ['A wooden window? It is dark inside!', 'Wood is not see-through, so no light gets in.'],
+  '0-1': ['A metal window? You cannot see out!', 'Metal is not see-through, so the room stays dark.'],
+  '0-2': ['Hmm, cloudy and bendy. Not great.', 'Some plastic lets light through, but it scratches and goes cloudy. Glass is better.'],
+  '0-3': ['Glass! Light comes in. Perfect!', 'Glass is transparent, so light shines in and you can see out. A good choice!'],
+  '1-0': ['A wooden pan would burn!', 'Wood is an insulator and it can burn, so the food would not cook.'],
+  '1-1': ['Metal! The heat cooks the food. Perfect!', 'Heat moves through metal easily, so a metal pan cooks the food. A good choice!'],
+  '1-2': ['Oh no, the plastic melts!', 'Most plastic melts when it gets very hot, so it is no good on a cooker.'],
+  '1-3': ['Glass can crack on the cooker.', 'Ordinary glass can crack when it is heated suddenly. Metal is better.'],
+  '2-0': ['A wooden coat? You cannot bend your arms!', 'Wood is strong but stiff, so you could not move in it.'],
+  '2-1': ['A metal coat is too heavy!', 'Metal keeps rain out, but it is heavy and stiff to wear.'],
+  '2-2': ['Plastic! It keeps you dry. Perfect!', 'Plastic is waterproof and can bend, so it keeps you dry. A good choice!'],
+  '2-3': ['A glass coat would break!', 'Glass is waterproof, but it breaks easily and cannot bend.'],
+  '3-0': ['Wood! Strong for sitting. Perfect!', 'Wood is strong, so it is a good choice for a chair.'],
+  '3-1': ['A metal chair works too!', 'Metal is strong too, so some chairs are made of metal. A good choice!'],
+  '3-2': ['A plastic chair works too!', 'Thick, strong plastic is used for some chairs. A good choice!'],
+  '3-3': ['A glass chair could break!', 'Ordinary glass breaks easily, so it is not safe to sit on.'],
+};
+/** Is this material a good choice for this job? */
+export const goodMaterial = (job: number, mat: number) => MATERIAL_SAYS[`${job}-${mat}`][1].includes('good choice');
+
 function materialsLab(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
-  const jobs = [
-    { label: 'A window', pic: Q.PIC_WINDOW, best: 3, need: 'it must be see-through' },
-    { label: 'A pan', pic: R.PIC_PAN, best: 1, need: 'it must let heat through' },
-    { label: 'A raincoat', pic: R.PIC_RAINCOAT, best: 2, need: 'it must be waterproof and bendy' },
-    { label: 'A chair', pic: R.PIC_CHAIR, best: 0, need: 'it must be strong' },
-  ];
-  const mats = [
-    { label: 'Wood', pic: Q.PIC_WOOD, fill: '#D9A066' },
-    { label: 'Metal', pic: R.PIC_SPOON_METAL, fill: '#CBD5E1' },
-    { label: 'Plastic', pic: R.PIC_CUP_PLASTIC, fill: '#2EC4B6' },
-    { label: 'Glass', pic: R.PIC_GLASS_JAR, fill: '#BFE6FF' },
-  ];
-  // What happens with each material for each job: [young, older]
-  const say: Record<string, [string, string]> = {
-    '0-0': ['A wooden window? It is dark inside!', 'Wood is not see-through, so no light gets in.'],
-    '0-1': ['A metal window? You cannot see out!', 'Metal is not see-through, so the room stays dark.'],
-    '0-2': ['Hmm, cloudy and bendy. Not great.', 'Some plastic lets light through, but it scratches and goes cloudy. Glass is better.'],
-    '0-3': ['Glass! Light comes in. Perfect!', 'Glass is transparent, so light shines in and you can see out. A good choice!'],
-    '1-0': ['A wooden pan would burn!', 'Wood is an insulator and it can burn, so the food would not cook.'],
-    '1-1': ['Metal! The heat cooks the food. Perfect!', 'Heat moves through metal easily, so a metal pan cooks the food. A good choice!'],
-    '1-2': ['Oh no, the plastic melts!', 'Most plastic melts when it gets very hot, so it is no good on a cooker.'],
-    '1-3': ['Glass can crack on the cooker.', 'Ordinary glass can crack when it is heated suddenly. Metal is better.'],
-    '2-0': ['A wooden coat? You cannot bend your arms!', 'Wood is strong but stiff, so you could not move in it.'],
-    '2-1': ['A metal coat is too heavy!', 'Metal keeps rain out, but it is heavy and stiff to wear.'],
-    '2-2': ['Plastic! It keeps you dry. Perfect!', 'Plastic is waterproof and can bend, so it keeps you dry. A good choice!'],
-    '2-3': ['A glass coat would break!', 'Glass is waterproof, but it breaks easily and cannot bend.'],
-    '3-0': ['Wood! Strong for sitting. Perfect!', 'Wood is strong, so it is a good choice for a chair.'],
-    '3-1': ['A metal chair works too!', 'Metal is strong too, so some chairs are made of metal. A good choice!'],
-    '3-2': ['A plastic chair works too!', 'Thick, strong plastic is used for some chairs. A good choice!'],
-    '3-3': ['A glass chair could break!', 'Ordinary glass breaks easily, so it is not safe to sit on.'],
-  };
+  const jobs = JOBS, mats = MATERIALS, say = MATERIAL_SAYS;
   let job = 0, mat: number | null = null;
   const draw = () => {
     const j = jobs[job];
     if (mat === null) { scene.innerHTML = art(`<rect width="200" height="130" fill="#FFF8EC"/>${place(j.pic, 68, 20, 1)}<text x="100" y="118" font-size="12" font-weight="800" text-anchor="middle" fill="${INK}">${j.label}: ${j.need}</text>`, j.label); return; }
     const m = mats[mat];
-    const good = say[`${job}-${mat}`][1].includes('good choice');
+    const good = goodMaterial(job, mat);
     const tinted = j.pic.replace(/fill="#[0-9A-Fa-f]{6}"/, `fill="${m.fill}"`);
     scene.innerHTML = art(`<rect width="200" height="130" fill="${good ? '#9EE6C9' : '#FFF8EC'}"/>${place(tinted, 30, 22, 1.1)}<text x="34" y="118" font-size="12" font-weight="800" fill="${INK}">${j.label} made of ${m.label.toLowerCase()}</text>${good ? `<circle cx="160" cy="56" r="24" fill="#5DB143" stroke="${INK}" stroke-width="2.5"/><path d="M148 56l9 9 16-18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="160" cy="56" r="24" fill="#F5A524" stroke="${INK}" stroke-width="2.5"/><text x="160" y="65" font-size="26" font-weight="800" text-anchor="middle" fill="#fff">?</text>`}`, `${j.label} made of ${m.label.toLowerCase()}: ${good ? 'a good choice' : 'not a good choice'}`);
     const msg = say[`${job}-${mat}`][host.young ? 0 : 1];

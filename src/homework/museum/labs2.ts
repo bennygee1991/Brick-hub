@@ -24,19 +24,23 @@ function choices(name: string, opts: { label: string; pic?: string }[], start: n
 }
 
 // ---------------------------------------------------------------- shadows: what blocks light, and how big?
+export const SHADOW_THINGS = [
+  { label: 'Teddy', pic: Q.PIC_TEDDY, opaque: true },
+  { label: 'Book', pic: Q.PIC_BOOK, opaque: true },
+  { label: 'Clear glass', pic: Q.PIC_WINDOW, opaque: false },
+];
+
+export const SHADOW_PLACES = [{ label: 'Near the torch', x: 62 }, { label: 'In the middle', x: 100 }, { label: 'Far from the torch', x: 138 }];
+/** How tall the shadow on the wall (at 176) is, from the torch (at 30): similar triangles. */
+export const shadowHeight = (x: number) => 22 * ((176 - 30) / (x - 30));
+
 function shadow(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
-  const things = [
-    { label: 'Teddy', pic: Q.PIC_TEDDY, opaque: true },
-    { label: 'Book', pic: Q.PIC_BOOK, opaque: true },
-    { label: 'Clear glass', pic: Q.PIC_WINDOW, opaque: false },
-  ];
-  const places = [{ label: 'Near the torch', x: 62 }, { label: 'In the middle', x: 100 }, { label: 'Far from the torch', x: 138 }];
+  const things = SHADOW_THINGS, places = SHADOW_PLACES;
   let thing = 0, place = 1;
   const draw = () => {
     const t = things[thing], x = places[place].x;
-    // Shadow height on the wall at 176, from the torch at 30: similar triangles
-    const k = (176 - 30) / (x - 30), hgt = 22 * k;
+    const hgt = shadowHeight(x), k = hgt / 22;
     const obj = thing === 0 ? teddy(x, 78, 1)
       : thing === 1 ? `<rect x="${x - 10}" y="62" width="20" height="28" rx="2" fill="#3B5BDB" stroke="${INK}" stroke-width="2"/><path d="M${x - 6} 70h12" stroke="#fff" stroke-width="2"/>`
         : `<rect x="${x - 10}" y="62" width="20" height="28" rx="3" fill="#BFE6FF" fill-opacity=".55" stroke="${INK}" stroke-width="2"/><path d="M${x - 5} 68l6-4" stroke="#fff" stroke-width="2"/>`;
@@ -56,18 +60,20 @@ function shadow(host: LabHost): HTMLElement {
 }
 
 // ---------------------------------------------------------------- magnets: what does it pull?
+export const MAGNET_ITEMS = [
+  { label: 'Paper clip', pic: Q.PIC_PAPERCLIP, pulls: true, what: 'steel' },
+  { label: 'Iron nail', pic: Q.PIC_NAIL, pulls: true, what: 'iron' },
+  { label: 'Wooden block', pic: Q.PIC_WOOD, pulls: false, what: 'wood' },
+  { label: 'Plastic brick', pic: Q.PIC_BRICK_TOY, pulls: false, what: 'plastic' },
+  { label: 'Steel screw', pic: Q.PIC_SCREW, pulls: true, what: 'steel' },
+  { label: 'Paper', pic: Q.PIC_PAPER, pulls: false, what: 'paper' },
+  { label: 'Rubber', pic: Q.PIC_RUBBER, pulls: false, what: 'rubber' },
+  { label: 'Cork', pic: Q.PIC_CORK, pulls: false, what: 'cork' },
+];
+
 function magnet(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
-  const items = [
-    { label: 'Paper clip', pic: Q.PIC_PAPERCLIP, pulls: true, what: 'steel' },
-    { label: 'Iron nail', pic: Q.PIC_NAIL, pulls: true, what: 'iron' },
-    { label: 'Wooden block', pic: Q.PIC_WOOD, pulls: false, what: 'wood' },
-    { label: 'Plastic brick', pic: Q.PIC_BRICK_TOY, pulls: false, what: 'plastic' },
-    { label: 'Steel screw', pic: Q.PIC_SCREW, pulls: true, what: 'steel' },
-    { label: 'Paper', pic: Q.PIC_PAPER, pulls: false, what: 'paper' },
-    { label: 'Rubber', pic: Q.PIC_RUBBER, pulls: false, what: 'rubber' },
-    { label: 'Cork', pic: Q.PIC_CORK, pulls: false, what: 'cork' },
-  ];
+  const items = MAGNET_ITEMS;
   const show = (i: number | null) => {
     const it = i === null ? null : items[i];
     const up = it?.pulls;
@@ -86,13 +92,15 @@ function magnet(host: LabHost): HTMLElement {
 }
 
 // ---------------------------------------------------------------- rock maker: three ways rock forms
+export const ROCK_WAYS = [
+  { label: 'Cool the lava', pic: Q.PIC_VOLCANO, rock: 'igneous', example: 'granite', out: Q.PIC_GRANITE, bg: '#23324A' },
+  { label: 'Press the layers', pic: Q.PIC_LAYERS, rock: 'sedimentary', example: 'sandstone', out: Q.PIC_SANDSTONE, bg: '#BFE6FF' },
+  { label: 'Heat and squeeze', pic: Q.PIC_MARBLE, rock: 'metamorphic', example: 'marble', out: Q.PIC_MARBLE, bg: '#66768D' },
+];
+
 function rockmaker(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
-  const ways = [
-    { label: 'Cool the lava', pic: Q.PIC_VOLCANO, rock: 'igneous', example: 'granite', out: Q.PIC_GRANITE, bg: '#23324A' },
-    { label: 'Press the layers', pic: Q.PIC_LAYERS, rock: 'sedimentary', example: 'sandstone', out: Q.PIC_SANDSTONE, bg: '#BFE6FF' },
-    { label: 'Heat and squeeze', pic: Q.PIC_MARBLE, rock: 'metamorphic', example: 'marble', out: Q.PIC_MARBLE, bg: '#66768D' },
-  ];
+  const ways = ROCK_WAYS;
   const inner = (p: string) => p.replace(/<svg[^>]*>/, '').replace('</svg>', '');
   const show = (i: number) => {
     const w = ways[i];
@@ -107,16 +115,18 @@ function rockmaker(host: LabHost): HTMLElement {
 }
 
 // ---------------------------------------------------------------- weather window
+export const SKIES = [
+  { label: 'Sunny', pic: Q.PIC_SUNSHINE, young: 'Sunny! The puddles dry up.', older: 'Sunshine warms the puddles, and their water slowly turns into vapour.' },
+  { label: 'Cloudy', pic: Q.PIC_CLOUD, young: 'Big dark clouds. Rain is coming!', older: 'Dark clouds are carrying lots of water, so rain is likely.' },
+  { label: 'Rainy', pic: Q.PIC_RAIN, young: 'Rain! Time for an umbrella.', older: 'The clouds drop their water as rain.' },
+  { label: 'Snowy', pic: Q.PIC_SNOWFLAKE, young: 'Snow! Tiny bits of ice stuck together.', older: 'Ice crystals in the clouds stick together and fall as snowflakes.' },
+  { label: 'Windy', pic: Q.PIC_WIND, young: 'Whoosh! The air is moving.', older: 'Wind is air moving around. Look at the kite fly!' },
+  { label: 'Sun and rain', pic: Q.PIC_SUN_RAIN, young: 'Sun and rain together. A rainbow!', older: 'Sunlight shining through raindrops makes a rainbow. The Sun is behind you, and the rain is in front.' },
+];
+
 function weather(host: LabHost): HTMLElement {
   const scene = h('div', {}), note = noteEl();
-  const skies = [
-    { label: 'Sunny', pic: Q.PIC_SUNSHINE, young: 'Sunny! The puddles dry up.', older: 'Sunshine warms the puddles, and their water slowly turns into vapour.' },
-    { label: 'Cloudy', pic: Q.PIC_CLOUD, young: 'Big dark clouds. Rain is coming!', older: 'Dark clouds are carrying lots of water, so rain is likely.' },
-    { label: 'Rainy', pic: Q.PIC_RAIN, young: 'Rain! Time for an umbrella.', older: 'The clouds drop their water as rain.' },
-    { label: 'Snowy', pic: Q.PIC_SNOWFLAKE, young: 'Snow! Tiny bits of ice stuck together.', older: 'Ice crystals in the clouds stick together and fall as snowflakes.' },
-    { label: 'Windy', pic: Q.PIC_WIND, young: 'Whoosh! The air is moving.', older: 'Wind is air moving around. Look at the kite fly!' },
-    { label: 'Sun and rain', pic: Q.PIC_SUN_RAIN, young: 'Sun and rain together. A rainbow!', older: 'Sunlight shining through raindrops makes a rainbow. The Sun is behind you, and the rain is in front.' },
-  ];
+  const skies = SKIES;
   const draw = (i: number, quiet = false) => {
     const sunny = i === 0 || i === 5, raining = i === 2 || i === 5, snow = i === 3, dark = i === 1 || i === 2 || i === 3;
     let b = `<rect width="200" height="130" fill="${dark ? '#94A3B8' : '#BFE6FF'}"/><rect y="104" width="200" height="26" fill="${snow ? '#FFFFFF' : '#7BC74D'}"/>`;

@@ -20,7 +20,8 @@ import { homeworkCalm } from './family/calmLink';
 import { speak } from './homework/speech';
 import { preloadArea } from './core/models';
 import type { GameId, Profile } from './core/types';
-import { child, gamesOpen, goldCarriage, progressFor, ruleNow, startTicket, touchProgress, type Child } from './family/family';
+import { child, fam, gamesOpen, goldCarriage, progressFor, ruleNow, startTicket, touchProgress, type Child } from './family/family';
+import { giveMuseumHat } from './core/look';
 import { startPlayerSync } from './family/btSync';
 import { go, registerSW, startSync } from './family/sync';
 import { ticketClock, type TicketClock } from './family/ticketClock';
@@ -70,6 +71,12 @@ function playerFor(c: Child): Profile | null {
 }
 
 linkCalm(homeworkCalm);
+
+// Hats won in the Discovery Museum are waiting in the wardrobe
+for (const p of getSave().players) {
+  const rank = p.child ? fam().progress[p.child]?.museum?.rank : 0;
+  if (rank) giveMuseumHat(p, rank);
+}
 
 const linkedChild = (): Child | null => child(activePlayer()?.child) ?? null;
 let inGame = false;

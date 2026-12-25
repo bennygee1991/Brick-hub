@@ -169,6 +169,22 @@ export interface DiscoveryRecord {
   made?: number[];
   /** Mini games: the best play stars (1 to 3), by game id. */
   play?: Record<string, number>;
+  /** Discovery Stars: the day each was earned. */
+  stars?: { explored?: string; tested?: string; quizzed?: string };
+  /** The day its Passport stamp went down (all three stars). */
+  stamped?: string;
+  /** Mystery Crates: how far along the days in between are, and the next one. */
+  reviewStep?: number;
+  nextReview?: string;
+  /** The Experiment Notebook: what was tried (the notebook works out the words). */
+  notebook?: string[];
+}
+/** The museum itself, for one child. */
+export interface MuseumRecord {
+  /** The best explorer rank reached (0 to 4). */
+  rank?: number;
+  /** The crates delivered on one day. */
+  crates?: { day: string; ids: string[] };
 }
 
 export interface Progress {
@@ -186,6 +202,8 @@ export interface Progress {
   tricky: { q: string; day: string }[];
   /** Discovery Table: best quiz score, when it was passed, and when last opened, by pack id. */
   discovery?: Record<string, DiscoveryRecord>;
+  /** Discovery Museum: rank and today's crates. */
+  museum?: MuseumRecord;
   /** Learning level per subject, as the Hub has learnt it (see homework/learning.ts). */
   levels?: Partial<Record<SubjectId, SubjectState>>;
   /** Number Rocket: what is done on each planet, by "track:planet" (see homework/rocket/planets.ts). */

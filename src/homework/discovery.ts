@@ -7,8 +7,9 @@
  * Ezra hears every card read aloud and answers with pictures. Ebony-Rose
  * reads at her level, taps key words to see what they mean, and sees where
  * the facts came from (as text, never links). Passing the quiz fills the
- * object with gold and earns its sticker; after three weeks it asks for a
- * quick quiz again, so the facts come back.
+ * object with gold and earns its sticker. It comes back later as a Mystery
+ * Crate (3, 7, 21 and 60 days on), so the facts are remembered. Three stars on
+ * an exhibit earn a stamp in the Explorer Passport, and stars earn ranks.
  *
  * This file opens the museum and looks after the keys. The screens are in
  * museum/screens/, and museum/app.ts is the way between them.
@@ -48,6 +49,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
       hall, table: hall, mine: () => app.go('mine'),
       exhibit: (id: string) => app.go('exhibit', pack(id)), stage: (id: string, st: Stage) => app.go('stage', pack(id), st),
       open: (id: string) => openPack(app, pack(id)), card: (id: string, k: number) => app.go('card', pack(id), k),
+      passport: (id?: string) => app.go('passport', id), crate: (id: string) => app.go('crate', pack(id)),
       tryIt: (id: string) => app.go('tryIt', pack(id)), quiz: (id: string) => app.go('quiz', pack(id)), game: (id: string, g: string) => app.go('game', pack(id), g),
     };
   }

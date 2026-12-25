@@ -18,16 +18,20 @@ import { hush, speak } from '../speech';
 import { CURIO } from './curio';
 import { museumLevel, planFor, type MuseumPlan } from './levels';
 import { dayKey } from './packs';
+import { fillRecord, rankOf } from './records';
+import * as crate from './screens/crate';
 import * as exhibit from './screens/exhibit';
 import * as explore from './screens/explore';
 import * as hall from './screens/hall';
 import * as mine from './screens/mine';
+import * as passport from './screens/passport';
 import * as quiz from './screens/quiz';
 import * as stage from './screens/stage';
 
 const SCREENS = {
   hall: hall.show, exhibit: exhibit.show, stage: stage.show, meet: stage.meet, game: stage.game,
   card: explore.card, photos: explore.photos, tryIt: explore.tryIt, quiz: quiz.show, mine: mine.show,
+  passport: passport.show, rank: passport.rankUp, crate: crate.show,
 };
 type Screens = typeof SCREENS;
 export type ScreenId = keyof Screens;
@@ -92,6 +96,8 @@ export function museumApp(child: Child, s: Shell, rng: () => number): MuseumApp 
         const t = setTimeout(() => { timers.delete(t); if (alive()) fn(); }, ms);
         timers.add(t);
       };
+      // A new rank is told on the way to the next quiet screen
+      if ((id === 'hall' || id === 'exhibit') && rankOf(child) > (progressFor(child.key).museum?.rank ?? 0)) { passport.rankUp(app, () => app.go(id, ...args)); return; }
       app.up = null; app.onArrow = null; app.onDigit = null;
       s.head.querySelector('.hw-pips')?.remove();
       (SCREENS[id] as (a: MuseumApp, ...x: unknown[]) => void)(app, ...args);
@@ -110,7 +116,7 @@ export function museumApp(child: Child, s: Shell, rng: () => number): MuseumApp 
       if (!closed) { s.toast('You earned a train ticket!'); sfx('cheer'); }
       return true;
     },
-    rec: (p) => (progressFor(child.key).discovery![p.id] ??= { best: 0 }),
+    rec: (p) => fillRecord(progressFor(child.key).discovery![p.id] ??= { best: 0 }, p.id),
     stagesOf: (p) => (exhibitFor(p.id) ? [...STAGES] : ['meet', 'explore', 'discover']),
     stageDone: (p, st) => !!app.rec(p).stages?.[st] || (st === 'discover' && !!app.rec(p).passed),
     stageOpen: (p, k) => k === 0 || !!app.rec(p).passed || app.stageDone(p, app.stagesOf(p)[k - 1]),

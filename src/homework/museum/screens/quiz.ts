@@ -8,6 +8,8 @@ import { button, h, iconEl } from '../../../ui/dom';
 import type { MuseumApp } from '../app';
 import { onlyTwo, passMark, quizFor } from '../levels';
 import { dayKey } from '../packs';
+import { schedule } from '../records';
+import { starRow } from './passport';
 
 export function show(app: MuseumApp, p: DiscoveryPack, hello?: string): void {
   const { s, rng: r, alive, later } = app;
@@ -120,11 +122,12 @@ export function show(app: MuseumApp, p: DiscoveryPack, hello?: string): void {
     d.best = Math.max(d.best, right);
     const need = passMark(qs.length, onlyTwo(qs));
     const passed = right >= need;
+    if (passed && !d.passed) schedule(d, 'passed');
     if (passed) { d.passed = dayKey(); app.markStage(p, 'discover'); }
     touchProgress(app.child.key);
     ticketNow = app.gotTicket(countRound(app.child)) || ticketNow;
     const sticker = passed
-      ? h('div', { class: 'disc-sticker', style: `--c:${p.colour}` }, h('span', { html: p.icon }), h('b', {}, `${p.title} sticker!`))
+      ? h('div', { class: 'disc-sticker', style: `--c:${p.colour}` }, h('span', { html: p.icon }), h('b', {}, `${p.title} sticker!`), starRow(app, p))
       : h('p', { class: 'fr-note' }, app.young ? 'Have another go to fill it with gold!' : `Get ${need} right to fill it with gold.`);
     endCard(s, { right, total: qs.length, ticket: app.ticket, ticketJustNow: ticketNow, extra: sticker, headline: passed ? (right === qs.length ? 'Every one right!' : 'You found out!') : undefined, onBack: () => app.go('exhibit', p, 'discover'), onAgain: () => app.go('quiz', p) });
     if (passed) later(() => void app.say(`You earned the ${p.title} sticker!`, { queue: true }), 200);

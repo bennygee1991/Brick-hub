@@ -9,10 +9,12 @@ import { DESIGNS } from '../../discovery/designs';
 import { orderSteps, sceneFor, sortItems, type Create, type Exhibit } from '../../discovery/exhibits';
 import { H, SPOT_R, W } from '../../discovery/scenes';
 import { button, h, iconEl } from '../../ui/dom';
+import { confettiBurst } from '../celebrate';
 import { shuffled, type Shell } from '../practice';
 import { CURIO } from './curio';
 import { LAB_MAX, LAB_NEED, LABS } from './labs';
 import { findIds, type MuseumPlan } from './levels';
+import { CHART_ROWS, chartFor, chartSvg, pageEl, rowFor, rowsFor, stickerRow } from './notebook';
 
 export interface StageCtx {
   s: Shell;
@@ -28,6 +30,8 @@ export interface StageCtx {
   say(t: string): void;
   /** One answer: right first time or not, and how long it took (for goals and tickets). */
   answered(first: boolean, secs: number): void;
+  /** Something new was tried: it goes in the saved Experiment Notebook. */
+  note(key: string): void;
   /** The stage is finished; `made` is what the child made, for My Museum. */
   done(made?: number[]): void;
 }
@@ -123,12 +127,75 @@ export function experiment(x: StageCtx, e: Exhibit): void {
   const found = button({ icon: 'star', label: 'What did we find out?', colour: 'green', big: true, onClick: () => finding() });
   found.hidden = true;
   const count = h('div', { class: 'mu-tries', 'aria-live': 'polite' });
-  const update = () => { count.textContent = seen.size < need ? `Tried ${seen.size} of ${need}` : 'Ready!'; };
-  const lab = LABS[ex.lab]({ young: x.young, say: x.say, seen: (k) => { seen.add(k); update(); if (seen.size >= need && found.hidden) { found.hidden = false; sfx('coin'); } } });
+  // The notebook beside the lab: a row for every new thing tried
+  const page = h('div', { class: 'mu-nb-page' });
+  const chartBtn = button({ icon: 'star', label: 'Make my chart!', colour: 'orange', big: true, onClick: () => drawChart() });
+  const stick = button({ icon: 'plus', label: 'Stick it in!', colour: 'orange', big: true, onClick: () => stickIn() });
+  const foot = h('div', { class: 'row' }, x.young ? stick : chartBtn);
+  const book = h('div', { class: `mu-nb ${x.young ? 'young' : ''}` }, h('b', { class: 'mu-nb-title' }, x.young ? 'My notebook' : 'Experiment Notebook'), page, foot);
+  let stuck = 0, charted = false;
+  const canChart = () => !x.young && !!chartFor(ex.lab, [...seen]);
+  // At Extend the chart comes first, whenever these results can make one
+  const chartFirst = () => x.plan.stretch && !charted && canChart();
+  const update = () => {
+    count.textContent = seen.size < need ? `Tried ${seen.size} of ${need}` : chartFirst() ? 'Now make your chart!' : 'Ready!';
+    if (seen.size >= need && !chartFirst() && found.hidden) { found.hidden = false; sfx('coin'); }
+    if (chartFirst()) found.hidden = true;
+    chartBtn.hidden = charted || !canChart();
+    stick.hidden = stuck >= seen.size;
+  };
+  const drawPage = () => {
+    if (!x.young) {
+      const rows = rowsFor(ex.lab, [...seen]).length;
+      page.replaceChildren(pageEl(ex.lab, [...seen], false), ...(!charted && !chartFor(ex.lab, [...seen]) && x.plan.level >= 3 && ex.lab in { grow: 1, shadow: 1, planets: 1, magnet: 1 } && rows < CHART_ROWS ? [h('small', {}, `${CHART_ROWS} tries make a bar chart.`)] : []));
+      return;
+    }
+    page.replaceChildren(h('div', { class: 'mu-nb-stickers' }, ...rowsFor(ex.lab, [...seen]).map((r, k) => { const el = stickerRow(r); if (k >= stuck) el.classList.add('loose'); return el; })));
+  };
+  function stickIn() {
+    stuck = seen.size; sfx('block'); x.later(() => sfx('pop'), 90);
+    page.querySelectorAll('.loose').forEach((el) => { el.classList.remove('loose'); el.classList.add('thunk'); });
+    x.say('Stuck in your notebook!');
+    update();
+    (found.hidden ? lab.querySelector<HTMLElement>('button') : found)?.focus();
+  }
+  function drawChart() {
+    const c = chartFor(ex.lab, [...seen]);
+    if (!c) return;
+    charted = true; sfx('sparkle');
+    const asked = performance.now();
+    let missed = false, done = false;
+    const note = h('div', { class: 'mu-lab-note', role: 'status' });
+    const opts = shuffled(c.options, x.r).map((o) => {
+      const b = h('button', { class: 'mu-opt mu-chart-opt', type: 'button', 'data-right': String(o.right) }, h('b', {}, o.label));
+      b.addEventListener('click', () => {
+        if (done) return;
+        if (!o.right) { missed = true; sfx('oops'); b.setAttribute('disabled', ''); note.textContent = 'Look along the tops of the bars again.'; x.say('Look along the tops of the bars again.'); return; }
+        done = true; sfx('coin'); b.classList.add('good');
+        x.answered(!missed, (performance.now() - asked) / 1000);
+        note.textContent = 'Yes! You read your own chart.'; x.say('Yes! You read your own chart.');
+        if (!missed) confettiBurst(x.s.box, { amount: 24 });
+        update(); if (!found.hidden) found.focus();
+      });
+      return b;
+    });
+    book.classList.add('charted');
+    page.replaceChildren(h('div', { class: 'mu-chart', html: chartSvg(c) }), h('div', { class: 'mu-chart-q' }, h('b', {}, c.q), h('div', { class: 'mu-opts' }, ...opts), note));
+    x.say(c.q);
+    update();
+    book.scrollIntoView?.({ block: 'nearest' });
+    opts[0].focus();
+  }
+  const lab = LABS[ex.lab]({ young: x.young, say: x.say, seen: (k) => {
+    const fresh = !seen.has(k) && !!rowFor(ex.lab, k);
+    seen.add(k);
+    if (fresh) { x.note(k); if (!charted) drawPage(); }
+    update();
+  } });
   x.s.main.replaceChildren(h('div', { class: 'mu-stage mu-experiment' },
     h('div', { class: 'mu-badge' }, iconEl('star'), x.young ? 'Try it out!' : 'Experiment'),
-    h('div', { class: 'hw-asked mu-ask' }, how), lab, h('div', { class: 'row mu-exp-foot' }, count, found)));
-  update();
+    h('div', { class: 'hw-asked mu-ask' }, how), h('div', { class: 'mu-exp-row' }, h('div', { class: 'mu-exp-lab' }, lab, h('div', { class: 'row mu-exp-foot' }, count, found)), book)));
+  drawPage(); update();
   x.s.setAgain(() => x.say(how));
   x.say(how);
   lab.querySelector<HTMLElement>('button')?.focus();

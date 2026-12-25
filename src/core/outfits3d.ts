@@ -316,6 +316,16 @@ export function dressUp(a: Anatomy, look: Look): Dressed {
         for (const [x, z, r] of [[0, 0, 0.26], [0.2, 0.08, 0.2], [-0.2, 0.08, 0.2], [0.12, -0.16, 0.2], [-0.12, -0.16, 0.2]]) put(mesh(sphere(r, 16), white), x, 0.6, z);
         break;
       }
+      case 'museumhat': case 'museumhat2': case 'museumhat3': {
+        // An explorer's hat in museum teal, with a star on the front and a band for how far they've got
+        const tier = Number(id.slice(9) || 1);
+        put(mesh(disc(0.74, 0.035, 32), felt), 0, 0.3, 0);
+        put(mesh(new THREE.CylinderGeometry(0.33, 0.4, 0.28, 24), felt), 0, 0.45, 0);
+        put(mesh(dome(0.33), felt), 0, 0.59, 0).scale.y = 0.45;
+        put(mesh(new THREE.CylinderGeometry(0.4, 0.41, 0.09, 24, 1, true), toyMaterial([PAL.oak, PAL.silver, PAL.yellow][tier - 1], { rough: 0.35 })), 0, 0.365, 0);
+        put(mesh(star(0.11, 0.03), toyMaterial(PAL.yellow, { rough: 0.35 })), 0, 0.47, 0.36).rotation.x = -0.2;
+        break;
+      }
       case 'explorer': {
         put(mesh(disc(0.72, 0.03, 32), felt), 0, 0.3, 0);
         const crown = mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.26, 24), felt); put(crown, 0, 0.44, 0);
