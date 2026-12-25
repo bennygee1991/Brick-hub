@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { animal } from './animals';
+import { animalParts, animalPiece, type PartPiece } from './avatarParts';
 import { mesh, toyMaterial } from './engine';
 import { DEFAULT_LOOK, cleanLook, type EyeId, type Look, type MoodId } from './look';
 import { dressUp, type Anatomy } from './outfits3d';
@@ -42,18 +43,30 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   const cheek = toyMaterial('#FF7FA0', { rough: 0.7 });
   const gold = toyMaterial('#FFD84D', { rough: 0.25, emissive: '#5A3A00' });
   const robot = id === 'robot';
+  // The Blender animal, if it has been made and has arrived: its shapes take the place of the ones below
+  const made = animalParts(id);
+  const paints = new Map<string, THREE.Material>();
+  const paint = (fur: PartPiece['fur']): THREE.Material => {
+    let m = paints.get(fur);
+    if (!m) { m = toyMaterial(fur === 'main' ? colour ?? def.colour : fur === 'second' ? look.accent ?? def.accent : '#FFFFFF', { rough: fur === 'own' ? 0.25 : 0.42 }); (m as THREE.MeshStandardMaterial).vertexColors = true; paints.set(fur, m); }
+    return m;
+  };
+  /** A made part, in as few pieces as it has colours. The first is its main fur. */
+  const part = (...names: string[]): THREE.Mesh[] => animalPiece(id, ...names).map((q) => mesh(q.geometry, paint(q.fur)));
+  // A railway cap is big enough to hold the ears
+  const tucked = look.hat?.id === 'levercap' || look.hat?.id === 'cabcap';
+  const wears = look.extra?.id, neckwear = wears === 'scarf' || wears === 'bowtie' || wears === 'cape';
 
   const g = new THREE.Group();
   const body = new THREE.Group();
   g.add(body);
 
   // Body and belly
-  const torso = mesh(robot ? new RoundedBoxGeometry(0.8, 0.75, 0.6, 5, 0.22) : capsule(0.36, 0.28), main);
-  torso.position.y = 0.72;
+  const torso = made ? part('body')[0] : mesh(robot ? new RoundedBoxGeometry(0.8, 0.75, 0.6, 5, 0.22) : capsule(0.36, 0.28), main);
+  if (!made) torso.position.y = 0.72;
   body.add(torso);
-  const belly = mesh(sphere(0.27), id === 'penguin' || id === 'panda' ? white : accent);
-  belly.scale.set(1, 1.05, 0.55);
-  belly.position.set(0, 0.68, 0.24);
+  const belly = made ? part('belly', ...(neckwear ? [] : ['ruff']))[0] : mesh(sphere(0.27), id === 'penguin' || id === 'panda' ? white : accent);
+  if (!made) { belly.scale.set(1, 1.05, 0.55); belly.position.set(0, 0.68, 0.24); }
   if (!robot) body.add(belly);
 
   // Feet and hands, a bit oversized (each on a pivot so it can swing)
@@ -63,25 +76,24 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   for (const s of [-1, 1]) {
     const footPivot = new THREE.Group();
     footPivot.position.set(0.19 * s, 0.3, 0.05);
-    const foot = mesh(sphere(0.16), id === 'panda' ? dark : main);
-    foot.scale.set(1, 0.6, 1.35);
-    foot.position.y = -0.2;
+    const lr = s < 0 ? 'l' : 'r';
+    const foot = made ? part(`leg_${lr}`, ...(look.shoes ? [] : [`toes_${lr}`]))[0] : mesh(sphere(0.16), id === 'panda' ? dark : main);
+    if (!made) { foot.scale.set(1, 0.6, 1.35); foot.position.y = -0.2; }
     footPivot.add(foot);
     footMeshes.push(foot);
-    const pad = mesh(sphere(0.07), sole);
-    pad.scale.set(1.2, 0.5, 1);
-    pad.position.set(0, -0.24, 0.12);
+    const pad = made ? part(`sole_${lr}`)[0] : mesh(sphere(0.07), sole);
+    if (made) pad.visible = !look.shoes;
+    if (!made) { pad.scale.set(1.2, 0.5, 1); pad.position.set(0, -0.24, 0.12); }
     if (!robot) footPivot.add(pad);
     body.add(footPivot); feet.push(footPivot);
     const handPivot = new THREE.Group();
     handPivot.position.set(0.4 * s, 0.86, 0.04);
-    const arm = mesh(capsule(0.07, 0.14), main);
-    arm.position.set(0.03 * s, -0.1, 0.02);
-    arm.rotation.z = 0.35 * s;
+    const arm = made ? part(`arm_${lr}`)[0] : mesh(capsule(0.07, 0.14), main);
+    if (!made) { arm.position.set(0.03 * s, -0.1, 0.02); arm.rotation.z = 0.35 * s; }
     handPivot.add(arm);
     arms.push(arm);
-    const hand = mesh(sphere(0.13), id === 'panda' ? dark : main);
-    hand.position.set(0.06 * s, -0.2, 0.04);
+    const hand = made ? part(`hand_${lr}`)[0] : mesh(sphere(0.13), id === 'panda' ? dark : main);
+    if (!made) hand.position.set(0.06 * s, -0.2, 0.04);
     handPivot.add(hand);
     body.add(handPivot); hands.push(handPivot);
   }
@@ -90,11 +102,14 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   const head = new THREE.Group();
   head.position.y = 1.42;
   body.add(head);
+  if (made) head.add(...part('head', ...(tucked ? [] : ['ear_l', 'ear_r']), ...(look.hat ? [] : ['lock'])));
   const skull = mesh(robot ? new RoundedBoxGeometry(1.05, 0.82, 0.86, 6, 0.3) : sphere(0.5, 40), main);
   skull.scale.set(1.08, 0.94, 0.98);
-  head.add(skull);
+  if (!made) head.add(skull);
 
-  if (robot) {
+  if (made) {
+    // The snout and nose came with the head
+  } else if (robot) {
     const visor = mesh(new RoundedBoxGeometry(0.82, 0.52, 0.1, 4, 0.05), toyMaterial('#17324D', { rough: 0.15 }));
     visor.position.set(0, 0, 0.43);
     head.add(visor);
@@ -158,7 +173,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
     if (!robot && id !== 'penguin') {
       const c = mesh(sphere(0.07), cheek);
       c.scale.set(1.35, 0.8, 0.4);
-      c.position.set(0.33 * s, -0.12, 0.36);
+      c.position.set(0.33 * s, -0.12, made ? 0.375 : 0.36);
       head.add(c);
       if (look.freckles) {
         const fm = toyMaterial('#B0703F', { rough: 0.8 });
@@ -182,7 +197,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   }
 
   // Ears and toppers
-  for (const s of [-1, 1]) {
+  if (!made) for (const s of [-1, 1]) {
     let ear: THREE.Mesh | null = null;
     switch (def.ears) {
       case 'pointy':
@@ -202,7 +217,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
     }
     if (ear) head.add(ear);
   }
-  if (def.ears === 'mane') {
+  if (!made && def.ears === 'mane') {
     const mane = mesh(new THREE.TorusGeometry(0.47, 0.17, 18, 40), accent);
     mane.position.z = -0.08;
     head.add(mane);
@@ -212,7 +227,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
       head.add(ear);
     }
   }
-  if (def.ears === 'horn') {
+  if (!made && def.ears === 'horn') {
     const horn = mesh(new THREE.ConeGeometry(0.08, 0.38, 20), toyMaterial('#FFD84D'));
     horn.position.set(0, 0.56, 0.2); horn.rotation.x = 0.3;
     head.add(horn);
@@ -220,7 +235,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
     mane.position.set(0, 0.32, -0.38); mane.rotation.x = 0.9;
     head.add(mane);
   }
-  if (def.ears === 'antenna') {
+  if (!made && def.ears === 'antenna') {
     const stalk = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.26, 12), dark);
     stalk.position.y = 0.52;
     head.add(stalk);
@@ -228,14 +243,14 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
     bulb.position.y = 0.7;
     head.add(bulb);
   }
-  if (id === 'tiger') {
+  if (!made && id === 'tiger') {
     for (const [x, y, r] of [[0, 0.44, 0], [-0.16, 0.4, 0.4], [0.16, 0.4, -0.4]]) {
       const stripe = mesh(capsule(0.03, 0.12), dark);
       stripe.position.set(x, y, 0.22); stripe.rotation.z = r; stripe.rotation.x = -0.6;
       head.add(stripe);
     }
   }
-  if (id === 'octopus') {
+  if (!made && id === 'octopus') {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       const leg = mesh(capsule(0.08, 0.22), main);
@@ -244,12 +259,12 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
       body.add(leg);
     }
   }
-  if (id === 'dragon') {
+  if (!made && id === 'dragon') {
     const tail = mesh(new THREE.ConeGeometry(0.14, 0.6, 20), main);
     tail.position.set(0, 0.42, -0.4); tail.rotation.x = -1.9;
     body.add(tail);
   }
-  if (id === 'penguin') {
+  if (!made && id === 'penguin') {
     const face = mesh(sphere(0.38), white);
     face.scale.set(1.05, 0.85, 0.5);
     face.position.set(0, -0.04, 0.27);
@@ -304,7 +319,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
     head.add(mouth);
   }
   // Ear insides, in the accent colour
-  if (def.ears === 'pointy' || def.ears === 'long' || (def.ears === 'round' && id !== 'panda')) {
+  if (made) { /* the ears have their insides already */ } else if (def.ears === 'pointy' || def.ears === 'long' || (def.ears === 'round' && id !== 'panda')) {
     for (const s of [-1, 1]) {
       const inner = mesh(def.ears === 'long' ? capsule(0.055, 0.3) : sphere(0.09), toyMaterial(id === 'rabbit' ? '#FFB4C8' : def.accent));
       if (def.ears === 'pointy') { inner.scale.set(0.9, 1.4, 0.4); inner.position.set(0.29 * s, 0.45, 0.07); inner.rotation.z = -0.35 * s; }
@@ -317,7 +332,9 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   const tail = new THREE.Group();
   tail.position.set(0, 0.5, -0.32);
   body.add(tail);
-  if (id === 'fox') {
+  if (made) {
+    if (made.tail) tail.add(...part('tail'));
+  } else if (id === 'fox') {
     const brush = mesh(sphere(0.2), main); brush.scale.set(0.8, 0.8, 1.7); brush.position.set(0, 0.12, -0.25); brush.rotation.x = -0.6; tail.add(brush);
     const tip = mesh(sphere(0.12), toyMaterial('#FFFFFF')); tip.position.set(0, 0.32, -0.5); tail.add(tip);
   } else if (id === 'rabbit' || id === 'koala' || id === 'panda') {
@@ -328,7 +345,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   } else if (id === 'penguin') {
     const t2 = mesh(new THREE.ConeGeometry(0.12, 0.2, 12), main); t2.rotation.x = -2.2; tail.add(t2);
   }
-  if (id === 'unicorn') {
+  if (!made && id === 'unicorn') {
     // Rainbow mane and tail
     const rainbow = ['#F2729B', '#FFB347', '#FFD84D', '#7BC74D', '#3BA7E8', '#8B5CF6'];
     rainbow.forEach((c, i) => {
@@ -340,7 +357,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
     });
     for (let i = 0; i < 3; i++) { const band = mesh(new THREE.TorusGeometry(0.06 - i * 0.015, 0.012, 6, 16), toyMaterial('#FFFFFF')); band.position.set(0, 0.5 + i * 0.1, 0.23 + i * 0.03); band.rotation.x = Math.PI / 2 + 0.3; head.add(band); }
   }
-  if (id === 'dragon') {
+  if (!made && id === 'dragon') {
     for (let i = 0; i < 3; i++) { const sp = mesh(new THREE.ConeGeometry(0.07, 0.16, 10), accent); sp.position.set(0, 1.0 - i * 0.18, -0.33 + i * 0.02); sp.rotation.x = -0.5; body.add(sp); }
     for (const s of [-1, 1]) {
       const wing = mesh(new THREE.ConeGeometry(0.2, 0.42, 3), accent);
@@ -360,6 +377,11 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   // Clothes, in the chosen colours (see outfits3d.ts)
   const anatomy: Anatomy = { id, robot, body, head, torso, belly: robot ? null : belly, arms, hands, feet, footMeshes, chestBits, eye: { x: eyeX, y: eyeY, z: eyeZ }, label };
   const dressed = dressUp(anatomy, look);
+  if (made) {
+    // A big tail goes under a cape, not through it, and trails low behind anything else worn on the back
+    tail.visible = wears !== 'cape';
+    if (wears === 'backpack' || wears === 'wings' || wears === 'jetpack') tail.rotation.x = -0.75;
+  }
 
   // Soft blob shadow helps it sit on any floor.
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.18, depthWrite: false }));

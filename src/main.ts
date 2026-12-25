@@ -19,6 +19,7 @@ import { applyCalm, linkCalm } from './core/calm';
 import { homeworkCalm } from './family/calmLink';
 import { speak } from './homework/speech';
 import { preloadArea } from './core/models';
+import { loadAnimals, MADE } from './core/avatarParts';
 import type { GameId, Profile } from './core/types';
 import { child, fam, gamesOpen, goldCarriage, progressFor, ruleNow, startTicket, touchProgress, type Child } from './family/family';
 import { giveMuseumHat } from './core/look';
@@ -131,7 +132,9 @@ if (location.search.includes('test')) (window as unknown as { __runGame: (id: Ga
 
 /** The village's Blender models start loading straight away; the village waits for them (or 8 s at most). */
 let hubModels: 'loading' | 'ready' = 'loading';
-const hubLoad = preloadArea('hub').then(() => { hubModels = 'ready'; });
+const hubLoad = Promise.all([preloadArea('hub'), loadAnimals(getSave().players.map((p) => p.animal))]).then(() => { hubModels = 'ready'; });
+// The other animals follow, for the player maker and for family in town
+void hubLoad.then(() => loadAnimals(MADE));
 
 function home(returnFrom?: string, suggest?: string) {
   if (!activePlayer()) return players();

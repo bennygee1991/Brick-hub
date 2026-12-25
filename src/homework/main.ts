@@ -14,6 +14,8 @@ import { grownupsGate } from '../family/gate';
 import { familySettings } from '../family/settingsPanel';
 import { go, registerSW, startSync } from '../family/sync';
 import { classroom } from './classroom';
+import { avatarFor } from './look';
+import { loadAnimals } from '../core/avatarParts';
 import { addSchoolLists, moveOldSpellings } from '../family/wordLists';
 import { SCHOOL_SPELL } from './spell/workshop';
 import { SCHOOL } from './detective/agency';
@@ -47,7 +49,8 @@ else {
     onLeave: (to) => (to === 'bricktown' ? go('bricktown', { child: c.key, arrive: 'train' }) : go('launcher', { child: c.key })),
     onGrownups: () => grownupsGate(root.firstElementChild as HTMLElement, () => familySettings(root.firstElementChild as HTMLElement, () => {}, c.key)),
   });
-  open(params.get('arrive') === 'train');
+  // Their own animal first (a small file, and never a long wait)
+  void loadAnimals([avatarFor(c).animal], 2500).then(() => open(params.get('arrive') === 'train'));
 }
 
 document.addEventListener('gesturestart', (e) => e.preventDefault());

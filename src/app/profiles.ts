@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ANIMALS, PAINTS, animal } from '../core/animals';
 import { buildAvatar, type Avatar } from '../core/avatar3d';
+import { loadAnimals, MADE } from '../core/avatarParts';
 import { createStage, mesh, toyMaterial } from '../core/engine';
 import { addPlayer, canAddPlayer, choosePlayer, listPlayers, updatePlayer } from '../core/profiles';
 import type { AnimalId, Profile } from '../core/types';
@@ -71,6 +72,7 @@ export function makePlayer(root: HTMLElement, existing: Profile | null, onDone: 
     holder.add(avatar.group);
   };
   rebuild();
+  void loadAnimals(MADE).then(() => { if (MADE.has(chosen) && root.contains(stage.renderer.domElement)) rebuild(); });
   let pop = 0;
   stage.onFrame((dt, t) => {
     holder.rotation.y = Math.sin(t * 0.6) * 0.6 + 0.3;

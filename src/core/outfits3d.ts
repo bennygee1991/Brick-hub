@@ -256,6 +256,8 @@ export function dressUp(a: Anatomy, look: Look): Dressed {
     if (a.id === 'lion') { hat.position.y = 0.13; hat.scale.setScalar(1.12); }
     if (a.id === 'frog') { hat.position.y = 0.12; hat.scale.setScalar(1.05); }
     if (robot) { hat.position.y = -0.06; hat.scale.set(1.15, 1, 1.08); }
+    // Hats with a brim or a fold sit just above the eyes, not over them
+    if (['cap', 'beanie', 'hardhat', 'levercap', 'cabcap'].includes(id) && !robot && a.id !== 'frog') hat.position.y += 0.1;
     a.head.add(hat);
     const felt = toyMaterial(c, { rough: 0.6 });
     const put = (m: THREE.Object3D, x: number, y: number, z: number) => { m.position.set(x, y, z); hat.add(m); return m; };

@@ -71,6 +71,15 @@
   "script": "padlock",
   "hash": "0dc32fae"
  },
+ "player_fox": {
+  "bytes": 115892,
+  "tris": {
+   "lod0": 3652,
+   "lod1": 1080
+  },
+  "script": "avatars",
+  "hash": "89c275a4"
+ },
  "present_box": {
   "bytes": 26384,
   "tris": {
