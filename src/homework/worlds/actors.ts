@@ -11,13 +11,15 @@ import type { Actor } from './world';
 
 /** `w`, `h`: one picture. `x`, `y`: where the feet are in it. Both in @2x pixels, as the sprite scripts set them. */
 export interface CastMember {
+  /** The folder of its pictures, if it isn't the Homework Hub's. */
+  area?: string;
   group: string; cls: string; w: number; h: number; x: number; y: number; svg: string;
   /** Has a second sheet, `<group>_more`, with the bigger, rarer movements. */
   more?: boolean;
   /** What to do instead, for a movement this one does not have. */
   instead?: Record<string, string>;
 }
-export interface ActorOptions { /** Is the reading voice theirs on this screen? */ voice?: boolean; /** Stands still between acts (in a round, where nothing moves between answers). */ still?: boolean }
+export interface ActorOptions { /** Is the reading voice theirs on this screen? */ voice?: boolean; /** Stands still between acts (in a round, where nothing moves between answers). */ still?: boolean; /** Told each time the picture changes, for a scene that uses the canvas itself. */ drawn?: (c: HTMLCanvasElement) => void }
 
 /** An act asked for before its pictures have come is forgotten after this long. */
 const LATE = 1500;
@@ -39,7 +41,7 @@ export function makeActor(who: string, me: CastMember, o: ActorOptions = {}): Ac
     if (f === shown) return;
     shown = f;
     g.clearRect(0, 0, c.width, c.height);
-    drawSprite(g, atlas, f, 0, me.x, me.y, TILE_PX);
+    if (drawSprite(g, atlas, f, 0, me.x, me.y, TILE_PX)) o.drawn?.(c);
   }
   function rest() {
     once = false;
@@ -71,11 +73,11 @@ export function makeActor(who: string, me: CastMember, o: ActorOptions = {}): Ac
     if (a) sheets.push(a);
     if (asked && sheetOf(asked.name)) { const { name, at } = asked; asked = null; if (performance.now() - at < LATE) act(name); }
   };
-  void loadAtlas('homework', me.group).then((a) => {
+  void loadAtlas(me.area ?? 'homework', me.group).then((a) => {
     if (!a) { el.replaceChildren(htmlEl(me.svg)); el.classList.add('drawn'); return; }
     add(a);
     if (!once) rest();
-    if (me.more) void loadAtlas('homework', `${me.group}_more`).then(add);
+    if (me.more) void loadAtlas(me.area ?? 'homework', `${me.group}_more`).then(add);
   });
   return { el, act };
 }

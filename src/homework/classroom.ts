@@ -23,6 +23,7 @@ import { clockFace, ticketCard, trainRide } from '../family/train';
 import { ACTIVITIES, type ActivityId } from './activities';
 import { CORNERS, CUPBOARD, DOOR, dwell, keepIn, layoutFor, ROOM, route, RUG, standAt, WAIT, type Dwell, type Place, type Spot } from './room';
 import { openRound } from './round';
+import { guideFor, type Guide } from './guides3d';
 import { dress, kitPiece, kitStools, kitTable, loadKit } from './kit3d';
 import { hasTable3d, loadTable3d, table3d, waveTable } from './workshop/table3d';
 import { openTimesTables } from './workshop/world';
@@ -189,7 +190,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     if (held > 0) r.fill.geometry.setDrawRange(0, Math.ceil(Math.min(1, held / WAIT) * 48) * 6);
   };
   let bench: THREE.Object3D | null = null;
-  const fits: (() => void)[] = [];
+  const fits: (() => void)[] = [], guides: Guide[] = [];
   const tables: TableSpot[] = layoutFor(c).map((place) => {
     const { id, x, z } = place;
     const a = ACTIVITIES[id];
@@ -227,13 +228,15 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     sign.scale.set(1.85, 1.64, 1);
     sign.userData.table = id;
     g.add(sign);
+    const guide = guideFor(id);
+    if (guide) { g.add(guide.sprite); guides.push(guide); }
     g.traverse((m) => (m.userData.table = id));
     scene.add(g);
     /** Its Blender table, and the things on it, if they're here. */
     const fit = () => {
       const seats = kitStools(a.colour), made = g.userData.set ? null : kitTable(id, a.colour);
-      // (the workbench is next to the board game, so its seats are turned to keep out of the way)
-      if (seats) { seats.rotation.y = id === 'tables' ? 1.05 : 0; g.remove(...stools); g.add(seats); stools.splice(0, stools.length, seats); }
+      // (the workbench and the board game are close, with Tilly between, so their seats are turned to keep out of the way)
+      if (seats) { seats.rotation.y = id === 'tables' || id === 'maths3' ? 1.05 : 0; g.remove(...stools); g.add(seats); stools.splice(0, stools.length, seats); }
       if (made) { g.remove(prop, ...top); g.add(made); }
       g.traverse((m) => (m.userData.table = id));
     };
@@ -672,6 +675,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     av.group.rotation.y += dr * Math.min(1, dt * 10);
     av.update(dt, t);
     shelf.update(dt);
+    for (const g of guides) g.update(pos);
     // Door swings open when you are close and allowed through
     const want = Math.hypot(DOOR.x - pos.x, DOOR.z - pos.z) < 2.5 && canRide() ? -1.3 : 0;
     doorLeaf.rotation.y += (want - doorLeaf.rotation.y) * Math.min(1, dt * 6);

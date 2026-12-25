@@ -3,6 +3,8 @@ import { tune } from '../../core/audio';
 import { bits } from '../../core/calm';
 import { PAL } from '../../core/palette';
 import { trackOf } from '../rocket/planets';
+import type { Actor } from '../worlds/world';
+import { crew, crewPicture } from '../rocket/actors';
 import { BEEP, PART_ORDER, rocketSvg } from '../rocket/art';
 import { partsMended } from '../rocket/mended';
 import { speak } from '../speech';
@@ -13,6 +15,8 @@ const NS = 'http://www.w3.org/2000/svg';
 const GAUGE = { x: 440, y: 104, w: 320, h: 52 };
 /** Where the rocket stands, and the moon it flies to (the middle of each). */
 const PAD = { x: 230, y: 96 }, MOON = { x: 420, y: 92 };
+/** Where Beep's moving self stands, over his drawing: the corner of his picture and how wide it is. */
+const BEEP_AT = { x: 60, y: 83, w: 96 };
 const NOTES = [0, 2, 4, 5, 7, 9, 11, 12];
 const STAR = 'M0 -8l2.5 5 5.5.8-4 3.9 1 5.5L0 4.6l-5 2.6 1-5.5-4-3.9 5.5-.8z';
 
@@ -21,6 +25,7 @@ const cloud = (x: number, y: number, k: number) => `<g class="cloud" opacity="0"
 
 export function launch(): RoundSkin {
   let root: SVGSVGElement, rocket: SVGGElement, beep: SVGGElement, pompom: Element | null, can: SVGGElement, notches: SVGGElement, sky: SVGGElement, total = 1, calm = false;
+  let live: Actor | null = null, gone = false, sizes: ResizeObserver | null = null;
   const g = (cls: string, html = '') => { const e = document.createElementNS(NS, 'g'); e.setAttribute('class', cls); e.innerHTML = html; return e; };
   const cell = () => GAUGE.w / total;
   /** Animations turn and grow a thing about its own middle (or its feet). */
@@ -45,6 +50,17 @@ export function launch(): RoundSkin {
       rocket = root.querySelector('.rocket')!; beep = root.querySelector('.beep')!; can = root.querySelector('.can')!; notches = root.querySelector('.notches')!; sky = root.querySelector('.sky')!;
       pompom = beep.querySelector('.nr-beep-light');
       pivot(rocket, '50% 100%'); pivot(beep, '50% 100%');
+      void crewPicture('beep', 'beep_idle_00').then((pic) => {
+        if (!pic || gone || !strip.isConnected) return;
+        live = crew('beep', { still: true });
+        const el = live.el as HTMLElement;
+        el.classList.add('ln-beep');
+        beep.setAttribute('opacity', '0');
+        strip.append(el);
+        const fit = () => { const m = root.getScreenCTM(), box = strip.getBoundingClientRect(); if (m) el.style.cssText = `left:${m.e + m.a * BEEP_AT.x - box.left}px;top:${m.f + m.d * BEEP_AT.y - box.top}px;width:${m.a * BEEP_AT.w}px`; };
+        fit();
+        if (typeof ResizeObserver === 'function') { sizes = new ResizeObserver(fit); sizes.observe(strip); }
+      });
     },
     question() {
       if (pompom) play(pompom, [{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-3px)' }, { transform: 'translateY(0)' }], 520);
@@ -70,11 +86,13 @@ export function launch(): RoundSkin {
       play(fill, [{ transform: `translateY(${calm ? 0 : GAUGE.h}px)`, opacity: calm ? 0 : 1 }, { transform: 'translateY(0)', opacity: 1 }], 300, { delay: calm ? 0 : 300 });
       if (!calm) play(rocket, [0, 1, -1, 1, -1, 0].map((d) => ({ transform: `translateX(${d}px)` })), 360, { delay: 320 });
       tune([12 + NOTES[Math.min(Math.max(streak, 1), NOTES.length) - 1]], { step: 0.16, type: 'sine', volume: 0.1 });
-      if (streak === 3 || streak === 5) play(beep, calm ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }] : [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-26px) rotate(180deg)' }, { transform: 'translateY(0) rotate(360deg)' }], 620);
+      if (live) live.act(streak === 5 ? 'pom_propeller' : streak === 3 ? 'cheer' : 'count_point');
+      else if (streak === 3 || streak === 5) play(beep, calm ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }] : [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-26px) rotate(180deg)' }, { transform: 'translateY(0) rotate(360deg)' }], 620);
     },
     miss() {
       play(rocket, [{ transform: 'rotate(0)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(0)' }], 420);
-      play(beep, [{ transform: 'rotate(0)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(0)' }], 600);
+      if (live) live.act('oops');
+      else play(beep, [{ transform: 'rotate(0)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(0)' }], 600);
     },
     end(stars) {
       void speak('3, 2, 1! Blast off!');
@@ -87,6 +105,7 @@ export function launch(): RoundSkin {
         play(t, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.3 }, { transform: 'scale(1)', opacity: 1, offset: 0.85 }, { transform: 'scale(1.1)', opacity: 0 }], count, { delay: (calm ? 1.5 : 1) * count * i });
       });
       const delay = calm ? off * 1.5 : off, ms = calm ? 900 : 1250;
+      if (live) window.setTimeout(() => { if (!gone) live?.act('cheer'); }, delay);
       sky.innerHTML = `${cloud(300, 40, 1)}${cloud(140, 20, 0.7)}${stars >= 2 ? `<g class="moon" opacity="0"><circle cx="${MOON.x}" cy="${MOON.y}" r="30" fill="${PAL.butter}" stroke="${PAL.yellow}" stroke-width="4"/><path d="M${MOON.x - 16} ${MOON.y + 6}l18-18M${MOON.x - 12} ${MOON.y + 16}l28-28" stroke="${PAL.yellow}" stroke-width="4" stroke-linecap="round"/></g>` : ''}`;
       sky.querySelectorAll('.cloud').forEach((c, i) => play(c, [{ transform: 'translateY(-60px)', opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'translateY(170px)', opacity: 0 }], ms, { delay: delay + i * 120 }));
       const moon = sky.querySelector('.moon');
@@ -118,6 +137,6 @@ export function launch(): RoundSkin {
       const fly = play(rocket, path, ms, { delay, easing: stars >= 3 && !calm ? 'linear' : 'ease-in', fill: 'forwards' });
       return fly ? fly.finished.then(() => {}, () => {}) : Promise.resolve();
     },
-    dispose() { root?.remove(); },
+    dispose() { gone = true; sizes?.disconnect(); live?.el.remove(); root?.remove(); },
   };
 }

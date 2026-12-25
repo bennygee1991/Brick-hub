@@ -153,7 +153,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 **Session Rocket M-art** (may take several sittings)
 
 - [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **NR-18** Animated Nova and Beep (Should, moved up so the new art shows)
+- [x] **NR-18** Animated Nova and Beep (Should, moved up so the new art shows)
+  - Beep does the reacting in a round (points, cheers, shrugs). Nova is on the map and the planet pages, so she thinks there, not when a clue shows.
 - [x] **NR-22** Tests (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
@@ -1057,7 +1058,8 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Hub S4**
 
-- [ ] **H-21** 3D guides in the worlds
+- [x] **H-21** 3D guides in the worlds
+  - Tilly, Cog, Rowan and Fidget were done with their own games; Captain Nova and Beep are new. In the classroom Nova, Tilly and Rowan stand by their tables as moving pictures, not 3D models, because the room is at its triangle limit.
 
 **Session Hub S-art** (may take several sittings)
 

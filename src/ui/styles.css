@@ -1776,6 +1776,9 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .tw-actor.fidget { aspect-ratio: 100 / 118; cursor: pointer; } .tw-actor.fidget canvas { width: 156%; bottom: -13.5%; } .nr-crew .tw-actor.fidget { animation: none; } .nr-crew .tw-actor.fidget::after { content: ''; position: absolute; inset: -12px; }
 .tw-actor.mq-friend { aspect-ratio: 1; } .tw-actor.mq-friend canvas { width: 130%; bottom: -12%; }
 .nr-crew .tw-actor.cog { animation: none; }
+.tw-actor.nova { aspect-ratio: 120 / 150; } .tw-actor.nova canvas { width: 152%; bottom: -7.5%; }
+.tw-actor.beep { aspect-ratio: 100 / 118; cursor: pointer; } .tw-actor.beep canvas { width: 132%; bottom: -10.5%; } .nr-crew .tw-actor.beep { animation: none; } .nr-crew .tw-actor.beep::after { content: ''; position: absolute; inset: -12px; }
+.ln-beep.tw-actor { position: absolute; aspect-ratio: 224 / 264; } .ln-beep.tw-actor canvas { width: 100%; bottom: 0; }
 .cs-cog .tw-actor { width: 100%; } .hw-skin { position: relative; }
 .cv-cog.tw-actor { position: absolute; aspect-ratio: 224 / 280; } .cv-cog.tw-actor canvas { width: 100%; bottom: 0; }
 .bd-fidget.tw-actor.fidget { position: absolute; z-index: 1; margin: 0; aspect-ratio: 224 / 253; transform-origin: 48% 91%; animation: none; } .bd-fidget.tw-actor.fidget canvas { width: 100%; bottom: 0; }

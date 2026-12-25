@@ -15,6 +15,7 @@ import { confettiBurst, fanfare } from '../../celebrate';
 import { playBest, type PlayGame } from '../../play/play';
 import { visualSvg } from '../../visuals';
 import { trackOf } from '../../worlds/world';
+import { crew as crewActor, crewPicture } from '../actors';
 import { BEEP, NOVA, partSvg, planetSvg, rocketSvg } from '../art';
 import { friendName, friendSvg } from '../friends';
 import { partsMended } from '../mended';
@@ -53,6 +54,9 @@ export const bigLaunch: PlayGame = {
       rocket: pic(rocketSvg(parts), 320, 524), nova: pic(NOVA, 240, 300), beep: pic(BEEP, 200, 220), flag: pic(partSvg('flag'), 240, 200), me: pic(avatarIcon(child.animal, child.colour), 200, 200),
       planets: way.map((p) => pic(planetSvg(p), 480, 480)), friends: way.map((p) => pic(friendSvg(p.id), 300, 300)),
     };
+    // Nova and Beep as they are on the map, when their pictures have come. They are squarer than their drawings
+    const made = new Set<HTMLImageElement>();
+    for (const who of ['nova', 'beep'] as const) void crewPicture(who, `${who}_idle_00`).then((p) => { if (p) { pics[who].src = p.href; made.add(pics[who]); } });
     const put = (im: HTMLImageElement, x: number, y: number, w: number, hi: number) => { if (g && im.complete && im.naturalWidth) g.drawImage(im, x - w / 2, y - hi / 2, w, hi); };
 
     // ---------------------------------------------------------------- the flight
@@ -227,13 +231,13 @@ export const bigLaunch: PlayGame = {
     function crew() {
       const up = (from: number) => { const q = Math.min(1, Math.max(0, (phase === 'credits' ? 9 : t) - from) / 0.6); return { on: q > 0, x: q, hop: Math.sin(q * Math.PI) * 90 + (q === 1 && !calm ? Math.abs(Math.sin(t * 4 + from)) * 12 : 0) }; };
       const list: [HTMLImageElement, number, number, number, number, number][] = [[pics.nova, 0.4, 190, 480, 104, 130], [pics.beep, 1, 300, 496, 86, 95], [pics.me, 1.6, 400, 490, 100, 100]];
-      for (const [im, from, dx, by, w, hi] of list) { const q = up(from); if (q.on) put(im, rx() + dx * q.x, by - q.hop, w, hi); }
+      for (const [im, from, dx, by, w, hi] of list) { const q = up(from); if (q.on) put(im, rx() + dx * q.x, by - q.hop, made.has(im) ? hi * 1.12 : w, made.has(im) ? hi * 1.16 : hi); }
       const f = up(2.4);
       if (parts.has('flag') && f.on) put(pics.flag, rx() - 170, 490 - f.hop * 0.4, 132 * f.x, 110 * f.x);
     }
 
     // ---------------------------------------------------------------- before and after
-    const start = h('div', { class: 'bl-start' }, htmlEl(BEEP), button({ icon: 'play', label: 'Launch!', colour: 'orange', big: true, onClick: () => countdown() }));
+    const start = h('div', { class: 'bl-start' }, crewActor('beep').el, button({ icon: 'play', label: 'Launch!', colour: 'orange', big: true, onClick: () => countdown() }));
     box.append(start);
     const count = h('div', { class: 'bl-count', 'aria-hidden': 'true' });
     function countdown() {

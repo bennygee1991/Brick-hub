@@ -136,15 +136,20 @@ REST = ((0.46, 0.42, 0.14), (1, 0, -0.3))
 SHUT, PART, OPEN = folk.SHUT, folk.PART, folk.OPEN
 
 
-def act(m, name, loops, keys):
+def keep(m, name, loops, keys):
     """An action at 30 frames a second. Her smile is there whenever her mouth is not open."""
     keys['smile'] = {'scale': {f: 1 if v < 0.2 else 0.05 for f, v in keys['mouth']['scale'].items()}}
     keys['mouth'] = {'scale': {f: 0.05 if v < 0.2 else v for f, v in keys['mouth']['scale'].items()}}
     m.action(name, 30, loops, keys)
 
 
-def movements(m):
+def movements(m, skip=()):
+    """`skip`: actions that whoever borrows these has a way of their own for."""
     j = folk.join
+
+    def act(m, name, *a):
+        if name not in skip:
+            keep(m, name, *a)
     # Shifts her weight from foot to foot. 3 s
     hold = {0: REST, 90: REST}
     act(m, 'idle', True, j(

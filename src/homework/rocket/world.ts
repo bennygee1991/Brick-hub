@@ -11,6 +11,7 @@ import { ACTIVITY_ICONS } from '../activities';
 import { openPlay } from '../play/play';
 import { openRound } from '../round';
 import { openWorld, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
+import { crew, mapBeep } from './actors';
 import { BEEP, NOVA, planetSvg, rocketSvg } from './art';
 import { partsMended } from './mended';
 import { PLANETS, type Planet, type PlanetRecord } from './planets';
@@ -41,6 +42,10 @@ export const ROCKET: WorldConfig<Planet> = {
   stickerArt: planetSticker,
   specials: rocketSpecials,
   earned: rocketEarned,
+  actors: {
+    guide: (_, voice) => crew('nova', { voice }),
+    helper: (screen, voice) => mapBeep({ voice }, screen === 'map'),
+  },
   colourOf: (p) => p.look[1],
   guide: NOVA,
   helper: BEEP,
