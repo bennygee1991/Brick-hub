@@ -1569,9 +1569,9 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .disc-sources { margin: 4px 0 10px; font-size: 17px; color: #66768D; }
 .disc-sources ul { margin: 4px 0 0; padding-left: 22px; }
 .disc-quiz .fr-choice { font-size: 23px; text-align: center; }
-.disc-quiz .fr-choice.pic > span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.disc-quiz .fr-choice.pic svg { width: 84px; height: 84px; }
-.disc-quiz .fr-choice.pic small { font-size: 20px; color: var(--ink); font-weight: 700; }
+:is(.disc-quiz, .mu-crate-area) .fr-choice.pic > span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+:is(.disc-quiz, .mu-crate-area) .fr-choice.pic svg { width: 84px; height: 84px; }
+:is(.disc-quiz, .mu-crate-area) .fr-choice.pic small { font-size: 20px; color: var(--ink); font-weight: 700; }
 .disc-tf { display: flex; align-items: center; gap: 10px; }
 .disc-tf .icon { width: 40px; height: 40px; border-radius: 50%; padding: 4px; }
 .fr-choice.tf.true .icon { background: #5DB143; }
@@ -1585,8 +1585,8 @@ body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-a
 .disc-step.good { opacity: .35; }
 .disc-step.shake { animation: shake .4s; }
 .disc-sticker { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 22px; }
-.disc-sticker span { display: grid; place-items: center; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(#FFF1A8, #FFD84D 70%, #F5A524); box-shadow: 0 0 0 6px #fff, 0 0 0 10px #F5A524, 0 10px 18px rgba(120, 80, 0, .3); animation: pop .5s; }
-.disc-sticker svg { width: 90px; height: 90px; }
+.disc-sticker > span { display: grid; place-items: center; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(#FFF1A8, #FFD84D 70%, #F5A524); box-shadow: 0 0 0 6px #fff, 0 0 0 10px #F5A524, 0 10px 18px rgba(120, 80, 0, .3); animation: pop .5s; }
+.disc-sticker > span svg { width: 90px; height: 90px; }
 @media (max-width: 760px) { .disc-card { grid-template-columns: 1fr; } .disc-pic svg { max-height: 26vh; } }
 
 /* Grown-ups: Discovery packs */
@@ -2169,7 +2169,7 @@ span.tw-robot.pic.drawn { aspect-ratio: auto; } .tw-robot.pic.drawn svg { displa
 .disc-sticker .mu-stars { margin-top: 4px; }
 .mu-case-stars { display: flex; justify-content: center; gap: 2px; } .mu-case-stars i { opacity: .25; filter: grayscale(1); } .mu-case-stars i.on { opacity: 1; filter: none; } .mu-case-stars .icon { width: 20px; height: 20px; display: block; }
 .mu-mine-btn.pass { background: var(--mu-teal); box-shadow: 0 6px 0 var(--mu-teal-dark); }
-.mu-pass-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; } .mu-pass-row { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; } .mu-pass-row > .btn:last-child { flex: none; }
+.mu-pass-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; } .mu-pass-row { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; } .mu-pass-row > .btn { flex: none; }
 .mu-passport { --g: #2EC4B6; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 720px); min-height: min(58vh, 460px); padding: 16px 22px 18px 34px; border-radius: 12px 28px 28px 12px; background: linear-gradient(90deg, rgba(35, 50, 74, .16) 0 14px, transparent 14px), #FFF9EE; border: 8px solid var(--mu-teal); box-shadow: 0 8px 0 var(--mu-teal-dark); touch-action: pan-y; }
 .mu-passport.turn { animation: mu-page .28s ease-out; } @keyframes mu-page { from { transform: perspective(900px) rotateY(-28deg); opacity: .4; } }
 .mu-passport h2 { margin: 0; font-size: clamp(26px, 3.4vw, 38px); color: color-mix(in srgb, var(--g) 60%, var(--mu-ink)); } .mu-passport small { font-size: 18px; font-weight: 700; color: #66768D; }
@@ -4005,6 +4005,7 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .mu3-title { display: flex; align-items: center; gap: 8px; min-height: 56px; font-size: 22px; font-weight: 700; border: 4px solid var(--g); }
 .mu3-title svg { width: 36px; height: 36px; }
 .mu3-pass { display: flex; align-items: center; gap: 8px; min-height: 64px; min-width: 64px; font-size: 20px; }
+.mu3 .touch { z-index: 2; }
 .mu3-dock { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 3; display: flex; gap: 8px; padding: 6px 8px; border-radius: 24px; background: rgba(255, 255, 255, .85); box-shadow: 0 5px 0 rgba(47, 59, 82, .15); }
 .mu3-dock-btn { position: relative; width: 60px; height: 60px; border: 3px solid var(--c); border-radius: 18px; background: #fff; padding: 4px; cursor: pointer; }
 .young .mu3-dock-btn, .mu3.young .mu3-dock-btn { width: 72px; height: 72px; }
@@ -4035,6 +4036,7 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .mu-stars .on:nth-child(3) svg { animation-delay: .3s; }
 @media (max-height: 480px) {
   .mu3-title { font-size: 19px; }
+  .mu3 .touch .stick.rest, .mu3 .touch.arrows .stick.rest { left: calc(max(14px, env(safe-area-inset-left)) + 68px); top: calc(100% - max(10px, env(safe-area-inset-bottom)) - 172px); }
   .mu3-dock-btn { width: 56px; height: 56px; }
   .mu3-says { max-width: 54vw; }
   .mu3-go { left: auto; right: max(12px, env(safe-area-inset-right)); transform: none; min-height: 64px; }
@@ -4096,6 +4098,26 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .mu-map-foot { display: flex; align-items: center; gap: 12px; }
 .mu-hall.map .mu-crew { flex: 1; min-width: 200px; } .mu-hall.map .mu-bubble { margin: 0; } .mu-hall.map .mu-bubble::before { display: none; }
 .mu-hall.map .mu-dock { padding: 4px 12px; gap: 8px; border-radius: 20px; } .mu-hall.map .mu-pip svg { width: 84px; }
+/* Reception: nothing smaller than 72 px, and on a phone the picture stays in view while the buttons are pressed */
+.discovery.young .hw-head .btn.round, .mu3.young .mu3-top .btn.round { width: 72px; height: 72px; min-height: 72px; }
+.discovery.young :is(.mu-step, .mu-stairs, .mu-mine-btn, .mu-opt, .mu-swatch, .mu-tile, .btn) { min-height: 72px; }
+.discovery.young .hw-main .btn.round { width: 72px; height: 72px; }
+.discovery.young .mu-spot { min-width: 72px; min-height: 72px; }
+@media (max-height: 520px) {
+  .discovery .hw-head { position: relative; z-index: 2; pointer-events: none; align-items: flex-start; margin-bottom: -14px; } .discovery .hw-head > .btn { pointer-events: auto; }
+  .discovery.young .hw-head { margin-bottom: -22px; } .discovery .hw-title { font-size: 22px; } .discovery .hw-title .icon { width: 40px; height: 40px; }
+  .discovery .btn.big { min-height: 72px; padding: 8px 26px; font-size: 25px; }
+  .disc-sticker { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 18px; } .disc-sticker > span { width: 84px; height: 84px; } .disc-sticker > span svg { width: 58px; height: 58px; }
+  .discovery .fr-choice.pic > span { gap: 0; } .discovery .fr-choice.pic svg { width: 68px; height: 68px; }
+}
+@media (max-height: 520px) and (min-width: 700px) {
+  .mu-investigate { display: grid; grid-template-columns: minmax(150px, 1fr) auto minmax(0, .5fr); column-gap: 16px; align-content: center; }
+  .mu-investigate .mu-ask { grid-column: 1; align-self: end; text-align: left; } .mu-investigate .mu-lab-note { grid-column: 1; align-self: start; text-align: left; }
+  .mu-investigate .mu-scene { grid-column: 2; grid-row: 1 / 3; width: min(58vw, calc((100vh - 104px) * 1.54)); }
+  .mu-exp-lab .mu-lab { display: grid; grid-template-columns: 1.15fr 1fr; align-items: start; gap: 14px; } .mu-exp-lab .mu-lab-scene { position: sticky; top: 10px; }
+  .mu-exp-lab .mu-lab-scene svg { max-height: 44vh; }
+}
+.mu3.young .mu3-pass { min-height: 72px; } @media (max-height: 520px) { .discovery.young .mu-mine > h2 { margin-left: 92px; } }
 /* The Fossil Dig */
 .fd { position: relative; }
 .fd-row { display: flex; align-items: stretch; gap: 12px; width: 100%; justify-content: center; }

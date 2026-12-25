@@ -264,6 +264,26 @@ Later, the home server's own offline Wikipedia could be a source for more.
 - Every photo is public domain or CC0, has a credit and alt text, has no links, and is a small,
   local JPEG.
 
+## The play-through (`npm run museum-autoplay`)
+
+After a build, this plays the museum as a made-up Reception child (844 x 390, by touch) and a made-up
+Year 3 child (1280 x 800, with the Enter key), in the 3D museum and on the flat map: into every gallery, the
+sunflowers from Meet to the quiz, a Mystery Crate, Planet Hop, the passport and My Museum. It fails on any
+error in the browser, a button under 56 px (72 px in Reception), or a 3D room over 120,000 triangles or 100
+drawings. `-- --only ezra-3d-visit` plays one part. `-- --pictures` takes the pictures below again.
+
+| Room | Triangles, drawings (tablet) |
+|---|---|
+| Atrium | 76k, 81 |
+| Animal World (the fullest) | 71k, 90 |
+| Planet Earth | 63k, 80 |
+
+## The toys and Curio
+
+`art/blender/museum/` makes Curio and one toy for each exhibit (`toy_<pack id>`). A toy's moving parts are
+named for how they move (`turn`, `sway`, `nod`, `hop`, `swell`): see `toys3d.ts`. A case shows the exhibit's
+picture until its toy has loaded, and keeps the picture if there is none.
+
 ## Tested
 
 - My Garden, Ezra (844 x 390, touch): tap a planter to walk there, plant, water, roots, shoot,
@@ -275,7 +295,18 @@ Later, the home server's own offline Wikipedia could be a source for more.
 - Ebony-Rose (1280 x 800, keyboard only): The planets, all six stages.
 - This was in a desktop browser emulating those sizes. It has not been tried on a real tablet.
 
-## Screenshots (Ebony-Rose, 1280 x 800)
+## Screenshots: the museum now
+
+| | |
+|---|---|
+| ![](screenshots/mu2-hall-tablet-3d.jpg) The big hall | ![](screenshots/mu2-animals-tablet-3d.jpg) Animal World |
+| ![](screenshots/mu2-earth-tablet-3d.jpg) Planet Earth | ![](screenshots/mu2-plants-phone-3d.jpg) The Garden Room on a phone |
+| ![](screenshots/mu2-hall-phone-map.jpg) The flat map on a phone | ![](screenshots/mu2-investigate-phone-map.jpg) Investigate |
+| ![](screenshots/mu2-experiment-tablet-map.jpg) Experiment, with the notebook | ![](screenshots/mu2-crate-phone-map.jpg) A Mystery Crate |
+| ![](screenshots/mu2-planet-hop-tablet-map.jpg) Planet Hop | ![](screenshots/mu2-passport-tablet-map.jpg) The passport |
+| ![](screenshots/mu2-my-museum-tablet-map.jpg) My Museum | ![](screenshots/mu2-sticker-phone-map.jpg) A sticker |
+
+## Screenshots (Ebony-Rose, 1280 x 800), from before the 3D museum
 
 | | |
 |---|---|

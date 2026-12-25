@@ -17,7 +17,7 @@ import { getSave } from '../../core/state';
 import { exhibitFor, GALLERIES, type GalleryId } from '../../discovery/exhibits';
 import type { DiscoveryPack } from '../../discovery/types';
 import { settingsFor, type Child } from '../../family/family';
-import { freeOwn, mat, mergeStatic, put, rbox } from '../../hub/toy';
+import { freeOwn, mat, put, rbox } from '../../hub/toy';
 import { button, h, htmlEl, iconEl } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { confettiBurst } from '../celebrate';
@@ -30,7 +30,7 @@ import { DOOR_PICS } from './doorPics';
 import { packsFor, packState } from './packs';
 import { PIP } from './pip';
 import { cratesToday, RANKS, rankOf, starCount } from './records';
-import { atrium, ATRIUM_R, curio3d, gallery, plate, ROOM_D, ROOM_W, svgMaterial, type Case3D, type DoorSpot, type Room3D } from './rooms3d';
+import { fewShadows, paintTogether, atrium, ATRIUM_R, curio3d, gallery, plate, ROOM_D, ROOM_W, svgMaterial, type Case3D, type DoorSpot, type Room3D } from './rooms3d';
 import { pickSilly, type SillyId } from './silly';
 
 export interface MuseumWorld {
@@ -71,6 +71,8 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
   const pl = getSave().players.find((p) => p.child === c.key);
   const av = pl ? profileAvatar(pl) : buildAvatar(c.animal, c.colour);
   scene.add(av.group);
+  fewShadows(av.group, 0.4);
+  av.parts.hands.forEach(paintTogether);
   let ribbon: THREE.Sprite | null = null, ribbonRank = -1;
   const pos = new THREE.Vector3(0, 0, 6), vel = new THREE.Vector3();
   let facing = Math.PI;
@@ -111,7 +113,7 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
         const g = new THREE.Group(), x = 3.1 + k * 1.6, z = 4.1;
         put(g, rbox(1.15, 1, 1, 0.08, 2), mat('#D9A066', 0.8), 0, 0.55, 0);
         for (const y of [0.15, 0.95]) put(g, rbox(1.22, 0.16, 1.07, 0.04, 1), mat(colourOf(roomOf(p)), 0.5), 0, y, 0);
-        mergeStatic(g);
+        paintTogether(g);
         const q = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), svgMaterial('<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="30" fill="#FFF8EC"/><path d="M22 24c0-14 21-14 21 0 0 9-11 9-11 17" fill="none" stroke="#23324A" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="52" r="4.5" fill="#23324A"/></svg>', 128, 128, { cut: true }));
         q.position.set(0, 0.56, 0.52); g.add(q);
         g.position.set(x, 0, z); g.rotation.y = k ? -0.15 : 0.1; g.userData.crate = k;
@@ -303,7 +305,7 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
 
   // ---------------------------------------------------------------- every frame
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
-  let snap = true;
+  let snap = true, shifted = '';
   const same = (a: Thing | null, b: Thing | null) => a === b || (!!a && !!b && a.kind === b.kind && (a.kind === 'door' ? a.door === (b as typeof a).door : a.kind === 'case' ? a.c === (b as typeof a).c : a.k === (b as typeof a).k));
   stage.onFrame((dt, t) => {
     if (!room) return;
@@ -373,6 +375,9 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
     snap = false;
     camPos.lerp(wantPos, f); camLook.lerp(wantLook, f);
     camera.position.copy(camPos); camera.lookAt(camLook);
+    // On a phone the row of doors covers the bottom of the screen, so everything is drawn a little smaller, above it
+    const vw = root.clientWidth, vh = root.clientHeight, low = vh > 0 && vh <= 480 ? `${vw} ${vh}` : '';
+    if (low !== shifted) { shifted = low; if (low) camera.setViewOffset(vw, vh, -vw * 0.09, 0, vw * 1.18, vh * 1.18); else camera.clearViewOffset(); }
   });
 
   build('atrium');

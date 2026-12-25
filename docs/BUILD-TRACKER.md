@@ -875,8 +875,8 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Museum M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **31** Tests, autoplay and screenshots for everything (add tests with every change; tick once pass 1 is covered)
+- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time (Curio and all 21 toys are made and in; the hall, globe, cases, gallery props and crates are still code-made)
+- [x] **31** Tests, autoplay and screenshots for everything (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

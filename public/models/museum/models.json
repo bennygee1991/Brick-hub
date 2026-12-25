@@ -1,0 +1,200 @@
+{
+ "curio": {
+  "bytes": 139516,
+  "tris": {
+   "lod0": 5086,
+   "lod1": 2472
+  },
+  "script": "curio",
+  "hash": "5d3f9c89"
+ },
+ "toy_bee-and-flower": {
+  "bytes": 64248,
+  "tris": {
+   "lod0": 3252,
+   "lod1": 1330
+  },
+  "script": "toys_living",
+  "hash": "f342e9c0"
+ },
+ "toy_food-and-teeth": {
+  "bytes": 52620,
+  "tris": {
+   "lod0": 2172,
+   "lod1": 972
+  },
+  "script": "toys_things",
+  "hash": "c275d64a"
+ },
+ "toy_hamsters": {
+  "bytes": 58920,
+  "tris": {
+   "lod0": 3500,
+   "lod1": 1270
+  },
+  "script": "toys_living",
+  "hash": "ff44095d"
+ },
+ "toy_light": {
+  "bytes": 64688,
+  "tris": {
+   "lod0": 2572,
+   "lod1": 976
+  },
+  "script": "toys_things",
+  "hash": "6c87a326"
+ },
+ "toy_magnets": {
+  "bytes": 92264,
+  "tris": {
+   "lod0": 2296,
+   "lod1": 1564
+  },
+  "script": "toys_things",
+  "hash": "30d37bb6"
+ },
+ "toy_materials": {
+  "bytes": 89264,
+  "tris": {
+   "lod0": 1766,
+   "lod1": 906
+  },
+  "script": "toys_things",
+  "hash": "688a26d8"
+ },
+ "toy_minibeasts": {
+  "bytes": 102272,
+  "tris": {
+   "lod0": 4084,
+   "lod1": 2032
+  },
+  "script": "toys_living",
+  "hash": "b3107f13"
+ },
+ "toy_monkeys": {
+  "bytes": 71480,
+  "tris": {
+   "lod0": 3384,
+   "lod1": 1474
+  },
+  "script": "toys_living",
+  "hash": "c05475b4"
+ },
+ "toy_moon": {
+  "bytes": 70248,
+  "tris": {
+   "lod0": 3504,
+   "lod1": 646
+  },
+  "script": "toys_things",
+  "hash": "1c339a5f"
+ },
+ "toy_octopuses": {
+  "bytes": 72884,
+  "tris": {
+   "lod0": 3486,
+   "lod1": 1312
+  },
+  "script": "toys_living",
+  "hash": "ead58b48"
+ },
+ "toy_planets": {
+  "bytes": 85640,
+  "tris": {
+   "lod0": 3036,
+   "lod1": 1416
+  },
+  "script": "toys_things",
+  "hash": "5f49ea06"
+ },
+ "toy_plants": {
+  "bytes": 33124,
+  "tris": {
+   "lod0": 1100,
+   "lod1": 822
+  },
+  "script": "toys_living",
+  "hash": "5b139575"
+ },
+ "toy_rocks": {
+  "bytes": 61976,
+  "tris": {
+   "lod0": 2510,
+   "lod1": 1024
+  },
+  "script": "toys_things",
+  "hash": "7cfed9a8"
+ },
+ "toy_seasons": {
+  "bytes": 64132,
+  "tris": {
+   "lod0": 3408,
+   "lod1": 1388
+  },
+  "script": "toys_things",
+  "hash": "6d93234e"
+ },
+ "toy_senses": {
+  "bytes": 65864,
+  "tris": {
+   "lod0": 3518,
+   "lod1": 1274
+  },
+  "script": "toys_things",
+  "hash": "eaf54084"
+ },
+ "toy_skeleton": {
+  "bytes": 87056,
+  "tris": {
+   "lod0": 3810,
+   "lod1": 2150
+  },
+  "script": "toys_things",
+  "hash": "5eb49fe8"
+ },
+ "toy_soil-sandwich": {
+  "bytes": 88064,
+  "tris": {
+   "lod0": 4084,
+   "lod1": 1884
+  },
+  "script": "toys_things",
+  "hash": "7797e133"
+ },
+ "toy_sunflowers": {
+  "bytes": 56660,
+  "tris": {
+   "lod0": 3212,
+   "lod1": 1232
+  },
+  "script": "toys_living",
+  "hash": "23493d72"
+ },
+ "toy_tigers": {
+  "bytes": 73592,
+  "tris": {
+   "lod0": 3560,
+   "lod1": 1796
+  },
+  "script": "toys_living",
+  "hash": "a7a589e5"
+ },
+ "toy_toys-long-ago": {
+  "bytes": 58652,
+  "tris": {
+   "lod0": 2700,
+   "lod1": 1292
+  },
+  "script": "toys_things",
+  "hash": "3f388303"
+ },
+ "toy_weather": {
+  "bytes": 57336,
+  "tris": {
+   "lod0": 1712,
+   "lod1": 1084
+  },
+  "script": "toys_things",
+  "hash": "44f1f40c"
+ }
+}
