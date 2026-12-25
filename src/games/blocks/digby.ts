@@ -1,11 +1,13 @@
 /**
  * Digby the Mole, the quarry's foreman. He pops up out of the ground by the child, says one line in a bubble (spoken as
- * well), and goes back down. Kind, a bit clumsy, never cross. The 3D Digby here is a simple one made in code, which
- * stands in until his model is loaded.
+ * well), and goes back down. Kind, a bit clumsy, never cross. He comes from art/blender/blocks/digby.py; the simple one
+ * made here in code stands in if his model did not load.
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { animate } from '../../core/animate';
 import { isCalm } from '../../core/calm';
+import { clipsOf, cloneModel } from '../../core/models';
 import { PAL } from '../../core/palette';
 import { hush, sayAgainButton, speak } from '../../core/speak';
 import type { SceneTimers } from '../../core/timers';
@@ -32,10 +34,13 @@ export const LINES = {
 };
 
 export interface Digby {
-  say(line: string): void;
+  /** `cheer`: he jumps for joy as he says it. */
+  say(line: string, cheer?: boolean): void;
   /** Says a tip, unless he has said it before. */
   tip(id: Tip): void;
   quiet(): void;
+  /** Something went bang: he holds on to his hat. */
+  boom(): void;
   update(dt: number, t: number, near: { x: number; y: number; ground: (x: number) => number }): void;
   dispose(): void;
 }
@@ -61,16 +66,22 @@ function placeholder(): THREE.Group {
 
 export function createDigby(scene: THREE.Scene, root: HTMLElement, timers: SceneTimers, given: string[], onTip: () => void): Digby {
   const body = new THREE.Group();
-  body.userData.live = true; body.visible = false; body.add(placeholder()); scene.add(body);
+  body.userData.live = true; body.visible = false; scene.add(body);
+  const model = cloneModel('blocks', 'digby', { lod: false }), stand = model ?? placeholder(), moves = animate(stand, clipsOf('blocks', 'digby'));
+  body.add(stand);
+  /** What he does after a movement that is played once. */
+  let then = 0;
+  const once = (name: string, secs: number) => { moves.play(name, { loop: false }); then = secs; };
   const words = h('b', {}), bubble = h('div', { class: 'blocks-digby', role: 'status', 'aria-live': 'polite' }, htmlEl(DIGBY), h('div', { class: 'bubble' }, words, sayAgainButton()));
   bubble.hidden = true; root.append(bubble);
   bubble.addEventListener('click', (e) => { if (!(e.target as Element).closest('button')) quiet(); });
   /** 0: under the ground, 1: up. */
   let up = 0, want = 0, at: { x: number; y: number } | null = null, stop = () => {};
   const quiet = () => { bubble.hidden = true; want = 0; stop(); };
-  const say = (line: string) => {
+  const say = (line: string, cheer = false) => {
     stop();
     words.textContent = line; bubble.hidden = false; bubble.classList.remove('in'); void bubble.offsetWidth; bubble.classList.add('in');
+    if (cheer) once('cheer', 1.5); else if (up < 0.05) once('peek', 0.7); else { then = 0; moves.play('talk'); }
     if (up < 0.05) at = null;
     want = 1;
     void speak(line, { voice: 'big', priority: 'next', key: `digby:${line}` });
@@ -78,15 +89,18 @@ export function createDigby(scene: THREE.Scene, root: HTMLElement, timers: Scene
   };
   return {
     say, quiet,
+    boom() { if (up > 0.5) once('hold_hat', 0.8); },
     tip(id) { if (given.includes(id) || want) return; /* busy talking: this tip waits for next time */ given.push(id); say(TIPS[id]); onTip(); },
     update(dt, t, near) {
       if (want && !at) { const x = near.x + (near.x > 34 ? -2.2 : 2.2); at = { x, y: near.ground(x) }; }
       up += (want - up) * Math.min(1, dt * (isCalm() ? 4 : 9));
       body.visible = up > 0.02 && !!at;
-      if (!at) return;
+      if (!at || !body.visible) return;
+      if (then > 0 && (then -= dt) <= 0) moves.play(want ? 'talk' : 'idle');
+      moves.update(dt);
       body.position.set(at.x, at.y - 1.35 * (1 - up), -0.02);
       body.rotation.set(0, near.x > at.x ? 0.35 : -0.35, isCalm() ? 0 : Math.sin(t * 6) * 0.06 * up);
     },
-    dispose() { stop(); hush(); bubble.remove(); scene.remove(body); body.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
+    dispose() { stop(); hush(); bubble.remove(); scene.remove(body); if (!model) body.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
   };
 }

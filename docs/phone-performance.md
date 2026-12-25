@@ -87,8 +87,8 @@ main button, so they differ from the table above. After a change that is meant t
 | comet phone | 270 | 117,588 |
 | clickety tablet | 75 | 241,734 |
 | clickety phone | 80 | 253,882 |
-| blocks tablet | 50 | 281,848 |
-| blocks phone | 50 | 281,896 |
+| blocks tablet | 58 | 135,782 |
+| blocks phone | 66 | 164,038 |
 | dream tablet | 31 | 12,744 |
 | dream phone | 31 | 2,088 |
 | bobbin tablet | 66 | 124,054 |

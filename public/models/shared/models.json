@@ -8,6 +8,15 @@
   "script": "coin",
   "hash": "98a97aa2"
  },
+ "gem": {
+  "bytes": 3752,
+  "tris": {
+   "lod0": 60,
+   "lod1": 60
+  },
+  "script": "gem",
+  "hash": "3e89aef3"
+ },
  "star": {
   "bytes": 10736,
   "tris": {

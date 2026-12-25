@@ -1,9 +1,13 @@
 /**
- * The sky over the quarry: hills, clouds, sun and moon, stars and fireflies, and how light it is. Made once each time
+ * The sky over the quarry: the meadow behind it with its toy crane (or plain hills if that did not load), clouds, sun and moon, stars and fireflies, and how light it is. Made once each time
  * the game starts, however many worlds are played. Night is a soft blue-violet, never dark: every block can be seen.
  */
 import * as THREE from 'three';
+import { animate } from '../../core/animate';
+import { isCalm } from '../../core/calm';
 import type { Stage } from '../../core/engine';
+import { clipsOf, cloneModel, ownMaterial } from '../../core/models';
+import { PAL } from '../../core/palette';
 import { C } from './colours';
 import { W } from './world';
 
@@ -38,11 +42,19 @@ export function createSky(stage: Stage): Sky {
   const lamp = new THREE.PointLight(C.hatLamp, 0, 6, 1);
   lamp.position.z = 2; root.add(lamp);
 
-  // Distant hills
+  // The meadow: hills, the yard, and a crane that swings slowly
+  const meadow = cloneModel('blocks', 'backdrop_meadow', { lod: false }), moves = meadow && animate(meadow, clipsOf('blocks', 'backdrop_meadow')), paints: THREE.MeshStandardMaterial[] = [];
+  if (meadow && moves) {
+    const looks = new Set<string>();
+    meadow.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { looks.add((m.material as THREE.Material).name); m.castShadow = m.receiveShadow = false; } });
+    for (const n of looks) paints.push(...ownMaterial(meadow, n).map(keep));
+    moves.play('crane_swing'); root.add(meadow);
+  }
+  // Plain hills, if there is no meadow
   const hills = new THREE.Group();
   const hillMat = keep(new THREE.MeshStandardMaterial({ color: C.hills[0], roughness: 1 }));
   const hillMat2 = keep(new THREE.MeshStandardMaterial({ color: C.hills[1], roughness: 1 }));
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < (meadow ? 0 : 12); i++) {
     const r = 9 + (i % 3) * 3;
     const m = new THREE.Mesh(keep(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)), i % 2 ? hillMat : hillMat2);
     m.position.set(-10 + i * 8, 10, -22 - (i % 2) * 6);
@@ -60,7 +72,7 @@ export function createSky(stage: Stage): Sky {
       p.position.set(j * 1.3 - 2, (j % 2) * 0.5, 0);
       c.add(p);
     }
-    c.position.set(i * 11, 29 + (i % 3) * 2.5, -14 - (i % 2) * 4);
+    c.position.set(i * 11, 31 + (i % 3) * 3, -27 - (i % 2) * 2);
     root.add(c);
     clouds.push(c);
   }
@@ -103,20 +115,23 @@ export function createSky(stage: Stage): Sky {
       lamp.intensity = night * 6;
       hillMat.color.set(C.hills[0]).lerp(NIGHT, night * 0.55);
       hillMat2.color.set(C.hills[1]).lerp(NIGHT, night * 0.55);
+      for (const m of paints) m.color.set(PAL.white).lerp(NIGHT, night * 0.55);
       cloudMat.opacity = 0.95 - night * 0.6;
     },
     lampAt(x, y) { lamp.position.set(x, y, 2); },
     update(dt, t, camX, camY) {
-      nightSky.position.set(camX, camY + 12, -40);
+      if (!isCalm()) moves?.update(dt);
+      if (meadow) meadow.position.y = 3.5 + (camY - 16) * 0.7; // far away, so it moves less than the blocks do
+      nightSky.position.set(camX, camY + 12, -42);
       for (const [i, c] of clouds.entries()) {
         c.position.x += dt * (0.4 + (i % 3) * 0.15);
         if (c.position.x > W + 20) c.position.x = -20;
       }
       // Sun and moon arc across the sky, following the camera
       const arc = (1 - daylight) * Math.PI;
-      sun.position.set(camX + 14 - daylight * 4, 20 + daylight * 10, -28);
+      sun.position.set(camX + 14 - daylight * 4, 20 + daylight * 10, -32);
       sun.visible = daylight > 0.25;
-      moon.position.set(camX - 12 + Math.cos(arc) * 2, 22 + (1 - daylight) * 8, -28);
+      moon.position.set(camX - 12 + Math.cos(arc) * 2, 22 + (1 - daylight) * 8, -32);
       moon.visible = daylight < 0.55;
       if (flyMat.opacity > 0) {
         for (let i = 0; i < flySeed.length; i++) {

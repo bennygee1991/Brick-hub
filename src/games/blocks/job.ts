@@ -113,7 +113,7 @@ export function finishJob(s: Session): void {
   const won = payBlueprint(s.profile, s.save, j.b.id, stars);
   s.hud.setGems(s.save.gems);
   town.report({ game: 'blocks', event: 'blueprint_done', data: { id: j.b.id, stars } }, s.profile);
-  s.digby.say(LINES.done[j.b.count % LINES.done.length]);
+  s.digby.say(LINES.done[j.b.count % LINES.done.length], true);
   s.job = null; showGhosts(s); persist(s);
   fanfare('part'); confettiBurst(s.root, { amount: 60 });
   s.ctx.timers.after(1.8, () => {

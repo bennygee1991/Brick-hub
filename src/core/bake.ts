@@ -134,13 +134,13 @@ function paintedLook(key: string, like: THREE.Material): THREE.Material {
 }
 
 /** A copy of a shape's data as plain unpacked numbers. */
-function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute {
+export function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute {
   const n = a.count, k = a.itemSize, out = new Float32Array(n * k);
   for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) out[i * k + j] = a.getComponent(i, j);
   return new THREE.BufferAttribute(out, k);
 }
 /** Corner colours without see-through-ness (so every piece in a merge has three numbers per colour). */
-function rgb(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute {
+export function rgb(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute {
   const n = a.count, out = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { out[i * 3] = a.getX(i); out[i * 3 + 1] = a.getY(i); out[i * 3 + 2] = a.getZ(i); }
   return new THREE.BufferAttribute(out, 3);

@@ -51,3 +51,9 @@ each one wins; `cleared` stops a cleared world coming back from the other tablet
 are pure and tested. `index` runs the game, with `acts` (tap, boom, snap), `job` (blueprints), `aim` (camera and pointer)
 and `keep` (clock and saving). `view` draws the blocks, `sky` the rest. `hud`, `gate`, `digby` and `icons` are the screen.
 In a test page, `window.__blocks` moves the child and builds.
+
+## Art
+
+`art/blender/blocks/`: `blocks_core` (every block, one node each), `digby`, `backdrop_meadow`, `tray`; the gem is in
+`art/blender/shared/`. `kit.ts` turns the block kit into plain shapes that can be drawn hundreds of times. If a file
+does not load, the code-made version is used, and `?nomodels` shows how that looks.

@@ -1,19 +1,25 @@
 /**
  * Block Builder drawn in the toy-box style: rounded blocks (one instanced
  * mesh per kind), studs on the toy bricks, and a soil-and-stone back wall where
- * the child digs. The sky is in sky.ts.
+ * the child digs. The sky is in sky.ts. The shapes come from the Blender kit (kit.ts);
+ * the ones made here in code stand in if it did not load. Only the blocks near the
+ * camera are drawn.
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bits as fewer } from '../../core/calm';
 import type { Stage } from '../../core/engine';
+import { cloneModel } from '../../core/models';
 import { PAL } from '../../core/palette';
 import { C } from './colours';
+import { block, piece } from './kit';
 import { nightOf } from './sky';
 import { B, BLOCK_COUNT, BLOCKS, H, idx, surface, W, type World } from './world';
 
 const STUDDED = new Set<number>([B.Red, B.Yellow, B.Blue, B.Green]);
+
+const TURNED = new Set<number>([B.Dirt, B.Stone, B.Leaves]);
 
 export interface Ghost { x: number; y: number; k: number }
 
@@ -41,6 +47,13 @@ export interface View {
   dispose(): void;
 }
 
+/** Water is seen from the front and above. The faces between one block of it and the next would show as stripes. */
+function waterGeo(): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(1, 1, 0.9), all = Array.from(g.index!.array);
+  g.setIndex([...all.slice(12, 18), ...all.slice(24, 30)]);
+  g.clearGroups();
+  return g;
+}
 /** A ladder: two rails and four rungs. */
 function ladderGeo(): THREE.BufferGeometry {
   const parts = [-0.32, 0.32].map((x) => new THREE.BoxGeometry(0.13, 1, 0.13).translate(x, 0, 0));
@@ -123,47 +136,73 @@ export function createView(stage: Stage, world: World): View {
   const mine: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T): T => { mine.push(x); return x; };
   const N = W * H;
+  /** Which columns and rows are drawn: as much as the camera sees, and a bit over. */
+  const win = { x0: 0, x1: W, y0: 0, y1: H };
   const dummy = new THREE.Object3D();
 
   // ---------------------------------------------------------------- blocks
   const boxGeo = keep(new RoundedBoxGeometry(0.98, 0.98, 0.98, 1, 0.12));
   const mats: THREE.MeshStandardMaterial[] = [];
   const meshes: (THREE.InstancedMesh | null)[] = [];
+  /** The see-through or glowing part of a block that also has a solid part (a window's glass, a lantern's light). */
+  const inner: { k: number; mesh: THREE.InstancedMesh }[] = [];
+  const kit = new Set<number>();
   for (let k = 0; k < BLOCK_COUNT; k++) {
     if (k === B.Air || k === B.Flower) { meshes.push(null); mats.push(keep(new THREE.MeshStandardMaterial())); continue; }
     const def = BLOCKS[k];
     const m = keep(new THREE.MeshStandardMaterial({ color: def.colour, roughness: STUDDED.has(k) ? 0.3 : k === B.Glass ? 0.05 : 0.75 }));
-    const face = blockFace(k, def.colour);
+    const made = block(k);
+    if (made && k === B.Water) { made.glass?.dispose(); made.glass = waterGeo(); }
+    const only = made && !made.solid ? made.glass ?? made.glow : null;
+    if (made) kit.add(k);
+    const face = made ? null : blockFace(k, def.colour);
     if (face) { m.map = keep(face); m.color.set(PAL.white); }
+    if (made && k !== B.Water) { m.color.set(PAL.white); m.vertexColors = true; }
     if (k === B.Water) { m.transparent = true; m.opacity = 0.62; m.roughness = 0.1; m.depthWrite = false; }
     if (k === B.Glass) { m.transparent = true; m.opacity = 0.42; }
     if (k === B.Lamp) { m.emissive.set(C.lampGlow); m.emissiveIntensity = 0.3; m.roughness = 0.3; }
-    if (k === B.Gem) m.color.set(BLOCKS[B.Stone].colour);
+    if (k === B.Gem && !made) m.color.set(BLOCKS[B.Stone].colour);
     if (k === B.Base) m.roughness = 0.5;
-    const geo = k === B.Water ? keep(new THREE.BoxGeometry(1, 1, 0.9)) : k === B.Ladder ? keep(ladderGeo()) : k === B.Stairs ? keep(stairsGeo(1)) : k === B.StairsL ? keep(stairsGeo(-1)) : boxGeo;
+    const geo = made?.solid ?? only ? keep((made!.solid ?? only)!) : k === B.Water ? keep(waterGeo()) : k === B.Ladder ? keep(ladderGeo()) : k === B.Stairs ? keep(stairsGeo(1)) : k === B.StairsL ? keep(stairsGeo(-1)) : boxGeo;
     const mesh = keep(new THREE.InstancedMesh(geo, m, N));
     mesh.count = 0;
-    mesh.castShadow = k !== B.Water && k !== B.Glass;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     group.add(mesh);
-    meshes.push(mesh); mats.push(m);
+    meshes.push(mesh);
+    const part = made?.solid ? made.glass ?? made.glow : null;
+    if (!part) { mats.push(m); continue; }
+    // Two looks in one block: the frame keeps to itself, and the glass or the light gets the block's own look
+    const frame = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }));
+    mesh.material = frame;
+    const second = keep(new THREE.InstancedMesh(keep(part), m, 1));
+    second.instanceMatrix = mesh.instanceMatrix; second.frustumCulled = false; second.renderOrder = 1;
+    group.add(second); inner.push({ k, mesh: second });
+    mats.push(m);
   }
   // Grass gets a soil skirt so it reads as a turf block
   const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, n = N) => { const m = keep(new THREE.InstancedMesh(keep(geo), keep(mat), n)); m.frustumCulled = false; group.add(m); return m; };
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
+  /** The Blender shape, or the code-made one. */
+  const shape = (g: THREE.BufferGeometry | null | undefined, code: () => THREE.BufferGeometry) => g ?? code();
   const skirt = inst(new RoundedBoxGeometry(0.99, 0.5, 0.99, 1, 0.1), std({ color: BLOCKS[B.Dirt].colour, roughness: 0.8 }));
   skirt.receiveShadow = true;
   // Studs on toy bricks
-  const studs = inst(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 18), std({ roughness: 0.3 }), N * 2);
-  studs.castShadow = true;
+  const studs = inst(shape(piece('stud')?.solid?.translate(0, -0.06, 0), () => new THREE.CylinderGeometry(0.16, 0.16, 0.12, 18)), std({ roughness: 0.3 }), N * 2);
+  // One plain box for each block throws all the shadows. It is never seen itself, and it is far less to draw than the
+  // real blocks a second time over.
+  const casters = inst(new THREE.BoxGeometry(0.96, 0.96, 0.96), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  casters.castShadow = true;
   // Gems peep out of the stone
-  const gems = inst(new THREE.OctahedronGeometry(0.26), std({ color: C.gem, roughness: 0.1, emissive: C.gemGlow, emissiveIntensity: 0.35 }));
+  const cut = piece('', 'gem', 'shared')?.solid?.translate(0, -0.22, 0).scale(1.25, 1.25, 1.25);
+  const gems = inst(shape(cut, () => new THREE.OctahedronGeometry(0.26)), std({ color: cut ? PAL.white : C.gem, vertexColors: !!cut, roughness: 0.1, emissive: C.gemGlow, emissiveIntensity: 0.35 }));
   // TNT band
   const band = inst(new THREE.BoxGeometry(1.0, 0.34, 1.0), std({ color: C.band, roughness: 0.6 }));
   // Flowers: stem and bloom
-  const stems = inst(new THREE.CylinderGeometry(0.04, 0.05, 0.55, 8), std({ color: C.stem }));
-  const blooms = inst(new THREE.SphereGeometry(0.17, 14, 10), std({ roughness: 0.4 }));
+  const stem = piece('flower_stem')?.solid, eye = piece('flower_eye')?.solid, petals = piece('flower_bloom')?.solid;
+  const stalk = stem && eye ? mergeGeometries([stem.translate(0, -0.27, 0), eye.translate(0, 0.33, 0)]) : null;
+  const stems = inst(shape(stalk, () => new THREE.CylinderGeometry(0.04, 0.05, 0.55, 8)), std({ color: stalk ? PAL.white : C.stem, vertexColors: !!stalk }));
+  const blooms = inst(shape(petals, () => new THREE.SphereGeometry(0.17, 14, 10)), std({ roughness: 0.4 }));
   // Lamp glow (drawn on top, adds light at night)
   const glowMat = new THREE.MeshBasicMaterial({ map: keep(glowTexture()), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
   const glows = inst(new THREE.PlaneGeometry(3.4, 3.4), glowMat);
@@ -175,12 +214,17 @@ export function createView(stage: Stage, world: World): View {
   const POP = 0.3;
   const flash = { cells: new Set<number>(), on: false };
 
+  /** Hand a mesh's new places (and colours) to the graphics chip: only the part of the list that is in use. */
+  const send = (m: THREE.InstancedMesh) => {
+    for (const a of [m.instanceMatrix, m.instanceColor]) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, m.count * a.itemSize); a.needsUpdate = true; }
+  };
+
   function refresh(kinds?: Iterable<number>) {
     const want = kinds ? new Set(kinds) : null;
     const counts = new Array(BLOCK_COUNT).fill(0);
-    let ns = 0, ng = 0, nb = 0, nf = 0, nl = 0, nk = 0;
-    const white = new THREE.Color(PAL.white), glow = new THREE.Color(C.lit);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let ns = 0, nc = 0, ng = 0, nb = 0, nf = 0, nl = 0, nk = 0;
+    const white = new THREE.Color(PAL.white), glow = new THREE.Color(C.lit).multiplyScalar(1.5), studCol = new THREE.Color();
+    for (let y = win.y0; y < win.y1; y++) for (let x = win.x0; x < win.x1; x++) {
       const k = world.cells[idx(x, y)];
       if (k === B.Air) continue;
       if (k === B.Flower) {
@@ -200,23 +244,28 @@ export function createView(stage: Stage, world: World): View {
       dummy.scale.setScalar(lit ? 1.08 : 1);
       const age = popping.get(idx(x, y));
       if (age !== undefined) { const u = age / POP, q = Math.sin(u * Math.PI) * 0.22; dummy.scale.set(0.5 + u * 0.5 + q, 0.5 + u * 0.5 - q * 0.4, 1); }
+      // Earth and rock are turned this way and that, so the pebbles don't make a pattern
+      if (TURNED.has(k) && kit.has(k)) dummy.rotation.z = (((x * 7 + y * 13 + ((x * y) % 5)) % 4) * Math.PI) / 2;
       dummy.updateMatrix();
+      dummy.rotation.z = 0;
       if (!want || want.has(k)) mesh.setMatrixAt(counts[k], dummy.matrix);
+      if (k === B.Tnt && kit.has(k)) mesh.setColorAt(counts[k], lit ? glow : white);
       counts[k]++;
+      if (BLOCKS[k].solid && k !== B.Glass) casters.setMatrixAt(nc++, dummy.matrix);
       const above = y + 1 < H ? world.cells[idx(x, y + 1)] : B.Air;
       const open = !BLOCKS[above].solid;
-      if (k === B.Grass) { dummy.position.y = y + 0.26; dummy.updateMatrix(); skirt.setMatrixAt(nk++, dummy.matrix); }
+      if (k === B.Grass && !kit.has(k)) { dummy.position.y = y + 0.26; dummy.updateMatrix(); skirt.setMatrixAt(nk++, dummy.matrix); }
       if (STUDDED.has(k) && open) {
         for (const sx of [-0.22, 0.22]) {
           dummy.position.set(x + 0.5 + sx, y + 1.02, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
-          studs.setMatrixAt(ns, dummy.matrix); studs.setColorAt(ns, mats[k].color); ns++;
+          studs.setMatrixAt(ns, dummy.matrix); studs.setColorAt(ns, studCol.set(BLOCKS[k].colour)); ns++;
         }
       }
       if (k === B.Gem) {
         dummy.position.set(x + 0.5, y + 0.5, 0.42); dummy.rotation.set(0.3, (x + y) * 0.7, 0); dummy.updateMatrix();
         gems.setMatrixAt(ng++, dummy.matrix);
       }
-      if (k === B.Tnt) {
+      if (k === B.Tnt && !kit.has(k)) {
         dummy.position.set(x + 0.5, y + 0.5, 0); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(lit ? 1.08 : 1); dummy.updateMatrix();
         band.setMatrixAt(nb, dummy.matrix); band.setColorAt(nb, lit ? glow : white); nb++;
       }
@@ -229,14 +278,24 @@ export function createView(stage: Stage, world: World): View {
       const m = meshes[k];
       if (!m) continue;
       m.count = counts[k]; m.visible = m.count > 0;
-      if (!want || want.has(k)) m.instanceMatrix.needsUpdate = true;
+      if (!want || want.has(k)) send(m);
     }
-    for (const [m, n] of [[studs, ns], [gems, ng], [band, nb], [stems, nf], [blooms, nf], [glows, nl], [skirt, nk]] as const) {
-      m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    for (const i of inner) { i.mesh.count = counts[i.k]; i.mesh.visible = i.mesh.count > 0; }
+    for (const [m, n] of [[studs, ns], [casters, nc], [gems, ng], [band, nb], [stems, nf], [blooms, nf], [glows, nl], [skirt, nk]] as const) {
+      m.count = n; m.visible = n > 0; send(m);
     }
   }
   refresh();
+  /** Move the window along with the camera, a few blocks at a time. */
+  const look = () => {
+    const cam = stage.camera, tan = Math.tan((cam.fov * Math.PI) / 360) * cam.position.z, STEP = 4, SPARE = 2;
+    const near = (v: number, most: number, up: 0 | 1) => THREE.MathUtils.clamp((Math.floor(v / STEP) + up) * STEP, 0, most);
+    const x0 = near(cam.position.x - tan * cam.aspect - SPARE, W, 0), x1 = near(cam.position.x + tan * cam.aspect + SPARE, W, 1);
+    const y0 = near(cam.position.y - tan - SPARE, H, 0), y1 = near(cam.position.y + tan + SPARE, H, 1);
+    if (!(x1 > x0) || (x0 === win.x0 && x1 === win.x1 && y0 === win.y0 && y1 === win.y1)) return;
+    Object.assign(win, { x0, x1, y0, y1 });
+    refresh();
+  };
 
   // ---------------------------------------------------------------- back wall
   const soilBack = keep(std({ color: C.backSoil, roughness: 0.95 }));
@@ -253,10 +312,14 @@ export function createView(stage: Stage, world: World): View {
   wall(stoneBack, () => 0, (s) => s - 3);
   wall(soilBack, (s) => s - 3.1, () => 3.6);
   // Ground strip in front so blocks look like they sit in a diorama tray
-  const tray = new THREE.Mesh(keep(new RoundedBoxGeometry(W + 1.2, 1.2, 2.4, 3, 0.3)), keep(std({ color: C.tray, roughness: 0.6 })));
-  tray.position.set(W / 2, -0.55, -0.1);
-  tray.receiveShadow = true;
-  group.add(tray);
+  const model = cloneModel('blocks', 'tray', { lod: false });
+  if (model) { model.position.set(W / 2, 0.05, -0.1); group.add(model); }
+  else {
+    const tray = new THREE.Mesh(keep(new RoundedBoxGeometry(W + 1.2, 1.2, 2.4, 3, 0.3)), keep(std({ color: C.tray, roughness: 0.6 })));
+    tray.position.set(W / 2, -0.55, -0.1);
+    tray.receiveShadow = true;
+    group.add(tray);
+  }
   // ---------------------------------------------------------------- cursor
   const cursor = new THREE.Group();
   const edges = new THREE.LineSegments(keep(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04, 1.04, 1.04))), keep(new THREE.LineBasicMaterial({ color: PAL.white })));
@@ -358,6 +421,7 @@ export function createView(stage: Stage, world: World): View {
       }
     },
     update(dt, t) {
+      look();
       if (popping.size) {
         for (const [i, age] of popping) if (age + dt >= POP) popping.delete(i); else popping.set(i, age + dt);
         refresh();

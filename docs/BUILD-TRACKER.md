@@ -828,9 +828,10 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Blocks M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **36** Blender block kit in the game (Should, moved up so the new art shows)
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time. The block kit, tray, Digby, the Sunny Meadow and the shared gem. The back wall stays code-made (tiles there would be 1,200 more things to draw, nearly all hidden)
+- [x] **36** Blender block kit in the game (Should, moved up so the new art shows). Only blocks near the camera are drawn, and one plain box a block makes the shadows, so it is lighter than before
 - [ ] **37** Blender characters, props and backdrops in the game (Should, moved up so the new art shows)
+  - Digby and the meadow are in. Brickbugs, treasures, the hut, the postbox and the other places come with the sessions that need them (22 to 25)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

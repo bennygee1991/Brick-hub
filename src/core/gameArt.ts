@@ -17,6 +17,7 @@ export interface GameArt {
 
 export const GAME_ART: Partial<Record<GameId, GameArt>> = {
   hollow: { models: ['hollow'] },
+  blocks: { models: ['blocks'], some: [['shared', 'gem']] },
   // Cellar Camp, the Cellar, and what every floor shares. The other floors follow (games/tower/art.ts)
   tower: { some: [['tower', 'wick_hero', 'shuffle_spirit', 'mrs_teacup', 'bramble_mouse', 'room_shell_cellar', 'barrel', 'sack', 'crate', 'jam_jar', 'rug_round', 'rug_long', 'kettle_stove', 'anvil', 'pedestal_book',
     'wall_sconce', 'paper_door_screen', 'ember_pickup', 'flame_heart', 'puff_cloud', 'bubble_shot', 'feather_shot', 'glow_ring', 'lantern_star', 'treasure_chest', 'stairs_spiral', 'reading_lamp', 'dust_bunny', 'grumble_pot', 'sock_snatcher']] },

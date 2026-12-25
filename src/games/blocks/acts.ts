@@ -121,7 +121,7 @@ export function boom(s: Session, l: Lit): void {
     if (had) { had.t = Math.min(had.t, 0.25); had.chain = true; } else s.lit.push({ x, y, t: 0.25, chain: true });
   }
   sfx('pound'); sfx('pop');
-  s.shake = jolt(0.4);
+  s.shake = jolt(0.4); s.digby.boom();
   // A friendly bounce if the child is close
   const dx = s.p.x - (l.x + 0.5), dy = s.p.y + 0.8 - (l.y + 0.5);
   if (Math.hypot(dx, dy) < 4.5) { s.p.vx += Math.sign(dx || 1) * 7; s.p.vy = Math.max(s.p.vy, 9); s.p.ground = false; sfx('boing'); }

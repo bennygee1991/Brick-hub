@@ -1,0 +1,38 @@
+{
+ "backdrop_meadow": {
+  "bytes": 143016,
+  "tris": {
+   "lod0": 8508,
+   "lod1": 3426
+  },
+  "script": "backdrop_meadow",
+  "hash": "23e760bd"
+ },
+ "blocks_core": {
+  "bytes": 165148,
+  "tris": {
+   "lod0": 4758,
+   "lod1": 3352
+  },
+  "script": "blocks_core",
+  "hash": "422dc4e9"
+ },
+ "digby": {
+  "bytes": 210420,
+  "tris": {
+   "lod0": 5982,
+   "lod1": 2169
+  },
+  "script": "digby",
+  "hash": "8fdecac3"
+ },
+ "tray": {
+  "bytes": 22896,
+  "tris": {
+   "lod0": 1516,
+   "lod1": 276
+  },
+  "script": "tray",
+  "hash": "f25c4f1d"
+ }
+}
