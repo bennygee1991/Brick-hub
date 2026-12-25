@@ -1241,6 +1241,10 @@ body:has(.ticket-badge) .panel .card { max-height: calc(100vh - 72px); }
 @keyframes bb-pop { 50% { transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .bb-pop { animation: none; } }
 .bb-hearts { gap: 2px; padding: 4px 10px; }
+.bb-turn { position: absolute; right: 12px; top: 61%; width: 72px; height: 72px; min-width: 72px; z-index: 15; }
+.bb-turn .icon { width: 44px; height: 44px; }
+.bb-turn.back { right: auto; left: 12px; }
+.bb-turn.back .icon { transform: scaleX(-1); }
 .bb-gate { position: absolute; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 15; font-size: 22px; gap: 6px; }
 .bb-shop-btn .icon { width: 40px; height: 40px; }
 .bb-bubble .ds-ic canvas { width: 100%; height: 100%; border-radius: 12px; }

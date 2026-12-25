@@ -7,7 +7,9 @@ import { BOBBIN_COLOURS } from '../src/games/bobbin/colours';
 import { ALL_LEVELS, parseLevel } from '../src/games/bobbin/levels';
 import { bridgeOpen, isOpen, levelProg, mapPath, progress, totals } from '../src/games/bobbin/progress';
 import { finaleCards, FOUND, worldDoneCard } from '../src/games/bobbin/story';
-import { ALL_COINS, FINDS, WORLDS } from '../src/games/bobbin/worlds';
+import { mapBook, startSpread, worldWaiting } from '../src/games/bobbin/mapBook';
+import { ALL_COINS, COMING, FINDS, WORLDS } from '../src/games/bobbin/worlds';
+import * as THREE from 'three';
 
 const L = (done: boolean, coins = [false, false, false], page = false, secrets: string[] = []) => ({ done, coins, page, secrets, bestTime: done ? 50 : null });
 const V1 = () => ({
@@ -113,5 +115,46 @@ describe('Bobbin’s world table', () => {
       const odd = (readFileSync(`src/games/bobbin/${f}`, 'utf8').match(/#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi) ?? []).filter((c) => !ok.has(c.toUpperCase()));
       expect(odd, f).toEqual([]);
     }
+  });
+});
+
+describe('the storybook map', () => {
+  it('opens where Bobbin stands, and an old save opens on the first spread', () => {
+    expect(startSpread(progress({ games: { bobbin: V1() } } as never))).toBe(0);
+    expect(startSpread(progress({ games: {} } as never))).toBe(0);
+    expect(startSpread({ ...progress({ games: {} } as never), at: 'gone' })).toBe(0);
+  });
+
+  it('turns a page there and back, with one spread to tap at a time', () => {
+    // jsdom has no canvas, so signs and painted pages draw on a stand-in
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true })) as never;
+    try {
+      const prog = progress({ games: { bobbin: V1() } } as never), path = mapPath().filter((id) => isOpen(prog, id));
+      const map = mapBook(new THREE.Scene(), prog, path, 0);
+      let turned = 0;
+      map.onTurned = () => turned++;
+      const what = () => map.hits().map((h) => h.userData.hit);
+      expect(what().filter((x) => x.i !== undefined).length).toBe(path.length);
+      expect(map.turn(0)).toBe(false);
+      expect(map.turn(1)).toBe(true);
+      expect([map.turn(0), map.turning, map.hits().length], 'nothing to tap while a page is in the air').toEqual([false, true, 0]);
+      for (let i = 0; i < 40; i++) map.update(0.05, i * 0.05);
+      expect([map.spread, map.turning, turned]).toEqual([1, false, 1]);
+      expect(new Set(what().map((x) => x.world))).toEqual(new Set([3, 4]));
+      expect(map.turn(0)).toBe(true);
+      map.update(5, 9);
+      expect([map.spread, turned]).toEqual([0, 2]);
+    } finally { HTMLCanvasElement.prototype.getContext = real; }
+  });
+
+  it('has every spot on its own page, clear of its neighbours', () => {
+    const at = [...WORLDS.map((w) => ({ n: w.n, s: w.spread, spots: Object.values(w.spots) })), ...COMING.map((w) => ({ n: w.n, s: w.spread, spots: w.spots }))];
+    for (const w of at) for (const [x, z] of w.spots) {
+      expect(w.n % 2 ? x < 0 : x > 0, `world ${w.n} is on the ${w.n % 2 ? 'left' : 'right'} page`).toBe(true);
+      expect(Math.abs(x) < 10.4 && z > -4 && z < 4).toBe(true);
+    }
+    for (const s of [0, 1]) { const all = at.filter((w) => w.s === s).flatMap((w) => w.spots); all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(1.9))); }
+    expect(worldWaiting(progress({ games: {} } as never), 3)).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 /** Bobbin progress, saved per player in profile.games.bobbin. The order of the levels is in worlds.ts. */
 import type { Profile } from '../../core/types';
 import type { OutfitId } from './outfits';
-import { ALL_COINS, COINS_IN, WORLDS, worldOfLevel } from './worlds';
+import { ALL_COINS, COINS_IN, COMING, WORLDS, worldOfLevel } from './worlds';
 
 export { ALL_COINS, COINS_IN };
 
@@ -71,7 +71,9 @@ export function levelProg(prog: BobbinProgress, id: string): BLevel {
 const done = (prog: BobbinProgress, id: string) => !!prog.levels[id]?.done;
 
 /** Is the bridge into a world down? It needs that world's number of Dragon Coins. */
-export const bridgeOpen = (prog: BobbinProgress, n: number) => totals(prog).coins >= (WORLDS.find((w) => w.n === n)?.gate ?? 0);
+export const bridgeOpen = (prog: BobbinProgress, n: number) => totals(prog).coins >= gateOf(n);
+/** Dragon Coins the bridge into a world needs. */
+export const gateOf = (n: number): number => [...WORLDS, ...COMING].find((w) => w.n === n)?.gate ?? 0;
 
 export function isOpen(prog: BobbinProgress, id: string): boolean {
   const w = worldOfLevel(id);

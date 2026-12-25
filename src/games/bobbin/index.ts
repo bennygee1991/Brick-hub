@@ -23,13 +23,11 @@ import { child, progressFor, touchProgress } from '../../family/family';
 import { currentStage, pickSkill, record } from '../../homework/adaptive';
 import { ROCKET, seeded, YEAR3, type Question } from '../../homework/questions';
 import { hush, speak } from '../../homework/speech';
-import { PAL } from '../../core/palette';
 import { visualSvg } from '../../homework/visuals';
-import { cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import { button, h, toast } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { levelInfo, loadLevel, type LevelData } from './levels';
-import { popUp } from './mapPops';
+import { mapBook, spreadOf, startSpread, type MapHit } from './mapBook';
 import { bobbinModel, cluePicture } from './models';
 import { OUTFITS, outfitById, type Outfit, type OutfitId } from './outfits';
 import { profileFor, type BobbinProfile } from './profiles';
@@ -38,7 +36,7 @@ import { levelStars, shopButtons, townCoins } from './rewards';
 import { Sim, type SimEvent, type SimInput } from './sim';
 import { finaleCards, FOUND, INTRO, PAGE_ORDER, PAGES, storyCards, WELCOME, type Card } from './story';
 import { createView, type View } from './view';
-import { FINDS, WORLDS, worldOfLevel } from './worlds';
+import { COMING, FINDS, WORLDS, worldOfLevel } from './worlds';
 
 // ---------------------------------------------------------------- little pictures
 
@@ -54,6 +52,8 @@ const DOOR_BTN = svg(`<path d="M14 58V30a18 18 0 0 1 36 0v28z" fill="#FFFFFF"/><
 const SEED_BTN = svg(`<ellipse cx="32" cy="40" rx="12" ry="15" fill="#FFFFFF"/><path d="M32 24c0-10 8-16 16-14-2 8-8 12-16 14zM32 24c0-8-6-12-12-12 0 6 4 10 12 12" fill="#FFFFFF"/>`);
 const WISP_ICON = svg(`<circle cx="32" cy="32" r="26" fill="#FFF1A8" opacity=".55"/><circle cx="32" cy="32" r="14" fill="#FFD84D"/><ellipse cx="22" cy="20" rx="9" ry="5" fill="#FFFFFF" opacity=".85" transform="rotate(-30 22 20)"/><ellipse cx="42" cy="20" rx="9" ry="5" fill="#FFFFFF" opacity=".85" transform="rotate(30 42 20)"/><circle cx="28" cy="32" r="2.5" fill="#23324A"/><circle cx="36" cy="32" r="2.5" fill="#23324A"/>`);
 const BRIDGE_ICON = svg(`<path d="M4 44q28-30 56 0" fill="none" stroke="#D9A066" stroke-width="8" stroke-linecap="round"/><path d="M10 38v16M54 38v16M22 28v26M42 28v26" stroke="#7A5233" stroke-width="5" stroke-linecap="round"/><path d="M2 56h60" stroke="#7DD3FC" stroke-width="6" stroke-linecap="round"/>`);
+/** A page corner curling over, with an arrow. */
+const PAGE_TURN = svg(`<path d="M10 10h36l8 8v36H10z" fill="#FFF8EC" stroke="#A86B3C" stroke-width="4" stroke-linejoin="round"/><path d="M54 34v20H34z" fill="#D9C9A8" stroke="#A86B3C" stroke-width="4" stroke-linejoin="round"/><path d="M20 32h20M33 23l9 9-9 9" fill="none" stroke="#23324A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`);
 const PLANK = svg(`<rect x="4" y="22" width="56" height="20" rx="5" fill="#D9A066" stroke="#7A5233" stroke-width="4"/><circle cx="12" cy="32" r="3" fill="#7A5233"/><circle cx="52" cy="32" r="3" fill="#7A5233"/>`);
 
 /** Bobbin's face in an outfit, for the shop. */
@@ -113,47 +113,6 @@ const isTest = () => typeof location !== 'undefined' && location.search.includes
 
 /** The number on a map spot: a hidden level is a star, and each world counts from 1. */
 const mapNum = (id: string) => String(levelInfo(id)!.n || '★');
-/** Bobbin's spots on the map, from every world on it. */
-const SPOT: Record<string, [number, number]> = Object.assign({}, ...WORLDS.map((w) => w.spots));
-
-/** Three little stars under a finished spot: the ones earned are filled. */
-function starSlots(n: number): THREE.Sprite {
-  const c = document.createElement('canvas');
-  c.width = 192; c.height = 64;
-  const x = c.getContext('2d')!;
-  for (let i = 0; i < 3; i++) {
-    x.beginPath();
-    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 13 : 27; x.lineTo(32 + i * 64 + Math.cos(a) * r, 34 + Math.sin(a) * r); }
-    x.closePath(); x.lineJoin = 'round'; x.lineWidth = 7;
-    x.fillStyle = i < n ? '#FFD84D' : '#FFF8EC'; x.strokeStyle = i < n ? '#F5A524' : '#CBD5E1';
-    x.stroke(); x.fill();
-  }
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false }));
-  sp.scale.set(1.5, 0.5, 1);
-  sp.renderOrder = 5;
-  return sp;
-}
-
-function numberSprite(text: string, colour: string): THREE.Sprite {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const x = c.getContext('2d')!;
-  x.fillStyle = colour; x.strokeStyle = '#23324A'; x.lineWidth = 8;
-  x.beginPath(); x.arc(64, 64, 52, 0, Math.PI * 2); x.fill(); x.stroke();
-  x.fillStyle = '#23324A'; x.font = '700 56px Fredoka, ui-rounded, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text, 64, 68);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-  sp.scale.setScalar(0.75);
-  sp.renderOrder = 5;
-  return sp;
-}
-
-/** A palette colour washed towards another, like thin paint on the page. */
-const tinted = (a: string, b: string, k: number) => `#${new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()}`;
 
 function openMap() {
   const s = S!;
@@ -179,96 +138,13 @@ function openMap() {
   fitCamera();
   stage.sun.position.set(-6, 16, 10);
 
-  // The table and the open book
-  put(scene, rbox(60, 0.5, 40, 0.2), mat('#D9A066', 0.9), 0, -0.55, 0);
-  put(scene, rbox(23.2, 0.3, 9.4, 0.15), mat(tinted(PAL.teal, 'black', 0.3), 0.7), 0, -0.2, 0.2);
-  const paper = mat('#FFF8EC', 0.95);
-  const leftPage = put(scene, rbox(11, 0.22, 8.8, 0.08), paper, -5.55, 0.05, 0.2); leftPage.rotation.z = 0.035;
-  const rightPage = put(scene, rbox(11, 0.22, 8.8, 0.08), paper, 5.55, 0.05, 0.2); rightPage.rotation.z = -0.035;
-  put(scene, cyl(0.16, 0.16, 8.8, 10), mat('#D9C9A8', 0.9), 0, 0.02, 0.2).rotation.x = Math.PI / 2;
-  // A ribbon bookmark
-  put(scene, rbox(0.3, 0.04, 2.4, 0.02), mat('#E5484D', 0.6), 0.6, 0.18, 4.6);
-  // Painted meadow on the left page
-  put(scene, cyl(4.6, 4.6, 0.02, 40), mat(tinted(PAL.grass, PAL.paper, 0.65), 0.95), -5.5, 0.18, 0.3).scale.set(1.1, 1, 0.85);
-
-  // Painted woods on the right page, past the bridge
-  const woods = put(scene, cyl(2.2, 2.2, 0.02, 40), mat(bridgeOpen(prog, 2) ? tinted(PAL.leaf, PAL.paper, 0.65) : PAL.ivory, 0.95), 9.1, 0.18, -0.3);
-  woods.scale.set(0.85, 1, 1.9);
-
-  // Dotted path
-  const dotGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.03, 10);
-  const dotOn = mat('#A86B3C', 0.8), dotOff = mat('#D9C9A8', 0.9);
-  for (let i = 0; i < path.length - 1; i++) {
-    const [ax, az] = SPOT[path[i]], [bx, bz] = SPOT[path[i + 1]];
-    const n = Math.floor(Math.hypot(bx - ax, bz - az) / 0.4);
-    const open = isOpen(prog, path[i + 1]);
-    for (let k = 1; k < n; k++) put(scene, dotGeo, open ? dotOn : dotOff, ax + (bx - ax) * (k / n), 0.2, az + (bz - az) * (k / n), false);
-  }
-
-  // The pop-up spots, folding up one after another
-  const pops: { g: THREE.Group; open: boolean; delay: number }[] = [];
-  const hits: THREE.Mesh[] = [];
-  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
-  path.forEach((id, i) => {
-    const [x, z] = SPOT[id];
-    const open = isOpen(prog, id);
-    const lp = levelProg(prog, id), done = lp.done;
-    put(scene, cyl(0.72, 0.72, 0.08, 28), mat(done ? '#FFD84D' : open ? '#2EC4B6' : '#CBD5E1', 0.6), x, 0.2, z);
-    const g = popUp(id);
-    g.position.set(x, 0.22, z);
-    g.rotation.x = -Math.PI / 2;
-    g.visible = open;
-    scene.add(g);
-    pops.push({ g, open, delay: 0.25 + i * 0.18 });
-    const num = numberSprite(mapNum(id), open ? (done ? '#FFD84D' : '#FFFFFF') : '#CBD5E1');
-    num.position.set(x + 0.75, 0.9, z + 0.6);
-    scene.add(num);
-    if (done) { const st = starSlots(levelStars(lp, FINDS[id])); st.position.set(x, 0.42, z + 1.05); scene.add(st); }
-    const hit = put(scene, cyl(1.1, 1.1, 2, 10), hitMat, x, 1, z, false);
-    hit.userData.i = i;
-    hits.push(hit);
-  });
-
-  // Moonscale Door on the right page: a slot for every Dragon Coin
-  const door = new THREE.Group();
-  put(door, cyl(2.3, 2.4, 0.4, 40), mat('#B9AE9A', 0.85), 0, 0, 0).rotation.x = Math.PI / 2;
-  put(door, cyl(1.55, 1.55, 0.45, 40), mat('#5B3FA8', 0.6), 0, 0, 0.02).rotation.x = Math.PI / 2;
-  put(door, new THREE.TorusGeometry(1.55, 0.08, 10, 40), mat('#FFD84D', 0.3, '#7A5233'), 0, 0, 0.25);
-  put(door, sphere(0.12, 10, 8), mat('#FFD84D', 0.3), 0.9, 0, 0.3);
-  for (let i = 0; i < ALL_COINS; i++) {
-    const a = Math.PI / 2 - (i / ALL_COINS) * Math.PI * 2;
-    const on = i < tt.coins;
-    const m = put(door, cyl(0.2, 0.2, 0.08, 14), on ? mat('#FFD84D', 0.25, '#7A5233') : mat('#2F3B52', 0.9), Math.cos(a) * 1.95, Math.sin(a) * 1.95, 0.22);
-    m.rotation.x = Math.PI / 2;
-    m.scale.setScalar(0.8);
-  }
-  const doorPivot = new THREE.Group();
-  door.position.set(0, 2.45, 0);
-  doorPivot.add(door);
-  doorPivot.position.set(5.4, 0.2, -0.9);
-  doorPivot.rotation.x = -Math.PI / 2;
-  scene.add(doorPivot);
-  pops.push({ g: doorPivot, open: true, delay: 0.3 + path.length * 0.18 });
-  // The bridge to the next world: it pops up once there are enough Dragon Coins
-  const bridge = new THREE.Group();
-  const plankMat = mat('#D9A066', 0.8);
-  for (let i = 0; i < 8; i++) {
-    const a = Math.PI * ((i + 0.5) / 8);
-    const p = put(bridge, rbox(0.46, 0.12, 1.2, 0.04), plankMat, -1.9 * Math.cos(a), 0.9 * Math.sin(a) + 0.12, 0);
-    p.rotation.z = Math.atan2(0.9 * Math.cos(a), 1.9 * Math.sin(a));
-  }
-  put(bridge, rbox(0.12, 1, 0.12, 0.03), plankMat, -2, 0.5, 0.6);
-  put(bridge, rbox(0.12, 1, 0.12, 0.03), plankMat, 2, 0.5, 0.6);
-  bridge.position.set(5.4, 0.22, 2.9);
-  bridge.rotation.x = -Math.PI / 2;
-  scene.add(bridge);
-  pops.push({ g: bridge, open: bridgeOpen(prog, 2), delay: 0.5 + path.length * 0.18 });
+  const map = mapBook(scene, prog, path, startSpread(prog));
 
   // Bobbin on the map
   const bob = bobbinModel(outfitById(prog.outfit));
   bob.group.scale.setScalar(1.25);
   scene.add(bob.group);
-  const place = (i: number) => { const [x, z] = SPOT[path[i]]; bob.group.position.set(x, 0.26, z + 0.15); };
+  const place = (i: number) => { const [x, z] = map.spot(path[i]); bob.group.position.set(x, 0.26, z + 0.15); };
   place(at);
   let walk: { from: number; to: number; t: number } | null = null;
   let facing: 1 | -1 = 1;
@@ -283,7 +159,9 @@ function openMap() {
     h('div', { class: 'pill', 'aria-label': `${prog.buttons} Buttons` }, iconSpan(BUTTON_ICON, 28), String(prog.buttons)),
     h('div', { class: 'pill', 'aria-label': `Dragon Coins: ${tt.coins} of ${ALL_COINS}` }, iconSpan(MOON_COIN(), 28), `${tt.coins}/${ALL_COINS}`),
     h('div', { class: 'pill', 'aria-label': `Story Pages: ${tt.pages} of ${PAGE_ORDER.length}` }, iconSpan(PAGE_ICON(), 28), `${tt.pages}/${PAGE_ORDER.length}`));
-  const over = WORLDS[1], across = bridgeOpen(prog, over.n);
+  // The next bridge that is still up
+  const ahead = [...WORLDS, ...COMING].filter((w) => w.n > 1);
+  const over = ahead.find((w) => !bridgeOpen(prog, w.n)) ?? ahead[ahead.length - 1], across = bridgeOpen(prog, over.n);
   const gate = h('div', { class: 'pill bb-gate', 'aria-label': across ? `The bridge to ${over.name} is open` : `The bridge needs ${over.gate} Dragon Coins` },
     iconSpan(BRIDGE_ICON, 34), iconSpan(MOON_COIN(across), 28), across ? over.name : `${Math.min(tt.coins, over.gate)}/${over.gate}`);
   const play = button({ icon: 'play', label: 'Play', colour: 'green', big: true, onClick: () => enter() });
@@ -293,8 +171,10 @@ function openMap() {
   shopBtn.innerHTML = THIMBLE_ICON;
   shopBtn.addEventListener('click', () => { sfx('tap'); openShop(bob); });
   const bottom = h('div', { class: 'ds-bottom above-touch' }, book, shopBtn, play);
-  s.root.append(top, gate, bottom);
-  s.screen.push(() => { top.remove(); gate.remove(); bottom.remove(); });
+  const turner = h('button', { class: 'btn round white bb-turn', type: 'button' });
+  turner.addEventListener('click', () => turnPage(map.spread ? 0 : 1));
+  s.root.append(top, gate, bottom, turner);
+  s.screen.push(() => { top.remove(); gate.remove(); bottom.remove(); turner.remove(); });
 
   const describe = () => {
     const id = path[at];
@@ -308,8 +188,34 @@ function openMap() {
   };
   describe();
 
+  const turned = () => {
+    const back = map.spread === 1;
+    turner.innerHTML = PAGE_TURN;
+    turner.classList.toggle('back', back);
+    turner.setAttribute('aria-label', back ? 'Turn back to Worlds 1 and 2' : 'Turn the page to Worlds 3 and 4');
+    if (walk) walk.t = 1;
+  };
+  const turnPage = (to: 0 | 1) => {
+    if (!map.turn(to)) return;
+    sfx('whoosh');
+  };
+  map.onTurned = turned;
+  turned();
+  const tell = (text: string) => { sfx('oops'); toast(s.root, text, 'star'); speak(text); };
+  /** A bridge that is up, or a page that has nothing to walk to yet. */
+  const notYet = (n: number) => {
+    const w = [...WORLDS, ...COMING].find((x) => x.n === n)!, before = WORLDS.find((x) => x.n === (n > 2 ? 2 : 1))!;
+    if (!prog.worlds[before.n].done) tell(`Finish ${before.name} first!`);
+    else if (!bridgeOpen(prog, n)) tell(`The bridge needs ${w.gate} Dragon Coins. You have ${tt.coins}!`);
+    else if (COMING.includes(w as never)) tell(`${w.name} is still being painted!`);
+  };
+
   const walkTo = (i: number) => {
-    if (i < 0 || i >= path.length || i === at || walk) return;
+    if (walk || map.turning) return;
+    // Off the end of a spread: the page turns to see what is next
+    if (i >= path.length) { turnPage(1); return; }
+    if (map.spread !== spreadOf(path[at])) { turnPage(spreadOf(path[at])); return; }
+    if (i < 0 || i === at) return;
     if (!isOpen(prog, path[i])) { sfx('oops'); toast(s.root, 'Finish the level before first!', 'star'); return; }
     const step = i > at ? at + 1 : at - 1;
     if (!isOpen(prog, path[step])) { sfx('oops'); return; }
@@ -319,6 +225,8 @@ function openMap() {
   };
   let enterAfter = false;
   const enter = () => {
+    if (map.turning) return;
+    if (map.spread !== spreadOf(path[at])) { turnPage(spreadOf(path[at])); return; }
     if (walk) { enterAfter = true; return; }
     if (!isOpen(prog, path[at])) return;
     sfx('go');
@@ -333,15 +241,24 @@ function openMap() {
   };
 
   const ray = pickRay();
-  const onDown = (e: PointerEvent) => {
+  // A tap walks to a spot; a swipe across the book turns the page
+  let from: { x: number; y: number } | null = null;
+  const onDown = (e: PointerEvent) => { from = { x: e.clientX, y: e.clientY }; };
+  const onUp = (e: PointerEvent) => {
+    if (!from) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    from = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { turnPage(dx < 0 ? 1 : 0); return; }
+    if (Math.hypot(dx, dy) > 40) return;
     const r = stage.renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    const hit = ray.intersectObjects(hits)[0];
+    const hit = ray.intersectObjects(map.hits())[0]?.object.userData.hit as MapHit | undefined;
     if (!hit) return;
-    const i = hit.object.userData.i as number;
-    if (i === at && !walk) enter(); else walkTo(i);
+    if (hit.i === undefined) notYet(hit.world!);
+    else if (hit.i === at && !walk) enter(); else walkTo(hit.i);
   };
   stage.renderer.domElement.addEventListener('pointerdown', onDown);
+  stage.renderer.domElement.addEventListener('pointerup', onUp);
 
   let prevX = 0, time = 0, panelWas = false;
   stage.onFrame((dtRaw) => {
@@ -354,24 +271,19 @@ function openMap() {
     const panelOpen = !!document.querySelector('.panel');
     if (!panelOpen && !panelWas) {
       if (mx > 0.5 && prevX <= 0.5) walkTo(at + 1);
-      if (mx < -0.5 && prevX >= -0.5) walkTo(at - 1);
+      if (mx < -0.5 && prevX >= -0.5) { if (map.spread > spreadOf(path[at])) turnPage(0); else walkTo(at - 1); }
       if (input.pressed('a')) enter();
       if (input.pressed('pause')) { s.ctx.menu(); return; }
     }
     panelWas = panelOpen;
     prevX = mx;
-    // Pop-ups fold up from the page
-    for (const p of pops) {
-      const goal = p.open ? 0 : -Math.PI / 2 + 0.02;
-      const k = time > p.delay ? Math.min(1, dt * 7) : 0;
-      p.g.rotation.x += (goal - p.g.rotation.x) * k;
-      const sails = p.g.userData.sails as THREE.Object3D | undefined;
-      if (sails) sails.rotation.z = -time * 1.4;
-    }
+    map.update(dt, time);
     let speed = 0;
-    if (walk) {
+    // Over to the next spread: up to the edge, round with the page, and on
+    if (walk && spreadOf(path[walk.from]) !== spreadOf(path[walk.to])) { if (map.spread !== spreadOf(path[walk.to])) turnPage(spreadOf(path[walk.to])); }
+    if (walk && !map.turning) {
       walk.t += dt / 0.55;
-      const [ax, az] = SPOT[path[walk.from]], [bx, bz] = SPOT[path[walk.to]];
+      const [ax, az] = map.spot(path[walk.from]), [bx, bz] = map.spot(path[walk.to]);
       const k = Math.min(1, walk.t);
       const e = k * k * (3 - 2 * k);
       bob.group.position.set(ax + (bx - ax) * e, 0.26 + Math.abs(Math.sin(k * Math.PI * 3)) * 0.12, az + (bz - az) * e + 0.15);
@@ -384,10 +296,11 @@ function openMap() {
     }
     bob.update(dt, time, { speed, air: false, vy: 0, glide: false, scamper: false, facing, tumble: 0, flash: false, bubble: false });
     bob.group.rotation.y = walk ? 0 : Math.sin(time * 0.8) * 0.25;
+    bob.group.visible = !map.turning && map.spread === spreadOf(path[walk ? walk.to : at]);
   });
   stage.start();
 
-  if (isTest()) (window as any).__bobbin = { screen: 'map', prog, openLevel, openMap, openShop: () => openShop(bob), openBook };
+  if (isTest()) (window as any).__bobbin = { screen: 'map', prog, openLevel, openMap, openShop: () => openShop(bob), openBook, turnPage, get spread() { return map.spread; }, get turning() { return map.turning; } };
 }
 
 // ---------------------------------------------------------------- storybook and shop

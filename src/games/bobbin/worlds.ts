@@ -32,9 +32,15 @@ export const WORLDS: WorldDef[] = [
   },
   {
     n: 2, name: 'Whistlewood', cheer: 'Whistlewood!', music: 'bobbin', levels: ['2-1', '2-2', '2-3'], hidden: [], finale: '2-3', gate: 6, spread: 0,
-    spots: { '2-1': [8.7, 2.7], '2-2': [9.6, -0.4], '2-3': [8.5, -3.1] },
+    spots: { '2-1': [4.0, 2.3], '2-2': [5.4, -0.8], '2-3': [7.9, -2.3] },
   },
 ];
+
+/** Worlds with a page in the storybook but no levels yet: drawn as question marks until they join WORLDS. */
+export const COMING: { n: number; name: string; gate: number; spread: 0 | 1; spots: [number, number][] }[] = [
+  { n: 3, name: 'Puddlewick', gate: 14, spread: 1, spots: [[-9.2, 0.8], [-7.2, -0.6], [-5.2, 2.4], [-3.9, -0.3], [-2.0, 1.4]] },
+  { n: 4, name: 'Cloudpeak', gate: 26, spread: 1, spots: [[2.6, 2.6], [5.2, 1.7], [7.8, 0.5]] },
+].filter((c) => !WORLDS.some((w) => w.n === c.n)) as never;
 
 export const worldNo = (id: string): number => Number(id[0]) || 1;
 export const worldOfLevel = (id: string): WorldDef | undefined => WORLDS.find((w) => w.levels.includes(id));

@@ -940,7 +940,7 @@ Played through from the first card to the results on 24 December, by a script wi
 **Session Bobbin M4**
 
 - [x] **14** One level list shared with the Town Hall
-- [ ] **16** Two-spread storybook map with page turns
+- [x] **16** Two-spread storybook map with page turns _(Worlds 3 and 4 are question marks until their levels are made in M6 and M7)_
 - [x] **17** Scamper in the validator from World 3
 
 **Session Bobbin M5**
