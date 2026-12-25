@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { bits } from '../../core/calm';
 import { PAL } from '../../core/palette';
+import { cutFrame } from '../../core/spriteImage';
+import { loadAtlas } from '../../core/sprites';
 
 export type Bit = 'heart' | 'star' | 'bubble' | 'note' | 'puff' | 'drop' | 'zed';
 const MOST = 36;
@@ -15,6 +17,20 @@ const DRAW: Record<Bit, (g: CanvasRenderingContext2D) => void> = {
   drop: (g) => { g.fillStyle = PAL.sky; g.beginPath(); g.moveTo(32, 6); g.quadraticCurveTo(56, 38, 32, 58); g.quadraticCurveTo(8, 38, 32, 6); g.fill(); },
   zed: (g) => { g.strokeStyle = PAL.purple; g.lineWidth = 9; g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.moveTo(16, 14); g.lineTo(48, 14); g.lineTo(16, 50); g.lineTo(48, 50); g.stroke(); },
 };
+
+/** Puts the picture made in Blender over the drawing, when it comes. */
+async function picture(k: Bit, c: HTMLCanvasElement, g: CanvasRenderingContext2D, t: THREE.Texture): Promise<void> {
+  const atlas = await loadAtlas('dream', 'bits'), p = atlas && cutFrame('dream/bits', atlas, `fx_${k}`);
+  if (!p) return;
+  const img = new Image();
+  img.src = p.href;
+  try { await img.decode(); } catch { return; }
+  // The picture is trimmed, so it goes back where it was in its square
+  const s = 64 / 128;
+  g.clearRect(0, 0, c.width, c.height);
+  g.drawImage(img, 32 - p.ox * s, 32 - p.oy * s, p.w * s, p.h * s);
+  t.needsUpdate = true;
+}
 
 interface One { s: THREE.Sprite; t: number; life: number; v: THREE.Vector3; size: number }
 
@@ -35,6 +51,7 @@ export class Fx {
       t.colorSpace = THREE.SRGBColorSpace;
       m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false });
       this.mats.set(k, m);
+      if (g) void picture(k, c, g, t);
     }
     return m;
   }

@@ -2,11 +2,14 @@
 import { sfx, tune } from '../../core/audio';
 import { speak } from '../../core/speak';
 import { confetti, h, htmlEl } from '../../ui/dom';
+import { layered, dress } from '../../homework/spell/sprites';
 import { petBody, portraits } from './friends';
 import { PETS, type PetKind, type Present } from './progress';
 
-const BOX = `<svg viewBox="0 0 200 200" class="box" aria-hidden="true"><g class="base"><rect x="26" y="84" width="148" height="104" rx="14" fill="#F2729B" stroke="#23324A" stroke-width="5"/><rect x="86" y="84" width="28" height="104" fill="#9EE6C9"/></g>
-<g class="lid"><rect x="14" y="54" width="172" height="40" rx="12" fill="#FFC2A1" stroke="#23324A" stroke-width="5"/><rect x="86" y="54" width="28" height="40" fill="#9EE6C9"/><path d="M100 54C70 8 38 26 52 44c8 10 30 12 48 10 18 2 40 0 48-10 14-18-18-36-48 10z" fill="#9EE6C9" stroke="#23324A" stroke-width="5" stroke-linejoin="round"/></g></svg>`;
+/** One dot of the pictures, in the drawing's own size. */
+const K = 0.44;
+const BOX = `<svg viewBox="0 0 200 200" class="box" aria-hidden="true"><g class="base">${layered('dream/bits', 'gift_base', 100, 152, K, `<rect x="26" y="84" width="148" height="104" rx="14" fill="#F2729B" stroke="#23324A" stroke-width="5"/><rect x="86" y="84" width="28" height="104" fill="#9EE6C9"/>`)}</g>
+<g class="lid">${layered('dream/bits', 'gift_lid', 100, 152, K, `<rect x="14" y="54" width="172" height="40" rx="12" fill="#FFC2A1" stroke="#23324A" stroke-width="5"/><rect x="86" y="54" width="28" height="40" fill="#9EE6C9"/><path d="M100 54C70 8 38 26 52 44c8 10 30 12 48 10 18 2 40 0 48-10 14-18-18-36-48 10z" fill="#9EE6C9" stroke="#23324A" stroke-width="5" stroke-linejoin="round"/>`)}</g></svg>`;
 
 const WORDS: Record<Present, string> = {
   pet: 'A pet! Who would you like to live with you?', 'room:attic': 'A new room! The Attic!', 'set:cottage': 'The Cosy Cottage furniture!', exterior: 'Paint for the outside of your house!',
@@ -50,6 +53,7 @@ export function openPresent(root: HTMLElement, what: Present, done: (pet?: PetKi
   });
   stage.append(title, box);
   root.append(stage);
+  dress(box);
   box.focus();
   void speak('A present for your house! Tap it three times!');
   return close;

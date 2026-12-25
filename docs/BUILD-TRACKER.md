@@ -573,11 +573,11 @@ M7 done 24 December. The game opens on the whole dolls' house, then goes to your
 
 People done 24 December: Pom-Pom, Lulu Lamb, Barnaby Bun, Mr Bumble, and the kitten, puppy and bunny (`art/blender/dream/people.py`). They are moved by turning their parts in `toys.ts`, not by a rig, and the code-made ones step in if a file is missing. The furniture was done with M3 and M4. 
 
-House done 24 December: the stairs, front door, coat hooks and roof (`art/blender/dream/house.py`). The rooms' walls, floors, archways and floor edges stay code-made, because the children paint them and each room is merged for speed. They already have the shapes the art list asks for (`room_*`, `house_frame`, `house_hall`, `house_landing`), so no models are needed. Still to make: `present_box` (drawn as a picture now), `glitter_star`, and the effect and screen pictures.
+House done 24 December: the stairs, front door, coat hooks and roof (`art/blender/dream/house.py`). The rooms' walls, floors, archways and floor edges stay code-made, because the children paint them and each room is merged for speed. They already have the shapes the art list asks for (`room_*`, `house_frame`, `house_hall`, `house_landing`), so no models are needed. Pictures done 25 December (`art/blender/dream/sprites/dream_bits.py`): the present (its lid flies off), the hearts, stars, puffs, bubbles, drops, notes and Zs, and the room and paint icons redrawn with an ink line. `glitter_star` as something to collect comes with change 16, which is not built: the shared star is ready for it. The Attic's and Treehouse's icons come with those rooms.
 
 Played through from the first card to the results on 24 December, by a script with one finger, as a new Little Helper and a new older child, on a phone and a tablet size (`node scripts/dream-smoke.mjs`, change 28). It is not the children, and not their tablets. That found and fixed: a visitor rang before a new child had touched anything (now after the first piece goes in), a visitor's card could cover the results, a slanting pull from the tray only scrolled it, and "1 things". Daily stars and the shop have no tests because they are not built (changes 16 and 21).
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
 - [x] **28** Tests for the new rules (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
