@@ -30,7 +30,7 @@ export function crateQuestions(qs: (YoungQ | OlderQ)[]): Quick[] {
 }
 
 const INK = '#23324A';
-const crateArt = (strips: number) => `<svg viewBox="0 0 160 140" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g class="lid"><path d="M10 40h140v18H10z" fill="#D9A066" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></g><path d="M18 58h124v74H18z" fill="var(--g)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M18 82h124M18 107h124" stroke="${INK}" stroke-width="2" opacity=".25"/><circle cx="80" cy="95" r="23" fill="#FFF8EC" stroke="${INK}" stroke-width="3"/><text x="80" y="107" font-size="34" font-weight="800" text-anchor="middle" fill="${INK}">?</text>${Array.from({ length: strips }, (_, k) => `<path class="tape" data-k="${k}" d="M${28 + k * 31} 34h13v42l-6.500-5-6.500 5z" fill="#FFF1A8" stroke="#D9A066" stroke-width="2"/>`).join('')}</svg>`;
+const crateArt = (strips: number) => `<svg viewBox="0 0 160 140" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g class="lid"><path d="M10 40h140v18H10z" fill="#D9A066" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></g><path d="M18 58h124v74H18z" fill="var(--g)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M18 82h124M18 107h124" stroke="${INK}" stroke-width="2" opacity=".25"/><circle cx="80" cy="95" r="23" fill="#FFF8EC" stroke="${INK}" stroke-width="3"/><text x="80" y="107" font-size="34" font-weight="800" text-anchor="middle" fill="${INK}">?</text>${Array.from({ length: strips }, (_, k) => `<path class="tape" data-k="${k}" d="M${28 + k * 31} 34h13v42l-6.5-5-6.5 5z" fill="#FFF1A8" stroke="#D9A066" stroke-width="2"/>`).join('')}</svg>`;
 
 export function show(app: MuseumApp, p: DiscoveryPack): void {
   const { s, rng: r, young } = app;
@@ -68,7 +68,7 @@ export function show(app: MuseumApp, p: DiscoveryPack): void {
     if (quiz && tries === 0) right++;
     app.answered(tries === 0, (performance.now() - shownAt) / 1000);
     crate.querySelector(`.tape[data-k="${i}"]`)?.classList.add('torn');
-    sfx('rustle'); sfx('coin');
+    sfx('unwrap'); sfx('coin');
     i++;
     if (i < total) void app.say(['Yes!', 'Rip! Well done!', 'You remembered!'][i % 3]).then(() => app.later(next, 350));
     else app.later(open, 700);

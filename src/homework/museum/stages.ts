@@ -4,6 +4,7 @@
  * into the shell's main area and calls `done` when the child has finished.
  * Everything is big buttons, so it works by touch and by keyboard.
  */
+import { right as yay, wrong as boop } from './juice';
 import { sfx } from '../../core/audio';
 import { DESIGNS } from '../../discovery/designs';
 import { orderSteps, sceneFor, sortItems, type Create, type Exhibit } from '../../discovery/exhibits';
@@ -62,7 +63,7 @@ export function investigate(x: StageCtx, e: Exhibit): void {
   function tap(id: string, b: HTMLElement) {
     if (i >= ids.length) return;
     if (id === ids[i]) {
-      sfx('coin');
+      yay(b, tries === 0);
       btns.forEach((q) => q.classList.remove('glow'));
       b.classList.add('found');
       b.append(h('span', { class: 'mu-spot-label' }, nameOf(id).replace(/^(the|a|an|some) /, '')));
@@ -75,7 +76,7 @@ export function investigate(x: StageCtx, e: Exhibit): void {
       return;
     }
     tries++;
-    sfx('oops');
+    boop(b);
     const t = `That's ${nameOf(id)}. Find ${nameOf(ids[i])}.`;
     note.textContent = t; x.say(t);
     if (tries >= x.plan.hintAfter) btns[sc.spots.findIndex((s) => s.id === ids[i])].classList.add('glow');
@@ -105,7 +106,7 @@ function predict(x: StageCtx, e: Exhibit): void {
   function pick(k: number) {
     if (picked) return; picked = true;
     const ok = k === pr.answer;
-    sfx(ok ? 'coin' : 'tap');
+    if (ok) yay(opts[k]); else sfx('tap');
     // A prediction is a guess: having a go is what counts, so it is never a wrong answer
     x.answered(true, (performance.now() - shownAt) / 1000);
     opts.forEach((b, n) => { b.setAttribute('disabled', ''); if (n === pr.answer) b.classList.add('good'); });
@@ -170,8 +171,8 @@ export function experiment(x: StageCtx, e: Exhibit): void {
       const b = h('button', { class: 'mu-opt mu-chart-opt', type: 'button', 'data-right': String(o.right) }, h('b', {}, o.label));
       b.addEventListener('click', () => {
         if (done) return;
-        if (!o.right) { missed = true; sfx('oops'); b.setAttribute('disabled', ''); note.textContent = 'Look along the tops of the bars again.'; x.say('Look along the tops of the bars again.'); return; }
-        done = true; sfx('coin'); b.classList.add('good');
+        if (!o.right) { missed = true; boop(b); b.setAttribute('disabled', ''); note.textContent = 'Look along the tops of the bars again.'; x.say('Look along the tops of the bars again.'); return; }
+        done = true; yay(b, !missed); b.classList.add('good');
         x.answered(!missed, (performance.now() - asked) / 1000);
         note.textContent = 'Yes! You read your own chart.'; x.say('Yes! You read your own chart.');
         if (!missed) confettiBurst(x.s.box, { amount: 24 });
@@ -257,8 +258,7 @@ function orderTask(x: StageCtx, cr: Extract<Create, { kind: 'order' }>, ask: str
         return;
       }
       tries++;
-      sfx('oops');
-      b.classList.add('shake'); x.later(() => b.classList.remove('shake'), 400);
+      boop(b);
       if (tries >= x.plan.hintAfter) tilesEl.querySelector(`[data-step="${at}"]`)?.classList.add('glow');
       x.say(at === 0 ? 'Not that one yet. What comes first?' : 'Not that one yet. What comes next?');
     });
@@ -288,7 +288,7 @@ function sortTask(x: StageCtx, cr: Extract<Create, { kind: 'sort' }>, ask: strin
     if (i >= items.length) return;
     const it = items[i];
     if (it.bin === k) {
-      sfx('coin');
+      yay(bins[k], tries === 0);
       list.append(h('span', { class: 'mu-bin-item', html: it.pic, title: it.label }));
       i++; tries = 0;
       if (i === items.length) {
@@ -298,7 +298,7 @@ function sortTask(x: StageCtx, cr: Extract<Create, { kind: 'sort' }>, ask: strin
       return;
     }
     tries++;
-    sfx('oops');
+    boop(bins[k]);
     x.say(cr.hint ? (x.young ? cr.hint.young : cr.hint.older) : 'Look again. Which box fits?');
     if (tries < x.plan.hintAfter) return;
     bins[it.bin].classList.add('glow');

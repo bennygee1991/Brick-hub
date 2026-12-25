@@ -7,6 +7,7 @@ import * as R from './pics3';
 export const BATCH2_EXHIBITS: Exhibit[] = [
   {
     pack: 'plants', gallery: 'plants',
+    greet: { young: 'Hello! My roots are tickly!', older: 'Hello! My leaves are up here, but a lot goes on under the ground.' },
     meet: { young: "Hello! I'm Curio. Let's find out how plants grow!", older: "Welcome back to the Plant Lab! I'm Curio. Today: the parts of a plant, what each part does, and how seeds travel." },
     find: { young: ['flower', 'roots'], older: ['flower', 'leaf', 'stem', 'roots', 'bee', 'seeds'] },
     predict: {
@@ -33,6 +34,7 @@ export const BATCH2_EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'skeleton', gallery: 'body',
+    greet: { young: 'Rattle rattle! Shake my hand!', older: 'Rattle rattle! You have bones just like mine. Yours are only better hidden!' },
     meet: { young: "Hello! I'm Curio. Let's look inside your body!", older: "Welcome to the Human Body gallery! I'm Curio. Today we'll find out what your skeleton does, and how muscles move your bones." },
     find: { young: ['skull', 'ribs'], older: ['skull', 'ribs', 'knee', 'biceps', 'elbow'] },
     predict: {
@@ -59,6 +61,7 @@ export const BATCH2_EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'senses', gallery: 'body',
+    greet: { young: 'Boo-boop! What can you hear?', older: 'Look, listen, sniff! I am using my senses. Which one are you using now?' },
     meet: { young: "Hello! I'm Curio. Let's use our five senses!", older: "Welcome to the Human Body gallery! I'm Curio. Today we're exploring the five senses and the body parts we use for each." },
     find: { young: ['eye', 'nose'], older: ['eye', 'ear', 'nose', 'tongue', 'hand'] },
     predict: {
@@ -85,6 +88,7 @@ export const BATCH2_EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'materials', gallery: 'science',
+    greet: { young: 'Tap me! Am I hard or soft?', older: 'Tap, squash, bend! What do you think I am made of?' },
     meet: { young: "Hello! I'm Curio. What are things made of? Let's find out!", older: "Welcome back to the Science Lab! I'm Curio. Today we're material detectives: what things are made of, and why." },
     find: { young: ['window', 'pan'], older: ['window', 'cup', 'pan', 'table'] },
     predict: {

@@ -3992,3 +3992,53 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 /* With the whole house in view, its rooms are there to tap */
 .dream-root.whole .dream-tabs, .dream-root.whole .dream-hearts { opacity: 0; visibility: hidden; } .dream-root.whole .stick-zone, .dream-root.whole .thint.move { opacity: 0; }
 .dream-root.whole .dream-all { outline: 5px solid #FFD84D; }
+/* The Discovery Museum in 3D (museum/world3d.ts) */
+.mu3 { position: absolute; inset: 0; z-index: 26; overflow: hidden; background: #D6EEFF; outline: none; }
+.mu3.off { visibility: hidden; z-index: 24; }
+.hw-round.mu3-away { visibility: hidden; }
+.hw-round.mu3-away .hw-toast { visibility: visible; }
+.hw-round.mu3-over { animation: none; background: linear-gradient(rgba(255, 249, 238, .84), rgba(255, 249, 238, .84)), var(--behind) center / cover; }
+.mu3 .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.mu3-top { position: absolute; left: 0; right: 0; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); pointer-events: none; }
+.mu3-top > * { pointer-events: auto; }
+.mu3-top .spacer { flex: 1; pointer-events: none; }
+.mu3-title { display: flex; align-items: center; gap: 8px; min-height: 56px; font-size: 22px; font-weight: 700; border: 4px solid var(--g); }
+.mu3-title svg { width: 36px; height: 36px; }
+.mu3-pass { display: flex; align-items: center; gap: 8px; min-height: 64px; min-width: 64px; font-size: 20px; }
+.mu3-dock { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 3; display: flex; gap: 8px; padding: 6px 8px; border-radius: 24px; background: rgba(255, 255, 255, .85); box-shadow: 0 5px 0 rgba(47, 59, 82, .15); }
+.mu3-dock-btn { position: relative; width: 60px; height: 60px; border: 3px solid var(--c); border-radius: 18px; background: #fff; padding: 4px; cursor: pointer; }
+.young .mu3-dock-btn, .mu3.young .mu3-dock-btn { width: 72px; height: 72px; }
+.mu3-dock-btn svg { width: 100%; height: 100%; display: block; }
+.mu3-dock-btn.gold { background: #FFF1A8; border-color: #F5A524; }
+.mu3-dock-btn:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
+.mu3-go { position: absolute; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 96px); z-index: 3; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 72px; font-size: 24px; animation: pop .25s; }
+.mu3-go[hidden] { display: none; }
+.mu3-go-pic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 34px; }
+.mu3-go-pic svg { width: 46px; height: 46px; }
+.mu3-says { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(82px, calc(env(safe-area-inset-top) + 78px)); z-index: 3; display: flex; align-items: flex-end; gap: 6px; max-width: min(560px, 62vw); opacity: 0; transform: translateY(-8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.mu3-says.on { opacity: 1; transform: none; pointer-events: auto; }
+.mu3-says span svg { width: 72px; height: 78px; display: block; }
+.mu3-says p { margin: 0 0 16px; padding: 10px 16px; border-radius: 20px; background: rgba(255, 255, 255, .96); box-shadow: 0 5px 0 rgba(47, 59, 82, .15); font-size: 19px; font-weight: 700; line-height: 1.3; }
+.mu3-fade { position: absolute; inset: 0; z-index: 4; background: #FFF8EC; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.mu3-fade.on { opacity: 1; }
+.mu-fly { position: absolute; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.mu-fly i { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(245, 165, 36, .55); animation: mu-fly .72s ease-in both; }
+.mu-fly.still i { animation: mu-fly-still .7s both; }
+@keyframes mu-fly { 0% { transform: none; opacity: 1; } 35% { transform: translate(var(--sx), var(--sy)) scale(1.2); } 100% { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: .2; } }
+@keyframes mu-fly-still { from { transform: translate(var(--sx), var(--sy)); opacity: 1; } to { transform: translate(var(--sx), var(--sy)); opacity: 0; } }
+.mu-wobble { animation: mu-wobble .35s; }
+@keyframes mu-wobble { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-3px); } }
+.mu-step.ticked .mu-step-n { animation: mu-tick .5s; }
+@keyframes mu-tick { 40% { transform: scale(1.25); } }
+.mu-stars .on svg { animation: pop .4s both; }
+.mu-stars .on:nth-child(2) svg { animation-delay: .15s; }
+.mu-stars .on:nth-child(3) svg { animation-delay: .3s; }
+@media (max-height: 480px) {
+  .mu3-title { font-size: 19px; }
+  .mu3-dock-btn { width: 56px; height: 56px; }
+  .mu3-says { max-width: 54vw; }
+  .mu3-go { left: auto; right: max(12px, env(safe-area-inset-right)); transform: none; min-height: 64px; }
+  .mu3-says span svg { width: 56px; height: 60px; }
+  .mu3-says p { font-size: 17px; margin-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .mu3-fade, .mu3-says { transition: none; } .mu-wobble, .mu-step.ticked .mu-step-n, .mu-stars .on svg { animation: none; } }

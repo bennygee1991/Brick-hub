@@ -27,6 +27,8 @@ import * as mine from './screens/mine';
 import * as passport from './screens/passport';
 import * as quiz from './screens/quiz';
 import * as stage from './screens/stage';
+import { freshStreak } from './juice';
+import type { MuseumWorld } from './world3d';
 
 const SCREENS = {
   hall: hall.show, exhibit: exhibit.show, stage: stage.show, meet: stage.meet, game: stage.game,
@@ -49,6 +51,8 @@ export interface MuseumApp extends Life {
   young: boolean;
   rng: () => number;
   s: Shell;
+  /** The museum to walk round, when this device can show it (none: the flat hall). */
+  world: MuseumWorld | null;
   /** The train ticket earned on this visit, if any. */
   ticket: Ticket | null;
   /** Where Back and Escape go from here (none: out of the museum). */
@@ -81,8 +85,11 @@ export function museumApp(child: Child, s: Shell, rng: () => number): MuseumApp 
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const endLife = () => { token++; timers.forEach(clearTimeout); timers.clear(); };
 
+  freshStreak();
+  /** In the 3D museum the hall is the museum itself, and everything else is a panel over it. */
+  const panel = (on: boolean) => { if (!app.world) return; if (on) app.world.cover(s.box); s.box.classList.toggle('mu3-away', !on); };
   const app: MuseumApp = {
-    child, young, rng, s, ticket: null, up: null, onArrow: null, onDigit: null,
+    child, young, rng, s, world: null, ticket: null, up: null, onArrow: null, onDigit: null,
     alive: () => !closed,
     later: () => {},
     go(id, ...args) {
@@ -97,8 +104,9 @@ export function museumApp(child: Child, s: Shell, rng: () => number): MuseumApp 
         timers.add(t);
       };
       // A new rank is told on the way to the next quiet screen
-      if ((id === 'hall' || id === 'exhibit') && rankOf(child) > (progressFor(child.key).museum?.rank ?? 0)) { passport.rankUp(app, () => app.go(id, ...args)); return; }
+      if ((id === 'hall' || id === 'exhibit') && rankOf(child) > (progressFor(child.key).museum?.rank ?? 0)) { panel(true); passport.rankUp(app, () => app.go(id, ...args)); return; }
       app.up = null; app.onArrow = null; app.onDigit = null;
+      panel(id !== 'hall');
       s.head.querySelector('.hw-pips')?.remove();
       (SCREENS[id] as (a: MuseumApp, ...x: unknown[]) => void)(app, ...args);
     },
@@ -132,7 +140,7 @@ export function museumApp(child: Child, s: Shell, rng: () => number): MuseumApp 
       const list = app.stagesOf(p);
       app.go('exhibit', p, list[list.indexOf(st) + 1]);
     },
-    close() { if (closed) return; closed = true; endLife(); hush(); s.close(); },
+    close() { if (closed) return; closed = true; endLife(); hush(); app.world?.dispose(); s.close(); },
   };
   return app;
 }

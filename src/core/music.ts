@@ -10,7 +10,7 @@ import { audioContext, isMuted } from './audio';
 import { onSpeaking } from './speak';
 import { commit, getSave } from './state';
 
-export type MoodId = 'village' | 'night' | 'bolt' | 'turbo' | 'tower' | 'comet' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'keeper' | 'bobbin' | 'clickety' | 'goose' | 'demo';
+export type MoodId = 'village' | 'night' | 'bolt' | 'turbo' | 'tower' | 'comet' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'keeper' | 'bobbin' | 'clickety' | 'goose' | 'museum' | 'sleepover' | 'demo';
 
 interface Mood {
   bpm: number;
@@ -49,6 +49,9 @@ export const MOODS: Record<MoodId, Mood> = {
   clickety: { bpm: 96, root: 60, scale: MAJOR, chords: [0, 4, 3, 4], lead: 'triangle', arp: 'sine', drums: 1, seed: 211, busy: 0.4, volume: 0.8 },
   bobbin: { bpm: 104, root: 62, scale: MAJOR, chords: [0, 3, 4, 0], lead: 'triangle', arp: 'sine', drums: 1, seed: 167, busy: 0.55, volume: 0.9 },
   goose: { bpm: 132, root: 60, scale: MIXO, chords: [0, 6, 3, 4], lead: 'triangle', arp: 'square', drums: 2, seed: 173, busy: 0.6, volume: 0.8 },
+  // A thumb piano and a soft reed, and the same tune slowed down for bedtime
+  museum: { bpm: 92, root: 62, scale: MAJOR, chords: [0, 3, 5, 4], lead: 'triangle', arp: 'sine', drums: 0, seed: 227, busy: 0.35, volume: 0.8 },
+  sleepover: { bpm: 60, root: 57, scale: MAJOR, chords: [0, 3, 5, 4], lead: 'sine', arp: 'sine', drums: 0, seed: 227, busy: 0.2, volume: 0.65 },
   demo: { bpm: 96, root: 60, scale: MAJOR, chords: [0, 3, 4, 0], lead: 'triangle', arp: 'sine', drums: 1, seed: 5, busy: 0.4, volume: 1 },
 };
 

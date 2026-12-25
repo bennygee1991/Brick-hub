@@ -41,6 +41,8 @@ export type Create =
 export interface Exhibit {
   pack: string;
   gallery: GalleryId;
+  /** What the toy says when its case opens. */
+  greet: Two;
   meet: Two;
   /** Parts to find in the scene, by id: fewer for Ezra. */
   find: { young: string[]; older: string[] };
@@ -94,6 +96,7 @@ function primate(fur: string, tail: 'long' | 'curl' | 'none', big = false): stri
 export const EXHIBITS: Exhibit[] = [
   {
     pack: 'sunflowers', gallery: 'plants',
+    greet: { young: 'Hello up there! I love the Sun!', older: 'Good morning! I am facing the Sun. How tall do you think I will grow?' },
     meet: { young: "Hello! I'm Curio. Let's find out about sunflowers, the flowers that love the Sun!", older: "Welcome to the Plant Lab! I'm Curio, your guide. Today we're studying sunflowers: how they grow, and why they follow the Sun." },
     find: { young: ['petals', 'stem', 'leaf'], older: ['middle', 'petals', 'stem', 'leaf'] },
     predict: {
@@ -117,6 +120,7 @@ export const EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'tigers', gallery: 'animals',
+    greet: { young: 'Um, hello! Do you like my stripes?', older: 'Oh, hello. I was hiding. Did my stripes fool you?' },
     meet: { young: "Hello! I'm Curio. Let's meet the tiger, the biggest cat in the world!", older: "Welcome to Animal World! I'm Curio. Our first animal is the tiger: the largest wild cat, with a stripy coat that's one of a kind." },
     find: { young: ['stripes', 'tail', 'paws'], older: ['stripes', 'belly', 'tail', 'paws'] },
     predict: {
@@ -135,6 +139,7 @@ export const EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'monkeys', gallery: 'animals',
+    greet: { young: 'Ooh ooh! Come and swing with me!', older: "Ooh ooh! Watch what I can do. Let's swing through the trees!" },
     meet: { young: "Hello! I'm Curio. Let's swing into the trees and meet the monkeys!", older: "Welcome back to Animal World! Today: monkeys. They live in troops, eat fruit, and some have tails that can hold on like a hand." },
     find: { young: ['tail', 'hand', 'food'], older: ['tail', 'hand', 'face', 'food'] },
     predict: {
@@ -165,6 +170,7 @@ export const EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'hamsters', gallery: 'animals',
+    greet: { young: 'Yawn! Is it night yet?', older: 'Yawn! Who woke me up in the daytime? I am busy at night, you know.' },
     meet: { young: "Hello! I'm Curio. Let's meet the hamster. It has a secret in its cheeks!", older: "Welcome to Animal World! Today: hamsters. Small rodents with stretchy cheek pouches, teeth that never stop growing, and a busy night life." },
     find: { young: ['cheek', 'ear', 'nose'], older: ['cheek', 'ear', 'nose', 'teeth'] },
     predict: {
@@ -188,6 +194,7 @@ export const EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'octopuses', gallery: 'animals',
+    greet: { young: 'Ta-da! Look at my eight arms!', older: 'Ta-da! Eight arms and three hearts. Beat that!' },
     meet: { young: "Hello! I'm Curio. Let's dive under the sea and meet the octopus!", older: "Welcome to the deep end of Animal World! Today: the octopus. Eight arms, three hearts, no bones, and skin that can change colour." },
     find: { young: ['arm', 'eye', 'ink'], older: ['arm', 'suckers', 'eye', 'ink'] },
     predict: {
@@ -206,6 +213,7 @@ export const EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'moon', gallery: 'space',
+    greet: { young: 'Shh! I just put on my pyjamas.', older: 'Hello from the sky! I look different every night. Which shape is your favourite?' },
     meet: { young: "Hello! I'm Curio. Let's fly up and find out about the Moon!", older: "Welcome to the Space Gallery! I'm Curio. Today we're studying the Moon: why it shines, why it seems to change shape, and why it's covered in craters." },
     find: { young: ['crater', 'earth'], older: ['crater', 'earth', 'footprints'] },
     predict: {
@@ -229,6 +237,7 @@ export const EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'planets', gallery: 'space',
+    greet: { young: 'Whee! Round and round the Sun!', older: 'All eight of us are here, going round and round the Sun. Hop aboard!' },
     meet: { young: "Hello! I'm Curio. Let's zoom off and visit the planets!", older: "Welcome to the Space Gallery! Today we're touring the solar system: the Sun, and the eight planets that travel around it." },
     find: { young: ['sun', 'earth', 'saturn'], older: ['sun', 'earth', 'jupiter', 'saturn'] },
     predict: {
@@ -298,7 +307,8 @@ export function checkExhibit(e: Exhibit, packs: DiscoveryPack[]): string[] {
     if (!cr.hint?.young || !cr.hint.older) say('sort needs a hint for both children');
     for (const young of [true, false]) { const xs = sortItems(cr, young); if (xs.length < 4 || !xs.some((x) => x.bin === 0) || !xs.some((x) => x.bin === 1)) say(`sort needs at least 4 items in both groups${young ? ' for Ezra' : ''}`); }
   }
-  const words: string[] = [e.meet.young, e.meet.older, pr.q.young, pr.q.older, pr.result.young, pr.result.older, ...pr.options.map((o) => o.label), e.experiment.how.young, e.experiment.how.older, e.experiment.found.young, e.experiment.found.older, cr.ask.young, cr.ask.older, cr.title, e.why.q, ...e.why.options];
+  if (!e.greet?.young || !e.greet.older || e.greet.young.split(/\s+/).length > 12) say("needs a hello for both children (12 words at most for Ezra)");
+  const words: string[] = [e.greet?.young ?? '', e.greet?.older ?? '', e.meet.young, e.meet.older, pr.q.young, pr.q.older, pr.result.young, pr.result.older, ...pr.options.map((o) => o.label), e.experiment.how.young, e.experiment.how.older, e.experiment.found.young, e.experiment.found.older, cr.ask.young, cr.ask.older, cr.title, e.why.q, ...e.why.options];
   if (cr.kind === 'order') words.push(...cr.steps.map((s) => s.label));
   if (cr.kind === 'sort') words.push(cr.hint.young, cr.hint.older, ...cr.bins, ...cr.items.map((s) => s.label));
   words.forEach((t) => { if (LINKISH.test(t)) say(`no links in what the children see: "${t}"`); });

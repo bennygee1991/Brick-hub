@@ -20,6 +20,7 @@ import type { Child, Ticket } from '../family/family';
 import { ACTIVITY_ICONS } from './activities';
 import { museumApp } from './museum/app';
 import { openPack } from './museum/screens/hall';
+import { canWalk, openMuseumWorld } from './museum/world3d';
 import { shell } from './practice';
 
 export { packsFor, packState, type PackState } from './museum/packs';
@@ -28,6 +29,7 @@ export { passMark } from './museum/levels';
 export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () => number; onClose(sum: { ticket: Ticket | null }): void }): () => void {
   let left = false;
   const s = shell(parent, { title: 'Discovery Museum', icon: ACTIVITY_ICONS.discover, colour: '#2EC4B6', cls: 'discovery', young: o.child.track === 'rocket', onClose: () => leave() });
+  const flat = location.search.includes('flatmuseum');
   const app = museumApp(o.child, s, o.rng ?? Math.random);
   const leave = () => {
     if (left) return;
@@ -37,7 +39,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
     o.onClose({ ticket: app.ticket });
   };
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); if (app.up) app.up(); else leave(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (app.up) app.up(); else if (app.world) app.world.back(); else leave(); return; }
     if (/^[1-9]$/.test(e.key)) app.onDigit?.(Number(e.key));
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && app.onArrow) { e.preventDefault(); app.onArrow(e.key === 'ArrowRight' ? 1 : -1); }
   };
@@ -53,6 +55,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
       tryIt: (id: string) => app.go('tryIt', pack(id)), quiz: (id: string) => app.go('quiz', pack(id)), game: (id: string, g: string) => app.go('game', pack(id), g),
     };
   }
+  if (canWalk() && !flat) { try { app.world = openMuseumWorld(parent, app, { exhibit: (p) => openPack(app, p), leave }); } catch (e) { console.warn('The 3D museum could not open', e); app.world = null; } }
   app.go('hall');
   return leave;
 }

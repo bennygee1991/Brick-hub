@@ -99,6 +99,25 @@ Inside: three quick questions and one thing to find. It always opens. If fewer t
 right first time, it keeps its place and comes back in two days; the gold is never taken away. Exhibits
 finished before there were crates keep their three weeks. Two tablets keep the best of both.
 
+## The museum to walk round
+
+The hall is a 3D place (`museum/world3d.ts`, shapes in `museum/rooms3d.ts`): a round atrium under a glass roof with a door to
+each gallery, Curio at his desk, Pip and any Mystery Crates, a globe (tap it for a fact from a finished exhibit) and the
+stairs to My Museum. Walk with the thumb stick or arrow keys, or tap a door, a case, the floor or a picture in the bottom row.
+Each case shows its six stages as a ring; gold when passed, a lilac bow when new. Walking up and pressing Open (or tapping
+the case) lifts the glass, the toy hops out and says its `greet` line, and the usual panel opens with a blurred picture of the room behind it.
+
+- One gallery is loaded at a time, and nothing is drawn while a panel is open.
+- **Decision:** phones and tablets save battery by default, and still get the 3D museum at that gentler rate, as the classroom
+  does. The flat hall (`screens/hall.ts`) is for devices with no WebGL, or when a grown-up turns Battery saver on. `?flatmuseum` forces it for tests.
+- **Decision:** a case due for review shows as gold, not as a crate, so the crate stays a surprise.
+- Triangles about 54,000 in the atrium and 45,000 in a gallery, 71 to 103 draw calls (Battery saver look). With Fancy graphics
+  the shadows draw things twice: 122 to 165 calls, over the pack's target of 100.
+- Sounds: chime, stamp, brush, clink, rattle, unwrap, hoot, and a `museum` tune that plays only while walking. `juice.ts` is right and wrong.
+- Silly moments (`silly.ts`) happen at most once each in a visit. Reduced motion skips the waking and the fades.
+
+![](screenshots/mu3d-atrium.jpg) ![](screenshots/mu3d-gallery-animals.jpg) ![](screenshots/mu3d-phone.jpg)
+
 ## How it is built
 
 `src/homework/discovery.ts` opens the museum and looks after the keys. `museum/app.ts` knows who is

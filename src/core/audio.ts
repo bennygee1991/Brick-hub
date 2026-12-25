@@ -8,7 +8,7 @@
 import { Howl, Howler } from 'howler';
 import { commit, getSave } from './state';
 
-export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle' | 'quack' | 'squeak' | 'horn';
+export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle' | 'quack' | 'squeak' | 'horn' | 'chime' | 'stamp' | 'brush' | 'clink' | 'rattle' | 'unwrap' | 'hoot';
 
 let ctx: AudioContext | null = null;
 const howls = new Map<string, Howl>();
@@ -111,6 +111,14 @@ const SFX: Record<Sfx, Note[]> = {
   // A rubber duck: a soft double quack, and its squeak
   quack: [[420, 0], [380, 0.13]].flatMap(([f, t]) => [{ f, t, d: 0.1, type: 'sawtooth' as OscillatorType, v: 0.05, slide: f * 0.62 }, { f: f * 2.02, t, d: 0.08, type: 'triangle' as OscillatorType, v: 0.05, slide: f * 1.3 }]),
   squeak: [{ f: 900, t: 0, d: 0.12, type: 'triangle', v: 0.12, slide: 1900 }, { f: 1700, t: 0.12, d: 0.1, type: 'triangle', v: 0.08, slide: 1100 }],
+  // The Discovery Museum: a case opening (ding-dong), a passport stamp, a dig brush, a magnet, Mr Bones, crate tape, and Curio
+  chime: [[1319, 0], [1047, 0.22]].flatMap(([f, t]) => [{ f, t, d: 0.7, type: 'sine' as OscillatorType, v: 0.17 }, { f: f * 2, t, d: 0.35, type: 'sine' as OscillatorType, v: 0.05 }]),
+  stamp: [{ f: 150, t: 0, d: 0.16, type: 'sine', v: 0.42, slide: 58 }, { f: 420, t: 0, d: 0.04, type: 'triangle', v: 0.2, slide: 180 }],
+  brush: [0, 1, 2].map((i) => ({ f: 3000 - i * 350, t: i * 0.05, d: 0.06, type: 'sawtooth' as OscillatorType, v: 0.014, slide: 1500 })),
+  clink: [{ f: 2637, t: 0, d: 0.12, type: 'triangle', v: 0.13 }, { f: 3520, t: 0.05, d: 0.2, type: 'sine', v: 0.1 }],
+  rattle: [0, 1, 2, 3, 4].map((i) => ({ f: i % 2 ? 880 : 1180, t: i * 0.055, d: 0.04, type: 'triangle' as OscillatorType, v: 0.13, slide: 620 })),
+  unwrap: [0, 1, 2, 3, 4].map((i) => ({ f: 1500 + i * 420, t: i * 0.035, d: 0.045, type: 'sawtooth' as OscillatorType, v: 0.028, slide: 2600 + i * 420 })),
+  hoot: [[466, 0, 0.13], [392, 0.2, 0.34]].map(([f, t, d]) => ({ f, t, d, type: 'sine' as OscillatorType, v: 0.2, slide: f * 0.94 })),
   // A soft toy horn
   horn: [{ f: 392, t: 0, d: 0.16, type: 'triangle', v: 0.16 }, { f: 330, t: 0.17, d: 0.24, type: 'triangle', v: 0.16 }],
   cheer: [523, 659, 784, 1047].map((f, i) => ({ f, t: i * 0.11, d: i === 3 ? 0.45 : 0.14, type: 'triangle' as OscillatorType, v: 0.25 })),

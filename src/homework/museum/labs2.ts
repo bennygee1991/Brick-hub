@@ -81,7 +81,7 @@ function magnet(host: LabHost): HTMLElement {
     const thing = it ? `<g transform="translate(${up ? 82 : 82} ${up ? 62 : 86}) scale(.6)">${it.pic.replace(/<svg[^>]*>/, '').replace('</svg>', '')}</g>` : '';
     scene.innerHTML = art(`<rect width="200" height="130" fill="#FFFFFF"/><rect y="112" width="200" height="18" fill="#D9A066"/>${mag}${up ? `<path d="M60 58l-6-4M140 58l6-4" stroke="#5DB143" stroke-width="3" stroke-linecap="round"/>` : ''}${thing}`, it ? `${it.label}: ${it.pulls ? 'pulled up by the magnet' : 'stays on the table'}` : 'A magnet over the table');
     if (!it) return;
-    sfx(it.pulls ? 'coin' : 'tap');
+    sfx(it.pulls ? 'clink' : 'tap');
     const msg = it.pulls
       ? (host.young ? `Click! The magnet pulls the ${it.label.toLowerCase()}.` : `The magnet pulls the ${it.label.toLowerCase()}: it is made of ${it.what}.`)
       : (host.young ? `The ${it.label.toLowerCase()} stays still. No pull!` : `Nothing happens: the magnet does not pull on ${it.what}.`);

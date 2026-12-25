@@ -12,6 +12,7 @@ import { galleryColour } from './crate';
 
 export function show(app: MuseumApp): void {
   const { child: c, young, s } = app;
+  if (app.world) { s.main.replaceChildren(); app.world.enter(); return; }
   const packs = packsFor(c);
   const caseBtn = (p: DiscoveryPack) => {
     const st = packState(c, p);

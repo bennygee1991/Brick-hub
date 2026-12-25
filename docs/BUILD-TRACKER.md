@@ -859,9 +859,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Museum M4**
 
-- [ ] **30** Sound, juice and celebrations pass
-- [ ] **5** The walkable 3D Toy Museum
-- [ ] **6** Exhibit cases that wake up
+- [x] **30** Sound, juice and celebrations pass
+- [x] **5** The walkable 3D Toy Museum
+- [x] **6** Exhibit cases that wake up (toys are the packs' own pictures until the M-art session)
 
 **Session Museum M5**
 

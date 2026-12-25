@@ -60,7 +60,7 @@ export function show(app: MuseumApp, at?: string): void {
     const line = young ? `${g.young}! ${n ? `You have ${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] ?? n} ${n === 1 ? 'stamp' : 'stamps'}!` : 'No stamps yet. Let\'s get one!'}` : `${g.older}: ${n} of ${mine.length} stamped.`;
     if (!due) { app.tell(line); return; }
     touchProgress(c.key);
-    app.later(() => { sfx('pop'); sfx('pound'); confettiBurst(s.box, { amount: 30 }); }, 420);
+    app.later(() => { sfx('stamp'); confettiBurst(s.box, { amount: 30 }); }, 420);
     app.tell(line, young ? `Stamp! ${line}` : `A new stamp! ${line}`);
   };
 
@@ -101,4 +101,4 @@ export function rankUp(app: MuseumApp, then: () => void = () => app.go('hall')):
 }
 
 const INK = '#23324A';
-export const hatPic = (tier: number) => `<svg viewBox="0 0 120 80" role="img" aria-label="A museum hat" xmlns="http://www.w3.org/2000/svg"><ellipse cx="60" cy="58" rx="54" ry="13" fill="#1E9E92" stroke="${INK}" stroke-width="3"/><path d="M30 56C30 24 40 12 60 12S90 24 90 56C78 63 42 63 30 56z" fill="#2EC4B6" stroke="${INK}" stroke-width="3"/><path d="M30.500 44C44 52 76 52 89.500 44L90 56C78 63 42 63 30 56z" fill="${['#D9A066', '#CBD5E1', '#FFD84D'][tier - 1]}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M60 20l3.600 7.200 8 1.200-5.800 5.600 1.400 8L60 38.200 52.800 42l1.400-8-5.800-5.600 8-1.200z" fill="#FFD84D" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+export const hatPic = (tier: number) => `<svg viewBox="0 0 120 80" role="img" aria-label="A museum hat" xmlns="http://www.w3.org/2000/svg"><ellipse cx="60" cy="58" rx="54" ry="13" fill="#1E9E92" stroke="${INK}" stroke-width="3"/><path d="M30 56C30 24 40 12 60 12S90 24 90 56C78 63 42 63 30 56z" fill="#2EC4B6" stroke="${INK}" stroke-width="3"/><path d="M30.5 44C44 52 76 52 89.5 44L90 56C78 63 42 63 30 56z" fill="${['#D9A066', '#CBD5E1', '#FFD84D'][tier - 1]}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M60 20l3.6 7.2 8 1.2-5.8 5.6 1.4 8L60 38.2 52.8 42l1.4-8-5.8-5.6 8-1.2z" fill="#FFD84D" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;

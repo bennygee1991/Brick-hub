@@ -6,6 +6,7 @@ import * as Q from './pics2';
 export const SCIENCE_EXHIBITS: Exhibit[] = [
   {
     pack: 'light', gallery: 'science',
+    greet: { young: 'Click! Now you can see me!', older: 'Click! Without me, you could not see a thing.' },
     meet: { young: "Hello! I'm Curio. Let's play with light and shadows!", older: "Welcome to the Science Lab! I'm Curio. Today we're investigating light: where it comes from, how it travels, and how shadows form." },
     find: { young: ['torch', 'shadow'], older: ['torch', 'light', 'object', 'shadow'] },
     predict: {
@@ -32,6 +33,7 @@ export const SCIENCE_EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'magnets', gallery: 'science',
+    greet: { young: 'Clink! I love sticky games!', older: 'Clink! Bring me something made of iron, and I will not let go.' },
     meet: { young: "Hello! I'm Curio. Let's see what magnets can do!", older: "Welcome back to the Science Lab! Today: magnets. We'll find out what they pull, and why two magnets sometimes push each other away." },
     find: { young: ['clips', 'compass'], older: ['north', 'south', 'clips', 'wood', 'compass'] },
     predict: {
@@ -58,6 +60,7 @@ export const SCIENCE_EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'rocks', gallery: 'earth',
+    greet: { young: 'Psst! I am very, very old!', older: 'I am very, very old. Every rock has a story. Want to hear mine?' },
     meet: { young: "Hello! I'm Curio. Let's dig into rocks and fossils!", older: "Welcome to Planet Earth! I'm Curio. Today we're rock detectives: how rocks form, and how fossils end up inside them." },
     find: { young: ['lava', 'fossil'], older: ['lava', 'layers', 'fossil', 'soil'] },
     predict: {
@@ -81,6 +84,7 @@ export const SCIENCE_EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'weather', gallery: 'earth',
+    greet: { young: 'Hello! Did you bring a coat?', older: 'Sunshine, wind or rain? You never know with me. Did you bring a coat?' },
     meet: { young: "Hello! I'm Curio. Let's look out of the weather window!", older: "Welcome to Planet Earth! Today we're weather watchers: clouds, rain, rainbows, snow and wind." },
     find: { young: ['sun', 'rainbow', 'puddle'], older: ['cloud', 'rain', 'rainbow', 'wind', 'puddle'] },
     predict: {

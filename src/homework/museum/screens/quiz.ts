@@ -1,4 +1,5 @@
 /** Discover: the pack's quiz. Passing it fills the object with gold and earns its sticker. */
+import { right as yay, wrong as boop } from '../juice';
 import { sfx } from '../../../core/audio';
 import { exhibitFor } from '../../../discovery/exhibits';
 import type { DiscoveryPack, OlderQ } from '../../../discovery/types';
@@ -79,8 +80,7 @@ export function show(app: MuseumApp, p: DiscoveryPack, hello?: string): void {
           return;
         }
         tries++;
-        sfx('oops');
-        b.classList.add('shake'); later(() => b.classList.remove('shake'), 400);
+        boop(b);
         if (tries >= plan.hintAfter) choices.querySelector<HTMLElement>(`[data-step="${at}"]`)?.classList.add('glow');
         void say('Not that one yet. What comes next?');
       });
@@ -93,7 +93,7 @@ export function show(app: MuseumApp, p: DiscoveryPack, hello?: string): void {
     if (locked) return;
     if (ok) { b.classList.add('good'); finishQ(tries === 0); return; }
     tries++;
-    sfx('oops');
+    boop(b);
     b.classList.add('bad'); b.setAttribute('disabled', '');
     if (tries >= plan.hintAfter || choices.querySelectorAll('button:not([disabled])').length <= 1) {
       locked = true;
@@ -106,7 +106,7 @@ export function show(app: MuseumApp, p: DiscoveryPack, hello?: string): void {
 
   function finishQ(first: boolean, cheer?: string) {
     locked = true;
-    sfx('coin');
+    yay(choices.querySelector<HTMLElement>('.good') ?? choices, first);
     if (first) right++;
     ticketNow = app.answered(first, secs()) || ticketNow;
     pips.children[i]?.classList.add(first ? 'star' : 'done');
