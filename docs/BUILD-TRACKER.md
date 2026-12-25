@@ -35,7 +35,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 - [x] **S-12** Safe saves and one coin purse
 - [x] **S-13** Shared stars, celebrations and results
 - [x] **S-15** Smoke test, screenshots and speed readout
-- [ ] **S-08, the rest** Every other shared asset
+- [x] **S-08, the rest** Every other shared asset (heart, gem in any colour, key, chest, present, checkpoint flag, goal arch, picture signpost, padlock, effects, pointing hand and the end-of-round card; X-12 is S-09's "say it again" button beside each game's own speech bubble, X-18 was built in Maths Quest. In every game now: the card, ribbon, plinths, stars, coin, confetti and first-time hands. The chest, flag, arch, present, key, signpost and padlock are ready in `src/core/shared3d.ts` for the games that ask for them)
 - [ ] **S-14** Town unlocks that never take anything back
 - [ ] **S-16** The 12 player animals from Blender (after pass 1)
 

@@ -141,11 +141,30 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-v
 .new-in-town { margin-top: 14px; padding: 12px; border-radius: 20px; background: #E9F7D4; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 20px; font-weight: 600; color: var(--green-dark); }
 .new-in-town .icon { width: 48px; height: 48px; animation: wobble 1.2s infinite; }
 .row { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+.results-top { display: flex; justify-content: center; align-items: center; gap: 18px; }
+.results-me { flex: none; width: 112px; height: 112px; padding: 16px; box-sizing: border-box; border-radius: 50%; background: var(--c-butter); }
+.results-me svg { display: block; width: 100%; height: 100%; }
+/* The Blender card: an oak frame that stretches, with the cream painted inside it */
+.results .card.dressed { border: 24px solid transparent; border-image: var(--card) 14% / 24px; padding: 6px 16px 10px; box-shadow: none; border-radius: 14px;
+  background: linear-gradient(var(--c-cream), var(--c-cream)) center / calc(100% - 14px) calc(100% - 14px) no-repeat border-box; }
+.results .dressed > h2 { width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto 8px; padding: 4px 14px 10px; border: 0 solid transparent; border-width: 0 34px; border-image: var(--ribbon) 0 12.5% fill / 0 34px; color: var(--ink); font-size: 36px; }
+.results .dressed .results-me { background: var(--window) center / contain no-repeat; }
+.results .dressed .stars .icon.empty { transform: none; }
+.results .dressed .stars .icon { padding-bottom: 14px; background: var(--plinth) center bottom / 92% auto no-repeat; box-sizing: content-box; }
+@media (max-width: 560px) {
+  .results-top { flex-direction: column; gap: 0; }
+  .results .dressed > h2 { font-size: 26px; padding: 4px 4px 8px; border-width: 0 22px; border-image-width: 0 22px; }
+  .results .dressed .stars .icon { width: 72px; height: 72px; }
+}
 /* Short landscape phones: keep the whole results card (and its buttons) on screen */
 .results .card { max-height: calc(100% - 16px); overflow: auto; }
 @media (max-height: 520px) {
   .results .card { padding: 14px 20px; width: min(620px, 92vw); }
   .results h2 { font-size: 30px; margin: 0; }
+  .results-me { width: 72px; height: 72px; padding: 10px; }
+  .results .card.dressed { border-width: 16px; border-image-width: 16px; padding: 2px 14px 10px; background-size: calc(100% - 10px) calc(100% - 10px); }
+  .results .dressed .row { margin-top: 6px; } .results .dressed .badge { margin-top: 2px; }
+  .results .dressed > h2 { font-size: 26px; padding: 1px 12px 6px; margin-bottom: 4px; }
   .stars { margin: 2px 0 6px; }
   .stars .icon { width: 52px; height: 52px; }
   .earn { font-size: 30px; }
@@ -164,6 +183,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible, input:focus-v
 /* Calm mode: confetti that is just there, then gone */
 .confetti.still i { animation-name: glow; animation-timing-function: ease; }
 .perf { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 999; padding: 2px 10px; border-radius: 8px 8px 0 0; background: rgba(35, 50, 74, .8); color: var(--c-white); font: 14px/1.5 monospace; white-space: nowrap; pointer-events: none; }
+.confetti i.paper { width: 22px; height: 22px; border-radius: 0; background: center / contain no-repeat; }
 .star-pop { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; pointer-events: none; z-index: 26; animation: floatup .55s ease-out forwards; }
 .streak-sparkle { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 26; }
 .streak-sparkle i { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; animation: sparkout .5s ease-out forwards; }

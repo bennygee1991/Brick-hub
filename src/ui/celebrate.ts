@@ -11,13 +11,17 @@
 import { tune } from '../core/audio';
 import { bits, isCalm } from '../core/calm';
 import { cssVar, type PalName } from '../core/palette';
-import { cutFrame } from '../core/spriteImage';
-import { loadAtlas } from '../core/sprites';
+import { dressIcon, soon } from '../core/spriteImage';
 import { h, htmlEl, iconEl } from './dom';
 
 export type Size = 'small' | 'part' | 'world';
 export const LASTS: Record<Size, number> = { small: 550, part: 1500, world: 5000 };
 const CONFETTI: PalName[] = ['pink', 'yellow', 'blue', 'green', 'lilac', 'orange'];
+
+/** Paper shapes made in Blender, one for each of these colours. Plain bits until they have come, and in any other colour. */
+const paper = soon('shared', 'fx');
+/** Fetches the confetti and sparkles, so the first burst already has them. */
+export function readyCelebrations(): void { paper(''); glint(''); }
 
 /** Confetti over the whole of `el`. */
 export function confettiBurst(el: HTMLElement, o: { amount?: number; colours?: PalName[]; ms?: number } = {}): void {
@@ -28,7 +32,8 @@ export function confettiBurst(el: HTMLElement, o: { amount?: number; colours?: P
     const late = Math.random() * 0.2;
     p.style.left = `${Math.random() * 100}%`;
     if (calm) p.style.top = `${Math.random() * 90}%`;
-    p.style.background = cssVar(colours[i % colours.length]);
+    const col = colours[i % colours.length], pic = paper(`confetti_${col}_0${[0, 1, 3][i % 3]}`);
+    if (pic) { p.className = 'paper'; p.style.backgroundImage = `url(${pic})`; } else p.style.background = cssVar(col);
     p.style.setProperty('--dx', `${(Math.random() - 0.5) * 200}px`);
     p.style.setProperty('--r', `${Math.random() * 900 - 450}deg`);
     p.style.animationDelay = `${(late * ms) / 1000}s`;
@@ -41,7 +46,7 @@ export function confettiBurst(el: HTMLElement, o: { amount?: number; colours?: P
 
 /** A star that pops and floats up from a point in `el` (in its own pixels). */
 export function starPop(el: HTMLElement, x: number, y: number): void {
-  const s = iconEl('star');
+  const s = dressIcon(iconEl('star'), 'shared/stars/star_full');
   s.classList.add('star-pop');
   s.setAttribute('aria-hidden', 'true');
   s.style.left = `${x}px`;
@@ -54,16 +59,11 @@ export function starPop(el: HTMLElement, x: number, y: number): void {
 export const streakSize = (streak: number): number => (streak < 2 ? 0 : Math.min(5, streak) * 3);
 
 /** Two twinkles and a big one, made in Blender. Dots until they have come. */
-let glints: string[] = [], asked = false;
-function loadGlints(): void {
-  if (asked) return;
-  asked = true;
-  void loadAtlas('classroom', 'fx').then((a) => { if (a) glints = ['yellow', 'white', 'big'].map((k) => cutFrame('classroom/fx', a, `glint_${k}`)?.href ?? ''); else asked = false; });
-}
+const glint = soon('classroom', 'fx');
 
 /** Sparkles round `el` that grow a little with each one right in a row. Starting again says nothing about it. */
 export function streakSparkle(el: HTMLElement, streak: number): void {
-  loadGlints();
+  readyCelebrations();
   const n = streakSize(streak);
   if (!n) return;
   const count = bits(n), reach = 30 + Math.min(5, streak) * 12;
@@ -72,7 +72,7 @@ export function streakSparkle(el: HTMLElement, streak: number): void {
     const a = (i / count) * Math.PI * 2, p = h('i');
     p.style.setProperty('--dx', `${Math.round(Math.cos(a) * reach)}px`);
     p.style.setProperty('--dy', `${Math.round(Math.sin(a) * reach)}px`);
-    const pic = glints[streak >= 5 && i % 3 === 0 ? 2 : i % 2];
+    const pic = glint(`glint_${streak >= 5 && i % 3 === 0 ? 'big' : i % 2 ? 'white' : 'yellow'}`);
     if (pic) { p.className = 'glint'; p.style.backgroundImage = `url(${pic})`; } else p.style.background = cssVar(i % 2 ? 'white' : 'yellow');
     box.append(p);
   }
@@ -128,8 +128,8 @@ export function threeStars(el: HTMLElement, stars: number): () => void {
   const row = h('div', { class: 'stars', role: 'img', 'aria-label': `${n} star${n === 1 ? '' : 's'} out of 3` });
   const timers: number[] = [];
   for (let i = 0; i < 3; i++) {
-    if (i >= n) { row.append(htmlEl(OUTLINE)); continue; }
-    const s = iconEl('star');
+    if (i >= n) { row.append(dressIcon(htmlEl(OUTLINE), 'shared/stars/star_empty', 58)); continue; }
+    const s = dressIcon(iconEl('star'), 'shared/stars/star_full');
     s.classList.add('got');
     s.style.animationDelay = `${0.25 + i * 0.3}s`;
     timers.push(window.setTimeout(() => { if (row.isConnected) tune([12 + i * 4, 19 + i * 4], { step: 0.07, volume: 0.16 }); }, 250 + i * 300));

@@ -195,7 +195,7 @@ export function createView(stage: Stage, world: World): View {
   casters.castShadow = true;
   // Gems peep out of the stone
   const cut = piece('', 'gem', 'shared')?.solid?.translate(0, -0.22, 0).scale(1.25, 1.25, 1.25);
-  const gems = inst(shape(cut, () => new THREE.OctahedronGeometry(0.26)), std({ color: cut ? PAL.white : C.gem, vertexColors: !!cut, roughness: 0.1, emissive: C.gemGlow, emissiveIntensity: 0.35 }));
+  const gems = inst(shape(cut, () => new THREE.OctahedronGeometry(0.26)), std({ color: C.gem, vertexColors: !!cut, roughness: 0.1, emissive: C.gemGlow, emissiveIntensity: 0.35 }));
   // TNT band
   const band = inst(new THREE.BoxGeometry(1.0, 0.34, 1.0), std({ color: C.band, roughness: 0.6 }));
   // Flowers: stem and bloom

@@ -1,4 +1,13 @@
 {
+ "chest": {
+  "bytes": 38944,
+  "tris": {
+   "lod0": 848,
+   "lod1": 628
+  },
+  "script": "chest",
+  "hash": "0a220f16"
+ },
  "coin": {
   "bytes": 11724,
   "tris": {
@@ -8,14 +17,77 @@
   "script": "coin",
   "hash": "98a97aa2"
  },
+ "flag_checkpoint": {
+  "bytes": 19216,
+  "tris": {
+   "lod0": 422,
+   "lod1": 174
+  },
+  "script": "flag_checkpoint",
+  "hash": "42915075"
+ },
  "gem": {
-  "bytes": 3752,
+  "bytes": 3872,
   "tris": {
    "lod0": 60,
    "lod1": 60
   },
   "script": "gem",
-  "hash": "3e89aef3"
+  "hash": "dcb31c8b"
+ },
+ "goal_arch": {
+  "bytes": 37392,
+  "tris": {
+   "lod0": 1376,
+   "lod1": 896
+  },
+  "script": "goal_arch",
+  "hash": "40337f48"
+ },
+ "heart": {
+  "bytes": 8900,
+  "tris": {
+   "lod0": 288,
+   "lod1": 168
+  },
+  "script": "heart",
+  "hash": "06f5ec51"
+ },
+ "key": {
+  "bytes": 12436,
+  "tris": {
+   "lod0": 390,
+   "lod1": 234
+  },
+  "script": "key",
+  "hash": "5a63c335"
+ },
+ "padlock": {
+  "bytes": 15684,
+  "tris": {
+   "lod0": 296,
+   "lod1": 148
+  },
+  "script": "padlock",
+  "hash": "0dc32fae"
+ },
+ "present_box": {
+  "bytes": 26384,
+  "tris": {
+   "lod0": 548,
+   "lod1": 468
+  },
+  "script": "present_box",
+  "hash": "7fcad2b0"
+ },
+ "signpost_picture": {
+  "bytes": 28168,
+  "tris": {
+   "lod0": 486,
+   "lod1": 254
+  },
+  "script": "signpost_picture",
+  "hash": "a54924f7"
  },
  "star": {
   "bytes": 10736,

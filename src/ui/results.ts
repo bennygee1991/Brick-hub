@@ -4,6 +4,10 @@
  * losing: no "Game Over", "failed" or "lost" (tests/celebrate.test.ts reads every headline).
  */
 import { sfx } from '../core/audio';
+import { cutFrame, dressIcon } from '../core/spriteImage';
+import { loadAtlas } from '../core/sprites';
+import { activePlayer } from '../core/state';
+import { avatarIcon } from './avatarIcon';
 import type { Unlock } from '../town/unlocks';
 import { hush, speak } from '../core/speak';
 import { confettiBurst, fanfare, finishStars, LASTS, threeStars } from './celebrate';
@@ -33,18 +37,31 @@ export interface ResultsView {
 
 const UNLOCK_ICON: Record<string, IconName> = { balloon: 'balloon', bunting: 'bunting', trophy_statue: 'trophy' };
 
+/** Puts the oak frame, ribbon, plinths and sunburst on the card. Without them it is a plain card. */
+async function dressCard(card: HTMLElement): Promise<void> {
+  const atlas = await loadAtlas('shared', 'results'), art = atlas && ['card', 'ribbon', 'plinth', 'window'].map((n) => [n, cutFrame('shared/results', atlas, `results_${n}`)] as const);
+  if (!art || art.some(([, p]) => !p)) return;
+  for (const [n, p] of art) card.style.setProperty(`--${n}`, `url(${p!.href})`);
+  card.classList.add('dressed');
+}
+
 export function showResults(parent: HTMLElement, v: ResultsView): () => void {
   const card = h('div', { class: 'card', role: 'dialog', 'aria-label': v.headline });
   card.append(h('h2', {}, v.headline));
 
-  const stopStars = v.stars !== undefined ? threeStars(card, finishStars(v.stars)) : () => {};
+  // The child's own animal, pleased, in a sunny window beside the stars
+  const top = h('div', { class: 'results-top' }), me = activePlayer();
+  if (me) top.append(h('div', { class: 'results-me', 'aria-hidden': 'true', html: avatarIcon(me.animal, me.colour) }));
+  const stopStars = v.stars !== undefined ? threeStars(top, finishStars(v.stars)) : () => {};
+  if (top.childNodes.length) card.append(top);
+  void dressCard(card);
 
   if (v.extra) card.classList.add('with-extra');
   if (v.extra) card.append(h('div', { class: 'results-extra' }, v.extra));
 
   const amount = h('span', {}, '+0');
   // Nothing earned is nothing to show
-  if (v.coins || v.stars !== undefined) card.append(h('div', { class: 'earn', 'aria-label': `${v.coins} coins` }, iconEl('coin'), amount));
+  if (v.coins || v.stars !== undefined) card.append(h('div', { class: 'earn', 'aria-label': `${v.coins} coins` }, dressIcon(iconEl('coin'), 'shared/coin/coin_still'), amount));
   // Count the coins up
   const steps = Math.min(v.coins, 30);
   for (let i = 1; i <= steps; i++) {

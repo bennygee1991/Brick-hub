@@ -10,6 +10,7 @@
  * and a gamepad work the same way: arrows or WASD steer, Up/W go, Down/S
  * brake, Space drift, Shift boost; gamepad stick, triggers, A drift, B boost.
  */
+import { dress, picture } from '../../../core/spriteImage';
 import { difficultyOf, type Difficulty } from '../../../core/difficulty';
 import { input } from '../../../core/input';
 import { activePlayer } from '../../../core/state';
@@ -81,7 +82,7 @@ const DRIFT = svg(`<path d="M10 50q6-26 34-34" fill="none" stroke="#FFD84D" stro
 const BOOST = svg(`<path d="M32 6c4 10 14 14 14 28a14 14 0 0 1-28 0c0-6 3-10 6-13 0 6 3 9 6 9-2-8 0-16 2-24z" fill="#fff"/><path d="M32 30c2 5 7 7 7 13a7 7 0 0 1-14 0c0-4 3-7 5-9 0 3 1 4 2 4z" fill="#F5A524"/>`);
 
 /** A pointing hand. */
-const HAND = svg(`<path d="M26 56c-6-6-12-12-14-18-1-4 4-6 7-3l6 6V13c0-6 8-6 8 0v15c1-4 8-4 8 1 1-4 8-3 8 2 1-3 7-2 7 3v10c0 8-4 12-8 16H30z" fill="#FFFFFF" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/>`);
+const HAND = svg(picture('shared/hand/hand_still', 34, 34, 62, `<path d="M26 56c-6-6-12-12-14-18-1-4 4-6 7-3l6 6V13c0-6 8-6 8 0v15c1-4 8-4 8 1 1-4 8-3 8 2 1-3 7-2 7 3v10c0 8-4 12-8 16H30z" fill="#FFFFFF" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/>`));
 
 export interface DriveControls {
   root: HTMLElement;
@@ -119,7 +120,7 @@ export function createDriveControls(parent: HTMLElement): DriveControls {
   const handKey = `turbo_wheel_hand_${who?.id ?? ''}`;
   const handSeen = (() => { try { return Number(localStorage.getItem(handKey)) || 0; } catch { return 0; } })();
   const hand = h('span', { class: 'tt-hand', 'aria-hidden': 'true', html: HAND });
-  if (handSeen < 2) wheelBox.append(hand);
+  if (handSeen < 2) { wheelBox.append(hand); void dress(hand); }
   root.append(left);
 
   let wheelSteer = 0, arrowSteer = 0, tiltSteer = 0;

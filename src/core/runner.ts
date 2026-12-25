@@ -20,6 +20,7 @@ import { helpFor, hasHelp } from '../ui/tutorial';
 import { openPauseMenu, type MenuExtra } from '../ui/pauseMenu';
 import { setGamePaused } from './engine';
 import { loadGameArt } from './gameArt';
+import { readyCelebrations } from '../ui/celebrate';
 import { loadingScreen } from '../ui/toyButton';
 
 export interface RunOptions {
@@ -117,6 +118,7 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     menuExtras = null;
     setMusic(id as MoodId);
     const loaded = loadingScreen(container);
+    readyCelebrations();
     try { [mod] = await Promise.all([entry.load(), loadGameArt(id)]); } finally { loaded(); }
     if (opts.visit) { await mod.start(container, structuredClone(opts.visit), { ...ctx, viewOnly: true }); return; }
     await mod.start(container, player, ctx);

@@ -40,6 +40,29 @@ export async function backing(box: HTMLElement, area: string, group: string, nam
   box.classList.add('dressed');
 }
 
+/**
+ * Pictures of one group for things made in a hurry (confetti, sparkles): ask by name and get an address, or
+ * nothing while they are still on their way. The first ask fetches them.
+ */
+export function soon(area: string, group: string): (name: string) => string | undefined {
+  let atlas: Atlas | null = null, asked = false;
+  return (name) => {
+    if (!asked) { asked = true; void loadAtlas(area, group).then((a) => { atlas = a; asked = !!a; }); }
+    return (atlas && cutFrame(`${area}/${group}`, atlas, name)?.href) ?? undefined;
+  };
+}
+
+/** Lets a picture take the place of an icon already on the page. */
+export function dressIcon<E extends Element>(icon: E, pic: string, size = 62): E {
+  if (icon.namespaceURI?.endsWith('svg')) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.dataset.pic = pic; g.dataset.fit = `32 32 ${size}`;
+    g.append(...icon.childNodes); icon.append(g);
+    void dress(icon);
+  }
+  return icon;
+}
+
 /** Marks a drawing that a picture can replace. `pic` is area/group/frame. With `foot`, (x, y) is the middle of its bottom edge, so things of different heights stand level. */
 export const picture = (pic: string, x: number, y: number, size: number, drawing: string, foot = false): string => `<g data-pic="${pic}" data-fit="${x} ${y} ${size}${foot ? ' 1' : ''}">${drawing}</g>`;
 

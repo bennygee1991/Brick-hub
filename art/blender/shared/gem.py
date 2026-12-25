@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import toybrick as tb  # noqa: E402
 
 
-def build(m):
+def gem(m, col='white', mat='accent'):
     n = 8
     rings = [(0.05, 0.0), (0.21, 0.25), (0.215, 0.285), (0.135, 0.4)]      # rounded tip, girdle, table
     verts, faces = [], []
@@ -19,7 +19,12 @@ def build(m):
             a, b, c, d = k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i
             faces += [(a, d, c, b)] if k == 1 else ([(a, d, b), (b, d, c)] if k == 0 else [(a, d, b), (d, c, b)])
     faces += [tuple(range(n))[::1], tuple(range(3 * n, 4 * n))[::-1]]
-    m.solid(verts, faces, (0, 0, 0), 'pink', 'shiny', smooth_angle=8)
+    m.solid(verts, faces, (0, 0, 0), col, mat, smooth_angle=8)
 
 
-tb.run(build, 'gem', budget=300)
+def build(m):
+    gem(m)
+
+
+if __name__ == '__main__':
+    tb.run(build, 'gem', budget=300)

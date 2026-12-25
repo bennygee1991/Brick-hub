@@ -12,6 +12,7 @@
  *
  * Hidden when a keyboard or gamepad is being used, shown again on the next touch.
  */
+import { dress, picture } from '../core/spriteImage';
 import { input, type Button } from '../core/input';
 import { getSave } from '../core/state';
 import { h } from './dom';
@@ -63,7 +64,7 @@ export const ACTION_ICONS: Record<string, string> = {
 const ICON_FOR: Record<string, string> = { jump: 'jump', hop: 'jump', spin: 'spin', bonk: 'bonk' };
 const iconFor = (d: TouchButtonDef) => d.icon ?? ACTION_ICONS[ICON_FOR[d.label.toLowerCase()] ?? 'go'];
 
-const HAND = svg(`<path d="M26 30V12a5 5 0 0 1 10 0v16l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H30c-3 0-5-1-7-4l-9-12c-2-3 0-7 4-7 2 0 4 1 5 3l3 4z" fill="#fff" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>`);
+const HAND = svg(picture('shared/hand/hand_still', 34, 34, 62, `<path d="M26 30V12a5 5 0 0 1 10 0v16l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H30c-3 0-5-1-7-4l-9-12c-2-3 0-7 4-7 2 0 4 1 5 3l3 4z" fill="#fff" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>`));
 const HINT_KEY = 'bricktown_touch_hints';
 /** How many times the "thumbs go here" hand shows before it stops. */
 export const HINT_TIMES = 3;
@@ -248,6 +249,7 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     const main = defs[defs.length - 1];
     if (main) hints.push(h('div', { class: 'thint press', 'aria-hidden': 'true', html: HAND }, h('span', {}, `Tap to ${main.label.toLowerCase()}`)));
     root.append(...hints);
+    void dress(root);
     try { localStorage.setItem(HINT_KEY, String(shown + 1)); } catch { /* private mode */ }
   }
   function hideHint(i: number) {
