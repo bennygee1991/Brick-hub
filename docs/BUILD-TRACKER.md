@@ -963,8 +963,10 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bobbin M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **37** Blender models plugged in with code fallbacks (Should, moved up so the new art shows)
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - 41 models from `art/blender/bobbin/` (`folk`, `baddies`, `dragons`, `props`): Bobbin, Wisp, Mrs Thimbleby, Dozy, the owl, the Countess, all nine cheeky ones, Marmalade, the egg, Crumpet, and the coins, page, lantern, bell, gong, snail, cart, boats, socks and balloon. The game moves named parts, as in the other games, so there are no Blender animations. Weathervanes, clock, cogs, rainbow, clouds, tiles and backgrounds stay code-made: they already match the pack's look, stretch to each level, and draw in one call.
+- [x] **37** Blender models plugged in with code fallbacks (Should, moved up so the new art shows)
+  - `src/games/bobbin/toys.ts`. World 1 loads first, the rest while the map is up. `tests/bobbinArt.test.ts` checks both ways: sizes, decks, movement, fading and outfits.
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

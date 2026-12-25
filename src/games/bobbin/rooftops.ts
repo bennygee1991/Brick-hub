@@ -7,6 +7,7 @@ import { cone, cyl, mat, mergeStatic, put, rbox, sphere } from '../../hub/toy';
 import type { LevelData, NpcKind } from './levels';
 import { honkington, PAL } from './models';
 import { ridePoint, type Ride } from './physics';
+import { joint, paintOf, toy } from './toys';
 
 const felt = (c: string) => mat(c, 0.95);
 const NIGHT = '#23324A';
@@ -27,6 +28,8 @@ function picture(w: number, h: number, draw: (x: CanvasRenderingContext2D) => vo
 // ---------------------------------------------------------------- washing lines and rainbows
 
 const SOCKS: [string, string][] = [['#2EC4B6', '#FFF8EC'], ['#F2729B', '#FFD84D'], ['#C9A7FF', '#9EE6C9']];
+
+const SOCK_FILES = ['sock_teal', 'sock_pink', 'sock_lilac'];
 
 /** `floor(x, y)`: how far down the first solid tile under a post is. */
 export function rideModel(r: Ride, floor: (x: number, y: number) => number): { group: THREE.Group; update(t: number, boing: number): void } {
@@ -64,17 +67,21 @@ export function rideModel(r: Ride, floor: (x: number, y: number) => number): { g
   for (const [x, y] of [[r.x, r.y], [r.x2, r.y2]]) {
     const h = Math.max(1, floor(x, y));
     put(still, cyl(0.09, 0.11, h, 8), wood, x, -y - h / 2, -0.15);
-    put(still, rbox(0.9, 0.14, 0.14, 0.04, 1), wood, x, -y + 0.02, -0.1);
+    const top = toy('line_post');
+    if (top) { top.position.set(x, -y, -0.1); g.add(top); }
+    else put(still, rbox(0.9, 0.14, 0.14, 0.04, 1), wood, x, -y + 0.02, -0.1);
   }
   const len = Math.hypot(r.x2 - r.x, r.y2 - r.y);
   for (let d = 0.8; d < len - 0.4; d += 1.5) { const p = ridePoint(r, d / len); put(still, rbox(0.07, 0.24, 0.08, 0.02, 1), wood, p.x, -p.y - 0.04, 0.12, false); }
   mergeStatic(still);
   const socks = r.socks.map((s, i) => {
-    const [a, b] = SOCKS[i % SOCKS.length], p = ridePoint(r, s), k = new THREE.Group();
+    const [a, b] = SOCKS[i % SOCKS.length], p = ridePoint(r, s), made = toy(SOCK_FILES[i % SOCKS.length]), k = made ?? new THREE.Group();
+    if (!made) {
     for (let n = 0; n < 5; n++) put(k, cyl(0.22, 0.22, 0.17, 12), felt(n % 2 ? b : a), 0, -0.1 - n * 0.16, 0);
     put(k, sphere(0.24, 12, 8), felt(a), 0.12, -0.88, 0).scale.set(1.5, 0.85, 0.95);
     put(k, sphere(0.13, 10, 8), felt(b), 0.38, -0.9, 0).scale.set(1, 0.9, 1);
     mergeStatic(k);
+    }
     k.position.set(p.x, -p.y, 0.1);
     g.add(k);
     return k;
@@ -147,13 +154,14 @@ export function plankModel(w: number, colour = '#F5A524'): THREE.Group {
 
 /** A folded paper boat, or a big leaf, in place of the hay cart. Bobbin stands on its deck at y = 0. */
 export function boatModel(look: string): { group: THREE.Group; update(t: number, moving: boolean): void } {
-  const g = new THREE.Group(), inner = new THREE.Group();
+  const g = new THREE.Group(), inner = new THREE.Group(), made = look === 'leaf' ? null : toy(look === 'little' ? 'paper_boat_little' : 'paper_boat');
   g.add(inner);
   if (look === 'leaf') {
     put(inner, sphere(1, 20, 10), mat('#86CC63', 0.7), 1.5, -0.12, 0).scale.set(1.75, 0.14, 0.75);
     put(inner, cyl(0.03, 0.06, 1.2, 6), mat('#5DB143', 0.7), -0.5, 0.05, 0).rotation.z = 1.1;
     for (let i = 0; i < 4; i++) put(inner, rbox(0.05, 0.03, 0.9, 0.01, 1), mat('#5DB143', 0.8), 0.6 + i * 0.6, 0.02, 0, false).rotation.y = 0.5;
-  } else {
+  } else if (made) inner.add(made);
+  else {
     const hull = new THREE.Shape();
     hull.moveTo(-0.6, 0.35); hull.lineTo(0.35, -0.75); hull.lineTo(2.65, -0.75); hull.lineTo(3.6, 0.35); hull.lineTo(2.9, 0); hull.lineTo(0.1, 0); hull.closePath();
     for (const [z, c] of [[-0.55, '#FFF8EC'], [0.45, '#FFFFFF']] as const) put(inner, new THREE.ExtrudeGeometry(hull, { depth: 0.1, bevelEnabled: false }), mat(c, 0.9), 0, 0, z);
@@ -164,21 +172,30 @@ export function boatModel(look: string): { group: THREE.Group; update(t: number,
     put(inner, sphere(0.16, 10, 8), lit('#FFD84D'), 3.35, 0.62, 0).scale.y = 1.25;
     }
   }
-  mergeStatic(inner);
+  if (!made) mergeStatic(inner);
   return { group: g, update(t, moving) { inner.rotation.z = Math.sin(t * 2.2) * (moving ? 0.03 : 0.015); inner.position.y = Math.sin(t * 2.8) * 0.03; } };
 }
 
 // ---------------------------------------------------------------- lanterns
 
 export function lanternModel(): { group: THREE.Group; update(t: number, on: boolean, dt: number): void } {
-  const g = new THREE.Group(), swing = new THREE.Group();
-  put(g, cyl(0.04, 0.05, 1.5, 6), mat(PAL.woodDark, 0.7), -0.35, 0.75, -0.35);
-  put(g, rbox(0.5, 0.06, 0.06, 0.02, 1), mat(PAL.woodDark, 0.7), -0.12, 1.45, -0.35);
-  mergeStatic(g);
-  swing.position.set(0.08, 1.42, -0.3); g.add(swing);
-  const paper = new THREE.MeshStandardMaterial({ color: '#FFF8EC', roughness: 0.9, emissive: '#FFD84D', emissiveIntensity: 0 });
-  put(swing, sphere(0.27, 14, 10), paper, 0, -0.45, 0).scale.y = 1.2;
-  for (const y of [-0.14, -0.77]) put(swing, cyl(0.13, 0.13, 0.06, 12), mat('#E5484D', 0.6), 0, y, 0, false);
+  const g = new THREE.Group(), made = toy('lantern');
+  let swing: THREE.Object3D, paper: THREE.MeshStandardMaterial;
+  if (made) {
+    g.add(made);
+    swing = joint(made, 'swing');
+    paper = paintOf(made, 'paper')[0] ?? new THREE.MeshStandardMaterial();
+    paper.emissive.set('#FFD84D'); paper.emissiveIntensity = 0;
+  } else {
+    put(g, cyl(0.04, 0.05, 1.5, 6), mat(PAL.woodDark, 0.7), -0.35, 0.75, -0.35);
+    put(g, rbox(0.5, 0.06, 0.06, 0.02, 1), mat(PAL.woodDark, 0.7), -0.12, 1.45, -0.35);
+    mergeStatic(g);
+    swing = new THREE.Group();
+    swing.position.set(0.08, 1.42, -0.3); g.add(swing);
+    paper = new THREE.MeshStandardMaterial({ color: '#FFF8EC', roughness: 0.9, emissive: '#FFD84D', emissiveIntensity: 0 });
+    put(swing, sphere(0.27, 14, 10), paper, 0, -0.45, 0).scale.y = 1.2;
+    for (const y of [-0.14, -0.77]) put(swing, cyl(0.13, 0.13, 0.06, 12), mat('#E5484D', 0.6), 0, y, 0, false);
+  }
   const halo = new THREE.Mesh(new THREE.CircleGeometry(0.75, 28), new THREE.MeshBasicMaterial({ color: '#FFF1A8', transparent: true, opacity: 0, depthWrite: false }));
   halo.position.set(0, -0.45, -0.1);
   swing.add(halo);
@@ -207,6 +224,24 @@ const face = (g: THREE.Object3D, y: number, z: number, gap: number, sleepy = fal
 export function npcModel(who: NpcKind): { group: THREE.Group; update(t: number, talking: boolean): void } {
   const g = new THREE.Group();
   if (who === 'countess') { const h = honkington(); h.group.scale.setScalar(0.75); g.add(h.group); return { group: g, update: (t) => h.update(t) }; }
+  const made = toy(who === 'thimbleby' ? 'mrs_thimbleby' : who);
+  if (made) {
+    g.add(made);
+    const part = (n: string) => joint(made, n), person = part('person'), head = part('head'), eyes = part('eyes'), mouth = part('mouth'), arm = part('arm_l'), tail = part('tail'), y0 = eyes.position.y;
+    return {
+      group: g,
+      update(t, talking) {
+        // Dozy yawns now and then, whatever else is going on
+        const yawn = who === 'dozy' ? Math.max(0, Math.sin(t * 0.9) - 0.75) * 4 : 0;
+        mouth.scale.set(1 + yawn * 0.6, Math.max(0.12, talking ? 0.4 + Math.abs(Math.sin(t * 9)) * 0.8 : yawn * 1.7), 1);
+        head.rotation.x = -yawn * 0.35; head.rotation.z = Math.sin(t * 1.2) * 0.06;
+        eyes.scale.y = Math.max(0.12, Math.sin(t * 1.3) > 0.985 ? 0.12 : 1 - yawn * 0.9); eyes.position.y = y0;
+        if (who !== 'owl') arm.rotation.x = talking ? -0.5 - Math.sin(t * 5) * 0.4 : 0;
+        tail.rotation.z = Math.sin(t * 1.5) * 0.08;
+        person.scale.y = 1 + Math.sin(t * 2) * 0.012;
+      },
+    };
+  }
   const body = new THREE.Group(); g.add(body);
   const head = new THREE.Group();
   if (who === 'owl') {

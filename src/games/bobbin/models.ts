@@ -7,6 +7,7 @@ import { cone, cyl, mat, mergeStatic, put, rbox, sphere } from '../../hub/toy';
 import type { Baddie } from './sim';
 import type { DecoKind } from './levels';
 import type { Outfit } from './outfits';
+import { baddieToy, dizzyStars, joint, paintOf, sideways, sleepyZs, toy } from './toys';
 
 export const PAL = {
   fur: '#B08968', furDark: '#7A5233', cream: '#FFF1DC', pink: '#F7A8B8', nose: '#E86A8A', ink: '#23324A',
@@ -31,10 +32,29 @@ export interface BobbinModel {
   update(dt: number, t: number, s: BobbinLook): void;
 }
 
-export function bobbinModel(outfit: Outfit): BobbinModel {
-  const group = new THREE.Group();
-  const turn = new THREE.Group();
-  group.add(turn);
+interface BobbinParts {
+  body: THREE.Object3D; head: THREE.Object3D; eyes: THREE.Object3D[]; ears: THREE.Object3D[]; arms: THREE.Object3D[]; legs: THREE.Object3D[]; tailMesh: THREE.Object3D;
+  /** Where the outfit's little extra sits, on top of the thimble. */
+  topper: THREE.Group;
+  /** Colour the thimble, its dimples and the scarf round the neck. */
+  wear(o: Outfit): void;
+}
+
+/** Bobbin from the Blender file. */
+function bobbinToy(o: THREE.Group): BobbinParts {
+  const head = joint(o, 'head'), topper = new THREE.Group();
+  topper.position.y = 0.41;
+  head.add(topper);
+  const thimble = paintOf(o, 'thimble'), dimples = paintOf(o, 'dimples'), ring = paintOf(o, 'scarf_ring');
+  return {
+    body: joint(o, 'hero'), head, topper, eyes: [joint(o, 'eyes')], ears: [joint(o, 'ear_l'), joint(o, 'ear_r')],
+    arms: [joint(o, 'arm_l'), joint(o, 'arm_r')], legs: [joint(o, 'leg_l'), joint(o, 'leg_r')], tailMesh: joint(o, 'tail'),
+    wear(w) { for (const [ms, c] of [[thimble, w.thimble], [dimples, w.dimple], [ring, w.scarf[0]]] as const) for (const m of ms) m.color.set(c); },
+  };
+}
+
+/** The code-made Bobbin, for when the file is not there. */
+function bobbinInCode(turn: THREE.Group, outfit: Outfit): BobbinParts {
   const body = new THREE.Group();
   body.position.y = 0.3;
   turn.add(body);
@@ -90,13 +110,40 @@ export function bobbinModel(outfit: Outfit): BobbinModel {
   const topper = new THREE.Group();
   topper.position.y = 0.24;
   helmet.add(topper);
+  const scarfRing = put(body, new THREE.TorusGeometry(0.17, 0.05, 8, 20), felt(outfit.scarf[0]), 0, 0.17, 0);
+  scarfRing.rotation.x = Math.PI / 2;
+  // Arms, legs, tail
+  const limb = (x: number, y: number, r: number, len: number) => {
+    const p = new THREE.Group();
+    p.position.set(x, y, 0);
+    body.add(p);
+    put(p, cyl(r, r * 0.9, len, 8), felt(PAL.fur), 0, -len / 2, 0);
+    put(p, sphere(r * 1.25, 8, 6), felt(PAL.pink), 0, -len, 0.01);
+    return p;
+  };
+  const arms = [limb(-0.22, 0.08, 0.04, 0.17), limb(0.22, 0.08, 0.04, 0.17)];
+  const legs = [limb(-0.1, -0.17, 0.05, 0.13), limb(0.1, -0.17, 0.05, 0.13)];
+  for (const l of legs) (l.children[1] as THREE.Mesh).scale.set(1.2, 0.7, 1.6);
+  const tailCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.12, -0.2), new THREE.Vector3(0, -0.1, -0.38), new THREE.Vector3(0, 0.08, -0.48), new THREE.Vector3(0, 0.2, -0.42)]);
+  const tailMesh = put(body, new THREE.TubeGeometry(tailCurve, 16, 0.022, 6, false), felt(PAL.pink), 0, 0, 0, false);
+  return {
+    body, head, eyes, ears, arms, legs, tailMesh, topper,
+    wear(o) { thimbleMat.color.set(o.thimble); dimpleMat.color.set(o.dimple); scarfRing.material = felt(o.scarf[0]); },
+  };
+}
+
+export function bobbinModel(outfit: Outfit): BobbinModel {
+  const group = new THREE.Group();
+  const turn = new THREE.Group();
+  group.add(turn);
+  const made = toy('bobbin_hero');
+  if (made) turn.add(made);
+  const parts = made ? bobbinToy(made) : bobbinInCode(turn, outfit);
+  const { body, eyes, ears, arms, legs, topper, tailMesh } = parts;
   // Scarf: a ring round the neck and a long tail that flutters behind
   const scarf = new THREE.Group();
   scarf.position.set(0, 0.17, 0);
   body.add(scarf);
-  const scarfMats: THREE.MeshStandardMaterial[] = [];
-  const scarfRing = put(scarf, new THREE.TorusGeometry(0.17, 0.05, 8, 20), felt(outfit.scarf[0]), 0, 0, 0);
-  scarfRing.rotation.x = Math.PI / 2;
   const tail: THREE.Mesh[] = [];
   for (let i = 0; i < 9; i++) {
     const m = put(scarf, rbox(0.11, 0.035, 0.13, 0.015, 2), felt(outfit.scarf[i % outfit.scarf.length]), 0, 0, 0);
@@ -114,25 +161,8 @@ export function bobbinModel(outfit: Outfit): BobbinModel {
     m.rotation.z = -a;
     canopyPieces.push(m);
   }
-  // Arms, legs, tail
-  const limb = (x: number, y: number, r: number, len: number) => {
-    const p = new THREE.Group();
-    p.position.set(x, y, 0);
-    body.add(p);
-    put(p, cyl(r, r * 0.9, len, 8), felt(PAL.fur), 0, -len / 2, 0);
-    put(p, sphere(r * 1.25, 8, 6), felt(PAL.pink), 0, -len, 0.01);
-    return p;
-  };
-  const arms = [limb(-0.22, 0.08, 0.04, 0.17), limb(0.22, 0.08, 0.04, 0.17)];
-  const legs = [limb(-0.1, -0.17, 0.05, 0.13), limb(0.1, -0.17, 0.05, 0.13)];
-  for (const l of legs) (l.children[1] as THREE.Mesh).scale.set(1.2, 0.7, 1.6);
-  const tailCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.12, -0.2), new THREE.Vector3(0, -0.1, -0.38), new THREE.Vector3(0, 0.08, -0.48), new THREE.Vector3(0, 0.2, -0.42)]);
-  const tailMesh = put(body, new THREE.TubeGeometry(tailCurve, 16, 0.022, 6, false), felt(PAL.pink), 0, 0, 0, false);
-
   const setOutfit = (o: Outfit) => {
-    thimbleMat.color.set(o.thimble);
-    dimpleMat.color.set(o.dimple);
-    scarfRing.material = felt(o.scarf[0]);
+    parts.wear(o);
     tail.forEach((m, i) => { m.material = felt(o.scarf[i % o.scarf.length]); });
     canopyPieces.forEach((m, i) => { m.material = felt(o.scarf[i % o.scarf.length]); });
     topper.clear();
@@ -142,7 +172,6 @@ export function bobbinModel(outfit: Outfit): BobbinModel {
     if (o.topper === 'horns') for (const s of [-1, 1]) { put(topper, cone(0.035, 0.13, 8), felt(PAL.cream), 0.1 * s, 0.01, 0).rotation.z = -0.35 * s; put(topper, cone(0.04, 0.09, 4), felt('#FFD84D'), 0, 0.03 - (s + 1) * 0.03, -0.04 - (s + 1) * 0.06, false); }
     if (o.topper === 'star') { const st = put(topper, new THREE.OctahedronGeometry(0.06), mat('#FFD84D', 0.3, '#7A5233'), 0, 0.05, 0); st.scale.set(1, 1, 0.5); }
   };
-  void scarfMats;
   setOutfit(outfit);
   group.scale.setScalar(1.05);
 
@@ -193,7 +222,7 @@ export function bobbinModel(outfit: Outfit): BobbinModel {
       for (const e of eyes) e.scale.y = shut ? 0.15 : 1;
       ears.forEach((e, i) => { e.rotation.x = Math.sin(t * 7 + i) * (going ? 0.15 : 0.04); });
       look += ((s.speed < 0.05 && !s.air ? Math.sin(t * 0.7) * 0.4 : 0) - look) * Math.min(1, dt * 3);
-      head.rotation.y = look;
+      parts.head.rotation.y = look;
       // Bump flash
       group.visible = !s.flash || Math.floor(t * 14) % 2 === 0;
     },
@@ -204,10 +233,38 @@ export function bobbinModel(outfit: Outfit): BobbinModel {
 
 export interface WispModel { group: THREE.Group; light: THREE.PointLight; update(dt: number, t: number, glow: number): void }
 
+function wispHalo(group: THREE.Group): THREE.Mesh {
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(0.35, 24), new THREE.MeshBasicMaterial({ color: '#FFF1A8', transparent: true, opacity: 0.25, depthWrite: false }));
+  halo.position.z = -0.05;
+  group.add(halo);
+  return halo;
+}
+function wispLight(group: THREE.Group): THREE.PointLight {
+  const light = new THREE.PointLight('#F2C75C', 1.2, 4.5, 1.6);
+  group.add(light);
+  return light;
+}
+
 export function wispModel(): WispModel {
   const group = new THREE.Group();
   const lantern = new THREE.Group();
   group.add(lantern);
+  const made = toy('wisp');
+  if (made) {
+    lantern.add(made);
+    const core = joint(made, 'core'), wing = [joint(made, 'wing_l'), joint(made, 'wing_r')], halo = wispHalo(group), light = wispLight(group);
+    return {
+      group, light,
+      update(_dt, t, g) {
+        wing.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (0.1 + Math.sin(t * 40) * 0.45); });
+        core.scale.setScalar(1 + g * 0.35 + Math.sin(t * 6) * 0.04);
+        halo.scale.setScalar(1 + g * 1.4 + Math.sin(t * 5) * 0.05);
+        (halo.material as THREE.MeshBasicMaterial).opacity = 0.22 + g * 0.35;
+        light.intensity = 1 + g * 2.5;
+        lantern.rotation.z = g > 0.2 ? Math.sin(t * 18) * 0.35 * g : Math.sin(t * 2) * 0.1;
+      },
+    };
+  }
   put(lantern, cyl(0.07, 0.09, 0.03, 10), mat(PAL.woodDark, 0.6), 0, -0.1, 0);
   put(lantern, cyl(0.05, 0.08, 0.04, 10), mat(PAL.woodDark, 0.6), 0, 0.1, 0);
   put(lantern, new THREE.TorusGeometry(0.035, 0.008, 6, 10), mat(PAL.woodDark, 0.6), 0, 0.15, 0);
@@ -224,11 +281,7 @@ export function wispModel(): WispModel {
     lantern.add(w);
     wings.push(w);
   }
-  const halo = new THREE.Mesh(new THREE.CircleGeometry(0.35, 24), new THREE.MeshBasicMaterial({ color: '#FFF1A8', transparent: true, opacity: 0.25, depthWrite: false }));
-  halo.position.z = -0.05;
-  group.add(halo);
-  const light = new THREE.PointLight('#F2C75C', 1.2, 4.5, 1.6);
-  group.add(light);
+  const halo = wispHalo(group), light = wispLight(group);
   return {
     group, light,
     update(_dt, t, g) {
@@ -257,35 +310,9 @@ function eyesOn(parent: THREE.Object3D, x: number, y: number, z: number, r: numb
   return out;
 }
 
-function dizzyStars(parent: THREE.Object3D, y: number) {
-  const g = new THREE.Group();
-  g.position.y = y;
-  for (let i = 0; i < 3; i++) {
-    const s = put(g, new THREE.OctahedronGeometry(0.07), mat('#FFD84D', 0.3, '#7A5233'), Math.cos((i / 3) * Math.PI * 2) * 0.3, 0, Math.sin((i / 3) * Math.PI * 2) * 0.3, false);
-    s.scale.z = 0.5;
-  }
-  g.visible = false;
-  parent.add(g);
-  return g;
-}
-
-/** Three little z's drifting up from someone asleep. */
-function sleepyZs(parent: THREE.Object3D, y: number) {
-  const g = new THREE.Group();
-  g.position.y = y;
-  const ink = mat('#FFFFFF', 0.5, '#CBD5E1');
-  for (let i = 0; i < 3; i++) {
-    const z = new THREE.Group(), k = 0.7 + i * 0.3;
-    for (const [w, x, yy, a] of [[0.16, 0, 0.08, 0], [0.2, 0, 0, 0.9], [0.16, 0, -0.08, 0]]) put(z, rbox(w, 0.035, 0.03, 0.01, 1), ink, x, yy, 0, false).rotation.z = a;
-    z.scale.setScalar(k); z.position.set(0.1 + i * 0.2, i * 0.28, 0.2);
-    g.add(z);
-  }
-  g.visible = false;
-  parent.add(g);
-  return g;
-}
-
 export function baddieModel(kind: Baddie['kind']): BaddieModel {
+  const made = baddieToy(kind);
+  if (made) return made;
   const group = new THREE.Group();
   const inner = new THREE.Group();
   group.add(inner);
@@ -475,6 +502,8 @@ export function baddieModel(kind: Baddie['kind']): BaddieModel {
 }
 
 export function acornModel(): THREE.Group {
+  const made = toy('acorn');
+  if (made) return made;
   const g = new THREE.Group();
   put(g, sphere(0.13, 10, 8), mat('#A86B3C', 0.5), 0, 0, 0).scale.set(0.9, 1.1, 0.9);
   put(g, sphere(0.13, 10, 6), mat('#7A5233', 0.8), 0, 0.07, 0).scale.set(1.05, 0.55, 1.05);
@@ -488,6 +517,15 @@ export function snailModel(): { group: THREE.Group; update(t: number, dir: numbe
   const g = new THREE.Group();
   const inner = new THREE.Group();
   g.add(inner);
+  const z = put(g, sphere(0.08, 8, 6), mat('#FFFFFF', 0.6), 2.4, 0.2, 0, false);
+  // A sleepy puff drifts up from whichever end the head is
+  const snore = (t: number, dir: number) => { inner.scale.x = dir >= 0 ? 1 : -1; inner.position.x = dir >= 0 ? 0 : 2; z.position.set((dir >= 0 ? 2.4 : -0.4), 0.2 + ((t * 0.4) % 1) * 0.6, 0); z.scale.setScalar(0.6 + ((t * 0.4) % 1)); };
+  const made = toy('snail');
+  if (made) {
+    inner.add(made);
+    const head = joint(made, 'head'), y0 = head.position.y;
+    return { group: g, update(t, dir) { snore(t, dir); head.position.y = y0 + Math.sin(t * 1.5) * 0.03; } };
+  }
   // The shell's flat top is where Bobbin stands (at y = 0)
   const shell = put(inner, sphere(0.75, 20, 14), mat('#D9A066', 0.5), 1, -0.65, 0);
   shell.scale.set(1, 0.85, 0.75);
@@ -501,16 +539,11 @@ export function snailModel(): { group: THREE.Group; update(t: number, dir: numbe
   put(headG, sphere(0.25, 12, 10), mat('#9EE6C9', 0.6), 0, 0.1, 0);
   eyesOn(headG, 0.1, 0.2, 0.18, 0.04, 0.09, true);
   for (const s of [-1, 1]) { put(headG, cyl(0.02, 0.02, 0.3, 4), mat('#86CC63'), 0.05, 0.45, 0.08 * s); put(headG, sphere(0.04, 6, 5), mat('#86CC63'), 0.05, 0.6, 0.08 * s); }
-  // A sleepy "zzz" puff
-  const z = put(g, sphere(0.08, 8, 6), mat('#FFFFFF', 0.6), 2.4, 0.2, 0, false);
   return {
     group: g,
     update(t, dir) {
-      inner.scale.x = dir >= 0 ? 1 : -1;
-      inner.position.x = dir >= 0 ? 0 : 2;
+      snore(t, dir);
       headG.position.y = -0.9 + Math.sin(t * 1.5) * 0.03;
-      z.position.set((dir >= 0 ? 2.4 : -0.4), 0.2 + ((t * 0.4) % 1) * 0.6, 0);
-      z.scale.setScalar(0.6 + ((t * 0.4) % 1));
     },
   };
 }
@@ -524,6 +557,12 @@ export function sailModel(): THREE.Group {
 
 export function cartModel(): { group: THREE.Group; update(t: number, moving: boolean): void } {
   const g = new THREE.Group();
+  const made = toy('cart');
+  if (made) {
+    g.add(made);
+    const wheels = [joint(made, 'wheel_a'), joint(made, 'wheel_b')];
+    return { group: g, update(t, moving) { if (moving) wheels.forEach((w) => { w.rotation.z = -t * 11; }); g.rotation.z = moving ? Math.sin(t * 13) * 0.012 : 0; } };
+  }
   put(g, rbox(3, 0.5, 1.2, 0.08, 2), mat('#D9774B', 0.6), 1.5, -0.3, 0);
   put(g, rbox(3.1, 0.1, 1.3, 0.04, 2), mat('#7A5233', 0.6), 1.5, -0.02, 0);
   // Hay on top (behind Bobbin)
@@ -545,6 +584,8 @@ export function cartModel(): { group: THREE.Group; update(t: number, moving: boo
 // ---------------------------------------------------------------- things to collect
 
 export function dragonCoinModel(faded = false): THREE.Group {
+  const made = toy(faded ? 'dragon_coin_had' : 'dragon_coin');
+  if (made) return made;
   const g = new THREE.Group();
   const gold = faded ? mat('#FFF1DC', 0.4) : mat(PAL.gold, 0.18, '#7A5233');
   const dark = faded ? mat('#D9C9A8', 0.5) : mat(PAL.goldDark, 0.25);
@@ -570,24 +611,27 @@ export function dragonCoinModel(faded = false): THREE.Group {
 }
 
 export function pageModel(): THREE.Group {
-  const g = new THREE.Group();
-  const c = document.createElement('canvas');
-  c.width = 96; c.height = 128;
-  const x = c.getContext('2d')!;
-  x.fillStyle = PAL.paper; x.fillRect(0, 0, 96, 128);
-  x.strokeStyle = '#D9C9A8'; x.lineWidth = 6; x.strokeRect(6, 6, 84, 116);
-  x.fillStyle = '#F5A524'; x.beginPath(); x.ellipse(48, 58, 26, 20, 0, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#FFF4DC'; x.beginPath(); x.ellipse(40, 54, 6, 7, 0, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#23324A'; x.beginPath(); x.arc(41, 55, 3, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = '#B08968'; x.lineWidth = 4;
-  for (const yy of [94, 106]) { x.beginPath(); x.moveTo(20, yy); x.lineTo(76, yy); x.stroke(); }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.82, 4, 4), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, side: THREE.DoubleSide, emissive: '#FFF1A8', emissiveIntensity: 0.25 }));
-  const pos = sheet.geometry.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 4) * 0.04);
-  sheet.geometry.computeVertexNormals();
-  g.add(sheet);
+  const g = new THREE.Group(), made = toy('story_page');
+  if (made) g.add(made);
+  else {
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 128;
+    const x = c.getContext('2d')!;
+    x.fillStyle = PAL.paper; x.fillRect(0, 0, 96, 128);
+    x.strokeStyle = '#D9C9A8'; x.lineWidth = 6; x.strokeRect(6, 6, 84, 116);
+    x.fillStyle = '#F5A524'; x.beginPath(); x.ellipse(48, 58, 26, 20, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#FFF4DC'; x.beginPath(); x.ellipse(40, 54, 6, 7, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#23324A'; x.beginPath(); x.arc(41, 55, 3, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#B08968'; x.lineWidth = 4;
+    for (const yy of [94, 106]) { x.beginPath(); x.moveTo(20, yy); x.lineTo(76, yy); x.stroke(); }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.82, 4, 4), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, side: THREE.DoubleSide, emissive: '#FFF1A8', emissiveIntensity: 0.25 }));
+    const pos = sheet.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 4) * 0.04);
+    sheet.geometry.computeVertexNormals();
+    g.add(sheet);
+  }
   const halo = new THREE.Mesh(new THREE.CircleGeometry(0.6, 24), new THREE.MeshBasicMaterial({ color: '#FFF1A8', transparent: true, opacity: 0.35, depthWrite: false }));
   halo.position.z = -0.1;
   g.add(halo);
@@ -595,15 +639,25 @@ export function pageModel(): THREE.Group {
 }
 
 export function spoolModel(): { group: THREE.Group; set(on: boolean): void; update(t: number): void } {
-  const g = new THREE.Group();
-  put(g, cyl(0.04, 0.05, 1, 6), mat(PAL.woodDark, 0.7), 0, 0.5, 0);
-  const sp = new THREE.Group();
-  sp.position.y = 1.15;
-  g.add(sp);
-  put(sp, cyl(0.26, 0.26, 0.06, 18), mat(PAL.wood, 0.5), 0, 0.2, 0);
-  put(sp, cyl(0.26, 0.26, 0.06, 18), mat(PAL.wood, 0.5), 0, -0.2, 0);
-  const threadOff = mat('#CBD5E1', 0.9), threadOn = mat('#E5484D', 0.9);
-  const thread = put(sp, cyl(0.2, 0.2, 0.34, 18), threadOff, 0, 0, 0);
+  const g = new THREE.Group(), made = toy('spool');
+  let sp: THREE.Object3D, wind: (on: boolean) => void;
+  if (made) {
+    g.add(made);
+    sp = joint(made, 'reel');
+    const thread = paintOf(made, 'thread');
+    wind = (v) => { for (const m of thread) m.color.set(v ? '#E5484D' : '#CBD5E1'); };
+    wind(false);
+  } else {
+    put(g, cyl(0.04, 0.05, 1, 6), mat(PAL.woodDark, 0.7), 0, 0.5, 0);
+    sp = new THREE.Group();
+    sp.position.y = 1.15;
+    g.add(sp);
+    put(sp, cyl(0.26, 0.26, 0.06, 18), mat(PAL.wood, 0.5), 0, 0.2, 0);
+    put(sp, cyl(0.26, 0.26, 0.06, 18), mat(PAL.wood, 0.5), 0, -0.2, 0);
+    const threadOff = mat('#CBD5E1', 0.9), threadOn = mat('#E5484D', 0.9);
+    const thread = put(sp, cyl(0.2, 0.2, 0.34, 18), threadOff, 0, 0, 0);
+    wind = (v) => { thread.material = v ? threadOn : threadOff; };
+  }
   // A ribbon that unwinds when the spool is reached
   const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.16, 8, 1), new THREE.MeshStandardMaterial({ color: '#E5484D', roughness: 0.8, side: THREE.DoubleSide }));
   ribbon.position.set(0.5, 0.05, 0);
@@ -614,7 +668,7 @@ export function spoolModel(): { group: THREE.Group; set(on: boolean): void; upda
   let on = false;
   return {
     group: g,
-    set(v) { on = v; thread.material = v ? threadOn : threadOff; ribbon.visible = v; },
+    set(v) { if (v !== on) wind(v); on = v; ribbon.visible = v; },
     update(t) {
       sp.rotation.y = on ? Math.sin(t * 2) * 0.2 : 0;
       if (!on) return;
@@ -624,8 +678,17 @@ export function spoolModel(): { group: THREE.Group; set(on: boolean): void; upda
   };
 }
 
+/** Something hung up that swings when it is rung: `axis` is the way it swings. */
+function swinging(made: THREE.Group, axis: 'x' | 'z', speed: number, far: number): { group: THREE.Group; ring(): void; update(dt: number): void } {
+  const swing = joint(made, 'swing');
+  let ring = 0;
+  return { group: made, ring() { ring = 3; }, update(dt) { ring = Math.max(0, ring - dt); swing.rotation[axis] = Math.sin(ring * speed) * far * Math.min(1, ring); } };
+}
+
 /** The castle's gong, on two pillow posts. It rings like any other bell. */
 export function gongModel(): { group: THREE.Group; ring(): void; update(dt: number): void } {
+  const made = toy('gong');
+  if (made) return swinging(made, 'x', 14, 0.3);
   const g = new THREE.Group();
   for (const x of [-0.85, 0.85]) { put(g, rbox(0.34, 2.5, 0.34, 0.12), mat('#8B5CF6', 0.9), x, 1.25, 0); put(g, sphere(0.22, 12, 8), mat('#FFD84D', 0.4), x, 2.65, 0); }
   put(g, rbox(2, 0.2, 0.24, 0.08), mat('#8B5CF6', 0.9), 0, 2.4, 0);
@@ -640,6 +703,8 @@ export function gongModel(): { group: THREE.Group; ring(): void; update(dt: numb
 }
 
 export function bellModel(): { group: THREE.Group; ring(): void; update(dt: number): void } {
+  const made = toy('bell_tower');
+  if (made) return swinging(made, 'z', 9, 0.5);
   const g = new THREE.Group();
   for (const x of [-0.45, 0.45]) put(g, rbox(0.16, 2.4, 0.16, 0.04, 2), mat(PAL.wood, 0.6), x, 1.2, 0);
   put(g, rbox(1.2, 0.14, 0.5, 0.04, 2), mat(PAL.woodDark, 0.6), 0, 2.35, 0);
@@ -717,15 +782,19 @@ export function cluePicture(pic: string | undefined, size = 128): HTMLCanvasElem
 
 export function clueStoneModel(pic: string | undefined): { group: THREE.Group; update(t: number, near: boolean): void } {
   const g = new THREE.Group();
-  const stone = put(g, sphere(0.45, 14, 10), mat('#B9AE9A', 0.85), 0, 0.42, -0.05);
-  stone.scale.set(0.95, 1.05, 0.45);
-  put(g, sphere(0.2, 10, 8), mat('#86CC63', 0.95), -0.3, 0.75, 0.05).scale.set(1, 0.45, 0.6);
+  const made = toy('clue_stone');
+  if (made) g.add(made);
+  else {
+    const stone = put(g, sphere(0.45, 14, 10), mat('#B9AE9A', 0.85), 0, 0.42, -0.05);
+    stone.scale.set(0.95, 1.05, 0.45);
+    put(g, sphere(0.2, 10, 8), mat('#86CC63', 0.95), -0.3, 0.75, 0.05).scale.set(1, 0.45, 0.6);
+    put(g, new THREE.TorusGeometry(0.3, 0.035, 6, 24), mat('#B9AE9A', 0.8), 0, 0.45, 0.17, false);
+  }
   const tex = new THREE.CanvasTexture(cluePicture(pic));
   tex.colorSpace = THREE.SRGBColorSpace;
   const plaque = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, color: '#FFFFFF' }));
   plaque.position.set(0, 0.45, 0.18);
   g.add(plaque);
-  put(g, new THREE.TorusGeometry(0.3, 0.035, 6, 24), mat('#B9AE9A', 0.8), 0, 0.45, 0.17, false);
   return { group: g, update(t, near) { plaque.scale.setScalar(near ? 1.08 + Math.sin(t * 6) * 0.03 : 1); } };
 }
 
@@ -761,6 +830,8 @@ export function doorModel(kind: 'burrow' | 'log' | 'chimney'): THREE.Group {
 }
 
 export function itemModel(kind: 'seed' | 'berry' | 'puff'): THREE.Group {
+  const made = toy(kind === 'puff' ? 'dandelion' : kind);
+  if (made) return made;
   const g = new THREE.Group();
   if (kind === 'seed') {
     put(g, sphere(0.2, 12, 10), mat('#7A5233', 0.5), 0, 0, 0).scale.set(0.75, 1.15, 0.6);
@@ -907,12 +978,15 @@ export function decoModel(kind: DecoKind, s: number): { group: THREE.Group; upda
       // The Countess's laundry-basket balloon, patched together from bedsheets
       const fly = new THREE.Group(); g.add(fly);
       const h = honkington(); h.group.scale.setScalar(0.7); h.group.position.set(0, 0.35, -1.6); fly.add(h.group);
+      const made = toy('honk_balloon');
+      if (made) { made.position.z = -1.6; fly.add(made); } else {
       put(fly, cyl(0.95, 0.75, 0.8, 16), mat('#D9A066', 0.9), 0, 0.45, -1.6);
       for (const y of [0.3, 0.55, 0.82]) put(fly, new THREE.TorusGeometry(0.75 + y * 0.24, 0.05, 6, 20), mat('#A86B3C', 0.9), 0, y, -1.6, false).rotation.x = Math.PI / 2;
       const cols = ['#C9A7FF', '#FFF8EC', '#F2729B', '#9EE6C9'];
       for (let i = 0; i < 8; i++) put(fly, new THREE.SphereGeometry(1.9, 6, 12, (i / 8) * Math.PI * 2, Math.PI / 4), felt(cols[i % 4]), 0, 5.3, -1.6).scale.y = 1.1;
       put(fly, cone(0.9, 0.9, 12), felt('#FFF8EC'), 0, 3.15, -1.6).rotation.x = Math.PI;
       for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) put(fly, cyl(0.025, 0.025, 2.7, 4), mat('#7A5233', 0.8), x * 0.95, 2.1, -1.6 + z * 0.75, false);
+      }
       const out = { group: g, flyAway: undefined as number | undefined, update(t: number) { h.update(t); const k = out.flyAway === undefined ? 0 : t - out.flyAway; fly.position.set(k * k * 0.18, k * k * 0.42 + Math.sin(t * 1.4) * 0.05, -k * 0.6); fly.rotation.z = Math.sin(t * 1.1) * 0.03; fly.visible = k < 9; } };
       return out;
     }
@@ -952,6 +1026,15 @@ export function decoModel(kind: DecoKind, s: number): { group: THREE.Group; upda
     case 'owl': {
       // A friendly owl holding a lantern, on a little branch
       put(g, rbox(1.2, 0.14, 0.2, 0.05, 1), mat(PAL.woodDark, 0.7), 0, 0, -0.5);
+      const made = toy('owl');
+      if (made) {
+        made.scale.setScalar(0.62); made.position.set(0, 0.06, -0.5); g.add(made);
+        put(g, cyl(0.01, 0.01, 0.3, 4), mat('#7A5233'), 0.45, -0.15, -0.45, false);
+        put(g, sphere(0.13, 10, 8), mat('#F2C75C', 0.3, '#7A5233'), 0.45, -0.38, -0.45, false).scale.set(1, 1.25, 1);
+        const head = joint(made, 'head'), eyes = joint(made, 'eyes');
+        joint(made, 'mouth').visible = false;
+        return { group: g, update(t) { head.rotation.y = Math.sin(t * 0.6) * 0.5; eyes.scale.y = Math.sin(t * 1.1) > 0.985 ? 0.12 : 1; } };
+      }
       const body = put(g, sphere(0.34, 14, 10), mat('#A86B3C', 0.7), 0, 0.38, -0.5); body.scale.set(1, 1.15, 0.85);
       put(g, sphere(0.22, 12, 8), mat('#FFF1DC', 0.8), 0, 0.3, -0.24).scale.set(1, 1.1, 0.4);
       for (const x of [-0.13, 0.13]) {
@@ -999,10 +1082,18 @@ export function honkington(): { group: THREE.Group; update(t: number): void; fly
   const g = new THREE.Group();
   const inner = new THREE.Group();
   g.add(inner);
+  const made = sideways('countess');
+  let head: THREE.Object3D, wings: THREE.Object3D[], brows: THREE.Object3D | null = null, nod = (a: number) => { head.rotation.z = a; }, flap = (a: number) => { wings.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * a; }); };
+  if (made) {
+    inner.add(made);
+    head = joint(made, 'head'); wings = [joint(made, 'wing_l'), joint(made, 'wing_r')]; brows = joint(made, 'brows');
+    nod = (a) => { head.rotation.x = -a; };
+    flap = (a) => { wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * Math.abs(a) * 1.4; }); };
+  } else {
   put(inner, sphere(0.6, 16, 12), mat('#FFFFFF', 0.7), 0, 0.7, 0).scale.set(1.3, 0.95, 0.9);
   const neck = put(inner, cyl(0.15, 0.2, 0.9, 10), mat('#FFFFFF', 0.7), 0.45, 1.35, 0);
   neck.rotation.z = -0.3;
-  const head = new THREE.Group();
+  head = new THREE.Group();
   head.position.set(0.62, 1.85, 0);
   inner.add(head);
   put(head, sphere(0.26, 14, 10), mat('#FFFFFF', 0.7), 0, 0, 0);
@@ -1017,16 +1108,18 @@ export function honkington(): { group: THREE.Group; update(t: number): void; fly
   for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; put(crown, cone(0.04, 0.12, 4), mat(PAL.gold, 0.25), Math.cos(a) * 0.14, 0.1, Math.sin(a) * 0.14, false); }
   put(crown, sphere(0.04, 6, 5), mat('#E5484D', 0.2), 0, 0.03, 0.17, false);
   for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI - Math.PI / 2; put(inner, sphere(0.045, 8, 6), mat('#FFF9EE', 0.15), 0.4 + Math.sin(a) * 0.05, 1.05 + Math.cos(a) * 0.05 - 0.1, Math.sin(a) * 0.2, false); }
-  const wings = [-1, 1].map((s) => { const w = put(inner, sphere(0.45, 12, 8), mat('#FFFFFF', 0.7), -0.1, 0.8, 0.45 * s); w.scale.set(1.3, 0.5, 0.25); return w; });
+  wings = [-1, 1].map((s) => { const w = put(inner, sphere(0.45, 12, 8), mat('#FFFFFF', 0.7), -0.1, 0.8, 0.45 * s); w.scale.set(1.3, 0.5, 0.25); return w; });
   for (const s of [-1, 1]) put(inner, rbox(0.25, 0.06, 0.18, 0.03, 2), mat('#F5A524', 0.5), 0.1, 0.03, 0.2 * s);
+  }
+  const browY = brows?.position.y ?? 0;
   const out = {
     group: g,
     flyAway: undefined as number | undefined,
     update(t: number) {
       const f = out.flyAway;
-      if (f === undefined) { inner.rotation.z = Math.sin(t * 2) * 0.03; head.rotation.z = Math.sin(t * 1.3) * 0.1; wings.forEach((w) => { w.rotation.x = 0; }); return; }
+      if (f === undefined) { inner.rotation.z = Math.sin(t * 2) * 0.03; nod(Math.sin(t * 1.3) * 0.1); flap(0); if (brows) brows.position.y = browY + Math.max(0, Math.sin(t * 0.9)) * 0.03; return; }
       const k = t - f;
-      wings.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * Math.sin(k * 14) * 0.8; });
+      flap(Math.sin(k * 14) * 0.8);
       inner.position.set(k * 3, k * 2.2 + Math.sin(k * 6) * 0.2, 0);
       inner.rotation.z = 0.3;
       g.visible = k < 6;

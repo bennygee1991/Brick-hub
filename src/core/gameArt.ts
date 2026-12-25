@@ -16,6 +16,8 @@ export interface GameArt {
 }
 
 export const GAME_ART: Partial<Record<GameId, GameArt>> = {
+  // Bobbin, Wisp, Mrs Thimbleby and World 1's friends. The other worlds and the Door follow (games/bobbin/toys.ts)
+  bobbin: { some: [['bobbin', 'bobbin_hero', 'wisp', 'mrs_thimbleby', 'dragon_coin', 'dragon_coin_had', 'story_page', 'acorn', 'spool', 'bell_tower', 'clue_stone', 'beetle', 'puffball', 'gosling']] },
   // The Sparkle System and who lives there. Cargo, races and the other ships follow (games/comet/art.ts)
   comet: { some: [['comet', 'ship_dipper', 'planet_jellybean', 'planet_hootle', 'planet_fizz', 'rock_1', 'rock_2', 'rock_3', 'rock_4', 'rock_5', 'giant_ringed',
     'landing_ring', 'star_lane_gate', 'guide_arrow', 'magpie_nest', 'gran_galaxy', 'owl', 'penguin', 'whale']], sprites: [['comet', 'pics']] },

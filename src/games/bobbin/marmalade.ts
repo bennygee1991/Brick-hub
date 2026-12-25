@@ -1,6 +1,7 @@
 /** Behind the Moonscale Door: Marmalade the dragon, her egg in its knitted cosy, and Crumpet. */
 import * as THREE from 'three';
 import { cone, cyl, mat, mergeStatic, put, sphere } from '../../hub/toy';
+import { joint, toy } from './toys';
 
 const ORANGE = '#F5A524', CREAM = '#FFF1DC', INK = '#23324A', TEAL = '#2EC4B6';
 const felt = (c: string) => mat(c, 0.95);
@@ -22,6 +23,24 @@ export interface Marmalade { group: THREE.Group; /** 0 asleep, 1 wide awake. */ 
 
 /** Curled round in a ring, with her chin on her paws. About 5 wide. */
 export function marmaladeModel(): Marmalade {
+  const made = toy('marmalade');
+  if (made) {
+    const part = (n: string) => joint(made, n), curl = part('curl'), head = part('head'), smile = part('smile'), y0 = head.position.y;
+    const lids = (['l', 'r'] as const).map((s) => { const e = part(`eye_${s}`), shut = part(`shut_${s}`); return (open: number) => { e.scale.y = Math.max(0.02, open); e.visible = open > 0.05; shut.visible = open < 0.2; }; });
+    const m: Marmalade = {
+      group: made, wake: 0,
+      update(t) {
+        const blink = Math.sin(t * 0.9) > 0.985 ? 0.05 : 1;
+        // One eye first, then the other
+        lids[0](Math.min(1, m.wake * 2) * blink); lids[1](Math.max(0, m.wake * 2 - 1) * blink);
+        smile.scale.set(0.85 + m.wake * 0.25, 0.6 + m.wake * 0.5, 1);
+        curl.scale.y = 1 + Math.sin(t * 1.4) * 0.018;
+        head.rotation.z = Math.sin(t * 0.8) * 0.03; head.position.y = y0 + m.wake * 0.16 + Math.sin(t * 1.4) * 0.02;
+      },
+    };
+    m.update(0);
+    return m;
+  }
   const g = new THREE.Group(), curl = new THREE.Group();
   g.add(curl);
   // Body, round the back and the left; the tail tapers in front
@@ -70,17 +89,20 @@ export interface Egg { group: THREE.Group; /** 0 whole, up to 3 cracks, 4 hatche
 
 /** A big speckled egg in a teal and cream knitted cosy. */
 export function eggModel(): Egg {
-  const g = new THREE.Group(), rock = new THREE.Group();
+  const g = new THREE.Group(), rock = new THREE.Group(), made = toy('egg_cosy');
   g.add(rock);
+  let lid: THREE.Object3D;
+  if (made) { rock.add(made); lid = joint(made, 'lid'); } else {
   const profile = (a: number, b: number) => Array.from({ length: 12 }, (_, i) => { const p = a + ((b - a) * i) / 11; return new THREE.Vector2(Math.max(0.001, Math.sin(p) * 0.62 * (1 - 0.12 * Math.cos(p))), 0.85 - Math.cos(p) * 0.85); });
   const shell = new THREE.MeshStandardMaterial({ color: '#FFF4DC', roughness: 0.7, side: THREE.DoubleSide });
   put(rock, new THREE.LatheGeometry(profile(0, 1.95), 24), shell, 0, 0, 0);
-  const lid = new THREE.Group(); rock.add(lid);
+  lid = new THREE.Group(); rock.add(lid);
   put(lid, new THREE.LatheGeometry(profile(1.95, Math.PI), 24), shell, 0, 0, 0);
   for (let i = 0; i < 9; i++) { const p = 2.05 + (i % 3) * 0.33, a = i * 2.4, r = Math.sin(p) * 0.62 * (1 - 0.12 * Math.cos(p)); put(lid, sphere(0.06, 8, 6), mat('#D9774B', 0.8), Math.sin(a) * r, 0.85 - Math.cos(p) * 0.85, Math.cos(a) * r, false).scale.setScalar(0.8 + (i % 3) * 0.3); }
   // The cosy: knitted rounds, a rolled edge, and a button from Mrs Thimbleby
   for (let i = 0; i < 7; i++) { const p = 0.55 + i * 0.21, r = Math.sin(p) * 0.62 * (1 - 0.12 * Math.cos(p)); put(rock, new THREE.TorusGeometry(r, 0.1, 8, 28), felt(i % 2 ? CREAM : TEAL), 0, 0.85 - Math.cos(p) * 0.85, 0).rotation.x = Math.PI / 2; }
   put(rock, cyl(0.1, 0.1, 0.05, 14), mat('#F2729B', 0.5), 0, 0.72, 0.74, false).rotation.x = Math.PI / 2;
+  }
   const cracks = [0, 1, 2].map((n) => {
     const c = new THREE.Group(), line = mat('#7A5233', 0.9);
     for (let i = 0; i < 4; i++) { const a = (n - 1) * 0.75 + (i - 1.5) * 0.16, p = 2.0 + (i % 2) * 0.16 + n * 0.02, r = Math.sin(p) * 0.63 * (1 - 0.12 * Math.cos(p)); const s = put(c, cyl(0.014, 0.014, 0.17, 4), line, Math.sin(a) * r, 0.85 - Math.cos(p) * 0.85, Math.cos(a) * r, false); s.rotation.z = i % 2 ? 0.8 : -0.8; }
@@ -101,7 +123,18 @@ export interface Crumpet { group: THREE.Group; update(t: number, hop: number): v
 
 /** A very small dragon with a bit of shell for a hat. */
 export function crumpetModel(hat = true): Crumpet {
-  const g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group();
+  const g = new THREE.Group(), made = toy(hat ? 'crumpet' : 'crumpet_bare');
+  const lively = (body: THREE.Object3D, head: THREE.Object3D, wings: THREE.Object3D[], eyes?: THREE.Object3D): Crumpet => ({
+    group: g,
+    update(t, hop) {
+      body.position.y = hop * Math.abs(Math.sin(t * 6)) * 0.3;
+      head.rotation.z = Math.sin(t * 2.1) * 0.12;
+      wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (0.3 + Math.sin(t * (hop ? 22 : 5)) * (hop ? 0.6 : 0.15)); });
+      if (eyes) eyes.scale.y = Math.sin(t * 1.3 + 1) > 0.985 ? 0.12 : 1;
+    },
+  });
+  if (made) { g.add(made); return lively(joint(made, 'hop'), joint(made, 'head'), [joint(made, 'wing_l'), joint(made, 'wing_r')], joint(made, 'eyes')); }
+  const body = new THREE.Group(), head = new THREE.Group();
   g.add(body);
   put(body, sphere(0.26, 16, 12), felt(ORANGE), 0, 0.26, 0).scale.set(1, 1.05, 0.95);
   put(body, sphere(0.19, 14, 10), felt('#FFC2A1'), 0, 0.23, 0.13).scale.set(1, 1.1, 0.75);
@@ -123,14 +156,7 @@ export function crumpetModel(hat = true): Crumpet {
   }
   if (hat) { const h = put(head, new THREE.SphereGeometry(0.17, 7, 4, 0, Math.PI * 2, 0, 1.3), new THREE.MeshStandardMaterial({ color: '#FFF4DC', roughness: 0.7, side: THREE.DoubleSide, flatShading: true }), 0, 0.2, 0.02); h.rotation.z = -0.12; }
   mergeStatic(head);
-  return {
-    group: g,
-    update(t, hop) {
-      body.position.y = hop * Math.abs(Math.sin(t * 6)) * 0.3;
-      head.rotation.z = Math.sin(t * 2.1) * 0.12;
-      wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (0.3 + Math.sin(t * (hop ? 22 : 5)) * (hop ? 0.6 : 0.15)); });
-    },
-  };
+  return lively(body, head, wings);
 }
 
 /** A slice of toast on a plate, still steaming. */

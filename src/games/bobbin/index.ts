@@ -37,6 +37,7 @@ import { Sim, type SimEvent, type SimInput } from './sim';
 import { doorState, openTheDoor, playEnding, type Ending } from './ending';
 import { finaleCards, FOUND, INTRO, PAGE_ORDER, PAGES, storyCards, WELCOME, type Card } from './story';
 import { createView, type View } from './view';
+import { artReady, loadRest } from './toys';
 import { COMING, FINDS, WORLDS, worldOfLevel } from './worlds';
 
 // ---------------------------------------------------------------- little pictures
@@ -524,14 +525,14 @@ const SOUND: Partial<Record<SimEvent['t'], Sfx>> = {
 let tryOut: LevelData | null = null;
 
 async function openLevel(id: string) {
-  if (levelInfo(id)?.scene) { openEnding(); return; }
   const s = S!;
+  if (levelInfo(id)?.scene) { await artReady(); if (S === s) openEnding(); return; }
   clearScreen(s);
   const info = levelInfo(id)!;
   const prog = s.prog;
   const lp = levelProg(prog, id);
   let data: LevelData;
-  try { data = tryOut ?? await loadLevel(id); tryOut = null; } catch { toast(s.root, 'That page is stuck. Try another!', 'star'); openMap(); return; }
+  try { data = tryOut ?? await loadLevel(id); tryOut = null; if (worldOfLevel(id)!.n > 1) await artReady(); } catch { toast(s.root, 'That page is stuck. Try another!', 'star'); openMap(); return; }
   if (S !== s) return;
   const sim = new Sim(data, { profile: s.prof, coinsHad: [...lp.coins], pageHad: lp.page, buttonsHad: prog.buttonsTaken[id] });
   const holder = h('div', { class: 'bb-stage' });
@@ -832,6 +833,7 @@ const game: GameModule = {
       const close = storyCards(container, INTRO, () => { s.prog.seenIntro = true; commit(); openMap(); });
       s.screen.push(close);
     } else openMap();
+    void loadRest();
   },
   stop() {
     if (!S) return;
