@@ -118,7 +118,7 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hub M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time (the classroom was done before; now the open Sticker Book, the four classroom stickers, the whiteboard's cards and stars, and the streak glints: `art/blender/classroom/sprites/hub_pictures.py`. The book is one felt spread; there are no covers or page-turn pictures, because the app opens it straight at a page and slides from one to the next)
 - [x] **H-27** Tests for the shared systems (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**

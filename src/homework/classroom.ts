@@ -36,7 +36,7 @@ import { openDiscovery } from './discovery';
 import { testSoon } from '../family/wordLists';
 import { speak } from './speech';
 import { catchUp, openStickerBook, payPages } from './stickerBook';
-import { award, clearStickerQueue, PLAN_STICKER, showStickers } from './stickers';
+import { hubArt, award, clearStickerQueue, PLAN_STICKER, showStickers } from './stickers';
 import { drawPlanBoard } from './planBoard';
 import { cardDone, planCards, planDone, planSays } from './plan';
 import { confettiBurst } from './celebrate';
@@ -168,7 +168,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const drawFlowers = () => {
     const f = flowersFor(progressFor(c.key));
     if (f.days.filter(Boolean).length !== box.count || (f.total >= BIG_BED) !== box.big) { scene.remove(box.group); box = flowerBox(f); scene.add(box.group); }
-    if (f.total >= BIG_BED) award(c, FLOWER_STICKER.id, { art: FLOWER_STICKER.art, kind: 'special' });
+    if (f.total >= BIG_BED) award(c, FLOWER_STICKER.id, { art: hubArt('flowers', FLOWER_STICKER.art), kind: 'special' });
   };
 
   // ---------------------------------------------------------------- tables
@@ -352,7 +352,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     sfx('wheek');
     later(900, () => sfx('munch'));
     speak('Munch munch! Biscuit loves it!');
-    if (award(c, BISCUIT_STICKER, { art: BISCUIT_ART, kind: 'special' })) later(3000, () => { if (!busy) showStickers(screen, c); });
+    if (award(c, BISCUIT_STICKER, { art: hubArt('biscuit', BISCUIT_ART), kind: 'special' })) later(3000, () => { if (!busy) showStickers(screen, c); });
     settlePages();
   }
   let held: { id: number; x: number; y: number } | null = null;
@@ -442,7 +442,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       // Two stars or more
       if (!sum.early && (sum.right ?? 0) > 0 && (sum.right ?? 0) >= ((sum.right ?? 0) + (sum.wrong ?? 0)) * 0.6) { pet.cheer(); later(300, () => sfx('wheek', 3)); }
       settlePages();
-      if (sum.ticket) award(c, 'hub:ticket', { art: TICKET_ICON, kind: 'special' });
+      if (sum.ticket) award(c, 'hub:ticket', { art: hubArt('ticket', TICKET_ICON), kind: 'special' });
       if (sum.again) openTable(id);
       else if (sum.ticket) printTicket();
       else { showStickers(screen, c); celebrateTrophy(); }

@@ -11,6 +11,8 @@
 import { tune } from '../core/audio';
 import { bits, isCalm } from '../core/calm';
 import { cssVar, type PalName } from '../core/palette';
+import { cutFrame } from '../core/spriteImage';
+import { loadAtlas } from '../core/sprites';
 import { h, htmlEl, iconEl } from './dom';
 
 export type Size = 'small' | 'part' | 'world';
@@ -51,8 +53,17 @@ export function starPop(el: HTMLElement, x: number, y: number): void {
 /** How many sparkles for this many right first time in a row: a bit more each time, up to 5. None for the first. */
 export const streakSize = (streak: number): number => (streak < 2 ? 0 : Math.min(5, streak) * 3);
 
+/** Two twinkles and a big one, made in Blender. Dots until they have come. */
+let glints: string[] = [], asked = false;
+function loadGlints(): void {
+  if (asked) return;
+  asked = true;
+  void loadAtlas('classroom', 'fx').then((a) => { if (a) glints = ['yellow', 'white', 'big'].map((k) => cutFrame('classroom/fx', a, `glint_${k}`)?.href ?? ''); else asked = false; });
+}
+
 /** Sparkles round `el` that grow a little with each one right in a row. Starting again says nothing about it. */
 export function streakSparkle(el: HTMLElement, streak: number): void {
+  loadGlints();
   const n = streakSize(streak);
   if (!n) return;
   const count = bits(n), reach = 30 + Math.min(5, streak) * 12;
@@ -61,7 +72,8 @@ export function streakSparkle(el: HTMLElement, streak: number): void {
     const a = (i / count) * Math.PI * 2, p = h('i');
     p.style.setProperty('--dx', `${Math.round(Math.cos(a) * reach)}px`);
     p.style.setProperty('--dy', `${Math.round(Math.sin(a) * reach)}px`);
-    p.style.background = cssVar(i % 2 ? 'white' : 'yellow');
+    const pic = glints[streak >= 5 && i % 3 === 0 ? 2 : i % 2];
+    if (pic) { p.className = 'glint'; p.style.backgroundImage = `url(${pic})`; } else p.style.background = cssVar(i % 2 ? 'white' : 'yellow');
     box.append(p);
   }
   el.append(box);

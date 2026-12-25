@@ -11,7 +11,7 @@ import { openRound } from '../src/homework/round';
 import { board } from '../src/homework/skins/board';
 import { forgetSilly } from '../src/homework/workshop/silly';
 
-const sheet = (g: string) => JSON.parse(readFileSync(`public/assets/sprites/homework/${g}.json`, 'utf8'));
+const sheet = (g: string, area = 'homework') => JSON.parse(readFileSync(`public/assets/sprites/${area}/${g}.json`, 'utf8'));
 let chance = 0;
 beforeEach(() => {
   useFamilyStorage({ getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {}, key: () => null, length: 0 } as Storage);
@@ -19,7 +19,7 @@ beforeEach(() => {
   chance = 0;
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
   vi.spyOn(Math, 'random').mockImplementation(() => chance);
-  vi.spyOn(sprites, 'loadAtlas').mockImplementation(async (_a, s) => sheet(s));
+  vi.spyOn(sprites, 'loadAtlas').mockImplementation(async (a, s) => sheet(s, a));
   vi.spyOn(sprites, 'drawSprite').mockReturnValue(true);
   vi.spyOn(speech, 'isSpeaking').mockReturnValue(false);
   calmFrom(() => false); forgetSilly();

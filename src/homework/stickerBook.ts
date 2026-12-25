@@ -9,6 +9,7 @@ import { progressFor, settingsFor, type Child } from '../family/family';
 import { BISCUIT_ART, BISCUIT_STICKER } from './biscuit';
 import { FLOWER_STICKER } from './flowerBox';
 import { TICKET_ICON } from '../family/art';
+import { backing } from '../core/spriteImage';
 import { button, h, iconEl } from '../ui/dom';
 import { ACTIVITIES, shownTables, type ActivityId } from './activities';
 import { playSticker } from './play/play';
@@ -20,7 +21,7 @@ import { QUEST } from './quest/world';
 import { ROCKET } from './rocket/world';
 import { dress as dressLayers } from './spell/sprites';
 import { hush, speak } from './speech';
-import { award, PLAN_STICKER, stickerEl, type StickerKind } from './stickers';
+import { award, hubArt, PLAN_STICKER, stickerEl, type StickerKind } from './stickers';
 import { WORKSHOP } from './workshop/world';
 import { MISSION_ICONS, MISSION_SIZE, partsGot, partName, PASS, stationsFor, trackOf, type Station, type StationRecord, type WorldConfig } from './worlds/world';
 
@@ -84,11 +85,11 @@ export function pagesFor(c: Child): Page[] {
   const shown: Page[] = pages.filter((p) => seen.includes(p.table) || pages.some((q) => q.table === p.table && q.stickers.some((s) => have[s.id])));
   const arcade = arcadePage(track === 'R');
   if (seen.includes('arcade') || arcade.stickers.some((s) => have[s.id])) shown.push(arcade);
-  shown.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: TICKET_ICON, columns: 2, stickers: [
-    { id: 'hub:ticket', world: 'hub', name: 'Your first train ticket', art: TICKET_ICON, kind: 'special', how: 'Fill up the stars on the whiteboard to win a train ticket.' },
+  shown.push({ id: 'hub', name: 'My classroom', colour: '#E5484D', art: hubArt('ticket', TICKET_ICON), columns: 2, stickers: [
+    { id: 'hub:ticket', world: 'hub', name: 'Your first train ticket', art: hubArt('ticket', TICKET_ICON), kind: 'special', how: 'Fill up the stars on the whiteboard to win a train ticket.' },
     { id: PLAN_STICKER.id, world: 'hub', name: "Finishing Today's Plan", art: PLAN_STICKER.art, kind: 'special', how: 'Do all three cards on the whiteboard in one day.' },
-    { id: BISCUIT_STICKER, world: 'hub', name: 'Feeding Biscuit', art: BISCUIT_ART, kind: 'special', how: 'Win a train ticket, then give Biscuit the carrot.' },
-    { id: FLOWER_STICKER.id, world: 'hub', name: 'A big flower bed', art: FLOWER_STICKER.art, kind: 'special', how: 'Practise on thirty different days to fill the window box with flowers.' },
+    { id: BISCUIT_STICKER, world: 'hub', name: 'Feeding Biscuit', art: hubArt('biscuit', BISCUIT_ART), kind: 'special', how: 'Win a train ticket, then give Biscuit the carrot.' },
+    { id: FLOWER_STICKER.id, world: 'hub', name: 'A big flower bed', art: hubArt('flowers', FLOWER_STICKER.art), kind: 'special', how: 'Practise on thirty different days to fill the window box with flowers.' },
   ] });
   return shown;
 }
@@ -149,6 +150,7 @@ export function openStickerBook(parent: HTMLElement, c: Child, onClose: () => vo
     const arrow = (dir: -1 | 1) => { const b = button({ icon: dir < 0 ? 'back' : 'play', aria: dir < 0 ? 'Page before' : 'Next page', colour: 'white', round: true, onClick: () => turn(dir) }); b.classList.add('sb-arrow'); b.disabled = !pages[at + dir]; return b; };
     const spread = h('div', { class: `sb-spread${d ? (d > 0 ? ' next' : ' prev') : ''}`, style: `--act:${pg.colour}` }, left, right);
     dressLayers(left);
+    void backing(spread, 'classroom', 'book', 'book_spread', 'sb-felt');
     s.main.replaceChildren(arrow(-1), spread, arrow(1));
     say(won === pg.stickers.length ? `${pg.name}. You have every sticker!` : won ? `${pg.name}. You have ${won} sticker${won === 1 ? '' : 's'}!` : `${pg.name}. Tap a sticker to find out how to win it.`);
   }

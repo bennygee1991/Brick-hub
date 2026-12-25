@@ -6,7 +6,7 @@ import { sfx } from '../core/audio';
 import { isCalm } from '../core/calm';
 import { PAL } from '../core/palette';
 import { dress } from '../core/spriteImage';
-import { dress as dressLayers } from './spell/sprites';
+import { dress as dressLayers, layeredSvg } from './spell/sprites';
 import { progressFor, touchProgress, type Child } from '../family/family';
 import { h, iconEl } from '../ui/dom';
 import { starPop } from './celebrate';
@@ -22,10 +22,15 @@ export function stickerEl(art: string, kind: StickerKind, badge = ''): HTMLEleme
   return el;
 }
 
+/** Where each of the classroom's own stickers stands in its square. */
+const FEET = { ticket: 32, plan: 34.5, biscuit: 48.5, flowers: 60.8 };
+/** One of the classroom's own stickers: a drawing, and the picture that takes its place. */
+export const hubArt = (name: keyof typeof FEET, drawing: string): string => layeredSvg(drawing, 'classroom/stickers', `hub_${name}`, 32, FEET[name], 0.25);
+
 /** The gold one, for a whole plan in one day. */
 export const PLAN_STICKER = {
   id: 'hub:plan',
-  art: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="4"/><path d="M32 12l6 13 14 2-10 10 3 14-13-7-13 7 3-14-10-10 14-2z" fill="${PAL.butter}" stroke="${PAL.orange}" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  art: hubArt('plan', `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="4"/><path d="M32 12l6 13 14 2-10 10 3 14-13-7-13 7 3-14-10-10 14-2z" fill="${PAL.butter}" stroke="${PAL.orange}" stroke-width="3" stroke-linejoin="round"/></svg>`),
 };
 
 interface Moment { child: string; art: string; kind: StickerKind; badge: string }
