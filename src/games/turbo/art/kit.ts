@@ -109,7 +109,7 @@ export function helmet(colour: string, stripe: string, number?: number, open = f
 export function racer(animal: AnimalId, suit: string, helmetColour: string, stripe: string, number?: number, own?: { colour?: string; look?: Partial<Look> }): THREE.Group {
   const face = own?.look ? { eyes: own.look.eyes, mouth: own.look.mouth } : undefined;
   const av = own ? buildAvatar(animal, own.colour, face) : buildAvatar(animal, suit);
-  if (own) { const m = paint(suit); for (const part of av.parts.suit) part.material = m; }
+  if (own) { const m = paint(suit); for (const part of av.parts.suit) part.material = m; av.group.getObjectByName('marks')?.removeFromParent(); }
   const hat = toyHelmet(animal, helmetColour, stripe) ?? helmet(helmetColour, stripe, number, !!own);
   av.group.add(hat);
   av.group.userData.waves = { turns: [av.parts.head, hat], arm: av.parts.hands[1] };

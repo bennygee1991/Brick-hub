@@ -71,14 +71,113 @@
   "script": "padlock",
   "hash": "0dc32fae"
  },
- "player_fox": {
-  "bytes": 115892,
+ "player_dragon": {
+  "bytes": 119536,
   "tris": {
-   "lod0": 3652,
-   "lod1": 1080
+   "lod0": 3562,
+   "lod1": 1132
   },
   "script": "avatars",
-  "hash": "89c275a4"
+  "hash": "5263434d"
+ },
+ "player_fox": {
+  "bytes": 116380,
+  "tris": {
+   "lod0": 3692,
+   "lod1": 1072
+  },
+  "script": "avatars",
+  "hash": "64aacdc4"
+ },
+ "player_frog": {
+  "bytes": 80700,
+  "tris": {
+   "lod0": 2956,
+   "lod1": 632
+  },
+  "script": "avatars",
+  "hash": "fe113e55"
+ },
+ "player_koala": {
+  "bytes": 109520,
+  "tris": {
+   "lod0": 3654,
+   "lod1": 702
+  },
+  "script": "avatars",
+  "hash": "f1c59893"
+ },
+ "player_lion": {
+  "bytes": 130976,
+  "tris": {
+   "lod0": 3832,
+   "lod1": 1406
+  },
+  "script": "avatars",
+  "hash": "e46a3211"
+ },
+ "player_octopus": {
+  "bytes": 82576,
+  "tris": {
+   "lod0": 3212,
+   "lod1": 720
+  },
+  "script": "avatars",
+  "hash": "933d3ca7"
+ },
+ "player_panda": {
+  "bytes": 107120,
+  "tris": {
+   "lod0": 3378,
+   "lod1": 874
+  },
+  "script": "avatars",
+  "hash": "ac6c42df"
+ },
+ "player_penguin": {
+  "bytes": 79036,
+  "tris": {
+   "lod0": 2738,
+   "lod1": 634
+  },
+  "script": "avatars",
+  "hash": "c292512a"
+ },
+ "player_rabbit": {
+  "bytes": 111320,
+  "tris": {
+   "lod0": 3684,
+   "lod1": 850
+  },
+  "script": "avatars",
+  "hash": "7ea3c97e"
+ },
+ "player_robot": {
+  "bytes": 90296,
+  "tris": {
+   "lod0": 3772,
+   "lod1": 1628
+  },
+  "script": "avatars",
+  "hash": "f8e5b6a3"
+ },
+ "player_tiger": {
+  "bytes": 117868,
+  "tris": {
+   "lod0": 3500,
+   "lod1": 1088
+  },
+  "script": "avatars",
+  "hash": "9eaf92e0"
+ },
+ "player_unicorn": {
+  "bytes": 124192,
+  "tris": {
+   "lod0": 3762,
+   "lod1": 1238
+  },
+  "script": "avatars",
+  "hash": "9d51f1f9"
  },
  "present_box": {
   "bytes": 26384,

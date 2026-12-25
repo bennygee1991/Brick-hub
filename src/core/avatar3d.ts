@@ -48,14 +48,17 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   const paints = new Map<string, THREE.Material>();
   const paint = (fur: PartPiece['fur']): THREE.Material => {
     let m = paints.get(fur);
-    if (!m) { m = toyMaterial(fur === 'main' ? colour ?? def.colour : fur === 'second' ? look.accent ?? def.accent : '#FFFFFF', { rough: fur === 'own' ? 0.25 : 0.42 }); (m as THREE.MeshStandardMaterial).vertexColors = true; paints.set(fur, m); }
+    if (!m) { m = toyMaterial(fur === 'main' ? colour ?? def.colour : fur === 'second' ? look.accent ?? def.accent : '#FFFFFF', { rough: fur === 'own' ? 0.32 : 0.42 }); (m as THREE.MeshStandardMaterial).vertexColors = true; paints.set(fur, m); }
     return m;
   };
   /** A made part, in as few pieces as it has colours. The first is its main fur. */
   const part = (...names: string[]): THREE.Mesh[] => animalPiece(id, ...names).map((q) => mesh(q.geometry, paint(q.fur)));
   // A railway cap is big enough to hold the ears
   const tucked = look.hat?.id === 'levercap' || look.hat?.id === 'cabcap';
+  // Hats that cover the top of the head: horns, forelocks and aerials go away under them, and long ears hang down
+  const covered = !!look.hat && !['bow', 'headphones', 'flowers', 'helmet'].includes(look.hat.id);
   const wears = look.extra?.id, neckwear = wears === 'scarf' || wears === 'bowtie' || wears === 'cape';
+  const onBack = wears === 'cape' || wears === 'backpack' || wears === 'wings' || wears === 'jetpack';
 
   const g = new THREE.Group();
   const body = new THREE.Group();
@@ -68,6 +71,11 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   const belly = made ? part('belly', ...(neckwear ? [] : ['ruff']))[0] : mesh(sphere(0.27), id === 'penguin' || id === 'panda' ? white : accent);
   if (!made) { belly.scale.set(1, 1.05, 0.55); belly.position.set(0, 0.68, 0.24); }
   if (!robot) body.add(belly);
+  // Stripes and spots (not over clothes), a dragon's wings (not through a bag) and an octopus's legs
+  if (made) {
+    body.add(...part('skirt', ...(onBack ? [] : ['back'])));
+    if (!look.top) for (const m of part('marks')) { m.name = 'marks'; body.add(m); }
+  }
 
   // Feet and hands, a bit oversized (each on a pivot so it can swing)
   const feet: THREE.Object3D[] = [], hands: THREE.Object3D[] = [];
@@ -82,9 +90,9 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
     footPivot.add(foot);
     footMeshes.push(foot);
     const pad = made ? part(`sole_${lr}`)[0] : mesh(sphere(0.07), sole);
-    if (made) pad.visible = !look.shoes;
+    if (made && pad) pad.visible = !look.shoes;
     if (!made) { pad.scale.set(1.2, 0.5, 1); pad.position.set(0, -0.24, 0.12); }
-    if (!robot) footPivot.add(pad);
+    if (pad && !robot) footPivot.add(pad);
     body.add(footPivot); feet.push(footPivot);
     const handPivot = new THREE.Group();
     handPivot.position.set(0.4 * s, 0.86, 0.04);
@@ -102,7 +110,18 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   const head = new THREE.Group();
   head.position.y = 1.42;
   body.add(head);
-  if (made) head.add(...part('head', ...(tucked ? [] : ['ear_l', 'ear_r']), ...(look.hat ? [] : ['lock'])));
+  if (made) {
+    const lop = id === 'rabbit' && (covered || look.hat?.id === 'helmet');
+    head.add(...part('head', ...(tucked || lop ? [] : ['ear_l', 'ear_r']), ...(covered || (look.hat?.id === 'helmet' && id !== 'unicorn') ? [] : ['lock'])));
+    // A rabbit's ears hang down beside its face under a hat
+    if (lop) for (const s of [-1, 1]) {
+      const ear = new THREE.Group();
+      ear.add(...part(s < 0 ? 'ear_l' : 'ear_r').map((m) => { m.position.set(-0.17 * s, -0.38, 0.03); return m; }));
+      ear.position.set(0.5 * s, 0.2, 0.02);
+      ear.rotation.z = -2.75 * s;
+      head.add(ear);
+    }
+  }
   const skull = mesh(robot ? new RoundedBoxGeometry(1.05, 0.82, 0.86, 6, 0.3) : sphere(0.5, 40), main);
   skull.scale.set(1.08, 0.94, 0.98);
   if (!made) head.add(skull);
@@ -162,15 +181,18 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
     const ex = id === 'frog' ? 0.26 : 0.19;
     eye.position.set(ex * s, id === 'frog' ? 0.38 : 0.08, robot ? 0.49 : 0.44);
     if (id === 'frog') {
-      const bump = mesh(sphere(0.17), main);
-      bump.position.set(ex * s, 0.34, 0.26);
-      head.add(bump);
+      if (!made) {
+        const bump = mesh(sphere(0.17), main);
+        bump.position.set(ex * s, 0.34, 0.26);
+        head.add(bump);
+      }
       eye.position.z = 0.4;
     }
+    if (id === 'panda' && made) eye.position.z = 0.47;
     head.add(eye);
     eyes.push(eye);
     eyeX = Math.abs(eye.position.x); eyeY = eye.position.y; eyeZ = eye.position.z;
-    if (!robot && id !== 'penguin') {
+    if (!robot && (made || id !== 'penguin')) {
       const c = mesh(sphere(0.07), cheek);
       c.scale.set(1.35, 0.8, 0.4);
       c.position.set(0.33 * s, -0.12, made ? 0.375 : 0.36);
@@ -184,7 +206,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
         }
       }
     }
-    if (id === 'panda') {
+    if (id === 'panda' && !made) {
       const patch = mesh(sphere(0.13), dark);
       patch.scale.set(0.9, 1.15, 0.4);
       patch.position.set(0.19 * s, 0.07, 0.4);
@@ -367,7 +389,7 @@ export function buildAvatar(id: AnimalId, colour?: string, lookIn?: Partial<Look
   }
   const chestBits: THREE.Object3D[] = [];
   if (id === 'robot') {
-    for (const s of [-1, 1]) { const bolt = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 12), gold); bolt.rotation.z = Math.PI / 2; bolt.position.set(0.56 * s, 0, 0); head.add(bolt); }
+    for (const s of [-1, 1]) { if (made) break; const bolt = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 12), gold); bolt.rotation.z = Math.PI / 2; bolt.position.set(0.56 * s, 0, 0); head.add(bolt); }
     const panel = mesh(new RoundedBoxGeometry(0.36, 0.24, 0.06, 3, 0.04), toyMaterial('#17324D', { rough: 0.2 }));
     panel.position.set(0, 0.72, 0.3); body.add(panel); chestBits.push(panel);
     for (let i = 0; i < 3; i++) { const led = mesh(sphere(0.035, 12), toyMaterial(['#F2729B', '#FFD84D', '#7BC74D'][i], { emissive: ['#A0294F', '#8A6A00', '#2E7A12'][i] })); led.position.set(-0.1 + i * 0.1, 0.72, 0.34); body.add(led); chestBits.push(led); }

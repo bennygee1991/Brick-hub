@@ -254,10 +254,14 @@ export function dressUp(a: Anatomy, look: Look): Dressed {
     const hat = new THREE.Group();
     // Made for a round head; moved up over the lion's mane, widened for the robot
     if (a.id === 'lion') { hat.position.y = 0.13; hat.scale.setScalar(1.12); }
-    if (a.id === 'frog') { hat.position.y = 0.12; hat.scale.setScalar(1.05); }
-    if (robot) { hat.position.y = -0.06; hat.scale.set(1.15, 1, 1.08); }
     // Hats with a brim or a fold sit just above the eyes, not over them
-    if (['cap', 'beanie', 'hardhat', 'levercap', 'cabcap'].includes(id) && !robot && a.id !== 'frog') hat.position.y += 0.1;
+    const low = ['cap', 'beanie', 'hardhat', 'levercap', 'cabcap'].includes(id), level = ['headphones', 'helmet'].includes(id);
+    if (low) hat.position.y += 0.1;
+    // On a frog they perch on top of its eyes; on the robot, on its flat head
+    if (a.id === 'frog') { hat.position.set(0, low ? 0.38 : level ? 0.12 : 0.21, low ? -0.06 : 0); hat.scale.setScalar(low ? 0.95 : 1.05); }
+    if (robot) { hat.position.y = level ? -0.06 : low ? 0.24 : id === 'crown' || id === 'tophat' ? 0.02 : 0.12; hat.scale.set(1.15, 1, 1.08); }
+    // These sit on the fur itself, whatever the animal
+    if ((id === 'crown' || id === 'bow') && (a.id === 'frog' || a.id === 'lion' || robot)) { hat.position.set(0, 0.02, 0); if (!robot) hat.scale.setScalar(1); }
     a.head.add(hat);
     const felt = toyMaterial(c, { rough: 0.6 });
     const put = (m: THREE.Object3D, x: number, y: number, z: number) => { m.position.set(x, y, z); hat.add(m); return m; };
@@ -364,7 +368,7 @@ export function dressUp(a: Anatomy, look: Look): Dressed {
       }
       case 'wizard': {
         put(mesh(disc(0.72, 0.035, 32), felt), 0, 0.3, 0);
-        const cone = mesh(new THREE.ConeGeometry(0.42, 1.0, 26), felt);
+        const cone = mesh(new THREE.ConeGeometry(0.46, 1.0, 26), felt);
         cone.rotation.z = 0.12; put(cone, -0.04, 0.8, 0);
         const gold = toyMaterial('#FFD84D', { rough: 0.3, emissive: '#5A3A00' });
         for (const [x, y, z] of [[0.18, 0.55, 0.29], [-0.12, 0.82, 0.22], [0.05, 1.05, 0.12]]) { const st = mesh(star(0.05, 0.015), gold); put(st, x, y, z); }
@@ -445,12 +449,13 @@ export function dressUp(a: Anatomy, look: Look): Dressed {
         break;
       }
       case 'bowtie': {
+        const tie = neck - (robot ? 0.14 : 0.06);
         for (const s of [-1, 1]) {
           const wing = mesh(new THREE.ConeGeometry(0.07, 0.13, 4), cloth);
-          wing.rotation.z = (Math.PI / 2) * s; wing.scale.z = 0.5; wing.position.set(0.065 * s, neck - 0.06, front - 0.01);
+          wing.rotation.z = (Math.PI / 2) * s; wing.scale.z = 0.5; wing.position.set(0.065 * s, tie, front - 0.01);
           a.body.add(wing);
         }
-        const knot = mesh(sphere(0.035, 10), cloth); knot.position.set(0, neck - 0.06, front + 0.01); a.body.add(knot);
+        const knot = mesh(sphere(0.035, 10), cloth); knot.position.set(0, tie, front + 0.01); a.body.add(knot);
         break;
       }
       case 'backpack': {

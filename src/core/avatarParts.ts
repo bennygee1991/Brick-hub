@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadSome, cloneModel, modelReady } from './models';
+import { ANIMALS } from './animals';
 import type { AnimalId } from './types';
 
 /** What a piece is painted with: the child's main colour, their second colour, or its own colours. */
@@ -15,7 +16,7 @@ export type AnimalParts = Record<string, PartPiece[]>;
 
 const AREA = 'shared', modelName = (id: AnimalId) => `player_${id}`;
 /** Which animals have been made. */
-export const MADE: ReadonlySet<AnimalId> = new Set<AnimalId>(['fox']);
+export const MADE: ReadonlySet<AnimalId> = new Set<AnimalId>(ANIMALS.map((a) => a.id));
 
 /** Fetch the animals a screen is about to show. Never waits long, and never fails. */
 export const loadAnimals = (ids: Iterable<AnimalId>, ms = 4000): Promise<void> => {
@@ -82,7 +83,7 @@ export function animalPiece(id: AnimalId, ...names: string[]): PartPiece[] {
 const HEAD: [number, number, number] = [0, 1.42, 0];
 const side = (s: 1 | -1) => ({ arm: [0.4 * s, 0.86, 0.04], foot: [0.19 * s, 0.3, 0.05] }) as Record<'arm' | 'foot', [number, number, number]>;
 const PIVOT: Record<string, [number, number, number]> = {
-  body: [0, 0, 0], belly: [0, 0, 0], ruff: [0, 0, 0], head: HEAD, lock: HEAD, ear_l: HEAD, ear_r: HEAD, tail: [0, 0.5, -0.32],
+  body: [0, 0, 0], belly: [0, 0, 0], ruff: [0, 0, 0], marks: [0, 0, 0], back: [0, 0, 0], skirt: [0, 0, 0], head: HEAD, lock: HEAD, ear_l: HEAD, ear_r: HEAD, tail: [0, 0.5, -0.32],
   arm_l: side(-1).arm, hand_l: side(-1).arm, leg_l: side(-1).foot, toes_l: side(-1).foot, sole_l: side(-1).foot,
   arm_r: side(1).arm, hand_r: side(1).arm, leg_r: side(1).foot, toes_r: side(1).foot, sole_r: side(1).foot,
 };
