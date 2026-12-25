@@ -158,6 +158,19 @@ export interface HuntSave { seed?: number; stop: number; right: number; asked: n
 
 export interface FactLog { r: number; w: number; ok: boolean; last: string }
 
+/** One Discovery Museum pack, for one child. */
+export interface DiscoveryRecord {
+  best: number;
+  passed?: string;
+  opened?: string;
+  /** The day each stage was first finished. */
+  stages?: Partial<Record<string, string>>;
+  /** What the child designed in Create. */
+  made?: number[];
+  /** Mini games: the best play stars (1 to 3), by game id. */
+  play?: Record<string, number>;
+}
+
 export interface Progress {
   skills: Record<string, SkillState>;
   days: Record<string, DayStats>;
@@ -172,7 +185,7 @@ export interface Progress {
   /** Last few tricky questions, for the grown-ups' report. */
   tricky: { q: string; day: string }[];
   /** Discovery Table: best quiz score, when it was passed, and when last opened, by pack id. */
-  discovery?: Record<string, { best: number; passed?: string; opened?: string; stages?: Partial<Record<string, string>>; made?: number[] }>;
+  discovery?: Record<string, DiscoveryRecord>;
   /** Learning level per subject, as the Hub has learnt it (see homework/learning.ts). */
   levels?: Partial<Record<SubjectId, SubjectState>>;
   /** Number Rocket: what is done on each planet, by "track:planet" (see homework/rocket/planets.ts). */

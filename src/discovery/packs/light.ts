@@ -3,7 +3,7 @@ import * as P from '../pics';
 import * as Q from '../pics2';
 
 export const light: DiscoveryPack = {
-  id: 'light', title: 'Light and shadows', added: '2026-12-10', colour: '#F5B524', icon: Q.PIC_LIGHT,
+  id: 'light', title: 'Light and shadows', added: '2026-12-10', colour: '#FFD84D', icon: Q.PIC_LIGHT,
   sources: [
     { site: 'Britannica Kids', title: 'Light (students)', url: 'https://kids.britannica.com/students/article/light/275471' },
     { site: 'Britannica Kids', title: 'Light', url: 'https://kids.britannica.com/kids/article/light/353386' },
@@ -58,6 +58,6 @@ export const light: DiscoveryPack = {
     { kind: 'tf', q: 'Light travels in a straight line.', answer: true, card: 1, evidence: 'travels in a straight line' },
     { kind: 'pick', q: 'Why does a wooden block make a shadow?', options: ['It is opaque, so it blocks the light', 'It is transparent', 'It makes its own light'], answer: 0, card: 2, evidence: 'blocks the light and makes a shadow' },
     { kind: 'tf', q: 'Moving an object further from the light makes its shadow bigger.', answer: false, card: 3, evidence: 'its shadow gets smaller' },
-    { kind: 'order', q: 'Put the steps for making a shadow in order.', steps: ['Switch on a light source', 'Light travels in a straight line', 'An opaque object blocks the light', 'A shadow forms behind it'], cards: [0, 1, 2, 2] },
+    { kind: 'order', q: 'Put the steps for making a shadow in order.', steps: ['Switch on a light source', 'Light travels in a straight line', 'An opaque object blocks the light', 'A shadow forms behind it'], cards: [0, 1, 2, 2], extra: { at: 4, step: 'Move the object closer and its shadow gets bigger', card: 3 } },
   ],
 };

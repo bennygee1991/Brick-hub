@@ -56,7 +56,7 @@ export const weather: DiscoveryPack = {
   ],
   olderQuiz: [
     { kind: 'tf', q: 'The darker a cloud, the more water it is carrying.', answer: true, card: 0, evidence: 'the more water it is carrying' },
-    { kind: 'order', q: 'Put the water cycle in order.', steps: ['The Sun turns sea water into vapour', 'It cools and makes clouds', 'Rain falls', 'Rivers carry it back to the sea'], cards: [1, 1, 1, 1] },
+    { kind: 'order', q: 'Put the water cycle in order.', steps: ['The Sun turns sea water into vapour', 'It cools and makes clouds', 'Rain falls', 'Rivers carry it back to the sea'], cards: [1, 1, 1, 1], extra: { at: 1, step: 'The vapour rises into the sky', card: 1 } },
     { kind: 'pick', q: 'Where must the Sun be for you to see a rainbow?', options: ['Behind you', 'In front of you', 'Under the ground'], answer: 0, card: 2, evidence: 'the Sun must be behind you' },
     { kind: 'pick', q: 'How does snow form?', options: ['Ice crystals in clouds stick together', 'Rain is painted white', 'Clouds fall down'], answer: 0, card: 3, evidence: 'stick together to become snowflakes' },
     { kind: 'tf', q: 'On the Beaufort scale, 12 means there is no wind.', answer: false, card: 4, evidence: '0 for no wind' },

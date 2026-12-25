@@ -841,15 +841,15 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Museum M1**
 
-- [ ] **1** Cancel stray timers when the child leaves
-- [ ] **2** Small fixes: sort hints, predictions aren't wrong, Again button, ticket toast
-- [ ] **3** Palette pass, brighter labs, one name
+- [x] **1** Cancel stray timers when the child leaves
+- [x] **2** Small fixes: sort hints, predictions aren't wrong, Again button, ticket toast
+- [x] **3** Palette pass, brighter labs, one name
 
 **Session Museum M2**
 
-- [ ] **4** Split `discovery.ts` into screens and a router
-- [ ] **14** Learning levels drive every stage
-- [ ] **15** Mini game framework tied to packs
+- [x] **4** Split `discovery.ts` into screens and a router
+- [x] **14** Learning levels drive every stage
+- [x] **15** Mini game framework tied to packs
 
 **Session Museum M3**
 

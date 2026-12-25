@@ -58,12 +58,12 @@ export function shell(parent: HTMLElement, o: { title: string; icon: string; col
 }
 
 /** The end-of-round card: stars, a headline, Back and Again. */
-export function endCard(s: Shell, o: { right: number; total: number; headline?: string; extra?: HTMLElement | null; ticket: Ticket | null; onBack: () => void; onAgain?: () => void }): void {
+export function endCard(s: Shell, o: { right: number; total: number; headline?: string; extra?: HTMLElement | null; ticket: Ticket | null; /** A ticket came from this very round, so the way on is Back (when left out: any ticket). */ ticketJustNow?: boolean; onBack: () => void; onAgain?: () => void }): void {
   const stars = h('div', { class: 'hw-stars' });
   for (let i = 0; i < Math.min(o.right, 30); i++) { const st = iconEl('star'); st.style.animationDelay = `${i * 0.08}s`; stars.append(st); }
   const headline = o.headline ?? (o.right === o.total ? 'Every one right!' : o.right >= o.total / 2 ? 'Brilliant work!' : 'Good practice!');
   const back = button({ icon: 'home', label: 'Back', colour: 'blue', big: true, onClick: o.onBack });
-  const again = o.onAgain && !o.ticket ? button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: o.onAgain }) : null;
+  const again = o.onAgain && !(o.ticketJustNow ?? !!o.ticket) ? button({ icon: 'again', label: 'Again', colour: 'green', big: true, onClick: o.onAgain }) : null;
   s.main.replaceChildren(h('div', { class: 'hw-end' }, h('div', { class: 'hw-big' }, headline), stars, o.extra ?? null, h('div', { class: 'row' }, back, again)));
   if (o.right > 0) confettiBurst(s.box, { amount: 50 });
   fanfare('part');

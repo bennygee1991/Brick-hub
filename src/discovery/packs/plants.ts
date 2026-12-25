@@ -3,7 +3,7 @@ import * as P from '../pics';
 import * as R from '../pics3';
 
 export const plants: DiscoveryPack = {
-  id: 'plants', title: 'How plants grow', added: '2026-12-10', colour: '#4E9A2C', icon: R.PIC_PLANT_PARTS,
+  id: 'plants', title: 'How plants grow', added: '2026-12-10', colour: '#5DB143', icon: R.PIC_PLANT_PARTS,
   sources: [
     { site: 'Britannica Kids', title: 'Plant structures', url: 'https://kids.britannica.com/kids/article/plant-structures/642930' },
     { site: 'Britannica Kids', title: 'Plant', url: 'https://kids.britannica.com/kids/article/plant/353639' },
@@ -66,6 +66,6 @@ export const plants: DiscoveryPack = {
     { kind: 'tf', q: 'The stem moves water to other parts of the plant.', answer: true, card: 2, evidence: 'it moves water, minerals and food to other parts of the plant' },
     { kind: 'pick', q: 'What is photosynthesis?', options: ['How a plant makes its food', 'How a seed travels', 'How roots hold on'], answer: 0, card: 3, evidence: 'Making food this way is called photosynthesis' },
     { kind: 'tf', q: 'Seeds grow best right next to their parent plant.', answer: false, card: 5, evidence: 'or they would compete with it for light and water' },
-    { kind: 'order', q: 'Put the life of a plant in order.', steps: ['The seed takes in water', 'The root grows down', 'Leaves make food', 'The flower makes seeds'], cards: [0, 1, 3, 4] },
+    { kind: 'order', q: 'Put the life of a plant in order.', steps: ['The seed takes in water', 'The root grows down', 'Leaves make food', 'The flower makes seeds'], cards: [0, 1, 3, 4], extra: { at: 2, step: 'The shoot grows up towards the light', card: 0 } },
   ],
 };

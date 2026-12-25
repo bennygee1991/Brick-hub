@@ -2,7 +2,7 @@ import type { DiscoveryPack } from '../types';
 import * as Q from '../pics2';
 
 export const rocks: DiscoveryPack = {
-  id: 'rocks', title: 'Rocks and fossils', added: '2026-12-10', colour: '#A0703C', icon: Q.PIC_ROCKS,
+  id: 'rocks', title: 'Rocks and fossils', added: '2026-12-10', colour: '#A86B3C', icon: Q.PIC_ROCKS,
   sources: [
     { site: 'Britannica Kids', title: 'Rock', url: 'https://kids.britannica.com/kids/article/rock/404136' },
     { site: 'Britannica Kids', title: 'Igneous rock', url: 'https://kids.britannica.com/kids/article/igneous-rock/476280' },
@@ -66,7 +66,7 @@ export const rocks: DiscoveryPack = {
     { kind: 'pick', q: 'How does igneous rock form?', options: ['Melted rock cools and hardens', 'Layers of mud are squashed', 'Shells are glued together'], answer: 0, card: 0, evidence: 'cools and hardens' },
     { kind: 'tf', q: 'Fossils are found almost only in sedimentary rock.', answer: true, card: 1, evidence: 'almost only in sedimentary rock' },
     { kind: 'pick', q: 'Which rock is metamorphic?', options: ['Marble', 'Granite', 'Sandstone'], answer: 0, card: 2, evidence: 'Marble and slate are metamorphic rocks' },
-    { kind: 'order', q: 'Put the steps of a fossil forming in order.', steps: ['An animal dies', 'Mud or sand buries it', 'More layers build up on top', 'The bones slowly turn to stone'], cards: [3, 3, 3, 3] },
+    { kind: 'order', q: 'Put the steps of a fossil forming in order.', steps: ['An animal dies', 'Mud or sand buries it', 'More layers build up on top', 'The bones slowly turn to stone'], cards: [3, 3, 3, 3], extra: { at: 3, step: 'Water seeps into the bones and leaves minerals behind', card: 3 } },
     { kind: 'tf', q: "The skeleton Mary Anning dug out was a dinosaur's.", answer: false, card: 4, evidence: 'a sea reptile' },
   ],
 };

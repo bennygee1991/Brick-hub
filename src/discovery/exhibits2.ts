@@ -19,9 +19,11 @@ export const SCIENCE_EXHIBITS: Exhibit[] = [
       how: { young: 'Pick a thing and a place. Watch the shadow!', older: 'Try different objects in different places. What changes the shadow? Try at least three ways.' },
       found: { young: 'Close to the light, a big shadow. Far away, a small shadow.', older: 'The closer an opaque object is to the light source, the bigger its shadow. Moving it further away makes the shadow smaller. Clear glass lets light through.' },
     },
+    why: { q: 'Why did the clear glass make hardly any shadow?', options: ['Clear glass lets light through', 'Glass is too heavy', 'Glass gives out its own light'], answer: 0, evidence: 'clear glass lets light through' },
     create: {
       kind: 'sort', title: 'My light sort', bins: ['Gives out light', 'No light of its own'],
       ask: { young: 'Does it make light? Put it in the right box.', older: 'Sort these: which are light sources, and which have no light of their own?' },
+      hint: { young: 'Does it make its own light?', older: 'Is it a light source, or does it only reflect light?' },
       items: [
         { label: 'The Sun', pic: P.PIC_SUN, bin: 0, young: true }, { label: 'A torch', pic: Q.PIC_TORCH, bin: 0, young: true }, { label: 'A candle', pic: Q.PIC_CANDLE, bin: 0, young: true }, { label: 'A lamp', pic: Q.PIC_LAMP, bin: 0 },
         { label: 'The Moon', pic: P.PIC_MOON, bin: 1 }, { label: 'A mirror', pic: Q.PIC_MIRROR, bin: 1 }, { label: 'A book', pic: Q.PIC_BOOK, bin: 1, young: true }, { label: 'A teddy', pic: Q.PIC_TEDDY, bin: 1, young: true },
@@ -43,9 +45,11 @@ export const SCIENCE_EXHIBITS: Exhibit[] = [
       how: { young: 'Tap a thing. Does the magnet pull it?', older: 'Test each object with the magnet. Test at least four. Which ones does it pull?' },
       found: { young: 'Magnets pull iron and steel. Not wood, paper or plastic.', older: 'The magnet pulled things made of iron or steel, like the nail and the paper clip. It did not pull wood, paper, plastic, rubber or cork.' },
     },
+    why: { q: 'Why did the magnet pull the nail but not the cork?', options: ['The nail is made of iron or steel', 'The cork is too small', 'The nail is heavier'], answer: 0, evidence: 'made of iron or steel' },
     create: {
       kind: 'sort', title: 'My magnet hunt', bins: ['The magnet pulls it', 'No pull'],
       ask: { young: 'Will the magnet pull it? Put it in the right box.', older: 'Sort your finds: does the magnet pull it, or not?' },
+      hint: { young: 'Is it iron or steel?', older: 'Is it made of iron or steel? Magnets pull those.' },
       items: [
         { label: 'A paper clip', pic: Q.PIC_PAPERCLIP, bin: 0, young: true }, { label: 'An iron nail', pic: Q.PIC_NAIL, bin: 0, young: true }, { label: 'A steel screw', pic: Q.PIC_SCREW, bin: 0 }, { label: 'A safety pin', pic: Q.PIC_PIN, bin: 0, young: true },
         { label: 'A wooden block', pic: Q.PIC_WOOD, bin: 1, young: true }, { label: 'A plastic brick', pic: Q.PIC_BRICK_TOY, bin: 1, young: true }, { label: 'Some paper', pic: Q.PIC_PAPER, bin: 1 }, { label: 'A cork', pic: Q.PIC_CORK, bin: 1 },
@@ -67,6 +71,7 @@ export const SCIENCE_EXHIBITS: Exhibit[] = [
       how: { young: 'Tap each machine. Make some rock!', older: 'Use the rock maker in all three ways. Which kind of rock does each one make?' },
       found: { young: 'Rock can come from lava, from layers, or from squeezing.', older: 'There are three main kinds of rock. Igneous rock forms when melted rock cools, sedimentary rock forms from pressed layers, and metamorphic rock is changed by heat and pressure.' },
     },
+    why: { q: 'Why is marble called a metamorphic rock?', options: ['It was changed by heat and pressure', 'It formed when lava cooled', 'It was pressed into layers'], answer: 0, evidence: 'changed by heat and pressure' },
     create: {
       kind: 'order', title: 'How a fossil forms',
       ask: { young: 'Put the fossil story in order.', older: 'Put the steps in order, from a living animal to a fossil in a museum.' },
@@ -89,6 +94,7 @@ export const SCIENCE_EXHIBITS: Exhibit[] = [
       how: { young: 'Tap the weather. Can you make a rainbow?', older: 'Change the weather at least four times. Which weather makes a rainbow?' },
       found: { young: 'Sunshine and rain together make a rainbow!', older: 'A rainbow needs sunshine and rain together. To see one, the Sun must be behind you and the raindrops in front.' },
     },
+    why: { q: 'Why did the Sunny window have no rainbow?', options: ['A rainbow needs rain as well as sunshine', 'It was too warm', 'Rainbows only come at night'], answer: 0, evidence: 'a rainbow needs sunshine and rain together' },
     create: {
       kind: 'order', title: 'My water cycle',
       ask: { young: 'Where does rain come from? Put it in order.', older: 'Build the water cycle: put each step in order, starting at the sea.' },

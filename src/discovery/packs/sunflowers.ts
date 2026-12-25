@@ -55,7 +55,7 @@ export const sunflowers: DiscoveryPack = {
   olderQuiz: [
     { kind: 'pick', q: 'Why are sunflowers called sunflowers?', options: ['Their flowers turn to follow the Sun', 'They only grow in hot countries', 'They are as hot as the Sun'], answer: 0, card: 0, evidence: 'turn from east to west to follow it' },
     { kind: 'tf', q: 'The yellow petals around the edge are called ray flowers.', answer: true, card: 1, evidence: 'called ray flowers' },
-    { kind: 'order', q: "Put a sunflower's life in order.", steps: ['A seed is planted in compost', 'It grows a tall stem', 'The flower opens and follows the Sun', 'The flower fades and fills with seeds'], cards: [4, 2, 0, 3] },
+    { kind: 'order', q: "Put a sunflower's life in order.", steps: ['A seed is planted in compost', 'It grows a tall stem', 'The flower opens and follows the Sun', 'The flower fades and fills with seeds'], cards: [4, 2, 0, 3], extra: { at: 4, step: 'People eat the seeds as a snack', card: 3 } },
     { kind: 'tf', q: 'Sunflowers can grow 10 metres tall.', answer: false, card: 2, evidence: '4.5 metres tall' },
     { kind: 'pick', q: 'Where do the seeds grow from?', options: ['The tiny disk flowers in the middle', 'The yellow petals', 'The roots'], answer: 0, card: 3, evidence: 'grow from the tiny disk flowers' },
   ],

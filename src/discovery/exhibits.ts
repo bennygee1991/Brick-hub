@@ -13,18 +13,19 @@ import { SCENES, SPOT_R, W, H, type Scene } from './scenes';
 import type { DiscoveryPack } from './types';
 import { SCIENCE_EXHIBITS } from './exhibits2';
 import { BATCH2_EXHIBITS } from './exhibits3';
+import { miniGame } from './minigames';
 
 /** Said two ways: Ezra (short, spoken) and Ebony-Rose (Year 3). */
 export interface Two { young: string; older: string }
 
 export type GalleryId = 'plants' | 'animals' | 'body' | 'space' | 'science' | 'earth';
 export const GALLERIES: { id: GalleryId; young: string; older: string; colour: string }[] = [
-  { id: 'plants', young: 'Garden Room', older: 'Plant Lab', colour: '#4E9A2C' },
-  { id: 'animals', young: 'Animal House', older: 'Animal World', colour: '#D9762B' },
-  { id: 'body', young: 'All About Me', older: 'Human Body', colour: '#D6336C' },
-  { id: 'space', young: 'Sky Room', older: 'Space Gallery', colour: '#4A5BD0' },
-  { id: 'science', young: 'Science Corner', older: 'Science Lab', colour: '#E5484D' },
-  { id: 'earth', young: 'Rocks and Weather', older: 'Planet Earth', colour: '#A0703C' },
+  { id: 'plants', young: 'Garden Room', older: 'Plant Lab', colour: '#7BC74D' },
+  { id: 'animals', young: 'Animal House', older: 'Animal World', colour: '#F5A524' },
+  { id: 'body', young: 'All About Me', older: 'Human Body', colour: '#F2729B' },
+  { id: 'space', young: 'Sky Room', older: 'Space Gallery', colour: '#8B5CF6' },
+  { id: 'science', young: 'Science Corner', older: 'Science Lab', colour: '#3BA7E8' },
+  { id: 'earth', young: 'Rocks and Weather', older: 'Planet Earth', colour: '#D9774B' },
 ];
 
 export interface Predict { q: Two; options: { label: string; pic: string }[]; answer: number; result: Two; card: number; evidence: string }
@@ -34,7 +35,7 @@ export interface Experiment { lab: LabId; how: Two; found: Two; card: number; ev
 
 export type Create =
   | { kind: 'order'; title: string; ask: Two; steps: { label: string; pic: string }[]; young?: number[] }
-  | { kind: 'sort'; title: string; ask: Two; bins: [string, string]; items: { label: string; pic: string; bin: 0 | 1; young?: boolean }[] }
+  | { kind: 'sort'; title: string; ask: Two; /** Said after a wrong box. */ hint: Two; bins: [string, string]; items: { label: string; pic: string; bin: 0 | 1; young?: boolean }[] }
   | { kind: 'design'; title: string; ask: Two; design: 'tiger' | 'octopus' };
 
 export interface Exhibit {
@@ -45,7 +46,11 @@ export interface Exhibit {
   find: { young: string[]; older: string[] };
   predict: Predict;
   experiment: Experiment;
+  /** The Challenge level's extra question, answered by what the experiment found out. */
+  why: { q: string; options: string[]; answer: number; evidence: string };
   create: Create;
+  /** Mini games to play here, by id (see minigames.ts). */
+  miniGames?: string[];
 }
 
 /** The six stages, in order. */
@@ -63,19 +68,19 @@ export const STAGE_ABOUT: Record<Stage, Two> = {
 
 /** Planet pictures for ordering, from the pack's drawings. */
 const PLANET_STEPS = [
-  { label: 'Mercury', pic: P.PIC_MERCURY }, { label: 'Venus', pic: P.svg('<circle cx="32" cy="32" r="18" fill="#F2C46B" stroke="#2F3B52" stroke-width="3"/><path d="M18 26h28M16 36h32" stroke="#D9A24A" stroke-width="3"/>') },
+  { label: 'Mercury', pic: P.PIC_MERCURY }, { label: 'Venus', pic: P.svg('<circle cx="32" cy="32" r="18" fill="#D9A066" stroke="#2F3B52" stroke-width="3"/><path d="M18 26h28M16 36h32" stroke="#D9A066" stroke-width="3"/>') },
   { label: 'Earth', pic: P.PIC_EARTH }, { label: 'Mars', pic: P.PIC_MARS }, { label: 'Jupiter', pic: P.PIC_JUPITER },
-  { label: 'Saturn', pic: P.PIC_SATURN }, { label: 'Uranus', pic: P.svg('<circle cx="32" cy="32" r="18" fill="#9FE0E8" stroke="#2F3B52" stroke-width="3"/>') }, { label: 'Neptune', pic: P.PIC_NEPTUNE },
+  { label: 'Saturn', pic: P.PIC_SATURN }, { label: 'Uranus', pic: P.svg('<circle cx="32" cy="32" r="18" fill="#9EE6C9" stroke="#2F3B52" stroke-width="3"/>') }, { label: 'Neptune', pic: P.PIC_NEPTUNE },
 ];
 /** Moon shapes for ordering: how much is lit, from the right. */
 export function moonShape(lit: number): string {
   // lit 0 (new) .. 1 (full); the lit edge grows from the right, as seen from the UK
   const r = 22, c = 32;
-  if (lit <= 0.02) return P.svg(`<circle cx="${c}" cy="${c}" r="${r}" fill="#3A4466" stroke="#2F3B52" stroke-width="3"/>`);
-  if (lit >= 0.98) return P.svg(`<circle cx="${c}" cy="${c}" r="${r}" fill="#FFF3B0" stroke="#2F3B52" stroke-width="3"/>`);
+  if (lit <= 0.02) return P.svg(`<circle cx="${c}" cy="${c}" r="${r}" fill="#2B2F6B" stroke="#2F3B52" stroke-width="3"/>`);
+  if (lit >= 0.98) return P.svg(`<circle cx="${c}" cy="${c}" r="${r}" fill="#FFF1A8" stroke="#2F3B52" stroke-width="3"/>`);
   const k = Math.abs(1 - 2 * lit) * r; // half-width of the terminator ellipse
   const sweep = lit < 0.5 ? 0 : 1;
-  return P.svg(`<circle cx="${c}" cy="${c}" r="${r}" fill="#3A4466" stroke="#2F3B52" stroke-width="3"/><path d="M${c} ${c - r}A${r} ${r} 0 0 1 ${c} ${c + r}A${k.toFixed(1)} ${r} 0 0 ${sweep} ${c} ${c - r}z" fill="#FFF3B0"/><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#2F3B52" stroke-width="3"/>`);
+  return P.svg(`<circle cx="${c}" cy="${c}" r="${r}" fill="#2B2F6B" stroke="#2F3B52" stroke-width="3"/><path d="M${c} ${c - r}A${r} ${r} 0 0 1 ${c} ${c + r}A${k.toFixed(1)} ${r} 0 0 ${sweep} ${c} ${c - r}z" fill="#FFF1A8"/><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#2F3B52" stroke-width="3"/>`);
 }
 
 /** Primates for sorting: with a tail (monkeys) or without (apes). */
@@ -83,7 +88,7 @@ function primate(fur: string, tail: 'long' | 'curl' | 'none', big = false): stri
   const t = tail === 'long' ? `<path d="M40 44C52 48 58 40 58 30" fill="none" stroke="${fur}" stroke-width="5" stroke-linecap="round"/>`
     : tail === 'curl' ? `<path d="M40 44C56 46 60 32 52 28C46 26 46 34 52 34" fill="none" stroke="${fur}" stroke-width="5" stroke-linecap="round"/>` : '';
   const s = big ? 1.15 : 1;
-  return P.svg(`<g transform="translate(32 34) scale(${s}) translate(-32 -34)">${t}<ellipse cx="32" cy="42" rx="11" ry="13" fill="${fur}" stroke="#2F3B52" stroke-width="2.5"/><path d="M22 38l-6 14M42 38l6 14M27 54l-2 6M37 54l2 6" stroke="${fur}" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="22" r="11" fill="${fur}" stroke="#2F3B52" stroke-width="2.5"/><ellipse cx="32" cy="25" rx="7" ry="6" fill="#F3D2B0"/><circle cx="29" cy="21" r="1.6" fill="#2F3B52"/><circle cx="35" cy="21" r="1.6" fill="#2F3B52"/></g>`);
+  return P.svg(`<g transform="translate(32 34) scale(${s}) translate(-32 -34)">${t}<ellipse cx="32" cy="42" rx="11" ry="13" fill="${fur}" stroke="#2F3B52" stroke-width="2.5"/><path d="M22 38l-6 14M42 38l6 14M27 54l-2 6M37 54l2 6" stroke="${fur}" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="22" r="11" fill="${fur}" stroke="#2F3B52" stroke-width="2.5"/><ellipse cx="32" cy="25" rx="7" ry="6" fill="#FFC2A1"/><circle cx="29" cy="21" r="1.6" fill="#2F3B52"/><circle cx="35" cy="21" r="1.6" fill="#2F3B52"/></g>`);
 }
 
 export const EXHIBITS: Exhibit[] = [
@@ -102,6 +107,7 @@ export const EXHIBITS: Exhibit[] = [
       how: { young: 'Choose water or no water, and sunny or dark. Then tap Wait a week!', older: 'Change the water and the light, then wait a week at a time. Try at least two different ways.' },
       found: { young: 'Sunflowers need water and sunshine to grow big and strong.', older: 'A sunflower needs water and a sunny spot to grow strong and tall. Without both, it cannot grow well.' },
     },
+    why: { q: 'Why did the sunflower in the dark cupboard grow so badly?', options: ['It had no sunny spot', 'It had too much water', 'Sunflowers only grow at night'], answer: 0, evidence: 'a sunny spot' },
     create: {
       kind: 'order', title: 'My sunflower life cycle',
       ask: { young: 'Put the sunflower in order, from seed to flower.', older: "Build the sunflower's life cycle: put each stage in order." },
@@ -124,6 +130,7 @@ export const EXHIBITS: Exhibit[] = [
       how: { young: 'Pick a place for the tiger. Can you still see it?', older: 'Move the tiger to different places. Where is it hardest to spot?' },
       found: { young: 'Stripes help tigers hide in long grass.', older: "A tiger's stripes help it hide in tall grass and reeds while it creeps up on its prey. On open ground it is easy to see." },
     },
+    why: { q: 'Why was the tiger hard to spot in the tall grass?', options: ['Its stripes help it hide', 'It was very small', 'It was fast asleep'], answer: 0, evidence: 'stripes help it hide' },
     create: { kind: 'design', title: 'My one-of-a-kind tiger', design: 'tiger', ask: { young: 'Give your tiger its own stripes!', older: "Every tiger's stripes are different. Design a stripe pattern no other tiger has." } },
   },
   {
@@ -141,16 +148,18 @@ export const EXHIBITS: Exhibit[] = [
       how: { young: 'Pick a tail. Then tap Let go!', older: 'Choose a tail, then make the monkey let go with its hands. Try both tails.' },
       found: { young: 'Some monkeys hold on with their tails!', older: 'Some monkeys, like spider monkeys, have a prehensile tail that can hold on to things. A short tail cannot grip.' },
     },
+    why: { q: 'Why did the monkey with the short tail drop down?', options: ['A short tail cannot grip', 'Its arms were too long', 'Short tails are heavier'], answer: 0, evidence: 'a short tail cannot grip' },
     create: {
       kind: 'sort', title: 'Monkey or ape?', bins: ['Monkey (has a tail)', 'Ape (no tail)'],
       ask: { young: 'Monkeys have tails. Apes do not. Sort them!', older: 'Sort the primates. Look for a tail: monkeys have one, apes do not.' },
+      hint: { young: 'Look for a tail. Can you see one?', older: 'Look for a tail. Monkeys have one, and apes do not.' },
       items: [
-        { label: 'Spider monkey', pic: primate('#4A3A2E', 'curl'), bin: 0, young: true },
-        { label: 'Capuchin monkey', pic: primate('#8A5A36', 'long'), bin: 0, young: true },
-        { label: 'Gorilla', pic: primate('#3A3A44', 'none', true), bin: 1, young: true },
-        { label: 'Chimpanzee', pic: primate('#4A3A2E', 'none'), bin: 1, young: true },
-        { label: 'Orangutan', pic: primate('#C9652B', 'none', true), bin: 1 },
-        { label: 'Squirrel monkey', pic: primate('#E0A24A', 'long'), bin: 0 },
+        { label: 'Spider monkey', pic: primate('#23324A', 'curl'), bin: 0, young: true },
+        { label: 'Capuchin monkey', pic: primate('#A86B3C', 'long'), bin: 0, young: true },
+        { label: 'Gorilla', pic: primate('#2F3B52', 'none', true), bin: 1, young: true },
+        { label: 'Chimpanzee', pic: primate('#23324A', 'none'), bin: 1, young: true },
+        { label: 'Orangutan', pic: primate('#D9774B', 'none', true), bin: 1 },
+        { label: 'Squirrel monkey', pic: primate('#D9A066', 'long'), bin: 0 },
       ],
     },
   },
@@ -169,6 +178,7 @@ export const EXHIBITS: Exhibit[] = [
       how: { young: 'Change the time. What does the hamster do?', older: 'Change the time of day and watch the hamster. Try at least three times.' },
       found: { young: 'Hamsters sleep in the day and play at night.', older: 'Hamsters are nocturnal: they sleep in the day and are busy at night. So let a pet hamster sleep in the daytime.' },
     },
+    why: { q: 'Why was the hamster asleep in the afternoon?', options: ['Hamsters are nocturnal', 'It was too cold', 'It had eaten too much'], answer: 0, evidence: 'hamsters are nocturnal' },
     create: {
       kind: 'order', title: "A hamster's night",
       ask: { young: "Put the hamster's night in order.", older: "Put a hamster's busy night in order." },
@@ -191,6 +201,7 @@ export const EXHIBITS: Exhibit[] = [
       how: { young: 'Pick a colour for the octopus. Can the fish find it?', older: 'Choose a place, then change the octopus to the right colour so the fish can not spot it.' },
       found: { young: 'An octopus can change colour to match the rocks.', older: 'Octopuses can change the colour of their skin in a flash, to blend in with rocks and sand.' },
     },
+    why: { q: 'Why does an octopus change colour?', options: ['To blend in with rocks and sand', 'To keep itself warm', 'To swim faster'], answer: 0, evidence: 'to blend in with rocks and sand' },
     create: { kind: 'design', title: 'My colour-change octopus', design: 'octopus', ask: { young: 'Make your own octopus!', older: 'Design your own octopus: choose its colour and its pattern.' } },
   },
   {
@@ -208,6 +219,7 @@ export const EXHIBITS: Exhibit[] = [
       how: { young: 'Move the Moon round the Earth. Watch its shape!', older: 'Move the Moon around its orbit. Watch how its shape looks from Earth. Try at least four places.' },
       found: { young: 'The Sun lights up different parts. So the Moon seems to change shape.', older: 'As the Moon travels around the Earth, the Sun lights up different parts of it, so our view changes. These shapes are called phases.' },
     },
+    why: { q: 'Why does the Moon seem to change shape?', options: ['The Sun lights up different parts of it', 'Clouds cover bits of it', 'The Moon shrinks and grows'], answer: 0, evidence: 'the sun lights up different parts of it' },
     create: {
       kind: 'order', title: 'My Moon diary',
       ask: { young: 'Put the Moon shapes in order, thin to round.', older: 'Make a Moon diary: put the phases in order, from a thin crescent to full.' },
@@ -230,6 +242,8 @@ export const EXHIBITS: Exhibit[] = [
       how: { young: 'Tap a planet. Is it rocky, or made of gas?', older: 'Visit the planets one by one. Which are rocky, and which are gas giants? Visit at least four.' },
       found: { young: 'Planets near the Sun are rocky. The far ones are giant balls of gas.', older: 'The four planets nearest the Sun are small and rocky. Jupiter, Saturn, Uranus and Neptune are huge gas giants.' },
     },
+    why: { q: 'Why could you not stand on Jupiter?', options: ['It is a gas giant, not rocky', 'It is too small', 'It is too close to the Sun'], answer: 0, evidence: 'gas giants' },
+    miniGames: ['planet-hop'],
     create: {
       kind: 'order', title: 'My solar system model',
       ask: { young: 'Put the planets in order from the Sun.', older: 'Build a model of the solar system: put the eight planets in order, starting nearest the Sun.' },
@@ -272,20 +286,24 @@ export function checkExhibit(e: Exhibit, packs: DiscoveryPack[]): string[] {
   if (pr.options.length < 2 || pr.options.length > 3 || !pr.options[pr.answer]) say('prediction has bad options');
   if (!onCard(pr.card, pr.evidence)) say(`the prediction's answer isn't on card ${pr.card}`);
   if (!onCard(e.experiment.card, e.experiment.evidence)) say(`the experiment's finding isn't on card ${e.experiment.card}`);
+  if (e.why.options.length !== 3 || !e.why.options[e.why.answer]) say('the why question needs three options');
+  if (!plain(e.experiment.found.older).includes(plain(e.why.evidence))) say("the why question isn't answered by what the experiment found");
+  for (const id of e.miniGames ?? []) if (miniGame(id)?.pack !== e.pack) say(`no mini game "${id}" for this pack`);
   const cr = e.create;
   if (cr.kind === 'order') {
     if (cr.steps.length < 3 || cr.steps.length > 8) say('order needs 3 to 8 steps');
     if (orderSteps(cr, true).length < 3 || orderSteps(cr, true).length > 4) say("Ezra's order needs 3 or 4 steps");
   }
   if (cr.kind === 'sort') {
+    if (!cr.hint?.young || !cr.hint.older) say('sort needs a hint for both children');
     for (const young of [true, false]) { const xs = sortItems(cr, young); if (xs.length < 4 || !xs.some((x) => x.bin === 0) || !xs.some((x) => x.bin === 1)) say(`sort needs at least 4 items in both groups${young ? ' for Ezra' : ''}`); }
   }
-  const words: string[] = [e.meet.young, e.meet.older, pr.q.young, pr.q.older, pr.result.young, pr.result.older, ...pr.options.map((o) => o.label), e.experiment.how.young, e.experiment.how.older, e.experiment.found.young, e.experiment.found.older, cr.ask.young, cr.ask.older, cr.title];
+  const words: string[] = [e.meet.young, e.meet.older, pr.q.young, pr.q.older, pr.result.young, pr.result.older, ...pr.options.map((o) => o.label), e.experiment.how.young, e.experiment.how.older, e.experiment.found.young, e.experiment.found.older, cr.ask.young, cr.ask.older, cr.title, e.why.q, ...e.why.options];
   if (cr.kind === 'order') words.push(...cr.steps.map((s) => s.label));
-  if (cr.kind === 'sort') words.push(...cr.bins, ...cr.items.map((s) => s.label));
+  if (cr.kind === 'sort') words.push(cr.hint.young, cr.hint.older, ...cr.bins, ...cr.items.map((s) => s.label));
   words.forEach((t) => { if (LINKISH.test(t)) say(`no links in what the children see: "${t}"`); });
   // Ezra hears these: keep every sentence short
-  [e.meet.young, pr.q.young, pr.result.young, e.experiment.how.young, e.experiment.found.young, cr.ask.young].forEach((t) => t.split(/(?<=[.!?])\s+/).forEach((sn) => { if (sn.split(/\s+/).length > 14) say(`Ezra's sentence is too long: "${sn}"`); }));
+  [e.meet.young, pr.q.young, pr.result.young, e.experiment.how.young, e.experiment.found.young, cr.ask.young, ...(cr.kind === 'sort' ? [cr.hint.young] : [])].forEach((t) => t.split(/(?<=[.!?])\s+/).forEach((sn) => { if (sn.split(/\s+/).length > 14) say(`Ezra's sentence is too long: "${sn}"`); }));
   const pics = [...pr.options.map((o) => o.pic), ...(cr.kind === 'order' ? cr.steps.map((s) => s.pic) : []), ...(cr.kind === 'sort' ? cr.items.map((s) => s.pic) : [])];
   pics.forEach((s, i) => { if (!s.startsWith('<svg') || UNSAFE_SVG.test(s)) say(`picture ${i} is not a safe drawing`); });
   return bad;

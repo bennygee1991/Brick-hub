@@ -100,6 +100,238 @@ describe('Real photos', () => {
   });
 });
 
+import { afterEach, beforeEach, vi } from 'vitest';
+import { checkMiniGame, MINI_GAMES } from '../src/discovery/minigames';
+import { checkPack } from '../src/discovery/types';
+import { fam, progressFor, settingsFor, useFamilyStorage } from '../src/family/family';
+import { openDiscovery } from '../src/homework/discovery';
+import { setLevel, type Level } from '../src/homework/learning';
+import { findIds, fitPictures, museumLevel, passMark, planFor, quizFor } from '../src/homework/museum/levels';
+import { LAB_MAX } from '../src/homework/museum/labs';
+import { PLAY } from '../src/homework/museum/minigames';
+import * as speech from '../src/homework/speech';
+
+const pack = (id: string) => DISCOVERY_PACKS.find((p) => p.id === id)!;
+const kid = (k: 'ezra' | 'ebony') => fam().family.children.find((c) => c.key === k)!;
+const mem = () => { const d: Record<string, string> = {}; return { getItem: (k: string) => d[k] ?? null, setItem: (k: string, v: string) => { d[k] = v; } }; };
+const $ = (q: string) => document.querySelector<HTMLElement>(q);
+const $$ = (q: string) => [...document.querySelectorAll<HTMLElement>(q)];
+const key = (k: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+const settle = async (ms: number) => { await vi.advanceTimersByTimeAsync(ms); };
+const spoken = vi.fn();
+let leave: () => void;
+let closed: { ticket: unknown } | null;
+function visit(who: 'ezra' | 'ebony') {
+  document.body.replaceChildren();
+  closed = null;
+  leave = openDiscovery(document.body, { child: kid(who), rng: () => 0.4, onClose: (x) => { closed = x; } });
+  return (window as any).__disc;
+}
+
+describe('Inside the museum', () => {
+  beforeEach(() => {
+    useFamilyStorage(mem());
+    history.replaceState(null, '', '/?test');
+    vi.useFakeTimers();
+    spoken.mockReset();
+    vi.spyOn(speech, 'speak').mockImplementation(async (t: string) => { spoken(t); return undefined as never; });
+  });
+  afterEach(() => { leave?.(); vi.useRealTimers(); vi.restoreAllMocks(); });
+
+  describe('leaving a screen leaves nothing behind', () => {
+    it('Escape right after the last part is found stays on the exhibit', async () => {
+      visit('ezra').stage('tigers', 'investigate');
+      const names = findIds(exhibitFor('tigers')!, planFor(1, true));
+      const { SCENES } = await import('../src/discovery/scenes');
+      for (const [n, id] of names.entries()) { $$('.mu-spot')[SCENES.tigers.spots.findIndex((s) => s.id === id)].click(); if (n < names.length - 1) await settle(1000); }
+      key('Escape');
+      await settle(2000);
+      expect($('.mu-exhibit')).not.toBeNull();
+      expect($('.mu-predict')).toBeNull();
+    });
+    it('and it does go on to the prediction for a child who stays', async () => {
+      visit('ezra').stage('tigers', 'investigate');
+      for (let n = 0; n < 6 && !$('.mu-predict'); n++) { for (const b of $$('.mu-spot:not(.found)')) { if ($('.mu-predict')) break; b.click(); await settle(1000); } await settle(1200); }
+      expect($('.mu-predict')).not.toBeNull();
+    });
+    it('Escape right after the last order tile', async () => {
+      visit('ezra').stage('sunflowers', 'create');
+      for (let k = 0; k < 3; k++) $(`.mu-tile[data-step="${k}"]`)!.click();
+      key('Escape');
+      await settle(2000);
+      expect($('.mu-exhibit')).not.toBeNull();
+      expect($('.mu-made')).toBeNull();
+    });
+    it('Escape right after the last thing is sorted', async () => {
+      visit('ezra').stage('light', 'create');
+      const cr = exhibitFor('light')!.create;
+      if (cr.kind !== 'sort') throw new Error();
+      for (let k = 0; k < sortItems(cr, true).length; k++) { const it = cr.items.find((x) => x.label === $('.mu-sort-card b')!.textContent)!; $$('.mu-bin')[it.bin].click(); }
+      key('Escape');
+      await settle(2000);
+      expect($('.mu-exhibit')).not.toBeNull();
+      expect($('.mu-made')).toBeNull();
+    });
+    it('Escape after the last quiz answer shows no end card', async () => {
+      visit('ezra').quiz('tigers');
+      for (let k = 0; k < 3; k++) { $('.fr-choice[data-right="true"]')!.click(); await settle(400); }
+      $('.fr-choice[data-right="true"]')!.click();
+      key('Escape');
+      await settle(3000);
+      expect($('.hw-end')).toBeNull();
+      expect($('.mu-exhibit')).not.toBeNull();
+    });
+    it('going home in the middle of a quiz: not one more word', async () => {
+      visit('ezra').quiz('tigers');
+      $('.fr-choice[data-right="true"]')!.click();
+      leave();
+      const n = spoken.mock.calls.length;
+      await settle(4000);
+      expect(spoken.mock.calls.length).toBe(n);
+      expect(closed).toEqual({ ticket: null });
+      expect($('.hw-round')).toBeNull();
+    });
+  });
+
+  it('a wrong box gets a hint about that very sort, not about tails', () => {
+    for (const e of EXHIBITS) if (e.create.kind === 'sort') {
+      visit('ebony').stage(e.pack, 'create');
+      const it = e.create.items.find((x) => x.label === $('.mu-sort-card b')!.textContent)!;
+      $$('.mu-bin')[1 - it.bin].click();
+      expect(spoken).toHaveBeenLastCalledWith(e.create.hint.older);
+      if (e.pack !== 'monkeys') expect(`${e.create.hint.young} ${e.create.hint.older}`).not.toMatch(/tail/);
+      leave();
+    }
+  });
+  it('a prediction is never a wrong answer', async () => {
+    visit('ebony').stage('tigers', 'investigate');
+    for (let n = 0; n < 8 && !$('.mu-predict'); n++) { for (const b of $$('.mu-spot:not(.found)')) { if ($('.mu-predict')) break; b.click(); await settle(1000); } await settle(1200); }
+    const day = Object.values(progressFor('ebony').days)[0], before = { c: day.correct, w: day.wrong };
+    $('.mu-predict-opt[data-right="false"]')!.click();
+    expect(day.wrong).toBe(before.w);
+    expect(day.correct).toBe(before.c + 1);
+    expect($('.mu-result')!.textContent).toMatch(/Good thinking/);
+  });
+  it('Again comes back after an earlier ticket, and hides only when the ticket has just been won', async () => {
+    const { endCard } = await import('../src/homework/practice');
+    const d = visit('ezra');
+    const t = { id: 't', earned: '2026-12-25' } as never;
+    const s = { box: document.body, main: $('.hw-main')!, head: $('.hw-head')! } as never;
+    const shows = (o: object) => { endCard(s, { right: 1, total: 2, ticket: t, onBack() {}, onAgain() {}, ...o }); return $('.hw-end')!.textContent!.includes('Again'); };
+    expect(shows({})).toBe(false);
+    expect(shows({ ticketJustNow: true })).toBe(false);
+    expect(shows({ ticketJustNow: false })).toBe(true);
+    void d;
+  });
+  it('a ticket won by finishing the quiz is cheered', async () => {
+    const fams = await import('../src/family/family');
+    const d = visit('ezra');
+    d.quiz('tigers');
+    for (let k = 0; k < 4; k++) {
+      if (k === 3) { const real = fams.today('ezra'); vi.spyOn(fams, 'checkTicket').mockImplementation(() => (real.rounds > 0 ? { id: 'x' } as never : null)); }
+      $('.fr-choice[data-right="true"]')!.click(); await settle(400);
+    }
+    expect($('.hw-end')).not.toBeNull();
+    expect($('.hw-toast')?.textContent).toMatch(/train ticket/);
+  });
+
+  it('a whole visit to the tigers, for each child', async () => {
+    for (const who of ['ezra', 'ebony'] as const) {
+      const d = visit(who);
+      d.open('tigers');
+      const step = (st: string) => $(`[data-stage="${st}"]`)!;
+      step('meet').click(); $('.mu-meet .btn')!.click();
+      step('explore').click();
+      for (let k = 0; k < 12 && !$('.mu-exhibit'); k++) $$('.disc-words .row .btn').at(-1)!.click();
+      step('investigate').click();
+      for (let n = 0; n < 8 && !$('.mu-predict'); n++) { for (const b of $$('.mu-spot:not(.found)')) { if ($('.mu-predict')) break; b.click(); await settle(1000); } await settle(1200); }
+      $('.mu-predict-opt')!.click(); $('.mu-result .btn')!.click();
+      step('experiment').click();
+      $$('.mu-opt').forEach((b) => b.click());
+      $('.mu-exp-foot .btn')!.click(); $('.mu-found .btn')!.click();
+      step('create').click();
+      $('.mu-design-parts .row .btn')!.click(); $('.mu-made .btn')!.click();
+      step('discover').click();
+      for (let k = 0; k < 8 && !$('.hw-end'); k++) { $('.fr-choice[data-right="true"]')!.click(); await settle(600); }
+      expect($('.disc-sticker')).not.toBeNull();
+      const rec = progressFor(who).discovery!.tigers;
+      expect(Object.keys(rec.stages!)).toHaveLength(6);
+      expect(rec.passed).toBeTruthy();
+      leave();
+    }
+  });
+});
+
+describe('Learning levels in the museum', () => {
+  beforeEach(() => useFamilyStorage(mem()));
+  const at = (who: 'ezra' | 'ebony', l: Level) => { setLevel(progressFor(who), settingsFor(who), 'discovery', l); return planFor(museumLevel(kid(who)), who === 'ezra'); };
+  it('Ezra starts at Explore and Ebony-Rose at Develop, unless a grown-up has set it', () => {
+    expect(museumLevel(kid('ezra'))).toBe(1);
+    expect(museumLevel(kid('ebony'))).toBe(3);
+    expect(at('ezra', 4).level).toBe(4);
+  });
+  it('each level has its own number of pictures and its own moment to help', () => {
+    const count = (l: Level) => quizFor(pack('rocks'), exhibitFor('rocks'), at('ezra', l), () => 0.3).map((q) => ('kind' in q ? 0 : q.options.length));
+    expect(new Set(count(1))).toEqual(new Set([2]));
+    expect(new Set(count(2))).toEqual(new Set([3]));
+    expect(new Set(count(3))).toEqual(new Set([3]));
+    expect([1, 2, 3, 4, 5].map((l) => planFor(l as Level, true).hintAfter)).toEqual([1, 2, 2, 2, 2]);
+  });
+  it('the extra pictures are never another right answer, and yes or no stays yes or no', () => {
+    for (const p of DISCOVERY_PACKS) for (const q of p.youngQuiz) {
+      const f = fitPictures(p, q, 4, Math.random), labels = f.options.map((o) => o.label);
+      expect(new Set(labels).size).toBe(labels.length);
+      expect(labels[f.answer]).toBe(q.options[q.answer].label);
+      if (/^(yes|no)\b/i.test(labels[f.answer])) expect(labels.every((x) => /^(yes|no)\b/i.test(x) || q.options.some((o) => o.label === x))).toBe(true);
+    }
+  });
+  it('a child who cannot read keeps the spoken words and pictures at every level', () => {
+    for (const l of [1, 2, 3, 4, 5] as Level[]) {
+      const plan = planFor(l, true);
+      expect(plan.easy).toBe(true);
+      expect(quizFor(pack('tigers'), exhibitFor('tigers'), plan, Math.random).every((q) => !('kind' in q))).toBe(true);
+    }
+  });
+  it('Challenge asks why, and Extend adds a step', () => {
+    const q = (l: Level) => quizFor(pack('weather'), exhibitFor('weather'), at('ebony', l), () => 0.3);
+    expect(q(3)).toHaveLength(5);
+    expect(q(4).at(-1)!.q).toBe(exhibitFor('weather')!.why.q);
+    const order = (l: Level) => q(l).find((x) => 'kind' in x && x.kind === 'order') as { steps: string[] };
+    expect(order(4).steps).toHaveLength(4);
+    expect(order(5).steps).toEqual(['The Sun turns sea water into vapour', 'The vapour rises into the sky', 'It cools and makes clouds', 'Rain falls', 'Rivers carry it back to the sea']);
+  });
+  it('more parts to find as the level goes up', () => {
+    const e = exhibitFor('tigers')!;
+    expect(findIds(e, planFor(1, true))).toHaveLength(3);
+    expect(findIds(e, planFor(2, true))).toHaveLength(4);
+    expect(findIds(e, planFor(3, false))).toEqual(e.find.older);
+  });
+  it('two-picture quizzes need every one right, so gold is never a lucky guess', () => {
+    expect(passMark(4, true)).toBe(4);
+    expect(passMark(4)).toBe(3);
+  });
+  it('no experiment ever asks for more tries than it has', () => {
+    for (const e of EXHIBITS) expect(LAB_MAX[e.experiment.lab]).toBeGreaterThanOrEqual(LAB_NEED[e.experiment.lab]);
+  });
+  it('the Extend steps are still checked with the rest of the pack', () => {
+    for (const p of DISCOVERY_PACKS) expect(checkPack(p)).toEqual([]);
+    expect(DISCOVERY_PACKS.flatMap((p) => p.olderQuiz).filter((q) => q.kind === 'order').every((q) => q.kind === 'order' && q.extra)).toBe(true);
+  });
+});
+
+describe('Mini games', () => {
+  for (const g of MINI_GAMES) it(`${g.id}: passes the checker, and there is a game to play`, () => {
+    expect(checkMiniGame(g, pack(g.pack))).toEqual([]);
+    expect(PLAY[g.id]).toBeTypeOf('function');
+    expect(exhibitFor(g.pack)!.miniGames).toContain(g.id);
+  });
+  it('the checker notices a fact that is not on the card, and a long line for Ezra', () => {
+    const g = MINI_GAMES[0];
+    expect(checkMiniGame({ ...g, facts: [{ card: 0, evidence: 'there are nine planets' }] }, pack(g.pack)).join()).toMatch(/isn't on card/);
+    expect(checkMiniGame({ ...g, lines: { x: { young: 'one two three four five six seven eight nine ten eleven twelve thirteen', older: 'x' } } }, pack(g.pack)).join()).toMatch(/too long/);
+  });
+});
+
 import * as G from '../src/homework/museum/growGarden';
 
 describe('My Garden (seeds that grow in real time)', () => {

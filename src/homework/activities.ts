@@ -34,7 +34,7 @@ export const ACTIVITIES: Record<ActivityId, ActivityDef> = {
   spell: { id: 'spell', name: 'Word Workshop', colour: '#F2729B', icon: ACTIVITY_ICONS.spell, say: 'The Word Workshop! Let\'s play with sounds and words.' },
   tricky: { id: 'tricky', name: 'Word Detectives', colour: '#F5A524', icon: ACTIVITY_ICONS.tricky, say: 'The Word Detective Agency! Every word is a mystery.' },
   french: { id: 'french', name: 'French Town', colour: '#3B5BDB', icon: ACTIVITY_ICONS.french, say: 'Bonjour! Let\'s visit French Town.' },
-  discover: { id: 'discover', name: 'Discovery Table', colour: '#2EC4B6', icon: ACTIVITY_ICONS.discover, say: "The Discovery Table! Let's find out about something amazing." },
+  discover: { id: 'discover', name: 'Discovery Museum', colour: '#2EC4B6', icon: ACTIVITY_ICONS.discover, say: "The Discovery Museum! Let's find out about something amazing." },
   arcade: { id: 'arcade', name: 'Learning Arcade', colour: '#5B3FA8', icon: ACTIVITY_ICONS.arcade, say: "The Learning Arcade! Pick a game and beat your own best." },
   speed: { id: 'speed', name: 'Speed Run', colour: '#E5484D', icon: ACTIVITY_ICONS.speed, say: 'Speed Run! How many can you get in one minute?' },
 };

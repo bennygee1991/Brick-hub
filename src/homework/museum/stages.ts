@@ -11,12 +11,20 @@ import { H, SPOT_R, W } from '../../discovery/scenes';
 import { button, h, iconEl } from '../../ui/dom';
 import { shuffled, type Shell } from '../practice';
 import { CURIO } from './curio';
-import { LAB_NEED, LABS } from './labs';
+import { LAB_MAX, LAB_NEED, LABS } from './labs';
+import { findIds, type MuseumPlan } from './levels';
 
 export interface StageCtx {
   s: Shell;
+  /** Short spoken words (Ezra always; Ebony-Rose when she has the most help). */
   young: boolean;
+  /** What this child's learning level changes. */
+  plan: MuseumPlan;
   r: () => number;
+  /** False once the stage has been left: nothing may draw or speak after that. */
+  alive(): boolean;
+  /** A timer that goes when the stage is left. */
+  later(fn: () => void, ms: number): void;
   say(t: string): void;
   /** One answer: right first time or not, and how long it took (for goals and tickets). */
   answered(first: boolean, secs: number): void;
@@ -29,7 +37,7 @@ const curioSays = (text: string) => h('div', { class: 'mu-curio-says' }, h('span
 // ---------------------------------------------------------------- Investigate: find the parts
 export function investigate(x: StageCtx, e: Exhibit): void {
   const sc = sceneFor(e.pack)!;
-  const ids = x.young ? e.find.young : e.find.older;
+  const ids = findIds(e, x.plan);
   let i = 0, tries = 0, shownAt = performance.now();
   const ask = h('div', { class: 'hw-asked mu-ask', 'aria-live': 'polite' });
   const note = h('div', { class: 'mu-lab-note', role: 'status' });
@@ -51,21 +59,22 @@ export function investigate(x: StageCtx, e: Exhibit): void {
     if (i >= ids.length) return;
     if (id === ids[i]) {
       sfx('coin');
+      btns.forEach((q) => q.classList.remove('glow'));
       b.classList.add('found');
       b.append(h('span', { class: 'mu-spot-label' }, nameOf(id).replace(/^(the|a|an|some) /, '')));
       x.answered(tries === 0, (performance.now() - shownAt) / 1000);
       i++;
       const t = ['Yes, you found it!', 'Well spotted!', 'Great looking!'][i % 3];
       note.textContent = t;
-      if (i < ids.length) { x.say(t); setTimeout(show, 900); }
-      else { x.say('You found them all!'); setTimeout(() => predict(x, e), 1100); }
+      if (i < ids.length) { x.say(t); x.later(show, 900); }
+      else { x.say('You found them all!'); x.later(() => predict(x, e), 1100); }
       return;
     }
     tries++;
     sfx('oops');
     const t = `That's ${nameOf(id)}. Find ${nameOf(ids[i])}.`;
     note.textContent = t; x.say(t);
-    if (tries >= 2) btns[sc.spots.findIndex((s) => s.id === ids[i])].classList.add('glow');
+    if (tries >= x.plan.hintAfter) btns[sc.spots.findIndex((s) => s.id === ids[i])].classList.add('glow');
   }
   show();
   btns[0]?.focus();
@@ -93,7 +102,8 @@ function predict(x: StageCtx, e: Exhibit): void {
     if (picked) return; picked = true;
     const ok = k === pr.answer;
     sfx(ok ? 'coin' : 'tap');
-    x.answered(ok, (performance.now() - shownAt) / 1000);
+    // A prediction is a guess: having a go is what counts, so it is never a wrong answer
+    x.answered(true, (performance.now() - shownAt) / 1000);
     opts.forEach((b, n) => { b.setAttribute('disabled', ''); if (n === pr.answer) b.classList.add('good'); });
     const head = ok ? (x.young ? 'You guessed right!' : 'Your prediction was right!') : (x.young ? 'Good guess! Let\'s see...' : 'Good thinking! Scientists test their ideas. Here is what happens:');
     const res = x.young ? pr.result.young : pr.result.older;
@@ -108,7 +118,7 @@ function predict(x: StageCtx, e: Exhibit): void {
 export function experiment(x: StageCtx, e: Exhibit): void {
   const ex = e.experiment;
   const seen = new Set<string>();
-  const need = LAB_NEED[ex.lab];
+  const need = Math.min(LAB_NEED[ex.lab] + (x.plan.stretch ? 1 : 0), LAB_MAX[ex.lab]);
   const how = x.young ? ex.how.young : ex.how.older;
   const found = button({ icon: 'star', label: 'What did we find out?', colour: 'green', big: true, onClick: () => finding() });
   found.hidden = true;
@@ -175,14 +185,14 @@ function orderTask(x: StageCtx, cr: Extract<Create, { kind: 'order' }>, ask: str
         b.setAttribute('disabled', ''); b.classList.add('placed');
         at++; tries = 0;
         tilesEl.querySelectorAll('.glow').forEach((g) => g.classList.remove('glow'));
-        if (at === steps.length) setTimeout(() => finished(x, cr.title, orderStrip(steps), []), 500);
+        if (at === steps.length) x.later(() => finished(x, cr.title, orderStrip(steps), []), 500);
         else x.say(x.young ? 'Yes! What comes next?' : 'Yes. What comes next?');
         return;
       }
       tries++;
       sfx('oops');
-      b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400);
-      if (tries >= 2) tilesEl.querySelector(`[data-step="${at}"]`)?.classList.add('glow');
+      b.classList.add('shake'); x.later(() => b.classList.remove('shake'), 400);
+      if (tries >= x.plan.hintAfter) tilesEl.querySelector(`[data-step="${at}"]`)?.classList.add('glow');
       x.say(at === 0 ? 'Not that one yet. What comes first?' : 'Not that one yet. What comes next?');
     });
     return b;
@@ -216,16 +226,16 @@ function sortTask(x: StageCtx, cr: Extract<Create, { kind: 'sort' }>, ask: strin
       i++; tries = 0;
       if (i === items.length) {
         const show = h('div', { class: 'mu-sorted' }, ...cr.bins.map((label, n) => h('div', {}, h('b', {}, label), h('div', { class: 'mu-bin-items' }, ...items.filter((t) => t.bin === n).map((t) => h('span', { class: 'mu-bin-item', html: t.pic, title: t.label }))))));
-        setTimeout(() => finished(x, cr.title, show, []), 600);
+        x.later(() => finished(x, cr.title, show, []), 600);
       } else show();
       return;
     }
     tries++;
     sfx('oops');
-    const t = x.young ? 'Look again. Can you see a tail?' : 'Not quite. Look carefully for a tail.';
-    x.say(t);
-    if (tries >= 2) bins[it.bin].classList.add('glow');
-    setTimeout(() => bins.forEach((b) => b.classList.remove('glow')), 2500);
+    x.say(cr.hint ? (x.young ? cr.hint.young : cr.hint.older) : 'Look again. Which box fits?');
+    if (tries < x.plan.hintAfter) return;
+    bins[it.bin].classList.add('glow');
+    x.later(() => bins.forEach((b) => b.classList.remove('glow')), 2500);
   }
   x.s.main.replaceChildren(wrapCreate(cr.title, ask, card, h('div', { class: 'mu-bins' }, ...bins)));
   show();

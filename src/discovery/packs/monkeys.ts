@@ -2,7 +2,7 @@ import type { DiscoveryPack } from '../types';
 import * as P from '../pics';
 
 export const monkeys: DiscoveryPack = {
-  id: 'monkeys', title: 'Monkeys', added: '2026-12-09', colour: '#B5764A', icon: P.PIC_MONKEY,
+  id: 'monkeys', title: 'Monkeys', added: '2026-12-09', colour: '#A86B3C', icon: P.PIC_MONKEY,
   sources: [
     { site: 'Britannica Kids', title: 'Monkey', url: 'https://kids.britannica.com/kids/article/monkey/353485' },
     { site: 'Britannica Kids', title: 'Monkey (students)', url: 'https://kids.britannica.com/students/article/monkey/312546' },

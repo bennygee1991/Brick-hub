@@ -3,7 +3,7 @@ import * as Q from '../pics2';
 import * as R from '../pics3';
 
 export const materials: DiscoveryPack = {
-  id: 'materials', title: 'Materials', added: '2026-12-10', colour: '#0E9F9A', icon: R.PIC_MATERIALS,
+  id: 'materials', title: 'Materials', added: '2026-12-10', colour: '#2EC4B6', icon: R.PIC_MATERIALS,
   sources: [
     { site: 'Britannica Kids', title: 'Materials', url: 'https://kids.britannica.com/kids/article/materials/476293' },
     { site: 'Britannica Kids', title: 'Insulators and conductors', url: 'https://kids.britannica.com/kids/article/insulators-and-conductors/476281' },

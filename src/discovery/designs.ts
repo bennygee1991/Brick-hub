@@ -13,7 +13,7 @@ const wrap = (body: string, label: string) => `<svg class="mu-design-art" viewBo
 const sw = (b: string) => `<svg viewBox="0 0 40 40" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
 
 // ---------------------------------------------------------------- tiger
-const COATS = [['Orange', '#F28C28'], ['Deep yellow', '#E8B23A'], ['Golden', '#D99A3A']] as const;
+const COATS = [['Orange', '#F5A524'], ['Deep yellow', '#F5A524'], ['Golden', '#F5A524']] as const;
 const STRIPES: { label: string; draw: (k: number, sx: number) => string }[] = [
   { label: 'Wavy', draw: (k, sx) => `<path d="M${sx} 50q${k % 2 ? 4 : -4} 10 0 20" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` },
   { label: 'Thick', draw: (_k, sx) => `<path d="M${sx - 2} 48l4 0-2 22z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` },
@@ -29,13 +29,13 @@ const RINGS = [3, 4, 5, 6];
 export const TIGER_DESIGN: Design = {
   parts: [
     { id: 'coat', name: 'Coat', options: COATS.map(([label, c]) => ({ label, swatch: sw(`<circle cx="20" cy="20" r="16" fill="${c}" stroke="${INK}" stroke-width="3"/>`) })) },
-    { id: 'stripes', name: 'Stripes', options: STRIPES.map((s) => ({ label: s.label, swatch: sw(`<rect x="4" y="6" width="32" height="28" rx="6" fill="#F28C28"/><g transform="translate(-54 -40)">${[64, 74].map((x, k) => s.draw(k, x)).join('')}</g>`) })) },
-    { id: 'face', name: 'Face', options: FACES.map((f) => ({ label: f.label, swatch: sw(`<g transform="translate(-132 -22)"><circle cx="152" cy="42" r="16" fill="#F28C28" stroke="${INK}" stroke-width="2.5"/><path d="${f.d}" stroke="${INK}" stroke-width="2.5" stroke-linecap="round" fill="none"/></g>`) })) },
+    { id: 'stripes', name: 'Stripes', options: STRIPES.map((s) => ({ label: s.label, swatch: sw(`<rect x="4" y="6" width="32" height="28" rx="6" fill="#F5A524"/><g transform="translate(-54 -40)">${[64, 74].map((x, k) => s.draw(k, x)).join('')}</g>`) })) },
+    { id: 'face', name: 'Face', options: FACES.map((f) => ({ label: f.label, swatch: sw(`<g transform="translate(-132 -22)"><circle cx="152" cy="42" r="16" fill="#F5A524" stroke="${INK}" stroke-width="2.5"/><path d="${f.d}" stroke="${INK}" stroke-width="2.5" stroke-linecap="round" fill="none"/></g>`) })) },
     { id: 'tail', name: 'Tail rings', options: RINGS.map((n) => ({ label: `${n} rings`, swatch: sw(`<text x="20" y="27" font-size="20" font-weight="700" text-anchor="middle" fill="${INK}">${n}</text>`) })) },
   ],
   draw: (p) => {
     const s = STRIPES[p[1] ?? 0], face = FACES[p[2] ?? 0];
-    return wrap(`<rect width="200" height="130" fill="#EAF6D9"/><rect y="112" width="200" height="18" fill="#B8D98A"/>` + tigerBody({
+    return wrap(`<rect width="200" height="130" fill="#FFF4DC"/><rect y="112" width="200" height="18" fill="#86CC63"/>` + tigerBody({
       coat: COATS[p[0] ?? 0][1], tailRings: RINGS[p[3] ?? 1],
       stripes: [70, 84, 98, 112, 126].map((sx, k) => s.draw(k, sx)).join(''),
       face: `<path d="${face.d}" stroke="${INK}" stroke-width="2.5" stroke-linecap="round" fill="none"/>`,
@@ -45,7 +45,7 @@ export const TIGER_DESIGN: Design = {
 };
 
 // ---------------------------------------------------------------- octopus
-const OCTO_COLOURS = [['Pink', '#F2729B'], ['Purple', '#9B6CD9'], ['Sandy', '#E2C48E'], ['Red', '#E5484D'], ['Rocky grey', '#8E95A3']] as const;
+const OCTO_COLOURS = [['Pink', '#F2729B'], ['Purple', '#5B3FA8'], ['Sandy', '#D9C9A8'], ['Red', '#E5484D'], ['Rocky grey', '#94A3B8']] as const;
 const OCTO_PATTERNS: { label: string; draw: string }[] = [
   { label: 'Plain', draw: '' },
   { label: 'Spots', draw: [[86, 30], [106, 26], [96, 42], [118, 40], [80, 46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff" opacity=".55"/>`).join('') },
@@ -56,7 +56,7 @@ export const OCTOPUS_DESIGN: Design = {
     { id: 'colour', name: 'Colour', options: OCTO_COLOURS.map(([label, c]) => ({ label, swatch: sw(`<circle cx="20" cy="20" r="16" fill="${c}" stroke="${INK}" stroke-width="3"/>`) })) },
     { id: 'pattern', name: 'Pattern', options: OCTO_PATTERNS.map((pt) => ({ label: pt.label, swatch: sw(`<g transform="translate(-80 -16) scale(1)"><rect x="80" y="16" width="40" height="40" rx="10" fill="#F2729B"/>${pt.draw.replace(/opacity=".55"/g, 'opacity=".9"')}</g>`) })) },
   ],
-  draw: (p) => wrap(`<rect width="200" height="130" fill="#BFE6FF"/><path d="M0 116q50-8 100 0t100 0v14H0z" fill="#F2DDB0"/>` + octopusBody(OCTO_COLOURS[p[0] ?? 0][1], OCTO_PATTERNS[p[1] ?? 0].draw), OCTOPUS_DESIGN.label(p)),
+  draw: (p) => wrap(`<rect width="200" height="130" fill="#BFE6FF"/><path d="M0 116q50-8 100 0t100 0v14H0z" fill="#D9C9A8"/>` + octopusBody(OCTO_COLOURS[p[0] ?? 0][1], OCTO_PATTERNS[p[1] ?? 0].draw), OCTOPUS_DESIGN.label(p)),
   label: (p) => `A ${OCTO_COLOURS[p[0] ?? 0][0].toLowerCase()} octopus${p[1] ? ` with ${OCTO_PATTERNS[p[1]].label.toLowerCase()}` : ''}`,
 };
 

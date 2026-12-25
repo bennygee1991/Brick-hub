@@ -1,0 +1,49 @@
+/** The museum hall: every gallery, and its exhibits in their cases. */
+import { sfx } from '../../../core/audio';
+import { exhibitFor, GALLERIES } from '../../../discovery/exhibits';
+import type { DiscoveryPack } from '../../../discovery/types';
+import { touchProgress } from '../../../family/family';
+import { h, iconEl } from '../../../ui/dom';
+import type { MuseumApp } from '../app';
+import { dayKey, packsFor, packState } from '../packs';
+
+export function show(app: MuseumApp): void {
+  const { child: c, young, s } = app;
+  const packs = packsFor(c);
+  const caseBtn = (p: DiscoveryPack) => {
+    const st = packState(c, p);
+    const n = app.doneCount(p), total = app.stagesOf(p).length;
+    const b = h('button', { class: `mu-case disc-obj ${st}`, type: 'button', 'data-pack': p.id, style: `--c:${p.colour}`, 'aria-label': `${p.title}${st === 'gold' ? ', done' : st === 'new' ? ', new' : st === 'review' ? ', quiz again' : `, ${n} of ${total} stages`}` },
+      h('span', { class: 'disc-obj-pic', html: p.icon }),
+      h('b', {}, p.title),
+      h('span', { class: 'mu-dots', 'aria-hidden': 'true' }, ...app.stagesOf(p).map((x) => h('i', { class: app.stageDone(p, x) ? 'on' : '' }))),
+      st === 'new' ? h('i', { class: 'disc-badge new' }, 'New') : st === 'review' ? h('i', { class: 'disc-badge review' }, 'Quiz again') : null);
+    b.addEventListener('click', () => { sfx('tap'); openPack(app, p); });
+    return b;
+  };
+  const placed = new Set<string>();
+  const rooms = GALLERIES.map((g) => {
+    const mine = packs.filter((p) => exhibitFor(p.id)?.gallery === g.id);
+    mine.forEach((p) => placed.add(p.id));
+    return mine.length ? h('section', { class: 'mu-gallery', style: `--g:${g.colour}` }, h('h3', {}, young ? g.young : g.older), h('div', { class: 'mu-cases' }, ...mine.map(caseBtn))) : null;
+  }).filter(Boolean) as HTMLElement[];
+  const extra = packs.filter((p) => !placed.has(p.id));
+  if (extra.length) rooms.push(h('section', { class: 'mu-gallery', style: '--g:#C9A7FF' }, h('h3', {}, 'New Arrivals'), h('div', { class: 'mu-cases' }, ...extra.map(caseBtn))));
+  const golds = packs.filter((p) => ['gold', 'review'].includes(packState(c, p))).length;
+  const line = !packs.length ? 'The museum is closed today. A grown-up can open the exhibits.'
+    : young ? 'Welcome to the museum! Tap something to visit it.' : `Welcome to the Discovery Museum! Pick an exhibit to visit. (${golds} of ${packs.length} finished)`;
+  const mineBtn = h('button', { class: 'mu-mine-btn', type: 'button', 'aria-label': 'My Museum' }, iconEl('star'), h('b', {}, 'My Museum'));
+  mineBtn.addEventListener('click', () => { sfx('tap'); app.go('mine'); });
+  s.main.replaceChildren(h('div', { class: 'mu-hall' }, h('div', { class: 'mu-galleries' }, ...rooms), h('div', { class: 'mu-foot' }, app.bubble(line), mineBtn)));
+  app.tell(line);
+  const all = [...s.main.querySelectorAll<HTMLElement>('.mu-case')];
+  (all.find((b) => b.classList.contains('new')) ?? all.find((b) => !b.classList.contains('gold')) ?? all[0])?.focus();
+}
+
+/** Opens an exhibit. Coming back for a review goes straight to the quiz. */
+export function openPack(app: MuseumApp, p: DiscoveryPack): void {
+  const d = app.rec(p);
+  if (!d.opened) { d.opened = dayKey(); touchProgress(app.child.key); }
+  if (packState(app.child, p) !== 'review') { app.go('exhibit', p); return; }
+  app.go('quiz', p, app.young ? `Do you remember ${p.title}? Let's do the quiz!` : `Time for a quick ${p.title} quiz. How much do you remember?`);
+}

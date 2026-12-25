@@ -3,7 +3,7 @@ import * as P from '../pics';
 import * as R from '../pics3';
 
 export const skeleton: DiscoveryPack = {
-  id: 'skeleton', title: 'Skeletons and muscles', added: '2026-12-10', colour: '#D6336C', icon: R.PIC_SKELETON,
+  id: 'skeleton', title: 'Skeletons and muscles', added: '2026-12-10', colour: '#F2729B', icon: R.PIC_SKELETON,
   sources: [
     { site: 'Britannica Kids', title: 'Skeletal system', url: 'https://kids.britannica.com/kids/article/skeletal-system/353778' },
     { site: 'Britannica Kids', title: 'Muscle', url: 'https://kids.britannica.com/kids/article/muscle/353503' },

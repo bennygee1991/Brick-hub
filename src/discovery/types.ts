@@ -38,7 +38,7 @@ export interface YoungQ { q: string; options: { label: string; pic: string }[]; 
 export type OlderQ =
   | { kind: 'pick'; q: string; options: string[]; answer: number; card: number; evidence: string }
   | { kind: 'tf'; q: string; answer: boolean; card: number; evidence: string }
-  | { kind: 'order'; q: string; steps: string[]; cards: number[] };
+  | { kind: 'order'; q: string; steps: string[]; cards: number[]; /** One more step, for the Extend level: where it goes and the card it is on. */ extra?: { at: number; step: string; card: number } };
 
 export interface DiscoveryPack {
   id: string;
@@ -102,6 +102,10 @@ export function checkPack(p: DiscoveryPack): string[] {
       if (q.steps.length < 3 || q.steps.length > 5 || q.cards.length !== q.steps.length) say(`older question ${i} needs 3 to 5 steps, each from a card`);
       q.cards.forEach((k) => { if (!p.cards[k]) say(`older question ${i} points at a missing card`); });
       childText.push(...q.steps);
+      if (q.extra) {
+        if (!p.cards[q.extra.card] || q.extra.at < 0 || q.extra.at > q.steps.length) say(`older question ${i} has a bad extra step`);
+        childText.push(q.extra.step);
+      }
       return;
     }
     if (q.kind === 'pick') {

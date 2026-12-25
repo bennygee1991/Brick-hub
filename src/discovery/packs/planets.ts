@@ -52,7 +52,7 @@ export const planets: DiscoveryPack = {
     { q: 'Which planet is our home?', options: [{ label: 'Earth', pic: P.PIC_EARTH }, { label: 'Neptune', pic: P.PIC_NEPTUNE }, { label: 'Jupiter', pic: P.PIC_JUPITER }], answer: 0, card: 4, evidence: 'our home' },
   ],
   olderQuiz: [
-    { kind: 'order', q: 'Put these planets in order, starting nearest the Sun.', steps: ['Mercury', 'Earth', 'Mars', 'Jupiter', 'Neptune'], cards: [0, 0, 0, 0, 0] },
+    { kind: 'order', q: 'Put these planets in order, starting nearest the Sun.', steps: ['Mercury', 'Earth', 'Mars', 'Jupiter', 'Neptune'], cards: [0, 0, 0, 0, 0], extra: { at: 4, step: 'Saturn', card: 0 } },
     { kind: 'tf', q: 'Jupiter is the smallest planet.', answer: false, card: 2, evidence: 'largest planet' },
     { kind: 'pick', q: "What are Saturn's rings made of?", options: ['Ice and rock', 'Gold', 'Candyfloss'], answer: 0, card: 3, evidence: 'ice and rock' },
     { kind: 'tf', q: 'Mars is a gas giant.', answer: false, card: 1, evidence: 'small and rocky' },

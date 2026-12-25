@@ -2,7 +2,7 @@ import type { DiscoveryPack } from '../types';
 import * as P from '../pics';
 
 export const hamsters: DiscoveryPack = {
-  id: 'hamsters', title: 'Hamsters', added: '2026-12-09', colour: '#E89A4E', icon: P.PIC_HAMSTER,
+  id: 'hamsters', title: 'Hamsters', added: '2026-12-09', colour: '#F5A524', icon: P.PIC_HAMSTER,
   sources: [
     { site: 'Britannica Kids', title: 'Hamster', url: 'https://kids.britannica.com/kids/article/hamster/400292' },
     { site: 'Britannica Kids', title: 'Hamster (students)', url: 'https://kids.britannica.com/students/article/hamster/274753' },

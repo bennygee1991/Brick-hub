@@ -2,7 +2,7 @@ import type { DiscoveryPack } from '../types';
 import * as P from '../pics';
 
 export const tigers: DiscoveryPack = {
-  id: 'tigers', title: 'Tigers', added: '2026-12-09', colour: '#F28C28', icon: P.PIC_TIGER,
+  id: 'tigers', title: 'Tigers', added: '2026-12-09', colour: '#F5A524', icon: P.PIC_TIGER,
   sources: [
     { site: 'Britannica Kids', title: 'Tiger', url: 'https://kids.britannica.com/kids/article/tiger/353858' },
     { site: 'National Geographic Kids', title: '10 terrific tiger facts', url: 'https://www.natgeokids.com/uk/discover/animals/general-animals/10-tiger-facts/' },

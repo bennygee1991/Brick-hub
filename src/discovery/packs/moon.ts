@@ -2,7 +2,7 @@ import type { DiscoveryPack } from '../types';
 import * as P from '../pics';
 
 export const moon: DiscoveryPack = {
-  id: 'moon', title: 'The Moon', added: '2026-12-09', colour: '#5A6B9E', icon: P.PIC_MOON,
+  id: 'moon', title: 'The Moon', added: '2026-12-09', colour: '#5B3FA8', icon: P.PIC_MOON,
   sources: [
     { site: 'NASA Space Place', title: 'All about the Moon', url: 'https://spaceplace.nasa.gov/all-about-the-moon/en/' },
     { site: 'Britannica Kids', title: 'Moon', url: 'https://kids.britannica.com/kids/article/Moon/353489' },

@@ -8,7 +8,7 @@ The Discovery Table has grown into the **Discovery Museum**. Every topic pack (s
 
 | Gallery | Ezra sees | Ebony-Rose sees | Exhibits |
 |---|---|---|---|
-| Plants | Garden Room | Plant Lab | Sunflowers, How plants grow, and the door to My Garden |
+| Plants | Garden Room | Plant Lab | Sunflowers, How plants grow |
 | Animals | Animal House | Animal World | Tigers, Monkeys, Hamsters, Octopuses |
 | Space | Sky Room | Space Gallery | The Moon, The planets |
 | Science | Science Corner | Science Lab | Light and shadows, Magnets, Materials |
@@ -50,6 +50,38 @@ Each case in the hall shows six dots, one per stage, filling in green.
 
 **My Museum** (the gold button) shows each finished exhibit in a frame: the child's design, the
 order strip or the sort, with the sticker in the corner.
+
+## Learning levels
+
+The museum follows the Hub's five learning levels (subject "Discovery", in the grown-ups' settings).
+Ezra starts at Explore and Ebony-Rose at Develop. It moves by one step at most once a day, from their
+answers, and nothing is ever said to a child about it. **Ezra keeps spoken words and picture answers at
+every level.**
+
+| Level | What changes |
+|---|---|
+| Explore | Two pictures to choose from, help after one wrong try, two or three parts to find |
+| Practise | Three pictures, help after two tries, one more part to find |
+| Develop | Every part to find; Ebony-Rose reads at Year 3 level |
+| Challenge | Ebony-Rose: key words are hidden until tapped, and the quiz asks one "why" question about the experiment. Ezra: four pictures |
+| Extend | Ebony-Rose: one more step in the quiz's "put in order", and one more thing to try in the experiment |
+
+A quiz where every question has only two pictures needs them all right, so gold isn't won by luck.
+A prediction is never a wrong answer. A wrong box in a sort gets a hint about that very sort.
+
+## Mini games
+
+A mini game belongs to a pack and sits at the end of its trail. It is always open. Finishing gives one to
+three play stars (by how many were right first time, never by speed) and the best is kept. What a game may
+say is in `src/discovery/minigames.ts`, and `checkMiniGame` checks its facts against the pack's cards.
+**Planet Hop** (The planets): fly outwards from the Sun, planet by planet.
+
+## How it is built
+
+`src/homework/discovery.ts` opens the museum and looks after the keys. `museum/app.ts` knows who is
+visiting and goes from screen to screen; the screens are in `museum/screens/`. Every screen has a "life":
+going anywhere else clears its timers and stops anything still on its way, so nothing can pull a child
+back or speak over the next screen. Use `app.later` or `ctx.later`, never a bare `setTimeout`.
 
 ## The science exhibitions (M2, batch 1)
 
