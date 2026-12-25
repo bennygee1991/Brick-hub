@@ -247,6 +247,7 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
     case 'window_boxes': return windowBoxes(player);
     case 'paper_tree': return paperTree();
     case 'pond_goslings': return pondGoslings();
+    case 'park_kites': return parkKites();
     case 'balloon': { const b = balloon(); return { obj: b, anim: (_dt, t) => (b.children[0].position.y = 2.2 + Math.sin(t * 1.5) * 0.08) }; }
     case 'bunting': return { obj: bunting(6) };
     case 'tinkerbot_painter': return worker('#F2729B', 'paint');
@@ -769,6 +770,45 @@ function paperTree(): Decor {
   }
   for (let i = 0; i < 5; i++) put(g, sphere(0.09, 8, 6), mat('#F2729B', 0.5), Math.cos(i * 1.3) * 0.7, 2.0 + (i % 3) * 0.35, Math.sin(i * 1.3) * 0.7);
   return { obj: g, anim: (_dt, t) => crowns.forEach((m, i) => (m.rotation.z = Math.sin(t * 1.4 + i) * 0.05)) };
+}
+
+/** Three kites from Cloudberry Hills, tugging at their strings high over the park. */
+function parkKites(): Decor {
+  const g = new THREE.Group();
+  const post = put(g, cyl(0.09, 0.12, 0.7, 10), mat('#A86B3C', 0.6), 0, 0.35, 0);
+  post.castShadow = true;
+  put(g, sphere(0.14, 12, 8), mat('#FFF8EC', 0.5), 0, 0.72, 0);
+  const cloth = new THREE.BufferGeometry();
+  // Two halves, folded back a little along the middle
+  cloth.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0, -1.3, 0, -0.8, 0.15, -0.22, 0, 1, 0, 0.8, 0.15, -0.22, 0, -1.3, 0], 3));
+  cloth.computeVertexNormals();
+  const kites = ([['#E5484D', '#FFD84D', -1.5, 3, 0.2], ['#3BA7E8', '#FFF8EC', 0.1, 4, -0.6], ['#C9A7FF', '#F2729B', 1.5, 2.8, 0]] as const).map(([c, c2, x, y, z], i) => {
+    const k = new THREE.Group();
+    const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, side: THREE.DoubleSide });
+    k.add(new THREE.Mesh(cloth, m));
+    put(k, rbox(0.06, 2.3, 0.05, 0.02), mat(c2, 0.5), 0, -0.15, 0.03, false);
+    put(k, rbox(1.5, 0.06, 0.05, 0.02), mat(c2, 0.5), 0, 0.15, -0.06, false);
+    const bows = [0, 1, 2].map((j) => put(k, rbox(0.34, 0.16, 0.05, 0.03), mat(j % 2 ? c : c2, 0.5), 0, -1.65 - j * 0.42, 0, false));
+    k.scale.setScalar(0.62);
+    g.add(k);
+    const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(27), 3)), new THREE.LineBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.8 }));
+    line.frustumCulled = false;
+    g.add(line);
+    return { k, bows, line, x, y, z, i };
+  });
+  const anim = (_dt: number, t: number) => {
+    for (const { k, bows, line, x, y, z, i } of kites) {
+      const a = t * 0.7 + i * 2.1;
+      k.position.set(x + Math.sin(a) * 0.35, y + Math.sin(a * 1.7) * 0.2, z);
+      k.rotation.set(-0.25, 0.15 * Math.sin(a), Math.cos(a) * 0.22);
+      bows.forEach((b, j) => { b.position.x = Math.sin(t * 3 + i - j * 0.8) * 0.1 * (j + 1); });
+      const at = line.geometry.getAttribute('position') as THREE.BufferAttribute;
+      for (let p = 0; p < 9; p++) { const u = p / 8; at.setXYZ(p, k.position.x * u, 0.7 + (k.position.y - 0.7) * u - Math.sin(u * Math.PI) * 0.6, k.position.z * u); }
+      at.needsUpdate = true;
+    }
+  };
+  anim(0, 0);
+  return { obj: g, anim };
 }
 
 /** Countess Honkington's goslings, paddling round the duck pond in a line. */

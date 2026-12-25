@@ -43,6 +43,7 @@ export const UNLOCKS: Unlock[] = [
   { id: 'bolt_gardener', game: 'bolt', label: 'The gardener bot plants flowers!', when: (s) => s.count('bolt', 'tinkerbot_rescued') >= 3, spawn: 'tinkerbot_gardener', spot: 'flowerbeds' },
   { id: 'bolt_baker', game: 'bolt', label: 'The baker bot bakes buns!', when: (s) => s.count('bolt', 'tinkerbot_rescued') >= 6, spawn: 'tinkerbot_baker', spot: 'high_street_1' },
   { id: 'bolt_windmill_1', game: 'bolt', label: 'A windmill on the hill!', when: (s) => s.count('bolt', 'world_finished') >= 1, spawn: 'windmill', spot: 'hill_1' },
+  { id: 'bolt_kites', game: 'bolt', label: 'Kites fly over the park!', when: (s) => s.count('bolt', 'world_finished') >= 2, spawn: 'park_kites', spot: 'park_sky' },
   { id: 'bolt_clock', game: 'bolt', label: 'A big clock on the workshop!', when: (s) => s.count('bolt', 'golden_gear') >= 3, spawn: 'workshop_clock', spot: 'workshop_roof' },
   { id: 'bolt_bouncy_castle', game: 'bolt', label: 'Baron Gloop runs a bouncy castle!', when: (s) => s.count('bolt', 'boss_beaten') >= 1, spawn: 'bouncy_castle', spot: 'park' },
 

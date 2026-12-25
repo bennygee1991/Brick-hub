@@ -102,14 +102,14 @@
   "src/discovery": 0,
   "src/family": 21,
   "src/games/blocks": 2,
-  "src/games/bobbin": 443,
+  "src/games/bobbin": 76,
   "src/games/clickety-junction": 0,
   "src/games/comet": 0,
   "src/games/demo": 2,
   "src/games/dragon": 1,
   "src/games/dream": 0,
   "src/games/hollow": 274,
-  "src/games/platformer": 81,
+  "src/games/platformer": 0,
   "src/games/tower": 0,
   "src/games/turbo": 359,
   "src/homework": 0,
@@ -128,6 +128,6 @@
   "src/launcher": 1,
   "src": 0,
   "src/town": 0,
-  "src/ui": 165
+  "src/ui": 155
  }
 }

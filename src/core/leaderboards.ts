@@ -4,6 +4,7 @@
  * Everything is worked out from each player's saved scores and town stats.
  */
 import { BOBBIN_LEVEL_NAMES } from '../games/bobbin/levelNames';
+import { WORLD_NAMES } from '../games/platformer/levels/names';
 import type { GameId, Profile, ScoreEntry } from './types';
 
 export interface BoardDef {
@@ -33,19 +34,19 @@ const DRAGON_LEVELS: [string, string][] = [
   ['peak', 'Ember Mountain'],
 ];
 
-const boltLevels: [string, string][] = [['w1-1', 'Windmill Walk'], ['w1-2', 'Mushroom Hops'], ['w1-3', 'Rolling Ridge'], ['w2-1', 'Bubbly Bridges'], ['w2-2', 'Kite Cliffs'], ['w2-3', 'Cloud Hop']];
 
 /** Turbo Town's circuits (kept in step with world/tracks.ts by a test, so the Town Hall needn't load the game). */
 export const TURBO_CIRCUITS: [string, string][] = [['sunny', 'Sunny Speedway'], ['harbour', 'Harbour Loop'], ['pinewood', 'Pinewood Rally'], ['dunes', 'Sandy Dunes'], ['frosty', 'Frosty Peaks'], ['volcano', 'Volcano Valley'], ['brickcity', 'Brick City Circuit'], ['jungle', 'Jungle Falls'], ['meadows', 'Windmill Meadows'], ['starlight', 'Starlight Ribbon']];
 
 /** Boards shown in the Town Hall. New games add theirs here. */
 export const BOARDS: BoardDef[] = [
-  ...boltLevels.flatMap(([id, name]) => [
-    { game: 'bolt' as GameId, board: `${id}-stars`, name: `${name} stars`, lowerIsBetter: false, format: 'stars' as const },
-    { game: 'bolt' as GameId, board: `${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const },
+  ...WORLD_NAMES.flatMap((w) => [
+    ...w.levels.flatMap(([id, name]) => [
+      { game: 'bolt' as GameId, board: `${id}-stars`, name: `${name} stars`, lowerIsBetter: false, format: 'stars' as const },
+      { game: 'bolt' as GameId, board: `${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const },
+    ]),
+    ...(w.boss ? [{ game: 'bolt' as GameId, board: `${w.boss[0]}-time`, name: `${w.boss[1]} time`, lowerIsBetter: true, format: 'time' as const }] : []),
   ]),
-  { game: 'bolt', board: 'w1-boss-time', name: 'Baron Gloop time', lowerIsBetter: true, format: 'time' },
-  { game: 'bolt', board: 'w2-boss-time', name: 'Bubble Blower time', lowerIsBetter: true, format: 'time' },
   // One lap board for each circuit, on its standard layout. (Scores from the old game stay in the saves.)
   ...TURBO_CIRCUITS.map(([id, name]) => ({ game: 'turbo' as GameId, board: `turbo-${id}-lap`, name: `${name} best lap`, lowerIsBetter: true, format: 'time' as const })),
   { game: 'turbo', board: 'turbo-cup-wins', name: 'Turbo Cups won', lowerIsBetter: false, format: 'number' },
@@ -83,8 +84,10 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'bolt_first', game: 'bolt', name: 'First rescue', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 1 },
   { id: 'bolt_all9', game: 'bolt', name: 'All 9 Tinkerbots', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 9 },
   { id: 'bolt_all18', game: 'bolt', name: 'All 18 Tinkerbots', when: (p) => count(p, 'bolt', 'tinkerbot_rescued') >= 18 },
-  { id: 'bolt_gears', game: 'bolt', name: 'All 3 Golden Gears', when: (p) => count(p, 'bolt', 'golden_gear') >= 3 },
+  { id: 'bolt_gears', game: 'bolt', name: '3 Golden Gears', when: (p) => count(p, 'bolt', 'golden_gear') >= 3 },
+  { id: 'bolt_gears_all', game: 'bolt', name: 'Every Golden Gear', when: (p) => count(p, 'bolt', 'golden_gear') >= WORLD_NAMES.flatMap((w) => w.levels).length },
   { id: 'bolt_gloop', game: 'bolt', name: 'Beat Baron Gloop', when: (p) => count(p, 'bolt', 'boss_beaten') >= 1 },
+  ...WORLD_NAMES.map((w, i) => ({ id: `bolt_world_${i + 1}`, game: 'bolt' as GameId, name: `Saved ${w.name}`, when: (p: Profile) => !!w.boss && !!(p.games.bolt as { levels?: Record<string, { done?: boolean }> } | undefined)?.levels?.[w.boss[0]]?.done })),
   { id: 'turbo_car', game: 'turbo', name: 'Built a car', when: (p) => count(p, 'turbo', 'car_built') >= 1 },
   { id: 'turbo_win', game: 'turbo', name: 'First race win', when: (p) => count(p, 'turbo', 'race_won') >= 1 },
   { id: 'turbo_chase', game: 'turbo', name: 'Caught the Sticky Paws', when: (p) => count(p, 'turbo', 'chase_won') >= 1 },

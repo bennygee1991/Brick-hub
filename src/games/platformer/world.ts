@@ -64,7 +64,8 @@ export interface WorldOptions {
   /** Ids already rescued in earlier tries (they show as rescued, no event). */
   alreadyRescued?: string[];
   gearAlready?: boolean;
-  onBolt?: (total: number) => void;
+  /** `placed` leaves out the ones that popped out of grumpy things. */
+  onBolt?: (total: number, placed: number) => void;
   onRescue?: (id: string, first: boolean, rescued: string[]) => void;
   onGear?: (first: boolean) => void;
   onHearts?: (n: number, max: number) => void;
@@ -115,13 +116,14 @@ export interface World {
 
 const LOOKS: Record<string, { top: string; side: string }> = {
   wood: { top: '#D9A066', side: '#A86B3C' },
-  stone: { top: '#E8E1D3', side: '#B9AE9A' },
-  goo: { top: '#A78BFA', side: '#7C5BD9' },
+  stone: { top: '#D9C9A8', side: '#B9AE9A' },
+  goo: { top: '#C9A7FF', side: '#8B5CF6' },
 };
 
 function platformMesh(p: PlatformDef, theme: Theme): THREE.Group {
   const g = new THREE.Group();
   const look = LOOKS[p.look ?? 'grass'] ?? { top: theme.grassTop, side: theme.grassSide };
+  const edge = (!LOOKS[p.look ?? 'grass'] && theme.grassLip) || look.top;
   const h = p.h ?? 1.2;
   const d = p.d ?? p.w;
   if (p.look === 'cloud') return cloudFloor(p.w, d, h, !!p.round);
@@ -133,7 +135,7 @@ function platformMesh(p: PlatformDef, theme: Theme): THREE.Group {
     const top = mesh(new THREE.CylinderGeometry(r, r, 0.3, 48), mat(look.top, 0.65));
     top.position.y = -0.15;
     g.add(top);
-    const lip = mesh(new THREE.TorusGeometry(r - 0.02, 0.15, 10, 48), mat(look.top, 0.65));
+    const lip = mesh(new THREE.TorusGeometry(r - 0.02, 0.15, 10, 48), mat(edge, 0.65));
     lip.rotation.x = Math.PI / 2;
     lip.position.y = -0.15;
     g.add(lip);
@@ -141,9 +143,14 @@ function platformMesh(p: PlatformDef, theme: Theme): THREE.Group {
     const side = mesh(new RoundedBoxGeometry(p.w * 0.97, Math.max(0.2, h - 0.12), d * 0.97, 3, Math.min(0.3, h / 3)), mat(look.side, 0.8));
     side.position.y = -h / 2 - 0.06;
     g.add(side);
-    const top = mesh(new RoundedBoxGeometry(p.w, Math.min(0.36, h), d, 3, Math.min(0.16, h / 3)), mat(look.top, 0.65));
+    const top = mesh(new RoundedBoxGeometry(p.w, Math.min(0.36, h), d, 3, Math.min(0.16, h / 3)), mat(edge, 0.65));
     top.position.y = -Math.min(0.36, h) / 2;
     g.add(top);
+    if (edge !== look.top) {
+      const lawn = mesh(new RoundedBoxGeometry(p.w - 0.36, 0.06, d - 0.36, 2, 0.025), mat(look.top, 0.65));
+      lawn.position.y = -0.015;
+      g.add(lawn);
+    }
     if (p.look === 'wood') {
       const n = Math.max(2, Math.floor(d / 0.7));
       for (let i = 1; i < n; i++) {
@@ -159,9 +166,9 @@ function platformMesh(p: PlatformDef, theme: Theme): THREE.Group {
 
 const tuftGeo = new THREE.ConeGeometry(0.07, 0.22, 5);
 const dotGeo = new THREE.SphereGeometry(0.07, 8, 6);
-const tuftMat = mat('#2F8A34', 0.9);
+const tuftMat = mat('#86CC63', 0.9);
 const dotMat = mat('#FFFFFF', 0.6);
-const DOTS = ['#FF7AB6', '#FFFFFF', '#FFD84D', '#B58CFF', '#FF9F5A'].map((c) => new THREE.Color(c));
+const DOTS = ['#F2729B', '#FFFFFF', '#FFD84D', '#C9A7FF', '#FFC2A1'].map((c) => new THREE.Color(c));
 
 /** Little grass tufts and flower dots so big grassy tops are not one flat green. */
 function grassDetail(g: THREE.Group, w: number, d: number, round: boolean) {
@@ -204,14 +211,14 @@ export function createWorld(o: WorldOptions): World {
   const updates: ((dt: number, t: number) => void)[] = [];
 
   // Distant soft hills so the diorama sits in a world
-  const hillMat = mat(theme.hills ?? '#9BD67A', 0.9);
+  const hillMat = mat(theme.hills ?? '#86CC63', 0.9);
   for (let i = 0; i < 9; i++) {
     const hill = new THREE.Mesh(new THREE.SphereGeometry(14 + (i % 3) * 5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), hillMat);
     hill.position.set(-70 + i * 18, -14, -60 - (i % 2) * 25 - 40);
     hill.scale.y = 0.7;
     scene.add(hill);
   }
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshStandardMaterial({ color: theme.sea ?? '#7FCBF0', roughness: 0.2 }));
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshStandardMaterial({ color: theme.sea ?? '#3BA7E8', roughness: 0.2 }));
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = def.killY - 2;
   sea.receiveShadow = true;
@@ -302,7 +309,7 @@ export function createWorld(o: WorldOptions): World {
   }
   for (const at of def.deco.flowers ?? []) {
     for (let i = 0; i < 3; i++) {
-      const f = flower(['#F2729B', '#FFFFFF', '#C9A7FF', '#FFB4C8'][(i + Math.round(at[0])) & 3]);
+      const f = flower(['#F2729B', '#FFFFFF', '#C9A7FF', '#F2729B'][(i + Math.round(at[0])) & 3]);
       f.position.set(at[0] + (i - 1) * 0.32, at[1], at[2] + (i % 2) * 0.3);
       scene.add(f);
     }
@@ -328,19 +335,19 @@ export function createWorld(o: WorldOptions): World {
   const rec = new GhostRecorder();
   let ghostBot: ReturnType<typeof robot> | null = null;
   if (o.ghost && o.ghost.d.length) {
-    ghostBot = robot('#BFF7FF', 0.92);
+    ghostBot = robot('#BFE6FF', 0.92);
     ghostBot.group.traverse((m) => {
       const mesh = m as THREE.Mesh;
       if (!mesh.isMesh) return;
       const mm = (mesh.material as THREE.MeshStandardMaterial).clone();
       mm.transparent = true; mm.opacity = 0.38; mm.depthWrite = false;
-      mm.emissive?.set('#5FD3FF'); mm.emissiveIntensity = 0.35;
+      mm.emissive?.set('#7DD3FC'); mm.emissiveIntensity = 0.35;
       mesh.material = mm; mesh.castShadow = false;
     });
     ghostBot.group.visible = false;
     scene.add(ghostBot.group);
   }
-  const shadowBlob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false }));
+  const shadowBlob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: TOY.ink, transparent: true, opacity: 0.25, depthWrite: false }));
   shadowBlob.rotation.x = -Math.PI / 2;
   scene.add(shadowBlob);
   const landRingMat = new THREE.MeshBasicMaterial({ color: TOY.yellow, transparent: true, opacity: 0, depthWrite: false });
@@ -397,13 +404,15 @@ export function createWorld(o: WorldOptions): World {
 
   // ---------------------------------------------------------------- bolts (instanced)
   const boltGeo = boltGeometry();
-  const boltMat = mat('#FFD84D', 0.22, '#5A4300');
+  const boltMat = mat('#FFD84D', 0.22, '#FFD84D');
+  boltMat.emissiveIntensity = 0.25;
   const boltMesh = new THREE.InstancedMesh(boltGeo, boltMat, Math.max(1, def.bolts.length));
   boltMesh.castShadow = true;
   scene.add(boltMesh);
   const boltPos = def.bolts.map((b) => new THREE.Vector3(...b));
   const boltAlive = def.bolts.map(() => true);
-  let boltsGot = 0;
+  /** Every bolt picked up, and the ones that belong to the level (the rest popped out of grumpy things). */
+  let boltsGot = 0, placedGot = 0;
   const dummy = new THREE.Object3D();
 
   // ---------------------------------------------------------------- tinkerbots, gear, checkpoints, finish
@@ -509,13 +518,13 @@ export function createWorld(o: WorldOptions): World {
     e.popT = 0.001;
     sfx('bonk');
     puff(e.pos.clone().setY(e.pos.y + 0.5), '#FFFFFF', 8, 2.2, 2.5, 0.45);
-    effects.push(sparkleBurst(scene, e.pos.clone().setY(e.pos.y + 0.6), kind === 'stomp' ? '#FFE680' : '#BFF7FF'));
+    effects.push(sparkleBurst(scene, e.pos.clone().setY(e.pos.y + 0.6), kind === 'stomp' ? '#FFF1A8' : '#BFE6FF'));
     // Bonked baddies turn happy (pink, smiling) and bounce away home.
     e.group.traverse((ob) => {
       const m = ob as THREE.Mesh;
       if (m.isMesh && (m.material as THREE.MeshStandardMaterial).color) {
         const mm = (m.material as THREE.MeshStandardMaterial).clone();
-        if (e.def.type === 'gloopy' && m === e.blob) mm.color.set('#FFB4C8');
+        if (e.def.type === 'gloopy' && m === e.blob) mm.color.set('#F2729B');
         m.material = mm;
       }
     });
@@ -540,7 +549,7 @@ export function createWorld(o: WorldOptions): World {
   const pipModel = pip();
   pipModel.group.position.copy(start).add(new THREE.Vector3(1, 2, 1));
   scene.add(pipModel.group);
-  const dotMat = new THREE.MeshBasicMaterial({ color: '#FFB020', transparent: true, opacity: 0.9, depthWrite: false });
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#F5A524', transparent: true, opacity: 0.9, depthWrite: false });
   const dotGeo = new THREE.SphereGeometry(0.13, 12, 10);
   const DOTS_N = 16;
   const dots = new THREE.InstancedMesh(dotGeo, dotMat, DOTS_N);
@@ -740,7 +749,7 @@ export function createWorld(o: WorldOptions): World {
       } else if (jumps < 2) {
         vel.y = JUMP.v2; jumps = 2; buffer = 0; jumpHeld = false;
         squash = -0.2; sfx('jump2');
-        puff(feet.clone().setY(feet.y + 0.2), '#FFB347', 6, 0.8, -2.5, 0.4, 0.9);
+        puff(feet.clone().setY(feet.y + 0.2), '#F5A524', 6, 0.8, -2.5, 0.4, 0.9);
         puff(feet.clone().setY(feet.y + 0.2), '#FFF1A8', 4, 0.5, -3, 0.3, 0.6);
       }
     }
@@ -920,8 +929,8 @@ export function createWorld(o: WorldOptions): World {
         const p = boltPos[i];
         if (o.assist && p.distanceTo(centre) < 2.2) p.lerp(centre, dt * 4);
         if (p.distanceTo(centre) < reach) {
-          boltAlive[i] = false; boltsGot++; sfx('coin'); o.onBolt?.(boltsGot);
-          effects.push(sparkleBurst(scene, p.clone(), '#FFE680'));
+          boltAlive[i] = false; boltsGot++; placedGot++; sfx('coin'); o.onBolt?.(boltsGot, placedGot);
+          effects.push(sparkleBurst(scene, p.clone(), '#FFF1A8'));
           dummy.scale.setScalar(0);
         } else {
           dummy.position.set(p.x, p.y + Math.sin(t * 3 + i) * 0.08, p.z);
@@ -942,7 +951,7 @@ export function createWorld(o: WorldOptions): World {
       b.m.rotation.y += dt * 4;
       if (b.m.position.distanceTo(centre) < reach + 0.2) {
         drops.give(i);
-        boltsGot++; sfx('coin'); o.onBolt?.(boltsGot);
+        boltsGot++; sfx('coin'); o.onBolt?.(boltsGot, placedGot);
       }
     }
 
@@ -961,7 +970,7 @@ export function createWorld(o: WorldOptions): World {
           rescued.add(b.def.id); runRescued.add(b.def.id);
           b.m.goo.visible = false;
           sfx('rescue');
-          puff(p.clone().setY(p.y + 0.6), '#C4B5FD', 14, 3, 3, 0.6, 1.2);
+          puff(p.clone().setY(p.y + 0.6), '#C9A7FF', 14, 3, 3, 0.6, 1.2);
           effects.push(sparkleBurst(scene, p.clone().setY(p.y + 0.8), '#FFFFFF'));
           o.onRescue?.(b.def.id, first, [...runRescued]);
           const left = bots.filter((x) => !x.freed).length;
@@ -975,7 +984,7 @@ export function createWorld(o: WorldOptions): World {
         if (bt < 1.2) b.m.bot.group.position.y = Math.abs(Math.sin(bt * 8)) * 0.4;
         else {
           b.m.group.position.y += dt * (bt - 1.1) * 9;
-          if (Math.random() < 0.5) puff(b.m.group.position.clone(), '#FFB347', 1, 0.3, -2, 0.3, 0.6);
+          if (Math.random() < 0.5) puff(b.m.group.position.clone(), '#F5A524', 1, 0.3, -2, 0.3, 0.6);
         }
         if (bt >= 3) b.m.group.visible = false;
       }
@@ -1001,9 +1010,9 @@ export function createWorld(o: WorldOptions): World {
     for (const c of cps) {
       if (!c.on && c.c.group.visible && c.at.distanceTo(feet) < 1.6) {
         c.on = true; respawnPoint = c.at.clone(); sfx('checkpoint');
-        c.c.lamp.color.set('#7BC74D'); c.c.lamp.emissive.set('#2E7D0F');
+        c.c.lamp.color.set('#7BC74D'); c.c.lamp.emissive.set('#5DB143');
         (c.c.flag.material as THREE.MeshStandardMaterial).color.set(PAL.boltBlue);
-        effects.push(sparkleBurst(scene, c.at.clone().setY(c.at.y + 1.8), '#BFF7FF'));
+        effects.push(sparkleBurst(scene, c.at.clone().setY(c.at.y + 1.8), '#BFE6FF'));
         if (!o.assist) hearts.refill();
       }
       c.c.flag.rotation.y = Math.sin(t * 3 + c.at.z) * 0.2;
@@ -1019,7 +1028,7 @@ export function createWorld(o: WorldOptions): World {
       pos.needsUpdate = true;
       if (!finished && flag.group.position.distanceTo(feet) < 1.7) {
         finishLevel();
-        effects.push(sparkleBurst(scene, flag.group.position.clone().setY(flag.group.position.y + 3), '#FFE680'));
+        effects.push(sparkleBurst(scene, flag.group.position.clone().setY(flag.group.position.y + 3), '#FFF1A8'));
       }
     }
 

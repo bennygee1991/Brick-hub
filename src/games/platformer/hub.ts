@@ -207,7 +207,7 @@ function levelCard(player: Profile, id: string, openLevel: (id: string) => void)
 
 /** Coins, stars and gears along the top. No hearts: nothing on the island can hurt. */
 export function hubHud(root: HTMLElement, p: Profile, onHome: () => void): Hud {
-  const hud = createHud(root, { bots: [], gear: false, hearts: false, onHome, homeLabel: 'Back to town' });
+  const hud = createHud(root, { mode: 'hub', bots: [], gear: false, hearts: false, onHome, homeLabel: 'Back to town' });
   hud.setBolts(p.coins);
   const tt = totals(p);
   const extra = h('div', { class: 'pill', 'aria-label': 'stars and gears' }, iconEl('star'), `${tt.stars}/${tt.maxStars}`);

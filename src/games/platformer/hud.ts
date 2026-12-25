@@ -1,23 +1,24 @@
 /** On-screen HUD for Bolt's Big Rescue: bolts, Tinkerbot slots, gear, hearts, Pip's speech. */
 import { gamePause } from '../../core/engine';
 import { hush, sayAgainButton, speak, type SpeakOpts } from '../../core/speak';
-import { h } from '../../ui/dom';
-import { button } from '../../ui/dom';
+import { button, h, iconEl } from '../../ui/dom';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
 
-export const boltIcon = svg(`<path d="M32 6l22 12.7v26.6L32 58 10 45.3V18.7z" fill="#F5A524"/><path d="M32 10l18.5 10.7v22.6L32 54 13.5 43.3V20.7z" fill="#FFD84D"/><circle cx="32" cy="32" r="9" fill="#C98A12"/><ellipse cx="24" cy="20" rx="6" ry="3" fill="#FFF7C8" opacity=".8"/>`);
-export const gearIcon = (on: boolean) => svg(`<g fill="${on ? '#FFD84D' : '#CBD5E1'}" stroke="${on ? '#C98A12' : '#94A3B8'}" stroke-width="3">${Array.from({ length: 8 }, (_, i) => `<rect x="27" y="4" width="10" height="14" rx="3" transform="rotate(${i * 45} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="19"/></g><circle cx="32" cy="32" r="7" fill="#fff"/>`);
-export const robotHead = (colour: string, on: boolean) => svg(`<rect x="30" y="4" width="4" height="10" fill="#2F3B52"/><circle cx="32" cy="6" r="5" fill="${on ? '#FFD84D' : '#CBD5E1'}"/><rect x="8" y="14" width="48" height="40" rx="15" fill="${on ? colour : '#E2E8F0'}"/><rect x="14" y="21" width="36" height="25" rx="10" fill="${on ? '#17324D' : '#CBD5E1'}"/>${on ? '<ellipse cx="24" cy="32" rx="4" ry="5" fill="#7DF9FF"/><ellipse cx="40" cy="32" rx="4" ry="5" fill="#7DF9FF"/><path d="M26 39q6 5 12 0" stroke="#7DF9FF" stroke-width="3" fill="none" stroke-linecap="round"/>' : ''}`);
-export const heartIcon = (on: boolean, infinite = false) => svg(`<path d="M32 54C14 41 6 32 6 21a12 12 0 0 1 26-6 12 12 0 0 1 26 6c0 11-8 20-26 33z" fill="${on ? '#F2729B' : '#E2E8F0'}" stroke="${on ? '#C94F78' : '#CBD5E1'}" stroke-width="3"/>${infinite ? '<path d="M22 30c4-6 8-6 10 0s6 6 10 0c-4 6-8 6-10 0s-6-6-10 0z" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' : '<ellipse cx="20" cy="20" rx="5" ry="3" fill="#fff" opacity=".6"/>'}`);
-export const pipIcon = svg(`<circle cx="32" cy="34" r="22" fill="#F5A524"/><circle cx="32" cy="34" r="13" fill="#17324D"/><circle cx="32" cy="34" r="6" fill="#7DF9FF"/><rect x="30" y="4" width="4" height="9" fill="#2F3B52"/><rect x="12" y="3" width="40" height="4" rx="2" fill="#2F3B52"/>`);
+export const boltIcon = svg(`<path d="M32 6l22 12.7v26.6L32 58 10 45.3V18.7z" fill="#F5A524"/><path d="M32 10l18.5 10.7v22.6L32 54 13.5 43.3V20.7z" fill="#FFD84D"/><circle cx="32" cy="32" r="9" fill="#F5A524"/><ellipse cx="24" cy="20" rx="6" ry="3" fill="#FFF1A8" opacity=".8"/>`);
+export const gearIcon = (on: boolean) => svg(`<g fill="${on ? '#FFD84D' : '#CBD5E1'}" stroke="${on ? '#F5A524' : '#94A3B8'}" stroke-width="3">${Array.from({ length: 8 }, (_, i) => `<rect x="27" y="4" width="10" height="14" rx="3" transform="rotate(${i * 45} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="19"/></g><circle cx="32" cy="32" r="7" fill="#fff"/>`);
+export const robotHead = (colour: string, on: boolean) => svg(`<rect x="30" y="4" width="4" height="10" fill="#2F3B52"/><circle cx="32" cy="6" r="5" fill="${on ? '#FFD84D' : '#CBD5E1'}"/><rect x="8" y="14" width="48" height="40" rx="15" fill="${on ? colour : '#CBD5E1'}"/><rect x="14" y="21" width="36" height="25" rx="10" fill="${on ? '#23324A' : '#94A3B8'}"/>${on ? '<ellipse cx="24" cy="32" rx="4" ry="5" fill="#7DD3FC"/><ellipse cx="40" cy="32" rx="4" ry="5" fill="#7DD3FC"/><path d="M26 39q6 5 12 0" stroke="#7DD3FC" stroke-width="3" fill="none" stroke-linecap="round"/>' : ''}`);
+export const heartIcon = (on: boolean, infinite = false) => svg(`<path d="M32 54C14 41 6 32 6 21a12 12 0 0 1 26-6 12 12 0 0 1 26 6c0 11-8 20-26 33z" fill="${on ? '#F2729B' : '#CBD5E1'}" stroke="${on ? '#E5484D' : '#94A3B8'}" stroke-width="3"/>${infinite ? '<path d="M22 30c4-6 8-6 10 0s6 6 10 0c-4 6-8 6-10 0s-6-6-10 0z" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' : '<ellipse cx="20" cy="20" rx="5" ry="3" fill="#fff" opacity=".6"/>'}`);
+export const pipIcon = svg(`<circle cx="32" cy="34" r="22" fill="#F5A524"/><circle cx="32" cy="34" r="13" fill="#23324A"/><circle cx="32" cy="34" r="6" fill="#7DD3FC"/><rect x="30" y="4" width="4" height="9" fill="#2F3B52"/><rect x="12" y="3" width="40" height="4" rx="2" fill="#2F3B52"/>`);
 export const lockIcon = svg(`<rect x="14" y="28" width="36" height="28" rx="8" fill="#94A3B8"/><path d="M22 28v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#94A3B8" stroke-width="7"/><circle cx="32" cy="40" r="4" fill="#fff"/>`);
 
+const TICK = `<svg viewBox="0 0 64 64" width="20" height="20" aria-label="all found"><path d="M12 34l14 14 26-28" fill="none" stroke="#5DB143" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const el = (markup: string) => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstElementChild as HTMLElement; };
 
 export interface Hud {
   root: HTMLElement;
-  setBolts(n: number): void;
+  /** On the island, the player's coins; in a level, the bolts found on this go. */
+  setBolts(n: number, placed?: number): void;
   setRescued(ids: string[]): void;
   setGear(on: boolean): void;
   setHearts(n: number, max: number, infinite: boolean): void;
@@ -26,10 +27,14 @@ export interface Hud {
   dispose(): void;
 }
 
-export function createHud(parent: HTMLElement, o: { bots: { id: string; colour: string }[]; gear: boolean; /** Show the hearts (not in the hub). */ hearts: boolean; onHome: () => void; homeLabel: string }): Hud {
+export function createHud(parent: HTMLElement, o: { mode: 'hub' | 'level'; /** How many bolts the level has, to show how many are left. */ outOf?: number; bots: { id: string; colour: string }[]; gear: boolean; /** Show the hearts (not in the hub). */ hearts: boolean; onHome: () => void; homeLabel: string }): Hud {
   const root = h('div', { class: 'topbar' });
-  const boltsText = h('span', {}, '0');
-  const bolts = h('div', { class: 'pill', 'aria-label': 'bolts' }, el(boltIcon), boltsText);
+  const inHub = o.mode === 'hub', sign = inHub ? '' : '+';
+  const boltsText = h('span', {}, `${sign}0`);
+  const bolts = h('div', { class: 'pill', 'aria-label': inHub ? 'your coins' : 'bolts this time' }, inHub ? iconEl('coin') : el(boltIcon), boltsText);
+  // How many of the level's own bolts are still out there: ones that pop out of grumpy things are extra
+  const left = h('small', { style: 'font-size:.62em;color:var(--c-slate);margin-left:2px;display:inline-flex' }, o.outOf ? `${o.outOf} left` : '');
+  if (o.outOf) bolts.append(left);
   const bots = h('div', { class: 'pill', style: 'gap:2px;padding:6px 12px', 'aria-label': 'Tinkerbots' });
   const gear = h('div', {});
   if (o.gear) bots.append(gear);
@@ -41,7 +46,7 @@ export function createHud(parent: HTMLElement, o: { bots: { id: string; colour: 
   parent.append(root);
 
   const bubble = h('div', { class: 'pip-bubble', role: 'status' });
-  bubble.style.cssText = 'position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#fff;border-radius:999px;padding:8px 22px 8px 8px;font-size:24px;font-weight:600;box-shadow:0 6px 0 #D6DEE8,0 10px 20px rgba(0,0,0,.2);z-index:16;max-width:90vw;pointer-events:none';
+  bubble.style.cssText = 'position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#fff;border-radius:999px;padding:8px 22px 8px 8px;font-size:24px;font-weight:600;box-shadow:0 6px 0 #CBD5E1,0 10px 20px rgba(0,0,0,.2);z-index:16;max-width:90vw;pointer-events:none';
   bubble.append(el(pipIcon));
   const bubbleText = h('span', {});
   bubble.append(bubbleText);
@@ -61,8 +66,9 @@ export function createHud(parent: HTMLElement, o: { bots: { id: string; colour: 
   let lastBolts = 0;
   return {
     root,
-    setBolts(n) {
-      boltsText.textContent = String(n);
+    setBolts(n, placed = 0) {
+      if (o.outOf) left.replaceChildren(placed < o.outOf ? `${o.outOf - placed} left` : el(TICK));
+      boltsText.textContent = `${sign}${n}`;
       if (n !== lastBolts) { bolts.classList.remove('bump'); void bolts.offsetWidth; bolts.classList.add('bump'); lastBolts = n; }
     },
     setRescued(ids) {

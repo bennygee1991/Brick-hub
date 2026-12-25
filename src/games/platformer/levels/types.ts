@@ -106,6 +106,8 @@ export interface Theme {
   fog: string;
   grassTop: string;
   grassSide: string;
+  /** A lighter edge round the grass. */
+  grassLip?: string;
   music: MoodId;
   light: 'day' | 'golden' | 'indoor';
   /** The sky's colour at the horizon, if it fades into another. */
@@ -130,7 +132,7 @@ export interface WorldDef {
 }
 
 /** Green grass on warm earth. */
-export const MEADOW = { grassTop: '#46A83E', grassSide: '#D0915A' };
+export const MEADOW = { grassTop: '#5DB143', grassLip: '#86CC63', grassSide: '#D9A066' };
 
 /** Bolts float this high above the floor. */
 export const B = 0.9;

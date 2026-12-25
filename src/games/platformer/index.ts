@@ -70,7 +70,7 @@ function openLevel(id: string, made?: LevelDef) {
   const p = player;
   const lv = made ?? levelById(id) as LevelDef;
   const lp = levelProgress(p, id);
-  hud = createHud(root, { bots: lv.tinkerbots.map((b) => ({ id: b.id, colour: b.colour })), gear: !!lv.gear, hearts: true, onHome: () => ctx!.menu(), homeLabel: 'Back to the workshop' });
+  hud = createHud(root, { mode: 'level', outOf: lv.boss ? undefined : lv.bolts.length, bots: lv.tinkerbots.map((b) => ({ id: b.id, colour: b.colour })), gear: !!lv.gear, hearts: true, onHome: () => ctx!.menu(), homeLabel: 'Back to the workshop' });
   ctx.setMenuExtras([
     { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => openLevel(id) },
     { label: 'Workshop', icon: 'back', colour: 'blue', onClick: () => openHub() },
@@ -90,7 +90,7 @@ function openLevel(id: string, made?: LevelDef) {
     onTime: (t) => timer?.set(t),
     alreadyRescued: lp.rescued, gearAlready: lp.gear,
     say: (t, ms, p) => hud?.say(t, ms, p),
-    onBolt: (n) => hud?.setBolts(n),
+    onBolt: (n, placed) => hud?.setBolts(n, placed),
     onButton: (b) => bonked.add(b),
     // A hint by a button that wants a Bonk, until it's had one
     onPad: (s) => { const [what, b] = s.split(':'); if (what === 'bonk' && !bonked.has(b) && performance.now() > hush) { hud?.say(`A Bonk button! ${bonkTip()}`, 2600); hush = performance.now() + AGAIN; } },
@@ -145,7 +145,7 @@ const game: GameModule = {
   async start(container, profile, c) {
     root = container; player = profile; ctx = c;
     const loading = h('div', { class: 'pill', style: 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;padding:14px 28px' }, 'Beep-bop, let\'s go!');
-    container.style.background = '#AEE0FF';
+    container.style.background = '#7DD3FC';
     container.append(loading);
     R = await loadRapier();
     loading.remove();

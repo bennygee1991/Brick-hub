@@ -2,7 +2,7 @@
 import { PAL } from '../../../core/palette';
 import { arc, B, line, ring, MEADOW, type LevelDef, type WorldDef } from './types';
 
-const SKY = '#AEE0FF';
+const SKY = '#7DD3FC';
 const PINK = '#F2729B', GREEN = '#7BC74D', YELLOW = '#FFD84D';
 
 // ---------------------------------------------------------------- Level 1
@@ -72,7 +72,7 @@ const LEVEL_2: LevelDef = {
   intro: 'Bounce on the mushrooms! Boing!',
   start: [0, 0, 1],
   killY: -6,
-  sky: '#B8E4FF',
+  sky: '#7DD3FC',
   platforms: [
     { at: [0, 0, -2], w: 9, d: 10 },
     { at: [0, 4, -14], w: 7, d: 8, h: 6 },
@@ -126,7 +126,7 @@ const LEVEL_3: LevelDef = {
   intro: 'Grumble Gears! Spin into them!',
   start: [0, 0, 1],
   killY: -7,
-  sky: '#A9DCFF',
+  sky: '#7DD3FC',
   platforms: [
     { at: [0, 0, -2], w: 9, d: 10 },
     { at: [0, 0.8, -17], w: 5, d: 16, h: 3 },
@@ -190,7 +190,7 @@ const BOSS_1: LevelDef = {
   intro: 'It\'s Baron Gloop! Jump his goo waves, then Bolt Bonk his button!',
   start: [0, 0, 9],
   killY: -6,
-  sky: '#C7B8FF',
+  sky: '#C9A7FF',
   platforms: [{ at: [0, 0, 0], w: 26, round: true, h: 3 }],
   bolts: ring([0, B, 0], 10.5, 16),
   tinkerbots: [],
@@ -209,7 +209,7 @@ const BOSS_1: LevelDef = {
 export const WORLD_1: WorldDef = {
   id: 'w1',
   name: 'Sunny Meadows',
-  theme: { sky: SKY, fog: SKY, ...MEADOW, music: 'bolt', light: 'day' },
+  theme: { sky: SKY, fog: SKY, horizon: '#BFE6FF', sea: SKY, ...MEADOW, music: 'bolt', light: 'day' },
   levels: [LEVEL_1, LEVEL_2, LEVEL_3],
   boss: BOSS_1,
   bonus: null,

@@ -34,12 +34,12 @@ export function createGloop(d: BossDeps): Boss {
   let prevFeetY = 0;
   let lastLink: { vel: THREE.Vector3; p: PlayerLink } | null = null;
 
-  const waves = gooWaves(scene, '#A78BFA');
+  const waves = gooWaves(scene, '#C9A7FF');
   const away = new THREE.Vector3();
 
   // Dizzy stars
   const stars = new THREE.Group();
-  const starMat = new THREE.MeshStandardMaterial({ color: '#FFD84D', emissive: '#7A5A00', roughness: 0.2 });
+  const starMat = new THREE.MeshStandardMaterial({ color: '#FFD84D', emissive: '#A86B3C', roughness: 0.2 });
   for (let i = 0; i < 4; i++) {
     const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), starMat);
     s.scale.z = 0.4;
@@ -74,7 +74,7 @@ export function createGloop(d: BossDeps): Boss {
   function land() {
     sfx('pound');
     d.shake(0.22);
-    d.puff(pos.clone().setY(0.3), '#C4B5FD', 16, 5, 0.8, 0.6, 1.6);
+    d.puff(pos.clone().setY(0.3), '#C9A7FF', 16, 5, 0.8, 0.6, 1.6);
     const w = waves.take();
     w.m.position.set(pos.x, 0.15, pos.z);
     w.m.visible = true;
@@ -94,7 +94,7 @@ export function createGloop(d: BossDeps): Boss {
     p.bounce(13);
     vel.x = (Math.random() - 0.5) * 4;
     vel.z = 5;
-    d.effects.push(sparkleBurst(scene, pos.clone().setY(top() + 0.3), '#FFE680'));
+    d.effects.push(sparkleBurst(scene, pos.clone().setY(top() + 0.3), '#FFF1A8'));
     d.say(LINES_HIT[Math.min(hits - 1, LINES_HIT.length - 1)], 2000);
     for (let i = 0; i < 3; i++) d.dropBolt(pos.clone().add(new THREE.Vector3((i - 1) * 1.2, 2, 2)));
   }
@@ -166,7 +166,7 @@ export function createGloop(d: BossDeps): Boss {
                 const a = (i / 8) * Math.PI * 2;
                 d.dropBolt(pos.clone().add(new THREE.Vector3(Math.cos(a) * 2.4, 2.5, Math.sin(a) * 2.4)));
               }
-              (model.blob.material as THREE.MeshStandardMaterial).color.set('#C4B5FD');
+              (model.blob.material as THREE.MeshStandardMaterial).color.set('#C9A7FF');
             } else {
               d.spawnGloopy(new THREE.Vector3(pos.x > 0 ? -5 : 5, 0, 3));
               hopsLeft = 3; phase = 'wait'; timer = 0.6;

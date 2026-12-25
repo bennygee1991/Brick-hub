@@ -6,7 +6,7 @@
 import { PAL } from '../../../core/palette';
 import { arc, B, line, ring, type LevelDef, type V3, type WorldDef } from './types';
 
-const BLUE = '#5AB8F0', ORANGE = '#FF9F45', PURPLE = '#B28DFF';
+const BLUE = '#3BA7E8', ORANGE = '#F5A524', PURPLE = '#C9A7FF';
 
 /** Bubbles: the first floats down the main path, so nobody can miss what they do. */
 const BRIDGES: LevelDef = {

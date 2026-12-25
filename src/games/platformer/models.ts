@@ -10,11 +10,11 @@ import { mesh, toyMaterial } from '../../core/engine';
 export const PAL = {
   boltBlue: '#3BA7E8',
   boltGold: '#F5A524',
-  meadow: '#8AC926',
+  meadow: '#86CC63',
   gloop: '#8B5CF6',
   cream: '#FFF8EC',
-  visor: '#17324D',
-  eye: '#7DF9FF',
+  visor: '#23324A',
+  eye: '#7DD3FC',
   dark: '#2F3B52',
   lamp: '#FFD84D',
 };
@@ -93,7 +93,7 @@ export function robot(colour: string, scale = 1, opts: { lampColour?: string } =
   const visor = mesh(rbox(0.62, 0.42, 0.08, 0.14, 4), mat(PAL.visor, 0.12));
   visor.position.z = 0.29;
   head.add(visor);
-  const eyeMat = mat(PAL.eye, 0.2, '#2BC6D9');
+  const eyeMat = mat(PAL.eye, 0.2, '#3BA7E8');
   const eyes: THREE.Object3D[] = [];
   for (const s of [-1, 1]) {
     const e = new THREE.Mesh(sphere(0.065, 16, 12), eyeMat);
@@ -106,20 +106,20 @@ export function robot(colour: string, scale = 1, opts: { lampColour?: string } =
   smile.rotation.z = Math.PI;
   smile.position.set(0, -0.08, 0.335);
   head.add(smile);
-  const shine = new THREE.Mesh(sphere(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 }));
+  const shine = new THREE.Mesh(sphere(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.35 }));
   shine.scale.set(1.6, 0.5, 0.3);
   shine.position.set(-0.18, 0.24, 0.24);
   head.add(shine);
   const stalk = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.24, 10), dark);
   stalk.position.y = 0.42;
   head.add(stalk);
-  const lampMat = toyMaterial(opts.lampColour ?? PAL.lamp, { rough: 0.2, emissive: '#B8860B' });
+  const lampMat = toyMaterial(opts.lampColour ?? PAL.lamp, { rough: 0.2, emissive: '#A86B3C' });
   const lamp = mesh(sphere(0.1), lampMat);
   lamp.position.y = 0.58;
   head.add(lamp);
 
   // Tin-toy touches: rosy cheek lights, gold ear caps, a chest light strip and a wind-up key that turns
-  const cheekMat = mat('#FF8FB1', 0.3, '#C2416B');
+  const cheekMat = mat('#F2729B', 0.3, '#B5523B');
   for (const sx of [-1, 1]) {
     const ch = new THREE.Mesh(sphere(0.045, 12, 8), cheekMat);
     ch.scale.set(1.3, 0.8, 0.4);
@@ -163,7 +163,7 @@ export function pip(): { group: THREE.Group; rotor: THREE.Object3D; eye: THREE.O
   const ring = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), mat(PAL.visor, 0.15));
   ring.position.z = 0.275;
   g.add(ring);
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), mat(PAL.eye, 0.2, '#2BC6D9'));
+  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), mat(PAL.eye, 0.2, '#3BA7E8'));
   eye.position.z = 0.28;
   g.add(eye);
   const glint = new THREE.Mesh(new THREE.CircleGeometry(0.03, 12), new THREE.MeshBasicMaterial({ color: '#fff' }));
@@ -216,7 +216,7 @@ export function goldenGear(): THREE.Group {
   shape.holes.push(hole);
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 });
   geo.center();
-  const m = mesh(geo, toyMaterial('#FFD84D', { rough: 0.15, emissive: '#7A5A00' }));
+  const m = mesh(geo, toyMaterial('#FFD84D', { rough: 0.15, emissive: '#A86B3C' }));
   g.add(m);
   const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32), new THREE.MeshBasicMaterial({ color: '#FFF1A8', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
   g.add(halo);
@@ -235,13 +235,13 @@ export function gloopy(colour = PAL.gloop): { group: THREE.Group; blob: THREE.Me
   g.add(base);
   const face = new THREE.Group();
   for (const s of [-1, 1]) {
-    const w = mesh(sphere(0.12, 16, 12), mat('#FBFBF8', 0.2));
+    const w = mesh(sphere(0.12, 16, 12), mat('#FFFFFF', 0.2));
     w.position.set(0.15 * s, 0.38, 0.36);
     face.add(w);
-    const p = mesh(sphere(0.06, 12, 10), mat('#1B1B24', 0.2));
+    const p = mesh(sphere(0.06, 12, 10), mat('#23324A', 0.2));
     p.position.set(0.15 * s, 0.37, 0.46);
     face.add(p);
-    const brow = mesh(rbox(0.16, 0.035, 0.03, 0.015, 2), mat('#4A2D8F'));
+    const brow = mesh(rbox(0.16, 0.035, 0.03, 0.015, 2), mat('#5B3FA8'));
     brow.position.set(0.15 * s, 0.53, 0.42);
     brow.rotation.z = -0.35 * s;
     face.add(brow);
@@ -253,28 +253,28 @@ export function gloopy(colour = PAL.gloop): { group: THREE.Group; blob: THREE.Me
 /** Buzzbee: round stripy bee with wings. */
 export function buzzbee(): { group: THREE.Group; wings: THREE.Object3D[] } {
   const g = new THREE.Group();
-  const body = mesh(sphere(0.34, 24, 18), mat('#FFC93C', 0.3));
+  const body = mesh(sphere(0.34, 24, 18), mat('#FFD84D', 0.3));
   body.scale.set(1, 0.92, 1.15);
   g.add(body);
   for (const z of [-0.08, 0.12]) {
-    const stripe = mesh(new THREE.TorusGeometry(0.31, 0.05, 8, 28), mat('#2F2A3A', 0.35));
+    const stripe = mesh(new THREE.TorusGeometry(0.31, 0.05, 8, 28), mat('#2F3B52', 0.35));
     stripe.position.z = z;
     stripe.scale.set(1, 0.92, 1);
     g.add(stripe);
   }
   for (const s of [-1, 1]) {
-    const e = mesh(sphere(0.07, 12, 10), mat('#1B1B24', 0.2));
+    const e = mesh(sphere(0.07, 12, 10), mat('#23324A', 0.2));
     e.position.set(0.12 * s, 0.1, 0.34);
     g.add(e);
     const gl = new THREE.Mesh(sphere(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }));
     gl.position.set(0.12 * s + 0.02, 0.13, 0.4);
     g.add(gl);
   }
-  const stinger = mesh(new THREE.ConeGeometry(0.06, 0.16, 10), mat('#2F2A3A'));
+  const stinger = mesh(new THREE.ConeGeometry(0.06, 0.16, 10), mat('#2F3B52'));
   stinger.rotation.x = -Math.PI / 2;
   stinger.position.z = -0.42;
   g.add(stinger);
-  const wingMat = new THREE.MeshStandardMaterial({ color: '#E6F7FF', roughness: 0.1, transparent: true, opacity: 0.7 });
+  const wingMat = new THREE.MeshStandardMaterial({ color: '#BFE6FF', roughness: 0.1, transparent: true, opacity: 0.7 });
   const wings: THREE.Object3D[] = [];
   for (const s of [-1, 1]) {
     const pivot = new THREE.Group();
@@ -314,10 +314,10 @@ export function grumbleGear(): { group: THREE.Group; wheel: THREE.Object3D } {
   // Face stays upright while the cog rolls
   const face = new THREE.Group();
   for (const s of [-1, 1]) {
-    const e = mesh(sphere(0.09, 12, 10), mat('#FBFBF8', 0.2));
+    const e = mesh(sphere(0.09, 12, 10), mat('#FFFFFF', 0.2));
     e.position.set(0.16 * s, 0.12, 0.0);
     face.add(e);
-    const p = mesh(sphere(0.045, 10, 8), mat('#1B1B24', 0.2));
+    const p = mesh(sphere(0.045, 10, 8), mat('#23324A', 0.2));
     p.position.set(0.16 * s, 0.1, 0.07);
     face.add(p);
     const brow = mesh(rbox(0.15, 0.04, 0.04, 0.015, 2), mat('#2F3B52'));
@@ -346,28 +346,28 @@ export function baronGloop(): { group: THREE.Group; blob: THREE.Mesh; crown: THR
   g.add(skirt);
   const face = new THREE.Group();
   for (const s of [-1, 1]) {
-    const w = mesh(sphere(0.32, 20, 16), mat('#FBFBF8', 0.2));
+    const w = mesh(sphere(0.32, 20, 16), mat('#FFFFFF', 0.2));
     w.scale.set(0.85, 1.05, 0.6);
     w.position.set(0.5 * s, 1.15, 1.25);
     face.add(w);
-    const p = mesh(sphere(0.16, 16, 12), mat('#1B1B24', 0.2));
+    const p = mesh(sphere(0.16, 16, 12), mat('#23324A', 0.2));
     p.position.set(0.5 * s, 1.1, 1.42);
     face.add(p);
     const gl = new THREE.Mesh(sphere(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }));
     gl.position.set(0.45 * s, 1.18, 1.55);
     face.add(gl);
-    const brow = mesh(rbox(0.45, 0.09, 0.08, 0.04, 2), mat('#4A2D8F'));
+    const brow = mesh(rbox(0.45, 0.09, 0.08, 0.04, 2), mat('#5B3FA8'));
     brow.position.set(0.5 * s, 1.55, 1.25);
     brow.rotation.z = -0.3 * s;
     face.add(brow);
   }
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 10, 24, Math.PI), mat('#1B1B24', 0.3));
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 10, 24, Math.PI), mat('#23324A', 0.3));
   mouth.position.set(0, 0.6, 1.45);
   face.add(mouth);
   face.name = 'face';
   g.add(face);
   const crown = new THREE.Group();
-  const crownMat = mat('#F5C542', 0.2);
+  const crownMat = mat('#FFD84D', 0.2);
   const band = mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.3, 24, 1, true), crownMat);
   crown.add(band);
   for (let i = 0; i < 5; i++) {
@@ -383,7 +383,7 @@ export function baronGloop(): { group: THREE.Group; blob: THREE.Mesh; crown: THR
   crown.rotation.z = 0.12;
   g.add(crown);
   // The big glowing button on top that you bonk when he's dizzy
-  const button = mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.18, 28), toyMaterial('#FFD84D', { rough: 0.2, emissive: '#9A6A00' }));
+  const button = mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.18, 28), toyMaterial('#FFD84D', { rough: 0.2, emissive: '#A86B3C' }));
   button.position.y = 1.85;
   button.visible = false;
   g.add(button);
@@ -398,7 +398,7 @@ export function stuckTinkerbot(colour: string, tool: 'brush' | 'hammer' | 'whisk
   const toolMesh = toolModel(tool);
   toolMesh.position.set(0, -0.3, 0.08);
   bot.arms[1].add(toolMesh);
-  const goo = new THREE.Mesh(sphere(0.62, 28, 20), new THREE.MeshStandardMaterial({ color: '#A78BFA', roughness: 0.05, transparent: true, opacity: 0.55, depthWrite: false }));
+  const goo = new THREE.Mesh(sphere(0.62, 28, 20), new THREE.MeshStandardMaterial({ color: '#C9A7FF', roughness: 0.05, transparent: true, opacity: 0.55, depthWrite: false }));
   goo.position.y = 0.55;
   g.add(goo);
   return { group: g, bot, goo };
@@ -417,7 +417,7 @@ function toolModel(tool: string): THREE.Object3D {
     const b = mesh(rbox(0.22, 0.1, 0.1, 0.03, 2), mat('#94A3B8'));
     b.position.y = -0.28; g.add(b);
   } else if (tool === 'whisk') {
-    const h = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 8), mat('#F4F1EA'));
+    const h = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 8), mat('#FFF8EC'));
     h.position.y = -0.06; g.add(h);
     const b = mesh(sphere(0.1, 10, 8), mat('#CBD5E1', 0.2));
     b.scale.set(0.8, 1.4, 0.8); b.position.y = -0.24; g.add(b);
@@ -432,7 +432,7 @@ function toolModel(tool: string): THREE.Object3D {
 
 export function finishFlag(): { group: THREE.Group; flag: THREE.Mesh } {
   const g = new THREE.Group();
-  const pole = mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.4, 14), mat('#FBFBF8', 0.3));
+  const pole = mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.4, 14), mat('#FFFFFF', 0.3));
   pole.position.y = 1.7;
   g.add(pole);
   const top = mesh(sphere(0.18), mat(PAL.boltGold, 0.2));
@@ -443,7 +443,7 @@ export function finishFlag(): { group: THREE.Group; flag: THREE.Mesh } {
   flag.position.set(0.8, 2.85, 0);
   flag.castShadow = true;
   g.add(flag);
-  const star = mesh(new THREE.OctahedronGeometry(0.22), mat('#FFD84D', 0.2, '#7A5A00'));
+  const star = mesh(new THREE.OctahedronGeometry(0.22), mat('#FFD84D', 0.2, '#A86B3C'));
   star.position.set(0.8, 2.85, 0.03);
   star.scale.z = 0.3;
   g.add(star);
@@ -455,7 +455,7 @@ export function finishFlag(): { group: THREE.Group; flag: THREE.Mesh } {
 
 export function checkpoint(): { group: THREE.Group; flag: THREE.Mesh; lamp: THREE.MeshStandardMaterial } {
   const g = new THREE.Group();
-  const post = mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.8, 12), mat('#FBFBF8', 0.3));
+  const post = mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.8, 12), mat('#FFFFFF', 0.3));
   post.position.y = 0.9;
   g.add(post);
   const lamp = toyMaterial('#94A3B8', { rough: 0.2 });
@@ -528,7 +528,7 @@ export function mushroom(colour = '#F2729B'): THREE.Group {
 
 export function flower(colour: string): THREE.Group {
   const g = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.4, 6), mat('#4E9A2A', 0.6));
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.4, 6), mat('#5DB143', 0.6));
   stem.position.y = 0.2;
   g.add(stem);
   const centre = new THREE.Mesh(sphere(0.07, 10, 8), mat('#FFD84D', 0.4));

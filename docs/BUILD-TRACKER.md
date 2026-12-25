@@ -978,9 +978,11 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bolt S1**
 
-- [ ] **6** Clear bolt counter (this run vs your coins)
-- [ ] **9** Palette clean-up to the master palette
-- [ ] **10** Leaderboards, trophies and town events per world
+- [x] **6** Clear bolt counter (this run vs your coins)
+  - The small number says how many of the level's own bolts are left ("12 left", then a tick), not "of M", because grumpy things drop extra ones.
+- [x] **9** Palette clean-up to the master palette
+- [x] **10** Leaderboards, trophies and town events per world
+  - Boards and trophies come from `levels/names.ts`. World 2 brings kites to the town. The beehive (w3) and clock tower (w4) come with those worlds; the bouncy castle stays on the first boss until there is a World 5, or nobody could earn it.
 
 **Session Bolt S2**
 
