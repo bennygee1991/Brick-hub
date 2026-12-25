@@ -444,7 +444,7 @@ Prompts: [shared/changes.md](shared/changes.md)
   - Made now: Pebbling and six hats, Old Granite, Hazel, Gobblegrub, Toasty, Lumen (`characters.py`); seven blocks, six back walls, ladder, shards, front door, dock, Glow Stone, dais, lanterns, pipes (`terrain.py`); five speech-bubble faces (`sprites/hollow_faces.py`).
   - Different from the prompts: the people are a few named parts moved by the game, not rigs. Crystal blocks are rock with shards. Kept in code: the lake water, small effects (crumbs, hearts, notes), and a Pebbling's face in bubbles, because it wears the child's hat colour. Not made: the glow path tile and glowworm lanterns.
 - [x] **39** Blender models in the game, with fallbacks (Must, moved up so the new art shows)
-  - 75 files, all with fallbacks. Things that share a shape are drawn together (`herd.ts`), and only the rows in view are drawn. Measured in a browser on the busiest saved hill: 60,000 to 122,000 triangles in play and 148,600 zoomed right out, in 24 to 73 draws (it was 253 before).
+  - 72 files, all with fallbacks. Things that share a shape are drawn together (`herd.ts`), and only the rows in view are drawn. Measured in a browser on the busiest saved hill: 60,000 to 122,000 triangles in play and 148,600 zoomed right out, in 24 to 73 draws (it was 253 before).
   - The front door is scenery: it swings open when a new Pebbling comes home.
 - [x] **41** Tests and the autoplay robot for every chapter (add tests with every change; tick once pass 1 is covered)
   - `hollowRobot.test.ts`, with a real version 1 save. Not split by chapter, because the robot only follows the chalk. The pictures come from a script kept outside the project.
@@ -882,7 +882,7 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Museum M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time (Curio and all 21 toys are made and in; the hall, globe, cases, gallery props and crates are still code-made)
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time (Curio, all 21 toys, the hall, globe, cases, gallery rooms, a big toy for each gallery, crates and their dock. The hall and rooms come in pieces, because how many doors and cases there are depends on the child; the painted back walls stay as drawings)
 - [x] **31** Tests, autoplay and screenshots for everything (add tests with every change; tick once pass 1 is covered)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**

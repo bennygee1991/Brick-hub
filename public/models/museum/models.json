@@ -1,4 +1,85 @@
 {
+ "big_animals": {
+  "bytes": 70016,
+  "tris": {
+   "lod0": 4068,
+   "lod1": 1662
+  },
+  "script": "rooms",
+  "hash": "d593cea7"
+ },
+ "big_body": {
+  "bytes": 66396,
+  "tris": {
+   "lod0": 3392,
+   "lod1": 1708
+  },
+  "script": "rooms",
+  "hash": "7437bae8"
+ },
+ "big_earth": {
+  "bytes": 77284,
+  "tris": {
+   "lod0": 3702,
+   "lod1": 2096
+  },
+  "script": "rooms",
+  "hash": "0e7657a7"
+ },
+ "big_past": {
+  "bytes": 38188,
+  "tris": {
+   "lod0": 2050,
+   "lod1": 827
+  },
+  "script": "rooms",
+  "hash": "72fd19e6"
+ },
+ "big_plants": {
+  "bytes": 83536,
+  "tris": {
+   "lod0": 5176,
+   "lod1": 2224
+  },
+  "script": "rooms",
+  "hash": "adc83a60"
+ },
+ "big_science": {
+  "bytes": 67376,
+  "tris": {
+   "lod0": 3204,
+   "lod1": 1452
+  },
+  "script": "rooms",
+  "hash": "2c6196cb"
+ },
+ "big_space": {
+  "bytes": 74600,
+  "tris": {
+   "lod0": 4572,
+   "lod1": 2076
+  },
+  "script": "rooms",
+  "hash": "053ca08c"
+ },
+ "case": {
+  "bytes": 32200,
+  "tris": {
+   "lod0": 1388,
+   "lod1": 896
+  },
+  "script": "rooms",
+  "hash": "f8fdb93b"
+ },
+ "crate_dock": {
+  "bytes": 30780,
+  "tris": {
+   "lod0": 1058,
+   "lod1": 626
+  },
+  "script": "rooms",
+  "hash": "f9112bfc"
+ },
  "curio": {
   "bytes": 139516,
   "tris": {
@@ -7,6 +88,87 @@
   },
   "script": "curio",
   "hash": "5d3f9c89"
+ },
+ "gallery_room": {
+  "bytes": 95648,
+  "tris": {
+   "lod0": 4116,
+   "lod1": 2648
+  },
+  "script": "rooms",
+  "hash": "b8302dfd"
+ },
+ "globe": {
+  "bytes": 64884,
+  "tris": {
+   "lod0": 3842,
+   "lod1": 1578
+  },
+  "script": "rooms",
+  "hash": "45176846"
+ },
+ "hall_arch": {
+  "bytes": 51656,
+  "tris": {
+   "lod0": 1968,
+   "lod1": 952
+  },
+  "script": "rooms",
+  "hash": "eb4971af"
+ },
+ "hall_column": {
+  "bytes": 20556,
+  "tris": {
+   "lod0": 902,
+   "lod1": 449
+  },
+  "script": "rooms",
+  "hash": "097f6570"
+ },
+ "hall_desk": {
+  "bytes": 44180,
+  "tris": {
+   "lod0": 1710,
+   "lod1": 1057
+  },
+  "script": "rooms",
+  "hash": "bca1c403"
+ },
+ "hall_floor": {
+  "bytes": 14824,
+  "tris": {
+   "lod0": 984,
+   "lod1": 548
+  },
+  "script": "rooms",
+  "hash": "81f8f691"
+ },
+ "hall_stairs": {
+  "bytes": 43108,
+  "tris": {
+   "lod0": 2200,
+   "lod1": 968
+  },
+  "script": "rooms",
+  "hash": "d68f124e"
+ },
+ "hall_wall": {
+  "bytes": 127536,
+  "tris": {
+   "lod0": 4942,
+   "lod1": 4984
+  },
+  "script": "rooms",
+  "hash": "95f6f83d"
+ },
+ "mystery_crate": {
+  "bytes": 42044,
+  "tris": {
+   "lod0": 1712,
+   "lod1": 1386
+  },
+  "script": "rooms",
+  "hash": "220cf71f"
  },
  "toy_bee-and-flower": {
   "bytes": 64248,

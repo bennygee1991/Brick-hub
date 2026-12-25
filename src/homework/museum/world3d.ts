@@ -13,11 +13,12 @@ import { isCalm } from '../../core/calm';
 import { createStage } from '../../core/engine';
 import { input } from '../../core/input';
 import { setMusic } from '../../core/music';
+import { loadSome } from '../../core/models';
 import { getSave } from '../../core/state';
 import { exhibitFor, GALLERIES, type GalleryId } from '../../discovery/exhibits';
 import type { DiscoveryPack } from '../../discovery/types';
 import { settingsFor, type Child } from '../../family/family';
-import { freeOwn, mat, put, rbox } from '../../hub/toy';
+import { freeOwn } from '../../hub/toy';
 import { button, h, htmlEl, iconEl } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
 import { confettiBurst } from '../celebrate';
@@ -30,7 +31,7 @@ import { DOOR_PICS } from './doorPics';
 import { packsFor, packState } from './packs';
 import { PIP } from './pip';
 import { cratesToday, RANKS, rankOf, starCount } from './records';
-import { fewShadows, paintTogether, atrium, ATRIUM_R, curio3d, gallery, plate, ROOM_D, ROOM_W, svgMaterial, type Case3D, type DoorSpot, type Room3D } from './rooms3d';
+import { fewShadows, paintTogether, atrium, crate3d, piece, PIECES, piecesReady, ATRIUM_R, curio3d, gallery, plate, ROOM_D, ROOM_W, svgMaterial, type Case3D, type DoorSpot, type Room3D } from './rooms3d';
 import { pickSilly, type SillyId } from './silly';
 
 export interface MuseumWorld {
@@ -109,14 +110,11 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
     if (id === 'atrium') {
       room = atrium({ galleries: GALLERIES.map((g) => g.id).filter((g) => inRoom(g).length), arrivals: inRoom('new').length > 0, young, mine: MINE_PIC });
       const blocks: Block[] = [...room.blocks];
+      const dock = cratesToday(c).length ? piece('crate_dock') : null;
+      if (dock) { paintTogether(dock); dock.position.set(3.95, 0.03, 4.1); room.group.add(dock); }
       cratesToday(c).forEach((p, k) => {
-        const g = new THREE.Group(), x = 3.1 + k * 1.6, z = 4.1;
-        put(g, rbox(1.15, 1, 1, 0.08, 2), mat('#D9A066', 0.8), 0, 0.55, 0);
-        for (const y of [0.15, 0.95]) put(g, rbox(1.22, 0.16, 1.07, 0.04, 1), mat(colourOf(roomOf(p)), 0.5), 0, y, 0);
-        paintTogether(g);
-        const q = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), svgMaterial('<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="30" fill="#FFF8EC"/><path d="M22 24c0-14 21-14 21 0 0 9-11 9-11 17" fill="none" stroke="#23324A" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="52" r="4.5" fill="#23324A"/></svg>', 128, 128, { cut: true }));
-        q.position.set(0, 0.56, 0.52); g.add(q);
-        g.position.set(x, 0, z); g.rotation.y = k ? -0.15 : 0.1; g.userData.crate = k;
+        const g = crate3d(colourOf(roomOf(p))), x = 3.1 + k * 1.6, z = 4.1;
+        g.position.set(x, dock ? 0.13 : 0, z); g.rotation.y = k ? -0.15 : 0.1; g.userData.crate = k;
         room!.group.add(g);
         blocks.push({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.55, z1: z + 0.55 });
         crates.push({ group: g, pack: p, stand: new THREE.Vector3(x, 0, z + 1.15) });
@@ -381,6 +379,14 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
   });
 
   build('atrium');
+  // The rooms made in Blender: drawn in code until they come, then changed over between one step and the next
+  const redress = () => {
+    if (closed || !piecesReady()) return;
+    if (waking || covered || near) { later(redress, 700); return; }
+    const p = pos.clone(), f = facing, s = sleepDoor;
+    build(roomId); pos.copy(p); facing = f; sleepDoor = s;
+  };
+  if (!piecesReady()) void loadSome('museum', PIECES, 60_000).then(redress);
   const world: MuseumWorld = {
     enter() {
       if (closed) return;

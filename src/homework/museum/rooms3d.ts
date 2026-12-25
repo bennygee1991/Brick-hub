@@ -11,7 +11,7 @@ import type { DiscoveryPack } from '../../discovery/types';
 import { signSprite } from '../../hub/signs';
 import { cone, cyl, mat, mergeStatic, put, rbox, sphere } from '../../hub/toy';
 import type { Block } from '../walk';
-import { cloneModel, loadSome, named } from '../../core/models';
+import { cloneModel, loadSome, modelReady, named } from '../../core/models';
 import { exhibitModel, joinAlike, loadExhibitModel } from './toys3d';
 
 export const ATRIUM_R = 9;
@@ -185,6 +185,61 @@ export function curio3d(): Curio3D {
   return c;
 }
 
+// ---------------------------------------------------------------- the pieces made in Blender
+/** Everything a room is made of (art/blender/museum/rooms.py). Each one still has its drawing in code, for when a file is missing. */
+export const PIECES = ['hall_floor', 'hall_wall', 'hall_arch', 'hall_column', 'hall_desk', 'hall_stairs', 'globe', 'case', 'gallery_room', 'mystery_crate', 'crate_dock', 'big_plants', 'big_animals', 'big_body', 'big_space', 'big_science', 'big_earth', 'big_past'];
+/** Are they all here? Until then a room is drawn in code. */
+export const piecesReady = (): boolean => PIECES.every((n) => modelReady('museum', n));
+/** One piece, or one named part of it, with the parts the museum colours in `colour`. Null if the file isn't there. */
+export function piece(name: string, colour = CREAM, only?: string): THREE.Group | null {
+  const src = cloneModel('museum', name, { lod: false });
+  if (!src) return null;
+  const from = only ? named(src, only)[0] : src;
+  if (!from) return null;
+  src.updateMatrixWorld(true);
+  const g = new THREE.Group(), dye = new Map<THREE.Material, THREE.MeshStandardMaterial>();
+  from.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const x = m.material as THREE.MeshStandardMaterial;
+    m.geometry.userData.shared = true;
+    if (!dye.has(x)) { const c = x.clone(); c.color.set(x.name.startsWith('accent') ? colour : '#FFFFFF'); dye.set(x, c); }
+    const one = new THREE.Mesh(m.geometry, dye.get(x));
+    one.applyMatrix4(m.matrixWorld);
+    one.userData.made = true; one.castShadow = x.name !== 'glow'; one.receiveShadow = true;
+    g.add(one);
+  });
+  return g;
+}
+/** Puts a piece somewhere in a room, or says it can't. */
+function place(to: THREE.Object3D, name: string, x: number, y: number, z: number, o: { ry?: number; k?: number; colour?: string; shadow?: boolean } = {}): boolean {
+  const p = piece(name, o.colour);
+  if (!p) return false;
+  p.position.set(x, y, z); p.rotation.y = o.ry ?? 0; p.scale.setScalar(o.k ?? 1);
+  if (o.shadow === false) p.traverse((m) => { m.castShadow = false; });
+  to.add(p);
+  return true;
+}
+/** One part as a single plain shape, for things that change colour. */
+function shapeOf(name: string, part: string): THREE.BufferGeometry | null {
+  const p = piece(name, '#FFFFFF', part);
+  if (!p) return null;
+  paintTogether(p);
+  return (p.children[0] as THREE.Mesh | undefined)?.geometry ?? null;
+}
+/** A mystery crate with its tape and its question mark. `colour` hints at which gallery it is for. */
+export function crate3d(colour: string): THREE.Group {
+  const g = piece('mystery_crate', colour) ?? new THREE.Group();
+  if (!g.children.length) {
+    put(g, rbox(1.15, 1, 1, 0.08, 2), mat('#D9A066', 0.8), 0, 0.55, 0);
+    for (const y of [0.15, 0.95]) put(g, rbox(1.22, 0.16, 1.07, 0.04, 1), mat(colour, 0.5), 0, y, 0);
+    paintTogether(g);
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), svgMaterial('<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="30" fill="#FFF8EC"/><path d="M22 24c0-14 21-14 21 0 0 9-11 9-11 17" fill="none" stroke="#23324A" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="52" r="4.5" fill="#23324A"/></svg>', 128, 128, { cut: true }));
+    q.position.set(0, 0.56, 0.52); g.add(q);
+  } else paintTogether(g);
+  return g;
+}
+
 // ---------------------------------------------------------------- an exhibit in its case
 /** Never drawn, but a tap finds it: for things whose own shapes have been joined to the room. */
 function tapBox(w: number, hgt: number, d: number): THREE.Mesh {
@@ -205,7 +260,11 @@ export function fewShadows(root: THREE.Object3D, least: number): void {
   });
 }
 
-const PAINT = [0.35, 0.7].map((roughness) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0 }); m.userData.shared = true; return m; });
+const PAINT = [0.35, 0.7, 0.3].map((roughness, k) => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, ...(k === 2 ? { emissive: '#FFF1A8', emissiveIntensity: 0.8 } : {}) });
+  m.userData.shared = true;
+  return m;
+});
 /**
  * Joins the plain, still things under `root` into one or two shapes, with their
  * colours painted on, however many colours there are. Pictures, glass and glowing
@@ -216,16 +275,23 @@ export function paintTogether(root: THREE.Object3D): void {
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), all = new Map<string, THREE.Mesh[]>();
   root.traverse((o) => {
     const m = o as THREE.Mesh, x = m.material as THREE.MeshStandardMaterial;
-    if (!m.isMesh || m.name || m.userData.keep || !x.isMeshStandardMaterial || x.map || x.transparent || x.vertexColors || x.side !== THREE.FrontSide || x.emissive.getHex()) return;
-    const key = `${x.roughness < 0.55 ? 0 : 1}${m.castShadow ? 'c' : ''}`;
+    const made = !!m.userData.made;
+    if (!m.isMesh || m.userData.keep || !x.isMeshStandardMaterial || (!made && (m.name || x.map || x.transparent || x.vertexColors || x.side !== THREE.FrontSide || x.emissive.getHex()))) return;
+    const key = `${made && x.name === 'glow' ? 2 : x.roughness < 0.55 ? 0 : 1}${m.castShadow ? 'c' : ''}`;
     all.set(key, [...(all.get(key) ?? []), m]);
   });
   for (const [key, list] of all) {
     const geos = list.map((m) => {
-      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), c = (m.material as THREE.MeshStandardMaterial).color;
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), c = (m.material as THREE.MeshStandardMaterial).color, own = m.userData.made ? g.attributes.color : null;
+      // Blender's files are packed tightly, in whole numbers: open them out before anything is moved
+      if (own) for (const k of ['position', 'normal']) {
+        const q = g.attributes[k], f = new Float32Array(q.count * 3);
+        for (let i = 0; i < q.count; i++) { f[i * 3] = q.getX(i); f[i * 3 + 1] = q.getY(i); f[i * 3 + 2] = q.getZ(i); }
+        g.setAttribute(k, new THREE.BufferAttribute(f, 3));
+      }
       for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
       const n = g.attributes.position.count, paint = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) c.toArray(paint, i * 3);
+      for (let i = 0; i < n; i++) { c.toArray(paint, i * 3); if (own) { paint[i * 3] *= own.getX(i); paint[i * 3 + 1] *= own.getY(i); paint[i * 3 + 2] *= own.getZ(i); } }
       g.setAttribute('color', new THREE.BufferAttribute(paint, 3)); g.clearGroups();
       return g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
     });
@@ -261,15 +327,26 @@ export function exhibitCase(p: DiscoveryPack, colour: string): Case3D {
   group.userData.pack = p.id;
   const still = new THREE.Group();
   group.add(still);
-  put(still, rbox(1.7, 0.95, 1.5, 0.1, 2), mat(OAK, 0.7), 0, 0.48, 0);
-  put(still, rbox(1.85, 0.14, 1.65, 0.05, 1), mat('#A86B3C', 0.7), 0, 0.07, 0);
-  put(still, cyl(0.42, 0.46, 0.08, 24), mat('#FFFFFF', 0.5), 0, 1.06, 0, false);
+  const base = piece('case');
+  if (base) {
+    // The rim and the lid change colour and move, so only the plinth is still
+    const moving = new Set(['rim', 'lid']), src = cloneModel('museum', 'case', { lod: false })!;
+    let k = 0; const all = [...base.children];
+    src.traverse((o) => { if (!(o as THREE.Mesh).isMesh) return; const m = all[k++]; for (let p: THREE.Object3D | null = o; p; p = p.parent) if (moving.has(p.name)) { m.removeFromParent(); return; } });
+    still.add(base);
+  } else {
+    put(still, rbox(1.7, 0.95, 1.5, 0.1, 2), mat(OAK, 0.7), 0, 0.48, 0);
+    put(still, rbox(1.85, 0.14, 1.65, 0.05, 1), mat('#A86B3C', 0.7), 0, 0.07, 0);
+    put(still, cyl(0.42, 0.46, 0.08, 24), mat('#FFFFFF', 0.5), 0, 1.06, 0, false);
+  }
   const feel = tapBox(1.85, 1.1, 1.65);
   feel.position.y = 0.55; group.add(feel);
   const rim = put(group, rbox(1.84, 0.12, 1.64, 0.05, 1), mat(colour, 0.4), 0, 0.97, 0, false);
   const glass = new THREE.Mesh(rbox(1.6, 1.55, 1.4, 0.08, 1), new THREE.MeshStandardMaterial({ color: '#BFE6FF', transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false }));
   glass.position.set(0, 1.8, 0); glass.renderOrder = 4; group.add(glass);
   const lid = put(glass, rbox(1.7, 0.1, 1.5, 0.04, 1), mat(colour, 0.4), 0, 0.8, 0, false);
+  const rimShape = shapeOf('case', 'rim'), lidShape = shapeOf('case', 'lid');
+  if (rimShape && lidShape) { rim.geometry = rimShape; rim.position.set(0, 0, 0); lid.geometry = lidShape; lid.position.set(0, -1.8, 0); }
   // Its toy: a picture until the real one arrives (or for good, if there isn't one)
   const toy = new THREE.Group();
   const board = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), svgMaterial(p.icon, 256, 256, { cut: true }));
@@ -283,7 +360,7 @@ export function exhibitCase(p: DiscoveryPack, colour: string): Case3D {
   name.position.set(0, 2.95, 0); group.add(name);
   // The six stages, as a ring on the front
   const dial = new THREE.Group();
-  dial.position.set(0, 0.48, 0.78); group.add(dial);
+  dial.position.set(0, 0.48, base ? 0.79 : 0.78); group.add(dial);
   // New: a lilac bow
   const bow = new THREE.Group();
   for (const s of [-1, 1]) { const l = put(bow, sphere(0.2, 14, 10), mat('#C9A7FF', 0.4), s * 0.19, 0, 0); l.scale.set(1, 0.7, 0.4); l.rotation.z = s * 0.35; }
@@ -333,11 +410,14 @@ export function atrium(o: { galleries: GalleryId[]; arrivals: boolean; young: bo
   const group = new THREE.Group(), still = new THREE.Group();
   group.add(still);
   const R = ATRIUM_R + 0.6;
+  if (!place(still, 'hall_floor', 0, 0, 0, { shadow: false })) {
   put(still, cyl(R + 0.5, R + 0.5, 0.3, 64), mat('#A86B3C', 0.8), 0, -0.2, 0);
   put(still, cyl(R, R, 0.1, 64), mat(OAK, 0.75), 0, -0.02, 0);
   // Rings laid into the floor, and a star of colour under the globe
   [[7.4, CREAM], [7.1, '#D9C9A8'], [3.2, TEAL], [2.95, CREAM]].forEach(([r, c], k) => put(still, cyl(r as number, r as number, 0.02, 56), mat(c as string, 0.7), 0, 0.035 + k * 0.016, 0, false));
+  }
   // The wall goes round the back; the front is open, like a toy that folds out
+  if (!place(still, 'hall_wall', 0, 0, 0, { shadow: false })) {
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 5.2, 60, 1, true, Math.PI - 2.15, 4.3), new THREE.MeshStandardMaterial({ color: CREAM, side: THREE.DoubleSide, roughness: 0.9 }));
   wall.position.y = 2.6; wall.receiveShadow = true; group.add(wall);
   const band = (y: number, hgt: number, c: string) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.06, R - 0.06, hgt, 60, 1, true, Math.PI - 2.15, 4.3), new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.6 })); m.position.y = y; group.add(m); };
@@ -345,6 +425,7 @@ export function atrium(o: { galleries: GalleryId[]; arrivals: boolean; young: bo
   // The glass roof, seen from inside
   const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 10, Math.PI * 0.82, Math.PI * 1.36, 0.45, Math.PI / 2 - 0.45), new THREE.MeshStandardMaterial({ color: '#BFE6FF', side: THREE.BackSide, roughness: 0.2, transparent: true, opacity: 0.55 }));
   dome.scale.y = 0.55; dome.position.y = 5.2; group.add(dome);
+  }
 
   const doors: DoorSpot[] = [];
   const list = [...o.galleries.map((id) => { const g = GALLERIES.find((x) => x.id === id)!; return { id: id as string, name: o.young ? g.young : g.older, colour: g.colour, icon: DOOR_PICS[id] }; }), ...(o.arrivals ? [{ id: 'new', name: 'New Arrivals', colour: '#C9A7FF', icon: DOOR_PICS.new }] : [])];
@@ -353,8 +434,8 @@ export function atrium(o: { galleries: GalleryId[]; arrivals: boolean; young: bo
     const a = list.length > 1 ? -span / 2 + (span * k) / (list.length - 1) : 0;
     const dir = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a));
     // The doors never move, so they are drawn as part of the hall
-    const arch = doorway(d.colour, d.id === 'new' ? 0.8 : 1), g = new THREE.Group(), feel = tapBox(3, 4, 0.8);
-    arch.position.copy(dir).multiplyScalar(R - 0.35); arch.rotation.y = -a; still.add(arch);
+    const arch = piece('hall_arch', d.colour) ?? doorway(d.colour), g = new THREE.Group(), feel = tapBox(3, 4, 0.8);
+    arch.position.copy(dir).multiplyScalar(R - 0.35); arch.rotation.y = -a; if (d.id === 'new') arch.scale.setScalar(0.8); still.add(arch);
     feel.position.y = 2; g.add(feel);
     g.position.copy(arch.position); g.rotation.y = -a;
     g.userData.door = d.id;
@@ -365,14 +446,22 @@ export function atrium(o: { galleries: GalleryId[]; arrivals: boolean; young: bo
     // A chunky column between the doors, with a stud on top
     if (k < list.length - 1) {
       const b = a + span / (list.length - 1) / 2, x = Math.sin(b) * (R - 0.4), z = -Math.cos(b) * (R - 0.4);
-      put(still, cyl(0.32, 0.36, 4.4, 18), mat('#FFFFFF', 0.6), x, 2.2, z); put(still, cyl(0.46, 0.46, 0.25, 18), mat(OAK, 0.7), x, 0.12, z); put(still, cyl(0.46, 0.4, 0.25, 18), mat(OAK, 0.7), x, 4.45, z); put(still, cyl(0.2, 0.2, 0.16, 14), mat(OAK, 0.7), x, 4.65, z);
+      if (!place(still, 'hall_column', x, 0, z, { shadow: false })) { put(still, cyl(0.32, 0.36, 4.4, 18), mat('#FFFFFF', 0.6), x, 2.2, z); put(still, cyl(0.46, 0.46, 0.25, 18), mat(OAK, 0.7), x, 0.12, z); put(still, cyl(0.46, 0.4, 0.25, 18), mat(OAK, 0.7), x, 4.45, z); put(still, cyl(0.2, 0.2, 0.16, 14), mat(OAK, 0.7), x, 4.65, z); }
     }
   });
 
   // The big globe on its turntable
-  put(still, cyl(1.5, 1.65, 0.35, 36), mat('#A86B3C', 0.7), 0, 0.2, 0); put(still, cyl(1.15, 1.25, 0.2, 32), mat(GOLD, 0.35), 0, 0.46, 0);
+  const ball = piece('globe', CREAM, 'ball'), stand = ball && piece('globe');
+  if (!stand) { put(still, cyl(1.5, 1.65, 0.35, 36), mat('#A86B3C', 0.7), 0, 0.2, 0); put(still, cyl(1.15, 1.25, 0.2, 32), mat(GOLD, 0.35), 0, 0.46, 0); }
   const globe = new THREE.Group();
   globe.position.y = 1.95; globe.rotation.z = 0.35; globe.userData.globe = true;
+  if (ball && stand) {
+    // The stand is the whole model without the ball
+    const n = ball.children.length, same = new Set(ball.children.map((x) => (x as THREE.Mesh).geometry));
+    for (const x of [...stand.children]) if (same.has((x as THREE.Mesh).geometry)) x.removeFromParent();
+    still.add(stand);
+    ball.position.y = -1.95; if (n) globe.add(ball);
+  } else {
   put(globe, sphere(1.15, 36, 24), mat('#3BA7E8', 0.35), 0, 0, 0);
   for (const [la, lo, s] of [[0.5, 0.2, 0.62], [-0.2, 0.5, 0.5], [0.75, 1.5, 0.7], [0.2, 2.1, 0.45], [-0.45, 2.7, 0.42], [0.55, 3.7, 0.55], [-0.15, 4.2, 0.5], [-0.6, 4.6, 0.3], [0.9, 5.2, 0.4]]) {
     const v = new THREE.Vector3(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo));
@@ -380,16 +469,19 @@ export function atrium(o: { galleries: GalleryId[]; arrivals: boolean; young: bo
     m.scale.set(1, 1, 0.36); m.lookAt(v.clone().multiplyScalar(3));
   }
   for (const s of [-1, 1]) put(globe, sphere(0.4, 14, 10), mat('#FFFFFF', 0.5), 0, s * 1.03, 0, false).scale.y = 0.35;
+  }
   paintTogether(globe); group.add(globe);
 
   // Curio's desk
-  put(still, rbox(2.3, 1.0, 0.9, 0.12, 2), mat(OAK, 0.7), -5.3, 0.5, 3.3); put(still, rbox(2.5, 0.12, 1.1, 0.05, 1), mat(TEAL, 0.45), -5.3, 1.06, 3.3);
-  put(still, sphere(0.16, 14, 10), mat(GOLD, 0.3), -4.7, 1.2, 3.4); put(still, rbox(0.6, 0.08, 0.42, 0.03, 1), mat('#1E9E92', 0.5), -5.7, 1.16, 3.4);
+  if (!place(still, 'hall_desk', -5.3, 0, 3.3)) { put(still, rbox(2.3, 1.0, 0.9, 0.12, 2), mat(OAK, 0.7), -5.3, 0.5, 3.3); put(still, rbox(2.5, 0.12, 1.1, 0.05, 1), mat(TEAL, 0.45), -5.3, 1.06, 3.3);
+  put(still, sphere(0.16, 14, 10), mat(GOLD, 0.3), -4.7, 1.2, 3.4); put(still, rbox(0.6, 0.08, 0.42, 0.03, 1), mat('#1E9E92', 0.5), -5.7, 1.16, 3.4); }
   // Up to My Museum
   const stairs = new THREE.Group();
   stairs.position.set(6.1, 0, 3.6); stairs.rotation.y = -Math.PI / 2 - 0.5; stairs.userData.door = 'mine';
+  if (!place(stairs, 'hall_stairs', 0, 0, 0)) {
   for (let k = 0; k < 4; k++) put(stairs, rbox(2.2, 0.32 * (k + 1), 0.55, 0.05, 1), mat(k % 2 ? CREAM : GOLD, 0.6), 0, 0.16 * (k + 1), -k * 0.52);
   for (const s of [-1, 1]) { put(stairs, cyl(0.07, 0.07, 1.4, 10), mat('#A86B3C', 0.6), s * 1.1, 0.7, 0.1); put(stairs, sphere(0.13, 12, 8), mat(GOLD, 0.3), s * 1.1, 1.45, 0.1); }
+  }
   paintTogether(stairs); group.add(stairs);
   const mineSign = signSprite(o.mine, 'My Museum', GOLD);
   mineSign.position.set(6.9, 3, 3.2); mineSign.scale.set(1.8, 1.6, 1); mineSign.userData.door = 'mine'; group.add(mineSign);
@@ -407,18 +499,19 @@ export function gallery(id: string, o: { title: string; colour: string; packs: D
   const group = new THREE.Group(), still = new THREE.Group();
   group.add(still);
   const W = ROOM_W, D = ROOM_D;
-  put(still, rbox(W + 0.8, 0.3, D + 0.8, 0.1, 1), mat('#A86B3C', 0.8), 0, -0.2, 0);
-  for (let k = 0; k < 8; k++) put(still, rbox(W, 0.06, D / 8 - 0.03, 0.02, 1), mat(k % 2 ? OAK : '#D9C9A8', 0.8), 0, 0, -D / 2 + (k + 0.5) * (D / 8), false);
+  const made = place(still, 'gallery_room', 0, 0, 0, { colour: o.colour, shadow: false });
+  if (!made) { put(still, rbox(W + 0.8, 0.3, D + 0.8, 0.1, 1), mat('#A86B3C', 0.8), 0, -0.2, 0);
+  for (let k = 0; k < 8; k++) put(still, rbox(W, 0.06, D / 8 - 0.03, 0.02, 1), mat(k % 2 ? OAK : '#D9C9A8', 0.8), 0, 0, -D / 2 + (k + 0.5) * (D / 8), false); }
   // A big painted backdrop, and the low side walls of a room that folds open
   const back = new THREE.Mesh(new THREE.PlaneGeometry(W, 4.6), svgMaterial(backdrop(id), 1024, 336));
   back.position.set(0, 2.3, -D / 2 - 0.05); group.add(back);
   const edge = mat(o.colour, 0.5);
-  put(still, rbox(W + 0.6, 0.3, 0.4, 0.08, 1), edge, 0, 4.7, -D / 2 - 0.1);
-  for (const s of [-1, 1]) { put(still, rbox(0.4, 4.7, 0.4, 0.1, 1), edge, s * (W / 2 + 0.1), 2.35, -D / 2 - 0.1); put(still, rbox(0.3, 1.1, D - 0.4, 0.1, 1), mat(CREAM, 0.8), s * (W / 2 + 0.1), 0.55, 0); put(still, rbox(0.42, 0.16, D - 0.3, 0.06, 1), edge, s * (W / 2 + 0.1), 1.14, 0); }
+  if (!made) { put(still, rbox(W + 0.6, 0.3, 0.4, 0.08, 1), edge, 0, 4.7, -D / 2 - 0.1);
+  for (const s of [-1, 1]) { put(still, rbox(0.4, 4.7, 0.4, 0.1, 1), edge, s * (W / 2 + 0.1), 2.35, -D / 2 - 0.1); put(still, rbox(0.3, 1.1, D - 0.4, 0.1, 1), mat(CREAM, 0.8), s * (W / 2 + 0.1), 0.55, 0); put(still, rbox(0.42, 0.16, D - 0.3, 0.06, 1), edge, s * (W / 2 + 0.1), 1.14, 0); } }
 
   const blocks: Block[] = [], cases: Case3D[] = [];
   const back5 = o.packs.slice(0, 5), right = o.packs.slice(5);
-  const place = (p: DiscoveryPack, x: number, z: number, ry: number) => {
+  const stand = (p: DiscoveryPack, x: number, z: number, ry: number) => {
     const c = exhibitCase(p, o.colour);
     c.group.position.set(x, 0, z); c.group.rotation.y = ry; c.group.userData.pack = p.id;
     c.stand.set(x + Math.sin(ry) * 1.75, 0, z + Math.cos(ry) * 1.75);
@@ -427,12 +520,12 @@ export function gallery(id: string, o: { title: string; colour: string; packs: D
     c.base.position.copy(c.group.position); c.base.rotation.copy(c.group.rotation); still.add(c.base);
   };
   const gap = Math.min(3, 11 / Math.max(1, back5.length));
-  back5.forEach((p, k) => place(p, (k - (back5.length - 1) / 2) * gap + (right.length ? -0.5 : 0.4), -D / 2 + 1.25, 0));
-  right.forEach((p, k) => place(p, W / 2 - 1.2, -0.2 + k * 2.6, -Math.PI / 2));
+  back5.forEach((p, k) => stand(p, (k - (back5.length - 1) / 2) * gap + (right.length ? -0.5 : 0.4), -D / 2 + 1.25, 0));
+  right.forEach((p, k) => stand(p, W / 2 - 1.2, -0.2 + k * 2.6, -Math.PI / 2));
 
   // The way back to the atrium
-  const door = doorway(TEAL, 0.85);
-  paintTogether(door); door.position.set(-W / 2 + 0.2, 0, 1.6); door.rotation.y = Math.PI / 2; door.userData.door = 'atrium'; group.add(door);
+  const door = piece('hall_arch', TEAL) ?? doorway(TEAL);
+  paintTogether(door); door.scale.setScalar(0.85); door.position.set(-W / 2 + 0.2, 0, 1.6); door.rotation.y = Math.PI / 2; door.userData.door = 'atrium'; group.add(door);
   const sign = signSprite(o.home, 'Way back', TEAL);
   sign.position.set(-W / 2 + 0.5, 4.1, 1.6); sign.scale.set(1.5, 1.32, 1); sign.userData.door = 'atrium'; group.add(sign);
 
@@ -449,6 +542,8 @@ export function gallery(id: string, o: { title: string; colour: string; packs: D
 function roomToy(id: string, group: THREE.Group, still: THREE.Group, blocks: Block[]): THREE.Object3D | null {
   const x = 5.4, z = 2.3;
   if (id === 'space') {
+    const own = piece('big_space');
+    if (own) { paintTogether(own); own.traverse((m) => { m.castShadow = false; }); own.position.set(0, 5.1, -0.6); own.scale.setScalar(0.78); group.add(own); return own; }
     const m = new THREE.Group();
     m.position.set(0, 5.1, -0.6); m.scale.setScalar(0.78);
     put(m, sphere(0.45, 20, 14), mat(GOLD, 0.4, '#F5A524'), 0, 0, 0, false);
@@ -462,7 +557,8 @@ function roomToy(id: string, group: THREE.Group, still: THREE.Group, blocks: Blo
     mergeStatic(m); group.add(m);
     return m;
   }
-  if (id === 'plants') for (const [dx, s, c] of [[0, 1, '#F2729B'], [-1, 0.75, GOLD], [0.9, 0.7, '#C9A7FF']] as const) {
+  if (place(still, `big_${id}`, x, 0.03, z)) { /* made in Blender */ }
+  else if (id === 'plants') for (const [dx, s, c] of [[0, 1, '#F2729B'], [-1, 0.75, GOLD], [0.9, 0.7, '#C9A7FF']] as const) {
     put(still, cyl(0.42 * s, 0.32 * s, 0.6 * s, 18), mat('#D9774B', 0.7), x + dx, 0.3 * s, z); put(still, cyl(0.06, 0.07, 1.2 * s, 8), mat('#5DB143', 0.6), x + dx, 1.1 * s, z);
     for (let k = 0; k < 6; k++) put(still, sphere(0.2 * s, 12, 8), mat(c, 0.5), x + dx + Math.cos(k * 1.05) * 0.26 * s, 1.75 * s + Math.sin(k * 1.05) * 0.26 * s, z); put(still, sphere(0.17 * s, 12, 8), mat('#A86B3C', 0.6), x + dx, 1.75 * s, z + 0.12);
   }
