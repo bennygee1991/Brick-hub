@@ -8,14 +8,18 @@
  *
  * Baddies are ignored. Moving platforms count as ledges along their whole
  * path (a leaf all the way down its drift). Wind gusts lift a gliding Bobbin
- * just as they do in the game. The learning bridge counts as built. The wall scamper is only
+ * just as they do in the game; a chimney puff counts as always blowing, since a child can wait for it. The learning bridge counts as built. The wall scamper is only
  * taught in World 3, so before then it is turned off here: no level may need it.
  */
 import type { LevelData, Pt } from './levels';
 import { worldNo } from './worlds';
-import { B, BOBBIN_FEEL, isOneWay, isPretend, isSolid, newHero, stepHero, tileAt, type Feel, type Grid } from './physics';
+import { B, BOBBIN_FEEL, isOneWay, isPretend, isSolid, newHero, PUFF_BOUNCE, PUFF_HELD, RIDE_SPEED, rideBody, rideDir, ridePoint, SOCK_BOUNCE, stepHero, tileAt, type Feel, type Grid, type Hero } from './physics';
 
 const key = (x: number, y: number) => y * 10000 + x;
+/** Not a place to stand: a point along a washing line or rainbow (in twentieths), or a sock on one. */
+const RIDE = 1e9, STEPS = 20;
+const rideKey = (i: number, k: number) => RIDE + i * 1000 + k;
+const sockKey = (i: number, k: number) => RIDE + i * 1000 + 500 + k;
 const unkey = (k: number): [number, number] => [k % 10000, Math.floor(k / 10000)];
 
 export interface ReachResult {
@@ -34,11 +38,12 @@ export function checkerGrid(d: LevelData, helpers: boolean): Grid {
   for (let i = 0; i < g.t.length; i++) if (isPretend(g.t[i] as B)) g.t[i] = B.Empty;
   if (helpers) for (const [x, y] of d.helpers) put(x, y, B.Ledge);
   for (const b of d.bridges) for (let x = b.x; x < b.x + b.w; x++) g.t[b.y * g.w + x] = B.Wood;
+  for (const s of d.stairs) for (const [x, y] of s.cells) put(x, y, B.Cloud);
   for (const p of d.platforms) {
     if (p.kind === 'snail') for (let x = p.x; x < p.x + p.range + p.w; x++) put(x, p.y, B.Ledge);
     // A leaf can be ridden down to any height on its way
     if (p.kind === 'leaf') for (let y = p.y; y <= p.y + p.range; y++) for (let x = p.x; x < p.x + p.w; x++) put(x, y, B.Ledge);
-    if (p.kind === 'sail') for (let a = 0; a < 64; a++) {
+    if (p.kind === 'sail' || p.kind === 'vane' || p.kind === 'hand') for (let a = 0; a < 64; a++) {
       const th = (a / 64) * Math.PI * 2;
       const px = p.cx! + Math.cos(th) * p.r!, py = p.cy! + Math.sin(th) * p.r!;
       for (let x = Math.floor(px - p.w / 2); x < Math.floor(px - p.w / 2) + p.w; x++) put(x, Math.floor(py), B.Ledge);
@@ -60,6 +65,10 @@ for (const dir of [-1, 1]) PATTERNS.push({ dir, jump: 0, run: false, release: 9,
 // Run into a wall, from the ground or off a jump, and keep pushing: up it Bobbin scampers
 const SCAMPERS: Pattern[] = [];
 for (const dir of [-1, 1]) for (const jump of [0, 0.1, 9]) for (const push of [0.15, 0.28, 0.4]) for (const run of [false, true]) SCAMPERS.push({ dir, jump, run, release: 9, delay: 0, glide: false, push });
+
+// Off a ride: fall or glide either way
+const LETGO: Pattern[] = [];
+for (const dir of [-1, 0, 1]) for (const glide of [false, true]) LETGO.push({ dir, jump: 0, run: false, release: 9, delay: 0, glide });
 
 export function reach(d: LevelData, o: { helpers?: boolean; feel?: Feel } = {}): ReachResult {
   const feel = o.feel ?? BOBBIN_FEEL;
@@ -88,30 +97,62 @@ export function reach(d: LevelData, o: { helpers?: boolean; feel?: Feel } = {}):
   };
   link(null, d.start.x, d.start.y);
   const DT = 1 / 60;
-  const fly = (from: number, sx: number, sy: number, p: Pattern, spring: boolean, bubble: boolean) => {
+  /** A ride can be let go of anywhere, and a sock always throws Bobbin up. */
+  const node = (from: number, k: number) => {
+    let s = edges.get(from); if (!s) edges.set(from, (s = new Set())); s.add(k);
+    if (!seen.has(k)) { seen.add(k); queue.push(k); }
+  };
+  const seen = new Set<number>();
+  /** `spring`: thrown up at this speed. `set`: anything else about how it starts. */
+  const fly = (from: number, sx: number, sy: number, p: Pattern, spring: number, bubble: boolean, set?: (h: Hero) => void) => {
     const h = newHero(sx, sy);
     h.onGround = true;
     if (p.run) h.vx = p.dir * feel.maxRun;
-    if (spring) { h.vy = -feel.bloomSpeed; h.onGround = false; }
+    if (spring) { h.vy = -spring; h.onGround = false; }
+    set?.(h);
     if (bubble) { h.bubble = 5; h.onGround = false; }
     let t = 0, left = false, pushed = 0;
     for (let i = 0; i < 420; i++) {
       const jumpHeld = t < p.jump || (p.glide && t > p.jump + 0.05);
-      const r = stepHero(h, { x: t < p.release && t >= p.delay && (!p.push || pushed < p.push) ? p.dir : 0, jumpHeld, jumpPressed: i === 0 && p.jump > 0 && !spring && !bubble }, g, DT, { feel, noScamper, gusts: d.gusts });
+      const r = stepHero(h, { x: t < p.release && t >= p.delay && (!p.push || pushed < p.push) ? p.dir : 0, jumpHeld, jumpPressed: i === 0 && p.jump > 0 && !spring && !bubble && !set }, g, DT, { feel, noScamper, gusts: d.gusts, rides: d.rides });
       if (r.scampered) pushed += DT;
       t += DT;
       if (h.y > g.h + 1) return;
       const y0 = Math.floor(h.y), y1 = Math.floor(h.y + h.h - 0.01);
       if (tileAt(g, Math.floor(h.x + h.w / 2), Math.floor(h.y + h.h - 0.25)) === B.Pond) return;
       for (let yy = y0; yy <= y1; yy++) for (const xx of [Math.floor(h.x), Math.floor(h.x + h.w - 0.01)]) touched.add(key(xx, yy));
+      if (r.ride === 'on') { node(from, rideKey(r.i!, Math.round(h.ride!.t * STEPS))); return; }
+      if (r.ride === 'sock') { const at = d.rides[r.i!], cx = h.x + h.w / 2; node(from, sockKey(r.i!, at.socks.reduce((b, s, n) => (Math.abs(ridePoint(at, s).x - cx) < Math.abs(ridePoint(at, at.socks[b]).x - cx) ? n : b), 0))); return; }
+      if (r.ride === 'puff') { link(from, r.landedOn![0], r.landedOn![1] - 1); return; }
       if (!h.onGround) left = true;
       if (h.onGround && (left || i > 2)) { link(from, Math.floor(h.x + h.w / 2), Math.round(h.y + h.h) - 1); return; }
     }
   };
   while (queue.length) {
     const k = queue.shift()!;
+    if (k >= RIDE) {
+      const i = Math.floor((k - RIDE) / 1000), n = (k - RIDE) % 1000, ride = d.rides[i];
+      if (n >= 500) {
+        const at = ridePoint(ride, ride.socks[n - 500]);
+        for (const p of patterns) if (p.jump === 0) fly(k, 0, 0, p, SOCK_BOUNCE, false, (h) => { h.x = at.x - h.w / 2; h.y = at.y - h.h; h.rideCool = 0.35; });
+        continue;
+      }
+      const dir = rideDir(ride), way = Math.sign(ride.x2 - ride.x) * dir, v = RIDE_SPEED[ride.kind], at = rideBody(ride, n / STEPS);
+      for (const [dx, dy] of [[0, 0], [0.6, 0], [0, 0.8], [0.6, 0.8]]) touched.add(key(Math.floor(at.x + dx), Math.floor(at.y + dy)));
+      const end = n + dir <= 0 || n + dir >= STEPS;
+      if (!end) node(k, rideKey(i, n + dir));
+      const off = (vx: number, vy: number) => { for (const p of LETGO) fly(k, 0, 0, p, 0, false, (h) => { h.x = at.x; h.y = at.y; h.vx = vx * way; h.vy = vy; h.onGround = false; h.rideCool = 0.35; }); };
+      if (end) off(v, 0);
+      if (n % 2 === 0) off(ride.kind === 'line' ? v * 0.6 : v, ride.kind === 'line' ? -10 : -14);
+      continue;
+    }
     const [sx, sy] = unkey(k);
     touched.add(key(sx, sy)); touched.add(key(sx, sy - 1));
+    if (tileAt(g, sx, sy + 1) === B.Puff) {
+      // A bouncy cloud: nothing to stand on, just up again
+      for (const p of patterns) if (p.jump === 0) for (const v of [PUFF_BOUNCE, PUFF_HELD]) fly(k, sx, sy, p, v, false);
+      continue;
+    }
     for (const dx of [-1, 1]) {
       if (isSolid(tileAt(g, sx + dx, sy)) || isSolid(tileAt(g, sx + dx, sy - 1))) continue;
       if (canStand(sx + dx, sy)) link(k, sx + dx, sy);
@@ -121,11 +162,11 @@ export function reach(d: LevelData, o: { helpers?: boolean; feel?: Feel } = {}):
     if (door?.to) { const t = d.doors.find((x) => x.id === door.to)!; link(k, t.x, t.y); }
     const spring = springs.has(k), bubble = berries.has(k);
     for (const p of patterns) {
-      fly(k, sx, sy, p, false, false);
-      if (spring && p.jump === 0) fly(k, sx, sy, p, true, false);
-      if (bubble && p.jump === 0 && !p.glide) fly(k, sx, sy, p, false, true);
+      fly(k, sx, sy, p, 0, false);
+      if (spring && p.jump === 0) fly(k, sx, sy, p, feel.bloomSpeed, false);
+      if (bubble && p.jump === 0 && !p.glide) fly(k, sx, sy, p, 0, true);
     }
-    if (bubble) fly(k, sx, sy, { dir: 0, jump: 0, run: false, release: 0, delay: 0, glide: false }, false, true);
+    if (bubble) fly(k, sx, sy, { dir: 0, jump: 0, run: false, release: 0, delay: 0, glide: false }, 0, true);
   }
   return { stand, touched, edges, exits, reaches: (x, y) => touched.has(key(x, y)) };
 }
@@ -143,6 +184,7 @@ export function validateLevel(d: LevelData, o: { helpers?: boolean } = {}): Prob
   if (d.page) need('Story Page', d.page);
   d.buttons.forEach((b) => need('Button', b));
   d.items.forEach((i) => need(i.kind, i));
+  d.lanterns.forEach((l) => need('lantern', l));
   d.clues.filter((c) => c.kind === 'stone').forEach((c) => need(`Clue Stone ${c.id}`, c));
   for (const s of d.secrets) {
     let found = false;

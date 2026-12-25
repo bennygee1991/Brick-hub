@@ -3,7 +3,7 @@
  * moving platforms, collectables and scenery. 1 unit = 1 tile.
  */
 import * as THREE from 'three';
-import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
+import { cone, cyl, mat, mergeStatic, put, rbox, sphere } from '../../hub/toy';
 import type { Baddie } from './sim';
 import type { DecoKind } from './levels';
 import type { Outfit } from './outfits';
@@ -21,6 +21,8 @@ const felt = (c: string) => mat(c, 0.95);
 export interface BobbinLook {
   speed: number; air: boolean; vy: number; glide: boolean; scamper: boolean; facing: 1 | -1;
   tumble: number; flash: boolean; bubble: boolean;
+  /** Hanging from a peg on a washing line. */
+  hang?: boolean;
 }
 
 export interface BobbinModel {
@@ -156,9 +158,9 @@ export function bobbinModel(outfit: Outfit): BobbinModel {
       // Legs and arms
       legs[0].rotation.x = going ? run * 0.9 : s.air ? -0.5 : 0;
       legs[1].rotation.x = going ? -run * 0.9 : s.air ? 0.3 : 0;
-      const armUp = s.glide || s.scamper ? Math.PI * 0.95 : 0;
-      arms[0].rotation.z = s.glide ? -2.7 : -0.25 - (s.air && !s.glide ? 0.8 : 0);
-      arms[1].rotation.z = s.glide ? 2.7 : 0.25 + (s.air && !s.glide ? 0.8 : 0);
+      const armUp = s.glide || s.scamper || s.hang ? Math.PI * 0.95 : 0;
+      arms[0].rotation.z = s.glide || s.hang ? -2.7 : -0.25 - (s.air && !s.glide ? 0.8 : 0);
+      arms[1].rotation.z = s.glide || s.hang ? 2.7 : 0.25 + (s.air && !s.glide ? 0.8 : 0);
       arms[0].rotation.x = going ? -run * 0.8 : s.scamper ? -armUp : Math.sin(t * 2) * 0.05;
       arms[1].rotation.x = going ? run * 0.8 : s.scamper ? -armUp : -Math.sin(t * 2) * 0.05;
       // Bounce, squash and lean
@@ -266,6 +268,22 @@ function dizzyStars(parent: THREE.Object3D, y: number) {
   return g;
 }
 
+/** Three little z's drifting up from someone asleep. */
+function sleepyZs(parent: THREE.Object3D, y: number) {
+  const g = new THREE.Group();
+  g.position.y = y;
+  const ink = mat('#FFFFFF', 0.5, '#CBD5E1');
+  for (let i = 0; i < 3; i++) {
+    const z = new THREE.Group(), k = 0.7 + i * 0.3;
+    for (const [w, x, yy, a] of [[0.16, 0, 0.08, 0], [0.2, 0, 0, 0.9], [0.16, 0, -0.08, 0]]) put(z, rbox(w, 0.035, 0.03, 0.01, 1), ink, x, yy, 0, false).rotation.z = a;
+    z.scale.setScalar(k); z.position.set(0.1 + i * 0.2, i * 0.28, 0.2);
+    g.add(z);
+  }
+  g.visible = false;
+  parent.add(g);
+  return g;
+}
+
 export function baddieModel(kind: Baddie['kind']): BaddieModel {
   const group = new THREE.Group();
   const inner = new THREE.Group();
@@ -338,6 +356,57 @@ export function baddieModel(kind: Baddie['kind']): BaddieModel {
       for (const s of [-1, 1]) { const w = put(inner, rbox(0.4, 0.04, 0.26, 0.02, 2), mat('#23324A', 0.6), -0.05, 0.4, 0.22 * s); w.name = 'wing'; }
       break;
     }
+    case 'nightgosling': {
+      put(inner, sphere(0.31, 16, 12), felt('#FFF1A8'), 0, 0.3, 0).scale.set(1.1, 1, 0.95);
+      put(inner, sphere(0.21, 14, 10), felt('#FFF1A8'), 0.08, 0.63, 0);
+      const beak = put(inner, cone(0.08, 0.2, 8), mat('#F5A524', 0.4), 0.31, 0.58, 0); beak.rotation.z = -Math.PI / 2; beak.name = 'beak';
+      eyesOn(inner, 0.2, 0.69, 0.1, 0.03, 0.08, true);
+      // A paper lantern for a hat
+      const hat = put(inner, sphere(0.17, 14, 10), mat('#FFD84D', 0.8, '#F5A524'), 0.06, 0.94, 0); hat.scale.y = 0.85;
+      for (const y of [0.82, 1.07]) put(inner, cyl(0.1, 0.1, 0.04, 12), mat('#E5484D', 0.6), 0.06, y, 0, false);
+      for (const s of [-1, 1]) put(inner, sphere(0.12, 10, 8), felt('#FFD84D'), -0.05, 0.32, 0.27 * s).scale.set(1, 0.6, 0.3);
+      for (const s of [-1, 1]) { const f = put(inner, rbox(0.14, 0.04, 0.1, 0.02, 2), mat('#F5A524', 0.5), 0.06, 0.02, 0.1 * s); f.name = 'foot'; }
+      stars = sleepyZs(group, 1.1);
+      break;
+    }
+    case 'pigeon': {
+      put(inner, sphere(0.4, 18, 14), felt('#C9A7FF'), 0, 0.4, 0).scale.set(1.1, 1, 0.95);
+      put(inner, sphere(0.27, 14, 10), felt('#FFF8EC'), 0.16, 0.34, 0.16).scale.set(0.9, 1, 0.8);
+      put(inner, sphere(0.2, 14, 10), felt('#C9A7FF'), 0.22, 0.8, 0);
+      put(inner, new THREE.TorusGeometry(0.17, 0.05, 8, 18), felt('#2EC4B6'), 0.19, 0.64, 0, false).rotation.set(Math.PI / 2, 0.25, 0);
+      put(inner, cone(0.06, 0.16, 8), mat('#F2729B', 0.5), 0.44, 0.76, 0).rotation.z = -Math.PI / 2;
+      eyesOn(inner, 0.32, 0.86, 0.1, 0.035, 0.09);
+      for (const s of [-1, 1]) { const w = put(inner, sphere(0.28, 12, 8), felt('#8B5CF6'), -0.08, 0.44, 0.34 * s); w.scale.set(1.2, 0.75, 0.28); w.name = 'wing'; }
+      put(inner, sphere(0.2, 10, 8), felt('#8B5CF6'), -0.46, 0.42, 0).scale.set(1.3, 0.45, 0.9);
+      break;
+    }
+    case 'roly': {
+      // A pincushion: round pearl heads, no points
+      const ball = new THREE.Group(); ball.position.y = 0.4; ball.name = 'ball'; inner.add(ball);
+      put(ball, sphere(0.34, 18, 14), felt('#E5484D'), 0, 0, 0);
+      for (let i = 0; i < 6; i++) { const seam = put(ball, new THREE.TorusGeometry(0.342, 0.012, 4, 24), felt('#B5523B'), 0, 0, 0, false); seam.rotation.y = (i / 6) * Math.PI; }
+      put(ball, sphere(0.1, 10, 8), felt('#5DB143'), 0, 0.33, 0, false).scale.y = 0.35;
+      for (let i = 0; i < 20; i++) {
+        const u = (i + 0.5) / 20, th = Math.acos(1 - 2 * u), ph = i * 2.4;
+        put(ball, sphere(0.05, 8, 6), mat(['#FFF8EC', '#FFD84D', '#C9A7FF', '#9EE6C9'][i % 4], 0.25), Math.sin(th) * Math.cos(ph) * 0.39, Math.cos(th) * 0.39, Math.sin(th) * Math.sin(ph) * 0.39, false);
+      }
+      eyesOn(ball, 0, 0.06, 0.32, 0.045, 0.11);
+      const smile = put(ball, new THREE.TorusGeometry(0.07, 0.014, 5, 12, Math.PI), mat(PAL.ink), 0, -0.07, 0.34, false); smile.rotation.z = Math.PI;
+      break;
+    }
+    case 'skygosling': {
+      put(inner, sphere(0.26, 16, 12), felt('#F2C75C'), 0, 0.36, 0).scale.set(1.1, 1, 0.95);
+      put(inner, sphere(0.18, 14, 10), felt('#F2C75C'), 0.08, 0.66, 0);
+      put(inner, cone(0.07, 0.18, 8), mat('#F5A524', 0.4), 0.28, 0.62, 0).rotation.z = -Math.PI / 2;
+      eyesOn(inner, 0.18, 0.72, 0.09, 0.028, 0.07);
+      // Sitting on a paper kite, its tail of bows behind
+      const kite = new THREE.Group(); kite.name = 'kite'; kite.position.set(0, 0.14, 0); inner.add(kite);
+      const sh = new THREE.Shape(); sh.moveTo(0.75, 0); sh.lineTo(0, 0.5); sh.lineTo(-0.95, 0); sh.lineTo(0, -0.5); sh.closePath();
+      const card = put(kite, new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }), mat('#F2729B', 0.8), 0, 0, 0); card.rotation.x = -Math.PI / 2;
+      put(kite, rbox(1.65, 0.05, 0.05, 0.02, 1), mat('#FFF8EC', 0.7), -0.1, 0.07, 0, false); put(kite, rbox(0.05, 0.05, 0.95, 0.02, 1), mat('#FFF8EC', 0.7), 0, 0.07, 0, false);
+      for (let i = 0; i < 4; i++) { const b = put(kite, sphere(0.08, 8, 6), mat(['#2EC4B6', '#FFD84D'][i % 2], 0.7), -1.1 - i * 0.24, 0, 0, false); b.scale.set(0.8, 0.5, 1.5); b.name = 'bow'; }
+      break;
+    }
   }
   return {
     group,
@@ -346,7 +415,7 @@ export function baddieModel(kind: Baddie['kind']): BaddieModel {
       if (!group.visible) return;
       const face = b.dir > 0 ? 0.35 : Math.PI - 0.35;
       inner.rotation.y += (face - inner.rotation.y) * Math.min(1, dt * 8);
-      if (stars) { stars.visible = b.state === 'dizzy'; stars.rotation.y = t * 4; }
+      if (stars) { stars.visible = b.state === 'dizzy' && (kind !== 'nightgosling' || b.t > 0.8); if (kind === 'nightgosling') stars.position.y = 1.1 + Math.sin(t * 2) * 0.06; else stars.rotation.y = t * 4; }
       const fade = b.state === 'leaving' ? Math.max(0, 1 - b.t / 2) : 1;
       group.scale.setScalar(kind === 'puffball' && b.state === 'leaving' ? 1 + b.t * 2 : 1);
       inner.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && fade < 1 && !m.userData.cloned) { (o as THREE.Mesh).material = m.clone(); ((o as THREE.Mesh).material as THREE.Material).userData.cloned = true; } });
@@ -370,6 +439,31 @@ export function baddieModel(kind: Baddie['kind']): BaddieModel {
         case 'thistlehog':
           spin -= (b.dir * 3 * dt) / 0.35;
           inner.children.forEach((c) => { if (c.name === 'ball') c.rotation.z = spin; });
+          break;
+        case 'nightgosling': {
+          // Bonked: sits down, curls up and dozes off
+          const nap = b.state === 'dizzy' ? Math.min(1, b.t * 1.5) : 0;
+          inner.rotation.z = nap ? 0.12 : Math.sin(t * 8) * 0.1;
+          inner.scale.set(1 + nap * 0.12, 1 - nap * 0.28, 1 + nap * 0.12);
+          inner.children.forEach((c) => { if (c.name === 'foot') { c.visible = !nap; c.rotation.x = Math.sin(t * 8) * 0.3; } if (c.name === 'beak') c.scale.y = 1 + (nap && b.t < 1 ? Math.sin(b.t * Math.PI) : b.state === 'leaving' ? Math.abs(Math.sin(t * 2)) * 0.8 : 0); });
+          break;
+        }
+        case 'pigeon': {
+          const up = b.y < b.def.y + 1 - b.h - 0.05, gone = b.state === 'leaving';
+          inner.position.y = gone ? b.t * 2.4 : 0;
+          inner.scale.y = up || gone ? 1.04 : 0.94;
+          inner.children.forEach((c) => { if (c.name === 'wing') c.rotation.x = (c.position.z > 0 ? 1 : -1) * (up || gone ? Math.sin(t * 22) * 0.9 : 0.1); });
+          break;
+        }
+        case 'roly':
+          spin -= (b.dir * 2.6 * dt) / 0.4;
+          inner.rotation.y = 0;
+          inner.children.forEach((c) => { if (c.name === 'ball') c.rotation.z = spin; });
+          break;
+        case 'skygosling':
+          inner.rotation.z = Math.sin(t * 1.6) * 0.12;
+          inner.position.y = b.state === 'leaving' ? b.t * 1.4 : 0;
+          inner.children.forEach((c) => { if (c.name === 'kite') { c.rotation.y = b.state === 'leaving' ? b.t * 7 : 0; c.children.forEach((k, i) => { if (k.name === 'bow') k.position.y = Math.sin(t * 5 - i) * 0.08; }); } });
           break;
         case 'crow':
           inner.children.forEach((c) => { if (c.name === 'wing') c.rotation.x = (c.position.z > 0 ? 1 : -1) * Math.sin(t * 12) * 0.7; });
@@ -582,6 +676,19 @@ export function cluePicture(pic: string | undefined, size = 128): HTMLCanvasElem
     case 'sail': x.strokeStyle = PAL.woodDark; x.lineWidth = 8; x.beginPath(); x.arc(64, 64, 40, 0, Math.PI * 2); x.stroke(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; x.fillStyle = PAL.wood; x.fillRect(64 + Math.cos(a) * 40 - 14, 64 + Math.sin(a) * 40 - 5, 28, 10); } mouse(64 + Math.cos(0.4) * 40, 64 + Math.sin(0.4) * 40 - 18, 10); break;
     case 'seed': x.fillStyle = '#D9A066'; x.fillRect(8, 104, 112, 16); x.fillStyle = PAL.wood; x.fillRect(30, 24, 68, 10); x.fillStyle = PAL.gold; x.beginPath(); x.arc(64, 18, 9, 0, Math.PI * 2); x.fill(); x.fillStyle = '#7A5233'; x.beginPath(); x.ellipse(64, 96, 10, 7, 0, 0, Math.PI * 2); x.fill(); arrow(64, 86, 64, 44, '#7BC74D'); break;
     case 'snail': x.fillStyle = '#3BA7E8'; x.fillRect(8, 96, 112, 24); x.fillStyle = '#D9A066'; x.beginPath(); x.arc(56, 78, 24, Math.PI, 0); x.fill(); x.fillStyle = '#9EE6C9'; x.fillRect(28, 78, 70, 12); mouse(56, 40, 11); arrow(20, 60, 108, 60, '#7A5233'); break;
+    case 'scamper': ground(); x.fillStyle = '#D9774B'; x.fillRect(72, 34, 40, 70); x.fillStyle = '#FFF8EC'; x.fillRect(66, 26, 52, 12); for (let i = 0; i < 3; i++) x.fillRect(72, 52 + i * 18, 40, 3); mouse(52, 74, 12); arrow(40, 100, 40, 26); arrow(52, 22, 92, 14); break;
+    case 'sock': case 'sockdown': {
+      if (pic === 'sockdown') { x.fillStyle = '#D9774B'; x.fillRect(20, 74, 88, 46); x.fillStyle = '#FFF8EC'; x.fillRect(14, 64, 100, 14); }
+      else { x.strokeStyle = '#A86B3C'; x.lineWidth = 6; x.beginPath(); x.moveTo(6, 40); x.quadraticCurveTo(64, 60, 122, 44); x.stroke(); }
+      const sx = pic === 'sockdown' ? 44 : 64, sy = pic === 'sockdown' ? 14 : 52;
+      for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#FFD84D' : '#E5484D'; x.fillRect(sx - 14, sy + i * 12, 28, 12); }
+      x.fillStyle = '#E5484D'; x.beginPath(); x.ellipse(sx + 8, sy + 52, 26, 12, 0, 0, Math.PI * 2); x.fill();
+      if (pic === 'sockdown') arrow(90, 20, 90, 100, '#2EC4B6'); else { mouse(30, 24, 11); arrow(100, 60, 100, 12); }
+      break;
+    }
+    case 'cloud': x.fillStyle = '#F7A8B8'; for (const [cx, cy, r] of [[40, 92, 20], [64, 84, 24], [90, 92, 20]]) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); } mouse(50, 40, 12); arrow(88, 62, 88, 14); break;
+    case 'star': x.fillStyle = '#FFFFFF'; for (const [cx, cy] of [[24, 104], [58, 80], [92, 54]]) { x.beginPath(); x.ellipse(cx, cy, 22, 11, 0, 0, Math.PI * 2); x.fill(); } x.fillStyle = '#FFD84D'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 8 : 18; x.lineTo(24 + Math.cos(a) * r, 74 + Math.sin(a) * r); } x.fill(); arrow(52, 44, 82, 20); break;
+    case 'rainbow': ['#E5484D', '#F5A524', '#FFD84D', '#7BC74D', '#3BA7E8', '#8B5CF6'].forEach((c, i) => { x.strokeStyle = c; x.lineWidth = 8; x.beginPath(); x.moveTo(10, 40 + i * 8); x.quadraticCurveTo(70, 26 + i * 8, 118, 84 + i * 6); x.stroke(); }); mouse(46, 18, 11); break;
     case 'leaf': x.fillStyle = '#86CC63'; x.beginPath(); x.ellipse(64, 74, 42, 10, 0, 0, Math.PI * 2); x.fill(); mouse(64, 50); arrow(110, 50, 110, 100, '#7A5233'); arrow(30, 70, 14, 30, '#2EC4B6'); break;
     case 'gust':
       x.strokeStyle = 'rgba(46,196,182,.55)'; x.lineWidth = 6;
@@ -606,8 +713,18 @@ export function clueStoneModel(pic: string | undefined): { group: THREE.Group; u
   return { group: g, update(t, near) { plaque.scale.setScalar(near ? 1.08 + Math.sin(t * 6) * 0.03 : 1); } };
 }
 
-export function doorModel(kind: 'burrow' | 'log'): THREE.Group {
+export function doorModel(kind: 'burrow' | 'log' | 'chimney'): THREE.Group {
   const g = new THREE.Group();
+  if (kind === 'chimney') {
+    // A cold chimney with a stripy sock hung on top, and a mouse-sized way in
+    put(g, rbox(1.3, 1.5, 0.9, 0.06, 2), mat('#D9774B', 0.9), 0.5, 0.75, -0.35);
+    for (let i = 0; i < 4; i++) put(g, rbox(1.32, 0.04, 0.92, 0.01, 1), mat('#FFF8EC', 0.9), 0.5, 0.3 + i * 0.33, -0.35, false);
+    put(g, rbox(1.5, 0.2, 1.1, 0.06, 2), mat('#FFF8EC', 0.7), 0.5, 1.58, -0.35);
+    const hole = put(g, cyl(0.36, 0.36, 0.03, 20), mat('#23324A', 0.95), 0.5, 0.45, 0.12, false); hole.rotation.x = Math.PI / 2; hole.scale.z = 1.25;
+    for (let i = 0; i < 4; i++) put(g, cyl(0.15, 0.15, 0.14, 12), felt(i % 2 ? '#FFD84D' : '#E5484D'), 0.82, 1.72 - i * 0.13, 0.24, false);
+    put(g, sphere(0.16, 10, 8), felt('#E5484D'), 0.92, 1.18, 0.26, false).scale.set(1.5, 0.8, 0.9);
+    return g;
+  }
   if (kind === 'log') {
     const log = put(g, cyl(0.62, 0.62, 1.6, 18), mat('#A86B3C', 0.8), 0.5, 0.62, -0.3);
     log.rotation.x = Math.PI / 2;
@@ -734,6 +851,55 @@ export function decoModel(kind: DecoKind, s: number): { group: THREE.Group; upda
       put(g, rbox(0.1, 1.1, 0.1, 0.03, 1), mat(PAL.woodDark, 0.7), 0, 0.55, -0.4);
       put(g, rbox(0.9, 0.5, 0.08, 0.04, 2), mat(PAL.wood, 0.6), 0, 1, -0.36);
       return { group: g };
+    case 'cheer': {
+      // A house by the brook, with everyone waving from the windows
+      const w = 4.6;
+      put(g, rbox(w, 6.4, 1.2, 0.1, 2), mat('#D9774B', 0.9), 0, 3.2, -3);
+      const roof = put(g, cone(3.9, 2.2, 4), mat('#C2410C', 0.8), 0, 7.4, -3); roof.rotation.y = Math.PI / 4; roof.scale.z = 0.45;
+      const folk: THREE.Group[] = [];
+      for (const [i, x, y] of [[0, -1.1, 2.6], [1, 1.1, 2.6], [2, -1.1, 4.9], [3, 1.1, 4.9]] as const) {
+        put(g, rbox(1.4, 1.5, 0.1, 0.06, 2), mat('#FFF8EC', 0.7), x, y, -2.38, false);
+        put(g, rbox(1.15, 1.25, 0.12, 0.04, 1), mat('#FFF1A8', 0.8, '#D9A066'), x, y, -2.35, false);
+        put(g, rbox(1.6, 0.22, 0.4, 0.05, 1), mat('#A86B3C', 0.8), x, y - 0.8, -2.2, false);
+        const f = new THREE.Group(); f.position.set(x, y - 0.25, -2.2); g.add(f); folk.push(f);
+        const fur = ['#B08968', '#D9A066', '#C8B6A6', '#FFF8EC'][i];
+        put(f, sphere(0.3, 12, 8), felt(fur), 0, 0, 0, false);
+        for (const s of [-1, 1]) { put(f, sphere(0.13, 8, 6), felt(fur), 0.22 * s, 0.26, 0, false); put(f, sphere(0.035, 6, 5), mat(PAL.ink), 0.1 * s, 0.04, 0.28, false); }
+        const arm = put(f, rbox(0.1, 0.45, 0.1, 0.04, 1), felt(fur), 0.38, 0.12, 0.05, false); arm.name = 'arm';
+      }
+      return { group: g, update(t) { folk.forEach((f, i) => { f.position.y = [2.6, 2.6, 4.9, 4.9][i] - 0.25 + Math.abs(Math.sin(t * 4 + i * 1.3)) * 0.12; const a = f.children.find((c) => c.name === 'arm'); if (a) a.rotation.z = Math.sin(t * 9 + i) * 0.5 - 0.3; }); } };
+    }
+    case 'tower': {
+      // The inside of the clock tower: its back wall, with windows you can see the moon through
+      const [w, tall] = [26, 50], c = document.createElement('canvas'); c.width = c.height = 128;
+      const x = c.getContext('2d')!; x.fillStyle = '#7A5233'; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(35,50,74,.45)'; x.lineWidth = 4;
+      for (let r = 0; r < 4; r++) for (let i = -1; i < 3; i++) { const bx = i * 64 + (r % 2) * 32; x.fillStyle = `rgba(255,241,168,${(i * 3 + r) % 3 ? 0.02 : 0.07})`; x.fillRect(bx, r * 32, 64, 32); x.strokeRect(bx, r * 32, 64, 32); }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(w / 4, tall / 4);
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, tall), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 })); wall.position.set(0, tall / 2, -2.3); g.add(wall);
+      const still = new THREE.Group(); g.add(still);
+      for (const [wx, wy] of [[-7, 4.5], [7, 4.5], [-8, 16], [8.5, 16], [-6, 27.5], [3, 28]]) {
+        put(still, rbox(2.3, 3.1, 0.12, 0.05, 1), mat('#D9A066', 0.7), wx, wy, -2.25, false);
+        put(still, rbox(1.9, 2.7, 0.14, 0.03, 1), mat('#2B2F6B', 0.9), wx, wy, -2.22, false);
+        put(still, sphere(0.42, 16, 10), mat('#FFF1A8', 0.9, '#FFF1A8'), wx + 0.3, wy + 0.5, -2.2, false).scale.z = 0.1;
+        put(still, rbox(0.12, 2.7, 0.16, 0.02, 1), mat('#D9A066', 0.7), wx, wy, -2.18, false); put(still, rbox(1.9, 0.12, 0.16, 0.02, 1), mat('#D9A066', 0.7), wx, wy, -2.18, false);
+      }
+      for (const wy of [10, 22, 33]) put(still, rbox(w, 0.5, 0.3, 0.05, 1), mat('#A86B3C', 0.8), 0, wy - 0.4, -2.15, false);
+      mergeStatic(still);
+      return { group: g };
+    }
+    case 'balloon': {
+      // The Countess's laundry-basket balloon, patched together from bedsheets
+      const fly = new THREE.Group(); g.add(fly);
+      const h = honkington(); h.group.scale.setScalar(0.7); h.group.position.set(0, 0.35, -1.6); fly.add(h.group);
+      put(fly, cyl(0.95, 0.75, 0.8, 16), mat('#D9A066', 0.9), 0, 0.45, -1.6);
+      for (const y of [0.3, 0.55, 0.82]) put(fly, new THREE.TorusGeometry(0.75 + y * 0.24, 0.05, 6, 20), mat('#A86B3C', 0.9), 0, y, -1.6, false).rotation.x = Math.PI / 2;
+      const cols = ['#C9A7FF', '#FFF8EC', '#F2729B', '#9EE6C9'];
+      for (let i = 0; i < 8; i++) put(fly, new THREE.SphereGeometry(1.9, 6, 12, (i / 8) * Math.PI * 2, Math.PI / 4), felt(cols[i % 4]), 0, 5.3, -1.6).scale.y = 1.1;
+      put(fly, cone(0.9, 0.9, 12), felt('#FFF8EC'), 0, 3.15, -1.6).rotation.x = Math.PI;
+      for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) put(fly, cyl(0.025, 0.025, 2.7, 4), mat('#7A5233', 0.8), x * 0.95, 2.1, -1.6 + z * 0.75, false);
+      const out = { group: g, flyAway: undefined as number | undefined, update(t: number) { h.update(t); const k = out.flyAway === undefined ? 0 : t - out.flyAway; fly.position.set(k * k * 0.18, k * k * 0.42 + Math.sin(t * 1.4) * 0.05, -k * 0.6); fly.rotation.z = Math.sin(t * 1.1) * 0.03; fly.visible = k < 9; } };
+      return out;
+    }
     case 'cottage':
       put(g, rbox(2.4, 1.8, 1.6, 0.08, 2), mat('#FFF1DC', 0.7), 0, 0.9, -1.6);
       put(g, rbox(2.8, 0.25, 1.9, 0.08, 2), mat(PAL.hay, 0.9), 0, 2.15, -1.6).rotation.z = 0;

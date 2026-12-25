@@ -5,10 +5,10 @@
  "name": "puddlewick",
  "tilewidth": 32,
  "tileheight": 32,
- "tilecount": 11,
- "columns": 11,
+ "tilecount": 18,
+ "columns": 18,
  "image": "puddlewick.png",
- "imagewidth": 352,
+ "imagewidth": 576,
  "imageheight": 32,
  "margin": 0,
  "spacing": 0,
@@ -131,6 +131,83 @@
      "name": "name",
      "type": "string",
      "value": "stone"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "type": "roof",
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "roof"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "type": "chimney",
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "chimney"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "type": "sill",
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "sill"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "type": "gutter",
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "gutter"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "type": "slate",
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "slate"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "type": "brick",
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "brick"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "type": "puff",
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "puff"
     }
    ]
   }

@@ -26,7 +26,7 @@ import { hush, speak } from '../../homework/speech';
 import { visualSvg } from '../../homework/visuals';
 import { button, h, toast } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
-import { levelInfo, loadLevel, type LevelData } from './levels';
+import { levelInfo, loadLevel, parseLevel, type LevelData, type NpcKind } from './levels';
 import { mapBook, spreadOf, startSpread, type MapHit } from './mapBook';
 import { bobbinModel, cluePicture } from './models';
 import { OUTFITS, outfitById, type Outfit, type OutfitId } from './outfits';
@@ -50,6 +50,13 @@ const THIMBLE_ICON = svg(`<path d="M14 54V28a18 18 0 0 1 36 0v26z" fill="#CBD5E1
 const ACTION_BTN = svg(`<path d="M20 52V30a12 12 0 0 1 24 0v22z" fill="#FFFFFF"/><rect x="16" y="48" width="32" height="8" rx="4" fill="#FFFFFF"/><path d="M32 6v10M18 12l5 7M46 12l-5 7" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>`);
 const DOOR_BTN = svg(`<path d="M14 58V30a18 18 0 0 1 36 0v28z" fill="#FFFFFF"/><circle cx="42" cy="40" r="3.5" fill="#F5A524"/>`);
 const SEED_BTN = svg(`<ellipse cx="32" cy="40" rx="12" ry="15" fill="#FFFFFF"/><path d="M32 24c0-10 8-16 16-14-2 8-8 12-16 14zM32 24c0-8-6-12-12-12 0 6 4 10 12 12" fill="#FFFFFF"/>`);
+const LANTERN_ICON = (on: boolean) => svg(`<path d="M32 4v8" stroke="#7A5233" stroke-width="5" stroke-linecap="round"/><ellipse cx="32" cy="34" rx="19" ry="21" fill="${on ? '#FFD84D' : '#CBD5E1'}" stroke="${on ? '#F5A524' : '#94A3B8'}" stroke-width="4"/><path d="M32 13v42M21 17q-7 17 0 34M43 17q7 17 0 34" fill="none" stroke="${on ? '#F5A524' : '#94A3B8'}" stroke-width="3"/><rect x="21" y="9" width="22" height="8" rx="3" fill="#E5484D"/><rect x="21" y="51" width="22" height="8" rx="3" fill="#E5484D"/>`);
+/** A friend's face, for their speech bubble. */
+const npcPicture = (who: NpcKind) => who === 'countess'
+  ? svg('<path d="M24 60V34a13 13 0 1 1 16 0v26z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/><path d="M42 26l16 5-16 5z" fill="#F5A524"/><circle cx="36" cy="24" r="3" fill="#23324A"/><path d="M20 14l3-10 5 6 4-8 4 8 5-6 3 10z" fill="#FFD84D" stroke="#F5A524" stroke-width="2"/>')
+  : who === 'owl'
+    ? svg('<path d="M10 14l12 6h20l12-6v26a22 22 0 0 1-44 0z" fill="#A86B3C"/><circle cx="23" cy="30" r="10" fill="#FFFFFF"/><circle cx="41" cy="30" r="10" fill="#FFFFFF"/><circle cx="24" cy="30" r="5" fill="#23324A"/><circle cx="40" cy="30" r="5" fill="#23324A"/><path d="M28 38h8l-4 8z" fill="#F5A524"/>')
+    : svg(`<circle cx="13" cy="20" r="10" fill="${who === 'dozy' ? '#D9A066' : '#C8B6A6'}"/><circle cx="51" cy="20" r="10" fill="${who === 'dozy' ? '#D9A066' : '#C8B6A6'}"/><circle cx="32" cy="36" r="23" fill="${who === 'dozy' ? '#D9A066' : '#C8B6A6'}"/><ellipse cx="32" cy="46" rx="12" ry="9" fill="#FFF1DC"/><ellipse cx="32" cy="42" rx="4" ry="3" fill="#E86A8A"/>${who === 'dozy' ? '<path d="M19 34q4 4 8 0M37 34q4 4 8 0" fill="none" stroke="#23324A" stroke-width="3" stroke-linecap="round"/><path d="M12 22Q30-6 58 10L50 24Q30 12 12 22z" fill="#3B5BDB"/><circle cx="58" cy="11" r="5" fill="#FFF8EC"/>' : '<circle cx="23" cy="33" r="3" fill="#23324A"/><circle cx="41" cy="33" r="3" fill="#23324A"/><circle cx="23" cy="33" r="8" fill="none" stroke="#FFD84D" stroke-width="3"/><circle cx="41" cy="33" r="8" fill="none" stroke="#FFD84D" stroke-width="3"/><circle cx="32" cy="8" r="8" fill="#FFF8EC"/>'}`);
 const WISP_ICON = svg(`<circle cx="32" cy="32" r="26" fill="#FFF1A8" opacity=".55"/><circle cx="32" cy="32" r="14" fill="#FFD84D"/><ellipse cx="22" cy="20" rx="9" ry="5" fill="#FFFFFF" opacity=".85" transform="rotate(-30 22 20)"/><ellipse cx="42" cy="20" rx="9" ry="5" fill="#FFFFFF" opacity=".85" transform="rotate(30 42 20)"/><circle cx="28" cy="32" r="2.5" fill="#23324A"/><circle cx="36" cy="32" r="2.5" fill="#23324A"/>`);
 const BRIDGE_ICON = svg(`<path d="M4 44q28-30 56 0" fill="none" stroke="#D9A066" stroke-width="8" stroke-linecap="round"/><path d="M10 38v16M54 38v16M22 28v26M42 28v26" stroke="#7A5233" stroke-width="5" stroke-linecap="round"/><path d="M2 56h60" stroke="#7DD3FC" stroke-width="6" stroke-linecap="round"/>`);
 /** A page corner curling over, with an arrow. */
@@ -482,8 +489,11 @@ function questionBridge(s: Session, key: string, track: 'rocket' | 'quest', a: B
 
 const SOUND: Partial<Record<SimEvent['t'], Sfx>> = {
   button: 'coin', coin: 'rescue', page: 'sparkle', item: 'pop', plant: 'pop', boing: 'boing', bonk: 'bonk', hurt: 'oops', tumble: 'whoosh',
-  spool: 'checkpoint', secret: 'sparkle', door: 'whoosh', jump: 'jump', land: 'land', scamper: 'skid', planks: 'gear', bell: 'cheer', exit: 'cheer',
+  spool: 'checkpoint', secret: 'sparkle', door: 'whoosh', jump: 'jump', land: 'land', scamper: 'skid', planks: 'gear', bell: 'cheer', exit: 'cheer', zip: 'whoosh', sock: 'boing', puff: 'boing', stairs: 'sparkle', cloud: 'pop', pointy: 'boing', lantern: 'sparkle',
 };
+
+/** ?test only: a map to play in place of the level's own. */
+let tryOut: LevelData | null = null;
 
 async function openLevel(id: string) {
   const s = S!;
@@ -492,7 +502,7 @@ async function openLevel(id: string) {
   const prog = s.prog;
   const lp = levelProg(prog, id);
   let data: LevelData;
-  try { data = await loadLevel(id); } catch { toast(s.root, 'That page is stuck. Try another!', 'star'); openMap(); return; }
+  try { data = tryOut ?? await loadLevel(id); tryOut = null; } catch { toast(s.root, 'That page is stuck. Try another!', 'star'); openMap(); return; }
   if (S !== s) return;
   const sim = new Sim(data, { profile: s.prof, coinsHad: [...lp.coins], pageHad: lp.page, buttonsHad: prog.buttonsTaken[id] });
   const holder = h('div', { class: 'bb-stage' });
@@ -514,7 +524,9 @@ async function openLevel(id: string) {
   const coinsP = h('div', { class: 'pill ds-scales', 'aria-label': 'Dragon Coins' });
   const pageP = h('div', { class: 'pill', 'aria-label': 'Story Page' });
   top.append(pauseBtn, heartsP, buttonsP, h('div', { class: 'spacer' }), coinsP);
-  if (data.page) top.append(pageP);
+  // Never more than three things beside the pause button and Buttons: with lanterns to light, the page sits with the coins
+  const lampP = h('div', { class: 'pill', 'aria-label': 'Lanterns' });
+  if (data.lanterns.length) top.append(lampP); else if (data.page) top.append(pageP);
   s.root.append(top);
   const timer: RunTimer = runTimer(s.root, 'bobbin', board, s.player);
   const bubble = h('div', { class: 'ds-bubble bb-bubble', role: 'status' });
@@ -542,6 +554,7 @@ async function openLevel(id: string) {
     heartsP.setAttribute('aria-label', `${sim.hearts} of ${sim.maxHearts} hearts`);
     buttonsP.replaceChildren(iconSpan(BUTTON_ICON, 26), String(sim.buttonsRun));
     const now = [...sim.coinsRun, sim.pageRun].map(Number).join('');
+    if (sim.lit.length) { const n = sim.lit.filter(Boolean).length; lampP.replaceChildren(iconSpan(LANTERN_ICON(n > 0), 30), `${n}/${sim.lit.length}`); lampP.setAttribute('aria-label', `Lanterns: ${n} of ${sim.lit.length}`); }
     if (now === shown) return;
     const pops = (i: number) => (shown && now[i] !== shown[i] ? ['bb-pop'] : []);
     coinsP.replaceChildren(...lp.coins.map((had, i) => {
@@ -552,8 +565,8 @@ async function openLevel(id: string) {
     }));
     const page = iconSpan(PAGE_ICON(sim.pageRun || lp.page), 30);
     page.classList.add(...pops(sim.coinsRun.length));
-    pageP.replaceChildren(page);
-    pageP.style.opacity = lp.page && !sim.pageRun ? '0.6' : '1';
+    (sim.lit.length ? page : pageP).style.opacity = lp.page && !sim.pageRun ? '0.5' : '1';
+    if (!sim.lit.length) pageP.replaceChildren(page); else if (data.page) coinsP.append(page);
     shown = now;
   };
   drawHud();
@@ -587,7 +600,7 @@ async function openLevel(id: string) {
         if (e.kind === 'puff') say('A Dandelion Puff! Hold Jump to float down softly.', WISP_ICON, 3500);
         break;
       case 'plant': view.burst(e.x + 0.5, -e.y - 1, 10, '#7BC74D', 'leaf', 3); break;
-      case 'bonk': view.burst(e.x, -e.y, 10, '#FFD84D', 'star', 4); break;
+      case 'bonk': if (e.kind === 'pigeon') view.burst(e.x, -e.y, 14, '#C9A7FF', 'fluff', 3); else view.burst(e.x, -e.y, 10, '#FFD84D', 'star', 4); break;
       case 'hurt': view.burst(hx(), hy(), 8, '#F2729B', 'dot', 4); break;
       case 'tumble':
         view.burst(hx(), hy(), 14, '#FFFFFF', 'fluff', 3);
@@ -601,8 +614,17 @@ async function openLevel(id: string) {
       case 'honk': if (Math.random() < 0.5) sfx('beep'); break;
       case 'cartEnd':
         view.honkAway(vt);
-        say('The cart stopped at Goose Gate! Countess Honkington flaps away. Ring the bell!', WISP_ICON, 5000);
+        say(id === '3-f' ? 'There goes the Countess, in a laundry basket balloon! She dropped a page. Ring the bell!' : 'The cart stopped at Goose Gate! Countess Honkington flaps away. Ring the bell!', WISP_ICON, 5000);
         break;
+      case 'pointy': say('Too pointy to bonk! Jump over.', WISP_ICON, 3500); break;
+      case 'puff': view.burst(e.x + 0.5, -e.y, 5, '#FFFFFF', 'fluff', 2); break;
+      case 'npc': { const n = sim.d.npcs[e.i]; say(n.say, npcPicture(n.who), 6000); break; }
+      case 'lantern': {
+        const l = sim.d.lanterns[e.i];
+        view.burst(l.x + 0.5, -l.y - 0.3, 12, '#FFD84D', 'star', 4);
+        if (e.all) { [0, 4, 7, 12].forEach((n, i) => setTimeout(() => { if (live) sfx('sparkle', n); }, 200 + i * 130)); say('Every lantern is lit!', LANTERN_ICON(true), 3500); }
+        break;
+      }
       case 'bell': view.ringBell(); endT = 1.4; break;
       case 'exit': endT = 0.6; break;
       case 'stuck': say(sim.d.plantSpots.length && sim.seeds ? 'Plant your seed near a high ledge, then jump on the bloom!' : 'Try a big jump, then hold Jump to glide on your scarf!', WISP_ICON); break;
@@ -641,6 +663,7 @@ async function openLevel(id: string) {
     const taken = new Set(prog.buttonsTaken[id] ?? []);
     sim.buttons.forEach((b, i) => { if (b.taken) taken.add(i); });
     prog.buttonsTaken[id] = [...taken].sort((a, b) => a - b);
+    if (sim.lit.length) prog.lanterns[id] = Math.max(prog.lanterns[id] ?? 0, sim.lit.filter(Boolean).length);
     const w = worldOfLevel(id)!, worldDone = id === w.finale && !prog.worlds[w.n].done;
     const run = { firstClear, bell: how === 'bell', newButtons: sim.buttonsRun, ghosts: sim.ghostsRun, newCoins, newSecrets: newSecrets.length, worldDone };
     prog.buttons += shopButtons(run);
@@ -731,6 +754,7 @@ async function openLevel(id: string) {
   if (isTest()) {
     (window as any).__bobbin = {
       screen: 'level', sim, view, level: id, prog, openLevel, openMap, input,
+      tryMap: (text: string) => { tryOut = parseLevel('test', text); void openLevel('1-1'); },
       teleport: (x: number, y: number) => { sim.hero.x = x; sim.hero.y = y; sim.hero.vx = 0; sim.hero.vy = 0; },
       drawCalls: () => ({ calls: view.stage.renderer.info.render.calls, geometries: view.stage.renderer.info.memory.geometries, tris: view.stage.renderer.info.render.triangles }),
       ring: () => { sim.finished = 'bell'; endT = 0.1; },

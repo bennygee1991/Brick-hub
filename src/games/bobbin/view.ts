@@ -13,10 +13,11 @@ import {
   itemModel, pageModel, PAL, sailModel, snailModel, spoolModel, wispModel, type BaddieModel, type BobbinModel,
 } from './models';
 import type { Outfit } from './outfits';
+import { atticBackdrop, boatModel, clockModel, cloudBackdrop, handModel, lanternModel, npcModel, plankModel, puffGeo, PUFF_PINK, rideModel, vaneModel, villageBackdrop } from './rooftops';
 import { B, isPretend, isSolid, tileAt } from './physics';
 import type { Sim } from './sim';
 
-interface Look { sky: string; grass: string; earth: string; earthDark: string; back: string; hills: [string, string, string]; fog: [number, number] }
+interface Look { sky: string; grass: string; earth: string; earthDark: string; back: string; hills: [string, string, string]; fog: [number, number]; /** Moonlight in place of the sun. */ night?: boolean }
 const LOOKS: Record<Theme, Look> = {
   meadow: { sky: '#7DD3FC', grass: '#86CC63', earth: '#D9774B', earthDark: '#A86B3C', back: '#7A5233', hills: ['#86CC63', '#86CC63', '#9EE6C9'], fog: [40, 110] },
   cart: { sky: '#FFC2A1', grass: '#86CC63', earth: '#D9774B', earthDark: '#A86B3C', back: '#7A5233', hills: ['#D9A066', '#86CC63', '#FFF4DC'], fog: [40, 110] },
@@ -24,12 +25,15 @@ const LOOKS: Record<Theme, Look> = {
   wood: { sky: '#9EE6C9', grass: '#5DB143', earth: '#A86B3C', earthDark: '#7A5233', back: '#7A5233', hills: ['#86CC63', '#5DB143', '#9EE6C9'], fog: [30, 95] },
   dusk: { sky: '#FFC2A1', grass: '#5DB143', earth: '#A86B3C', earthDark: '#7A5233', back: '#7A5233', hills: ['#86CC63', '#5DB143', '#C9A7FF'], fog: [30, 95] },
   glade: { sky: '#FFF1A8', grass: '#86CC63', earth: '#D9774B', earthDark: '#A86B3C', back: '#7A5233', hills: ['#FFF1A8', '#86CC63', '#FFF8EC'], fog: [40, 110] },
+  rooftops: { sky: '#2B2F6B', grass: '#5DB143', earth: '#D9774B', earthDark: '#B5523B', back: '#5B3FA8', hills: ['#5B3FA8', '#8B5CF6', '#C9A7FF'], fog: [30, 95], night: true },
+  attic: { sky: '#2B2F6B', grass: '#D9A066', earth: '#D9A066', earthDark: '#A86B3C', back: '#7A5233', hills: ['#5B3FA8', '#8B5CF6', '#C9A7FF'], fog: [40, 110], night: true },
+  cloudpeak: { sky: '#FFC2A1', grass: '#9EE6C9', earth: '#C9A7FF', earthDark: '#8B5CF6', back: '#C9A7FF', hills: ['#FFF1A8', '#FFC2A1', '#C9A7FF'], fog: [40, 110] },
 };
 
 const DEPTH = 1.8;
 const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
-function cardTexture(base: string, kind: 'hay' | 'earth' | 'crack' | 'roots' | 'wood' | 'stone'): THREE.CanvasTexture {
+function cardTexture(base: string, kind: 'hay' | 'earth' | 'crack' | 'roots' | 'wood' | 'stone' | 'roof' | 'brick' | 'pillow'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const x = c.getContext('2d')!;
@@ -62,6 +66,23 @@ function cardTexture(base: string, kind: 'hay' | 'earth' | 'crack' | 'roots' | '
   } else if (kind === 'stone') {
     x.strokeStyle = 'rgba(0,0,0,.2)'; x.lineWidth = 2;
     x.strokeRect(2, 2, 28, 28); x.strokeRect(34, 2, 28, 28); x.strokeRect(18, 34, 28, 28);
+  } else if (kind === 'roof') {
+    // Scalloped tiles, each row half a tile along
+    x.lineWidth = 2.5;
+    for (let row = 3; row >= 0; row--) for (let i = -1; i < 4; i++) {
+      const cx = i * 21.33 + (row % 2) * 10.67 + 10.67, y = row * 16;
+      x.fillStyle = base; x.strokeStyle = 'rgba(35,50,74,.3)';
+      x.beginPath(); x.moveTo(cx - 10.67, y - 2); x.lineTo(cx - 10.67, y + 8); x.arc(cx, y + 8, 10.67, Math.PI, 0, true); x.lineTo(cx + 10.67, y - 2); x.fill(); x.stroke();
+      x.fillStyle = (i + row) % 3 ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.17)'; x.beginPath(); x.arc(cx, y + 7, 8, Math.PI, 0, true); x.fill();
+    }
+  } else if (kind === 'brick') {
+    x.strokeStyle = 'rgba(255,248,236,.5)'; x.lineWidth = 3;
+    for (let row = 0; row < 4; row++) for (let i = -1; i < 3; i++) { const bx = i * 32 + (row % 2) * 16; x.fillStyle = (i * 3 + row) % 4 ? 'rgba(0,0,0,.04)' : 'rgba(0,0,0,.13)'; x.fillRect(bx, row * 16, 32, 16); x.strokeRect(bx, row * 16, 32, 16); }
+  } else if (kind === 'pillow') {
+    const g = x.createRadialGradient(28, 24, 4, 32, 32, 44); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.6, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(35,50,74,.22)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    x.strokeStyle = 'rgba(255,248,236,.8)'; x.lineWidth = 2; x.setLineDash([4, 4]); x.strokeRect(5, 5, 54, 54);
+    x.fillStyle = 'rgba(35,50,74,.35)'; x.beginPath(); x.arc(32, 32, 4, 0, Math.PI * 2); x.fill();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -104,6 +125,11 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   const { scene, camera } = stage;
   scene.fog = new THREE.Fog(look.sky, look.fog[0], look.fog[1]);
   stage.sun.position.set(-6, 14, 10);
+  if (look.night) {
+    // Moonlight: cool and bright enough to be cosy, never murky
+    stage.sun.color.set('#C9A7FF').lerp(new THREE.Color('#FFFFFF'), 0.55); stage.sun.intensity = 1.9;
+    scene.traverse((o) => { if ((o as THREE.HemisphereLight).isHemisphereLight) { const m = o as THREE.HemisphereLight; m.color.set('#C9A7FF'); m.groundColor.set('#5B3FA8'); m.intensity = 1.35; } });
+  }
   const g = d.grid;
   const level = new THREE.Group();
   scene.add(level);
@@ -111,7 +137,9 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
 
   // ---------------------------------------------------------------- tiles
   const isFront = (t: B) => isSolid(t) || isPretend(t);
-  const deepAt = (x: number, y: number) => underground(g, x, y);
+  // Up on the rooftops and in the clouds, only a hidden room has a wall behind it
+  const airy = ['rooftops', 'attic', 'cloudpeak'].includes(d.theme);
+  const deepAt = (x: number, y: number) => underground(g, x, y) && (!airy || d.secrets.some((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h));
 
   type Inst = { geo: THREE.BufferGeometry; mat: THREE.Material; list: THREE.Matrix4[]; colours?: THREE.Color[]; cast?: boolean };
   const buckets = new Map<string, Inst>();
@@ -131,12 +159,17 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   const stoneMat = texMat('#B9AE9A', 'stone');
   const grassMat = mat(look.grass, 0.85);
   const grassDark = mat(new THREE.Color(look.grass).multiplyScalar(0.8).getStyle(), 0.9);
-  const edgeMat = mat('#7A5233', 0.9);
+  const edgeMat = mat(look.night && d.theme !== 'attic' ? '#23324A' : '#7A5233', 0.9);
   const backMat = mat(look.back, 0.95);
   const cap = rbox(1.02, 0.34, DEPTH + 0.14, 0.12, 2);
   const lip = new THREE.SphereGeometry(0.19, 8, 6);
   const ledgeGeo = rbox(1, 0.2, 1.3, 0.06, 2);
   const cloudPuff = new THREE.SphereGeometry(0.42, 12, 8);
+  // World 3's roofs, made only where a map has them
+  const roofMat = () => (roofs.r ??= texMat('#C2410C', 'roof', 0.8)), slateMat = () => (roofs.s ??= texMat('#66768D', 'roof', 0.7)), brickMat = () => (roofs.b ??= texMat('#D9774B', 'brick', 0.9));
+  const roofs: { r?: THREE.Material; s?: THREE.Material; b?: THREE.Material } = {};
+  const ridge = rbox(1.02, 0.16, DEPTH + 0.16, 0.06, 1);
+  const gutterGeo = rbox(1.01, 0.34, DEPTH * 0.7, 0.14, 2), gutterLip = rbox(1.01, 0.1, DEPTH * 0.7 + 0.14, 0.04, 1);
   const tint = (base: number, x: number, y: number) => { const v = ((x * 73856093) ^ (y * 19349663)) & 255; return new THREE.Color().setScalar(base + (v / 255) * 0.12); };
   // Made once each, however many ponds, edges and puddles a level has
   const pondMat = new THREE.MeshStandardMaterial({ color: '#3BA7E8', roughness: 0.15, transparent: true, opacity: 0.85 });
@@ -153,7 +186,20 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
         add('cap', cap, grassMat, M(cx, cy + 0.38, 0.02));
         if ((x + y) % 2 === 0) add('lip', lip, grassDark, M(cx, cy + 0.27, DEPTH / 2 + 0.06, 1.3, 0.8, 0.6), undefined, false);
       }
-    } else if (t === B.Hay) add('hay', box, hayMat, M(cx, cy, 0, 0.98, 0.98, 0.98), tint(0.9, x, y));
+    } else if (t === B.Roof || t === B.Slate) {
+      add(t === B.Roof ? 'roof' : 'slate', box, t === B.Roof ? roofMat() : slateMat(), M(cx, cy), tint(0.88, x, y));
+      if (open) add('ridge', ridge, mat(t === B.Roof ? '#D9774B' : '#94A3B8', 0.7), M(cx, cy + 0.5, 0));
+    } else if (t === B.Brick || t === B.Chimney) {
+      add('brick', box, brickMat(), M(cx, cy), tint(0.88, x, y));
+      if (open && t === B.Chimney) add('chimcap', ridge, mat('#FFF8EC', 0.7), M(cx, cy + 0.42, 0, 1.12, 1.9, 1.04));
+      else if (open) add('coping', ridge, mat('#D9C9A8', 0.8), M(cx, cy + 0.48, 0));
+    } else if (t === B.Sill) {
+      if (d.theme === 'cloudpeak') { add('quilt', ledgeGeo, mat(['#C9A7FF', '#9EE6C9', '#FFF1A8'][x % 3], 0.95), M(cx, cy + 0.4, 0)); continue; }
+      add('sill', ledgeGeo, mat('#FFF8EC', 0.7), M(cx, cy + 0.4, 0));
+      add('sillbox', rbox(0.96, 0.22, 0.3, 0.05, 1), mat('#A86B3C', 0.8), M(cx, cy + 0.24, 0.62), undefined, false);
+      for (const dx of [-0.3, 0, 0.3]) add('bloom', lip, mat('#F2729B', 0.7), M(cx + dx, cy + 0.42, 0.66, 0.6, 0.6, 0.6), undefined, false);
+    } else if (t === B.Gutter) { add('gutter', gutterGeo, mat('#94A3B8', 0.35), M(cx, cy + 0.3, 0)); add('gutterlip', gutterLip, mat('#CBD5E1', 0.35), M(cx, cy + 0.45, 0)); }
+    else if (t === B.Hay) add('hay', box, hayMat, M(cx, cy, 0, 0.98, 0.98, 0.98), tint(0.9, x, y));
     else if (t === B.Wood) add('wood', box, woodMat, M(cx, cy, 0, 1, 1, 1), tint(0.9, x, y));
     else if (t === B.Stone) add('stone', box, stoneMat, M(cx, cy), tint(0.85, x, y));
     else if (t === B.Ledge) {
@@ -165,7 +211,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     }
     // Back wall behind open spaces underground
     if (!isSolid(t) && deepAt(x, y)) add('back', backBox, backMat, M(cx, cy, -DEPTH / 2 - 0.1), tint(0.8, x, y), false);
-    if (t === B.Puddle) add('cap', cap, grassMat, M(cx, cy + 0.38, 0.02));
+    if (t === B.Puddle && d.theme !== 'rooftops') add('cap', cap, grassMat, M(cx, cy + 0.38, 0.02));
   }
   // Secret walls and covers: one drawing for each kind of wall a secret has, all fading together when it is found
   const secretMats = new Map<string, THREE.Material[]>();
@@ -173,6 +219,10 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   if (covers.length) {
     const lid = new THREE.BoxGeometry(1.001, 1.001, 0.25);
     const wall = { crackhay: () => texMat(PAL.hay, 'crack'), hay: () => texMat(PAL.hay, 'hay'), roots: () => texMat(look.earthDark, 'roots'), puddle: () => texMat(look.earth, 'earth'), lid: () => texMat(look.earth, 'earth'), lidDeep: () => texMat(look.earthDark, 'earth') };
+    // Behind a brick wall the hidden part is brick, a shade paler where Bobbin can walk in; in the attic it is planks
+    if (d.theme === 'rooftops') Object.assign(wall, { roots: () => texMat('#D9A066', 'brick', 0.9), lid: () => texMat('#D9774B', 'brick', 0.9), lidDeep: () => texMat('#D9774B', 'brick', 0.9), puddle: () => texMat('#C2410C', 'roof', 0.8) });
+    if (d.theme === 'attic') Object.assign(wall, { roots: () => texMat('#D9A066', 'wood'), lid: () => texMat(PAL.wood, 'wood'), lidDeep: () => texMat(PAL.wood, 'wood') });
+    if (d.theme === 'cloudpeak') Object.assign(wall, { roots: () => texMat('#F2729B', 'pillow', 0.95), lid: () => texMat('#C9A7FF', 'pillow', 0.95), lidDeep: () => texMat('#C9A7FF', 'pillow', 0.95) });
     for (const c of covers) {
       const m = wall[c.kind]();
       m.transparent = !!c.secret;
@@ -223,7 +273,9 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     back.add(edge);
   };
   const groundTop = -(d.theme === 'burrow' ? 6 : surface(Math.floor(d.start.x)));
-  if (d.theme === 'burrow') {
+  const behind = d.theme === 'rooftops' ? villageBackdrop(d, groundTop) : d.theme === 'attic' ? atticBackdrop(d) : d.theme === 'cloudpeak' ? cloudBackdrop(d, groundTop) : null;
+  if (behind) back.add(behind.group);
+  else if (d.theme === 'burrow') {
     // A sky with hills at the top, and the deep warm earth below
     hillCard(-16, look.hills[2], 2, groundTop + 5, 1);
     hillCard(-9, look.hills[0], 1.5, groundTop + 2.5, 3);
@@ -236,7 +288,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     hillCard(-8, look.hills[1], 1.6, groundTop + 1, 7);
   }
   // Card trees on the hills
-  for (let x = 4; x < g.w; x += 9) {
+  if (!behind) for (let x = 4; x < g.w; x += 9) {
     const tr = d.theme === 'wood' || d.theme === 'dusk' ? decoModel('trunk', 9 + ((x * 7) % 5)).group : decoModel('tree', 0.9 + ((x * 7) % 5) * 0.12).group;
     const z = x % 2 ? -8.5 : -15.5;
     tr.position.set(x + ((x * 13) % 5), groundTop + (z < -10 ? 3.3 : 0.9), z);
@@ -244,7 +296,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   }
   // Clouds and the sun
   const clouds: THREE.Group[] = [];
-  for (let i = 0; i < Math.ceil(g.w / 14); i++) {
+  if (!behind) for (let i = 0; i < Math.ceil(g.w / 14); i++) {
     const c = new THREE.Group();
     for (const [dx, dy, r] of [[0, 0, 1.2], [1.1, 0.2, 0.9], [-1.1, 0.1, 0.85], [0.3, 0.6, 0.8]] as const) put(c, sphere(r, 12, 8), mat('#FFFFFF', 0.95), dx, dy, 0, false).scale.z = 0.35;
     c.position.set(i * 14 + (i % 3) * 3, groundTop + 8 + (i % 3) * 1.6, -22 - (i % 2) * 6);
@@ -253,7 +305,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   }
   const sun = new THREE.Mesh(new THREE.CircleGeometry(2.4, 32), new THREE.MeshBasicMaterial({ color: d.theme === 'cart' || d.theme === 'dusk' ? '#D9A066' : '#FFF1A8' }));
   sun.position.set(g.w * 0.3, groundTop + 12, -40);
-  back.add(sun);
+  if (!behind) back.add(sun);
   // Foreground grass tufts in front of the page
   const tuftGeo = new THREE.ConeGeometry(0.12, 0.5, 4);
   const tufts = new THREE.InstancedMesh(tuftGeo, mat(look.grass, 0.85), Math.ceil(g.w * 1.2));
@@ -275,9 +327,10 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   const baddies: { m: BaddieModel; b: (typeof sim.baddies)[number] }[] = sim.baddies.map((b) => { const m = baddieModel(b.kind); scene.add(m.group); return { m, b }; });
   const platforms = sim.platforms.map((p) => {
     if (p.def.kind === 'snail') { const m = snailModel(); scene.add(m.group); return { p, group: m.group, update: (t: number) => m.update(t, p.dir) }; }
-    if (p.def.kind === 'cart') { const m = cartModel(); scene.add(m.group); return { p, group: m.group, update: (t: number) => m.update(t, !p.done) }; }
+    if (p.def.kind === 'cart') { const m = p.def.look ? boatModel(p.def.look) : cartModel(); scene.add(m.group); return { p, group: m.group, update: (t: number) => m.update(t, !p.done) }; }
     if (p.def.kind === 'leaf') { const m = leafModel(p.w); scene.add(m.group); return { p, group: m.group, update: (t: number) => m.update(t, p.sink) }; }
-    const m = sailModel(); scene.add(m); return { p, group: m, update: () => {} };
+    if (p.def.kind === 'hand') { const m = plankModel(p.w); scene.add(m); return { p, group: m, update: () => {} }; }
+    const m = p.w === 2 && p.def.kind === 'sail' ? sailModel() : plankModel(p.w, '#CBD5E1'); scene.add(m); return { p, group: m, update: () => {} };
   });
   // Windmill hubs and arms for the sail platforms
   const hubs = new Map<string, { cx: number; cy: number; r: number; speed: number; arms: THREE.Group }>();
@@ -294,6 +347,39 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     scene.add(arms);
     hubs.set(k, { cx: p.cx!, cy: p.cy!, r: p.r!, speed: p.speed, arms });
   }
+  // Weathervanes turn like windmills; clock hands each at their own speed
+  const drop = (x: number, y: number) => { let n = 0; const cx = Math.max(0, Math.min(g.w - 1, Math.floor(x))); while (y + n < g.h && !isSolid(tileAt(g, cx, Math.floor(y + n)))) n++; return Math.max(1, Math.min(24, Math.floor(y + n) - y)); };
+  for (const p of d.platforms) {
+    if (p.kind === 'vane' && !hubs.has(`${p.cx},${p.cy}`)) {
+      const v = vaneModel(p.r!, 0, p.look ?? 'fish', drop(p.cx!, p.cy!));
+      v.group.position.set(p.cx!, -p.cy!, 0); scene.add(v.group);
+      v.arms.userData.from = p.phase ?? 0;
+      hubs.set(`${p.cx},${p.cy}`, { cx: p.cx!, cy: p.cy!, r: p.r!, speed: p.speed, arms: v.arms });
+    }
+    if (p.kind === 'hand') {
+      const at = `${p.cx},${p.cy}`, big = Math.max(...d.platforms.filter((q) => q.kind === 'hand' && q.cx === p.cx && q.cy === p.cy).map((q) => q.r!));
+      if (!hubs.has(at)) { const c = clockModel(big); c.position.set(p.cx!, -p.cy!, 0); scene.add(c); hubs.set(at, { cx: p.cx!, cy: p.cy!, r: big, speed: 0, arms: new THREE.Group() }); }
+      const arm = handModel(p.r!, p.r === big); arm.position.set(p.cx!, -p.cy!, 0); arm.userData.from = p.phase ?? 0; scene.add(arm);
+      hubs.set(`${at}#${p.r}`, { cx: p.cx!, cy: p.cy!, r: p.r!, speed: p.speed / 60, arms: arm });
+    }
+  }
+  const rides = d.rides.map((q) => { const m = rideModel(q, drop); scene.add(m.group); return { m, boing: 0 }; });
+  const lanterns = d.lanterns.map((l) => { const m = lanternModel(); m.group.position.set(l.x + 0.5, Y(l.y) - 1, 0); scene.add(m.group); return m; });
+  const npcs = d.npcs.map((n) => { const m = npcModel(n.who); m.group.position.set(n.x + 0.5, Y(n.y) - 1, -0.45); scene.add(m.group); return { n, m, talk: 0 }; });
+  // Bouncy clouds (pillows in the castle), each squashing by itself
+  const puffCells: { x: number; y: number; t: number }[] = [];
+  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (tileAt(g, x, y) === B.Puff) puffCells.push({ x, y, t: 0 });
+  const puffAt = new Map(puffCells.map((c) => [c.y * g.w + c.x, c]));
+  const puffMesh = puffCells.length ? new THREE.InstancedMesh(puffGeo(), mat(PUFF_PINK, 0.95), puffCells.length) : null;
+  if (puffMesh) { puffMesh.castShadow = true; scene.add(puffMesh); }
+  const drawPuff = (c: { x: number; y: number; t: number }, i: number) => { const k = Math.sin(c.t * 14) * c.t * 0.9; puffMesh!.setMatrixAt(i, mx4.compose(v3.set(c.x + 0.5, Y(c.y) - 0.42, 0), q.identity(), s3.set(1 + k * 0.25, 1 - k * 0.5, 1 + k * 0.25))); };
+  // Cloud stairs: a star marks the step to land on, and the rest wait as faint outlines
+  const stairs = d.stairs.map((st) => {
+    const star = put(scene, new THREE.OctahedronGeometry(0.28), mat('#FFD84D', 0.4, '#F5A524'), st.x + st.w / 2, Y(st.y) + 0.9, 0.5, false);
+    star.scale.z = 0.5;
+    const clouds = st.cells.map(([x, y]) => { const c = new THREE.Mesh(puffGeo(), new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.95, transparent: true, opacity: 0.18, depthWrite: false })); c.position.set(x + 0.5, Y(y) - 0.42, 0); scene.add(c); return { c, k: 0 }; });
+    return { star, clouds };
+  });
   const coins = sim.coins.map((c) => { const m = dragonCoinModel(c.had); m.position.set(c.x + 0.5, Y(c.y) - 0.5, 0.2); scene.add(m); return { c, m }; });
   const page = sim.page ? (() => { const m = pageModel(); m.position.set(sim.page!.x + 0.5, Y(sim.page!.y) - 0.5, 0.25); scene.add(m); return m; })() : null;
   const items = sim.items.map((it) => { const m = itemModel(it.kind); m.position.set(it.x + 0.5, Y(it.y) - 0.5, 0.2); scene.add(m); return { it, m }; });
@@ -319,6 +405,23 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   });
   // Wind gusts: a soft column with leaves whirling up through it
   const gusts = d.gusts.map((q) => {
+    if (q.period) {
+      // A chimney that huffs, then puffs: soft smoke, lilac going to cream, for as long as it blows
+      const smoke = Array.from({ length: 5 }, (_, i) => { const c = new THREE.Mesh(cloudPuff, new THREE.MeshStandardMaterial({ color: new THREE.Color('#C9A7FF').lerp(new THREE.Color('#FFF8EC'), i / 4), roughness: 1, transparent: true, depthWrite: false })); scene.add(c); return c; });
+      const cap = put(scene, rbox(q.w + 0.3, 0.3, DEPTH + 0.24, 0.1, 2), mat('#FFF8EC', 0.7), q.x + q.w / 2, Y(q.y + q.h) - 0.1, 0);
+      return () => {
+        const p = sim.time % q.period!, on = q.on!, huff = Math.max(0, 1 - (q.period! - p) / 0.5), k = p / on;
+        cap.scale.set(1 + huff * 0.18, 1 - huff * 0.4, 1 + huff * 0.1);
+        smoke.forEach((c, i) => {
+          const u = k * 1.5 - i * 0.12, show = u > 0 && u < 1.15;
+          c.visible = show; if (!show) return;
+          const r = (0.7 + u * 1.3) * Math.min(1.6, q.w * 0.75);
+          c.scale.set(r, r * 0.9, r * 0.7);
+          c.position.set(q.x + q.w / 2 + Math.sin(i * 2.1 + u * 3) * 0.3, Y(q.y + q.h) + u * q.h, -0.2 - i * 0.1);
+          (c.material as THREE.MeshStandardMaterial).opacity = 0.75 * Math.min(1, u * 6) * Math.max(0, 1.15 - u);
+        });
+      };
+    }
     const col = new THREE.Mesh(new THREE.PlaneGeometry(q.w, q.h), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.14, depthWrite: false }));
     col.position.set(q.x + q.w / 2, Y(q.y + q.h / 2), -0.75);
     scene.add(col);
@@ -344,7 +447,12 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
       curls.forEach((c, i) => { const k = (i / curls.length + t * 0.25) % 1; c.position.y = Y(q.y + q.h * (1 - k)); c.rotation.z = t * 2 + i; (c.material as THREE.MeshBasicMaterial).opacity = 0.5 * Math.sin(k * Math.PI); });
     };
   });
-  const honk = deco.find((x) => x.dc.kind === 'honkington')?.m as ReturnType<typeof honkington> | undefined;
+  const honk = deco.find((x) => x.dc.kind === 'honkington' || x.dc.kind === 'balloon')?.m as ReturnType<typeof honkington> | undefined;
+  // In the parade the goslings and the lanterns each have a little boat
+  const parade = d.platforms.find((p) => p.kind === 'cart')?.look;
+  const small = (parent: THREE.Object3D, y: number) => { const b = boatModel(parade === 'leaf' ? 'leaf' : 'little'); b.group.scale.set(0.45, 0.6, 0.6); b.group.position.set(-0.68, y, 0.35); parent.add(b.group); return b; };
+  const fleet = parade ? [...lanterns.map((l) => small(l.group, 0.02)), ...baddies.filter((b) => b.b.kind === 'nightgosling').map((b) => small(b.m.group, 0.08))] : [];
+
   const props = d.clues.map((c) => {
     const p = c.kind === 'birds' || c.kind === 'rabbit' || c.kind === 'chimes' || c.kind === 'wobble' ? clueProp(c.kind) : null;
     if (p) { p.group.position.set(c.x + 0.5, Y(c.y) - 1, -0.2); scene.add(p.group); }
@@ -422,7 +530,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     bobbin.group.position.set(hx, Y(hy), 0.15);
     bobbin.update(dt, t, {
       speed: Math.min(1, Math.abs(h.vx) / 7), air: !h.onGround, vy: h.vy, glide: h.gliding && h.bubble <= 0, scamper: h.scampering, facing: h.facing,
-      tumble: sim.tumbleT > 0 ? 1 - sim.tumbleT / 0.9 : 0, flash: sim.invuln > 0, bubble: h.bubble > 0,
+      hang: !!h.ride && d.rides[h.ride.i].kind === 'line', tumble: sim.tumbleT > 0 ? 1 - sim.tumbleT / 0.9 : 0, flash: sim.invuln > 0, bubble: h.bubble > 0,
     });
     bobbin.group.visible = sim.tumbleT <= 0.45 || Math.floor(t * 12) % 2 === 0 ? bobbin.group.visible : false;
     // Wisp floats behind Bobbin's shoulder and glows near secrets
@@ -450,7 +558,23 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     // Platforms
     for (const pl of platforms) { pl.group.position.set(pl.p.x, Y(pl.p.y), 0); pl.update(t); }
     for (const gu of gusts) gu(t);
-    for (const hb of hubs.values()) hb.arms.rotation.z = -sim.time * hb.speed * Math.PI * 2;
+    for (const hb of hubs.values()) hb.arms.rotation.z = -(sim.time * hb.speed + (hb.arms.userData.from ?? 0)) * Math.PI * 2;
+    behind?.update(t);
+    fleet.forEach((b, i) => b.update(t + i, false));
+    for (const e of sim.events) {
+      if (e.t === 'sock') { const n = rides.reduce((b, _, i) => (Math.hypot(d.rides[i].x - hx, d.rides[i].y - h.y) < Math.hypot(d.rides[b].x - hx, d.rides[b].y - h.y) ? i : b), 0); rides[n].boing = 1; }
+      if (e.t === 'puff') { const c = puffAt.get(e.y * g.w + e.x); if (c) c.t = 1; }
+      if (e.t === 'npc') npcs[e.i].talk = 3;
+    }
+    rides.forEach((rd) => { rd.boing = Math.max(0, rd.boing - dt * 2); rd.m.update(t, rd.boing); });
+    lanterns.forEach((m, i) => m.update(t, sim.lit[i], dt));
+    npcs.forEach((n) => { n.talk = Math.max(0, n.talk - dt); n.m.update(t, n.talk > 0); });
+    if (puffMesh) { let moved = t === 0; puffCells.forEach((c, i) => { if (c.t > 0 || t === 0) { c.t = Math.max(0, c.t - dt * 1.8); drawPuff(c, i); moved = true; } }); if (moved) puffMesh.instanceMatrix.needsUpdate = true; }
+    stairs.forEach((st, i) => {
+      const got = sim.stairs[i];
+      st.star.visible = !got.on; st.star.rotation.y = t * 2; st.star.position.y += Math.sin(t * 3) * 0.002;
+      st.clouds.forEach((c, n) => { if (n < got.n && c.k < 1) { c.k = Math.min(1, c.k + dt * 4); const m = c.c.material as THREE.MeshStandardMaterial; m.opacity = 0.18 + c.k * 0.82; m.transparent = c.k < 1; m.depthWrite = c.k > 0.5; c.c.scale.setScalar(1 + Math.sin(c.k * Math.PI) * 0.3); c.c.castShadow = true; } });
+    });
     // Coins, page, items
     for (const { c, m } of coins) { m.visible = !c.taken; m.rotation.y = t * 2.2; m.position.y = Y(c.y) - 0.5 + Math.sin(t * 2 + c.x) * 0.08; }
     if (page && sim.page) {

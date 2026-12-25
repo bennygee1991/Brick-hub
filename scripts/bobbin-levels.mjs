@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const OUT = process.env.OUT ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'games', 'bobbin', 'levels');
 // --only 2- writes just the levels whose id starts with 2- (so World 1's maps are left alone)
 const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
-const TILE = { '.': 0, '#': 1, d: 2, H: 3, W: 4, '-': 5, c: 6, X: 7, R: 8, '~': 9, p: 10, S: 11 };
+const TILE = { '.': 0, '#': 1, d: 2, H: 3, W: 4, '-': 5, c: 6, X: 7, R: 8, '~': 9, p: 10, S: 11, r: 12, C: 13, s: 14, g: 15, L: 16, b: 17, u: 18 };
 const PX = 32;
 
 function level(id, w, h, props) {
@@ -42,6 +42,14 @@ function level(id, w, h, props) {
     baddie(kind, x, y, range = 3, speed = 1) { return L.o('baddie', x, y, { kind, range, speed }); },
     leaf(x, y, range = 3, w = 2, speed = 1.1) { return L.o('platform', x, y, { kind: 'leaf', w, range, speed }); },
     gust(x, y, ww, hh) { return L.o('gust', x, y, {}, '', ww, hh); },
+    puff(x, y, ww, hh, period = 2, on = 1) { return L.o('gust', x, y, { period, on }, '', ww, hh); },
+    line(x, y, x2, y2, socks = '') { return L.o('line', x, y, { x2, y2, ...(socks ? { socks } : {}) }); },
+    rainbow(x, y, x2, y2) { return L.o('rainbow', x, y, { x2, y2 }); },
+    vane(cx, cy, r, look, speed = 0.06) { for (const phase of [0, 0.5]) L.o('platform', Math.floor(cx), Math.floor(cy), { kind: 'vane', w: 2, cx, cy, r, speed, phase, look }); return L; },
+    clock(cx, cy, hour, minute) { L.o('platform', Math.floor(cx), Math.floor(cy), { kind: 'hand', w: 3, cx, cy, r: hour, speed: 1.5, phase: 0.5 }); return L.o('platform', Math.floor(cx), Math.floor(cy), { kind: 'hand', w: 3, cx, cy, r: minute, speed: 3, phase: 0 }); },
+    npc(who, x, y, say) { return L.o('npc', x, y, { who, say }); },
+    lantern(...at) { for (const [x, y] of at) L.o('lantern', x, y); return L; },
+    stairs(x, y, ww, hh, cells) { return L.o('stairs', x, y, { cells: cells.map((c) => c.join(',')).join(';') }, '', ww, hh); },
   };
   return { L, helpers };
 }
@@ -361,6 +369,171 @@ const levels = [];
   levels.push(lv);
 }
 
+// ================================================================ World 3: Puddlewick Rooftops
+
+/** A brick house from x0 to x1 with its roof at row top, down to the street. */
+const house = (L, x0, x1, top, street, roof = 'r') => L.fill(x0, top, x1, top, roof).fill(x0, top + 1, x1, street - 1, 'b');
+/** Buttons just under a washing line, where Bobbin's middle goes. */
+const lineBtns = (L, x, y, x2, y2, n) => { for (let i = 0; i < n; i++) { const t = (i + 1) / (n + 1); L.btn(Math.floor(x + (x2 - x) * t), Math.floor(y + (y2 - y) * t + Math.sin(Math.PI * t) * 0.6 + 0.5)); } return L; };
+
+// ---------------------------------------------------------------- 3-1 Lamplight Lane
+{
+  const lv = level('3-1', 150, 18, { version: 1, name: 'Lamplight Lane', theme: 'rooftops', intro: 'Light the lanterns all the way down the lane!' });
+  const { L } = lv;
+  L.ground(0, 149, 14).o('start', 3, 13)
+    .npc('thimbleby', 7, 13, 'Home at last, my little Bobbin! I would come too, but I have a very special order to finish.')
+    .npc('dozy', 11, 13, 'Will you light the lanterns for me? Just run by them. Yaaawn. Mind how you go!');
+  // Mrs Thimbleby's shop: the Buttons go straight into the wall under the sign
+  house(L, 17, 25, 9, 14).fill(14, 11, 16, 11, 's').carve(18, 11, 24, 13).fill(17, 12, 17, 13, 'R').btns(13, 16, 13).btns(19, 21, 13).btns(23, 24, 13)
+    .clue('trail1', 'trail', 15, 13).secret('sign-room', 17, 11, 8, 3, ['trail1']).o('coin', 22, 12, { i: 0 })
+    .lantern([21, 8]).btns(18, 24, 8, 3)
+    .stone('scamper', 28, 13, 'See the chimney? Jump at it and keep pushing. Bobbin runs right up the side!', 'scamper')
+    .fill(32, 12, 33, 13, 'C').fill(38, 12, 39, 13, 'C').fill(44, 11, 45, 13, 'C').btns(32, 33, 10).btns(38, 39, 10).btns(44, 45, 9)
+    .o('spool', 48, 13);
+  // Flat roofs, with a puddle that has a coin at the bottom
+  house(L, 52, 65, 10, 14).helper(50, 51, 12).fill(57, 10, 60, 10, 'p').carve(57, 11, 60, 12)
+    .clue('moon1', 'reflection', 58, 9).secret('moon-puddle', 57, 11, 4, 2, ['moon1']).o('coin', 58, 12, { i: 1 })
+    .lantern([54, 9]).btns(62, 64, 9).baddie('nightgosling', 63, 9, 2);
+  house(L, 69, 81, 8, 14, 'L').btns(66, 68, 6).btns(71, 79, 7, 2).baddie('nightgosling', 76, 7, 4).lantern([80, 7]);
+  house(L, 85, 95, 11, 14).btns(82, 84, 7).btns(87, 93, 10, 3).lantern([90, 10])
+    .o('spool', 99, 13)
+    // Window sills up to the tall chimney, and on over the lane
+    .fill(103, 11, 105, 11, 's').fill(108, 8, 109, 13, 'C').o('coin', 108, 5, { i: 2 }).btns(103, 105, 10, 2)
+    .fill(112, 7, 114, 7, 's').fill(117, 5, 119, 5, 's').btns(112, 114, 6, 2).o('page', 118, 4)
+    .baddie('nightgosling', 122, 13, 4).btns(112, 126, 13, 2).lantern([128, 13])
+    .stone('bell', 133, 13, 'Ring the bell to finish the level!', 'bell').btns(135, 139, 13, 2).o('bell', 142, 13)
+    .deco('sign', 13, 14).deco('flowers', 29, 14).deco('lantern', 36, 9).deco('flowers', 49, 14).deco('fence', 100, 14).deco('flowers', 116, 14).deco('fence', 146, 14);
+  levels.push(lv);
+}
+
+// ---------------------------------------------------------------- 3-2 Washing Line Way
+{
+  const lv = level('3-2', 170, 20, { version: 1, name: 'Washing Line Way', theme: 'rooftops', intro: 'Whee! Ride the washing lines!' });
+  const { L } = lv;
+  const line = (x, y, x2, y2, n, socks) => lineBtns(L.line(x, y, x2, y2, socks), x, y, x2, y2, n);
+  L.ground(0, 169, 16).o('start', 3, 15)
+    .npc('dozy', 7, 15, 'Jump up and hang on to the washing line. Jump again to let go. Mind how you go!');
+  house(L, 13, 21, 12, 16).fill(10, 14, 12, 14, 's').lantern([16, 11]);
+  line(19.5, 9.5, 31, 11.5, 4);
+  house(L, 31, 38, 14, 16).baddie('pigeon', 35, 13, 0).fill(40, 11, 42, 11, 's').btns(40, 42, 10, 2);
+  house(L, 44, 52, 8, 16, 'L').helper(42, 43, 14).lantern([46, 7]);
+  // The first long zip, over the brook
+  line(51, 5.5, 77, 13, 8);
+  L.o('coin', 65, 10, { i: 0 }).baddie('nightgosling', 62, 15, 4).btns(56, 60, 15, 2)
+    .o('spool', 80, 15).lantern([82, 15])
+    // Socks to boing on, up to a line above everything
+    .stone('socks', 78, 15, 'Land on a sock and boing!', 'sock').clue('birds1', 'birds', 84, 15);
+  line(86, 12.6, 96, 12.9, 0, '0.3,0.7');
+  line(92, 7.8, 102, 8.2, 0, '0.25,0.7');
+  line(98, 3.2, 120, 6.4, 6);
+  L.o('coin', 109, 5, { i: 1 }).secret('high-line', 98, 2, 22, 5, ['birds1']).baddie('nightgosling', 106, 15, 4).btns(100, 112, 15, 3);
+  house(L, 118, 126, 12, 16).fill(115, 14, 117, 14, 's').baddie('pigeon', 122, 11, 0).lantern([125, 11])
+    // Count the pegs to mend the bridge
+    .fill(131, 16, 136, 17, '~').ground(131, 136, 18).o('bridge', 131, 16, {}, '', 6, 1).arc(131, 136, 13, 1)
+    .clue('chimes1', 'chimes', 139, 15);
+  // A house with a hollow drainpipe, and a room at the bottom of it
+  house(L, 142, 151, 10, 16, 'L').carve(143, 13, 148, 15).fill(142, 14, 142, 15, 'R').o('page', 147, 15).btns(144, 146, 15).secret('drainpipe', 142, 13, 7, 3, ['chimes1'])
+    .fill(138, 13, 140, 13, 's').fill(146, 8, 147, 9, 'C').o('coin', 146, 5, { i: 2 }).baddie('pigeon', 144, 9, 0).lantern([150, 9]);
+  line(150.5, 7, 161, 12.5, 4);
+  L.baddie('pigeon', 157, 15, 0).o('bell', 165, 15)
+    .deco('flowers', 9, 16).deco('fence', 24, 16).deco('reeds', 129, 16).deco('reeds', 138, 16).deco('flowers', 99, 16).deco('fence', 112, 16);
+  levels.push(lv);
+}
+
+// ---------------------------------------------------------------- 3-3 Chimney Tops
+{
+  const lv = level('3-3', 160, 22, { version: 1, name: 'Chimney Tops', theme: 'rooftops', intro: 'Puff! Ride the chimney smoke up high!' });
+  const { L } = lv;
+  L.ground(0, 159, 19).o('start', 3, 18)
+    .npc('dozy', 7, 18, 'Wait for the chimney to puff. Then jump, and hold Jump to float up. Mind how you go!');
+  house(L, 13, 25, 15, 19).fill(10, 17, 12, 17, 's').btns(14, 18, 14, 2).lantern([15, 14])
+    .puff(20, 5, 3, 10).fill(23, 7, 28, 7, 's').btns(24, 26, 6).o('coin', 28, 4, { i: 0 }).btns(20, 21, 9).btns(20, 21, 12);
+  house(L, 30, 40, 13, 19, 'L').helper(26, 28, 15).btns(31, 39, 12, 2)
+    .fill(41, 13, 50, 13, 'g').baddie('roly', 46, 12, 3);
+  house(L, 51, 58, 13, 19).o('spool', 53, 12).lantern([57, 12])
+    // Round on a weathervane, or up from the street
+    .fill(59, 16, 61, 16, 's').fill(84, 16, 85, 16, 's').fill(104, 16, 105, 16, 's').fill(142, 16, 143, 16, 's').fill(144, 14, 145, 14, 's')
+    .vane(64.5, 10, 3.5, 'fish').btns(63, 65, 5).btns(61, 68, 18, 2);
+  house(L, 71, 82, 11, 19, 'L').stone('sock', 74, 10, 'A chimney with no smoke, and a sock on top. I wonder what is down there?', 'sockdown')
+    .o('door', 78, 10, { kind: 'chimney', exit: '3-g' }, 'sock-chimney').secret('sock-chimney', 77, 9, 3, 2, ['sock']).lantern([81, 10])
+    .fill(83, 11, 92, 11, 'g').baddie('roly', 88, 10, 3).btns(84, 91, 8, 2);
+  // The chimney that carries you up to a garden on the roof
+  house(L, 93, 103, 12, 19).o('spool', 95, 11).clue('wobble1', 'wobble', 97, 11).puff(100, 2, 2, 10).btns(100, 101, 5).btns(100, 101, 8)
+    .fill(104, 4, 113, 4, 's').secret('roof-garden', 104, 1, 10, 3, ['wobble1']).o('coin', 107, 3, { i: 1 }).o('page', 111, 3).btns(105, 106, 3).btns(108, 110, 3).btns(112, 113, 3)
+    .vane(109.5, 11, 3.5, 'teapot').btns(108, 110, 6);
+  house(L, 116, 124, 12, 19, 'L').lantern([119, 11]).fill(125, 12, 133, 12, 'g').baddie('roly', 130, 11, 3).btns(126, 132, 9, 2);
+  house(L, 134, 141, 11, 19).puff(137, 3, 2, 8).btns(137, 138, 6)
+    .vane(146.5, 9, 3.5, 'boot').o('coin', 146, 4, { i: 2 });
+  house(L, 152, 159, 11, 19).lantern([153, 10]).o('bell', 157, 10)
+    .deco('flowers', 9, 19).deco('fence', 27, 19).deco('flowers', 60, 19).deco('fence', 86, 19).deco('flowers', 106, 4).deco('flowers', 110, 4).deco('fence', 128, 19);
+  levels.push(lv);
+}
+
+// ---------------------------------------------------------------- 3-g Moonbeam Attic
+{
+  const lv = level('3-g', 96, 18, { version: 1, name: 'Moonbeam Attic', theme: 'attic', intro: 'Gran\'s attic, full of Buttons!' });
+  const { L } = lv;
+  L.ground(0, 95, 15, 'W').o('start', 2, 14).btns(5, 10, 14).btns(5, 10, 12)
+    // Towers of thread, each taller than the last
+    .fill(13, 13, 14, 14, 'W').fill(18, 11, 19, 14, 'W').fill(23, 9, 24, 14, 'W').fill(28, 7, 29, 14, 'W').fill(33, 5, 34, 14, 'W')
+    .btns(13, 14, 12).btns(18, 19, 10).btns(23, 24, 8).btns(28, 29, 6).o('coin', 33, 3, { i: 0 }).btn(34, 4)
+    .fill(21, 12, 22, 12, '-').fill(26, 12, 27, 12, '-').fill(31, 12, 32, 12, '-').fill(31, 9, 32, 9, '-')
+    .btns(15, 17, 14).btns(20, 22, 14).btns(25, 27, 14).btns(30, 32, 14)
+    // A shelf up in the rafters: the pins that chime are right under it
+    .clue('chimes1', 'chimes', 41, 14).fill(38, 4, 50, 4, '-').btns(38, 50, 3).btns(39, 49, 1, 2).secret('rafters', 38, 0, 13, 4, ['chimes1'])
+    .arc(37, 46, 12, 2)
+    // Behind the button jars
+    .fill(56, 11, 64, 14, 'W').carve(57, 12, 63, 14).fill(56, 13, 56, 14, 'R').clue('trail1', 'trail', 54, 14).btns(52, 55, 14).btns(58, 59, 14).o('page', 61, 14).btns(62, 63, 14)
+    .secret('jar-nook', 56, 12, 8, 3, ['trail1']).fill(52, 13, 53, 13, '-').btns(57, 63, 10, 2)
+    .fill(68, 12, 70, 12, '-').fill(73, 10, 75, 10, '-').fill(78, 12, 80, 12, '-').btns(68, 70, 11).btns(73, 75, 9).btns(78, 80, 11)
+    .btns(67, 85, 14, 2).o('bell', 90, 14);
+  levels.push(lv);
+}
+
+// ---------------------------------------------------------------- 3-4 Clock Tower Climb
+{
+  const lv = level('3-4', 60, 60, { version: 1, name: 'Clock Tower Climb', theme: 'rooftops', intro: 'Up, up, up! Ring the big bell at the top!' });
+  const { L } = lv;
+  const floor = (y) => L.fill(18, y, 42, y, '-');
+  L.ground(0, 59, 57).o('start', 3, 56).npc('dozy', 7, 56, 'The bell is right at the top. The floors catch you if you slip. Yaaawn. Mind how you go!')
+    .fill(17, 7, 17, 53, 'b').fill(43, 7, 43, 53, 'b').btns(10, 15, 56).btns(45, 50, 56)
+    // The bottom room
+    .fill(21, 54, 24, 54, '-').fill(27, 52, 30, 52, '-').fill(34, 50, 37, 50, '-').btns(22, 23, 53).btns(28, 29, 51).btns(35, 36, 49).lantern([40, 56]).baddie('nightgosling', 32, 56, 4);
+  floor(47);
+  // The cog room, with the bell-ropes next door
+  L.o('spool', 20, 46).lantern([40, 46]).vane(30.5, 41, 3.5, 'cog', 0.05).btns(29, 31, 36)
+    .fill(7, 40, 16, 47, 'b').carve(8, 43, 16, 46).fill(17, 45, 17, 46, 'R').clue('wisp1', 'wisp', 19, 46).btns(9, 15, 46, 2).o('coin', 9, 44, { i: 0 }).secret('rope-room', 8, 43, 10, 4, ['wisp1']);
+  floor(35);
+  // Scamper up the big wall, then up the shelves
+  L.o('spool', 20, 34).lantern([23, 34]).fill(35, 30, 42, 34, 'b').helper(33, 34, 32).btns(37, 41, 29, 2).o('coin', 41, 27, { i: 1 }).baddie('nightgosling', 28, 34, 3)
+    .fill(29, 27, 32, 27, '-').btns(30, 31, 26);
+  floor(24);
+  // The clock itself: ride the hands
+  L.o('spool', 20, 23).lantern([24, 23]).clock(30.5, 14, 3.5, 6).btns(24, 25, 14).btns(36, 37, 14)
+    .fill(38, 21, 40, 21, '-').fill(43, 15, 51, 21, 'b').carve(44, 17, 50, 19).fill(43, 18, 43, 19, 'R').fill(41, 20, 42, 20, '-')
+    .clue('chimes1', 'chimes', 37, 23).btns(45, 47, 19).o('page', 49, 19).secret('behind-clock', 43, 17, 8, 3, ['chimes1'])
+    .fill(19, 6, 41, 6, 's').lantern([21, 5]).btns(23, 27, 5, 2).btns(34, 38, 5, 2).o('coin', 38, 3, { i: 2 }).o('bell', 30, 5)
+    .deco('tower', 30.5, 57).deco('flowers', 12, 57).deco('fence', 50, 57);
+  levels.push(lv);
+}
+
+// ---------------------------------------------------------------- 3-f Paper Boat Parade
+{
+  const lv = level('3-f', 200, 16, { version: 1, name: 'Paper Boat Parade', theme: 'rooftops', intro: 'All aboard! The lantern parade is starting!' });
+  const { L } = lv;
+  L.fill(0, 12, 171, 13, '~').ground(0, 171, 14).ground(172, 199, 12).o('start', 3, 10)
+    .o('platform', 2, 11, { kind: 'cart', w: 3, range: 166, speed: 4, look: 'boat' });
+  for (const x of [28, 48, 66, 84, 104, 124, 142, 158]) L.baddie('nightgosling', x, 11, 0);
+  for (const x of [15, 36, 56, 73, 112, 131, 148]) L.arc(x, x + 5, 8, 2);
+  L.fill(42, 8, 45, 8, 's').o('coin', 44, 6, { i: 0 }).btn(43, 7).fill(94, 8, 97, 8, 's').o('coin', 96, 5, { i: 1 }).btn(95, 7)
+    .lantern([12, 10], [33, 10], [53, 10], [71, 10], [90, 10], [110, 10], [129, 10], [152, 10])
+    .o('page', 180, 11).o('bell', 190, 11)
+    .deco('reeds', 173, 12);
+  for (const x of [20, 40, 61, 79, 99, 118, 137, 155]) L.deco('cheer', x, 12);
+  L.deco('balloon', 181, 12).deco('fence', 175, 12).deco('flowers', 187, 12).deco('fence', 195, 12);
+  levels.push(lv);
+}
+
 // ---------------------------------------------------------------- save
 
 mkdirSync(OUT, { recursive: true });
@@ -373,10 +546,10 @@ for (const lv of levels.filter((l) => l.L.id.startsWith(ONLY))) {
     lv.L.g.forEach((row, y) => console.log(row.map((ch, x) => mark.get(`${x},${y}`) ?? ch).join('')));
   }
 }
-const names = ['empty', 'ground', 'dirt', 'hay', 'wood', 'ledge', 'cloud', 'crackhay', 'roots', 'pond', 'puddle', 'stone'];
+const names = ['empty', 'ground', 'dirt', 'hay', 'wood', 'ledge', 'cloud', 'crackhay', 'roots', 'pond', 'puddle', 'stone', 'roof', 'chimney', 'sill', 'gutter', 'slate', 'brick', 'puff'];
 writeFileSync(join(OUT, 'puddlewick.tsj'), JSON.stringify({
-  type: 'tileset', version: '1.10', tiledversion: '1.10.2', name: 'puddlewick', tilewidth: PX, tileheight: PX, tilecount: 11, columns: 11,
-  image: 'puddlewick.png', imagewidth: PX * 11, imageheight: PX, margin: 0, spacing: 0,
+  type: 'tileset', version: '1.10', tiledversion: '1.10.2', name: 'puddlewick', tilewidth: PX, tileheight: PX, tilecount: names.length - 1, columns: names.length - 1,
+  image: 'puddlewick.png', imagewidth: PX * (names.length - 1), imageheight: PX, margin: 0, spacing: 0,
   tiles: names.slice(1).map((n, i) => ({ id: i, type: n, properties: [{ name: 'name', type: 'string', value: n }] })),
 }, null, 1));
 console.log(`Saved ${levels.filter((l) => l.L.id.startsWith(ONLY)).length} levels to ${OUT}`);

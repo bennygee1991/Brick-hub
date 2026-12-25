@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ALL_LEVELS, parseLevel, WORLD1, WORLD2 } from '../src/games/bobbin/levels';
+import { ALL_LEVELS, parseLevel, WORLD1, WORLD2, WORLD3 } from '../src/games/bobbin/levels';
+import { LANTERNS_IN } from '../src/games/bobbin/worlds';
 import { validateLevel } from '../src/games/bobbin/reach';
 
 const load = (id: string) => parseLevel(id, readFileSync(`${process.cwd()}/src/games/bobbin/levels/${id}.tmj`, 'utf8'));
@@ -26,6 +27,21 @@ describe('Bobbin levels', () => {
     expect(all.filter((d) => d.page).length).toBe(3);
     expect(all.some((d) => d.platforms.some((p) => p.kind === 'leaf'))).toBe(true);
     expect(all.some((d) => d.gusts.length > 0)).toBe(true);
+  });
+
+  it('World 3 has 15 Dragon Coins, 6 Story Pages and lanterns to light, with lines, puffs, vanes and clock hands', () => {
+    const all = WORLD3.map((l) => load(l.id));
+    expect(all.reduce((n, d) => n + d.coins.length, 0)).toBe(15);
+    expect(all.filter((d) => d.page).length).toBe(6);
+    expect(all.map((d) => d.lanterns.length)).toEqual([5, 5, 5, 0, 5, 8]);
+    for (const d of all) expect(LANTERNS_IN[d.id] ?? 0, d.id).toBe(d.lanterns.length);
+    expect(load('3-2').rides.length).toBeGreaterThanOrEqual(6);
+    expect(load('3-3').gusts.filter((q) => q.period).length).toBe(3);
+    expect(new Set(load('3-3').platforms.map((p) => p.look))).toEqual(new Set(['fish', 'teapot', 'boot']));
+    expect(load('3-4').platforms.filter((p) => p.kind === 'hand').length).toBe(2);
+    expect(load('3-g').baddies.length).toBe(0);
+    expect(load('3-g').buttons.length).toBeGreaterThanOrEqual(90);
+    for (const d of all.filter((x) => !['3-g', '3-f'].includes(x.id))) expect(d.buttons.length, d.id).toBeGreaterThanOrEqual(40);
   });
 
   it('gives every ordinary level 3 coins and at least two secrets, each with a clue', () => {

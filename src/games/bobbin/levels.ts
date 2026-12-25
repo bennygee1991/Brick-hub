@@ -14,14 +14,15 @@
  */
 import { z } from 'zod';
 import { BOBBIN_LEVEL_NAMES } from './levelNames';
-import { B, type Grid } from './physics';
+import { LAST_TILE, type Grid, type Ride } from './physics';
 import { COINS_IN, worldNo, WORLDS } from './worlds';
 
-export type Theme = 'meadow' | 'burrow' | 'glade' | 'cart' | 'wood' | 'dusk';
-export type BaddieKind = 'beetle' | 'puffball' | 'gosling' | 'thistlehog' | 'crow';
+export type Theme = 'meadow' | 'burrow' | 'glade' | 'cart' | 'wood' | 'dusk' | 'rooftops' | 'attic' | 'cloudpeak';
+export type BaddieKind = 'beetle' | 'puffball' | 'gosling' | 'thistlehog' | 'crow' | 'nightgosling' | 'pigeon' | 'roly' | 'skygosling';
+export type NpcKind = 'dozy' | 'thimbleby' | 'owl' | 'countess';
 export type ClueKind = 'trail' | 'crack' | 'birds' | 'rabbit' | 'chimes' | 'stone' | 'reflection' | 'wobble' | 'wisp';
 export type ItemKind = 'seed' | 'berry' | 'puff';
-export type DecoKind = 'windmill' | 'tree' | 'sunflower' | 'fence' | 'flowers' | 'mushroom' | 'lantern' | 'haystack' | 'sign' | 'cottage' | 'honkington' | 'hayPile' | 'reeds' | 'goosegate' | 'trunk' | 'owl' | 'fern';
+export type DecoKind = 'windmill' | 'tree' | 'sunflower' | 'fence' | 'flowers' | 'mushroom' | 'lantern' | 'haystack' | 'sign' | 'cottage' | 'honkington' | 'hayPile' | 'reeds' | 'goosegate' | 'trunk' | 'owl' | 'fern' | 'cheer' | 'balloon' | 'tower';
 
 export interface LevelInfo {
   id: string;
@@ -39,10 +40,11 @@ export interface LevelInfo {
 const TEACHES: Record<string, string> = {
   '1-1': 'Run, jump and glide', '1-2': 'Windmill sails and Bumblebeetles', '1-3': 'Burrows and the Bounce Bloom', '1-4': 'Puffballs, Sleepy Snails and a bridge',
   '1-g': 'A hidden Button garden', '1-f': 'The runaway hay cart',
+  '3-1': 'Run up walls and light lanterns', '3-2': 'Washing lines and bouncy socks', '3-3': 'Chimney puffs and weathervanes', '3-g': 'Gran\'s attic of Buttons', '3-4': 'Cogs and clock hands', '3-f': 'A paper boat in the lantern parade',
   '2-1': 'Leaf platforms that drift down', '2-2': 'Glide up on the wind', '2-3': 'Rope bridges at owl-light',
 };
 /** Levels that are a ride. */
-const RIDES = ['1-f'];
+const RIDES = ['1-f', '3-f'];
 
 export const ALL_LEVELS: LevelInfo[] = WORLDS.flatMap((w) => {
   const path = w.levels.filter((id) => !w.hidden.includes(id));
@@ -55,6 +57,8 @@ const ofWorld = (n: number) => ALL_LEVELS.filter((l) => worldNo(l.id) === n);
 export const WORLD1 = ofWorld(1);
 /** World 2, Whistlewood: giant trees, drifting leaves and wind gusts. */
 export const WORLD2 = ofWorld(2);
+/** World 3, Puddlewick Rooftops: washing lines, chimney puffs and a clock tower, at night. */
+export const WORLD3 = ofWorld(3);
 export const worldOf = worldNo;
 export const levelInfo = (id: string) => ALL_LEVELS.find((l) => l.id === id);
 
@@ -65,7 +69,10 @@ export interface Clue extends Pt { id: string; kind: ClueKind; text?: string; pi
 export interface Secret extends Rect { id: string; clues: string[] }
 export interface BaddieDef extends Pt { kind: BaddieKind; range: number; speed: number }
 export interface PlatformDef extends Pt {
-  kind: 'snail' | 'sail' | 'cart' | 'leaf';
+  /** `vane` turns like a windmill with two arms; `hand` is one hand of a clock (its speed is turns a minute). */
+  kind: 'snail' | 'sail' | 'cart' | 'leaf' | 'vane' | 'hand';
+  /** cart: 'boat' or 'leaf' instead of the hay cart. vane: 'fish', 'teapot' or 'boot'. */
+  look?: string;
   w: number;
   /** snail and cart: tiles to travel right (snail goes back and forth). leaf: tiles it sinks while ridden. */
   range: number;
@@ -73,8 +80,10 @@ export interface PlatformDef extends Pt {
   /** sail: the hub and radius of the windmill, and which of the four sails. */
   cx?: number; cy?: number; r?: number; phase?: number;
 }
-export interface DoorDef extends Pt { id: string; to?: string; exit?: string; kind: 'burrow' | 'log' }
+export interface DoorDef extends Pt { id: string; to?: string; exit?: string; kind: 'burrow' | 'log' | 'chimney' }
 export interface BridgeDef extends Pt { w: number }
+/** Wind to rise on. A chimney puff blows for `on` seconds of every `period`. */
+export interface GustDef extends Rect { period?: number; on?: number }
 export interface Deco extends Pt { kind: DecoKind; s: number }
 
 export interface LevelData {
@@ -102,7 +111,14 @@ export interface LevelData {
   /** Where a Bounce Bloom seed is meant to be planted (for Wisp and the validator). */
   plantSpots: Pt[];
   /** Wind gusts: hold Jump inside one to rise. */
-  gusts: Rect[];
+  gusts: GustDef[];
+  /** Washing lines and rainbows. */
+  rides: Ride[];
+  /** Clouds that appear, one by one, when Bobbin lands in the box. */
+  stairs: (Rect & { cells: [number, number][] })[];
+  /** Friends with something to say. */
+  npcs: (Pt & { who: NpcKind; say: string })[];
+  lanterns: Pt[];
   deco: Deco[];
 }
 
@@ -129,11 +145,12 @@ export const TmjSchema = z.object({
   properties: z.array(Prop),
 });
 
-const OBJ_TYPES = ['start', 'bell', 'button', 'coin', 'page', 'spool', 'secret', 'clue', 'baddie', 'platform', 'item', 'door', 'bridge', 'plant', 'gust', 'deco'] as const;
-const BADDIES: BaddieKind[] = ['beetle', 'puffball', 'gosling', 'thistlehog', 'crow'];
+const OBJ_TYPES = ['start', 'bell', 'button', 'coin', 'page', 'spool', 'secret', 'clue', 'baddie', 'platform', 'item', 'door', 'bridge', 'plant', 'gust', 'line', 'rainbow', 'stairs', 'npc', 'lantern', 'deco'] as const;
+const BADDIES: BaddieKind[] = ['beetle', 'puffball', 'gosling', 'thistlehog', 'crow', 'nightgosling', 'pigeon', 'roly', 'skygosling'];
+const NPCS: NpcKind[] = ['dozy', 'thimbleby', 'owl', 'countess'];
 const CLUES: ClueKind[] = ['trail', 'crack', 'birds', 'rabbit', 'chimes', 'stone', 'reflection', 'wobble', 'wisp'];
 const ITEMS: ItemKind[] = ['seed', 'berry', 'puff'];
-const THEMES: Theme[] = ['meadow', 'burrow', 'glade', 'cart', 'wood', 'dusk'];
+const THEMES: Theme[] = ['meadow', 'burrow', 'glade', 'cart', 'wood', 'dusk', 'rooftops', 'attic', 'cloudpeak'];
 
 /** Turn a Tiled map into level data. Throws a readable error if the map is not right. */
 export function parseLevel(id: string, text: string): LevelData {
@@ -144,7 +161,7 @@ export function parseLevel(id: string, text: string): LevelData {
   if (!tiles) throw new Error(`${id}: no "tiles" layer`);
   if (tiles.data.length !== raw.width * raw.height) throw new Error(`${id}: the tiles layer is the wrong size`);
   const grid: Grid = { w: raw.width, h: raw.height, t: Uint8Array.from(tiles.data.map((g) => Math.max(0, g - 1))) };
-  for (const v of grid.t) if (v > B.Stone) throw new Error(`${id}: unknown tile ${v + 1}`);
+  for (const v of grid.t) if (v > LAST_TILE) throw new Error(`${id}: unknown tile ${v + 1}`);
   const helperLayer = raw.layers.find((l): l is z.infer<typeof TileLayer> => l.type === 'tilelayer' && l.name === 'helpers');
   const helpers: [number, number][] = [];
   helperLayer?.data.forEach((g, i) => { if (g) helpers.push([i % raw.width, Math.floor(i / raw.width)]); });
@@ -153,7 +170,7 @@ export function parseLevel(id: string, text: string): LevelData {
   const d: LevelData = {
     id, version: Number(props.version ?? 1), name: String(props.name ?? id), theme: (THEMES.includes(props.theme as Theme) ? props.theme : 'meadow') as Theme,
     intro: String(props.intro ?? ''), grid, helpers, start: { x: 1, y: 1 }, bell: null, buttons: [], coins: [], page: null, spools: [], secrets: [], clues: [],
-    baddies: [], platforms: [], items: [], doors: [], bridges: [], plantSpots: [], gusts: [], deco: [],
+    baddies: [], platforms: [], items: [], doors: [], bridges: [], plantSpots: [], gusts: [], rides: [], stairs: [], npcs: [], lanterns: [], deco: [],
   };
   let hasStart = false;
   for (const o of objs) {
@@ -185,7 +202,7 @@ export function parseLevel(id: string, text: string): LevelData {
       }
       case 'platform': {
         const k = str('kind', 'snail') as PlatformDef['kind'];
-        d.platforms.push({ kind: k, x, y, w: num('w', 2), range: num('range', 6), speed: num('speed', 1), cx: p.cx === undefined ? undefined : num('cx', 0), cy: p.cy === undefined ? undefined : num('cy', 0), r: p.r === undefined ? undefined : num('r', 4), phase: num('phase', 0) });
+        d.platforms.push({ kind: k, x, y, w: num('w', 2), range: num('range', 6), speed: num('speed', 1), cx: p.cx === undefined ? undefined : num('cx', 0), cy: p.cy === undefined ? undefined : num('cy', 0), r: p.r === undefined ? undefined : num('r', 4), phase: num('phase', 0), ...(p.look === undefined ? {} : { look: String(p.look) }) });
         break;
       }
       case 'item': {
@@ -197,7 +214,22 @@ export function parseLevel(id: string, text: string): LevelData {
       case 'door': d.doors.push({ id: o.name || `door-${o.id}`, x, y, to: p.to === undefined ? undefined : String(p.to), exit: p.exit === undefined ? undefined : String(p.exit), kind: str('kind', 'burrow') as DoorDef['kind'] }); break;
       case 'bridge': d.bridges.push({ x, y, w }); break;
       case 'plant': d.plantSpots.push({ x, y }); break;
-      case 'gust': d.gusts.push({ x, y, w, h }); break;
+      case 'gust': d.gusts.push({ x, y, w, h, ...(num('period', 0) ? { period: num('period', 0), on: num('on', num('period', 0) / 2) } : {}) }); break;
+      case 'line': case 'rainbow': {
+        const r: Ride = { kind, x: o.x / T, y: o.y / T, x2: num('x2', x), y2: num('y2', y), socks: str('socks').split(',').filter((s) => s.trim()).map(Number) };
+        if (Math.abs(r.x2 - r.x) < 2) throw new Error(`${id}: the ${kind} at ${x},${y} is too short`);
+        if (kind === 'rainbow' && r.y2 <= r.y) throw new Error(`${id}: the rainbow at ${x},${y} has to run downhill`);
+        d.rides.push(r);
+        break;
+      }
+      case 'stairs': d.stairs.push({ x, y, w, h, cells: str('cells').split(';').filter(Boolean).map((c) => c.split(',').map(Number) as [number, number]) }); break;
+      case 'npc': {
+        const who = str('who') as NpcKind;
+        if (!NPCS.includes(who)) throw new Error(`${id}: nobody called ${who}`);
+        d.npcs.push({ x, y, who, say: str('say') });
+        break;
+      }
+      case 'lantern': d.lanterns.push({ x, y }); break;
       case 'deco': d.deco.push({ kind: str('kind', 'tree') as DecoKind, x: o.x / T, y: o.y / T, s: num('s', 1) }); break;
       default: throw new Error(`${id}: unknown object "${kind}"`);
     }

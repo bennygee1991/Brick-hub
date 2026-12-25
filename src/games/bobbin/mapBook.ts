@@ -9,7 +9,7 @@ import { levelInfo } from './levels';
 import { popUp } from './mapPops';
 import { bridgeOpen, gateOf, isOpen, levelProg, mapPath, totals, type BobbinProgress } from './progress';
 import { levelStars } from './rewards';
-import { ALL_COINS, COMING, FINDS, WORLDS, worldOfLevel } from './worlds';
+import { ALL_COINS, COMING, FINDS, LANTERNS_IN, WORLDS, worldOfLevel } from './worlds';
 
 type Side = 0 | 1;
 export interface MapHit { /** Place on the path. */ i?: number; /** A world that is not open to walk to yet. */ world?: number }
@@ -68,6 +68,15 @@ const badge = (text: string, colour: string) => sign(picture(128, 128, (x) => {
   x.fillText(text, 64, 68);
 }), 0.75, 0.75);
 
+/** A paper lantern, glowing when every lantern in the level has been lit. */
+const lampSign = (on: boolean) => sign(picture(96, 128, (x) => {
+  if (on) { x.fillStyle = 'rgba(255,241,168,.6)'; x.beginPath(); x.arc(48, 68, 46, 0, 7); x.fill(); }
+  x.fillStyle = on ? '#FFD84D' : '#CBD5E1'; x.strokeStyle = on ? '#F5A524' : '#94A3B8'; x.lineWidth = 6;
+  x.beginPath(); x.ellipse(48, 68, 30, 36, 0, 0, 7); x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(48, 32); x.lineTo(48, 104); x.stroke();
+  x.fillStyle = '#E5484D'; x.fillRect(32, 24, 32, 12); x.fillRect(32, 100, 32, 12);
+}), 0.52, 0.7);
+
 /** A bridge's sign: how many Dragon Coins it needs, and a slot for each. */
 const gateSign = (need: number, have: number) => sign(picture(320, 176, (x) => {
   x.fillStyle = '#FFF8EC'; x.strokeStyle = '#A86B3C'; x.lineWidth = 8;
@@ -87,20 +96,20 @@ const gateSign = (need: number, have: number) => sign(picture(320, 176, (x) => {
 
 const cloud = (x: CanvasRenderingContext2D, cx: number, cy: number, s: number) => { x.fillStyle = '#FFFFFF'; for (const [dx, dy, r] of [[-52, 6, 30], [0, -10, 42], [50, 6, 32], [0, 14, 34]]) { x.beginPath(); x.ellipse(cx + dx * s, cy + dy * s, r * s * 1.3, r * s * 0.8, 0, 0, 7); x.fill(); } };
 
-/** Puddlewick at night: a purple village with lit windows under a big moon. */
-function paintVillage(x: CanvasRenderingContext2D): void {
+/** Puddlewick at night, under a big moon. Each house belongs to a level: light all its lanterns and the whole house lights up. */
+function paintVillage(x: CanvasRenderingContext2D, lit: boolean[]): void {
   x.fillStyle = '#2B2F6B'; x.fillRect(0, 0, 1024, 800);
   x.strokeStyle = '#8B5CF6'; x.lineWidth = 10; x.beginPath(); x.arc(760, 150, 104, 0, 7); x.stroke();
   x.fillStyle = '#FFF1A8'; x.beginPath(); x.arc(760, 150, 82, 0, 7); x.fill();
   for (let i = 0; i < 34; i++) { x.beginPath(); x.arc((i * 197) % 1010, (i * 83) % 330, 2 + (i % 3), 0, 7); x.fill(); }
-  const house = (hx: number, w: number, top: number, tall: string) => {
+  const house = (hx: number, w: number, top: number, tall: string, on: boolean) => {
     x.fillStyle = tall; x.fillRect(hx, top, w, 760 - top);
     x.beginPath(); x.moveTo(hx - 18, top + 4); x.lineTo(hx + w / 2, top - w * 0.75); x.lineTo(hx + w + 18, top + 4); x.fill();
-    x.fillStyle = '#FFF1A8';
-    for (let r = 0; top + 40 + r * 84 < 690; r++) for (let c = 0; c < 2; c++) if ((r * 2 + c + hx) % 3) x.fillRect(hx + w * (0.2 + c * 0.42), top + 34 + r * 84, 30, 38);
+    let shown = 0;
+    for (let r = 0; top + 40 + r * 84 < 690; r++) for (let c = 0; c < 2; c++) if (on || (r * 2 + c + hx) % 3) { x.fillStyle = on || !shown++ ? '#FFF1A8' : '#2B2F6B'; x.fillRect(hx + w * (0.2 + c * 0.42), top + 34 + r * 84, 30, 38); }
   };
-  for (const [hx, w, t] of [[30, 130, 470], [196, 150, 400], [372, 110, 500], [636, 150, 450], [812, 130, 520]]) house(hx, w, t, '#5B3FA8');
-  house(498, 124, 300, '#8B5CF6');
+  [[30, 130, 470], [196, 150, 400], [372, 110, 500], [498, 124, 300], [812, 130, 520]].forEach(([hx, w, t], i) => house(hx, w, t, i === 3 ? '#8B5CF6' : '#5B3FA8', !!lit[i]));
+  house(636, 150, 450, '#5B3FA8', lit.length > 0 && lit.every(Boolean));
   x.fillStyle = '#FFF8EC'; x.beginPath(); x.arc(560, 360, 44, 0, 7); x.fill();
   x.strokeStyle = '#23324A'; x.lineWidth = 8; x.lineCap = 'round'; x.beginPath(); x.moveTo(560, 334); x.lineTo(560, 360); x.lineTo(580, 360); x.stroke();
   x.fillStyle = '#23324A'; x.fillRect(0, 750, 1024, 50);
@@ -179,7 +188,7 @@ export function mapBook(scene: THREE.Scene, prog: BobbinProgress, path: string[]
   halves[0].forEach((g, side) => { const m = g.children[1]; m.rotation.z = side ? -0.035 : 0.035; m.scale.set(side ? 1 : 1.1, 1, side ? 0.88 : 0.85); });
   // The village and the mountain, grey until Whistlewood is finished
   const shut = !prog.worlds[2].done;
-  [paintVillage, paintPeak].forEach((draw, side) => {
+  [(x: CanvasRenderingContext2D) => paintVillage(x, Object.keys(LANTERNS_IN).map((id) => (prog.lanterns[id] ?? 0) >= LANTERNS_IN[id])), paintPeak].forEach((draw, side) => {
     const map = picture(1024, 800, (x) => { draw(x); if (shut) { x.globalAlpha = 0.72; x.fillStyle = '#CBD5E1'; x.fillRect(0, 0, 1024, 800); } });
     const page = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 8.3), new THREE.MeshStandardMaterial({ map, roughness: 0.95 }));
     const s = side ? 1 : -1;
@@ -219,6 +228,7 @@ export function mapBook(scene: THREE.Scene, prog: BobbinProgress, path: string[]
     g.visible = open;
     pop(g, spread, x, z, open, i);
     label(spread, badge(String(levelInfo(id)!.n || '★'), open ? (lp.done ? '#FFD84D' : '#FFFFFF') : '#CBD5E1'), x + 0.75, 0.9, z + 0.6);
+    if (LANTERNS_IN[id] && open) label(spread, lampSign((prog.lanterns[id] ?? 0) >= LANTERNS_IN[id]), x - 0.8, 0.75, z + 0.6);
     if (lp.done) label(spread, starSlots(levelStars(lp, FINDS[id])), x, 0.42, z + 1.05);
     tap(spread, x, z, { i });
   });

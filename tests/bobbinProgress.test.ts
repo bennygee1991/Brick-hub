@@ -6,7 +6,7 @@ import { mergeGame } from '../src/family/gameMerge';
 import { BOBBIN_COLOURS } from '../src/games/bobbin/colours';
 import { ALL_LEVELS, parseLevel } from '../src/games/bobbin/levels';
 import { bridgeOpen, isOpen, levelProg, mapPath, progress, totals } from '../src/games/bobbin/progress';
-import { finaleCards, FOUND, worldDoneCard } from '../src/games/bobbin/story';
+import { finaleCards, FOUND, PAGE_ORDER, PAGES, worldDoneCard } from '../src/games/bobbin/story';
 import { mapBook, startSpread, worldWaiting } from '../src/games/bobbin/mapBook';
 import { ALL_COINS, COMING, FINDS, WORLDS } from '../src/games/bobbin/worlds';
 import * as THREE from 'three';
@@ -23,7 +23,8 @@ describe('Bobbin’s saves', () => {
     expect(prog.version).toBe(2);
     expect(prog.found).toEqual({ '1-g': true });
     expect([prog.worlds[1].done, prog.worlds[2].seenWelcome, prog.worlds[2].done]).toEqual([true, true, true]);
-    for (const id of mapPath()) expect(isOpen(prog, id), id).toBe(true);
+    for (const id of mapPath().filter((x) => x < '3')) expect(isOpen(prog, id), id).toBe(true);
+    expect(isOpen(prog, '3-1'), '7 coins are not enough for World 3').toBe(false);
     expect(totals(prog)).toEqual({ coins: 7, pages: 1, secrets: 1 });
     expect(prog).toMatchObject({ buttons: 40, buttonsAll: 160, outfit: 'bee', owned: ['classic', 'berry', 'bee'], at: '2-3', glade: true, seenFinale: true, seenWood: true });
     expect(prog.levels).toEqual(old.levels);
@@ -44,10 +45,11 @@ describe('Bobbin’s saves', () => {
       for (const id of w.levels.filter((x) => !w.hidden.includes(x))) {
         if (id === w.levels[0] && w.gate) {
           expect(isOpen(prog, id), 'the bridge is up').toBe(false);
-          levelProg(prog, '1-1').coins = [true, true, true];
-          levelProg(prog, '1-2').coins = [true, true, false];
+          // Every coin so far, up to one short of the gate; then one more
+          const collect = (n: number) => { for (const l of mapPath()) if (l < id) { const lp = levelProg(prog, l); lp.coins = lp.coins.map(() => n-- > 0); } };
+          collect(w.gate - 1);
           expect([bridgeOpen(prog, w.n), isOpen(prog, id)]).toEqual([false, false]);
-          levelProg(prog, '1-2').coins = [true, true, true];
+          collect(w.gate);
         }
         expect(isOpen(prog, id), id).toBe(true);
         levelProg(prog, id).done = true;
@@ -100,13 +102,31 @@ describe('Bobbin’s world table', () => {
     expect(boards).toEqual(ALL_LEVELS.map((l) => `bb-${l.id}-time`).sort());
   });
 
+  it('opens Puddlewick with 14 Dragon Coins after World 2, and shows its hidden attic only once found', () => {
+    const p = progress({ games: { bobbin: V1() } } as never), full = (id: string) => { p.levels[id] = L(true, [true, true, true]); };
+    expect(isOpen(p, '3-1')).toBe(false);
+    ['1-3', '1-4', '2-1', '2-2'].forEach(full);
+    expect(isOpen(p, '3-1')).toBe(true);
+    expect(isOpen(p, '3-2')).toBe(false);
+    for (const id of ['3-1', '3-2', '3-3']) full(id);
+    expect([isOpen(p, '3-g'), isOpen(p, '3-4')]).toEqual([false, true]);
+    p.found['3-g'] = true;
+    expect(isOpen(p, '3-g')).toBe(true);
+  });
+
+  it('has a Story Page card for every page on a map', () => {
+    for (const id of mapPath()) if (FINDS[id].page) expect(PAGES[id]?.text, id).toBeTruthy();
+    expect(PAGE_ORDER).toEqual(mapPath().filter((id) => FINDS[id].page));
+  });
+
   it('tells a gate’s real numbers', () => {
     const c = worldDoneCard(1, 4);
     expect(c).toMatchObject({ need: 6, coins: 4 });
     expect(c.text).toContain('needs 6 Dragon Coins. You have 4!');
     expect(worldDoneCard(1, 9).text).toContain('it is open');
     expect(finaleCards(1, 4).map((x) => x.scene)).toEqual(['flapaway', 'onward']);
-    expect(ALL_COINS).toBe(24);
+    expect(ALL_COINS).toBe(39);
+    expect(worldDoneCard(2, 14)).toMatchObject({ need: 14, coins: 14 });
   });
 
   it('uses only the palette and Bobbin’s own few colours', () => {
@@ -136,12 +156,13 @@ describe('the storybook map', () => {
       map.onTurned = () => turned++;
       const what = () => map.hits().map((h) => h.userData.hit);
       expect(what().filter((x) => x.i !== undefined).length).toBe(path.length);
+      expect(what().filter((x) => x.world).map((x) => x.world)).toEqual([2, 3]);
       expect(map.turn(0)).toBe(false);
       expect(map.turn(1)).toBe(true);
       expect([map.turn(0), map.turning, map.hits().length], 'nothing to tap while a page is in the air').toEqual([false, true, 0]);
       for (let i = 0; i < 40; i++) map.update(0.05, i * 0.05);
       expect([map.spread, map.turning, turned]).toEqual([1, false, 1]);
-      expect(new Set(what().map((x) => x.world))).toEqual(new Set([3, 4]));
+      expect(new Set(what().map((x) => x.world))).toEqual(new Set([4]));
       expect(map.turn(0)).toBe(true);
       map.update(5, 9);
       expect([map.spread, turned]).toEqual([0, 2]);

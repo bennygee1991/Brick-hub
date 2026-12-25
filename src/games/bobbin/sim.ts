@@ -9,7 +9,7 @@
  * keeping everything collected, and the hearts fill up again.
  */
 import type { BaddieDef, BaddieKind, Clue, DoorDef, ItemKind, LevelData, PlatformDef, Pt, Secret } from './levels';
-import { B, BOBBIN_FEEL, inPond, newHero, overlaps, setTile, stepHero, tileAt, type Body, type Box, type Hero } from './physics';
+import { B, BOBBIN_FEEL, gustOn, inPond, isOneWay, isSolid, newHero, overlaps, setTile, stepHero, tileAt, type Body, type Box, type Hero } from './physics';
 import type { BobbinProfile } from './profiles';
 
 export interface SimInput { x: number; jumpHeld: boolean; jumpPressed: boolean; down: boolean; action: boolean; /** Pushing up: held for a moment by a door, it goes in. */ up?: boolean }
@@ -41,6 +41,16 @@ export type SimEvent =
   | { t: 'scamper' }
   | { t: 'honk'; x: number; y: number }
   | { t: 'cartEnd' }
+  | { t: 'zip'; kind: 'line' | 'rainbow' }
+  | { t: 'zipOff' }
+  | { t: 'sock' }
+  | { t: 'puff'; x: number; y: number }
+  | { t: 'stairs'; i: number }
+  | { t: 'cloud'; x: number; y: number }
+  /** The first touch of a Pincushion Roly in a level: a bounce, not a heart. */
+  | { t: 'pointy' }
+  | { t: 'npc'; i: number }
+  | { t: 'lantern'; i: number; all: boolean }
   | { t: 'bell' }
   | { t: 'stuck'; x: number; y: number };
 
@@ -62,7 +72,9 @@ export interface Thing extends Pt { taken: boolean; t: number }
 export interface Bloom { x: number; y: number; squash: number }
 export interface Acorn { x: number; y: number; vy: number; t: number }
 
-const BADDIE_SIZE: Record<BaddieKind, [number, number]> = { beetle: [0.8, 0.6], puffball: [0.8, 0.8], gosling: [0.7, 0.8], thistlehog: [0.85, 0.7], crow: [0.9, 0.6] };
+const BADDIE_SIZE: Record<BaddieKind, [number, number]> = { beetle: [0.8, 0.6], puffball: [0.8, 0.8], gosling: [0.7, 0.8], thistlehog: [0.85, 0.7], crow: [0.9, 0.6], nightgosling: [0.7, 0.9], pigeon: [0.9, 0.85], roly: [0.8, 0.8], skygosling: [0.9, 0.9] };
+/** Baddies with nothing to bonk: they are all prickles. */
+const PRICKLY: BaddieKind[] = ['thistlehog', 'roly'];
 
 export interface SimOptions {
   profile: BobbinProfile;
@@ -114,9 +126,15 @@ export class Sim {
   glideTime = 0;
   bonks = 0;
   tumbles = 0;
+  /** Lanterns lit this time. */
+  lit: boolean[];
+  /** Cloud stairs: how many of each flight have appeared. */
+  stairs: { on: boolean; n: number; t: number }[];
+  private pointyOnce = false;
+  private spoken = new Set<number>();
   private nearStone: string | null = null;
   private nearDoor: string | null = null;
-  private stuckAt = { x: 0, t: 0 };
+  private stuckAt = { x: 0, y: 0, t: 0 };
   readonly cart: Platform | null;
   cartDone = false;
 
@@ -136,10 +154,12 @@ export class Sim {
     this.baddies = d.baddies.map((b) => this.makeBaddie(b));
     this.platforms = d.platforms.map((p) => ({ def: p, x: p.x, y: p.y, w: p.w, dx: 0, dy: 0, dir: 1, done: false, sink: 0 }));
     this.cart = this.platforms.find((p) => p.def.kind === 'cart') ?? null;
+    this.lit = d.lanterns.map(() => false);
+    this.stairs = d.stairs.map(() => ({ on: false, n: 0, t: 0 }));
     this.placePlatforms(0);
     if (this.cart) { this.riding = this.cart; this.hero.x = this.cart.x + 0.4; this.hero.y = this.cart.y - this.hero.h; this.hero.onGround = true; }
     if (o.bridgeBuilt) this.buildBridge(true);
-    this.stuckAt = { x: this.hero.x, t: 0 };
+    this.stuckAt = { x: this.hero.x, y: this.hero.y, t: 0 };
   }
 
   private makeBaddie(b: BaddieDef): Baddie {
@@ -199,7 +219,7 @@ export class Sim {
       const h = newHero(c.x, c.y);
       this.hero.x = h.x; this.hero.y = h.y;
     }
-    this.hero.vx = 0; this.hero.vy = 0; this.hero.bubble = 0; this.hero.puff = false;
+    this.hero.vx = 0; this.hero.vy = 0; this.hero.bubble = 0; this.hero.puff = false; this.hero.ride = null;
     this.hearts = this.maxHearts;
     this.invuln = 1.5;
     this.riding = null;
@@ -210,8 +230,8 @@ export class Sim {
   private placePlatforms(dt: number) {
     for (const p of this.platforms) {
       const ox = p.x, oy = p.y, def = p.def;
-      if (def.kind === 'sail') {
-        const a = (def.phase ?? 0) * Math.PI * 2 + this.time * def.speed * Math.PI * 2;
+      if (def.kind === 'sail' || def.kind === 'vane' || def.kind === 'hand') {
+        const a = (def.phase ?? 0) * Math.PI * 2 + (this.time * def.speed * Math.PI * 2) / (def.kind === 'hand' ? 60 : 1);
         p.x = def.cx! + Math.cos(a) * def.r! - p.w / 2;
         p.y = def.cy! + Math.sin(a) * def.r!;
       } else if (def.kind === 'snail') {
@@ -266,15 +286,20 @@ export class Sim {
     else if (!h.onGround && this.carry) {
       const nx = h.x + this.carry * dt;
       const col = Math.floor(this.carry > 0 ? nx + h.w : nx);
-      if (![B.Ground, B.Dirt, B.Hay, B.Wood, B.Stone].includes(tileAt(this.d.grid, col, Math.floor(h.y + h.h / 2)))) h.x = nx; else this.carry = 0;
+      if (!isSolid(tileAt(this.d.grid, col, Math.floor(h.y + h.h / 2)))) h.x = nx; else this.carry = 0;
     } else this.carry = 0;
     this.landedOn = null;
     const wasGround = h.onGround;
-    const res = stepHero(h, inp, this.d.grid, dt, { extraFloor: this.floorFromPlatforms, gusts: this.d.gusts });
+    const res = stepHero(h, inp, this.d.grid, dt, { extraFloor: this.floorFromPlatforms, gusts: this.d.gusts.filter((q) => gustOn(q, this.time)), rides: this.d.rides });
     this.riding = h.onGround ? this.landedOn : null;
     if (res.jumped) this.events.push({ t: 'jump' });
     if (res.scampered && !wasGround) this.events.push({ t: 'scamper' });
     if (res.landed) this.events.push({ t: 'land' });
+    if (res.ride === 'on') this.events.push({ t: 'zip', kind: this.d.rides[res.i!].kind });
+    if (res.ride === 'off') this.events.push({ t: 'zipOff' });
+    if (res.ride === 'sock') this.events.push({ t: 'sock' });
+    if (res.ride === 'puff') this.events.push({ t: 'puff', x: res.landedOn![0], y: res.landedOn![1] });
+    this.cloudStairs(dt, res.landed);
     if (h.gliding) this.glideTime += dt;
 
     // Bounce Blooms
@@ -293,6 +318,7 @@ export class Sim {
     this.collect();
     this.touchBaddies(dt, inp);
     if (this.tumbleT > 0) return;
+    this.friends();
 
     // Spools
     this.d.spools.forEach((s, i) => {
@@ -327,8 +353,39 @@ export class Sim {
     }
 
     // Stuck: no real progress for 40 seconds
-    if (Math.abs(h.x - this.stuckAt.x) > 3) this.stuckAt = { x: h.x, t: this.time };
-    else if (this.time - this.stuckAt.t > 40) { this.events.push({ t: 'stuck', x: h.x, y: h.y }); this.stuckAt = { x: h.x, t: this.time }; }
+    if (Math.abs(h.x - this.stuckAt.x) > 3 || Math.abs(h.y - this.stuckAt.y) > 3.5) this.stuckAt = { x: h.x, y: h.y, t: this.time };
+    else if (this.time - this.stuckAt.t > 40) { this.events.push({ t: 'stuck', x: h.x, y: h.y }); this.stuckAt = { x: h.x, y: h.y, t: this.time }; }
+  }
+
+  /** Landing on the first step brings the rest out, one by one, to stay. */
+  private cloudStairs(dt: number, landed: boolean) {
+    const h = this.hero;
+    this.d.stairs.forEach((s, i) => {
+      const st = this.stairs[i];
+      if (!st.on && landed && overlaps(h, s)) { st.on = true; this.events.push({ t: 'stairs', i }); }
+      if (!st.on || st.n >= s.cells.length) return;
+      st.t += dt;
+      while (st.n < s.cells.length && st.t >= (st.n + 1) * 0.15) {
+        const [x, y] = s.cells[st.n++];
+        if (tileAt(this.d.grid, x, y) === B.Empty) setTile(this.d.grid, x, y, B.Cloud);
+        this.events.push({ t: 'cloud', x, y });
+      }
+    });
+  }
+
+  /** Lanterns to light, and friends who speak once when Bobbin stands by them. */
+  private friends() {
+    const h = this.hero, hx = h.x + h.w / 2;
+    this.d.lanterns.forEach((l, i) => {
+      if (this.lit[i] || !overlaps(h, { x: l.x, y: l.y - 0.2, w: 1, h: 1.4 })) return;
+      this.lit[i] = true;
+      this.events.push({ t: 'lantern', i, all: this.lit.every(Boolean) });
+    });
+    this.d.npcs.forEach((n, i) => {
+      if (this.spoken.has(i) || Math.abs(n.x + 0.5 - hx) > 1.2 || Math.abs(n.y + 1 - (h.y + h.h)) > 1.6) return;
+      this.spoken.add(i);
+      this.events.push({ t: 'npc', i });
+    });
   }
 
   private collect() {
@@ -359,16 +416,15 @@ export class Sim {
     for (const b of this.baddies) {
       if (b.state === 'gone') continue;
       b.t += dt;
-      if (b.state === 'dizzy') { if (b.t > 2.4) { b.state = 'leaving'; b.t = 0; } continue; }
-      if (b.state === 'leaving') { b.x += b.dir * 2.2 * dt; if (b.t > 2) b.state = 'gone'; continue; }
+      if (b.state === 'dizzy') { if (b.t > (b.kind === 'nightgosling' ? 3.4 : 2.4)) { b.state = 'leaving'; b.t = 0; } continue; }
+      if (b.state === 'leaving') { b.x += b.dir * (b.kind === 'nightgosling' ? 1.2 : 2.2) * dt; if (b.t > 2) b.state = 'gone'; continue; }
       const home = b.def.x + 0.5 - b.w / 2;
       const walkTo = (speed: number) => {
         const nx = b.x + b.dir * speed * dt;
         const ahead = Math.floor(b.dir > 0 ? nx + b.w : nx);
         const feetRow = Math.floor(b.y + b.h + 0.05);
-        const wall = tileAt(g, ahead, Math.floor(b.y + b.h - 0.1)) !== B.Empty && tileAt(g, ahead, Math.floor(b.y + b.h - 0.1)) !== B.Pond;
-        const solidAhead = [B.Ground, B.Dirt, B.Hay, B.Wood, B.Stone, B.Ledge, B.Cloud].includes(tileAt(g, ahead, feetRow));
-        if (wall && ![B.CrackHay, B.Roots, B.Puddle].includes(tileAt(g, ahead, Math.floor(b.y + b.h - 0.1))) || !solidAhead) { b.dir = (-b.dir) as 1 | -1; return; }
+        const front = tileAt(g, ahead, Math.floor(b.y + b.h - 0.1)), floor = tileAt(g, ahead, feetRow);
+        if (isSolid(front) || isOneWay(front) || !(isSolid(floor) || isOneWay(floor))) { b.dir = (-b.dir) as 1 | -1; return; }
         b.x = nx;
       };
       switch (b.kind) {
@@ -377,16 +433,25 @@ export class Sim {
           if (b.x < home - b.def.range) b.dir = 1;
           if (b.x > home + b.def.range) b.dir = -1;
           break;
-        case 'thistlehog':
-          walkTo(3 * spd);
+        case 'nightgosling':
+          // In the parade each one bobs along in a little boat of its own
+          if (this.cart) { b.dir = -1; b.y = b.def.y + 0.55 - b.h + Math.sin(b.t * 2) * 0.05; break; }
+          walkTo(1.1 * spd);
           if (b.x < home - b.def.range) b.dir = 1;
           if (b.x > home + b.def.range) b.dir = -1;
           break;
+        case 'thistlehog':
+        case 'roly':
+          walkTo((b.kind === 'roly' ? 2.6 : 3) * spd);
+          if (b.x < home - b.def.range) b.dir = 1;
+          if (b.x > home + b.def.range) b.dir = -1;
+          break;
+        case 'pigeon':
         case 'puffball': {
           // Hops on the spot
-          const period = 1.5 / spd, ph = (b.t % period) / period;
+          const period = (b.kind === 'pigeon' ? 1.8 : 1.5) / spd, ph = (b.t % period) / period;
           const base = b.def.y + 1 - b.h;
-          b.y = ph < 0.55 ? base - Math.sin((ph / 0.55) * Math.PI) * 1.6 : base;
+          b.y = ph < 0.55 ? base - Math.sin((ph / 0.55) * Math.PI) * (b.kind === 'pigeon' ? 1.4 : 1.6) : base;
           break;
         }
         case 'gosling': {
@@ -410,6 +475,12 @@ export class Sim {
           }
           break;
         }
+        case 'skygosling':
+          b.x += b.dir * 1.4 * spd * dt;
+          if (b.x < home - b.def.range) b.dir = 1;
+          if (b.x > home + b.def.range) b.dir = -1;
+          b.y = b.def.y + 1 - b.h + Math.sin(b.t * 1.6) * 0.8;
+          break;
         case 'crow': {
           b.x += b.dir * 1.6 * spd * dt;
           if (b.x < home - b.def.range) b.dir = 1;
@@ -423,7 +494,7 @@ export class Sim {
     }
     for (const a of this.acorns) {
       a.vy = Math.min(10, a.vy + 20 * dt); a.y += a.vy * dt; a.t += dt;
-      if ([B.Ground, B.Dirt, B.Hay, B.Wood, B.Stone].includes(tileAt(g, Math.floor(a.x + 0.15), Math.floor(a.y + 0.3)))) a.t = 99;
+      if (isSolid(tileAt(g, Math.floor(a.x + 0.15), Math.floor(a.y + 0.3)))) a.t = 99;
     }
     this.acorns = this.acorns.filter((a) => a.t < 6 && a.y < g.h + 2);
   }
@@ -443,14 +514,21 @@ export class Sim {
       const box = { x: b.x + 0.08, y: b.y + 0.08, w: b.w - 0.16, h: b.h - 0.08 };
       if (!overlaps(h, box)) continue;
       const fromAbove = h.vy > 0 && h.y + h.h - h.vy * (1 / 60) <= b.y + 0.35;
-      if (fromAbove && b.kind !== 'thistlehog') {
+      if (fromAbove && !PRICKLY.includes(b.kind)) {
         h.vy = -(inp.jumpHeld ? BOBBIN_FEEL.bonkHeld : BOBBIN_FEEL.bonkSpeed); h.onGround = false; h.jumping = inp.jumpHeld;
         this.bonks++;
         this.events.push({ t: 'bonk', kind: b.kind, x: b.x + b.w / 2, y: b.y + b.h / 2 });
         b.t = 0;
-        if (b.kind === 'puffball' || b.kind === 'crow') { b.state = 'leaving'; b.dir = b.kind === 'crow' ? 1 : b.dir; }
+        if (['puffball', 'crow', 'pigeon', 'skygosling'].includes(b.kind)) { b.state = 'leaving'; b.dir = b.kind === 'crow' ? 1 : b.dir; }
         else b.state = 'dizzy';
         if (b.kind === 'gosling') { b.dir = (b.x > h.x ? 1 : -1); if (this.cart) b.y = b.def.y + 1 - b.h; }
+        continue;
+      }
+      if (b.kind === 'roly' && !this.pointyOnce && this.invuln <= 0) {
+        // The first one is only a bounce, and Wisp says what it is
+        this.pointyOnce = true; this.invuln = 1.4;
+        h.vx = (h.x + h.w / 2 < b.x + b.w / 2 ? -1 : 1) * 5; h.vy = -9; h.onGround = false;
+        this.events.push({ t: 'pointy' });
         continue;
       }
       hurt(b.kind, b.x + b.w / 2);

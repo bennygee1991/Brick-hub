@@ -945,15 +945,15 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bobbin M5**
 
-- [ ] **18** Rooftop tiles and the `rooftops` theme
-- [ ] **19** Washing lines and sock bounces
-- [ ] **20** Chimney puffs, weathervanes and clock hands
+- [x] **18** Rooftop tiles and the `rooftops` theme _(night blue is the palette's; 22, the lanterns, came along with it)_
+- [x] **19** Washing lines and sock bounces
+- [x] **20** Chimney puffs, weathervanes and clock hands
 
 **Session Bobbin M6**
 
-- [ ] **21** World 3 baddies and Dozy the Dormouse
-- [ ] **23** World 3 maps: 3-1 to 3-4, 3-g and 3-f
-- [ ] **25** World 4 mechanics: bouncy clouds, cloud stairs, rainbow slides
+- [x] **21** World 3 baddies and Dozy the Dormouse
+- [x] **23** World 3 maps: 3-1 to 3-4, 3-g and 3-f _(the Clock Door question is change 30, in Pass 2)_
+- [x] **25** World 4 mechanics: bouncy clouds, cloud stairs, rainbow slides _(pink-white is mixed from the palette)_
 
 **Session Bobbin M7**
 
@@ -1691,7 +1691,7 @@ Played through from the first card to the results on 24 December, by a script wi
 
 - [ ] **12** Pop the Bubble Berry early
 - [ ] **15** Explicit "page appears at the end of the ride"
-- [ ] **22** Lanterns to light
+- [x] **22** Lanterns to light
 
 **Session Bobbin S3**
 
