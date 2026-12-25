@@ -192,6 +192,8 @@ const mergeable = (m: THREE.Mesh) => {
 export interface BakeOptions {
   /** Give shapes fewer facets for their size (default on). Off for things seen close up, like the player's car. */
   lighten?: boolean;
+  /** One room that is always all on screen: merge right across it, with nothing hidden for being far away. */
+  room?: boolean;
 }
 
 export function bakeWhenSettled(root: THREE.Object3D, opts: BakeOptions = {}): Baker {
@@ -242,9 +244,9 @@ export function bakeWhenSettled(root: THREE.Object3D, opts: BakeOptions = {}): B
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
       const bs = m.geometry.boundingSphere!;
       const scale = rel.getMaxScaleOnAxis();
-      const small = bs.radius * scale < SMALL;
+      const small = !opts.room && bs.radius * scale < SMALL;
       v.copy(bs.center).applyMatrix4(rel);
-      const cell = anchor === root ? `${Math.round(v.x / CELL)},${Math.round(v.z / CELL)}` : '';
+      const cell = anchor === root && !opts.room ? `${Math.round(v.x / CELL)},${Math.round(v.z / CELL)}` : '';
       const attrs = Object.keys(m.geometry.attributes).sort().join('+') + (m.geometry.index ? 'i' : 'n');
       const mat = m.material as THREE.Material;
       const look = paintable(mat) ? 'P' + lookKey(mat, true) : lookKey(mat);

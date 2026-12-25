@@ -2,6 +2,7 @@
  * The ticket printer by the station door: a cardboard machine with a big yellow button. When a
  * ticket is earned it shakes and whirrs, the ticket feeds out, and the child holds it up.
  */
+import { kitPiece } from './kit3d';
 import * as THREE from 'three';
 import { PAL } from '../core/palette';
 import { cyl, mat, put, rbox, sphere } from '../hub/toy';
@@ -45,8 +46,18 @@ export function ticketPrinter() {
   const knob = put(body, cyl(0.17, 0.19, 0.1, 22), mat(PAL.yellow, 0.3), 0.02, 0.4, 0.45); knob.rotation.x = Math.PI / 2;
   group.add(body);
   let ticket: THREE.Group | null = null;
+  // The parts that move: these, or the Blender one's
+  let turns: THREE.Object3D[] = [roll], cog: THREE.Object3D | undefined, press: THREE.Object3D = knob, home = 0.45;
   return {
     group,
+    /** Change to the Blender printer, if it's here. */
+    use() {
+      const m = kitPiece('ticket_printer'), node = (n: string) => m?.getObjectByName(n);
+      if (!m || !node('roll') || !node('knob')) return;
+      for (const o of [...body.children]) if (o !== ticket) body.remove(o);
+      body.add(m);
+      turns = [node('roll')!]; cog = node('cog'); press = node('knob')!; home = press.position.z;
+    },
     /** A new ticket, ready to feed out. */
     load(gold: boolean) { if (ticket) body.remove(ticket); ticket = ticketToy(gold); ticket.position.set(0.1, 0.86, 0.36); ticket.visible = false; body.add(ticket); },
     /** Gives the ticket up, to be held. */
@@ -54,8 +65,9 @@ export function ticketPrinter() {
     pose(s: PrintStep, t: number) {
       body.position.x = s.shake * Math.sin(t * 47) * 0.02; body.rotation.z = s.shake * Math.sin(t * 38) * 0.018;
       body.scale.y = 1 + s.shake * Math.sin(t * 25) * 0.02;
-      knob.position.z = 0.45 - (s.shake ? 0.04 : 0);
-      if (s.feed > 0 && s.feed < 1) roll.rotation.x += 0.2;
+      press.position.z = home - (s.shake ? 0.04 : 0);
+      if (s.feed > 0 && s.feed < 1) turns.forEach((o) => { o.rotation.x += 0.2; });
+      if (cog && (s.shake || (s.feed > 0 && s.feed < 1))) cog.rotation.z -= 0.09;
       if (ticket) { ticket.visible = s.feed > 0; ticket.rotation.x = -0.35; ticket.position.y = 0.86 - s.feed * 0.3; ticket.position.z = 0.36 + s.feed * 0.2; }
     },
   };

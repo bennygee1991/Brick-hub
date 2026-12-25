@@ -1,0 +1,308 @@
+{
+ "activity_table": {
+  "bytes": 28084,
+  "tris": {
+   "lod0": 880,
+   "lod1": 374
+  },
+  "script": "room",
+  "hash": "4a44b60c"
+ },
+ "biscuit": {
+  "bytes": 122084,
+  "tris": {
+   "lod0": 3476,
+   "lod1": 1358
+  },
+  "script": "things",
+  "hash": "02c8cf41"
+ },
+ "book_stack": {
+  "bytes": 23268,
+  "tris": {
+   "lod0": 108,
+   "lod1": 108
+  },
+  "script": "things",
+  "hash": "60d5d992"
+ },
+ "butterfly": {
+  "bytes": 18164,
+  "tris": {
+   "lod0": 384,
+   "lod1": 272
+  },
+  "script": "things",
+  "hash": "c4f0f2ea"
+ },
+ "carrot": {
+  "bytes": 9368,
+  "tris": {
+   "lod0": 248,
+   "lod1": 192
+  },
+  "script": "things",
+  "hash": "5116d658"
+ },
+ "classroom_shell": {
+  "bytes": 331156,
+  "tris": {
+   "lod0": 10716,
+   "lod1": 7312
+  },
+  "script": "room",
+  "hash": "c1e9bac8"
+ },
+ "crayon_pot": {
+  "bytes": 28588,
+  "tris": {
+   "lod0": 404,
+   "lod1": 300
+  },
+  "script": "things",
+  "hash": "40a844b2"
+ },
+ "flower_0": {
+  "bytes": 12824,
+  "tris": {
+   "lod0": 304,
+   "lod1": 308
+  },
+  "script": "things",
+  "hash": "644452eb"
+ },
+ "flower_1": {
+  "bytes": 14200,
+  "tris": {
+   "lod0": 340,
+   "lod1": 344
+  },
+  "script": "things",
+  "hash": "c62b63ee"
+ },
+ "flower_2": {
+  "bytes": 13604,
+  "tris": {
+   "lod0": 332,
+   "lod1": 344
+  },
+  "script": "things",
+  "hash": "88d7838e"
+ },
+ "flower_3": {
+  "bytes": 8812,
+  "tris": {
+   "lod0": 160,
+   "lod1": 152
+  },
+  "script": "things",
+  "hash": "4a4baa0f"
+ },
+ "flower_4": {
+  "bytes": 10080,
+  "tris": {
+   "lod0": 214,
+   "lod1": 200
+  },
+  "script": "things",
+  "hash": "9383e136"
+ },
+ "flower_5": {
+  "bytes": 12024,
+  "tris": {
+   "lod0": 304,
+   "lod1": 308
+  },
+  "script": "things",
+  "hash": "240a8cd9"
+ },
+ "frame_biscuit": {
+  "bytes": 30000,
+  "tris": {
+   "lod0": 516,
+   "lod1": 380
+  },
+  "script": "things",
+  "hash": "eae02bcb"
+ },
+ "frame_house": {
+  "bytes": 27096,
+  "tris": {
+   "lod0": 340,
+   "lod1": 324
+  },
+  "script": "things",
+  "hash": "bd521163"
+ },
+ "frame_rainbow": {
+  "bytes": 40448,
+  "tris": {
+   "lod0": 652,
+   "lod1": 672
+  },
+  "script": "things",
+  "hash": "cb82406f"
+ },
+ "hutch": {
+  "bytes": 78644,
+  "tris": {
+   "lod0": 1676,
+   "lod1": 1200
+  },
+  "script": "things",
+  "hash": "04b3f607"
+ },
+ "paint_pots": {
+  "bytes": 13752,
+  "tris": {
+   "lod0": 420,
+   "lod1": 204
+  },
+  "script": "things",
+  "hash": "27962fe5"
+ },
+ "rug_arcade": {
+  "bytes": 38520,
+  "tris": {
+   "lod0": 664,
+   "lod1": 360
+  },
+  "script": "room",
+  "hash": "be6f579f"
+ },
+ "rug_main": {
+  "bytes": 35584,
+  "tris": {
+   "lod0": 596,
+   "lod1": 388
+  },
+  "script": "room",
+  "hash": "f4178349"
+ },
+ "rug_maths": {
+  "bytes": 33008,
+  "tris": {
+   "lod0": 536,
+   "lod1": 316
+  },
+  "script": "room",
+  "hash": "b1254039"
+ },
+ "rug_words": {
+  "bytes": 35444,
+  "tris": {
+   "lod0": 596,
+   "lod1": 376
+  },
+  "script": "room",
+  "hash": "2a406d63"
+ },
+ "rug_world": {
+  "bytes": 38356,
+  "tris": {
+   "lod0": 632,
+   "lod1": 356
+  },
+  "script": "room",
+  "hash": "750cb19e"
+ },
+ "station_door": {
+  "bytes": 37304,
+  "tris": {
+   "lod0": 1076,
+   "lod1": 628
+  },
+  "script": "room",
+  "hash": "9410777a"
+ },
+ "sticker_cupboard": {
+  "bytes": 92004,
+  "tris": {
+   "lod0": 2432,
+   "lod1": 2008
+  },
+  "script": "room",
+  "hash": "d92d826a"
+ },
+ "stools": {
+  "bytes": 15536,
+  "tris": {
+   "lod0": 528,
+   "lod1": 264
+  },
+  "script": "room",
+  "hash": "c08b5cca"
+ },
+ "ticket_printer": {
+  "bytes": 87028,
+  "tris": {
+   "lod0": 2108,
+   "lod1": 1148
+  },
+  "script": "things",
+  "hash": "ae814fc4"
+ },
+ "top_discover": {
+  "bytes": 30808,
+  "tris": {
+   "lod0": 1342,
+   "lod1": 636
+  },
+  "script": "things",
+  "hash": "edf2b4d2"
+ },
+ "top_french": {
+  "bytes": 54568,
+  "tris": {
+   "lod0": 896,
+   "lod1": 608
+  },
+  "script": "things",
+  "hash": "628ddbb8"
+ },
+ "top_rocket": {
+  "bytes": 46920,
+  "tris": {
+   "lod0": 1862,
+   "lod1": 1134
+  },
+  "script": "things",
+  "hash": "754b0489"
+ },
+ "top_spell": {
+  "bytes": 57960,
+  "tris": {
+   "lod0": 664,
+   "lod1": 560
+  },
+  "script": "things",
+  "hash": "41b6c1e2"
+ },
+ "trophy_shelf": {
+  "bytes": 37216,
+  "tris": {
+   "lod0": 1656,
+   "lod1": 876
+  },
+  "script": "room",
+  "hash": "6e6d8d71"
+ },
+ "whiteboard": {
+  "bytes": 52268,
+  "tris": {
+   "lod0": 1392,
+   "lod1": 672
+  },
+  "script": "room",
+  "hash": "a9fff4b3"
+ },
+ "window_box": {
+  "bytes": 34424,
+  "tris": {
+   "lod0": 600,
+   "lod1": 408
+  },
+  "script": "things",
+  "hash": "a1ae4823"
+ }
+}

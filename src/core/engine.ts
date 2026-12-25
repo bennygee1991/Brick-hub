@@ -44,6 +44,8 @@ export interface StageOptions {
    * see core/bake.ts). Off for areas that do their own merging.
    */
   bake?: boolean;
+  /** A single room, always all in view: its still things are merged right across it. */
+  oneRoom?: boolean;
   /** When the scene is completely covered: nothing is drawn at all (default: a homework round or the loading toy box is on top). */
   hidden?: () => boolean;
 }
@@ -274,7 +276,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       const n = countMeshes();
       stable = Math.abs(n - count) <= 3 ? stable + since : 0;
       count = n; since = 0;
-      if (stable >= 1 && (!baker || count - bakedCount >= 12)) { baker?.dispose(); baker = bakeWhenSettled(scene); bakedCount = count; rebakes++; }
+      if (stable >= 1 && (!baker || count - bakedCount >= 12)) { baker?.dispose(); baker = bakeWhenSettled(scene, { room: opts.oneRoom }); bakedCount = count; rebakes++; }
     }
     baker?.update(Math.min(raw, 0.5), camera);
   };

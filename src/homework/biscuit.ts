@@ -3,6 +3,7 @@
  * the child is at, does little happy hops when something goes well, and goes to bed at seven.
  * Biscuit can be given one carrot a day, but is never hungry or sad without it.
  */
+import { kitPiece } from './kit3d';
 import * as THREE from 'three';
 import { PAL } from '../core/palette';
 import { dayKey, progressFor, today, touchProgress, type Child } from '../family/family';
@@ -124,9 +125,23 @@ export function biscuitModel() {
   group.scale.setScalar(1.6);
   group.traverse((o) => { o.userData.biscuit = true; });
   let turn = 0;
+  // The parts that move: these, or the Blender guinea pig's
+  let p: { body: THREE.Object3D; head: THREE.Object3D; jaw: THREE.Object3D; feet: THREE.Object3D[]; ears: THREE.Object3D[]; nose?: THREE.Object3D; eyes: THREE.Object3D[]; happy: THREE.Object3D[]; asleep: THREE.Object3D[] } = { body, head, jaw, feet, ears, nose, eyes, happy: shut, asleep: shut };
   return {
     group, carrot,
+    /** Change to the Blender one, if it's here. */
+    use() {
+      const m = kitPiece('biscuit'), n = (name: string) => m?.getObjectByName(name), b = n('tummy'), hd = n('head'), j = n('jaw'), e = n('eyes'), fa = n('feet_a'), fb = n('feet_b'), hp = n('happy'), as = n('asleep');
+      if (!m || !b || !hd || !j || !e || !fa || !fb || !hp || !as) return;
+      group.clear(); group.add(m);
+      const c = kitPiece('carrot');
+      if (c) { carrot.clear(); carrot.add(c); }
+      hd.add(carrot);
+      group.traverse((o) => { o.userData.biscuit = true; });
+      p = { body: b, head: hd, jaw: j, feet: [fa, fb, fb, fa], ears: [], eyes: [e], happy: [hp], asleep: [as] };
+    },
     pose(m: Pick<BiscuitMind, 'pos' | 'mood' | 'facing' | 'walking' | 'part'>, dt: number, t: number, calm: boolean) {
+      const { body, head, jaw, feet, ears, nose, eyes } = p;
       const q = m.part, big = calm ? 0.4 : 1;
       group.position.set(m.pos.x, 0, m.pos.z);
       const d = Math.atan2(Math.sin(m.facing - turn), Math.cos(m.facing - turn)); turn += d * Math.min(1, dt * 7);
@@ -144,11 +159,12 @@ export function biscuitModel() {
       else if (m.mood === 'idle') { const look = Math.sin(t * 0.7); head.rotation.y = Math.abs(look) > 0.75 ? Math.sign(look) * (Math.abs(look) - 0.75) * 2.4 : 0; body.scale.y = 1 + Math.sin(t * 2.4) * 0.012; }
       const munch = m.mood === 'eat' || (m.mood === 'idle' && Math.sin(t * 0.45) > -0.2);
       jaw.position.y = -0.12 - (munch ? Math.abs(Math.sin(t * (m.mood === 'eat' ? 16 : 11))) * 0.022 : 0);
-      nose.position.y = Math.sin(t * 9) * (asleep ? 0.002 : 0.006);
+      if (nose) nose.position.y = Math.sin(t * 9) * (asleep ? 0.002 : 0.006);
       ears.forEach((e, i) => { e.rotation.x = Math.sin(t * 3 + i) * 0.06; });
       const blink = Math.floor(t * 7) % 26 === 0, closed = asleep || happy;
       eyes.forEach((e) => { e.visible = !closed; e.scale.y = blink ? 0.12 : 1; });
-      shut.forEach((e) => { e.visible = closed; e.rotation.z = asleep ? Math.PI : 0; });
+      if (p.happy === p.asleep) p.happy.forEach((e) => { e.visible = closed; e.rotation.z = asleep ? Math.PI : 0; });
+      else { p.happy.forEach((e) => { e.visible = happy && !asleep; }); p.asleep.forEach((e) => { e.visible = asleep; }); }
     },
   };
 }

@@ -23,6 +23,7 @@ import { clockFace, ticketCard, trainRide } from '../family/train';
 import { ACTIVITIES, type ActivityId } from './activities';
 import { CORNERS, CUPBOARD, DOOR, dwell, keepIn, layoutFor, ROOM, route, RUG, standAt, WAIT, type Dwell, type Place, type Spot } from './room';
 import { openRound } from './round';
+import { dress, kitPiece, kitStools, kitTable, loadKit } from './kit3d';
 import { hasTable3d, loadTable3d, table3d, waveTable } from './workshop/table3d';
 import { openTimesTables } from './workshop/world';
 import { openMathsQuest } from './quest/world';
@@ -59,6 +60,13 @@ interface TableSpot extends Place { group: THREE.Group; sign: THREE.Sprite; sign
 type Goal = ActivityId | 'door' | 'book';
 interface Ring { base: THREE.Mesh; fill: THREE.Mesh }
 
+/** Pictures on the back wall, and things against it: name, where, which way, how big. */
+const FACE_Z = -ROOM.d / 2 + 0.2;
+const DECOR: [string, number, number, number, number, number][] = [
+  ['frame_house', -3.55, 3.55, FACE_Z, 0, 1.1], ['frame_rainbow', -3.55, 2.5, FACE_Z, 0, 1.1], ['frame_biscuit', 2.4, 3.1, FACE_Z, 0, 1.15],
+  ['book_stack', -11.2, 0, -6.6, 0.5, 1.5], ['paint_pots', -10.2, 0, -6.7, 0.2, 1.5], ['crayon_pot', 11.2, 0, -6.6, 0, 1.7],
+];
+
 export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   const c = o.child;
   clearStickerQueue();
@@ -71,7 +79,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   // Anything said or shown a little later is dropped if the child has gone by then
   const timers = new Set<number>();
   const later = (ms: number, fn: () => void) => { const id = window.setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
-  const stage = createStage(screen, { sky: rocket ? '#BFE6FF' : '#C9A7FF', fov: 45, hidden: () => !!screen.querySelector(':scope > .hw-round, :scope > .ft') });
+  const stage = createStage(screen, { sky: rocket ? '#BFE6FF' : '#C9A7FF', fov: 45, oneRoom: true, hidden: () => !!screen.querySelector(':scope > .hw-round, :scope > .ft') });
   const { scene, camera, sun } = stage;
   scene.fog = null;
   sun.position.set(4, 14, 8);
@@ -79,45 +87,51 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   // ---------------------------------------------------------------- the room
   const wall = rocket ? '#7DD3FC' : '#C9A7FF';
   const trim = rocket ? '#3BA7E8' : '#8B5CF6';
-  put(scene, rbox(ROOM.w, 0.4, ROOM.d, 0.1, 1), mat('#D9C9A8', 0.8), 0, -0.2, 0, false);
-  for (let i = 0; i < ROOM.w / 2; i++) put(scene, rbox(0.04, 0.02, ROOM.d - 0.2, 0.01, 1), mat('#D9A066', 0.8), -ROOM.w / 2 + 2 * i + 1, 0.01, 0, false);
-  const back = put(scene, rbox(ROOM.w, 5, 0.4, 0.1, 1), mat(wall, 0.9), 0, 2.5, -ROOM.d / 2, false);
+  const room = new THREE.Group(), boardFrame = new THREE.Group(), decor = new THREE.Group(), rugs = new Map<string, THREE.Group>();
+  boardFrame.position.set(-0.6, 2.9, -ROOM.d / 2 + 0.2);
+  scene.add(room, boardFrame, decor);
+  put(room, rbox(ROOM.w, 0.4, ROOM.d, 0.1, 1), mat('#D9C9A8', 0.8), 0, -0.2, 0, false);
+  for (let i = 0; i < ROOM.w / 2; i++) put(room, rbox(0.04, 0.02, ROOM.d - 0.2, 0.01, 1), mat('#D9A066', 0.8), -ROOM.w / 2 + 2 * i + 1, 0.01, 0, false);
+  const back = put(room, rbox(ROOM.w, 5, 0.4, 0.1, 1), mat(wall, 0.9), 0, 2.5, -ROOM.d / 2, false);
   back.receiveShadow = true;
-  for (const s of [-1, 1]) put(scene, rbox(0.4, 3.2, ROOM.d, 0.1, 1), mat(wall, 0.9), s * ROOM.w / 2, 1.6, 0, false);
-  put(scene, rbox(ROOM.w, 0.3, 0.5, 0.1, 1), mat(trim, 0.6), 0, 0.15, -ROOM.d / 2 + 0.1, false);
+  for (const s of [-1, 1]) put(room, rbox(0.4, 3.2, ROOM.d, 0.1, 1), mat(wall, 0.9), s * ROOM.w / 2, 1.6, 0, false);
+  put(room, rbox(ROOM.w, 0.3, 0.5, 0.1, 1), mat(trim, 0.6), 0, 0.15, -ROOM.d / 2 + 0.1, false);
   // Windows with sky
   for (const x of [-9.4, -5.6]) {
-    put(scene, rbox(2.6, 2, 0.2, 0.08, 1), mat('#FFFFFF', 0.5), x, 3, -ROOM.d / 2 + 0.25, false);
-    put(scene, rbox(2.3, 1.7, 0.22, 0.06, 1), mat('#BFE6FF', 0.15, '#7DD3FC'), x, 3, -ROOM.d / 2 + 0.27, false);
-    put(scene, rbox(0.08, 1.7, 0.25, 0.02, 1), mat('#FFFFFF', 0.5), x, 3, -ROOM.d / 2 + 0.3, false);
+    put(room, rbox(2.6, 2, 0.2, 0.08, 1), mat('#FFFFFF', 0.5), x, 3, -ROOM.d / 2 + 0.25, false);
+    put(room, rbox(2.3, 1.7, 0.22, 0.06, 1), mat('#BFE6FF', 0.15, '#7DD3FC'), x, 3, -ROOM.d / 2 + 0.27, false);
+    put(room, rbox(0.08, 1.7, 0.25, 0.02, 1), mat('#FFFFFF', 0.5), x, 3, -ROOM.d / 2 + 0.3, false);
   }
   // Whiteboard with today's goal
   const board = document.createElement('canvas');
   board.width = 1024; board.height = 512;
   const boardTex = new THREE.CanvasTexture(board);
   boardTex.colorSpace = THREE.SRGBColorSpace;
-  put(scene, rbox(4.4, 2.4, 0.16, 0.06, 1), mat('#94A3B8', 0.4), -0.6, 2.9, -ROOM.d / 2 + 0.26, false);
+  put(boardFrame, rbox(4.4, 2.4, 0.16, 0.06, 1), mat('#94A3B8', 0.4), 0, 0, 0.06, false);
   const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 2.05), new THREE.MeshBasicMaterial({ map: boardTex }));
   boardFace.position.set(-0.6, 2.9, -ROOM.d / 2 + 0.36);
   scene.add(boardFace);
   // What they have built in the worlds, on a shelf
   const shelf = trophyShelf(scene, c, () => confettiBurst(screen, { amount: 40, colours: ['yellow', 'orange'] }), () => pos);
-  const mats = (x: number, z: number, size: number, colour: string, y = 0.05) => {
+  const mats = (name: string, x: number, z: number, size: number, colour: string, y = 0.05) => {
+    const at = new THREE.Group();
+    at.position.set(x, 0.015, z);
+    rugs.set(name, at); scene.add(at);
     const m = new THREE.Mesh(new THREE.CircleGeometry(size, 48), mat(colour, 0.9));
     m.rotation.x = -Math.PI / 2;
-    m.position.set(x, y, z);
+    m.position.y = y - 0.015;
     m.receiveShadow = true;
-    scene.add(m);
+    at.add(m);
   };
-  mats(0, 1.6, 2.4, rocket ? PAL.yellow : PAL.pink);
+  mats('main', 0, 1.6, 2.4, rocket ? PAL.yellow : PAL.pink);
   // One rug for each corner, in its own soft colour
-  for (const [i, k] of CORNERS.entries()) mats(k.x, k.z, RUG, mix(PAL.cream, k.colour, 0.25), i < 2 ? 0.07 : 0.05);
+  for (const [i, k] of CORNERS.entries()) mats(k.id, k.x, k.z, RUG, mix(PAL.cream, k.colour, 0.25), i < 2 ? 0.07 : 0.05);
 
   // Station door, with a train sign over it
   const doorGroup = new THREE.Group();
   doorGroup.position.set(DOOR.x, 0, -ROOM.d / 2 + 0.22);
   put(doorGroup, rbox(2.2, 3.4, 0.3, 0.08, 1), mat('#FFFFFF', 0.5), 0, 1.7, 0, false);
-  const doorLeaf = new THREE.Group();
+  let doorLeaf: THREE.Object3D = new THREE.Group();
   doorLeaf.position.set(-0.9, 0, 0.1);
   put(doorLeaf, rbox(1.8, 3, 0.16, 0.08, 1), mat('#E5484D', 0.5), 0.9, 1.5, 0);
   put(doorLeaf, sphere(0.1, 12, 10), mat('#FFD84D', 0.3), 1.55, 1.5, 0.12);
@@ -175,6 +189,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     if (held > 0) r.fill.geometry.setDrawRange(0, Math.ceil(Math.min(1, held / WAIT) * 48) * 6);
   };
   let bench: THREE.Object3D | null = null;
+  const fits: (() => void)[] = [];
   const tables: TableSpot[] = layoutFor(c).map((place) => {
     const { id, x, z } = place;
     const a = ACTIVITIES[id];
@@ -186,6 +201,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       const ang = (k / 3) * Math.PI * 2 + 0.5;
       put(g, cyl(0.32, 0.3, 0.42, 16), mat('#FFFFFF', 0.5), Math.cos(ang) * 1.55, 0.21, Math.sin(ang) * 1.55);
     }
+    const stools = g.children.slice(top.length);
     // Something on each table: a little rocket, number blocks, a pencil pot, a timer
     const prop = new THREE.Group();
     prop.position.y = 0.9;
@@ -213,10 +229,20 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     g.add(sign);
     g.traverse((m) => (m.userData.table = id));
     scene.add(g);
+    /** Its Blender table, and the things on it, if they're here. */
+    const fit = () => {
+      const seats = kitStools(a.colour), made = g.userData.set ? null : kitTable(id, a.colour);
+      // (the workbench is next to the board game, so its seats are turned to keep out of the way)
+      if (seats) { seats.rotation.y = id === 'tables' ? 1.05 : 0; g.remove(...stools); g.add(seats); stools.splice(0, stools.length, seats); }
+      if (made) { g.remove(prop, ...top); g.add(made); }
+      g.traverse((m) => (m.userData.table = id));
+    };
+    fits.push(fit);
     // The times tables have a workbench of their own, Maths Quest its board game, and Word Detectives its kiosk. The plain table stands in until it is here
     if (hasTable3d(id)) void loadTable3d(id).then(() => {
       const made = disposed ? null : table3d(id);
       if (!made) return;
+      g.userData.set = true;
       g.remove(prop, ...top);
       made.traverse((m) => (m.userData.table = id));
       g.add(made);
@@ -249,6 +275,26 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       scene.add(m); seeds.push({ m, v: new THREE.Vector3(Math.sin(pet.facing + (i - many / 2) * 0.25) * 1.3, 0.8 + (i % 3) * 0.3, Math.cos(pet.facing + (i - many / 2) * 0.25) * 1.3), t: 0 });
     }
   }
+
+  // ---------------------------------------------------------------- the Blender room, a piece at a time
+  function furnish() {
+    if (disposed) return;
+    const paint = { accent: wall, accent2: rocket ? PAL.yellow : PAL.pink };
+    dress(room, 'classroom_shell', { accent: wall, accent2: trim });
+    dress(boardFrame, 'whiteboard');
+    for (const [id, at] of rugs) dress(at, `rug_${id}`, paint);
+    const made = dress(doorGroup, 'station_door'), leaf = made?.getObjectByName('door_leaf');
+    if (leaf) { leaf.rotation.y = doorLeaf.rotation.y; doorLeaf = leaf; }
+    dress(cupboard, 'sticker_cupboard');
+    dress(home, 'hutch');
+    printer.use(); petToy.use(); shelf.use();
+    for (const f of fits) f();
+    scene.remove(box.group); box = flowerBox(flowersFor(progressFor(c.key))); scene.add(box.group);
+    // The children's pictures on the wall, and a few things left on the floor
+    if (!decor.children.length) for (const [name, x, y, z, turn, big] of DECOR) { const m = kitPiece(name); if (m) { m.position.set(x, y, z); m.rotation.y = turn; m.scale.setScalar(big); decor.add(m); } }
+  }
+  furnish();
+  void loadKit().then(furnish);
 
   // ---------------------------------------------------------------- the child
   const look = avatarFor(c);

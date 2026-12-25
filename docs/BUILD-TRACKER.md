@@ -1052,7 +1052,8 @@ Played through from the first card to the results on 24 December, by a script wi
 - [x] **H-24** Learning goals panel for grown-ups
 - [x] **H-23** Homework Hub sound pack
   - Made in code like every other sound in the app, so there are no files to load or licence; muting and the quieter tune under speech come with it.
-- [ ] **H-20** Classroom rebuilt in Blender
+- [x] **H-20** Classroom rebuilt in Blender
+  - The room, furniture, printer, hutch, flowers and Biscuit, in their own art area (`classroom`, 1.5 MB). About 99 draws with shadows (212 before; 61 without) and 119,000 triangles. The pack asks for 60 draws: the child, Biscuit and the nine signs move, so they stay apart. With no models the simple room is used.
 
 **Session Hub S4**
 

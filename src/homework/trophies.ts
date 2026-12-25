@@ -3,6 +3,7 @@
  * as a toy, with exactly the parts they have won. A finished one does something
  * lovely once by itself, and then whenever it is tapped.
  */
+import { dress, gather } from './kit3d';
 import * as THREE from 'three';
 import { isCalm } from '../core/calm';
 import { PAL } from '../core/palette';
@@ -183,6 +184,8 @@ export interface Shelf {
   hit(o: THREE.Object3D | null): TrophyId | null;
   group: THREE.Group;
   /** Builds the trophies again after a round. */
+  /** Changes to the Blender shelf, if it's here. */
+  use(): void;
   refresh(): void;
   /** The lovely thing: a flight, a lap or an opening chest. `puff` is told when the gold confetti goes. */
   play(id: TrophyId, tapped?: boolean): boolean;
@@ -199,9 +202,11 @@ const seenId = (id: TrophyId) => (id === 'workshop' ? 'workshop8' : id);
 export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, friendAt?: () => { x: number; z: number }): Shelf {
   const group = new THREE.Group();
   scene.add(group);
-  put(group, rbox(SHELF.w, 0.14, 0.75, 0.05, 1), mat(PAL.oak, 0.7), SHELF.x, SHELF.y - 0.07, SHELF.z);
-  for (const k of [-1, 1]) put(group, rbox(0.12, 0.34, 0.5, 0.04, 1), mat(PAL.wood, 0.7), SHELF.x + k * (SHELF.w / 2 - 0.5), SHELF.y - 0.28, SHELF.z - 0.08);
-  for (let i = 0; i < 5; i++) put(group, cyl(0.36, 0.4, 0.06, 24), mat(i < 3 ? PAL.cream : PAL.ivory, 0.6), slotX(i), SHELF.y + 0.03, SHELF.z);
+  const plank = new THREE.Group();
+  group.add(plank);
+  put(plank, rbox(SHELF.w, 0.14, 0.75, 0.05, 1), mat(PAL.oak, 0.7), SHELF.x, SHELF.y - 0.07, SHELF.z);
+  for (const k of [-1, 1]) put(plank, rbox(0.12, 0.34, 0.5, 0.04, 1), mat(PAL.wood, 0.7), SHELF.x + k * (SHELF.w / 2 - 0.5), SHELF.y - 0.28, SHELF.z - 0.08);
+  for (let i = 0; i < 5; i++) put(plank, cyl(0.36, 0.4, 0.06, 24), mat(i < 3 ? PAL.cream : PAL.ivory, 0.6), slotX(i), SHELF.y + 0.03, SHELF.z);
 
   const track = trackOf(c.yearGroup);
   const seats = TROPHIES.map((t, i) => {
@@ -221,13 +226,15 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, frie
   const refresh = () => {
     toys.clear();
     const stand = arcadeStand(c);
-    if (stand) toys.add(stand);
+    if (stand) toys.add(gather(stand));
     for (const s of seats) { s.seat.clear(); s.seat.add(trophyOf(s.id, s.places)); }
   };
   /** The robot is the Blender one once it is in; the others are still simple shapes. */
   const trophyOf = (id: TrophyId, places: string[]) => {
     const s = trophyState(c, id);
-    return (id === 'workshop' && robot3d(s.parts, robotFace(robotName(c)), template())) || trophyModel(id, s, places);
+    const made = (id === 'workshop' && robot3d(s.parts, robotFace(robotName(c)), template())) || trophyModel(id, s, places);
+    // A finished robot dances, so its parts stay apart. Everything else moves in one piece, but for the chest's lid
+    return id === 'workshop' && s.done ? made : gather(made, (o) => o.name === 'lid');
   };
   refresh();
   void loadRobot3d().then(refresh);
@@ -257,6 +264,7 @@ export function trophyShelf(scene: THREE.Scene, c: Child, puff: () => void, frie
 
   return {
     group, refresh,
+    use() { if (dress(plank, 'trophy_shelf')) plank.position.set(SHELF.x, SHELF.y, SHELF.z); },
     hit(o) { for (; o; o = o.parent) if (o.userData.trophy) return o.userData.trophy as TrophyId; return null; },
     play(id, tapped = false) {
       const s = seats.find((x) => x.id === id)!;
