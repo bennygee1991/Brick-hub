@@ -95,6 +95,8 @@ export const SPOTS: Record<string, [number, number, number]> = {
   park: [13, 0, -19],
   /** Kites on strings, pegged down on the grass on the way to the park. */
   park_sky: [5.6, 0.02, -11.6],
+  /** Big Buzz's friends' hive, on the grass beside the Town Hall. */
+  bee_corner: [-5.2, 0, -11.8],
   garage_front: [-24.4, 0, -4.9],
   launch_pad: [-18, 0, 9],
   townhall_roof: [-3, 4.45, -16.4],

@@ -44,6 +44,9 @@ const wheel = (r: number) => { const g = new THREE.Group(); const w = can(PAL.na
 const group = (...o: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...o); return g; };
 const posts = (put: Put, x: number, z: number, n: number, gap: number) => { for (let i = 0; i < n; i++) put(block(PAL.cream, 0.2, 0.9, 0.12), x + i * gap, 0.45, z); for (const y of [0.3, 0.62]) put(block(PAL.cream, n * gap, 0.1, 0.08), x + ((n - 1) * gap) / 2, y, z - 0.05); };
 
+const jar = (c: string) => group(at(can(c, 0.16, 0.26, 16), 0, 0.13, 0), at(can(PAL.oak, 0.14, 0.07, 16), 0, 0.29, 0));
+const skep = (r: number) => group(...[0, 1, 2, 3].map((i) => at(can(i % 2 ? PAL.oak : PAL.yellow, r * (1 - i * 0.2), r * 0.42, 22), 0, r * 0.21 + i * r * 0.4, 0)), at(ball(PAL.ink, r * 0.24), 0, r * 0.3, r * 0.88));
+
 export const JOBS: Record<string, Job> = {
   painter: { name: 'Dotty the Painter', at: [-2.2, -9.7, Math.PI], hat: 'beret', hatColour: PAL.blue, line: 'I painted a pink stripe!',
     make(put) { put(block(PAL.pink, 2.05, 0.42, 0.06, 0.03), -0.1, 1.02, -0.86); const p = pot(PAL.silver, 0.16); p.add(at(can(PAL.pink, 0.14, 0.03, 16), 0, 0.31, 0)); put(p, -0.8, 0, -0.25); } },
@@ -122,6 +125,26 @@ export const JOBS: Record<string, Job> = {
       const pops = [0, 1, 2, 3, 4].map((i) => ball([PAL.glass, PAL.mint, PAL.sky][i % 3], 0.1 + (i % 3) * 0.05)), g = group(...pops); put(g, 1.25, 0.5, 0.1);
       live(g, (t) => pops.forEach((p, i) => { const k = (t * 0.32 + i / 5) % 1; p.position.set(Math.sin(k * 6 + i * 2) * 0.4, k * 1.9, Math.cos(k * 4 + i) * 0.25); p.scale.setScalar(k < 0.92 ? Math.min(1, k * 6) + 0.01 : 0.01); }));
     } },
+  honeybaker: { name: 'Bun the Honey Baker', at: [16, 4, -0.4], hat: 'chef', hatColour: PAL.butter, line: 'Honey cakes! Still warm!',
+    make(put) { table(put, 1.35, 0.1, 1.9, [0, 1, 2].map((i) => group(at(can(PAL.oak, 0.2, 0.18, 18), 0, 0.09, 0), at(can(PAL.yellow, 0.21, 0.07, 18), 0, 0.2, 0), at(ball([PAL.red, PAL.pink, PAL.purple][i], 0.06), 0, 0.27, 0)))); awning(put, 1.35, 0.1, 2.1, PAL.orange); } },
+  petal: { name: 'Petal the Flower Painter', at: [14, -1, -0.3], hat: 'beret', hatColour: PAL.pink, line: 'Pink petals or blue ones?',
+    make(put) { [PAL.blue, PAL.pink, PAL.purple].forEach((c, i) => { const g = group(at(can(PAL.leaf, 0.04, 0.9, 8), 0, 0.45, 0), at(ball(PAL.yellow, 0.13), 0, 0.95, 0.05)); for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; g.add(at(ball(c, 0.13), Math.cos(a) * 0.23, 0.95 + Math.sin(a) * 0.23, 0)); } put(g, 0.85 + i * 0.55, 0, i % 2 ? -0.25 : 0.15); }); put(pot(PAL.silver, 0.15), 0.7, 0, 0.6); } },
+  sweeper: { name: 'Puff the Pollen Sweeper', at: [10.5, -1, 0], hat: 'cap', hatColour: PAL.orange, line: 'Sweep, sweep! Achoo!',
+    make(put) { put(at(cone(PAL.yellow, 0.55, 0.6), 0, 0, 0), 1.3, 0.3, 0.1); put(cone(PAL.butter, 0.3, 0.32), 1.95, 0.16, 0.35); put(can(PAL.wood, 0.04, 1.3, 8), 0.75, 0.75, 0.3, 0); put(block(PAL.pink, 0.42, 0.18, 0.16), 0.75, 0.1, 0.3); } },
+  hive: { name: 'Combo the Hive Builder', at: [9, -12.5, 0.2], hat: 'hard', hatColour: PAL.orange, line: 'A new house for the bees!',
+    make(put) { put(can(PAL.wood, 0.5, 0.3, 20), 1.3, 0.15, 0.1); put(skep(0.55), 1.3, 0.3, 0.1); put(block(PAL.oak, 0.5, 0.14, 0.4), 2.1, 0.08, 0.3, 0.3); put(block(PAL.oak, 0.5, 0.14, 0.4), 2.1, 0.22, 0.3, 0); } },
+  beefriend: { name: 'Hum the Bee Friend', at: [12, -14, -0.2], hat: 'straw', hatColour: PAL.yellow, line: 'This is my best friend, Bzz!',
+    make(put) { const bee = group(at(ball(PAL.yellow, 0.3), 0, 0, 0), at(can(PAL.navy, 0.305, 0.1, 22), 0, 0, 0), at(ball(PAL.white, 0.07), 0.24, 0.1, 0.12), at(ball(PAL.white, 0.07), 0.24, 0.1, -0.12), at(ball(PAL.ink, 0.035), 0.3, 0.11, 0.12), at(ball(PAL.ink, 0.035), 0.3, 0.11, -0.12)); bee.children[1].rotation.z = Math.PI / 2; for (const s of [-1, 1]) { const w = ball(PAL.glass, 0.18); w.scale.set(0.7, 0.2, 1.2); bee.add(at(w, -0.05, 0.3, s * 0.18)); } put(can(PAL.cream, 0.36, 0.5, 20), 1.25, 0.25, 0.1); put(bee, 1.25, 0.78, 0.1, 1); } },
+  jarrer: { name: 'Lid the Jam Jarrer', at: [5, 3.5, 0.3], hat: 'cap', hatColour: PAL.red, line: 'Pop goes the lid!',
+    make(put) { table(put, 1.35, 0.1, 1.9, [PAL.red, PAL.orange, PAL.purple, PAL.yellow].map(jar)); put(jar(PAL.pink), 0.8, 0, 0.75); put(jar(PAL.orange), 1.2, 0, 0.8); } },
+  candle: { name: 'Glow the Candle Maker', at: [8.5, 4, 0], hat: 'beret', hatColour: PAL.yellow, line: 'So cosy and bright!',
+    make(put) { put(can(PAL.oak, 0.75, 0.16, 26), 1.35, 0.08, 0.1); [[1, 0.5, 0, PAL.butter], [1.45, 0.8, -0.1, PAL.pink], [1.7, 0.45, 0.35, PAL.sky], [1.2, 0.35, 0.5, PAL.mint]].forEach(([x, h, z, c]) => { put(can(c as string, 0.13, h as number, 14), x as number, 0.16 + (h as number) / 2, z as number); const f = ball(PAL.orange, 0.07); f.scale.y = 1.7; put(f, x as number, 0.28 + (h as number), z as number); }); } },
+  weaver: { name: 'Willow the Basket Weaver', at: [12.5, 5, -0.2], hat: 'straw', hatColour: PAL.teal, line: 'Over, under, over, under!',
+    make(put) { const basket = (r: number, c: string) => { const g = group(...[0, 1, 2].map((i) => at(can(i % 2 ? c : PAL.oak, r * (0.8 + i * 0.1), r * 0.36, 20), 0, r * 0.18 + i * r * 0.34, 0))), h = mesh(new THREE.TorusGeometry(r * 0.8, r * 0.09, 8, 22, Math.PI), paint(PAL.wood)); g.add(at(h, 0, r, 0)); return g; }; put(basket(0.45, PAL.butter), 1.05, 0, 0); put(basket(0.34, PAL.teal), 1.85, 0, 0.2); [PAL.red, PAL.orange, PAL.green].forEach((c, i) => put(ball(c, 0.14), 0.9 + i * 0.17, 0.5, (i % 2) * 0.14)); } },
+  driver: { name: 'Toot the Bee-Bus Driver', at: [17, -5.6, -0.5], hat: 'cap', hatColour: PAL.blue, line: 'All aboard the bee bus!',
+    make(put) { put(can(PAL.silver, 0.05, 1.9, 10), 0.8, 0.95, 0); const s = can(PAL.yellow, 0.36, 0.07, 24); s.rotation.x = Math.PI / 2; put(s, 0.8, 1.75, 0.05); const n = can(PAL.navy, 0.24, 0.08, 6); n.rotation.x = Math.PI / 2; put(n, 0.8, 1.75, 0.07); put(block(PAL.wood, 1.1, 0.12, 0.45), 1.7, 0.5, 0.1); for (const x of [1.3, 2.1]) put(block(PAL.navy, 0.1, 0.45, 0.4), x, 0.24, 0.1); } },
+  queengardener: { name: "Rosie the Queen's Gardener", at: [13, 9.5, -0.4], hat: 'straw', hatColour: PAL.lilac, line: 'Roses for the Queen Bee!',
+    make(put) { for (const x of [0.65, 1.95]) put(can(PAL.cream, 0.07, 1.6, 10), x, 0.8, 0); const a = mesh(new THREE.TorusGeometry(0.65, 0.08, 8, 26, Math.PI), paint(PAL.leaf)); put(a, 1.3, 1.6, 0); for (let i = 0; i < 9; i++) { const k = (i / 8) * Math.PI; put(ball([PAL.pink, PAL.red, PAL.white][i % 3], 0.13), 1.3 + Math.cos(k) * 0.65, 1.6 + Math.sin(k) * 0.65, 0.06); } } },
   gardener2: { name: 'Radish the Gardener', at: [-18.8, -4.6, 0.5], hat: 'straw', hatColour: PAL.oak, line: 'Crunchy carrots!',
     make(put) { bed(put, 1.4, 0.2, 1.9, 1.2); for (let i = 0; i < 6; i++) { const c = cone(PAL.orange, 0.13, 0.3); c.rotation.x = Math.PI; const top = group(at(cone(PAL.leaf, 0.12, 0.34), 0, 0.3, 0), at(c, 0, 0.05, 0)); put(top, 0.8 + (i % 3) * 0.6, 0.36, -0.1 + Math.floor(i / 3) * 0.55); } } },
 };

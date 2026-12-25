@@ -59,7 +59,9 @@ describe('Workshop Island', () => {
     expect(spotLine(child(), 'gate:w1')).toContain('Sunny Meadows');
     expect(spotLine(child(), 'gate:w2')).toBe('Beat Baron Gloop to open!');
     expect(spotLine(child('w1-1', 'w1-2', 'w1-3', 'w1-boss'), 'gate:w2')).toContain('Cloudberry Hills');
-    expect(spotLine(child(...ids), 'gate:w3')).toContain('still building');
+    expect(spotLine(child(...ids), 'gate:w3')).toContain('Buzzy Woods');
+    expect(spotLine(child('w2-1'), 'gate:w3')).toBe('Beat the Bubble Blower to open!');
+    expect(spotLine(child(...ids), 'gate:w4')).toContain('still building');
     const p = child();
     levelProgress(p, 'w1-2').gear = true;
     expect(spotLine(p, 'gear:w1')).toContain('1 found, 2 to go');

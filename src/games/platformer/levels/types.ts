@@ -17,12 +17,14 @@ export interface PlatformDef {
   /** How far the platform extends below its top. */
   h?: number;
   round?: boolean;
-  look?: 'grass' | 'wood' | 'stone' | 'goo' | 'cloud';
+  look?: 'grass' | 'wood' | 'stone' | 'goo' | 'cloud' | /** A giant flower, a slab of honeycomb, and a bee to ride on (Buzzy Woods). */ 'daisy' | 'comb' | 'bee';
   /** Moving platforms go to `to` and back, `period` seconds per round trip. */
   move?: { to: V3; period: number; phase?: number };
 }
 
 export type EnemyDef =
+  /** A Gloopy that leaves a trail of honey behind it. */
+  | { type: 'sticky'; at: V3; to: V3 }
   | { type: 'gloopy'; at: V3; to: V3 }
   | { type: 'buzzbee'; at: V3; radius: number; speed?: number }
   | { type: 'grumble'; at: V3; to: V3 };
@@ -39,7 +41,7 @@ export type Piece =
   /** Step on it, or Bolt Bonk it (a jump on it is enough on Easy). Sets off everything that listens for its id. */
   | { type: 'button'; at: V3; id: string; mode: 'step' | 'bonk'; /** Pops up again, to practise on. */ again?: boolean }
   /** A wall that sinks into the ground. */
-  | { type: 'gate'; at: V3; w: number; h: number; listen: string }
+  | { type: 'gate'; at: V3; w: number; h: number; listen: string; look?: 'wood' | 'honey' }
   /** A floor that comes up from below, to `at`, and stays. */
   | { type: 'bridge'; at: V3; w: number; d: number; listen: string; look?: 'deck' | 'rainbow' }
   /** A floor that travels to `to`, once, and stays. */
@@ -63,7 +65,7 @@ export type Piece =
   /** Bonk it for something silly. */
   | { type: 'silly'; at: V3; id: string; prank: Prank };
 
-export type BossId = 'gloop' | 'blower';
+export type BossId = 'gloop' | 'blower' | 'buzz';
 
 export interface LevelDef {
   id: string;
@@ -84,7 +86,7 @@ export interface LevelDef {
   finish?: V3;
   /** Finish quicker than this (seconds) for the Speedy badge: about 1.3 times a good run. */
   pipTime?: number;
-  signs: { at: V3; kind: 'jump' | 'double' | 'spin' | 'pound' | 'arrow' | 'bubble' | 'kite' | 'fan' | 'cloud'; rot?: number }[];
+  signs: { at: V3; kind: 'jump' | 'double' | 'spin' | 'pound' | 'arrow' | 'bubble' | 'kite' | 'fan' | 'cloud' | 'bee'; rot?: number }[];
   deco: {
     trees?: [number, number, number, number?][];
     flowers?: V3[];
@@ -103,6 +105,8 @@ export interface LevelDef {
   /** Hub only: walking along one of these, the camera draws back to show all of it. */
   paths?: { from: V3; to: V3 }[];
   camera?: { height: number; back: number };
+  /** While Bolt is in one of these boxes the camera eases to its place: `side` to the right of him, looking `lookAhead` in front. */
+  cameras?: { box: [V3, V3]; height: number; back: number; lookAhead?: number; side?: number }[];
 }
 
 /** How a world looks and sounds. */

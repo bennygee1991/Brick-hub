@@ -12,7 +12,6 @@ export const ISLAND = { middle: [0, 0, 5] as V3, plaza: 4, r: 22 };
 
 /** Paths to worlds that aren't built yet: Granny Sprocket is still working on them. */
 export const SOON: { id: string; name: string; path: WorldDef['hubPath'] }[] = [
-  { id: 'w3', name: 'Buzzy Woods', path: { from: [3.1, 0, 2.5], to: [15.8, 0, -8], colour: PAL.butter } },
   { id: 'w4', name: 'Clockwork Factory', path: { from: [4, 0, 5.7], to: [17.8, 0, 8], colour: PAL.steel } },
   { id: 'w5', name: 'Cloud Castle', path: { from: [0, 0, 9], to: [0, 0, 19], colour: PAL.peach } },
 ];

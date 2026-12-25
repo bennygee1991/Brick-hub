@@ -6,7 +6,7 @@ import type { Profile } from '../src/core/types';
 import { badgeRow } from '../src/games/platformer/badgeRow';
 import { conga, DANCE, jobDance, PARTY, partyTime, sprout } from '../src/games/platformer/celebrate';
 import { spotLine } from '../src/games/platformer/hub';
-import { levelById, LEVELS } from '../src/games/platformer/levels';
+import { WORLDS, levelById, LEVELS } from '../src/games/platformer/levels';
 import { robot } from '../src/games/platformer/models';
 import { allBadges, badgesFor, gearsIn, isUnlocked, levelProgress, totals, winBadges } from '../src/games/platformer/progress';
 
@@ -50,8 +50,9 @@ describe('the Gear Door', () => {
     expect(gearsIn(p, 'w1')).toBe(3);
   });
   it('its friend and its gear count in the totals', () => {
+    const bonuses = WORLDS.filter((w) => w.bonus).length;
     const t = totals(p);
-    expect([t.maxStars, t.maxGears]).toEqual([LEVELS.filter((x) => !x.boss).length * 3 + 2, LEVELS.filter((x) => x.gear).length + 2]);
+    expect([t.maxStars, t.maxGears]).toEqual([LEVELS.filter((x) => !x.boss).length * 3 + bonuses, LEVELS.filter((x) => x.gear).length + bonuses]);
   });
 });
 

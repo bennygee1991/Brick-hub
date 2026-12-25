@@ -3,10 +3,11 @@ import type { LevelDef, Theme, WorldDef } from './types';
 import { makeHub } from './hub';
 import { WORLD_1 } from './w1';
 import { WORLD_2 } from './w2';
+import { WORLD_3 } from './w3';
 
 export * from './types';
 export { ISLAND, SOON } from './hub';
-export const WORLDS: WorldDef[] = [WORLD_1, WORLD_2];
+export const WORLDS: WorldDef[] = [WORLD_1, WORLD_2, WORLD_3];
 
 export const HUB = makeHub(WORLDS);
 

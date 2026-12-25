@@ -72,7 +72,7 @@ export interface Kit {
 
 export const SPRING_UP = 16 * Math.sqrt(1.4); // 1.4 times as high as a mushroom
 export const CLOUD = { stays: 1.2, back: 2.5 };
-const HONEY = { speed: 0.55, jump: Math.SQRT1_2 }; // half as high
+export const HONEY = { speed: 0.55, jump: Math.SQRT1_2 }; // half as high
 const FAN_UP = 5.5;
 const BUBBLE_SPEED = 4;
 const smooth = (k: number) => k * k * (3 - 2 * k);
@@ -133,7 +133,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
       world.createCollider(R.ColliderDesc.cylinder(hh, 0.9), world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(p.at[0], p.at[1] + hh, p.at[2])));
       buttons.push({ at: v3(p.at), id: p.id, kind, cap: b.cap, top: b.top, down: 0, pressed: false, again: p.type === 'silly' || !!p.again, prank: p.type === 'silly' ? p.prank : undefined });
     } else if (p.type === 'gate') {
-      const m = models.gate(p.w, p.h);
+      const m = p.look === 'honey' ? models.honeyDoor(p.w, p.h) : models.gate(p.w, p.h);
       m.position.set(...p.at);
       scene.add(m);
       const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p.at[0], p.at[1] + p.h / 2, p.at[2]));

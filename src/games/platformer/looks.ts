@@ -35,6 +35,7 @@ export const HATS: Hat[] = [
   { id: 'cone', name: 'Traffic cone', price: 80 },
   { id: 'mushroom', name: 'Mushroom hat', price: 0, from: 'bouncer' },
   { id: 'bubbles', name: 'Bubble hat', price: 0, from: 'bubbler' },
+  { id: 'queen', name: "Queen Bee's flower crown", price: 0, from: 'queengardener' },
 ];
 
 export type Look = Pick<BoltProgress['looks'], 'paint' | 'hat'>;
@@ -110,6 +111,10 @@ export function hatModel(id: string): THREE.Group {
   } else if (id === 'bubbles') {
     g.add(at(mesh(drum(0.36, 0.1, 26), paint(PAL.teal)), 0, 0.03, 0));
     [[0, 0.24, 0, 0.23], [0.2, 0.2, 0.1, 0.16], [-0.2, 0.2, 0.08, 0.17], [0.05, 0.16, -0.22, 0.17], [-0.1, 0.44, 0.04, 0.13], [0.12, 0.46, -0.04, 0.1], [0.02, 0.6, 0.02, 0.07]].forEach(([x, y, z, r], i) => g.add(at(ball(i % 3 === 1 ? PAL.mint : i % 3 ? PAL.sky : PAL.glass, r), x, y, z)));
+  }
+  else if (id === 'queen') {
+    g.add(at(mesh(drum(0.42, 0.16, 6), paint(PAL.yellow)), 0, 0.06, 0), at(mesh(drum(0.34, 0.17, 6), paint(PAL.orange)), 0, 0.065, 0));
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, x = Math.cos(a) * 0.4, z = Math.sin(a) * 0.4; g.add(at(mesh(new THREE.ConeGeometry(0.1, 0.26, 6), paint(PAL.yellow)), x, 0.24, z)); for (let k = 0; k < 5; k++) { const b = (k / 5) * Math.PI * 2; g.add(at(ball([PAL.pink, PAL.white, PAL.lilac][i % 3], 0.05), x * 1.12 - Math.sin(a) * Math.cos(b) * 0.075, 0.1 + Math.sin(b) * 0.075, z * 1.12 + Math.cos(a) * Math.cos(b) * 0.075)); } g.add(at(ball(PAL.yellow, 0.04), x * 1.17, 0.1, z * 1.17)); }
   }
   g.position.y = 0.29;
   return g;

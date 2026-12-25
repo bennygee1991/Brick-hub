@@ -14,6 +14,10 @@ export interface BossDeps {
   /** Something Bolt can't walk through: middle of its foot, how wide, and half its height. */
   solid(x: number, y: number, z: number, r: number, half: number): unknown;
   onBeaten(): void;
+  /** A splat of honey that slows Bolt, for a while. */
+  honey?(x: number, y: number, z: number, r: number, secs: number): void;
+  /** Carries Bolt along at this spot, until it's null. */
+  seat?(at: THREE.Vector3 | null): void;
   effects: ((dt: number) => boolean)[];
 }
 

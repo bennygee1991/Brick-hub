@@ -42,6 +42,8 @@ export const MUSHROOM_MANIA: LevelDef = {
   checkpoints: [[2.8, 12, -24], [4.2, 9, -45.2]],
   enemies: [],
   finish: [1, 17, -69.4],
+  // The big drop: look down at where he'll land
+  cameras: [{ box: [[-3, 6, -31], [5, 18, -21]], height: 9, back: 9.5, lookAhead: 5 }],
   signs: [{ at: [-2.8, 0, -4.6], kind: 'arrow', rot: Math.PI / 2 }, { at: [3.6, 12, -25.4], kind: 'arrow' }],
   kit: [
     { type: 'silly', at: [-3.6, 5, -37.2], id: 'silly', prank: 'sheep' },

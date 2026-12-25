@@ -178,6 +178,12 @@ const LEVEL_3: LevelDef = {
     { type: 'gloopy', at: [-3, 4.4, -79], to: [3, 4.4, -79] },
   ],
   mushrooms: [[6.4, 1.5, -68.2]],
+  // The windmill islands off to the sides, and the low one with the gear
+  cameras: [
+    { box: [[-14.5, -3, -33.5], [-7.5, 3, -26.5]], height: 7.5, back: 12, side: 3 },
+    { box: [[8.5, -2, -53.5], [15.5, 4, -46.5]], height: 7.5, back: 12, side: -3 },
+    { box: [[4.3, 0, -69.5], [9, 4, -62.5]], height: 7.5, back: 10, side: 2 },
+  ],
   finish: [0, 4.4, -80.5],
   // The last bridge only comes up for a Bolt Bonk, so everyone can do one before they meet Baron Gloop
   kit: [

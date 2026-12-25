@@ -1018,8 +1018,10 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bolt S6**
 
-- [ ] **29** World 3 Buzzy Woods + Big Buzz
-- [ ] **33** Calm camera and camera zones
+- [x] **29** World 3 Buzzy Woods + Big Buzz
+- [x] **33** Calm camera and camera zones
+  - The flower crown hat was already in the shop, so the Queen's Gardener brings a new one of their own, the Queen Bee's flower crown. Nobody loses a hat.
+  - The bosses were fought by a pretend player in the tests on every difficulty, and stepped through in a browser. Nobody has played World 3 start to finish by hand yet.
 
 **Session Bolt S-art** (may take several sittings)
 

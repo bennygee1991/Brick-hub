@@ -57,6 +57,17 @@ export function gate(w: number, h: number): THREE.Group {
   return g;
 }
 
+/** A door of set honey in a wooden frame. */
+export function honeyDoor(w: number, h: number): THREE.Group {
+  const slab = new THREE.Mesh(box(w - 0.3, h - 0.2, 0.34, 0.1), new THREE.MeshStandardMaterial({ color: PAL.orange, emissive: PAL.orange, emissiveIntensity: 0.12, roughness: 0.12, transparent: true, opacity: 0.86 }));
+  const g = live(at(slab, 0, h / 2, 0), at(mesh(box(w, 0.32, 0.5, 0.08), mat(PAL.oak, 0.6)), 0, h - 0.16, 0));
+  for (const s of [-1, 1]) g.add(at(mesh(box(0.32, h, 0.5, 0.08), mat(PAL.oak, 0.6)), s * (w / 2 - 0.16), h / 2, 0));
+  // Cells in it, as in a comb
+  const cell = new THREE.CylinderGeometry(0.42, 0.42, 0.42, 6).rotateX(Math.PI / 2);
+  for (let y = 0.8, row = 0; y < h - 0.6; y += 0.8, row++) for (let x = -w / 2 + 0.95 + (row % 2 ? 0.45 : 0); x < w / 2 - 0.8; x += 0.95) if ((Math.round(x * 3) + row * 2) % 3) g.add(at(mesh(cell, mat((row + Math.round(x)) % 2 ? PAL.yellow : PAL.butter, 0.25)), x, y, 0));
+  return g;
+}
+
 /** A bright plank floor, for lifts and bridges that a button moves. */
 export function deck(w: number, d: number, h: number): THREE.Group {
   const g = live(at(mesh(box(w, h, d, 0.12), mat(PAL.teal, 0.4)), 0, -h / 2, 0));

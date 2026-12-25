@@ -248,6 +248,7 @@ export function unlockModel(spawn: string, player?: Profile): Decor | null {
     case 'paper_tree': return paperTree();
     case 'pond_goslings': return pondGoslings();
     case 'park_kites': return parkKites();
+    case 'beehive': return beehive();
     case 'balloon': { const b = balloon(); return { obj: b, anim: (_dt, t) => (b.children[0].position.y = 2.2 + Math.sin(t * 1.5) * 0.08) }; }
     case 'bunting': return { obj: bunting(6) };
     case 'tinkerbot_painter': return worker('#F2729B', 'paint');
@@ -770,6 +771,25 @@ function paperTree(): Decor {
   }
   for (let i = 0; i < 5; i++) put(g, sphere(0.09, 8, 6), mat('#F2729B', 0.5), Math.cos(i * 1.3) * 0.7, 2.0 + (i % 3) * 0.35, Math.sin(i * 1.3) * 0.7);
   return { obj: g, anim: (_dt, t) => crowns.forEach((m, i) => (m.rotation.z = Math.sin(t * 1.4 + i) * 0.05)) };
+}
+
+/** A straw hive on a little stand, with three round toy bees buzzing about it. */
+function beehive(): Decor {
+  const g = new THREE.Group();
+  put(g, cyl(0.72, 0.8, 0.4, 24), mat('#A86B3C', 0.7), 0, 0.2, 0);
+  for (let i = 0; i < 5; i++) put(g, new THREE.TorusGeometry(0.56 - i * i * 0.028, 0.17, 10, 28), mat(i % 2 ? '#FFD84D' : '#D9A066', 0.7), 0, 0.54 + i * 0.25, 0).rotation.x = Math.PI / 2;
+  put(g, cyl(0.5, 0.56, 1, 24), mat('#D9A066', 0.8), 0, 0.9, 0); put(g, sphere(0.24, 16, 12), mat('#FFD84D', 0.7), 0, 1.72, 0);
+  put(g, sphere(0.2, 16, 12), mat('#2F3B52', 0.8), 0, 0.72, 0.64).scale.z = 0.4;
+  const bees = [0, 1, 2].map(() => {
+    const b = new THREE.Group();
+    put(b, sphere(0.13, 14, 10), mat('#FFD84D', 0.4), 0, 0, 0).scale.z = 1.25; put(b, cyl(0.128, 0.128, 0.05, 16), mat('#2F3B52', 0.4), 0, 0, -0.03).rotation.x = Math.PI / 2;
+    for (const s of [-1, 1]) { put(b, sphere(0.09, 10, 8), mat('#BFE6FF', 0.2), s * 0.09, 0.13, -0.02).scale.set(1, 0.3, 0.6); put(b, sphere(0.028, 8, 6), mat('#23324A', 0.3), s * 0.055, 0.04, 0.15); }
+    g.add(b);
+    return b;
+  });
+  const anim = (_dt: number, t: number) => bees.forEach((b, i) => { const a = t * (0.8 + i * 0.17) + i * 2.1; b.position.set(Math.cos(a) * (1 + i * 0.12), 1.2 + i * 0.3 + Math.sin(a * 2.3) * 0.18, Math.sin(a) * (1 + i * 0.12)); b.rotation.y = -a; });
+  anim(0, 0);
+  return { obj: g, anim };
 }
 
 /** Three kites from Cloudberry Hills, tugging at their strings high over the park. */

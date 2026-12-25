@@ -9,7 +9,7 @@ import { tuneFor, type Tune } from '../../core/difficulty';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { sfx } from '../../core/audio';
-import { cam, jolt } from '../../core/calm';
+import { cam, isCalm, jolt } from '../../core/calm';
 import { PAL as TOY } from '../../core/palette';
 import type { SpeakOpts } from '../../core/speak';
 import { createStage, mesh, type Stage } from '../../core/engine';
@@ -24,11 +24,12 @@ import { cloudberry, cloudFloor } from './kitModels';
 import { BOOTS, createGadgets, floatDown, MAGNET } from './gadgetKit';
 import type { GadgetId } from './gadgets';
 import { boltModel, paintOf, type Look } from './looks';
+import { daisy, honeycomb, honeySplats, rideBee } from './woodsModels';
 import { cannons, conga, DANCE, jobDance, PARTY, partyTime, sprout } from './celebrate';
 import { fallCounter, landingSpot, LIFT, nextIsland } from './lift';
 import { setKazoo } from '../../core/music';
 import { cloudSheep, createAntics, IDLE, moustache, PRANKS, topHat, type Antic } from './silly';
-import { createKit, type Bouncer, type Platform } from './mechanics';
+import { createKit, HONEY, type Bouncer, type Platform } from './mechanics';
 import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Prank, type Theme, type V3 } from './levels';
 import {
   PAL, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
@@ -159,6 +160,9 @@ function platformMesh(p: PlatformDef, theme: Theme): THREE.Group {
   const edge = (!LOOKS[p.look ?? 'grass'] && theme.grassLip) || look.top;
   const h = p.h ?? 1.2;
   const d = p.d ?? p.w;
+  if (p.look === 'daisy') return daisy(p.w, Math.round(p.at[2]));
+  if (p.look === 'comb') return honeycomb(p.w, d, h, !!p.round);
+  if (p.look === 'bee') return rideBee(p.w);
   if (p.look === 'cloud') return cloudFloor(p.w, d, h, !!p.round);
   if (p.round) {
     const r = p.w / 2;
@@ -300,7 +304,16 @@ export function createWorld(o: WorldOptions): World {
     colliderToPlatform.set(collider.handle, plat);
     return plat;
   }
-  for (const p of def.platforms) addPlatform(p, platformMesh(p, theme));
+  for (const p of def.platforms) {
+    const plat = addPlatform(p, platformMesh(p, theme)), wings = plat.mesh.userData.wings as THREE.Object3D[] | undefined;
+    // A bee looks where it is going, and flaps
+    if (wings) updates.push((dt, t) => {
+      if (Math.hypot(plat.delta.x, plat.delta.z) > 0.004) { const to = Math.atan2(plat.delta.x, plat.delta.z) - plat.mesh.rotation.y; plat.mesh.rotation.y += Math.atan2(Math.sin(to), Math.cos(to)) * Math.min(1, dt * 3); }
+      wings.forEach((w) => { w.rotation.z = (w.userData.side as number) * (0.2 + Math.sin(t * 34) * 0.55); });
+    });
+  }
+  const honey = honeySplats(scene);
+  updates.push((dt) => honey.frame(dt));
 
   const solid = (x: number, y: number, z: number, r: number, hh: number) => {
     const b = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(x, y + hh, z));
@@ -510,8 +523,9 @@ export function createWorld(o: WorldOptions): World {
   // ---------------------------------------------------------------- enemies
   const enemies: Enemy[] = def.enemies.map((d) => makeEnemy(d));
   function makeEnemy(d: EnemyDef): Enemy {
-    if (d.type === 'gloopy') {
-      const g = gloopy();
+    if (d.type === 'gloopy' || d.type === 'sticky') {
+      const g = gloopy(d.type === 'sticky' ? '#F5A524' : undefined);
+      let drip = 0;
       const a = new THREE.Vector3(...d.at), b = new THREE.Vector3(...d.to);
       const e: Enemy = { def: d, group: g.group, pos: a.clone(), radius: 0.5, height: 0.8, alive: true, t: Math.random() * 4, popT: 0, blob: g.blob,
         update(e, dt) {
@@ -523,6 +537,7 @@ export function createWorld(o: WorldOptions): World {
           e.pos.lerpVectors(a, b, k);
           const hop = Math.abs(Math.sin(e.t * 5));
           e.group.position.set(e.pos.x, e.pos.y + hop * 0.18, e.pos.z);
+          if (d.type === 'sticky' && (drip -= dt) <= 0) { drip = 0.7; honey.add(e.pos.x, e.pos.y, e.pos.z, 0.55, o.assist ? 1.6 : 2.6); }
           g.blob.scale.set(1 + (1 - hop) * 0.15, 0.9 - (1 - hop) * 0.15, 1 + (1 - hop) * 0.15);
           const dx = e.pos.x - was.x, dz = e.pos.z - was.z;
           if (Math.abs(dx) + Math.abs(dz) > 1e-4) e.group.rotation.y = Math.atan2(dx, dz) * 0.5;
@@ -579,6 +594,8 @@ export function createWorld(o: WorldOptions): World {
       if (m.isMesh && (m.material as THREE.MeshStandardMaterial).color) {
         const mm = (m.material as THREE.MeshStandardMaterial).clone();
         if (e.def.type === 'gloopy' && m === e.blob) mm.color.set('#F2729B');
+        // A Sticky Gloopy turns into a happy drop of honey
+        if (e.def.type === 'sticky' && m === e.blob) mm.color.set('#FFD84D');
         m.material = mm;
       }
     });
@@ -613,6 +630,8 @@ export function createWorld(o: WorldOptions): World {
 
   // ---------------------------------------------------------------- boss
   let boss: Boss | null = null;
+  /** A boss who has made friends is giving Bolt a ride. */
+  let seat: THREE.Vector3 | null = null;
   const kindOf = bossOf(def);
   if (kindOf) {
     boss = kindOf.make({
@@ -623,6 +642,8 @@ export function createWorld(o: WorldOptions): World {
       onBeaten: () => { finishLevel(); },
       dropBolt,
       effects,
+      honey: (x, y, z, r, secs) => honey.add(x, y, z, r, secs),
+      seat: (at) => { seat = at?.clone() ?? null; },
     });
   }
 
@@ -692,7 +713,7 @@ export function createWorld(o: WorldOptions): World {
       hat.position.set(t.position.x, high - 0.12 * s, t.position.z); hat.rotation.z = 0.12;
       scene.add(hat); pop(hat.position);
     } else if (what === 'moustaches') {
-      for (const e of enemies) if (e.def.type === 'gloopy') { const m = moustache(); m.position.set(0, 0.24, 0.5); e.group.add(m); pop(e.pos); }
+      for (const e of enemies) if (e.def.type === 'gloopy' || e.def.type === 'sticky') { const m = moustache(); m.position.set(0, 0.24, 0.5); e.group.add(m); pop(e.pos); }
     } else if (what === 'kazoo') setKazoo(true);
     else updates.push(cloudSheep(scene, cloudAt));
   }
@@ -789,9 +810,11 @@ export function createWorld(o: WorldOptions): World {
 
   // ---------------------------------------------------------------- frame
   const camOff = new THREE.Vector3(0, def.camera?.height ?? 6.3, def.camera?.back ?? 10.4);
+  const home = { height: camOff.y, back: camOff.z, lookAhead: 0, side: 0 }, held = start.clone();
+  const camRay = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
   const camLook = new THREE.Vector3().copy(start);
   const tmp2 = new THREE.Vector3();
-  let camFloor = start.y;
+  let camFloor = start.y, ahead = 0;
   let wide = 0;
   const wideAt = new THREE.Vector3();
   camera.position.copy(start).add(camOff);
@@ -816,6 +839,11 @@ export function createWorld(o: WorldOptions): World {
     }
 
     kit.before(dt);
+    if (seat) {
+      setFeet(seat.x, seat.y, seat.z);
+      vel.set(0, 0, 0); grounded = wasGrounded = false; standing = null; jumps = 1; pounding = 0; airTime += dt; buffer = coyote = 0;
+      return;
+    }
     // Floating along in a bubble
     const ride = kit.ride(feet, frozen || celebrate > 0 || pounding > 0, dt);
     if (ride) {
@@ -824,7 +852,7 @@ export function createWorld(o: WorldOptions): World {
       grounded = wasGrounded = false; standing = null; jumps = ride.popped ? 1 : 0; airTime += dt; buffer = coyote = 0;
       return;
     }
-    const grip = grounded ? kit.grip(feet) : { speed: 1, jump: 1 };
+    const grip = grounded ? (honey.under(feet) ? HONEY : kit.grip(feet)) : { speed: 1, jump: 1 };
 
     // Input → wanted velocity (camera looks down -z, so stick up = -z)
     const mx = frozen || celebrate > 0 ? 0 : input.move.x;
@@ -1198,7 +1226,7 @@ export function createWorld(o: WorldOptions): World {
     }
 
     // Boss
-    boss?.update(dt, t, feet, vel, { pounding: pounding > 0, grounded, hurt: (from) => hurt(from ?? boss!.position()), bounce: (v) => { vel.y = v; jumps = 1; squash = -0.3; sfx('boing'); } });
+    boss?.update(dt, t, feet, vel, { pounding: pounding > 0, grounded, hurt: (from) => hurt(from ?? boss!.position()), bounce: (v) => { vel.y = v; jumps = 1; pounding = 0; squash = -0.3; sfx('boing'); } });
 
     // Pads (hub)
     let inPad: string | null = null;
@@ -1250,7 +1278,13 @@ export function createWorld(o: WorldOptions): World {
     // Camera: gentle lagging follow, looking a little ahead
     // Height only follows where Bolt lands (or a big climb or fall), so jumps don't bob the view
     if (grounded || feet.y < camFloor - 0.5 || feet.y > camFloor + 3) camFloor += (feet.y - camFloor) * Math.min(1, dt * cam(grounded ? 4 : 3));
-    lookTarget.set(feet.x * 0.9, camFloor + 1.1, feet.z - (def.pads ? 3.5 : 1.8));
+    // Some places have their own view: ease over to it, and back again after
+    const zone = def.cameras?.find(({ box: [a, b] }) => feet.x > a[0] && feet.x < b[0] && feet.y > a[1] && feet.y < b[1] && feet.z > a[2] && feet.z < b[2]) ?? home, ease = Math.min(1, dt * cam(4));
+    camOff.x += ((zone.side ?? 0) - camOff.x) * ease; camOff.y += (zone.height - camOff.y) * ease; camOff.z += (zone.back - camOff.z) * ease; ahead += ((zone.lookAhead ?? 0) - ahead) * ease;
+    // Calm: small steps this way and that don't move the view at all
+    const slack = isCalm() ? 0.9 : 0, off = Math.hypot(feet.x - held.x, feet.z - held.z);
+    if (off > slack) { const n = (off - slack) / off; held.x += (feet.x - held.x) * n; held.z += (feet.z - held.z) * n; }
+    lookTarget.set(held.x * 0.9, camFloor + 1.1, held.z - ahead - (def.pads ? 3.5 : 1.8));
     // On one of the hub's paths: draw back to show where it goes
     let along: { from: V3; to: V3 } | null = null;
     for (const p of def.paths ?? []) if (nearLine(p.from, p.to, feet.x, feet.z) < 1.5) along = p;
@@ -1263,6 +1297,13 @@ export function createWorld(o: WorldOptions): World {
     camLook.lerp(lookTarget, Math.min(1, dt * cam(5)));
     if (party) camWant.set(feet.x + 2.2, feet.y + 2.6, feet.z + 7.4);
     else camWant.copy(camLook).addScaledVector(camOff, 1 + wide * 0.3);
+    // Never behind a wall or under the floor: come in closer instead
+    camWant.y = Math.max(camWant.y, feet.y + 1.5);
+    const eye = tmp2.set(feet.x, feet.y + 1.3, feet.z), way = dir.subVectors(camWant, eye), far = way.length();
+    way.divideScalar(far);
+    camRay.origin = { x: eye.x, y: eye.y, z: eye.z }; camRay.dir = { x: way.x, y: way.y, z: way.z };
+    const wall = world.castRay(camRay, far, true, undefined, undefined, playerCol, undefined, (c) => { const q = colliderToPlatform.get(c.handle); return !!q && !q.moving; });
+    if (wall) camWant.copy(eye).addScaledVector(way, Math.max(3.2, wall.timeOfImpact - 0.5));
     camera.position.lerp(camWant, Math.min(1, dt * cam(party ? 2.6 : 4)));
     shake = Math.max(0, shake - dt * 0.8);
     const sx = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
