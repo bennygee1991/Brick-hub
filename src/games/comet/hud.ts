@@ -11,39 +11,39 @@ import { touchControls } from '../../ui/touchControls';
 import type { ParcelKind } from './jobs';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
-const eyes = (y = 30, gap = 8) => `<circle cx="${32 - gap}" cy="${y}" r="4.5" fill="#FBFBF8"/><circle cx="${32 + gap}" cy="${y}" r="4.5" fill="#FBFBF8"/><circle cx="${33 - gap}" cy="${y + 1}" r="2.6" fill="#1B1B24"/><circle cx="${33 + gap}" cy="${y + 1}" r="2.6" fill="#1B1B24"/>`;
-const smile = (y = 44) => `<path d="M26 ${y}q6 5 12 0" stroke="#1B1B24" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+const eyes = (y = 30, gap = 8) => `<circle cx="${32 - gap}" cy="${y}" r="4.5" fill="#FFFFFF"/><circle cx="${32 + gap}" cy="${y}" r="4.5" fill="#FFFFFF"/><circle cx="${33 - gap}" cy="${y + 1}" r="2.6" fill="#23324A"/><circle cx="${33 + gap}" cy="${y + 1}" r="2.6" fill="#23324A"/>`;
+const smile = (y = 44) => `<path d="M26 ${y}q6 5 12 0" stroke="#23324A" stroke-width="3" fill="none" stroke-linecap="round"/>`;
 
 export const FACES: Record<string, string> = {
-  nova: svg(`<circle cx="32" cy="32" r="27" fill="#5EE0C8" opacity=".3"/><circle cx="32" cy="32" r="22" fill="#5EE0C8"/><ellipse cx="32" cy="33" rx="14" ry="9" fill="#101A3D"/><path d="M24 34q3-5 6 0M34 34q3-5 6 0" stroke="#5EE0C8" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="24" cy="19" rx="6" ry="3" fill="#fff" opacity=".45"/>`),
-  gran: svg(`<path d="M10 50q4-24 30-24 18 2 16 24z" fill="#6BAA5A"/><circle cx="24" cy="30" r="15" fill="#A8C97F"/><rect x="9" y="16" width="30" height="6" rx="3" fill="#E8443A"/><circle cx="18" cy="29" r="4" fill="#FBFBF8"/><circle cx="30" cy="29" r="4" fill="#FBFBF8"/><circle cx="19" cy="30" r="2.3" fill="#1B1B24"/><circle cx="31" cy="30" r="2.3" fill="#1B1B24"/><path d="M18 37q6 5 12 0" stroke="#1B1B24" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="6" y="50" width="52" height="8" rx="4" fill="#FFB84D"/>`),
-  glint: svg(`<circle cx="32" cy="34" r="22" fill="#1B1B24"/><ellipse cx="32" cy="44" rx="14" ry="10" fill="#FBFBF8"/><rect x="18" y="8" width="28" height="9" rx="3" fill="#2B2F45"/><rect x="14" y="15" width="36" height="4" rx="2" fill="#2B2F45"/><circle cx="32" cy="12" r="2.5" fill="#FFC93C"/>${eyes(30)}<path d="M28 38l4 9 4-9z" fill="#FFB84D"/>`),
-  magpie: svg(`<circle cx="32" cy="34" r="22" fill="#1B1B24"/><ellipse cx="32" cy="44" rx="14" ry="10" fill="#FBFBF8"/>${eyes(30)}<path d="M28 38l4 9 4-9z" fill="#FFB84D"/><path d="M10 30q-6 8 2 14M54 30q6 8-2 14" stroke="#3E6FD8" stroke-width="6" fill="none" stroke-linecap="round"/>`),
-  zipzap: svg(`<rect x="22" y="6" width="3" height="14" fill="#B48CF2"/><circle cx="23" cy="7" r="4" fill="#FFB84D"/><rect x="39" y="6" width="3" height="14" fill="#B48CF2"/><circle cx="41" cy="7" r="4" fill="#FFB84D"/><circle cx="32" cy="38" r="22" fill="#B48CF2"/><ellipse cx="32" cy="34" rx="9" ry="10" fill="#FBFBF8"/><circle cx="32" cy="35" r="5" fill="#1B1B24"/><circle cx="30" cy="33" r="1.6" fill="#fff"/><path d="M24 48q8 6 16 0" stroke="#1B1B24" stroke-width="3" fill="none" stroke-linecap="round"/>`),
-  owl: svg(`<path d="M14 14l6 10M50 14l-6 10" stroke="#A86B3C" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="36" r="22" fill="#A86B3C"/><ellipse cx="32" cy="42" rx="14" ry="12" fill="#F2D9B5"/><circle cx="24" cy="30" r="7" fill="#FBFBF8"/><circle cx="40" cy="30" r="7" fill="#FBFBF8"/><circle cx="25" cy="31" r="3.5" fill="#1B1B24"/><circle cx="41" cy="31" r="3.5" fill="#1B1B24"/><path d="M29 37l3 5 3-5z" fill="#FFB84D"/>`),
-  penguin: svg(`<circle cx="32" cy="34" r="22" fill="#2B2F45"/><ellipse cx="32" cy="40" rx="14" ry="14" fill="#FBFBF8"/>${eyes(30, 7)}<path d="M28 37l4 5 4-5z" fill="#FFB84D"/>`),
-  whale: svg(`<ellipse cx="32" cy="38" rx="26" ry="18" fill="#3A86FF"/><ellipse cx="32" cy="46" rx="20" ry="9" fill="#BFE3FF"/>${eyes(32, 10)}${smile(42)}<path d="M28 18q4-8 8 0M32 18v-8" stroke="#BFEFFF" stroke-width="3" fill="none" stroke-linecap="round"/>`),
-  bus: svg(`<ellipse cx="32" cy="34" rx="26" ry="18" fill="#FFC93C"/><rect x="6" y="32" width="52" height="4" fill="#E8443A"/>${[18, 32, 46].map((x) => `<circle cx="${x}" cy="26" r="5" fill="#BFEFFF" stroke="#2B2F45" stroke-width="2"/>`).join('')}<circle cx="18" cy="52" r="3" fill="#2B2F45"/><circle cx="46" cy="52" r="3" fill="#2B2F45"/>`),
+  nova: svg(`<circle cx="32" cy="32" r="27" fill="#2EC4B6" opacity=".3"/><circle cx="32" cy="32" r="22" fill="#2EC4B6"/><ellipse cx="32" cy="33" rx="14" ry="9" fill="#1C1A4A"/><path d="M24 34q3-5 6 0M34 34q3-5 6 0" stroke="#2EC4B6" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="24" cy="19" rx="6" ry="3" fill="#fff" opacity=".45"/>`),
+  gran: svg(`<path d="M10 50q4-24 30-24 18 2 16 24z" fill="#5DB143"/><circle cx="24" cy="30" r="15" fill="#86CC63"/><rect x="9" y="16" width="30" height="6" rx="3" fill="#E5484D"/><circle cx="18" cy="29" r="4" fill="#FFFFFF"/><circle cx="30" cy="29" r="4" fill="#FFFFFF"/><circle cx="19" cy="30" r="2.3" fill="#23324A"/><circle cx="31" cy="30" r="2.3" fill="#23324A"/><path d="M18 37q6 5 12 0" stroke="#23324A" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="6" y="50" width="52" height="8" rx="4" fill="#F5A524"/>`),
+  glint: svg(`<circle cx="32" cy="34" r="22" fill="#23324A"/><ellipse cx="32" cy="44" rx="14" ry="10" fill="#FFFFFF"/><rect x="18" y="8" width="28" height="9" rx="3" fill="#2F3B52"/><rect x="14" y="15" width="36" height="4" rx="2" fill="#2F3B52"/><circle cx="32" cy="12" r="2.5" fill="#FFD84D"/>${eyes(30)}<path d="M28 38l4 9 4-9z" fill="#F5A524"/>`),
+  magpie: svg(`<circle cx="32" cy="34" r="22" fill="#23324A"/><ellipse cx="32" cy="44" rx="14" ry="10" fill="#FFFFFF"/>${eyes(30)}<path d="M28 38l4 9 4-9z" fill="#F5A524"/><path d="M10 30q-6 8 2 14M54 30q6 8-2 14" stroke="#3B5BDB" stroke-width="6" fill="none" stroke-linecap="round"/>`),
+  zipzap: svg(`<rect x="22" y="6" width="3" height="14" fill="#C9A7FF"/><circle cx="23" cy="7" r="4" fill="#F5A524"/><rect x="39" y="6" width="3" height="14" fill="#C9A7FF"/><circle cx="41" cy="7" r="4" fill="#F5A524"/><circle cx="32" cy="38" r="22" fill="#C9A7FF"/><ellipse cx="32" cy="34" rx="9" ry="10" fill="#FFFFFF"/><circle cx="32" cy="35" r="5" fill="#23324A"/><circle cx="30" cy="33" r="1.6" fill="#fff"/><path d="M24 48q8 6 16 0" stroke="#23324A" stroke-width="3" fill="none" stroke-linecap="round"/>`),
+  owl: svg(`<path d="M14 14l6 10M50 14l-6 10" stroke="#A86B3C" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="36" r="22" fill="#A86B3C"/><ellipse cx="32" cy="42" rx="14" ry="12" fill="#D9C9A8"/><circle cx="24" cy="30" r="7" fill="#FFFFFF"/><circle cx="40" cy="30" r="7" fill="#FFFFFF"/><circle cx="25" cy="31" r="3.5" fill="#23324A"/><circle cx="41" cy="31" r="3.5" fill="#23324A"/><path d="M29 37l3 5 3-5z" fill="#F5A524"/>`),
+  penguin: svg(`<circle cx="32" cy="34" r="22" fill="#2F3B52"/><ellipse cx="32" cy="40" rx="14" ry="14" fill="#FFFFFF"/>${eyes(30, 7)}<path d="M28 37l4 5 4-5z" fill="#F5A524"/>`),
+  whale: svg(`<ellipse cx="32" cy="38" rx="26" ry="18" fill="#3BA7E8"/><ellipse cx="32" cy="46" rx="20" ry="9" fill="#BFE6FF"/>${eyes(32, 10)}${smile(42)}<path d="M28 18q4-8 8 0M32 18v-8" stroke="#BFE6FF" stroke-width="3" fill="none" stroke-linecap="round"/>`),
+  bus: svg(`<ellipse cx="32" cy="34" rx="26" ry="18" fill="#FFD84D"/><rect x="6" y="32" width="52" height="4" fill="#E5484D"/>${[18, 32, 46].map((x) => `<circle cx="${x}" cy="26" r="5" fill="#BFE6FF" stroke="#2F3B52" stroke-width="2"/>`).join('')}<circle cx="18" cy="52" r="3" fill="#2F3B52"/><circle cx="46" cy="52" r="3" fill="#2F3B52"/>`),
 };
 
 export const PARCEL_ICONS: Record<ParcelKind | 'rings' | 'bus' | 'magpie' | 'nest', string> = {
-  cake: svg(`<rect x="12" y="34" width="40" height="18" rx="5" fill="#F2729B"/><rect x="18" y="22" width="28" height="14" rx="4" fill="#FFF1F5"/><path d="M32 24c-6-3-8-7-8-10 0-4 16-4 16 0 0 3-2 7-8 10z" fill="#E5484D"/><path d="M26 12l6-6 6 6-6 2z" fill="#5DB143"/>`),
-  telescope: svg(`<rect x="10" y="24" width="40" height="12" rx="5" fill="#FFB84D" transform="rotate(-25 30 30)"/><rect x="44" y="12" width="10" height="16" rx="3" fill="#2B2F45" transform="rotate(-25 49 20)"/><path d="M30 34l-10 22M30 34l10 22" stroke="#2B2F45" stroke-width="4" stroke-linecap="round"/>`),
+  cake: svg(`<rect x="12" y="34" width="40" height="18" rx="5" fill="#F2729B"/><rect x="18" y="22" width="28" height="14" rx="4" fill="#FFFFFF"/><path d="M32 24c-6-3-8-7-8-10 0-4 16-4 16 0 0 3-2 7-8 10z" fill="#E5484D"/><path d="M26 12l6-6 6 6-6 2z" fill="#5DB143"/>`),
+  telescope: svg(`<rect x="10" y="24" width="40" height="12" rx="5" fill="#F5A524" transform="rotate(-25 30 30)"/><rect x="44" y="12" width="10" height="16" rx="3" fill="#2F3B52" transform="rotate(-25 49 20)"/><path d="M30 34l-10 22M30 34l10 22" stroke="#2F3B52" stroke-width="4" stroke-linecap="round"/>`),
   penguin: FACES.penguin,
-  letter: svg(`<rect x="8" y="16" width="48" height="32" rx="4" fill="#FBFBF8" stroke="#94A3B8" stroke-width="2"/><path d="M8 18l24 18 24-18" fill="none" stroke="#94A3B8" stroke-width="3"/><circle cx="32" cy="34" r="5" fill="#E8443A"/>`),
-  spoon: svg(`<ellipse cx="24" cy="22" rx="11" ry="14" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/><rect x="28" y="30" width="7" height="28" rx="3.5" fill="#CBD5E1" transform="rotate(-30 31 44)"/><path d="M18 14l4 4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
-  acorns: svg(`<ellipse cx="22" cy="38" rx="11" ry="13" fill="#FFC93C"/><path d="M10 30q12-12 24 0z" fill="#C98A12"/><ellipse cx="42" cy="40" rx="10" ry="12" fill="#FFC93C"/><path d="M31 33q11-11 22 0z" fill="#C98A12"/>`),
-  bell: svg(`<path d="M16 46q0-26 16-28 16 2 16 28z" fill="#FFC93C"/><rect x="12" y="44" width="40" height="6" rx="3" fill="#C98A12"/><circle cx="32" cy="54" r="5" fill="#C98A12"/>`),
-  honey: svg(`<ellipse cx="32" cy="38" rx="18" ry="17" fill="#FFB020"/><rect x="20" y="14" width="24" height="9" rx="3" fill="#E8443A"/><rect x="24" y="32" width="16" height="10" rx="2" fill="#FBFBF8"/><path d="M22 30q-2 6 0 12" stroke="#FFE3A8" stroke-width="3" fill="none" stroke-linecap="round"/>`),
-  seedling: svg(`<path d="M18 38h28l-4 20H22z" fill="#D9774A"/><rect x="16" y="34" width="32" height="7" rx="2" fill="#C4623A"/><rect x="30" y="20" width="4" height="15" fill="#4FA35C"/><circle cx="32" cy="10" r="6" fill="#4CC9F0"/><circle cx="24" cy="16" r="6" fill="#4CC9F0"/><circle cx="40" cy="16" r="6" fill="#4CC9F0"/><circle cx="27" cy="24" r="6" fill="#4CC9F0"/><circle cx="37" cy="24" r="6" fill="#4CC9F0"/><circle cx="32" cy="17" r="5" fill="#FFE680"/>`),
-  rings: svg(`<ellipse cx="22" cy="32" rx="12" ry="18" fill="none" stroke="#FFB84D" stroke-width="6"/><ellipse cx="44" cy="32" rx="9" ry="14" fill="none" stroke="#5EE0C8" stroke-width="5"/>`),
+  letter: svg(`<rect x="8" y="16" width="48" height="32" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/><path d="M8 18l24 18 24-18" fill="none" stroke="#94A3B8" stroke-width="3"/><circle cx="32" cy="34" r="5" fill="#E5484D"/>`),
+  spoon: svg(`<ellipse cx="24" cy="22" rx="11" ry="14" fill="#CBD5E1" stroke="#94A3B8" stroke-width="2"/><rect x="28" y="30" width="7" height="28" rx="3.5" fill="#CBD5E1" transform="rotate(-30 31 44)"/><path d="M18 14l4 4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
+  acorns: svg(`<ellipse cx="22" cy="38" rx="11" ry="13" fill="#FFD84D"/><path d="M10 30q12-12 24 0z" fill="#D9774B"/><ellipse cx="42" cy="40" rx="10" ry="12" fill="#FFD84D"/><path d="M31 33q11-11 22 0z" fill="#D9774B"/>`),
+  bell: svg(`<path d="M16 46q0-26 16-28 16 2 16 28z" fill="#FFD84D"/><rect x="12" y="44" width="40" height="6" rx="3" fill="#D9774B"/><circle cx="32" cy="54" r="5" fill="#D9774B"/>`),
+  honey: svg(`<ellipse cx="32" cy="38" rx="18" ry="17" fill="#F5A524"/><rect x="20" y="14" width="24" height="9" rx="3" fill="#E5484D"/><rect x="24" y="32" width="16" height="10" rx="2" fill="#FFFFFF"/><path d="M22 30q-2 6 0 12" stroke="#FFF1A8" stroke-width="3" fill="none" stroke-linecap="round"/>`),
+  seedling: svg(`<path d="M18 38h28l-4 20H22z" fill="#D9774B"/><rect x="16" y="34" width="32" height="7" rx="2" fill="#D9774B"/><rect x="30" y="20" width="4" height="15" fill="#5DB143"/><circle cx="32" cy="10" r="6" fill="#7DD3FC"/><circle cx="24" cy="16" r="6" fill="#7DD3FC"/><circle cx="40" cy="16" r="6" fill="#7DD3FC"/><circle cx="27" cy="24" r="6" fill="#7DD3FC"/><circle cx="37" cy="24" r="6" fill="#7DD3FC"/><circle cx="32" cy="17" r="5" fill="#FFF1A8"/>`),
+  rings: svg(`<ellipse cx="22" cy="32" rx="12" ry="18" fill="none" stroke="#F5A524" stroke-width="6"/><ellipse cx="44" cy="32" rx="9" ry="14" fill="none" stroke="#2EC4B6" stroke-width="5"/>`),
   bus: FACES.bus,
   magpie: FACES.magpie,
-  nest: svg(`<ellipse cx="32" cy="42" rx="24" ry="12" fill="#8A5A32"/><path d="M10 40q22 10 44 0" stroke="#C98A12" stroke-width="3" fill="none"/><circle cx="24" cy="34" r="6" fill="#FFC93C"/><circle cx="36" cy="32" r="6" fill="#E2E8F0"/><circle cx="44" cy="36" r="5" fill="#F2729B"/>`),
+  nest: svg(`<ellipse cx="32" cy="42" rx="24" ry="12" fill="#A86B3C"/><path d="M10 40q22 10 44 0" stroke="#D9774B" stroke-width="3" fill="none"/><circle cx="24" cy="34" r="6" fill="#FFD84D"/><circle cx="36" cy="32" r="6" fill="#CBD5E1"/><circle cx="44" cy="36" r="5" fill="#F2729B"/>`),
 };
-export const STAR = svg(`<path d="M32 6l7.6 16.4 17.9 2.1-13.2 12.2 3.5 17.7L32 45.6l-15.8 8.8 3.5-17.7L6.5 24.5l17.9-2.1z" fill="#FFC93C" stroke="#C98A12" stroke-width="3" stroke-linejoin="round"/>`);
-const BOOST = svg(`<path d="M32 6c10 8 14 20 12 32H20C18 26 22 14 32 6z" fill="#fff"/><circle cx="32" cy="24" r="5" fill="#3A86FF"/><path d="M20 38l-8 10 10-2M44 38l8 10-10-2" fill="#fff"/><path d="M26 44q6 16 12 0" fill="#FFB84D"/>`);
-const BUBBLE = svg(`<circle cx="30" cy="34" r="20" fill="#BFEFFF" stroke="#fff" stroke-width="4"/><circle cx="23" cy="26" r="5" fill="#fff"/><circle cx="50" cy="14" r="7" fill="#BFEFFF" stroke="#fff" stroke-width="3"/>`);
+export const STAR = svg(`<path d="M32 6l7.6 16.4 17.9 2.1-13.2 12.2 3.5 17.7L32 45.6l-15.8 8.8 3.5-17.7L6.5 24.5l17.9-2.1z" fill="#FFD84D" stroke="#D9774B" stroke-width="3" stroke-linejoin="round"/>`);
+const BOOST = svg(`<path d="M32 6c10 8 14 20 12 32H20C18 26 22 14 32 6z" fill="#fff"/><circle cx="32" cy="24" r="5" fill="#3BA7E8"/><path d="M20 38l-8 10 10-2M44 38l8 10-10-2" fill="#fff"/><path d="M26 44q6 16 12 0" fill="#F5A524"/>`);
+const BUBBLE = svg(`<circle cx="30" cy="34" r="20" fill="#BFE6FF" stroke="#fff" stroke-width="4"/><circle cx="23" cy="26" r="5" fill="#fff"/><circle cx="50" cy="14" r="7" fill="#BFE6FF" stroke="#fff" stroke-width="3"/>`);
 
 export interface RadarDot { x: number; z: number; colour: string; size?: number; ring?: boolean }
 
@@ -82,7 +82,7 @@ export interface CometHud {
   dispose(): void;
 }
 
-export const MAP_ICON = svg(`<circle cx="14" cy="46" r="8" fill="#FF8FAB"/><circle cx="34" cy="22" r="9" fill="#D7DEE8" stroke="#3A86FF" stroke-width="3"/><circle cx="52" cy="44" r="8" fill="#6CC56B"/><path d="M20 41l8-12M40 28l7 10" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/>`);
+export const MAP_ICON = svg(`<circle cx="14" cy="46" r="8" fill="#F2729B"/><circle cx="34" cy="22" r="9" fill="#CBD5E1" stroke="#3BA7E8" stroke-width="3"/><circle cx="52" cy="44" r="8" fill="#7BC74D"/><path d="M20 41l8-12M40 28l7 10" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/>`);
 
 const ARROW = '<svg viewBox="0 0 32 24" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M3 9h13V3l13 9-13 9v-6H3z" fill="#F5A524" stroke="#2F3B52" stroke-width="2" stroke-linejoin="round"/></svg>';
 
@@ -90,7 +90,7 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
   const top = h('div', { class: 'topbar' });
   // One goal: what we carry, an arrow, where it goes, how far, the clock and the weather
   const chip = h('div', { class: 'pill comet-goal', role: 'status', style: 'display:none' });
-  const creditPill = h('div', { class: 'pill comet-credits', 'aria-label': 'credits', style: 'display:none' }, h('span', { class: 'ic' }), h('b', {}, '0'));
+  const creditPill = h('div', { class: 'pill comet-credits', 'aria-label': 'Comet Tokens', style: 'display:none' }, h('span', { class: 'ic' }), h('b', {}, '0'));
   const condBar = h('div', { class: 'comet-cond', style: 'display:none', role: 'meter', 'aria-label': 'Cargo condition', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', {}));
   const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
   top.append(home, h('div', { class: 'spacer' }), creditPill, h('div', { class: 'comet-goal-wrap' }, chip, condBar));
@@ -214,9 +214,9 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       c.save();
       c.beginPath(); c.arc(R, R, R - 4, 0, Math.PI * 2); c.clip();
       const bg = c.createRadialGradient(R, R, 0, R, R, R);
-      bg.addColorStop(0, '#1F2D63'); bg.addColorStop(1, '#101A3D');
+      bg.addColorStop(0, '#2B2F6B'); bg.addColorStop(1, '#1C1A4A');
       c.fillStyle = bg; c.fillRect(0, 0, S, S);
-      c.strokeStyle = 'rgba(94,224,200,.25)'; c.lineWidth = 2;
+      c.strokeStyle = 'rgba(46,196,182,.35)'; c.lineWidth = 2;
       for (const rr of [0.33, 0.66]) { c.beginPath(); c.arc(R, R, R * rr, 0, Math.PI * 2); c.stroke(); }
       // North-up map centred on the ship (screen x = -world x, like the camera)
       const jit = fuzz > 0.05 ? fuzz * 22 : 0;
@@ -231,18 +231,18 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
         const dx = x - R, dy = y - R, d = Math.hypot(dx, dy);
         if (d > R - 26) { x = R + (dx / d) * (R - 26); y = R + (dy / d) * (R - 26); }
         const pr = 16 + Math.sin(t * 6) * 5;
-        c.strokeStyle = '#FFB84D'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, pr, 0, Math.PI * 2); c.stroke();
-        c.fillStyle = '#FFB84D'; c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#F5A524'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, pr, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#F5A524'; c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill();
       }
       // Solar storm: static and snow on the radar, and the dots jump about
       if (fuzz > 0.02) {
-        c.fillStyle = `rgba(255,230,140,${0.18 * fuzz})`; c.fillRect(0, 0, S, S);
-        for (let i = 0; i < 160 * fuzz; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,.7)' : 'rgba(255,184,77,.6)'; c.fillRect(Math.random() * S, Math.random() * S, 4 + Math.random() * 6, 3); }
+        c.fillStyle = `rgba(255,241,168,${0.18 * fuzz})`; c.fillRect(0, 0, S, S);
+        for (let i = 0; i < 160 * fuzz; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,.7)' : 'rgba(245,165,36,.6)'; c.fillRect(Math.random() * S, Math.random() * S, 4 + Math.random() * 6, 3); }
         for (let y = 0; y < S; y += 10) if (Math.random() < 0.3 * fuzz) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, y, S, 4); }
       }
       c.restore();
       c.save(); c.translate(R, R); c.rotate(Math.PI - ph);
-      c.fillStyle = '#fff'; c.strokeStyle = '#E8443A'; c.lineWidth = 4;
+      c.fillStyle = '#fff'; c.strokeStyle = '#E5484D'; c.lineWidth = 4;
       c.beginPath(); c.moveTo(0, 20); c.lineTo(14, -14); c.lineTo(0, -6); c.lineTo(-14, -14); c.closePath(); c.fill(); c.stroke();
       c.restore();
     },

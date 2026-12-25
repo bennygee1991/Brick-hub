@@ -83,7 +83,7 @@ export function boardJobs(day: string, places: BoardPlace[], cruise = 26): Board
     const par: [number, number] = [Math.round(base * k), Math.round(base * k * 1.75)];
     const thanks = THANKS[to][Math.floor(R() * 2)];
     out.push({
-      id: `board-${day}-${out.length}`, n: 0, kind: 'deliver', board: true, tag, size: c.size, cargo: c.name,
+      id: `board-${day}-${out.length}`, n: 0, chapter: 0, kind: 'deliver', board: true, tag, size: c.size, cargo: c.name,
       title: `${c.name} for ${PLANET_NAMES[to]}`, from, to, parcel: c.kind, par, thanks,
       brief: tag === 'rush' ? `A rush job! ${c.name}, from ${PLANET_NAMES[from]} to ${PLANET_NAMES[to]}. Quick as you can!`
         : tag === 'fragile' ? `Careful! ${c.name} is fragile. Take it from ${PLANET_NAMES[from]} to ${PLANET_NAMES[to]}, and don't bump the rocks.`

@@ -36,7 +36,7 @@ describe('Comet far worlds', () => {
     expect(REGION_REP.neon).toBeLessThan(REGION_REP.edge);
     const w = newCometWallet();
     for (const c of contractsFor(DAY)) {
-      expect(checkStart({ ...w, rep: 0 }, c.id, DAY)).toBe(c.need > 0 ? 'Needs more reputation' : null);
+      expect(checkStart({ ...w, rep: 0 }, c.id, DAY)).toBe(c.need > 0 ? 'Needs more thank-you stamps' : null);
       expect(checkStart({ ...w, rep: 99 }, c.id, DAY)).toBeNull();
     }
   });

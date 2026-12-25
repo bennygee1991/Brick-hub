@@ -98,17 +98,17 @@
  "counts": {
   "src/app": 33,
   "src/bible": 111,
-  "src/core": 32,
+  "src/core": 31,
   "src/discovery": 0,
   "src/family": 21,
-  "src/games/blocks": 98,
+  "src/games/blocks": 2,
   "src/games/bobbin": 443,
-  "src/games/clickety-junction": 358,
-  "src/games/comet": 1127,
+  "src/games/clickety-junction": 0,
+  "src/games/comet": 0,
   "src/games/demo": 2,
-  "src/games/dragon": 237,
+  "src/games/dragon": 1,
   "src/games/dream": 0,
-  "src/games/hollow": 276,
+  "src/games/hollow": 274,
   "src/games/platformer": 81,
   "src/games/tower": 0,
   "src/games/turbo": 359,
@@ -128,6 +128,6 @@
   "src/launcher": 1,
   "src": 0,
   "src/town": 0,
-  "src/ui": 280
+  "src/ui": 165
  }
 }

@@ -904,9 +904,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Comet M4**
 
-- [ ] **10** Palette pass and kinder condition colours
-- [ ] **11** Money made simple: Comet Tokens and Thank-you Stamps
-- [ ] **12** Gran's Chapter Map
+- [x] **10** Palette pass and kinder condition colours
+- [x] **11** Money made simple: Comet Tokens and Thank-you Stamps
+- [x] **12** Gran's Chapter Map
 
 **Session Comet M-art** (may take several sittings)
 

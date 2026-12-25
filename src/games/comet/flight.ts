@@ -127,7 +127,7 @@ export function makeTrail(scene: THREE.Scene, dotTex: THREE.Texture): { set(from
   const N = 26;
   const dots: THREE.Sprite[] = [];
   for (let i = 0; i < N; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: '#FFE3A8', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: '#FFF1A8', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     s.scale.setScalar(2.2);
     scene.add(s);
     dots.push(s);

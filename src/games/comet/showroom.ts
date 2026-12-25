@@ -29,28 +29,28 @@ export function hullIcon(id: string, cfg?: Pick<ShipConfig, 'colour' | 'trim'>):
   if (H.nose === 'needle') parts.push(`<path d="M${32 - 3} ${cy - ry + 3}L32 ${cy - ry - 5}L${32 + 3} ${cy - ry + 3}z" fill="${t}"/>`);
   parts.push(`<rect x="${32 - rx}" y="${cy + 2}" width="${2 * rx}" height="4" fill="${t}"/>`);
   H.stripes.forEach((s, i) => parts.push(`<rect x="${32 - rx * 0.8}" y="${cy + 9 + i * 3}" width="${1.6 * rx}" height="2.5" fill="${s}"/>`));
-  parts.push(`<circle cx="32" cy="${cy - ry * 0.45}" r="${Math.min(5, rx * 0.55)}" fill="#BFEFFF" stroke="#E2E8F0" stroke-width="1.5"/>`);
-  parts.push(`<path d="M28 ${cy + ry - 1}q4 9 8 0" fill="#FFB84D"/>`);
+  parts.push(`<circle cx="32" cy="${cy - ry * 0.45}" r="${Math.min(5, rx * 0.55)}" fill="#BFE6FF" stroke="#CBD5E1" stroke-width="1.5"/>`);
+  parts.push(`<path d="M28 ${cy + ry - 1}q4 9 8 0" fill="#F5A524"/>`);
   return svg(parts.join(''));
 }
 
 export const CLASS_NAMES: Record<ShipClass, string> = { starter: 'Starter', courier: 'Fast courier', hauler: 'Heavy cargo', racer: 'Racer', explorer: 'Explorer', special: 'Special' };
 export const CLASS_ICONS: Record<ShipClass, string> = {
-  starter: svg('<path d="M32 6c9 8 12 22 10 34H22c-2-12 1-26 10-34z" fill="#E8443A"/><path d="M22 40l-8 10 10-3M42 40l8 10-10-3" fill="#FFB84D"/><circle cx="32" cy="22" r="5" fill="#BFEFFF"/>'),
-  courier: svg('<rect x="10" y="22" width="30" height="26" rx="4" fill="#D9A066"/><path d="M25 22v26" stroke="#E8443A" stroke-width="4"/><path d="M44 26h14M46 34h12M44 42h14" stroke="#5EE0C8" stroke-width="4" stroke-linecap="round"/>'),
-  hauler: svg('<rect x="6" y="30" width="24" height="22" rx="3" fill="#D9A066"/><rect x="34" y="30" width="24" height="22" rx="3" fill="#D9A066"/><rect x="20" y="8" width="24" height="22" rx="3" fill="#C88B4E"/><path d="M18 30v22M46 30v22M32 8v22" stroke="#2B2F45" stroke-width="3"/>'),
-  racer: svg('<path d="M10 10h8v8h-8zM26 10h8v8h-8zM18 18h8v8h-8zM34 18h8v8h-8zM10 26h8v8h-8zM26 26h8v8h-8z" fill="#2B2F45"/><path d="M10 10v48" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/><rect x="10" y="10" width="32" height="24" fill="none" stroke="#2B2F45" stroke-width="2"/>'),
-  explorer: svg('<circle cx="28" cy="28" r="16" fill="#BFEFFF" stroke="#7BC74D" stroke-width="6"/><path d="M40 40l14 14" stroke="#7BC74D" stroke-width="8" stroke-linecap="round"/><path d="M28 20l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#FFC93C"/>'),
-  special: svg('<path d="M8 44a24 24 0 0 1 48 0" fill="none" stroke="#E8443A" stroke-width="5"/><path d="M14 44a18 18 0 0 1 36 0" fill="none" stroke="#FFC93C" stroke-width="5"/><path d="M20 44a12 12 0 0 1 24 0" fill="none" stroke="#7BC74D" stroke-width="5"/><path d="M26 44a6 6 0 0 1 12 0" fill="none" stroke="#3A86FF" stroke-width="5"/>'),
+  starter: svg('<path d="M32 6c9 8 12 22 10 34H22c-2-12 1-26 10-34z" fill="#E5484D"/><path d="M22 40l-8 10 10-3M42 40l8 10-10-3" fill="#F5A524"/><circle cx="32" cy="22" r="5" fill="#BFE6FF"/>'),
+  courier: svg('<rect x="10" y="22" width="30" height="26" rx="4" fill="#D9A066"/><path d="M25 22v26" stroke="#E5484D" stroke-width="4"/><path d="M44 26h14M46 34h12M44 42h14" stroke="#2EC4B6" stroke-width="4" stroke-linecap="round"/>'),
+  hauler: svg('<rect x="6" y="30" width="24" height="22" rx="3" fill="#D9A066"/><rect x="34" y="30" width="24" height="22" rx="3" fill="#D9A066"/><rect x="20" y="8" width="24" height="22" rx="3" fill="#D9A066"/><path d="M18 30v22M46 30v22M32 8v22" stroke="#2F3B52" stroke-width="3"/>'),
+  racer: svg('<path d="M10 10h8v8h-8zM26 10h8v8h-8zM18 18h8v8h-8zM34 18h8v8h-8zM10 26h8v8h-8zM26 26h8v8h-8z" fill="#2F3B52"/><path d="M10 10v48" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/><rect x="10" y="10" width="32" height="24" fill="none" stroke="#2F3B52" stroke-width="2"/>'),
+  explorer: svg('<circle cx="28" cy="28" r="16" fill="#BFE6FF" stroke="#7BC74D" stroke-width="6"/><path d="M40 40l14 14" stroke="#7BC74D" stroke-width="8" stroke-linecap="round"/><path d="M28 20l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#FFD84D"/>'),
+  special: svg('<path d="M8 44a24 24 0 0 1 48 0" fill="none" stroke="#E5484D" stroke-width="5"/><path d="M14 44a18 18 0 0 1 36 0" fill="none" stroke="#FFD84D" stroke-width="5"/><path d="M20 44a12 12 0 0 1 24 0" fill="none" stroke="#7BC74D" stroke-width="5"/><path d="M26 44a6 6 0 0 1 12 0" fill="none" stroke="#3BA7E8" stroke-width="5"/>'),
 };
 const STAT_ICONS = {
-  speed: svg('<path d="M8 46a24 24 0 0 1 48 0" fill="none" stroke="#CBD5E1" stroke-width="7" stroke-linecap="round"/><path d="M8 46a24 24 0 0 1 36-20" fill="none" stroke="#E8443A" stroke-width="7" stroke-linecap="round"/><path d="M32 46l14-18" stroke="#2B2F45" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46" r="5" fill="#2B2F45"/>'),
-  turn: svg('<path d="M14 50V30a16 16 0 0 1 32 0v2" fill="none" stroke="#3A86FF" stroke-width="7" stroke-linecap="round"/><path d="M36 30l10 12 10-12z" fill="#3A86FF"/>'),
-  cargo: svg('<rect x="8" y="24" width="22" height="22" rx="3" fill="#D9A066"/><rect x="34" y="24" width="22" height="22" rx="3" fill="#D9A066"/><rect x="21" y="6" width="22" height="18" rx="3" fill="#D9A066"/><path d="M19 24v22M45 24v22M32 6v18" stroke="#E8443A" stroke-width="3"/>'),
-  beam: svg('<path d="M8 44l12-6v12z" fill="#5EE0C8"/><circle cx="34" cy="38" r="14" fill="#BFEFFF" stroke="#5EE0C8" stroke-width="3"/><circle cx="52" cy="22" r="8" fill="#BFEFFF" stroke="#5EE0C8" stroke-width="3"/><circle cx="29" cy="33" r="4" fill="#fff"/>'),
+  speed: svg('<path d="M8 46a24 24 0 0 1 48 0" fill="none" stroke="#CBD5E1" stroke-width="7" stroke-linecap="round"/><path d="M8 46a24 24 0 0 1 36-20" fill="none" stroke="#E5484D" stroke-width="7" stroke-linecap="round"/><path d="M32 46l14-18" stroke="#2F3B52" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46" r="5" fill="#2F3B52"/>'),
+  turn: svg('<path d="M14 50V30a16 16 0 0 1 32 0v2" fill="none" stroke="#3BA7E8" stroke-width="7" stroke-linecap="round"/><path d="M36 30l10 12 10-12z" fill="#3BA7E8"/>'),
+  cargo: svg('<rect x="8" y="24" width="22" height="22" rx="3" fill="#D9A066"/><rect x="34" y="24" width="22" height="22" rx="3" fill="#D9A066"/><rect x="21" y="6" width="22" height="18" rx="3" fill="#D9A066"/><path d="M19 24v22M45 24v22M32 6v18" stroke="#E5484D" stroke-width="3"/>'),
+  beam: svg('<path d="M8 44l12-6v12z" fill="#2EC4B6"/><circle cx="34" cy="38" r="14" fill="#BFE6FF" stroke="#2EC4B6" stroke-width="3"/><circle cx="52" cy="22" r="8" fill="#BFE6FF" stroke="#2EC4B6" stroke-width="3"/><circle cx="29" cy="33" r="4" fill="#fff"/>'),
 };
-const LOCK_ICON = svg('<rect x="14" y="28" width="36" height="28" rx="6" fill="#FFC93C"/><path d="M22 28v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#94A3B8" stroke-width="6"/><circle cx="32" cy="42" r="4" fill="#2B2F45"/>');
-const FLY_ICON = svg('<path d="M32 6c9 8 12 22 10 34H22c-2-12 1-26 10-34z" fill="#5EE0C8"/><circle cx="32" cy="22" r="5" fill="#fff"/><path d="M26 44q6 14 12 0" fill="#FFB84D"/>');
+const LOCK_ICON = svg('<rect x="14" y="28" width="36" height="28" rx="6" fill="#FFD84D"/><path d="M22 28v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#94A3B8" stroke-width="6"/><circle cx="32" cy="42" r="4" fill="#2F3B52"/>');
+const FLY_ICON = svg('<path d="M32 6c9 8 12 22 10 34H22c-2-12 1-26 10-34z" fill="#2EC4B6"/><circle cx="32" cy="22" r="5" fill="#fff"/><path d="M26 44q6 14 12 0" fill="#F5A524"/>');
 
 /** Numbers for the bars, out of 1. Speed is cruise speed; the others are what the ship can do. */
 function bars(d: ShipDef, lv: Levels = baseLevels()) {
@@ -115,16 +115,16 @@ export function openShowroom(parent: HTMLElement, o: ShowroomOpts): () => void {
     const tag = owned
       ? h('div', { class: 'showroom-price own' }, h('span', { html: FLY_ICON }), flying ? 'You are flying it!' : 'Yours!')
       : h('div', { class: 'showroom-price' }, h('span', { html: CREDIT_ICON }), h('b', {}, String(d.price)),
-        w.rep < d.rep ? h('span', { class: 'showroom-lock', 'aria-label': `Needs ${d.rep} reputation` }, h('span', { html: LOCK_ICON }), h('span', { html: REP_ICON }), h('b', {}, String(d.rep))) : '');
+        w.rep < d.rep ? h('span', { class: 'showroom-lock', 'aria-label': `Needs ${d.rep} thank-you stamps` }, h('span', { html: LOCK_ICON }), h('span', { html: REP_ICON }), h('b', {}, String(d.rep))) : '');
     body.replaceChildren(h('p', { class: 'showroom-blurb' }, d.blurb), h('div', { class: 'showroom-stats' }, ...rows), h('p', { class: 'showroom-legend' }, flying ? '' : h('em', {}), flying ? '' : 'Your ship'), dots);
     // Actions
     const btns: HTMLElement[] = [tag];
     if (!owned) {
       const can = w.rep >= d.rep && w.credits >= d.price;
-      const buy = button({ icon: 'tick', label: 'Buy', aria: `Buy the ${d.name} for ${d.price} credits`, colour: can ? 'green' : 'grey', big: true, onClick: () => {
+      const buy = button({ icon: 'tick', label: 'Buy', aria: `Buy the ${d.name} for ${d.price} tokens`, colour: can ? 'green' : 'grey', big: true, onClick: () => {
         if (busy) return;
-        if (w.rep < d.rep) { shake(buy); o.say(`The ${d.name} needs ${d.rep} reputation. Deliver more cargo to earn it!`); return; }
-        if (w.credits < d.price) { shake(buy); o.say(`You need ${d.price - w.credits} more credits for the ${d.name}.`); return; }
+        if (w.rep < d.rep) { shake(buy); o.say(`The ${d.name} needs ${d.rep} thank-you stamps. Deliver more cargo to collect them!`); return; }
+        if (w.credits < d.price) { shake(buy); o.say(`You need ${d.price - w.credits} more tokens for the ${d.name}.`); return; }
         busy = true;
         void bank.act({ op: 'buy', ship: d.id }).then((err) => {
           busy = false;

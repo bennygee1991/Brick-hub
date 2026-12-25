@@ -20,11 +20,12 @@ import { here, joinPlace, leavePlace, onEvent, sendEvent, sendPos, type Peer } f
 import { avatarIcon } from '../../ui/avatarIcon';
 import { sparkleBurst } from '../../hub/props';
 import { hush, speak } from '../../core/speak';
-import { button, h, htmlEl, iconEl, toast } from '../../ui/dom';
+import { button, h, htmlEl, toast } from '../../ui/dom';
 import { nearestAhead, Flyer, makeTrail, SpaceCam, steerTo, Tow, type FlyControls } from './flight';
 import { openHangar, shipIcon } from './hangar';
 import { createCometHud, FACES, MAP_ICON, PARCEL_ICONS, STAR, type CometHud, type RadarDot } from './hud';
-import { JOBS, jobStars, openJobs, PLANET_NAMES, postRound, type JobDef, type ParcelKind, type PlanetId } from './jobs';
+import { chapterMap, nextJobButton } from './chapters';
+import { JOBS, jobStars, nextStoryJob, openJobs, postRound, type JobDef, type ParcelKind, type PlanetId } from './jobs';
 import { introLine } from './lines';
 import { alienRacer, magpie, parcel, spaceBus } from './models';
 import { patrolMode } from './patrol';
@@ -32,7 +33,7 @@ import { cometSave, legacyPatrolBest, recordJob, SENS, type CometSave } from './
 import { HQ_ICONS, openCompany, tripsBack } from './company';
 import { BAY_ICONS, buildInterior, type BayId, type Interior } from './interior';
 import { CometBank } from './economy/bank';
-import { STORY_JOBS, gradeDelivery, baseLevels, bigContractsFor, contractById, regionalFor, REGIONAL_FROM, STARTERS, CARGO, contractsFor, dayKey, flyStats, REGION_REP, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, type Contract, type StopId } from './economy/rules';
+import { STORY_JOBS, gradeDelivery, baseLevels, bigContractsFor, contractById, regionalFor, REGIONAL_FROM, STARTERS, CARGO, contractsFor, dayKey, flyStats, REGION_REP, routeOf, shipById, STAR_CREDITS, STARTER_SHIP, STOPS, storyRep, type Contract, type RegionKey, type StopId } from './economy/rules';
 import { CARGO_ICONS, crateModel, CREDIT_ICON, HEAVY_TAG, REP_ICON } from './cargo';
 import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
 import { buildShip, defaultShip, HULLS } from './ship';
@@ -70,7 +71,7 @@ interface Session {
   arrow: THREE.Group;
   cargo: THREE.Group;
   /** Planet the ship last landed on. */
-  at: PlanetId;
+  at: StopId;
   t: number;
   effects: ((dt: number) => boolean)[];
   camOverride: boolean;
@@ -98,7 +99,7 @@ interface Session {
   inside: Interior | null;
   /** What the sun and shadows follow, when it isn't the ship. */
   focus: { x: number; z: number } | null;
-  /** A job board job picked at Mission Control: it starts when you get home. */
+  /** A job picked at Mission Control: it starts when you reach its region. */
   pendingJob: JobDef | null;
   /** Credits and reputation (home server, or this device). */
   bank: CometBank;
@@ -134,8 +135,8 @@ const NOVA_LINES = [
   'Fizz is 9 parts sea and 1 part bubbles. And 1 part whale.',
 ];
 const PLANET_ICON = (p: PlanetId) => {
-  const c = { jellybean: ['#FF8FAB', '#FFC2D6'], hootle: ['#6BAA5A', '#3F8F4F'], fizz: ['#4CC9F0', '#BFEFFF'] }[p];
-  return `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="34" r="22" fill="${c[0]}"/><circle cx="24" cy="28" r="6" fill="${c[1]}"/><circle cx="40" cy="42" r="4" fill="${c[1]}"/><ellipse cx="32" cy="34" rx="30" ry="7" fill="none" stroke="#FFB84D" stroke-width="3" transform="rotate(-15 32 34)"/></svg>`;
+  const c = { jellybean: ['#F2729B', '#F2729B'], hootle: ['#5DB143', '#5DB143'], fizz: ['#7DD3FC', '#BFE6FF'] }[p];
+  return `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="34" r="22" fill="${c[0]}"/><circle cx="24" cy="28" r="6" fill="${c[1]}"/><circle cx="40" cy="42" r="4" fill="${c[1]}"/><ellipse cx="32" cy="34" rx="30" ry="7" fill="none" stroke="#F5A524" stroke-width="3" transform="rotate(-15 32 34)"/></svg>`;
 };
 const jobIcon = (j: JobDef) => PARCEL_ICONS[j.kind === 'race' ? 'rings' : j.kind === 'tow' ? 'bus' : j.kind === 'nest' ? 'nest' : j.kind === 'magpie' ? 'magpie' : (j.parcel ?? 'letter')];
 
@@ -199,7 +200,7 @@ function fly(s: Session, dt: number, c: FlyControls = playerControls(s), drag = 
   if (hit.hit && p.bonked <= 0) {
     p.bonk(hit.nx, hit.nz);
     sfx('boing');
-    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(p.x, 0, p.z), '#BFEFFF'));
+    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(p.x, 0, p.z), '#BFE6FF'));
     s.bumps++;
     if (s.fragile) s.hud.say('nova', s.bumps === 1 ? 'Oops! Gently. The cargo is fragile.' : 'Careful with the fragile cargo!', 2400);
     else if (!s.told.has('bonk')) { s.told.add('bonk'); s.hud.say('nova', 'Boing! Space rocks just bounce us away. No harm done!'); }
@@ -228,16 +229,56 @@ const ringR = (s: Session) => (little(s) ? 8 : s.ctx.assist ? 7 : 5.2 / Math.sqr
 function flyAndLand(s: Session, dt: number, drag = 1): Planet | null {
   const px = s.player.x, pz = s.player.z;
   fly(s, dt, playerControls(s), drag);
-  for (const pl of s.world.planets) if (crossed(px, pz, s.player.x, s.player.z, pl.ring, ringR(s))) return pl;
+  if (s.region.id === 'sparkle') for (const pl of s.world.planets) if (crossed(px, pz, s.player.x, s.player.z, pl.ring, ringR(s))) return pl;
   return null;
 }
 
-function visit(s: Session, id: PlanetId) {
-  s.at = id;
+function visit(s: Session, place: StopId) {
+  s.at = place;
+  if (STOPS[place].region !== 'sparkle') return;
+  const id = place as PlanetId;
   if (s.save.visited.includes(id)) return;
   s.save.visited.push(id);
   commit();
   town.report({ game: 'comet', event: 'planet_visited', data: { planet: id } }, s.profile);
+}
+
+/** Who waits at a place, and what it is called. */
+const hostOf = (id: StopId): string => STOPS[id].region === 'sparkle' ? HOST[id as PlanetId] : id === 'central' ? 'skye' : id === 'bloom' ? 'bloomling' : WORLD_INFO[STOPS[id].region]!.host;
+const inRegion = (s: Session, id: StopId) => STOPS[id].region === s.region.id;
+/** The ring or dock to fly through at a place in this region. */
+const ringOf = (s: Session, id: StopId) => {
+  if (STOPS[id].region === 'sparkle') return { ...s.world.planet(id as PlanetId).ring, r: ringR(s) };
+  return s.region.spots.find((x) => x.id === id) ?? s.region.spots[0];
+};
+/** Where to fly for a place: its ring if it is in this region, or the Star Lane that leads there. */
+function stopTarget(s: Session, id: StopId): { x: number; z: number } | null {
+  if (inRegion(s, id)) { const r = ringOf(s, id); return { x: r.x, z: r.z }; }
+  const hop = nextHop(s.region.id, STOPS[id].region);
+  const g = s.region.gates.find((x) => x.to === hop);
+  return g ? { x: g.x, z: g.z } : null;
+}
+/**
+ * One frame of a story job on its way to a place: the place whose ring was crossed, if any.
+ * The Star Lane that leads there can be flown too; the job waits and carries on at the other end.
+ */
+function flyTo(s: Session, dt: number, to: StopId, drag = 1): StopId | null {
+  const px = s.player.x, pz = s.player.z;
+  const goal = stopTarget(s, to);
+  const landed = flyAndLand(s, dt, drag);
+  for (const e of s.region.events.splice(0)) weatherEvent(s, e);
+  if (inRegion(s, to)) {
+    if (s.region.id === 'sparkle') return landed?.id ?? null;
+    const r = ringOf(s, to);
+    if (crossed(px, pz, s.player.x, s.player.z, r, r.r)) { s.at = to; return to; }
+    return null;
+  }
+  const gate = s.region.gates.find((g) => g.x === goal?.x && g.z === goal.z);
+  if (gate && crossed(px, pz, s.player.x, s.player.z, gate, 9)) {
+    const job = s.mode!;
+    s.mode = laneTrip(s, gate, () => job, job);
+  }
+  return null;
 }
 
 function ringTarget(s: Session, id: PlanetId) { const r = s.world.planet(id).ring; return { x: r.x, z: r.z }; }
@@ -253,13 +294,13 @@ function setCargo(s: Session, kinds: ParcelKind[]) {
 }
 
 function planetDots(s: Session): RadarDot[] {
-  const gates = s.region.gates.map((g) => ({ x: g.x, z: g.z, colour: '#B48CF2', size: 4, ring: true }));
+  const gates = s.region.gates.map((g) => ({ x: g.x, z: g.z, colour: '#C9A7FF', size: 4, ring: true }));
   // The family's other ships, in their own colour with a white ring
   const family = (s.peers?.list() ?? []).map((p) => ({ x: p.x, z: p.z, colour: p.peer.colour, size: 5, ring: true }));
   if (s.region.id !== 'sparkle') return [...s.region.dots(), ...gates, ...family];
   return [...gates, ...family,
     ...s.world.planets.map((p) => ({ x: p.x, z: p.z, colour: p.colour, size: p.r * 0.45 })),
-    ...s.world.locked.map((l) => ({ x: l.x, z: l.z, colour: '#5B6B99', size: 5 })),
+    ...s.world.locked.map((l) => ({ x: l.x, z: l.z, colour: '#66768D', size: 5 })),
   ];
 }
 
@@ -273,7 +314,7 @@ function roam(s: Session, msg?: [string, string]): Mode {
   let novaT = 40;
   const aim = () => { s.target = roamTarget(s); };
   aim();
-  const next = openJobs(s.save.done).find((j) => !s.save.done[j.id]);
+  const next = nextJob(s);
   if (msg) s.hud.say(msg[0], msg[1], 4200);
   else if (next && s.region.id === 'sparkle' && !s.route) later(s, 1200, () => { if (s.mode?.name === 'roam') s.hud.say('gran', 'Come back to Courier HQ for your next job, Captain!', 4000); });
   return {
@@ -363,43 +404,43 @@ const REGION_LINES: Record<RegionId, string[]> = {
   ],
 };
 
-const REGION_COLOUR: Record<RegionId, string> = { sparkle: '#FF8FAB', central: '#3A86FF', bloom: '#6CC56B', crystal: '#BFEFFF', redrock: '#E8843A', neon: '#B48CF2', mining: '#A39882', edge: '#5B2FA8' };
+const REGION_COLOUR: Record<RegionId, string> = { sparkle: '#F2729B', central: '#3BA7E8', bloom: '#7BC74D', crystal: '#BFE6FF', redrock: '#D9774B', neon: '#C9A7FF', mining: '#B9AE9A', edge: '#5B3FA8' };
 const REGION_ICON = (id: RegionId, locked = false): string => {
   const svgIcon = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
-  if (locked) return svgIcon(`<circle cx="32" cy="32" r="22" fill="${REGION_COLOUR[id]}" opacity=".45"/><rect x="22" y="30" width="20" height="16" rx="4" fill="#64748B"/><path d="M26 30v-5a6 6 0 0 1 12 0v5" stroke="#64748B" stroke-width="4" fill="none"/>`);
+  if (locked) return svgIcon(`<circle cx="32" cy="32" r="22" fill="${REGION_COLOUR[id]}" opacity=".45"/><rect x="22" y="30" width="20" height="16" rx="4" fill="#66768D"/><path d="M26 30v-5a6 6 0 0 1 12 0v5" stroke="#66768D" stroke-width="4" fill="none"/>`);
   if (id === 'sparkle') return PLANET_ICON('jellybean');
-  if (id === 'central') return svgIcon('<ellipse cx="32" cy="42" rx="26" ry="9" fill="none" stroke="#D7DEE8" stroke-width="5"/><ellipse cx="32" cy="42" rx="26" ry="9" fill="none" stroke="#3A86FF" stroke-width="2"/><rect x="26" y="10" width="12" height="34" rx="5" fill="#E2E8F0"/><rect x="28.5" y="22" width="7" height="6" rx="1.5" fill="#FFB84D"/><circle cx="32" cy="8" r="3" fill="#FF5A5F"/>');
-  if (id === 'crystal') return svgIcon('<circle cx="32" cy="34" r="22" fill="#E6F6FF" stroke="#9ED8F5" stroke-width="3"/><path d="M20 40l4-14 4 14zM30 42l4-18 4 18zM40 40l3-10 3 10z" fill="#7FD8FF"/><path d="M14 22l2 2M48 16l2 2M52 30l2 2" stroke="#fff" stroke-width="3" stroke-linecap="round"/>');
-  if (id === 'redrock') return svgIcon('<circle cx="32" cy="34" r="22" fill="#D9733A"/><rect x="18" y="28" width="12" height="8" rx="2" fill="#B5532A"/><rect x="36" y="36" width="10" height="7" rx="2" fill="#B5532A"/><path d="M14 44q18-6 36 0" stroke="#8A3B1E" stroke-width="3" fill="none"/><circle cx="46" cy="22" r="4" fill="#FFD08A"/>');
-  if (id === 'mining') return svgIcon('<path d="M10 40l8-14 12 2 6 12-10 10z" fill="#A39882"/><path d="M38 20l10-4 8 8-4 10-10-2z" fill="#8E8572"/><circle cx="24" cy="38" r="3" fill="#FFC93C"/><path d="M36 44l14 10M46 44l-4 12" stroke="#FFC93C" stroke-width="4" stroke-linecap="round"/>');
-  if (id === 'neon') return svgIcon('<circle cx="32" cy="36" r="22" fill="#2B1B4A"/><rect x="20" y="22" width="6" height="22" fill="#FF3CC8"/><rect x="29" y="16" width="6" height="28" fill="#3CDCFF"/><rect x="38" y="26" width="6" height="18" fill="#FFC83C"/><path d="M12 44h40" stroke="#A03CFF" stroke-width="3"/>');
-  if (id === 'edge') return svgIcon('<circle cx="32" cy="32" r="24" fill="#1B1640"/><circle cx="28" cy="34" r="11" fill="#5B2FA8"/><ellipse cx="28" cy="34" rx="17" ry="5" fill="none" stroke="#5EE0C8" stroke-width="2.5" transform="rotate(-20 28 34)"/><circle cx="48" cy="18" r="2.5" fill="#FFE680"/><circle cx="14" cy="16" r="2" fill="#9EE7FF"/><circle cx="50" cy="46" r="1.8" fill="#F2B8FF"/>');
-  return svgIcon('<circle cx="32" cy="34" r="22" fill="#6CC56B"/><circle cx="24" cy="28" r="5" fill="#A3D977"/><circle cx="40" cy="42" r="4" fill="#4CC9F0"/><path d="M32 12q6-8 12-6-2 8-12 6z" fill="#5DB143"/><ellipse cx="32" cy="34" rx="30" ry="7" fill="none" stroke="#A3D977" stroke-width="3" transform="rotate(-12 32 34)"/>');
+  if (id === 'central') return svgIcon('<ellipse cx="32" cy="42" rx="26" ry="9" fill="none" stroke="#CBD5E1" stroke-width="5"/><ellipse cx="32" cy="42" rx="26" ry="9" fill="none" stroke="#3BA7E8" stroke-width="2"/><rect x="26" y="10" width="12" height="34" rx="5" fill="#CBD5E1"/><rect x="28.5" y="22" width="7" height="6" rx="1.5" fill="#F5A524"/><circle cx="32" cy="8" r="3" fill="#E5484D"/>');
+  if (id === 'crystal') return svgIcon('<circle cx="32" cy="34" r="22" fill="#FFFFFF" stroke="#BFE6FF" stroke-width="3"/><path d="M20 40l4-14 4 14zM30 42l4-18 4 18zM40 40l3-10 3 10z" fill="#7DD3FC"/><path d="M14 22l2 2M48 16l2 2M52 30l2 2" stroke="#fff" stroke-width="3" stroke-linecap="round"/>');
+  if (id === 'redrock') return svgIcon('<circle cx="32" cy="34" r="22" fill="#D9774B"/><rect x="18" y="28" width="12" height="8" rx="2" fill="#B5523B"/><rect x="36" y="36" width="10" height="7" rx="2" fill="#B5523B"/><path d="M14 44q18-6 36 0" stroke="#B5523B" stroke-width="3" fill="none"/><circle cx="46" cy="22" r="4" fill="#FFF1A8"/>');
+  if (id === 'mining') return svgIcon('<path d="M10 40l8-14 12 2 6 12-10 10z" fill="#B9AE9A"/><path d="M38 20l10-4 8 8-4 10-10-2z" fill="#B9AE9A"/><circle cx="24" cy="38" r="3" fill="#FFD84D"/><path d="M36 44l14 10M46 44l-4 12" stroke="#FFD84D" stroke-width="4" stroke-linecap="round"/>');
+  if (id === 'neon') return svgIcon('<circle cx="32" cy="36" r="22" fill="#1C1A4A"/><rect x="20" y="22" width="6" height="22" fill="#F2729B"/><rect x="29" y="16" width="6" height="28" fill="#7DD3FC"/><rect x="38" y="26" width="6" height="18" fill="#FFD84D"/><path d="M12 44h40" stroke="#8B5CF6" stroke-width="3"/>');
+  if (id === 'edge') return svgIcon('<circle cx="32" cy="32" r="24" fill="#1C1A4A"/><circle cx="28" cy="34" r="11" fill="#5B3FA8"/><ellipse cx="28" cy="34" rx="17" ry="5" fill="none" stroke="#2EC4B6" stroke-width="2.5" transform="rotate(-20 28 34)"/><circle cx="48" cy="18" r="2.5" fill="#FFF1A8"/><circle cx="14" cy="16" r="2" fill="#BFE6FF"/><circle cx="50" cy="46" r="1.8" fill="#C9A7FF"/>');
+  return svgIcon('<circle cx="32" cy="34" r="22" fill="#7BC74D"/><circle cx="24" cy="28" r="5" fill="#86CC63"/><circle cx="40" cy="42" r="4" fill="#7DD3FC"/><path d="M32 12q6-8 12-6-2 8-12 6z" fill="#5DB143"/><ellipse cx="32" cy="34" rx="30" ry="7" fill="none" stroke="#86CC63" stroke-width="3" transform="rotate(-12 32 34)"/>');
 };
 
-const SKYE_FACE = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="34" r="22" fill="#7C5CFF"/><ellipse cx="32" cy="40" rx="13" ry="9" fill="#B9A8FF"/><circle cx="25" cy="31" r="5" fill="#FBFBF8"/><circle cx="39" cy="31" r="5" fill="#FBFBF8"/><circle cx="26" cy="32" r="2.6" fill="#1B1B24"/><circle cx="40" cy="32" r="2.6" fill="#1B1B24"/><path d="M27 41q5 4 10 0" stroke="#1B1B24" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M10 30q0-20 22-20t22 20" stroke="#2B2F45" stroke-width="4" fill="none"/><rect x="6" y="28" width="7" height="12" rx="3" fill="#2B2F45"/><path d="M10 40q2 10 14 10" stroke="#2B2F45" stroke-width="3" fill="none"/><circle cx="25" cy="50" r="2.5" fill="#FF5A5F"/></svg>';
-const BLOOMLING_FACE = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M32 14q8-10 16-6-4 10-16 6z" fill="#5DB143"/><rect x="31" y="12" width="2.5" height="10" fill="#3F8F4F"/><circle cx="32" cy="38" r="20" fill="#FFB84D"/><circle cx="25" cy="35" r="5" fill="#FBFBF8"/><circle cx="39" cy="35" r="5" fill="#FBFBF8"/><circle cx="26" cy="36" r="2.6" fill="#1B1B24"/><circle cx="40" cy="36" r="2.6" fill="#1B1B24"/><path d="M26 45q6 5 12 0" stroke="#1B1B24" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
+const SKYE_FACE = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="34" r="22" fill="#8B5CF6"/><ellipse cx="32" cy="40" rx="13" ry="9" fill="#C9A7FF"/><circle cx="25" cy="31" r="5" fill="#FFFFFF"/><circle cx="39" cy="31" r="5" fill="#FFFFFF"/><circle cx="26" cy="32" r="2.6" fill="#23324A"/><circle cx="40" cy="32" r="2.6" fill="#23324A"/><path d="M27 41q5 4 10 0" stroke="#23324A" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M10 30q0-20 22-20t22 20" stroke="#2F3B52" stroke-width="4" fill="none"/><rect x="6" y="28" width="7" height="12" rx="3" fill="#2F3B52"/><path d="M10 40q2 10 14 10" stroke="#2F3B52" stroke-width="3" fill="none"/><circle cx="25" cy="50" r="2.5" fill="#E5484D"/></svg>';
+const BLOOMLING_FACE = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M32 14q8-10 16-6-4 10-16 6z" fill="#5DB143"/><rect x="31" y="12" width="2.5" height="10" fill="#5DB143"/><circle cx="32" cy="38" r="20" fill="#F5A524"/><circle cx="25" cy="35" r="5" fill="#FFFFFF"/><circle cx="39" cy="35" r="5" fill="#FFFFFF"/><circle cx="26" cy="36" r="2.6" fill="#23324A"/><circle cx="40" cy="36" r="2.6" fill="#23324A"/><path d="M26 45q6 5 12 0" stroke="#23324A" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
 FACES.skye = SKYE_FACE;
 FACES.bloomling = BLOOMLING_FACE;
 // Dusty, who runs Redrock Outpost (a meerkat in goggles), and Digger, the mining robot
-FACES.dusty = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><ellipse cx="32" cy="40" rx="17" ry="19" fill="#D9A066"/><ellipse cx="32" cy="46" rx="10" ry="9" fill="#F4E4C9"/><circle cx="17" cy="24" r="5" fill="#B5793F"/><circle cx="47" cy="24" r="5" fill="#B5793F"/><rect x="14" y="28" width="36" height="5" rx="2.5" fill="#8A5A32"/><circle cx="24" cy="31" r="7" fill="#5EB8E8" stroke="#2B2F45" stroke-width="3"/><circle cx="40" cy="31" r="7" fill="#5EB8E8" stroke="#2B2F45" stroke-width="3"/><ellipse cx="32" cy="42" rx="3" ry="2.2" fill="#1B1B24"/><path d="M28 48q4 3 8 0" stroke="#1B1B24" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
-FACES.digger = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><rect x="31" y="4" width="2.5" height="10" fill="#94A3B8"/><circle cx="32" cy="5" r="3" fill="#7BC74D"/><rect x="12" y="14" width="40" height="36" rx="10" fill="#FFC93C"/><rect x="18" y="22" width="28" height="14" rx="7" fill="#2B2F45"/><circle cx="25" cy="29" r="4" fill="#5EE0C8"/><circle cx="39" cy="29" r="4" fill="#5EE0C8"/><rect x="24" y="41" width="16" height="4" rx="2" fill="#8A6212"/><rect x="6" y="26" width="6" height="12" rx="3" fill="#94A3B8"/><rect x="52" y="26" width="6" height="12" rx="3" fill="#94A3B8"/></svg>';
+FACES.dusty = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><ellipse cx="32" cy="40" rx="17" ry="19" fill="#D9A066"/><ellipse cx="32" cy="46" rx="10" ry="9" fill="#FFF4DC"/><circle cx="17" cy="24" r="5" fill="#A86B3C"/><circle cx="47" cy="24" r="5" fill="#A86B3C"/><rect x="14" y="28" width="36" height="5" rx="2.5" fill="#A86B3C"/><circle cx="24" cy="31" r="7" fill="#3BA7E8" stroke="#2F3B52" stroke-width="3"/><circle cx="40" cy="31" r="7" fill="#3BA7E8" stroke="#2F3B52" stroke-width="3"/><ellipse cx="32" cy="42" rx="3" ry="2.2" fill="#23324A"/><path d="M28 48q4 3 8 0" stroke="#23324A" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+FACES.digger = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><rect x="31" y="4" width="2.5" height="10" fill="#94A3B8"/><circle cx="32" cy="5" r="3" fill="#7BC74D"/><rect x="12" y="14" width="40" height="36" rx="10" fill="#FFD84D"/><rect x="18" y="22" width="28" height="14" rx="7" fill="#2F3B52"/><circle cx="25" cy="29" r="4" fill="#2EC4B6"/><circle cx="39" cy="29" r="4" fill="#2EC4B6"/><rect x="24" y="41" width="16" height="4" rx="2" fill="#A86B3C"/><rect x="6" y="26" width="6" height="12" rx="3" fill="#94A3B8"/><rect x="52" y="26" width="6" height="12" rx="3" fill="#94A3B8"/></svg>';
 
 /** Who meets you at each far world, and what the place card says. */
 const WORLD_INFO: Partial<Record<RegionId, { host: string; line: string; first: string; again: string; card: string }>> = {
-  crystal: { host: 'penguin', card: '#D6F0FF', line: 'You landed at Crystal Cove Station. The penguins study ice and snow here.', first: 'Brr! Welcome to Crystal Cove, Captain! Watch out for ice storms. Fly through the ring to land.', again: 'Welcome back to Crystal Cove! Wrap up warm.' },
-  redrock: { host: 'dusty', card: '#FFE0C2', line: 'You landed at Redrock Outpost. The miners here dig for shiny metals.', first: 'Howdy! Welcome to Redrock. Dust storms make it hard to see, so follow the bracket. Fly through the ring to land.', again: 'Welcome back to Redrock, partner!' },
-  mining: { host: 'digger', card: '#EDE6DA', line: 'You landed at Digger Depot, in the middle of the Astro Mining Zone.', first: 'Beep boop! Welcome to the Astro Mining Zone. Old Lumpy pulls ships in, so fly round it. Fly through the ring to land.', again: 'Beep! Welcome back to the Mining Zone.' },
-  neon: { host: 'zipzap', card: '#F1DBFF', line: 'You landed at Neon Spaceport. The city lights never go out!', first: 'Zip here! Welcome to Neon Nova, the city of lights. The air is bumpy low over the city. Fly through the ring to land.', again: 'Zoom! Welcome back to Neon Nova!' },
-  edge: { host: 'whale', card: '#DCD3FF', line: 'You landed at Edge Outpost, the last station before the end of the galaxy.', first: 'Hello, little ship. Welcome to Galaxy Edge. Keep clear of the Gravity Bubble. Fly through the ring to land.', again: 'Welcome back to the edge of everything.' },
+  crystal: { host: 'penguin', card: '#BFE6FF', line: 'You landed at Crystal Cove Station. The penguins study ice and snow here.', first: 'Brr! Welcome to Crystal Cove, Captain! Watch out for ice storms. Fly through the ring to land.', again: 'Welcome back to Crystal Cove! Wrap up warm.' },
+  redrock: { host: 'dusty', card: '#FFF4DC', line: 'You landed at Redrock Outpost. The miners here dig for shiny metals.', first: 'Howdy! Welcome to Redrock. Dust storms make it hard to see, so follow the bracket. Fly through the ring to land.', again: 'Welcome back to Redrock, partner!' },
+  mining: { host: 'digger', card: '#FFF8EC', line: 'You landed at Digger Depot, in the middle of the Astro Mining Zone.', first: 'Beep boop! Welcome to the Astro Mining Zone. Old Lumpy pulls ships in, so fly round it. Fly through the ring to land.', again: 'Beep! Welcome back to the Mining Zone.' },
+  neon: { host: 'zipzap', card: '#CBD5E1', line: 'You landed at Neon Spaceport. The city lights never go out!', first: 'Zip here! Welcome to Neon Nova, the city of lights. The air is bumpy low over the city. Fly through the ring to land.', again: 'Zoom! Welcome back to Neon Nova!' },
+  edge: { host: 'whale', card: '#CBD5E1', line: 'You landed at Edge Outpost, the last station before the end of the galaxy.', first: 'Hello, little ship. Welcome to Galaxy Edge. Keep clear of the Gravity Bubble. Fly through the ring to land.', again: 'Welcome back to the edge of everything.' },
 };
 
 const WEATHER_ICON: Record<WeatherKind, string> = {
-  ice: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M16 26a12 12 0 0 1 22-7 9 9 0 0 1 12 9H16z" fill="#E6F4FF" stroke="#9ED8F5" stroke-width="2"/><path d="M22 36v14M17 43h10M19 39l6 8M25 39l-6 8M40 36v14M35 43h10M37 39l6 8M43 39l-6 8" stroke="#5EB8E8" stroke-width="2.4" stroke-linecap="round"/></svg>',
-  dust: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M8 22h34q8 0 8-6t-8-6M8 34h44q8 0 8 6t-8 6M8 46h26" stroke="#D9733A" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="48" cy="26" r="3" fill="#E8A060"/><circle cx="40" cy="54" r="2.5" fill="#E8A060"/></svg>',
-  bumpy: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M6 24q6-8 12 0t12 0 12 0 12 0 6 0M6 40q6-8 12 0t12 0 12 0 12 0 6 0" stroke="#3CDCFF" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M28 50l-4 8M38 50l-4 8" stroke="#9EE7FF" stroke-width="3" stroke-linecap="round"/></svg>',
-  solar: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="30" cy="32" r="12" fill="#FFC93C"/><path d="M30 8v8M30 48v8M6 32h8M46 32h8M13 15l6 6M41 43l6 6M13 49l6-6M41 21l6-6" stroke="#FFB84D" stroke-width="4" stroke-linecap="round"/><path d="M46 44l8-6-2 8 8-4" stroke="#E8443A" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>',
-  gravity: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="10" fill="#7C5CFF"/><circle cx="32" cy="32" r="18" fill="none" stroke="#B48CF2" stroke-width="3" stroke-dasharray="5 5"/><circle cx="32" cy="32" r="26" fill="none" stroke="#B48CF2" stroke-width="2" stroke-dasharray="3 6" opacity=".7"/></svg>',
+  ice: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M16 26a12 12 0 0 1 22-7 9 9 0 0 1 12 9H16z" fill="#FFFFFF" stroke="#BFE6FF" stroke-width="2"/><path d="M22 36v14M17 43h10M19 39l6 8M25 39l-6 8M40 36v14M35 43h10M37 39l6 8M43 39l-6 8" stroke="#3BA7E8" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  dust: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M8 22h34q8 0 8-6t-8-6M8 34h44q8 0 8 6t-8 6M8 46h26" stroke="#D9774B" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="48" cy="26" r="3" fill="#D9A066"/><circle cx="40" cy="54" r="2.5" fill="#D9A066"/></svg>',
+  bumpy: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M6 24q6-8 12 0t12 0 12 0 12 0 6 0M6 40q6-8 12 0t12 0 12 0 12 0 6 0" stroke="#7DD3FC" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M28 50l-4 8M38 50l-4 8" stroke="#BFE6FF" stroke-width="3" stroke-linecap="round"/></svg>',
+  solar: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="30" cy="32" r="12" fill="#FFD84D"/><path d="M30 8v8M30 48v8M6 32h8M46 32h8M13 15l6 6M41 43l6 6M13 49l6-6M41 21l6-6" stroke="#F5A524" stroke-width="4" stroke-linecap="round"/><path d="M46 44l8-6-2 8 8-4" stroke="#E5484D" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>',
+  gravity: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="10" fill="#8B5CF6"/><circle cx="32" cy="32" r="18" fill="none" stroke="#C9A7FF" stroke-width="3" stroke-dasharray="5 5"/><circle cx="32" cy="32" r="26" fill="none" stroke="#C9A7FF" stroke-width="2" stroke-dasharray="3 6" opacity=".7"/></svg>',
 };
 const WEATHER_LINES: Record<WeatherKind, [string, string]> = {
   ice: ['An ice storm! The wind pushes us sideways. Steer into it!', 'The ice storm is over. Lovely and calm again.'],
@@ -446,7 +487,7 @@ function weatherEvent(s: Session, e: string) {
 const worldOpen = (s: Session, id: RegionId) => lanesOpen(s) && s.bank.wallet.rep >= REGION_REP[id];
 function lockedLine(s: Session, id: RegionId): string {
   const need = REGION_REP[id] - s.bank.wallet.rep;
-  return `${REGION_NAMES[id]} opens when you have ${REGION_REP[id]} reputation. Deliver ${need === 1 ? 'one more load' : 'more cargo'} from the Cargo Terminal to earn it!`;
+  return `Collect ${need} more thank-you ${need === 1 ? 'stamp' : 'stamps'} to open ${REGION_NAMES[id]}!`;
 }
 /** Padlocks on the Star Lanes to worlds that are still closed. */
 function showLocks(s: Session) {
@@ -474,7 +515,7 @@ function roamTarget(s: Session): { x: number; z: number } | null {
     if (!hop) s.route = null;
     else { const g = s.region.gates.find((x) => x.to === hop); if (g) return { x: g.x, z: g.z }; }
   }
-  if (s.region.id === 'sparkle') return openJobs(s.save.done).some((j) => !s.save.done[j.id]) ? ringTarget(s, 'jellybean') : null;
+  if (s.region.id === 'sparkle') return nextJob(s) ? ringTarget(s, 'jellybean') : null;
   const sp = s.region.spots[0];
   return sp && !s.spotDone ? { x: sp.x, z: sp.z } : null;
 }
@@ -501,7 +542,8 @@ function enterRegion(s: Session, to: RegionId, from: RegionId | null) {
   if (s.route === to) s.route = null;
 }
 
-function laneTrip(s: Session, gate: Gate, then?: () => Mode): Mode {
+/** `waiting` is a job that carries on afterwards: it is only put away if the child leaves on the way. */
+function laneTrip(s: Session, gate: Gate, then?: () => Mode, waiting?: Mode): Mode {
   const from = s.region.id;
   sfx('whoosh');
   tune([0, 5, 9, 12, 17], { step: 0.06, volume: 0.08 });
@@ -509,7 +551,7 @@ function laneTrip(s: Session, gate: Gate, then?: () => Mode): Mode {
   s.region.group.visible = false;
   // A tunnel of glowing rings rushing past
   const tunnel = new THREE.Group();
-  const cols = ['#7C5CFF', '#5EE0C8', '#F2729B', '#FFB84D'];
+  const cols = ['#8B5CF6', '#2EC4B6', '#F2729B', '#F5A524'];
   const rings: THREE.Mesh[] = [];
   for (let i = 0; i < 26; i++) {
     const m = new THREE.Mesh(new THREE.TorusGeometry(11, 0.5, 8, 40), new THREE.MeshBasicMaterial({ color: cols[i % 4], transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -541,13 +583,14 @@ function laneTrip(s: Session, gate: Gate, then?: () => Mode): Mode {
         enterRegion(s, gate.to, from);
         sfx('sparkle');
         if (then) { setMode(s, then()); return; }
-        const pending = gate.to === 'sparkle' ? s.pendingJob : null;
-        s.pendingJob = null;
+        const pending = s.pendingJob && STOPS[s.pendingJob.from].region === gate.to ? s.pendingJob : null;
+        if (pending || !s.route) s.pendingJob = null;
         if (pending) { const flying = !!s.auto; setMode(s, roam(s)); startJob(s, pending, flying); }
         else setMode(s, roam(s, arrivalLine(s)));
       }
     },
     dispose() {
+      if (!swapped) waiting?.dispose();
       s.stage.scene.remove(tunnel);
       for (const m of rings) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
       flash.classList.add('out');
@@ -579,8 +622,8 @@ function checkFinds(s: Session) {
     s.save.stars += 1;
     commit();
     sfx('sparkle'); sfx('coin');
-    s.hud.big('Found it!', '#FFE680');
-    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(f.x, 1, f.z), '#FFE680'));
+    s.hud.big('Found it!', '#FFF1A8');
+    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(f.x, 1, f.z), '#FFF1A8'));
     town.report({ game: 'comet', event: 'find_found', data: { find: key } }, s.profile);
     const n = s.save.finds.filter((k) => k.startsWith(s.region.id + ':')).length;
     s.hud.say('nova', `${f.line} (+1 star. ${n} of ${FIND_COUNT[s.region.id]} found here.)`, 5000);
@@ -646,7 +689,7 @@ function placeCard(s: Session, sp: Spot, onClose: () => void): () => void {
   const info = WORLD_INFO[s.region.id];
   const card = h('div', { class: 'card event-card comet-card', role: 'dialog', 'aria-label': sp.name });
   const panel = h('div', { class: 'panel' }, card);
-  card.style.background = `linear-gradient(180deg, ${info ? info.card : central ? '#D6E4FF' : '#D9F5CF'}, #FFF8EC 55%)`;
+  card.style.background = `linear-gradient(180deg, ${info ? info.card : central ? '#BFE6FF' : '#FFF4DC'}, #FFF8EC 55%)`;
   card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: REGION_ICON(s.region.id) }), h('h2', {}, sp.name), h('span', { class: 'host', html: info ? FACES[info.host] : central ? SKYE_FACE : BLOOMLING_FACE })));
   card.append(h('p', { class: 'comet-board-note' }, info ? info.line : central ? 'Docked! This is the biggest spaceport in the galaxy.' : 'You landed at Bloom Market. The Bloomlings grow star-fruit here.'));
   card.append(findsRow(s, s.region.id));
@@ -675,8 +718,8 @@ function placeCard(s: Session, sp: Spot, onClose: () => void): () => void {
 
 // ---------------------------------------------------------------- inside Comet Central
 
-const ROCKS_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="22" r="12" fill="#A39882"/><circle cx="17" cy="19" r="3" fill="#8E8572"/><circle cx="46" cy="18" r="8" fill="#B48CF2"/><circle cx="40" cy="46" r="10" fill="#A39882"/></svg>';
-const FIND_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="26" cy="26" r="16" fill="#BFEFFF" stroke="#3A86FF" stroke-width="6"/><path d="M38 38l16 16" stroke="#3A86FF" stroke-width="8" stroke-linecap="round"/><path d="M26 18l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#FFC93C"/></svg>';
+const ROCKS_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="22" r="12" fill="#B9AE9A"/><circle cx="17" cy="19" r="3" fill="#B9AE9A"/><circle cx="46" cy="18" r="8" fill="#C9A7FF"/><circle cx="40" cy="46" r="10" fill="#B9AE9A"/></svg>';
+const FIND_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="26" cy="26" r="16" fill="#BFE6FF" stroke="#3BA7E8" stroke-width="6"/><path d="M38 38l16 16" stroke="#3BA7E8" stroke-width="8" stroke-linecap="round"/><path d="M26 18l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#FFD84D"/></svg>';
 const iconOf = (id: BayId) => BAY_ICONS[id].replace('width="128" height="128"', 'class="icon"');
 
 const CLOSED_LINES: Partial<Record<BayId, string>> = {
@@ -760,7 +803,7 @@ function insideMode(s: Session): Mode {
       view = 'showroom';
       panelOpen(true);
       const w = s.bank.wallet;
-      s.hud.say('skye', Object.keys(w.ships).length > 1 || w.credits >= 600 ? 'Welcome to the Showroom! Tap the arrows to see every ship. Drag to spin it.' : 'Welcome to the Showroom! Earn credits at the Cargo Terminal to buy a new ship.', 5200);
+      s.hud.say('skye', Object.keys(w.ships).length > 1 || w.credits >= 600 ? 'Welcome to the Showroom! Tap the arrows to see every ship. Drag to spin it.' : 'Welcome to the Showroom! Earn tokens at the Cargo Terminal to buy a new ship.', 5200);
       const unspin = spinDrag(s, (by) => im.spinShowroom(by));
       const shut = openShowroom(s.root, {
         bank: s.bank, paint: s.save.ship,
@@ -772,7 +815,7 @@ function insideMode(s: Session): Mode {
       closeCard = () => { unspin(); shut(); };
       return;
     }
-    if (id === 'mission') { card((done) => missionCard(s, done, (j) => { s.pendingJob = j; s.route = 'sparkle'; leave(() => s.hud.say('nova', `Let's go! Fly the Star Lane home to the Sparkle System and the job starts.`, 4800)); }, () => leave(() => galaxyMap(s)), () => { s.route = 'sparkle'; leave(() => s.hud.say('gran', 'Come home to Courier HQ, Captain! I have a job for you.', 4200)); }, (j) => { s.pendingJob = j; s.route = 'sparkle'; leave(() => { s.auto = { at: null, near: 0 }; s.hud.say('nova', FLY_US, 4800); }); })); return; }
+    if (id === 'mission') { card((done) => missionCard(s, done, (j, fly) => leave(() => goJob(s, j, fly)), () => leave(() => galaxyMap(s)))); return; }
     if (id === 'office') { card((done) => officeCard(s, done)); return; }
     if (id === 'cargo') { card((done) => cargoTerminalCard(s, done, (c, token) => leave(() => { startCargo(s, c, token); }))); return; }
     sfx('boing');
@@ -815,22 +858,15 @@ function insideMode(s: Session): Mode {
   };
 }
 
+const LOTS = 'That’s lots of tokens today! More tomorrow.';
 const FLY_US = 'I’ll fly us there! Move the stick if you want to fly.';
-const nextJob = (s: Session) => openJobs(s.save.done).find((j) => !s.save.done[j.id]) ?? null;
-/** The big green one: Gran's next job, with its picture. */
-function nextJobButton(j: JobDef, go: () => void): HTMLElement {
-  const b = h('button', { class: 'btn green big comet-next', type: 'button', 'aria-label': `Next job: ${j.title}` }, h('span', { class: 'pic', html: jobIcon(j) }), h('span', {}, h('small', {}, 'Next job'), j.title), iconEl('play'));
-  b.addEventListener('click', () => { sfx('go'); go(); });
-  return b;
-}
-
-function missionCard(s: Session, done: () => void, pick: (j: BoardJob) => void, map: () => void, story: () => void, next: (j: JobDef) => void): () => void {
+const nextJob = (s: Session) => nextStoryJob(s.save.done, s.bank.wallet.rep);
+function missionCard(s: Session, done: () => void, pick: (j: JobDef, fly?: boolean) => void, map: () => void): () => void {
   const card = h('div', { class: 'card event-card comet-card comet-flying', role: 'dialog', 'aria-label': 'Mission Control' });
   const panel = h('div', { class: 'panel' }, card);
-  card.style.background = 'linear-gradient(180deg, #D6E4FF, #FFF8EC 55%)';
+  card.style.background = 'linear-gradient(180deg, #BFE6FF, #FFF8EC 55%)';
   card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: iconOf('mission') }), h('h2', {}, 'Mission Control'), h('span', { class: 'host', html: SKYE_FACE })));
-  const storyLeft = JOBS.filter((j) => !s.save.done[j.id]).length;
-  card.append(h('p', { class: 'comet-board-note' }, storyLeft ? `Gran Galaxy has ${storyLeft} story ${storyLeft === 1 ? 'job' : 'jobs'} left at Courier HQ.` : 'Pick a job, or plan a trip on the galaxy map.'));
+  card.append(h('p', { class: 'comet-board-note' }, 'Pick a job, or plan a trip on the galaxy map.'));
   const close = () => panel.remove();
   const row = h('div', { class: 'comet-pick', role: 'group' });
   const tile = (label: string, aria: string, pic: string, fn: () => void) => {
@@ -841,13 +877,34 @@ function missionCard(s: Session, done: () => void, pick: (j: BoardJob) => void, 
   tile('Job board', 'Job board', BOX, () => boardCard(s, done, pick));
   tile('Galaxy map', 'Galaxy map', MAP_ICON, map);
   const nj = nextJob(s);
-  if (storyLeft && !little(s)) tile('Gran’s jobs', 'Go home for Gran Galaxy’s story jobs', FACES.gran, story);
-  if (little(s) && nj) card.append(nextJobButton(nj, () => { close(); next(nj); }));
+  tile('Gran’s chapters', 'Gran’s chapters: the story jobs', FACES.gran, () => storyCard(s, done, pick));
+  if (little(s) && nj) card.append(nextJobButton(nj, jobIcon(nj), () => { close(); pick(nj, true); }));
   card.append(row);
   card.append(h('div', { class: 'row' }, button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { close(); done(); } })));
   s.root.append(panel);
   s.hud.say('skye', 'This is Mission Control. Every job in the galaxy starts here!', 3600);
   return close;
+}
+
+/** Gran's Chapter Map on its own card (at Mission Control). */
+function storyCard(s: Session, done: () => void, pick: (j: JobDef, fly?: boolean) => void) {
+  const card = h('div', { class: 'card event-card comet-card comet-chapter-card', role: 'dialog', 'aria-label': 'Gran’s Chapters' });
+  const panel = h('div', { class: 'panel' }, card);
+  s.root.append(panel);
+  chapterMap(card, {
+    done: s.save.done, rep: s.bank.wallet.rep, ...mapPics(s),
+    pick: (j) => { panel.remove(); pick(j); },
+    next: (j) => { panel.remove(); pick(j, little(s)); },
+    buttons: () => [button({ icon: 'back', label: 'Back', aria: 'Back', colour: 'white', big: true, onClick: () => { panel.remove(); done(); } })],
+  });
+}
+const mapPics = (s: Session) => ({ gran: FACES.gran, stamp: REP_ICON, world: (id: RegionKey) => REGION_ICON(id), jobPic: jobIcon, say: (line: string) => s.hud.say('gran', line, 4200) });
+
+/** Whose face is on each stamp: the people from the story jobs first, then the customers in turn. */
+function stampFaces(s: Session): string[] {
+  const story = s.bank.wallet.story.flatMap((id) => { const j = JOBS.find((x) => x.id === id); return j ? Array<string>(storyRep(id)).fill(j.kind === 'nest' ? 'glint' : hostOf(j.to)) : []; });
+  const cargo = ['whale', 'owl', 'bloomling', 'penguin', 'gran', 'skye', 'dusty', 'zipzap', 'digger'];
+  return Array.from({ length: s.bank.wallet.rep }, (_, i) => FACES[story[i] ?? cargo[(i - story.length) % cargo.length]]);
 }
 
 function officeCard(s: Session, done: () => void): () => void {
@@ -869,6 +926,7 @@ function officeCard(s: Session, done: () => void): () => void {
     onDone: done,
     now: () => Date.now() + s.bank.skew,
     simple: little(s),
+    stamps: stampFaces(s), worldIcon: REGION_ICON, worldName: (id) => REGION_NAMES[id],
   }, statsTiles);
   const back = little(s) ? [] : tripsBack(s.bank.wallet, Date.now() + s.bank.skew);
   s.hud.say('skye', back.length ? `${back.join(' and ')} ${back.length === 1 ? 'is' : 'are'} back! Collect the pay under Pilots.` : little(s) ? 'Your Courier Office! Look at everything you have done.' : 'Your Courier Office! Your card, Courier HQ and your pilots.', 4200);
@@ -893,7 +951,7 @@ function contractTile(s: Session, c: Contract, w: { done: string[]; rep: number 
       ...Array.from({ length: c.crates }, () => h('span', { class: 'tag box', html: BOX })),
     ];
     const plain = little(s);
-    const b = h('button', { class: `comet-board-job${plain ? ' plain' : ''}${isDone ? ' done' : ''}${tooBig || locked ? ' locked' : ''}`, type: 'button', 'aria-label': `${CARGO[c.kind].name} to ${STOPS[c.to].name}, ${c.crates} ${c.crates === 1 ? 'crate' : 'crates'}${c.rush ? ', rush' : ''}${isDone ? ', done today' : ''}${deskLock ? ', needs a bigger Dispatch Office' : locked ? `, needs ${c.need} reputation` : tooBig ? ', needs a bigger cargo bay' : ''}` },
+    const b = h('button', { class: `comet-board-job${plain ? ' plain' : ''}${isDone ? ' done' : ''}${tooBig || locked ? ' locked' : ''}`, type: 'button', 'aria-label': `${CARGO[c.kind].name} to ${STOPS[c.to].name}, ${c.crates} ${c.crates === 1 ? 'crate' : 'crates'}${c.rush ? ', rush' : ''}${isDone ? ', done today' : ''}${deskLock ? ', needs a bigger Dispatch Office' : locked ? `, needs ${c.need} thank-you stamps` : tooBig ? ', needs a bigger cargo bay' : ''}` },
       h('span', { class: 'cargo', html: CARGO_ICONS[c.kind] }),
       h('span', { class: 'route' }, h('span', { class: 'pl', html: STOP_ICON(c.from) }), h('span', { class: 'to' }, '→'), h('span', { class: 'pl', html: STOP_ICON(c.to) })),
       plain ? '' : h('span', { class: 'name' }, CARGO[c.kind].name),
@@ -917,9 +975,9 @@ function cargoTerminalCard(s: Session, done: () => void, go: (c: Contract, token
   const cap = stats(s).cargo;
   const card = h('div', { class: 'card event-card comet-card comet-board comet-cargo', role: 'dialog', 'aria-label': 'Cargo Terminal' });
   const panel = h('div', { class: 'panel' }, card);
-  card.style.background = 'linear-gradient(180deg, #FFE7C2, #FFF8EC 55%)';
+  card.style.background = 'linear-gradient(180deg, #FFF4DC, #FFF8EC 55%)';
   card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: iconOf('cargo') }), h('h2', {}, 'Cargo Terminal'),
-    h('span', { class: 'comet-wallet', 'aria-label': `${w.credits} credits, ${w.rep} reputation` }, h('span', { html: CREDIT_ICON }), h('b', {}, String(w.credits)), h('span', { html: REP_ICON }), h('b', {}, String(w.rep)))));
+    h('span', { class: 'comet-wallet', 'aria-label': `${w.credits} tokens, ${w.rep} thank-you stamps` }, h('span', { html: CREDIT_ICON }), h('b', {}, String(w.credits)), h('span', { html: REP_ICON }), h('b', {}, String(w.rep)))));
   const close = () => panel.remove();
   const grid = h('div', { class: 'comet-board-jobs' });
   // Little Courier: up to three small loads that can be flown now
@@ -946,9 +1004,9 @@ function regionalCard(s: Session, from: StopId, done: () => void, go: (c: Contra
   const cap = stats(s).cargo;
   const card = h('div', { class: 'card event-card comet-card comet-board comet-cargo', role: 'dialog', 'aria-label': `Cargo from ${STOPS[from].name}` });
   const panel = h('div', { class: 'panel' }, card);
-  card.style.background = 'linear-gradient(180deg, #D6E4FF, #FFF8EC 55%)';
+  card.style.background = 'linear-gradient(180deg, #BFE6FF, #FFF8EC 55%)';
   card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: STOP_ICON(from) }), h('h2', {}, STOPS[from].name),
-    h('span', { class: 'comet-wallet', 'aria-label': `${w.credits} credits, ${w.rep} reputation` }, h('span', { html: CREDIT_ICON }), h('b', {}, String(w.credits)), h('span', { html: REP_ICON }), h('b', {}, String(w.rep)))));
+    h('span', { class: 'comet-wallet', 'aria-label': `${w.credits} tokens, ${w.rep} thank-you stamps` }, h('span', { html: CREDIT_ICON }), h('b', {}, String(w.credits)), h('span', { html: REP_ICON }), h('b', {}, String(w.rep)))));
   const close = () => panel.remove();
   const lock = s.bank.wallet.hq.office < 3 ? 'Cargo from other worlds needs the biggest Dispatch Office. Build it in the Courier Office!' : null;
   card.append(h('div', { class: 'comet-board-jobs' }, ...regionalFor(day, from).map((c) => contractTile(s, c, w, cap, () => { close(); loadingCard(s, c, () => regionalCard(s, from, done, go), go); }, lock))));
@@ -964,7 +1022,7 @@ function loadingCard(s: Session, c: Contract, back: () => void, go: (c: Contract
   const cap = stats(s).cargo;
   const card = h('div', { class: 'card event-card comet-card comet-loading', role: 'dialog', 'aria-label': 'Loading cargo' });
   const panel = h('div', { class: 'panel' }, card);
-  card.style.background = 'linear-gradient(180deg, #FFE7C2, #FFF8EC 55%)';
+  card.style.background = 'linear-gradient(180deg, #FFF4DC, #FFF8EC 55%)';
   card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: CARGO_ICONS[c.kind] }), h('h2', {}, 'Load the cargo'), h('span', { class: 'pic', html: STOP_ICON(c.to) })));
   const dock = h('div', { class: 'cdock', 'aria-label': 'Crates to load' });
   const hold = h('div', { class: 'hold', 'aria-label': 'Your ship’s cargo hold' }, h('span', { class: 'ship', html: shipIcon(s.save.ship) }));
@@ -1122,7 +1180,7 @@ function deliverCargo(s: Session) {
     s.helpers = new Map();
     sfx('coin'); sfx('cheer');
     tune([0, 4, 7, 12, 16], { step: 0.07, volume: 0.09 });
-    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(s.player.x, 0, s.player.z), '#5EE0C8'));
+    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(s.player.x, 0, s.player.z), '#2EC4B6'));
     s.save.deliveries += 1; commit();
     town.report({ game: 'comet', event: 'cargo_delivered', data: { kind: c.kind, to: c.to, grade: r.grade, crates: c.crates } }, s.profile);
     town.report({ game: 'comet', event: 'delivery_done', data: { job: c.id } }, s.profile);
@@ -1142,12 +1200,16 @@ function deliverCargo(s: Session) {
   });
 }
 
+/** A new thank-you stamp, with the face of the person it is from. */
+const stampGot = (host: string, n: number, plain: boolean): HTMLElement =>
+  h('span', { class: 'comet-stamp', role: 'img', 'aria-label': `+${n} Thank-you ${n === 1 ? 'Stamp' : 'Stamps'}` }, h('span', { class: 'slot got', html: FACES[host] }), plain ? '' : h('b', {}, `+${n} ${n === 1 ? 'stamp' : 'stamps'}`));
+
 /** How the delivery went, for the results card: clock, cargo and route, then the pay. Little Courier gets the pictures only. */
 function deliveryReport(c: Contract, run: CargoRun, r: { onTime: boolean; credits: number; rep: number; limited: boolean }, o: { plain: boolean; owed: boolean; helpers: string[] }): HTMLElement {
   const pc = Math.round(run.condition * 100), best = run.hops <= routeOf(c.from, c.to).hops;
   const tick = (ok: boolean) => h('b', { class: ok ? 'ok' : 'meh' }, ok ? '✓' : '~');
   const pay = o.owed ? h('p', { class: 'comet-board-note' }, 'Your pay is on its way.')
-    : h('div', { class: 'pay' }, h('span', { html: CREDIT_ICON }), o.plain ? '' : h('b', {}, `+${r.credits}`), h('span', { html: REP_ICON }), o.plain ? '' : h('b', {}, `+${r.rep}`));
+    : h('div', { class: 'pay' }, h('span', { html: CREDIT_ICON }), o.plain ? '' : h('b', {}, `+${r.credits}`), ...(r.rep ? [stampGot(hostOf(c.to), r.rep, o.plain)] : []));
   const with_ = o.helpers.length ? h('p', { class: 'comet-board-note' }, `${o.helpers.join(' and ')} flew with you. Teamwork!`) : '';
   if (o.plain) return h('div', { class: 'comet-grade plain' }, h('div', { class: 'pay' }, h('span', { html: CARGO_ICONS[c.kind] }), h('b', { class: 'ok' }, '✓'), h('span', { html: STOP_ICON(c.to) })), with_, pay);
   return h('div', { class: 'comet-grade' },
@@ -1155,7 +1217,7 @@ function deliveryReport(c: Contract, run: CargoRun, r: { onTime: boolean; credit
     h('div', { class: 'g', 'aria-label': `Cargo condition ${pc} percent` }, h('span', { class: 'pic', html: CARGO_ICONS[c.kind] }), h('span', { class: 'bar' }, h('i', { style: `width:${pc}%;background:${pc >= 70 ? '#7BC74D' : '#F5A524'}` })), tick(pc >= 80)),
     h('div', { class: 'g', 'aria-label': best ? 'Best route' : 'Long way round' }, h('span', { class: 'pic', html: MAP_ICON }), h('span', {}, best ? 'Best route' : 'Long way'), tick(best)),
     with_, pay,
-    r.limited ? h('p', { class: 'comet-board-note' }, 'That’s the most credits for today. Well done!') : '');
+    r.limited && !little(S!) ? h('p', { class: 'comet-board-note' }, LOTS) : '');
 }
 
 // ---------------------------------------------------------------- flying together (playing together)
@@ -1276,17 +1338,17 @@ async function wingClaim(s: Session) {
   const card = h('div', { class: 'card event-card comet-card comet-report', role: 'dialog', 'aria-label': 'You helped' });
   w.card = card;
   const panel = h('div', { class: 'panel' }, card);
-  card.style.background = 'linear-gradient(180deg, #D9F5CF, #FFF8EC 55%)';
+  card.style.background = 'linear-gradient(180deg, #FFF4DC, #FFF8EC 55%)';
   const rows = h('div', { class: 'comet-grade' });
   card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: STOP_ICON(w.to) }), h('h2', {}, `You helped ${w.name}!`)), rows);
   s.root.append(panel);
   const r = await s.bank.escort(w.token);
-  if ('error' in r) rows.append(h('p', { class: 'comet-board-note' }, r.error === 'offline' ? 'The home computer didn’t answer, so no credits this time. Sorry!' : 'Thank you for flying together!'));
+  if ('error' in r) rows.append(h('p', { class: 'comet-board-note' }, r.error === 'offline' ? 'The home computer didn’t answer, so there are no tokens this time. Thank you for helping!' : 'Thank you for flying together!'));
   else {
     rows.append(h('div', { class: 'pay' }, h('span', { html: CREDIT_ICON }), h('b', {}, `+${r.credits}`), h('span', { html: REP_ICON }), h('b', {}, `+${r.rep}`)),
-      r.limited ? h('p', { class: 'comet-board-note' }, 'That’s the most credits for today. Well done!') : '');
+      r.limited && !little(S!) ? h('p', { class: 'comet-board-note' }, LOTS) : '');
     sfx('coin'); sfx('cheer');
-    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(s.player.x, 0, s.player.z), '#5EE0C8'));
+    s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(s.player.x, 0, s.player.z), '#2EC4B6'));
     town.report({ game: 'comet', event: 'wing_helped', data: { to: w.to } }, s.profile);
   }
   card.append(h('div', { class: 'row' }, button({ icon: 'play', label: 'Fly on', aria: 'Fly on', colour: 'green', big: true, onClick: () => { panel.remove(); s.wing = null; setMode(s, roam(s)); } })));
@@ -1340,7 +1402,7 @@ function galaxyMap(s: Session) {
     const here = s.region.id === n.id;
     const going = s.route === n.id;
     const found = s.save.finds.filter((k) => k.startsWith(n.id + ':')).length;
-    const b = h('button', { class: `comet-node${open ? '' : ' locked'}${here ? ' here' : ''}${going ? ' going' : ''}`, type: 'button', style: `left:${n.x}%;top:${n.y}%`, 'aria-label': `${REGION_NAMES[n.id]}${here ? ', you are here' : ''}${open ? '' : `, needs ${REGION_REP[n.id]} reputation`}` },
+    const b = h('button', { class: `comet-node${open ? '' : ' locked'}${here ? ' here' : ''}${going ? ' going' : ''}`, type: 'button', style: `left:${n.x}%;top:${n.y}%`, 'aria-label': `${REGION_NAMES[n.id]}${here ? ', you are here' : ''}${open ? '' : `, needs ${REGION_REP[n.id]} thank-you stamps`}` },
       h('span', { class: 'pic', html: REGION_ICON(n.id, !open) }), h('b', {}, REGION_NAMES[n.id]),
       open ? h('span', { class: 'found' }, `${found}/${FIND_COUNT[n.id]}`) : h('span', { class: 'need', html: `${REP_ICON}${REGION_REP[n.id]}` }),
       here ? h('span', { class: 'you', html: shipIcon(s.save.ship) }) : null);
@@ -1365,40 +1427,48 @@ const withPic = (b: HTMLElement, pic: string) => { b.prepend(htmlEl(pic)); b.cla
 function planetCard(s: Session, pl: Planet, onClose: () => void): () => void {
   sfx('sparkle');
   visit(s, pl.id);
-  s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(pl.ring.x, 0, pl.ring.z), '#FFE3A8'));
-  const card = h('div', { class: 'card event-card comet-card', role: 'dialog', 'aria-label': pl.name });
+  s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(pl.ring.x, 0, pl.ring.z), '#FFF1A8'));
+  const hq = pl.id === 'jellybean';
+  const card = h('div', { class: `card event-card comet-card${hq ? ' comet-chapter-card' : ''}`, role: 'dialog', 'aria-label': hq ? 'Courier HQ' : pl.name });
   const panel = h('div', { class: 'panel' }, card);
   card.style.background = `linear-gradient(180deg, color-mix(in srgb, ${pl.colour} 30%, #FFF8EC), #FFF8EC 55%)`;
-  const hq = pl.id === 'jellybean';
-  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: PLANET_ICON(pl.id) }), h('h2', {}, hq ? 'Courier HQ' : pl.name), h('span', { class: 'host', html: FACES[HOST[pl.id]] })));
   const close = () => { panel.remove(); onClose(); };
-  const jobs = openJobs(s.save.done).filter((j) => hq || j.from === pl.id);
+  const begin = (j: JobDef, fly = false) => { panel.remove(); onClose(); goJob(s, j, fly); };
+  s.root.append(panel);
+  if (hq) {
+    chapterMap(card, {
+      done: s.save.done, rep: s.bank.wallet.rep, ...mapPics(s), greet: true,
+      pick: (j) => begin(j),
+      next: (j) => { begin(j, little(s)); if (s.auto) later(s, 5400, () => { if (s.auto) s.hud.say('nova', FLY_US, 3600); }); },
+      buttons: () => {
+        const hb = withPic(button({ label: 'Hangar', aria: 'Hangar: paint and upgrades', colour: 'pink', big: true, onClick: () => { panel.remove(); hangar(s, onClose); } }), shipIcon(s.save.ship));
+        return [
+          ...(s.save.done.cake ? [withPic(button({ label: 'Daily jobs', aria: 'Daily jobs: the job board', colour: 'orange', big: true, onClick: () => { panel.remove(); boardCard(s, onClose); } }), BOX)] : []),
+          hb,
+          withPic(button({ label: 'Flying', aria: 'Flying: Little Courier or Captain', colour: 'white', big: true, onClick: () => { panel.remove(); flyingCard(s, onClose); } }), little(s) ? LITTLE_PIC : CAPTAIN_PIC),
+          button({ icon: 'play', label: 'Fly', aria: 'Fly on', colour: 'blue', big: true, onClick: close }),
+        ];
+      },
+    });
+    return () => panel.remove();
+  }
+  card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'pic', html: PLANET_ICON(pl.id) }), h('h2', {}, pl.name), h('span', { class: 'host', html: FACES[HOST[pl.id]] })));
+  const jobs = openJobs(s.save.done, s.bank.wallet.rep).filter((j) => j.from === pl.id);
   const grid = h('div', { class: 'comet-jobs' });
   for (const j of jobs) {
     const got = s.save.done[j.id] ?? 0;
     const b = h('button', { class: `comet-job-tile${got ? '' : ' new'}`, type: 'button', 'aria-label': j.title },
       h('span', { class: 'n' }, String(j.n)), h('span', { class: 'pic', html: jobIcon(j) }),
       h('span', { class: 'got' }, ...[1, 2, 3].map((i) => h('i', { class: i <= got ? 'on' : '', html: STAR }))));
-    b.addEventListener('click', () => { sfx('tap'); panel.remove(); onClose(); startJob(s, j); });
+    b.addEventListener('click', () => { sfx('tap'); begin(j); });
     grid.append(b);
   }
-  const nj = nextJob(s);
-  if (hq && little(s) && nj) card.append(nextJobButton(nj, () => { panel.remove(); onClose(); startJob(s, nj, true); if (s.auto) later(s, 5400, () => { if (s.auto) s.hud.say('nova', FLY_US, 3600); }); }));
   if (jobs.length) card.append(grid);
   else card.append(h('p', { class: 'soon-teaser' }, `Hello from ${pl.name}! New jobs are waiting at Courier HQ.`));
   const row = h('div', { class: 'row' });
-  if (hq && s.save.done.cake) row.append(withPic(button({ label: 'Job board', aria: 'Job board', colour: 'orange', big: true, onClick: () => { panel.remove(); boardCard(s, onClose); } }), BOX));
-  if (hq) row.append(withPic(button({ label: 'Flying', aria: 'Flying: Flight Assist or Pilot', colour: 'white', big: true, onClick: () => { panel.remove(); flyingCard(s, onClose); } }), s.save.flight.pilot ? PILOT_PIC : ASSIST_PIC));
-  if (hq) {
-    const hb = button({ label: 'Hangar', aria: 'Hangar: paint and upgrades', colour: 'pink', big: true, onClick: () => { panel.remove(); hangar(s, onClose); } });
-    hb.prepend(htmlEl(shipIcon(s.save.ship)));
-    hb.classList.add('with-pic');
-    row.append(hb);
-  }
   row.append(button({ icon: 'play', label: 'Fly', aria: 'Fly on', colour: 'green', big: true, onClick: close }));
   card.append(row);
-  s.root.append(panel);
-  const greet = hq ? (jobs.some((j) => !s.save.done[j.id]) ? 'Welcome back, Captain! Pick a job.' : 'Every job done! You can fly any of them again.') : pl.id === 'hootle' ? 'Hoo hoo! Welcome to Hootle Moon.' : 'Splash! Welcome to Fizz.';
+  const greet = pl.id === 'hootle' ? 'Hoo hoo! Welcome to Hootle Moon.' : 'Splash! Welcome to Fizz.';
   s.hud.say(HOST[pl.id], greet, 3500);
   return () => panel.remove();
 }
@@ -1427,7 +1497,7 @@ function hangar(s: Session, then: () => void) {
   };
   const prev = s.mode;
   s.mode = orbit;
-  s.hud.say('nova', 'Paint your ship! Credits buy upgrades in the Workshop.', 3500);
+  s.hud.say('nova', 'Paint your ship! Tokens buy upgrades in the Workshop.', 3500);
   openHangar(s.root, { save: s.save, bank: s.bank, onChange: () => rebuildShip(s), onDone: () => {
     orbit.dispose();
     hangarDone(s);
@@ -1511,7 +1581,7 @@ async function bringOver(s: Session) {
   const err = await s.bank.act({ op: 'seed', stars, levels: { engine: lv.engine, cargo: lv.cargo, beam: lv.beam } });
   if (err || S !== s) return;
   rebuildShip(s);
-  if (stars > 0) s.hud.say('nova', `Your ${stars} stars just turned into ${stars * STAR_CREDITS} credits! Spend them in the Showroom or the Workshop.`, 5200);
+  if (stars > 0) s.hud.say('nova', `Your ${stars} stars just turned into ${stars * STAR_CREDITS} tokens! Spend them in the Showroom or the Workshop.`, 5200);
 }
 
 function setMode(s: Session, m: Mode) { s.mode?.dispose(); s.mode = m; }
@@ -1532,6 +1602,15 @@ function parked(s: Session): Mode {
 
 // ---------------------------------------------------------------- jobs
 
+/** Starts a job here, or sets off for the region it begins in. */
+function goJob(s: Session, job: JobDef, fly = false) {
+  const region = STOPS[job.from].region;
+  if (s.region.id === region || job.kind === 'deliver' || job.kind === 'post') { startJob(s, job, fly); return; }
+  s.pendingJob = job; s.route = region;
+  setMode(s, roam(s, ['nova', fly ? FLY_US : `Let's go! Follow the arrow to ${REGION_NAMES[region]} and the job starts.`]));
+  if (fly) s.auto = { at: null, near: 0 };
+}
+
 function startJob(s: Session, job: JobDef, fly = false) {
   const make: Record<JobDef['kind'], (s: Session, j: JobDef) => Mode> = { deliver: deliverJob, post: postJob, race: raceJob, tow: towJob, magpie: magpieJob, nest: magpieJob };
   s.hud.say(job.kind === 'race' ? 'zipzap' : job.kind === 'magpie' || job.kind === 'nest' ? 'gran' : 'gran', job.brief, 5200);
@@ -1539,7 +1618,7 @@ function startJob(s: Session, job: JobDef, fly = false) {
   // Jobs that begin here need no flying to; for a Magpie, stop short so the chase is the child's
   const chase = job.kind === 'magpie' || job.kind === 'nest';
   const at = chase ? magpieHome(s, job) : s.target;
-  const here = s.at === job.from && !chase && job.kind !== 'race' && job.kind !== 'tow';
+  const here = s.at === job.from && inRegion(s, job.from) && !chase && job.kind !== 'race' && job.kind !== 'tow';
   s.auto = fly && at && !here ? { at: { x: at.x, z: at.z }, near: chase ? 50 : 0 } : null;
 }
 
@@ -1567,16 +1646,17 @@ function jobClock(s: Session, job: JobDef) {
       for (let i = 0; i < drops; i++) town.report({ game: 'comet', event: 'delivery_done', data: { job: job.id } }, s.profile);
       if (job.kind === 'race') town.report({ game: 'comet', event: 'ring_race_done', data: { planet: job.course, place, time: t } }, s.profile);
       if (job.kind === 'nest') town.report({ game: 'comet', event: 'magpie_nest_found' }, s.profile);
-      if (!s.bank.wallet.story.includes(job.id)) void s.bank.act({ op: 'story', job: job.id });
+      const thanked = s.bank.wallet.story.includes(job.id);
+      if (!thanked) void s.bank.act({ op: 'story', job: job.id });
       if (first && JOBS.every((j) => s.save.done[j.id])) town.report({ game: 'comet', event: 'all_jobs_done' }, s.profile);
       s.hud.say(thanksFace, job.thanks, 4200);
       sfx('cheer');
       tune([0, 4, 7, 12, 16, 19, 24], { step: 0.07, volume: 0.09 });
-      s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(s.player.x, 0, s.player.z), '#FFE680'));
+      s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(s.player.x, 0, s.player.z), '#FFF1A8'));
       setCargo(s, []);
       const best = little(s) ? null : timeTargetsEl('comet', `job-${job.id}`, s.profile);
       const result: GameResult = {
-        extra: best ?? undefined,
+        extra: thanked ? best ?? undefined : h('div', {}, h('div', { class: 'comet-grade' }, h('div', { class: 'pay' }, stampGot(job.kind === 'nest' ? 'glint' : hostOf(job.to), storyRep(job.id), little(s)))), best ?? ''),
         stars, coins: 8 + stars * 4 + (first ? 10 : 0),
         headline: job.kind === 'race' ? `${['1st', '2nd', '3rd'][(place ?? 1) - 1]} place!` : job.kind === 'nest' ? 'The Magpies are Couriers now!' : 'Delivered!',
         score: extra ? { board: extra.board, value: extra.value, lowerIsBetter: extra.lower, label: extra.label }
@@ -1584,7 +1664,7 @@ function jobClock(s: Session, job: JobDef) {
       };
       later(s, 2200, () => { setMode(s, parked(s)); s.ctx.finish(result, {
         continueLabel: 'Fly on', onContinue: () => setMode(s, roam(s)),
-        onAgain: () => startJob(s, job),
+        onAgain: () => goJob(s, job),
       }); });
     },
   };
@@ -1605,10 +1685,10 @@ function finishBoard(s: Session, job: BoardJob, t: number) {
   if (paid) { s.save.stars += stars; s.save.board.done.push(job.id); }
   s.save.deliveries += 1; commit();
   town.report({ game: 'comet', event: 'delivery_done', data: { job: 'board', tag: job.tag } }, s.profile);
-  s.hud.say(HOST[job.to], job.thanks, 4200);
+  s.hud.say(hostOf(job.to), job.thanks, 4200);
   sfx('cheer');
   tune([0, 4, 7, 12, 16], { step: 0.07, volume: 0.09 });
-  s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(s.player.x, 0, s.player.z), '#FFE680'));
+  s.effects.push(sparkleBurst(s.stage.scene, new THREE.Vector3(s.player.x, 0, s.player.z), '#FFF1A8'));
   setCargo(s, []);
   const headline = job.tag === 'fragile' ? (s.bumps ? 'Delivered, with a few bumps!' : 'Not a scratch on it!') : job.tag === 'rush' && stars > 3 ? 'Rush job, right on time!' : 'Delivered!';
   const result: GameResult = {
@@ -1622,12 +1702,12 @@ function finishBoard(s: Session, job: BoardJob, t: number) {
 }
 
 const TAG_ICON = {
-  rush: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="34" cy="36" r="20" fill="#fff" stroke="#E8443A" stroke-width="6"/><path d="M34 24v13l9 6" stroke="#2B2F45" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M4 26h10M2 36h10M4 46h10" stroke="#E8443A" stroke-width="5" stroke-linecap="round"/></svg>',
-  fragile: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M18 8h28l-3 22c-1 8-7 12-11 12s-10-4-11-12z" fill="#BFEFFF" stroke="#3A86FF" stroke-width="4"/><path d="M32 42v12M20 56h24" stroke="#3A86FF" stroke-width="5" stroke-linecap="round"/><path d="M30 12l-4 8 6 3-4 8" stroke="#E8443A" stroke-width="3" fill="none"/></svg>',
+  rush: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="34" cy="36" r="20" fill="#fff" stroke="#E5484D" stroke-width="6"/><path d="M34 24v13l9 6" stroke="#2F3B52" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M4 26h10M2 36h10M4 46h10" stroke="#E5484D" stroke-width="5" stroke-linecap="round"/></svg>',
+  fragile: '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M18 8h28l-3 22c-1 8-7 12-11 12s-10-4-11-12z" fill="#BFE6FF" stroke="#3BA7E8" stroke-width="4"/><path d="M32 42v12M20 56h24" stroke="#3BA7E8" stroke-width="5" stroke-linecap="round"/><path d="M30 12l-4 8 6 3-4 8" stroke="#E5484D" stroke-width="3" fill="none"/></svg>',
   standard: '',
 };
-const ROCKS_ICON = `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="11" fill="#A39882"/><circle cx="17" cy="17" r="3" fill="#8E8572"/><circle cx="46" cy="16" r="7" fill="#B48CF2"/><path d="M32 58c-6-6-8-16-2-26h4c6 10 4 20-2 26z" fill="#E8443A"/><circle cx="32" cy="40" r="3" fill="#BFEFFF"/><path d="M32 26l2 6h6l-5 3 2 6-5-4-5 4 2-6-5-3h6z" fill="#FFE680" transform="translate(12 -14) scale(.7)"/></svg>`;
-const BOX = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="16" width="44" height="36" rx="5" fill="#D9A066" stroke="#8A5A32" stroke-width="3"/><path d="M10 28h44M32 16v12" stroke="#8A5A32" stroke-width="3"/></svg>';
+const ROCKS_ICON = `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="11" fill="#B9AE9A"/><circle cx="17" cy="17" r="3" fill="#B9AE9A"/><circle cx="46" cy="16" r="7" fill="#C9A7FF"/><path d="M32 58c-6-6-8-16-2-26h4c6 10 4 20-2 26z" fill="#E5484D"/><circle cx="32" cy="40" r="3" fill="#BFE6FF"/><path d="M32 26l2 6h6l-5 3 2 6-5-4-5 4 2-6-5-3h6z" fill="#FFF1A8" transform="translate(12 -14) scale(.7)"/></svg>`;
+const BOX = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="16" width="44" height="36" rx="5" fill="#D9A066" stroke="#A86B3C" stroke-width="3"/><path d="M10 28h44M32 16v12" stroke="#A86B3C" stroke-width="3"/></svg>';
 
 function boardCard(s: Session, onClose: () => void, pick: (j: BoardJob) => void = (j) => { onClose(); startJob(s, j); }, back = onClose) {
   const jobs = todaysBoard(s);
@@ -1641,7 +1721,7 @@ function boardCard(s: Session, onClose: () => void, pick: (j: BoardJob) => void 
     const tooBig = j.size > cap;
     const b = h('button', { class: `comet-board-job${done ? ' done' : ''}${tooBig ? ' locked' : ''}`, type: 'button', 'aria-label': `${j.title}${j.tag !== 'standard' ? `, ${j.tag}` : ''}${done ? ', done today' : ''}${tooBig ? ', needs a bigger cargo bay' : ''}` },
       h('span', { class: 'cargo', html: PARCEL_ICONS[j.parcel!] }),
-      h('span', { class: 'route' }, h('span', { class: 'pl', html: PLANET_ICON(j.from) }), h('span', { class: 'to' }, '→'), h('span', { class: 'pl', html: PLANET_ICON(j.to) })),
+      h('span', { class: 'route' }, h('span', { class: 'pl', html: STOP_ICON(j.from) }), h('span', { class: 'to' }, '→'), h('span', { class: 'pl', html: STOP_ICON(j.to) })),
       h('span', { class: 'name' }, j.cargo),
       h('span', { class: 'tags' }, ...(j.tag !== 'standard' ? [h('span', { class: `tag ${j.tag}`, html: TAG_ICON[j.tag] })] : []), ...Array.from({ length: j.size }, () => h('span', { class: 'tag box', html: BOX }))),
       h('span', { class: 'pay' }, done ? h('b', { class: 'tick' }, '✓') : h('span', { html: STAR }), done ? '' : h('b', {}, j.tag === 'rush' ? '4' : '3')));
@@ -1662,9 +1742,9 @@ function boardCard(s: Session, onClose: () => void, pick: (j: BoardJob) => void 
 
 // ---------------------------------------------------------------- flying settings
 
-const ASSIST_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M32 6c8 7 11 17 10 28H22C21 23 24 13 32 6z" fill="#E8443A"/><circle cx="32" cy="22" r="5" fill="#BFEFFF"/><path d="M22 34l-8 9 9-2M42 34l8 9-9-2" fill="#FFB84D"/><path d="M14 54q18-14 36 0" stroke="#5EE0C8" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M48 50l4 6-7 1" fill="#5EE0C8"/></svg>';
-const PILOT_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(35 32 30)"><path d="M32 6c8 7 11 17 10 28H22C21 23 24 13 32 6z" fill="#3A86FF"/><circle cx="32" cy="22" r="5" fill="#BFEFFF"/><path d="M22 34l-8 9 9-2M42 34l8 9-9-2" fill="#FFB84D"/></g><path d="M6 52q14 6 26-2" stroke="#B48CF2" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M8 44q10 4 18-1" stroke="#B48CF2" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/></svg>';
-const SENS_PIC = (n: number) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="24" fill="#E2E8F0"/><circle cx="${32 + n * 10}" cy="32" r="11" fill="#fff" stroke="#94A3B8" stroke-width="3"/>${n > 0 ? `<path d="M${46 + n * 4} 22l6 10-6 10" stroke="#3A86FF" stroke-width="4" fill="none" stroke-linecap="round"/>` : ''}</svg>`;
+const ASSIST_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M32 6c8 7 11 17 10 28H22C21 23 24 13 32 6z" fill="#E5484D"/><circle cx="32" cy="22" r="5" fill="#BFE6FF"/><path d="M22 34l-8 9 9-2M42 34l8 9-9-2" fill="#F5A524"/><path d="M14 54q18-14 36 0" stroke="#2EC4B6" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M48 50l4 6-7 1" fill="#2EC4B6"/></svg>';
+const PILOT_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(35 32 30)"><path d="M32 6c8 7 11 17 10 28H22C21 23 24 13 32 6z" fill="#3BA7E8"/><circle cx="32" cy="22" r="5" fill="#BFE6FF"/><path d="M22 34l-8 9 9-2M42 34l8 9-9-2" fill="#F5A524"/></g><path d="M6 52q14 6 26-2" stroke="#C9A7FF" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M8 44q10 4 18-1" stroke="#C9A7FF" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/></svg>';
+const SENS_PIC = (n: number) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="24" fill="#CBD5E1"/><circle cx="${32 + n * 10}" cy="32" r="11" fill="#fff" stroke="#94A3B8" stroke-width="3"/>${n > 0 ? `<path d="M${46 + n * 4} 22l6 10-6 10" stroke="#3BA7E8" stroke-width="4" fill="none" stroke-linecap="round"/>` : ''}</svg>`;
 
 const TALK_PIC = (on: boolean) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M10 25h11l15-13v40L21 39H10z" fill="${on ? '#3BA7E8' : '#94A3B8'}" stroke="#2F3B52" stroke-width="3" stroke-linejoin="round"/>${on ? '<path d="M43 24q6 8 0 16M50 18q11 14 0 28" stroke="#F5A524" stroke-width="4.5" fill="none" stroke-linecap="round"/>' : '<path d="M44 25l14 14M58 25L44 39" stroke="#E5484D" stroke-width="5" stroke-linecap="round"/>'}</svg>`;
 
@@ -1724,24 +1804,25 @@ function applyFlight(s: Session) {
 
 function deliverJob(s: Session, job: JobDef): Mode {
   const clock = jobClock(s, job);
-  let phase: 'pickup' | 'carry' = s.at === job.from ? 'carry' : 'pickup';
+  let phase: 'pickup' | 'carry' = s.at === job.from && inRegion(s, job.from) ? 'carry' : 'pickup';
   if (phase === 'carry') setCargo(s, [job.parcel!]);
-  const aim = () => (s.target = ringTarget(s, phase === 'pickup' ? job.from : job.to));
+  const aim = () => (s.target = stopTarget(s, phase === 'pickup' ? job.from : job.to));
   aim();
-  const show = () => s.hud.job({ icon: phase === 'pickup' ? PLANET_ICON(job.from) : PARCEL_ICONS[job.parcel!], text: phase === 'pickup' ? PLANET_NAMES[job.from] : PLANET_NAMES[job.to], time: clock.t });
+  const show = () => s.hud.job({ icon: PARCEL_ICONS[job.parcel!], to: STOP_ICON(phase === 'pickup' ? job.from : job.to), text: STOPS[phase === 'pickup' ? job.from : job.to].name, time: clock.t });
   return {
     name: `job-${job.id}`,
     dots: () => planetDots(s),
     update(dt) {
       clock.tick(dt); show();
-      const landed = flyAndLand(s, dt);
+      const landed = flyTo(s, dt, phase === 'pickup' ? job.from : job.to);
+      aim();
       if (!landed) return;
-      visit(s, landed.id);
-      if (phase === 'pickup' && landed.id === job.from) {
+      visit(s, landed);
+      if (phase === 'pickup' && landed === job.from) {
         phase = 'carry'; setCargo(s, [job.parcel!]); aim(); sfx('pop');
-        s.hud.say(job.parcel === 'penguin' ? 'penguin' : HOST[landed.id], `Here you are! Please take it to ${PLANET_NAMES[job.to]}.`, 3500);
-      } else if (phase === 'carry' && landed.id === job.to) {
-        s.target = null; clock.finish(job.parcel === 'penguin' ? 'penguin' : HOST[landed.id]);
+        s.hud.say(job.parcel === 'penguin' ? 'penguin' : hostOf(landed), `Here you are! Please take it to ${STOPS[job.to].name}.`, 3500);
+      } else if (phase === 'carry' && landed === job.to) {
+        s.target = null; clock.finish(job.parcel === 'penguin' ? 'penguin' : hostOf(landed));
       }
     },
     dispose() { setCargo(s, []); },
@@ -1753,33 +1834,38 @@ function postJob(s: Session, job: JobDef): Mode {
   const cap = stats(s).cargo;
   const round = postRound(job.drops!, cap), { hold, left } = round;
   const load = () => { round.load(); setCargo(s, hold.map(() => 'letter')); sfx('pop'); };
-  if (s.at === 'jellybean') load();
-  const aim = () => {
-    if (!hold.length) { s.target = ringTarget(s, 'jellybean'); return; }
-    const near = [...hold].sort((a, b) => Math.hypot(s.world.planet(a).x - s.player.x, s.world.planet(a).z - s.player.z) - Math.hypot(s.world.planet(b).x - s.player.x, s.world.planet(b).z - s.player.z))[0];
-    s.target = ringTarget(s, near);
+  const base = job.from;
+  if (s.at === base && inRegion(s, base)) load();
+  /** The nearest letter's place, or back for more. */
+  const goal = (): StopId => {
+    if (!hold.length) return base;
+    const far = (id: StopId) => inRegion(s, id) ? Math.hypot(ringOf(s, id).x - s.player.x, ringOf(s, id).z - s.player.z) : 9999;
+    return [...hold].sort((a, b) => far(a) - far(b))[0];
   };
+  const aim = () => { s.target = stopTarget(s, goal()); };
   aim();
   return {
     name: `job-${job.id}`,
     dots: () => planetDots(s),
     update(dt) {
       clock.tick(dt);
-      s.hud.job({ icon: PARCEL_ICONS.letter, text: `${job.drops!.length - left.length}/${job.drops!.length}`, time: clock.t });
-      const landed = flyAndLand(s, dt);
+      s.hud.job({ icon: PARCEL_ICONS.letter, to: STOP_ICON(goal()), text: `${job.drops!.length - left.length}/${job.drops!.length}`, time: clock.t });
+      const landed = flyTo(s, dt, goal());
+      if (s.mode?.name === 'lane') return;
+      aim();
       if (!landed) return;
-      visit(s, landed.id);
-      if (landed.id === 'jellybean' && !hold.length && left.length) {
+      visit(s, landed);
+      if (landed === base && !hold.length && left.length) {
         load(); aim();
         if (left.length > hold.length) s.hud.say('nova', 'Our cargo bay only fits one letter. Bigger bays carry more!', 3800);
-      } else if (hold.includes(landed.id)) {
-        const n = round.drop(landed.id);
+      } else if (hold.includes(landed)) {
+        const n = round.drop(landed);
         setCargo(s, hold.map(() => 'letter'));
         for (let k = 0; k < n; k++) later(s, k * 120, () => sfx('coin'));
-        if (!left.length) { s.target = null; clock.finish(HOST[landed.id]); return; }
+        if (!left.length) { s.target = null; clock.finish(hostOf(landed)); return; }
         const next = hold.length ? 'Now the next letter.' : 'Back to HQ for the next letter.';
         if (n > 1) s.hud.say('nova', `${['', '', 'Two', 'Three', 'Four', 'Five'][n] ?? n} letters for you! ${next}`, 3200);
-        else s.hud.say(HOST[landed.id], `Thank you! ${next}`, 3200);
+        else s.hud.say(hostOf(landed), `Thank you! ${next}`, 3200);
         aim();
       }
     },
@@ -1795,7 +1881,7 @@ function raceJob(s: Session, job: JobDef): Mode {
   const group = new THREE.Group();
   s.stage.scene.add(group);
   const rings = course.map((c) => {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(5, 0.45, 10, 40), new THREE.MeshStandardMaterial({ color: '#5EE0C8', emissive: '#5EE0C8', emissiveIntensity: 0.4, roughness: 0.3, transparent: true, opacity: 0.6 }));
+    const m = new THREE.Mesh(new THREE.TorusGeometry(5, 0.45, 10, 40), new THREE.MeshStandardMaterial({ color: '#2EC4B6', emissive: '#2EC4B6', emissiveIntensity: 0.4, roughness: 0.3, transparent: true, opacity: 0.6 }));
     m.position.set(c.x, 0, c.z); m.rotation.y = c.dir;
     group.add(m);
     return m;
@@ -1815,15 +1901,15 @@ function raceJob(s: Session, job: JobDef): Mode {
   s.target = grid;
   const highlight = () => rings.forEach((r, i) => {
     const on = i === gate % course.length && phase !== 'goto';
-    (r.material as THREE.MeshStandardMaterial).color.set(on ? '#FFB84D' : '#5EE0C8');
-    (r.material as THREE.MeshStandardMaterial).emissive.set(on ? '#FFB84D' : '#5EE0C8');
+    (r.material as THREE.MeshStandardMaterial).color.set(on ? '#F5A524' : '#2EC4B6');
+    (r.material as THREE.MeshStandardMaterial).emissive.set(on ? '#F5A524' : '#2EC4B6');
     (r.material as THREE.MeshStandardMaterial).opacity = on ? 1 : 0.45;
     r.scale.setScalar(on ? 1.15 : 1);
   });
   highlight();
   return {
     name: `job-${job.id}`,
-    dots: () => [...planetDots(s), ...racers.map((r) => ({ x: r.f.x, z: r.f.z, colour: r.who === 'zip' ? '#5EE0C8' : '#FFB84D', size: 4, ring: true }))],
+    dots: () => [...planetDots(s), ...racers.map((r) => ({ x: r.f.x, z: r.f.z, colour: r.who === 'zip' ? '#2EC4B6' : '#F5A524', size: 4, ring: true }))],
     update(dt, t) {
       for (const r of racers) { r.f.sync(dt, t); r.f.model!.group.position.y = Math.sin(t * 3 + (r.who === 'zip' ? 0 : 2)) * 0.3; r.f.model!.group.rotation.z = -r.f.turnRate * 0.2; }
       if (phase === 'goto') {
@@ -1844,7 +1930,7 @@ function raceJob(s: Session, job: JobDef): Mode {
         countT -= dt;
         s.player.stop(); s.player.sync(dt, t);
         if (Math.ceil(countT) !== before && countT > 0) { s.hud.big(String(Math.ceil(countT)), '#fff'); sfx('beep'); }
-        if (countT <= 0) { phase = 'race'; s.hud.big('Go!', '#5EE0C8'); sfx('go'); }
+        if (countT <= 0) { phase = 'race'; s.hud.big('Go!', '#2EC4B6'); sfx('go'); }
         return;
       }
       raceT += dt;
@@ -1855,8 +1941,8 @@ function raceJob(s: Session, job: JobDef): Mode {
         fly(s, dt);
         if (crossed(px, pz, s.player.x, s.player.z, course[gate % course.length], ringR(s) + 0.6)) {
           gate += 1; sfx('checkpoint');
-          s.effects.push(sparkleBurst(s.stage.scene, rings[(gate - 1) % course.length].position.clone(), '#FFE3A8'));
-          if (gate === course.length) s.hud.big('Lap 2!', '#FFB84D');
+          s.effects.push(sparkleBurst(s.stage.scene, rings[(gate - 1) % course.length].position.clone(), '#FFF1A8'));
+          if (gate === course.length) s.hud.big('Lap 2!', '#F5A524');
           if (gate >= GATES) { phase = 'done'; finishT = raceT; }
           highlight();
         }
@@ -1876,7 +1962,7 @@ function raceJob(s: Session, job: JobDef): Mode {
       s.hud.job({ icon: PARCEL_ICONS.rings, text: `${['1st', '2nd', '3rd'][place - 1]} · ${Math.min(gate + 1, GATES)}/${GATES}`, time: clock.t });
       if (phase === 'done' && finishT === raceT) {
         s.target = null;
-        s.hud.big(place === 1 ? '1st!' : ['1st', '2nd', '3rd'][place - 1], place === 1 ? '#FFC93C' : '#fff');
+        s.hud.big(place === 1 ? '1st!' : ['1st', '2nd', '3rd'][place - 1], place === 1 ? '#FFD84D' : '#fff');
         clock.finish('zipzap', place, { board: `${job.course}-rings`, value: Math.round(finishT * 10) / 10, lower: true, label: `${pl.name} rings in ${finishT.toFixed(1)}s` });
       }
     },
@@ -1889,26 +1975,28 @@ function towJob(s: Session, job: JobDef): Mode {
   // The bus waits near Jellybean, or stuck in the belt on the way to Fizz
   const fz = s.world.planet('fizz');
   const a = Math.atan2(fz.z, fz.x), d = (BELT.inner + BELT.outer) / 2;
-  const from = s.world.planet(job.from);
+  const from = STOPS[job.from].region === 'sparkle' ? s.world.planet(job.from as PlanetId) : ringOf(s, job.from);
+  const start = s.region.id;
+  let region = start;
   const at = job.id === 'bus' ? { x: 55, z: -48 }
-    : job.from === 'hootle' ? { x: from.x - 34, z: from.z + 22 } // dozing just off Hootle Moon
+    : job.from !== 'fizz' ? { x: from.x - 34, z: from.z + 22 } // dozing just off Hootle Moon (or wherever it starts)
     : { x: Math.cos(a) * d, z: Math.sin(a) * d };
   const bus = spaceBus();
   bus.position.set(at.x, 0, at.z);
   s.stage.scene.add(bus);
   const tow = new Tow(at.x, at.z, 10);
-  const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: '#FFE3A8' }));
+  const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: '#FFF1A8' }));
   rope.visible = false;
   s.stage.scene.add(rope);
-  const beacon = glow('#FF5A5F', 12, 0.8); beacon.position.set(at.x, 3, at.z); s.stage.scene.add(beacon);
+  const beacon = glow('#E5484D', 12, 0.8); beacon.position.set(at.x, 3, at.z); s.stage.scene.add(beacon);
   let hooked = false;
   s.target = at;
   return {
     name: `job-${job.id}`,
-    dots: () => [...planetDots(s), { x: tow.x, z: tow.z, colour: '#FFC93C', size: 4, ring: true }],
+    dots: () => [...planetDots(s), { x: tow.x, z: tow.z, colour: '#FFD84D', size: 4, ring: true }],
     update(dt, t) {
       clock.tick(dt);
-      s.hud.job({ icon: PARCEL_ICONS.bus, text: hooked ? PLANET_NAMES[job.to] : 'Space bus', time: clock.t });
+      s.hud.job({ icon: PARCEL_ICONS.bus, to: hooked ? STOP_ICON(job.to) : undefined, text: hooked ? STOPS[job.to].name : 'Space bus', time: clock.t });
       if (!hooked) {
         fly(s, dt);
         bus.rotation.z = Math.sin(t * 2) * 0.15; bus.position.y = Math.sin(t * 1.5) * 0.4;
@@ -1917,20 +2005,27 @@ function towJob(s: Session, job: JobDef): Mode {
           hooked = true; rope.visible = true; beacon.visible = false;
           sfx('pop'); tune([7, 12], { step: 0.08, volume: 0.08 });
           s.hud.say('bus', 'Ding ding! Hooked on! Tow us gently, Captain.', 3200);
-          s.target = ringTarget(s, job.to);
+          s.target = stopTarget(s, job.to);
         }
         return;
       }
-      const landed = flyAndLand(s, dt, 0.72);
+      const landed = flyTo(s, dt, job.to, 0.72);
+      if (s.mode?.name === 'lane') { bus.visible = rope.visible = false; return; }
+      if (region !== s.region.id) { // out of a Star Lane: the bus comes out right behind
+        region = s.region.id;
+        tow.x = s.player.x - s.player.fx * 12; tow.z = s.player.z - s.player.fz * 12; tow.vx = tow.vz = 0;
+        bus.visible = rope.visible = true;
+      }
+      s.target = stopTarget(s, job.to);
       const hk = s.player.model!.hook.getWorldPosition(new THREE.Vector3());
       tow.step(hk.x, hk.z, dt);
-      const hit = s.world.collide(tow, 3);
+      const hit = s.region.collide(tow, 3);
       if (hit.hit) { tow.vx += hit.nx * 6; tow.vz += hit.nz * 6; }
       bus.position.set(tow.x, Math.sin(t * 1.5) * 0.3, tow.z);
       bus.rotation.set(0, tow.h, Math.sin(t * 2) * 0.05);
       const front = new THREE.Vector3(tow.x + Math.sin(tow.h) * 3, 0.4, tow.z + Math.cos(tow.h) * 3);
       (rope.geometry as THREE.BufferGeometry).setFromPoints([hk, front]);
-      if (landed) { visit(s, landed.id); if (landed.id === job.to) { s.target = null; clock.finish('bus'); } }
+      if (landed) { visit(s, landed); if (landed === job.to) { s.target = null; clock.finish('bus'); } }
     },
     dispose() { s.stage.scene.remove(bus, rope, beacon); },
   };
@@ -1938,7 +2033,7 @@ function towJob(s: Session, job: JobDef): Mode {
 
 interface Bird { f: Flyer; home: { x: number; z: number }; state: 'free' | 'bubbled' | 'gone'; bubble?: THREE.Mesh; t: number; drop?: THREE.Group; got: boolean; captain: boolean }
 
-const magpieHome = (s: Session, job: JobDef) => { const p = job.kind === 'nest' ? s.world.nestAt : s.world.planet(job.from); return { x: p.x, z: p.z }; };
+const magpieHome = (s: Session, job: JobDef) => { const p = job.kind === 'nest' ? s.world.nestAt : STOPS[job.from].region === 'sparkle' ? s.world.planet(job.from as PlanetId) : ringOf(s, job.from); return { x: p.x, z: p.z }; };
 
 function magpieJob(s: Session, job: JobDef): Mode {
   const clock = jobClock(s, job);
@@ -1965,7 +2060,7 @@ function magpieJob(s: Session, job: JobDef): Mode {
   let phase: 'chase' | 'carry' = 'chase';
   const told = { first: false };
   const beamGeo = new THREE.SphereGeometry(1, 18, 12);
-  const beamMat = new THREE.MeshPhysicalMaterial({ color: '#BFEFFF', transparent: true, opacity: 0.45, roughness: 0, clearcoat: 1, depthWrite: false });
+  const beamMat = new THREE.MeshPhysicalMaterial({ color: '#BFE6FF', transparent: true, opacity: 0.45, roughness: 0, clearcoat: 1, depthWrite: false });
   s.hud.magpies(true);
   const fire = (at?: { x: number; z: number } | null) => {
     const p = s.player;
@@ -1978,7 +2073,7 @@ function magpieJob(s: Session, job: JobDef): Mode {
   };
   const free = () => birds.filter((b) => b.state === 'free');
   const aim = () => {
-    if (phase === 'carry') { s.target = ringTarget(s, job.to); return; }
+    if (phase === 'carry') { s.target = stopTarget(s, job.to); return; }
     const drop = birds.find((b) => b.drop && !b.got);
     if (drop) { s.target = { x: drop.drop!.position.x, z: drop.drop!.position.z }; return; }
     const fb = free().sort((a, b) => Math.hypot(a.f.x - s.player.x, a.f.z - s.player.z) - Math.hypot(b.f.x - s.player.x, b.f.z - s.player.z))[0];
@@ -1987,11 +2082,11 @@ function magpieJob(s: Session, job: JobDef): Mode {
   aim();
   return {
     name: `job-${job.id}`,
-    dots: () => [...planetDots(s), ...free().map((b) => ({ x: b.f.x, z: b.f.z, colour: '#1B1B24', size: 4, ring: true }))],
+    dots: () => [...planetDots(s), ...free().map((b) => ({ x: b.f.x, z: b.f.z, colour: '#23324A', size: 4, ring: true }))],
     update(dt, t) {
       clock.tick(dt);
       const caught = birds.filter((b) => b.got).length;
-      s.hud.job({ icon: phase === 'carry' ? PARCEL_ICONS[job.parcel!] : PARCEL_ICONS.magpie, text: phase === 'carry' ? PLANET_NAMES[job.to] : `${caught}/${birds.length}`, time: clock.t });
+      s.hud.job({ icon: phase === 'carry' ? PARCEL_ICONS[job.parcel!] : PARCEL_ICONS.magpie, to: phase === 'carry' ? STOP_ICON(job.to) : undefined, text: phase === 'carry' ? STOPS[job.to].name : `${caught}/${birds.length}`, time: clock.t });
       reload = Math.max(0, reload - dt);
       s.hud.setBeam(reload <= 0 ? 1 : 0);
       // Bubble beam: B button (or auto-fire with the test autopilot)
@@ -2002,8 +2097,9 @@ function magpieJob(s: Session, job: JobDef): Mode {
       const bird = little(s) ? nearestAhead(p, free().map((b) => b.f), Math.PI / 4, 45) : null;
       const going = input.held('go') || input.move.y > 0.3;
       if (phase === 'chase' && reload <= 0 && (input.pressed('b') || autoFire || (bird && going))) fire(bird);
-      const landed = flyAndLand(s, dt);
-      if (landed) visit(s, landed.id);
+      const landed = flyTo(s, dt, phase === 'carry' ? job.to : job.from);
+      if (s.mode?.name === 'lane') { group.visible = false; return; }
+      if (landed) visit(s, landed);
       for (const b of [...bubbles]) {
         b.life -= dt;
         b.x += Math.sin(b.h) * 62 * dt; b.z += Math.cos(b.h) * 62 * dt;
@@ -2027,7 +2123,7 @@ function magpieJob(s: Session, job: JobDef): Mode {
           if (d < 34) { tx = m.f.x + (dx / d) * 30 + Math.sin(t * 2) * 10; tz = m.f.z + (dz / d) * 30 + Math.cos(t * 2) * 10; }
           if (Math.hypot(tx - m.home.x, tz - m.home.z) > 70) { tx = m.home.x; tz = m.home.z; }
           m.f.step({ turn: steerTo(m.f, tx, tz), throttle: d < 34 ? 0.4 : 0, boost: false }, dt);
-          s.world.collide(m.f, 2);
+          s.region.collide(m.f, 2);
           holder.position.set(m.f.x, 1 + Math.sin(t * 3) * 0.5, m.f.z);
           holder.rotation.y = m.f.h;
           (body.userData.flap as (t: number) => void)(t);
@@ -2040,7 +2136,7 @@ function magpieJob(s: Session, job: JobDef): Mode {
             const shiny = holder.children[1] as THREE.Group;
             holder.remove(shiny);
             shiny.position.set(m.f.x, -0.5, m.f.z);
-            shiny.add(glow('#FFE680', 6, 0.7));
+            shiny.add(glow('#FFF1A8', 6, 0.7));
             group.add(shiny);
             m.drop = shiny;
             if (!told.first) { told.first = true; s.hud.say('nova', 'Grab the parcel! Fly right into it.', 3000); }
@@ -2071,10 +2167,10 @@ function magpieJob(s: Session, job: JobDef): Mode {
       if (phase === 'chase' && birds.every((b) => b.got)) {
         phase = 'carry';
         if (nest) s.hud.say('glint', 'We just love shiny things... Could we be Couriers too? We would sort ALL the parcels!', 5200);
-        else s.hud.say('nova', `Got them all! Now to ${PLANET_NAMES[job.to]}.`, 3200);
+        else s.hud.say('nova', `Got them all! Now to ${STOPS[job.to].name}.`, 3200);
       }
       aim();
-      if (phase === 'carry' && landed?.id === job.to) { s.target = null; clock.finish(nest ? 'glint' : job.id === 'spoon' ? 'gran' : HOST[job.to]); }
+      if (phase === 'carry' && landed === job.to) { s.target = null; clock.finish(nest ? 'glint' : job.id === 'spoon' ? 'gran' : hostOf(job.to)); }
     },
     dispose() { s.hud.magpies(false); s.stage.scene.remove(group); if (nest) s.world.nest.visible = !!s.save.done.nest; },
   };
@@ -2105,14 +2201,14 @@ async function startUp(s: Session) {
 }
 
 const pips = (n: number, of = 3) => h('span', { class: 'pips', 'aria-hidden': 'true' }, ...Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
-const SPEED_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M36 6L14 36h16l-4 22 24-32H34z" fill="#FFC93C" stroke="#E8A21A" stroke-width="3" stroke-linejoin="round"/></svg>';
-const TURN_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M14 44a20 20 0 1 1 26 8" stroke="#3A86FF" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M34 44l8 9-11 3z" fill="#3A86FF"/></svg>';
+const SPEED_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M36 6L14 36h16l-4 22 24-32H34z" fill="#FFD84D" stroke="#F5A524" stroke-width="3" stroke-linejoin="round"/></svg>';
+const TURN_PIC = '<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M14 44a20 20 0 1 1 26 8" stroke="#3BA7E8" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M34 44l8 9-11 3z" fill="#3BA7E8"/></svg>';
 
 /** The free first ship: three to choose from, picked once. */
 function pickStarter(s: Session, then: () => void) {
   const card = h('div', { class: 'card event-card comet-card comet-starter', role: 'dialog', 'aria-label': 'Pick your first ship' });
   const panel = h('div', { class: 'panel' }, card);
-  card.style.background = 'linear-gradient(180deg, #DCD0FF, #FFF8EC 60%)';
+  card.style.background = 'linear-gradient(180deg, #CBD5E1, #FFF8EC 60%)';
   card.append(h('div', { class: 'comet-card-head' }, h('span', { class: 'host', html: FACES.gran }), h('h2', {}, 'Pick your first ship')));
   const row = h('div', { class: 'comet-starters' });
   let busy = false;
@@ -2156,7 +2252,7 @@ function patrol(s: Session) {
   const old = legacyPatrolBest(s.profile);
   const best = Math.max(s.save.patrolBest ?? 0, old ?? 0);
   const pm = patrolMode(s.stage, s.player.model!, s.ctx.assist, {
-    onScore: (sc, combo, time) => s.hud.job({ icon: PARCEL_ICONS.rings.replace('#FFB84D', '#FFC93C'), text: `${sc}${combo >= 1.5 ? ` x${Math.floor(combo)}` : ''}`, time }),
+    onScore: (sc, combo, time) => s.hud.job({ icon: PARCEL_ICONS.rings.replace('#F5A524', '#FFD84D'), text: `${sc}${combo >= 1.5 ? ` x${Math.floor(combo)}` : ''}`, time }),
     onSay: (f, t) => s.hud.say(f, t, 3200),
     onBig: (t, c) => s.hud.big(t, c),
     onEnd: (score) => {
@@ -2209,12 +2305,12 @@ function arrowModel(): THREE.Group {
   shape.moveTo(0, 2.2); shape.lineTo(2, 0); shape.lineTo(1.1, 0); shape.lineTo(1.1, -1.8); shape.lineTo(-1.1, -1.8); shape.lineTo(-1.1, 0); shape.lineTo(-2, 0); shape.closePath();
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.1, bevelSegments: 2 });
   geo.rotateX(-Math.PI / 2); geo.scale(1, 1, -1);
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#FFB84D', emissive: '#FFB84D', emissiveIntensity: 0.7, roughness: 0.3 }));
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#F5A524', emissive: '#F5A524', emissiveIntensity: 0.7, roughness: 0.3 }));
   // Tilted up towards the chase camera so it reads as a big arrow, not a flat plank
   m.rotation.x = -0.75;
   m.scale.setScalar(1.3);
   g.add(m);
-  g.add(glow('#FFE3A8', 8, 0.5));
+  g.add(glow('#FFF1A8', 8, 0.5));
   return g;
 }
 
@@ -2222,7 +2318,7 @@ const comet: GameModule = {
   start(container, profile, ctx) {
     const root = h('div', { class: 'screen game-comet', style: 'position:absolute;inset:0' });
     container.append(root);
-    const stage = createStage(root, { sky: '#17154A', fov: 58, action: true, shadows: false, saverFps: 30, bake: false });
+    const stage = createStage(root, { sky: '#1C1A4A', fov: 58, action: true, shadows: false, saverFps: 30, bake: false });
     stage.camera.far = 3000; stage.camera.updateProjectionMatrix();
     stage.sun.intensity = 2.2;
     stage.sun.shadow.camera.left = -40; stage.sun.shadow.camera.right = 40; stage.sun.shadow.camera.top = 40; stage.sun.shadow.camera.bottom = -40;
@@ -2244,7 +2340,7 @@ const comet: GameModule = {
     stage.scene.add(arrow);
     const cargo = new THREE.Group();
     stage.scene.add(cargo);
-    const dot = glow('#FFE3A8', 1).material.map!;
+    const dot = glow('#FFF1A8', 1).material.map!;
     const tailV = new THREE.Vector3(), projV = new THREE.Vector3();
     const sess: Session = {
       root, profile, ctx, save, stage, world, player, cam, arrow, cargo,
@@ -2265,7 +2361,7 @@ const comet: GameModule = {
       if (S !== sess) return;
       sfx('coin');
       toast(root, `Your pay arrived! +${r.credits}`, 'coin', 4200);
-      void speak(`Your pay arrived! ${r.credits} credits.`, { priority: 'next' });
+      void speak(`Your pay arrived! ${r.credits} tokens.`, { priority: 'next' });
     };
     const askAgain = () => later(sess, 60_000, () => { if (sess.bank.waiting) void sess.bank.sendWaiting(); askAgain(); });
     askAgain();
@@ -2275,7 +2371,7 @@ const comet: GameModule = {
     applyFlight(sess);
     if (save.done.nest) world.nest.visible = true;
     // A soft fill light so the night side of the planets isn't black
-    const fill = new THREE.HemisphereLight('#B48CF2', '#101A3D', 0.9);
+    const fill = new THREE.HemisphereLight('#C9A7FF', '#1C1A4A', 0.9);
     stage.scene.add(fill);
     const hq = world.planet('jellybean');
     player.place(hq.ring.x, hq.ring.z + 30, Math.PI);
@@ -2382,6 +2478,8 @@ const comet: GameModule = {
       (window as unknown as { __comet: unknown }).__comet = {
         state: () => ({ x: p().x, z: p().z, h: p().h, speed: p().speed, mode: sess.mode?.name ?? null, target: sess.target, at: sess.at, stars: sess.save.stars, done: { ...sess.save.done }, visited: [...sess.save.visited], deliveries: sess.save.deliveries, upgrades: { ...sess.save.upgrades } }),
         teleport: (x: number, z: number, h = 0) => { p().place(x, z, h); sess.cam.snap(p()); },
+        /** Any job at all, set off for as the chapter map would (to try far worlds). */
+        tryJob: (j: JobDef) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); goJob(sess, j); },
         job: (id: string) => { document.querySelectorAll('.panel').forEach((x) => x.remove()); startJob(sess, JOBS.find((j) => j.id === id) ?? todaysBoard(sess).find((j) => j.id === id)!); },
         couriers: () => { document.querySelectorAll('.panel').forEach((x) => x.remove()); couriers(sess); },
         patrol: () => { document.querySelectorAll('.panel').forEach((x) => x.remove()); patrol(sess); },

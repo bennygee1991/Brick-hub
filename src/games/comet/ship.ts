@@ -15,9 +15,9 @@ export interface ShipConfig { colour: string; trim: string; sticker: ShipSticker
 export interface Upgrades { engine: 1 | 2 | 3; cargo: 1 | 2 | 3; beam: 1 | 2 | 3 }
 export type Slot = keyof Upgrades;
 
-export const SHIP_PAINTS = ['#E8443A', '#FFB84D', '#FFC93C', '#7BC74D', '#5EE0C8', '#3A86FF', '#B48CF2', '#F2729B', '#FBFBF8', '#2B2F45'];
+export const SHIP_PAINTS = ['#E5484D', '#F5A524', '#FFD84D', '#7BC74D', '#2EC4B6', '#3BA7E8', '#C9A7FF', '#F2729B', '#FFFFFF', '#2F3B52'];
 export const SHIP_STICKERS: ShipSticker[] = ['none', 'star', 'moon', 'heart', 'bolt', 'planet'];
-export const defaultShip = (colour = '#E8443A'): ShipConfig => ({ colour, trim: '#FFB84D', sticker: 'star' });
+export const defaultShip = (colour = '#E5484D'): ShipConfig => ({ colour, trim: '#F5A524', sticker: 'star' });
 export const defaultUpgrades = (): Upgrades => ({ engine: 1, cargo: 1, beam: 1 });
 
 
@@ -41,7 +41,7 @@ export interface ShipModel {
   update(dt: number, t: number, bank: number, boost: boolean, speed01: number): void;
 }
 
-const glass = new THREE.MeshPhysicalMaterial({ color: '#BFEFFF', roughness: 0.05, transparent: true, opacity: 0.3, clearcoat: 1, depthWrite: false });
+const glass = new THREE.MeshPhysicalMaterial({ color: '#BFE6FF', roughness: 0.05, transparent: true, opacity: 0.3, clearcoat: 1, depthWrite: false });
 const tin = (c: string) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.15 });
 
 function stickerShape(s: ShipSticker): THREE.Shape | null {
@@ -55,7 +55,7 @@ function stickerShape(s: ShipSticker): THREE.Shape | null {
     default: return null;
   }
 }
-const STICKER_COL: Record<ShipSticker, string> = { none: '#fff', star: '#FFC93C', moon: '#FFF3B0', heart: '#F2729B', bolt: '#FFC93C', planet: '#5EE0C8' };
+const STICKER_COL: Record<ShipSticker, string> = { none: '#fff', star: '#FFD84D', moon: '#FFF1A8', heart: '#F2729B', bolt: '#FFD84D', planet: '#2EC4B6' };
 
 /** The shape of each ship in the Showroom. All built from the same toy-rocket parts, original to Comet Couriers. */
 export interface HullDef {
@@ -79,16 +79,16 @@ export interface HullDef {
 }
 const UP = 0, SIDE = Math.PI / 2;
 export const HULLS: Record<string, HullDef> = {
-  dipper: { len: 1, rad: 1, nose: 'cone', fins: [Math.PI, Math.PI / 3, -Math.PI / 3], finScale: 1, wings: 0, twin: false, pods: 0, halo: false, stripes: [], factory: ['#E8443A', '#FFB84D'] },
-  sparrow: { len: 1.1, rad: 0.82, nose: 'needle', fins: [UP], finScale: 0.8, wings: 1, twin: false, pods: 0, halo: false, stripes: ['#FBFBF8'], factory: ['#4CC9F0', '#FBFBF8'] },
-  mule: { len: 0.95, rad: 1.25, nose: 'round', fins: [Math.PI, SIDE, -SIDE], finScale: 0.8, wings: 0, twin: false, pods: 2, halo: false, stripes: [], factory: ['#94A3B8', '#FFC93C'] },
-  pathfinder: { len: 1.05, rad: 0.95, nose: 'cone', fins: [Math.PI, Math.PI / 3, -Math.PI / 3], finScale: 0.9, wings: 0, twin: false, pods: 0, halo: true, stripes: [], factory: ['#7BC74D', '#2B2F45'] },
-  dart: { len: 1.25, rad: 0.8, nose: 'needle', fins: [Math.PI / 3, -Math.PI / 3], finScale: 0.9, wings: 2, twin: true, pods: 0, halo: false, stripes: [], factory: ['#FFB84D', '#E8443A'] },
-  zoomtail: { len: 1.3, rad: 0.74, nose: 'needle', fins: [UP], finScale: 1.35, wings: 1, twin: false, pods: 0, halo: false, stripes: ['#FFC93C', '#2B2F45'], factory: ['#2B2F45', '#FFC93C'] },
-  barge: { len: 1.1, rad: 1.32, nose: 'round', fins: [SIDE, -SIDE], finScale: 0.9, wings: 0, twin: true, pods: 4, halo: false, stripes: ['#2B2F45'], factory: ['#FFC93C', '#2B2F45'] },
-  nomad: { len: 1.15, rad: 1, nose: 'round', fins: [SIDE, -SIDE], finScale: 1.1, wings: 1, twin: false, pods: 0, halo: true, stripes: [], factory: ['#B48CF2', '#5EE0C8'] },
-  streak: { len: 1.4, rad: 0.7, nose: 'needle', fins: [Math.PI, SIDE, -SIDE], finScale: 1.1, wings: 2, twin: true, pods: 0, halo: false, stripes: ['#FBFBF8'], factory: ['#E8443A', '#FBFBF8'] },
-  glider: { len: 1.2, rad: 0.9, nose: 'needle', fins: [Math.PI, Math.PI / 3, -Math.PI / 3], finScale: 1.2, wings: 2, twin: false, pods: 0, halo: true, stripes: ['#E8443A', '#FFC93C', '#7BC74D', '#3A86FF'], factory: ['#FBFBF8', '#B48CF2'] },
+  dipper: { len: 1, rad: 1, nose: 'cone', fins: [Math.PI, Math.PI / 3, -Math.PI / 3], finScale: 1, wings: 0, twin: false, pods: 0, halo: false, stripes: [], factory: ['#E5484D', '#F5A524'] },
+  sparrow: { len: 1.1, rad: 0.82, nose: 'needle', fins: [UP], finScale: 0.8, wings: 1, twin: false, pods: 0, halo: false, stripes: ['#FFFFFF'], factory: ['#7DD3FC', '#FFFFFF'] },
+  mule: { len: 0.95, rad: 1.25, nose: 'round', fins: [Math.PI, SIDE, -SIDE], finScale: 0.8, wings: 0, twin: false, pods: 2, halo: false, stripes: [], factory: ['#94A3B8', '#FFD84D'] },
+  pathfinder: { len: 1.05, rad: 0.95, nose: 'cone', fins: [Math.PI, Math.PI / 3, -Math.PI / 3], finScale: 0.9, wings: 0, twin: false, pods: 0, halo: true, stripes: [], factory: ['#7BC74D', '#2F3B52'] },
+  dart: { len: 1.25, rad: 0.8, nose: 'needle', fins: [Math.PI / 3, -Math.PI / 3], finScale: 0.9, wings: 2, twin: true, pods: 0, halo: false, stripes: [], factory: ['#F5A524', '#E5484D'] },
+  zoomtail: { len: 1.3, rad: 0.74, nose: 'needle', fins: [UP], finScale: 1.35, wings: 1, twin: false, pods: 0, halo: false, stripes: ['#FFD84D', '#2F3B52'], factory: ['#2F3B52', '#FFD84D'] },
+  barge: { len: 1.1, rad: 1.32, nose: 'round', fins: [SIDE, -SIDE], finScale: 0.9, wings: 0, twin: true, pods: 4, halo: false, stripes: ['#2F3B52'], factory: ['#FFD84D', '#2F3B52'] },
+  nomad: { len: 1.15, rad: 1, nose: 'round', fins: [SIDE, -SIDE], finScale: 1.1, wings: 1, twin: false, pods: 0, halo: true, stripes: [], factory: ['#C9A7FF', '#2EC4B6'] },
+  streak: { len: 1.4, rad: 0.7, nose: 'needle', fins: [Math.PI, SIDE, -SIDE], finScale: 1.1, wings: 2, twin: true, pods: 0, halo: false, stripes: ['#FFFFFF'], factory: ['#E5484D', '#FFFFFF'] },
+  glider: { len: 1.2, rad: 0.9, nose: 'needle', fins: [Math.PI, Math.PI / 3, -Math.PI / 3], finScale: 1.2, wings: 2, twin: false, pods: 0, halo: true, stripes: ['#E5484D', '#FFD84D', '#7BC74D', '#3BA7E8'], factory: ['#FFFFFF', '#C9A7FF'] },
 };
 
 export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: string } | null, u: Upgrades = defaultUpgrades(), hullId = 'dipper'): ShipModel {
@@ -99,7 +99,7 @@ export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: st
   g.add(body);
   const paint = tin(cfg.colour);
   const trim = tin(cfg.trim);
-  const chrome = new THREE.MeshStandardMaterial({ color: '#E2E8F0', roughness: 0.15, metalness: 0.9 });
+  const chrome = new THREE.MeshStandardMaterial({ color: '#CBD5E1', roughness: 0.15, metalness: 0.9 });
 
   // Round egg body (lathe along y, then laid along z)
   const prof: THREE.Vector2[] = [];
@@ -157,7 +157,7 @@ export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: st
     const x = (1.05 * R + 0.55) * sd;
     const n = put(body, cyl(0.32, 0.26, 1.7 * L, 16), paint, x, -0.2, -0.6 * L); n.rotation.x = Math.PI / 2;
     put(body, cyl(0.34, 0.34, 0.14, 16), trim, x, -0.2, 0.25 * L).rotation.x = Math.PI / 2;
-    const glowEnd = put(body, cyl(0.22, 0.22, 0.06, 14), new THREE.MeshBasicMaterial({ color: '#FFB84D' }), x, -0.2, -0.6 * L - 0.87 * L, false); glowEnd.rotation.x = Math.PI / 2;
+    const glowEnd = put(body, cyl(0.22, 0.22, 0.06, 14), new THREE.MeshBasicMaterial({ color: '#F5A524' }), x, -0.2, -0.6 * L - 0.87 * L, false); glowEnd.rotation.x = Math.PI / 2;
     put(body, rbox(0.6, 0.1, 0.5, 0.04), trim, x * 0.75, -0.2, -0.6 * L);
     nacelles.push(glowEnd);
   }
@@ -171,13 +171,13 @@ export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: st
   // Halo ring with little lights
   if (H.halo) {
     const halo = put(body, new THREE.TorusGeometry(1.55 * R, 0.09, 8, 40), trim, 0, 0, -0.1 * L); void halo;
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; put(body, sphere(0.09, 8, 6), mat('#5EE0C8', 0.3, '#5EE0C8'), Math.cos(a) * 1.55 * R, Math.sin(a) * 1.55 * R, -0.1 * L, false); }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; put(body, sphere(0.09, 8, 6), mat('#2EC4B6', 0.3, '#2EC4B6'), Math.cos(a) * 1.55 * R, Math.sin(a) * 1.55 * R, -0.1 * L, false); }
     for (const a of [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4]) { const sp = put(body, cyl(0.04, 0.04, 0.55 * R, 6), chrome, Math.cos(a) * 1.28 * R, Math.sin(a) * 1.28 * R, -0.1 * L); sp.rotation.z = a - Math.PI / 2; }
   }
   // Sticker on both sides
   const sh = stickerShape(cfg.sticker);
   if (sh) for (const sd of [-1, 1]) {
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 6), new THREE.MeshStandardMaterial({ color: STICKER_COL[cfg.sticker] === cfg.colour ? '#FBFBF8' : STICKER_COL[cfg.sticker], roughness: 0.4, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 6), new THREE.MeshStandardMaterial({ color: STICKER_COL[cfg.sticker] === cfg.colour ? '#FFFFFF' : STICKER_COL[cfg.sticker], roughness: 0.4, side: THREE.DoubleSide }));
     m.position.set(1.0 * R * sd, 0.05, -0.55 * L + (H.stripes.length ? 0.5 : 0));
     m.rotation.y = sd * Math.PI / 2;
     body.add(m);
@@ -202,25 +202,25 @@ export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: st
   pit.add(dome);
   // Antenna with a light
   put(body, cyl(0.025, 0.025, 0.6, 6), chrome, 0, 0.95 * R + 0.05, -0.6 * L);
-  const tip = put(body, sphere(0.09, 10, 8), mat('#FF5A5F', 0.3, '#FF5A5F'), 0, 0.95 * R + 0.37, -0.6 * L, false);
+  const tip = put(body, sphere(0.09, 10, 8), mat('#E5484D', 0.3, '#E5484D'), 0, 0.95 * R + 0.37, -0.6 * L, false);
   // Upgrade bits you can see: bigger engine bell, a cargo pod, a beam dish
   const tailZ = -1.9 * L;
   const bell = put(body, cyl(0.42 + u.engine * 0.08, 0.3, 0.45, 20), chrome, 0, 0, tailZ); bell.rotation.x = Math.PI / 2;
   if (u.cargo >= 2) { const pod = put(body, cyl(0.32, 0.32, 1.1, 16), trim, 0, -0.95 * R, -0.2 * L); pod.rotation.x = Math.PI / 2; for (const z of [-0.75, 0.35]) { const c = put(body, sphere(0.32, 12, 8), trim, 0, -0.95 * R, z * L); c.scale.set(1, 1, 0.6); } }
   if (u.cargo >= 3 && !H.pods) for (const sd of [-1, 1]) { const pod = put(body, cyl(0.22, 0.22, 0.8, 12), paint, 1.05 * R * sd, -0.45 * R, -0.3 * L); pod.rotation.x = Math.PI / 2; }
-  const dish = put(body, cyl(0.12 + u.beam * 0.08, 0.04, 0.12, 16), mat('#5EE0C8', 0.3, '#2A8C7C'), 0, -0.82 * R, 1.3 * L); dish.rotation.x = Math.PI / 2 + 0.4;
+  const dish = put(body, cyl(0.12 + u.beam * 0.08, 0.04, 0.12, 16), mat('#2EC4B6', 0.3, '#2EC4B6'), 0, -0.82 * R, 1.3 * L); dish.rotation.x = Math.PI / 2 + 0.4;
   const hook = new THREE.Object3D();
   hook.position.set(0, -0.3, tailZ - 0.3);
   body.add(hook);
   // Exhaust flame
-  const flame = new THREE.Mesh(cone(0.45, 1.6, 16), new THREE.MeshBasicMaterial({ color: '#FFB84D', transparent: true, opacity: 0.9, depthWrite: false }));
+  const flame = new THREE.Mesh(cone(0.45, 1.6, 16), new THREE.MeshBasicMaterial({ color: '#F5A524', transparent: true, opacity: 0.9, depthWrite: false }));
   flame.rotation.x = -Math.PI / 2;
   flame.position.set(0, 0, tailZ - 1);
   body.add(flame);
-  const core = new THREE.Mesh(cone(0.22, 1.0, 12), new THREE.MeshBasicMaterial({ color: '#FFF6C9', transparent: true, opacity: 0.95, depthWrite: false }));
+  const core = new THREE.Mesh(cone(0.22, 1.0, 12), new THREE.MeshBasicMaterial({ color: '#FFF4DC', transparent: true, opacity: 0.95, depthWrite: false }));
   core.position.y = 0.2;
   flame.add(core);
-  const shield = new THREE.Mesh(new THREE.SphereGeometry(2.6 * Math.max(1, L * 0.95, R), 24, 16), new THREE.MeshBasicMaterial({ color: '#5EE0C8', transparent: true, opacity: 0.18, depthWrite: false }));
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(2.6 * Math.max(1, L * 0.95, R), 24, 16), new THREE.MeshBasicMaterial({ color: '#2EC4B6', transparent: true, opacity: 0.18, depthWrite: false }));
   shield.visible = false;
   g.add(shield);
 
@@ -233,8 +233,8 @@ export function buildShip(cfg: ShipConfig, pilot: { animal: AnimalId; colour: st
       const f = (boost ? 1.6 : 0.6 + speed01 * 0.5) * (1 + Math.sin(t * 40) * 0.12);
       flame.scale.set(boost ? 1.2 : 1, f, boost ? 1.2 : 1);
       flame.position.z = tailZ - 0.3 - f * 0.75;
-      (flame.material as THREE.MeshBasicMaterial).color.set(boost ? '#5EE0C8' : '#FFB84D');
-      for (const n of nacelles) (n.material as THREE.MeshBasicMaterial).color.set(boost ? '#5EE0C8' : '#FFB84D');
+      (flame.material as THREE.MeshBasicMaterial).color.set(boost ? '#2EC4B6' : '#F5A524');
+      for (const n of nacelles) (n.material as THREE.MeshBasicMaterial).color.set(boost ? '#2EC4B6' : '#F5A524');
       (tip.material as THREE.MeshStandardMaterial).emissiveIntensity = Math.sin(t * 5) > 0 ? 1.4 : 0.2;
       if (shield.visible) shield.scale.setScalar(1 + Math.sin(t * 6) * 0.03);
     },

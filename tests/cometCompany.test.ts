@@ -37,7 +37,7 @@ describe('Comet company: Courier HQ', () => {
     w = ok(applyCompanyOp({ ...w, rep: 25 }, { op: 'hq', part: 'office' }, T0, DAY)).wallet;
     expect(w.hq.office).toBe(3);
     expect(applyCompanyOp(w, { op: 'hq', part: 'office' }, T0, DAY)).toEqual({ error: 'Already the best' });
-    expect(applyCompanyOp({ ...w, credits: 10 }, { op: 'hq', part: 'bays' }, T0, DAY)).toEqual({ error: 'Not enough credits' });
+    expect(applyCompanyOp({ ...w, credits: 10 }, { op: 'hq', part: 'bays' }, T0, DAY)).toEqual({ error: 'Not enough tokens yet' });
   });
   it('mends wallets from before the company (and odd ones)', () => {
     const old = { credits: 50, rep: 3, day: DAY, done: [], today: 0, delivered: 2, ships: { dipper: baseLevels() }, active: 'dipper', seeded: true } as unknown as CometWallet;
@@ -66,7 +66,7 @@ describe('Comet company: hired pilots', () => {
     let w = ok(applyCompanyOp(rich(), { op: 'hire', pilot: 'bramble' }, T0, DAY)).wallet;
     expect(applyCompanyOp(w, { op: 'send', pilot: 'bramble', ship: 'dipper', to: 'fizz' }, T0, DAY)).toEqual({ error: 'You are flying that ship' });
     expect(applyCompanyOp(w, { op: 'send', pilot: 'bramble', ship: 'glider', to: 'fizz' }, T0, DAY)).toEqual({ error: 'You do not have this ship' });
-    expect(applyCompanyOp({ ...w, rep: 4 }, { op: 'send', pilot: 'bramble', ship: 'mule', to: 'edge' }, T0, DAY)).toEqual({ error: 'Needs more reputation' });
+    expect(applyCompanyOp({ ...w, rep: 4 }, { op: 'send', pilot: 'bramble', ship: 'mule', to: 'edge' }, T0, DAY)).toEqual({ error: 'Needs more thank-you stamps' });
     const plan = tripPlan(w, PILOTS[0], 'mule', 'crystal');
     expect(plan.secs).toBeGreaterThanOrEqual(120);
     expect(plan.secs).toBeLessThanOrEqual(600);

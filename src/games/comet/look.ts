@@ -4,18 +4,19 @@
  * stretches into streaks on boost), and a glowing engine trail.
  */
 import * as THREE from 'three';
+import { nebulaOf } from './palette';
 
 function nebulaTexture(cols?: string[]): THREE.CanvasTexture {
   const W = 1024, H = 512;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
   const bg = x.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#0B0A2A'); bg.addColorStop(0.5, '#1A1450'); bg.addColorStop(1, '#0E0B33');
+  bg.addColorStop(0, '#1C1A4A'); bg.addColorStop(0.5, '#2B2F6B'); bg.addColorStop(1, '#1C1A4A');
   x.fillStyle = bg; x.fillRect(0, 0, W, H);
   let seed = 9;
   const R = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   x.globalCompositeOperation = 'lighter';
-  const base = cols ?? ['255,95,162', '46,196,182', '123,47,247', '58,134,255', '255,184,77'];
+  const base = cols ?? nebulaOf('sparkle');
   const alpha = [0.22, 0.2, 0.24, 0.18, 0.1];
   const clouds: [string, number][] = base.map((c, i) => [c, alpha[i % 5]]);
   for (let i = 0; i < 70; i++) {
@@ -57,7 +58,7 @@ export interface Look {
   dispose(): void;
 }
 
-export function buildLook(scene: THREE.Scene, trailColour = '#FFB84D'): Look {
+export function buildLook(scene: THREE.Scene, trailColour = '#F5A524'): Look {
   const disposables: { dispose(): void }[] = [];
   // Nebula sky: a big inside-out sphere that travels with the camera
   const skyTex = nebulaTexture();
@@ -68,8 +69,8 @@ export function buildLook(scene: THREE.Scene, trailColour = '#FFB84D'): Look {
 
   // A giant ringed planet, far away and low, for scale; it moves a little slower than you
   const giant = new THREE.Group();
-  const gTex = bandTexture(['#F7C59F', '#E89A6B', '#FFE3C2', '#D97B5A', '#F3B07C', '#FFD6A5']);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(170, 48, 32), new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.9, emissive: '#6B4FA0', emissiveIntensity: 0.35, transparent: true, opacity: 0.85 }));
+  const gTex = bandTexture(['#FFC2A1', '#D9A066', '#FFF4DC', '#D9774B', '#D9A066', '#FFC2A1']);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(170, 48, 32), new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.9, emissive: '#5B3FA8', emissiveIntensity: 0.35, transparent: true, opacity: 0.85 }));
   giant.add(ball);
   const ringGeo = new THREE.RingGeometry(220, 330, 96);
   const rc = document.createElement('canvas'); rc.width = 256; rc.height = 4;
@@ -104,7 +105,7 @@ export function buildLook(scene: THREE.Scene, trailColour = '#FFB84D'): Look {
   dustLines.frustumCulled = false;
   scene.add(dustLines);
   disposables.push(dGeo, dMat);
-  const tint = [new THREE.Color('#BFEFFF'), new THREE.Color('#FFC2D6'), new THREE.Color('#FFF3B0')];
+  const tint = [new THREE.Color('#BFE6FF'), new THREE.Color('#F2729B'), new THREE.Color('#FFF1A8')];
 
   // Engine trail: a ribbon that tapers and fades behind the ship
   const T = 36;
@@ -121,7 +122,7 @@ export function buildLook(scene: THREE.Scene, trailColour = '#FFB84D'): Look {
   trail.frustumCulled = false;
   scene.add(trail);
   disposables.push(tGeo, tMat);
-  const cTrail = new THREE.Color(trailColour), cBoost = new THREE.Color('#5EE0C8'), cNow = new THREE.Color();
+  const cTrail = new THREE.Color(trailColour), cBoost = new THREE.Color('#2EC4B6'), cNow = new THREE.Color();
   let boostMix = 0;
 
   const skies = new Map<string, THREE.CanvasTexture>([['', skyTex]]);

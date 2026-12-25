@@ -102,9 +102,9 @@ describe('Comet wallet on the home server', () => {
     const buy = await call({ player: p, op: 'buy', ship: 'mule', price: 1 });
     expect(buy.status).toBe(200);
     expect(buy.body.wallet).toMatchObject({ credits: 700, active: 'mule' });
-    expect((await call({ player: p, op: 'buy', ship: 'pathfinder' })).body.error).toMatch(/reputation/);
+    expect((await call({ player: p, op: 'buy', ship: 'pathfinder' })).body.error).toMatch(/stamps/);
     expect((await call({ player: p, op: 'buy', ship: 'sparrow' })).body.wallet.credits).toBe(100);
-    expect((await call({ player: p, op: 'upgrade', ship: 'sparrow', slot: 'engine' })).body.error).toMatch(/credits/);
+    expect((await call({ player: p, op: 'upgrade', ship: 'sparrow', slot: 'engine' })).body.error).toMatch(/tokens/);
     expect((await call({ player: p, op: 'select', ship: 'dipper' })).body.wallet.active).toBe('dipper');
     expect((await call({ player: p, op: 'select', ship: 'glider' })).status).toBe(400);
     // It is all still there next time

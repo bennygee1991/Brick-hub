@@ -39,10 +39,10 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
   const rocks: Rock[] = [], zaps: Zap[] = [], dust: Dust[] = [], powers: Power[] = [], birds: Bird[] = [];
   const effects: ((dt: number) => boolean)[] = [];
   const rockGeo = new THREE.IcosahedronGeometry(1, 1);
-  const rockMats = ['#A39882', '#B9AE9A', '#8E8AA8', '#B48CF2'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true }));
+  const rockMats = ['#B9AE9A', '#B9AE9A', '#94A3B8', '#C9A7FF'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true }));
   // Streaming stars give the feeling of flying forwards
   const streak: THREE.Sprite[] = [];
-  for (let i = 0; i < 60; i++) { const s = glow(['#FFF3B0', '#BFEFFF', '#FFC2D6'][i % 3], 0.8 + Math.random() * 1.6, 0.8); s.position.set((Math.random() - 0.5) * 90, -6 - Math.random() * 20, TOP - 20 + Math.random() * 90); group.add(s); streak.push(s); }
+  for (let i = 0; i < 60; i++) { const s = glow(['#FFF1A8', '#BFE6FF', '#F2729B'][i % 3], 0.8 + Math.random() * 1.6, 0.8); s.position.set((Math.random() - 0.5) * 90, -6 - Math.random() * 20, TOP - 20 + Math.random() * 90); group.add(s); streak.push(s); }
 
   let x = 0, z = 14, vx = 0, vz = 0;
   let time = PATROL_SECONDS, score = 0, combo = 1, comboT = 0, spawnT = 1, zapT = 0, powerT = 18, birdT = 40;
@@ -63,13 +63,13 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
     rocks.push({ obj: o, x: px, z: pz, vx: pvx, vz: pvz || speed, size, r, spin: new THREE.Vector3(Math.random() * 2, Math.random() * 2, Math.random() * 2) });
   };
   const zapGeo = new THREE.OctahedronGeometry(0.5, 0);
-  const zapMat = new THREE.MeshBasicMaterial({ color: '#FFF3B0' });
+  const zapMat = new THREE.MeshBasicMaterial({ color: '#FFF1A8' });
   const fire = () => {
     const shots = triple > 0 ? [-0.35, 0, 0.35] : [0];
     for (const a of shots) {
       const o = new THREE.Group();
       o.add(new THREE.Mesh(zapGeo, zapMat));
-      o.add(glow('#FFE680', 3.2, 0.9));
+      o.add(glow('#FFF1A8', 3.2, 0.9));
       group.add(o);
       zaps.push({ obj: o, x, z: z - 3, vx: Math.sin(a) * 60, life: 1.1 });
     }
@@ -79,7 +79,7 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
     score += n * combo;
     combo = Math.min(5, combo + 0.25);
     comboT = 2.5;
-    effects.push(sparkleBurst(stage.scene, at, '#FFE680'));
+    effects.push(sparkleBurst(stage.scene, at, '#FFF1A8'));
   };
   const breakRock = (k: Rock, byZap: boolean) => {
     group.remove(k.obj);
@@ -93,8 +93,8 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
       sfx('pop');
       if (byZap) {
         const d = new THREE.Group();
-        put(d, sphere(0.6, 12, 8), mat('#FFC93C', 0.2, '#FFB84D'), 0, 0, 0);
-        d.add(glow('#FFE680', 4, 0.9));
+        put(d, sphere(0.6, 12, 8), mat('#FFD84D', 0.2, '#F5A524'), 0, 0, 0);
+        d.add(glow('#FFF1A8', 4, 0.9));
         group.add(d);
         dust.push({ obj: d, x: k.x, z: k.z, life: 6 });
       }
@@ -142,8 +142,8 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
         powerT = 22 + Math.random() * 10;
         const kind: Power['kind'] = Math.random() < 0.5 ? 'triple' : 'shield';
         const o = new THREE.Group();
-        put(o, sphere(1.1, 16, 12), mat(kind === 'triple' ? '#FFB84D' : '#5EE0C8', 0.2, kind === 'triple' ? '#FFB84D' : '#5EE0C8'), 0, 0, 0);
-        o.add(glow(kind === 'triple' ? '#FFD27A' : '#9FF5E6', 7, 0.8));
+        put(o, sphere(1.1, 16, 12), mat(kind === 'triple' ? '#F5A524' : '#2EC4B6', 0.2, kind === 'triple' ? '#F5A524' : '#2EC4B6'), 0, 0, 0);
+        o.add(glow(kind === 'triple' ? '#FFF1A8' : '#9EE6C9', 7, 0.8));
         group.add(o);
         powers.push({ obj: o, x: (Math.random() - 0.5) * W * 1.5, z: TOP, kind });
       }
@@ -169,7 +169,7 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
         if (Math.hypot(k.x - x, k.z - z) < k.r + 1.6 && bonked <= 0) {
           breakRock(k, false);
           if (shield) { shield = false; sfx('pop'); hooks.onSay('nova', 'Your bubble shield saved you!'); }
-          else { sfx('boing'); bonked = 1.4; combo = 1; vx += (x - k.x) * 8; hooks.onBig('Bonk!', '#FFB84D'); }
+          else { sfx('boing'); bonked = 1.4; combo = 1; vx += (x - k.x) * 8; hooks.onBig('Bonk!', '#F5A524'); }
         }
       }
       for (const zp of [...zaps]) {
@@ -179,7 +179,7 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
         if (!used) for (const k of rocks) if (Math.hypot(k.x - zp.x, k.z - zp.z) < k.r + 0.6) { breakRock(k, true); used = true; break; }
         if (!used) for (const b of birds) if (!b.bubbled && Math.hypot(b.x - zp.x, b.z - zp.z) < 2.6) {
           b.bubbled = 1; used = true; score += 100 * combo;
-          const bub = new THREE.Mesh(new THREE.SphereGeometry(2.2, 18, 12), new THREE.MeshPhysicalMaterial({ color: '#BFEFFF', transparent: true, opacity: 0.35, roughness: 0, depthWrite: false }));
+          const bub = new THREE.Mesh(new THREE.SphereGeometry(2.2, 18, 12), new THREE.MeshPhysicalMaterial({ color: '#BFE6FF', transparent: true, opacity: 0.35, roughness: 0, depthWrite: false }));
           b.obj.add(bub); sfx('pop'); tune([12, 16, 19], { step: 0.06, volume: 0.08 });
           hooks.onSay('glint', 'Oh! A bubble! Sorry, I was only looking for shiny things.');
         }
@@ -196,7 +196,7 @@ export function patrolMode(stage: Stage, ship: ShipModel, assist: boolean, hooks
       for (const p of [...powers]) {
         p.z += 9 * dt; p.obj.position.set(p.x, 0, p.z); p.obj.rotation.y += dt * 2;
         if (Math.hypot(p.x - x, p.z - z) < 3) {
-          if (p.kind === 'triple') { triple = 10; hooks.onBig('Triple zap!', '#FFB84D'); } else { shield = true; hooks.onBig('Bubble shield!', '#5EE0C8'); }
+          if (p.kind === 'triple') { triple = 10; hooks.onBig('Triple zap!', '#F5A524'); } else { shield = true; hooks.onBig('Bubble shield!', '#2EC4B6'); }
           sfx('sparkle'); group.remove(p.obj); powers.splice(powers.indexOf(p), 1); continue;
         }
         if (p.z > BOTTOM + 6) { group.remove(p.obj); powers.splice(powers.indexOf(p), 1); }

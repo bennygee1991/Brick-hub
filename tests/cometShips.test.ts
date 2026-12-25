@@ -66,8 +66,8 @@ describe('Comet Showroom: buying, picking and upgrading', () => {
 
   it('refuses what you cannot have', () => {
     const w = rich(500, 0);
-    expect(applyShipOp(w, { op: 'buy', ship: 'sparrow' })).toEqual({ error: 'Not enough credits' });
-    expect(applyShipOp(rich(9999, 2), { op: 'buy', ship: 'pathfinder' })).toEqual({ error: 'Needs more reputation' });
+    expect(applyShipOp(w, { op: 'buy', ship: 'sparrow' })).toEqual({ error: 'Not enough tokens yet' });
+    expect(applyShipOp(rich(9999, 2), { op: 'buy', ship: 'pathfinder' })).toEqual({ error: 'Needs more thank-you stamps' });
     expect(applyShipOp(w, { op: 'buy', ship: 'dipper' })).toEqual({ error: 'You already have this ship' });
     expect(applyShipOp(w, { op: 'buy', ship: 'tardis' })).toEqual({ error: 'No such ship' });
     expect(applyShipOp(w, { op: 'select', ship: 'glider' })).toEqual({ error: 'You do not have this ship' });
@@ -89,7 +89,7 @@ describe('Comet Showroom: buying, picking and upgrading', () => {
     expect(w.ships.sparrow.engine).toBe(3);
     expect(w.ships.dipper.engine).toBe(1);
     expect(applyShipOp(w, { op: 'upgrade', ship: 'sparrow', slot: 'engine' })).toEqual({ error: 'Already the best' });
-    expect(applyShipOp({ ...w, credits: 0 }, { op: 'upgrade', ship: 'sparrow', slot: 'cargo' })).toEqual({ error: 'Not enough credits' });
+    expect(applyShipOp({ ...w, credits: 0 }, { op: 'upgrade', ship: 'sparrow', slot: 'cargo' })).toEqual({ error: 'Not enough tokens yet' });
   });
 
   it('brings old stars and star upgrades over once', () => {
@@ -179,7 +179,7 @@ describe('Comet Showroom: models and screens', () => {
     (root.querySelector('[aria-label^="Buy the Moon Mule"]') as HTMLButtonElement).click();
     await tick();
     expect(bank.wallet.ships.mule).toBeUndefined();
-    expect(said.at(-1)).toMatch(/100 more credits/);
+    expect(said.at(-1)).toMatch(/100 more tokens/);
     (root.querySelector('[aria-label="Previous ship"]') as HTMLButtonElement).click();
     (root.querySelector('[aria-label^="Buy the Swift Sparrow"]') as HTMLButtonElement).click();
     await tick();
@@ -204,7 +204,7 @@ describe('Comet Showroom: models and screens', () => {
     expect(bank.wallet.active).toBe('dipper');
     (root.querySelector('[aria-label="Workshop"]') as HTMLButtonElement).click();
     const cost = slotCost(shipById('dipper')!, 1)!;
-    (root.querySelector(`[aria-label="Upgrade engine for ${cost} credits"]`) as HTMLButtonElement).click();
+    (root.querySelector(`[aria-label="Upgrade engine for ${cost} tokens"]`) as HTMLButtonElement).click();
     await tick();
     expect(bank.wallet.ships.dipper.engine).toBe(2);
     expect(bank.wallet.credits).toBe(2000 - 800 - cost);

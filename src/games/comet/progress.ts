@@ -2,6 +2,7 @@
 import { commit } from '../../core/state';
 import type { Profile } from '../../core/types';
 import type { PlanetId } from './jobs';
+import { OLD_PAINTS } from './palette';
 import { defaultShip, defaultUpgrades, isShip, type ShipConfig, type Upgrades } from './ship';
 
 export interface CometSave {
@@ -41,7 +42,7 @@ export const SENS: Record<Sensitivity, number> = { gentle: 0.65, normal: 1, quic
 export function cometSave(p: Profile): CometSave {
   const raw = (p.games.comet ?? {}) as Partial<CometSave>;
   const s: CometSave = {
-    ship: isShip(raw.ship) ? raw.ship : defaultShip(p.colour),
+    ship: isShip(raw.ship) ? { ...raw.ship, colour: OLD_PAINTS[raw.ship.colour] ?? raw.ship.colour, trim: OLD_PAINTS[raw.ship.trim] ?? raw.ship.trim } : defaultShip(p.colour),
     upgrades: { ...defaultUpgrades(), ...(raw.upgrades ?? {}) },
     stars: Math.max(0, raw.stars ?? 0),
     done: raw.done ?? {},

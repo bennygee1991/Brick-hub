@@ -32,25 +32,25 @@ export interface Bay {
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" width="128" height="128">${b}</svg>`;
 export const BAY_ICONS: Record<BayId, string> = {
-  dock: svg('<path d="M32 4c9 8 12 19 11 31H21C20 23 23 12 32 4z" fill="#E8443A"/><circle cx="32" cy="20" r="5" fill="#BFEFFF"/><path d="M21 35l-8 10 9-3M43 35l8 10-9-3" fill="#FFB84D"/><path d="M8 58h48" stroke="#5EE0C8" stroke-width="5" stroke-linecap="round"/><path d="M14 50h36" stroke="#5EE0C8" stroke-width="3" stroke-dasharray="4 4"/>'),
-  hangar: svg('<ellipse cx="32" cy="50" rx="26" ry="8" fill="#94A3B8"/><ellipse cx="32" cy="48" rx="26" ry="8" fill="#E2E8F0"/><path d="M32 8c7 6 9 15 8 24H24c-1-9 1-18 8-24z" fill="#3A86FF"/><circle cx="32" cy="20" r="4" fill="#BFEFFF"/><path d="M24 32l-6 8 7-2M40 32l6 8-7-2" fill="#FFB84D"/><path d="M8 46a26 8 0 0 0 10 8" stroke="#FFC93C" stroke-width="3" fill="none"/>'),
-  mission: svg('<rect x="6" y="10" width="52" height="38" rx="5" fill="#2B2F45"/><rect x="11" y="15" width="42" height="28" rx="3" fill="#1E4FA8"/><circle cx="21" cy="25" r="4" fill="#FF8FAB"/><circle cx="43" cy="34" r="4" fill="#6CC56B"/><path d="M24 27l16 6" stroke="#FFE680" stroke-width="2.5" stroke-dasharray="3 3"/><rect x="24" y="48" width="16" height="6" fill="#94A3B8"/><rect x="16" y="54" width="32" height="5" rx="2" fill="#94A3B8"/>'),
-  office: svg('<rect x="10" y="8" width="44" height="50" rx="6" fill="#FFF8EC" stroke="#3A86FF" stroke-width="4"/><circle cx="32" cy="26" r="9" fill="#FFB84D"/><path d="M18 50q14-16 28 0" fill="#FFB84D"/><path d="M32 4l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6z" fill="#FFC93C"/>'),
-  showroom: svg('<path d="M32 8c8 7 11 17 10 28H22C21 25 24 15 32 8z" fill="#F2729B"/><circle cx="32" cy="22" r="5" fill="#BFEFFF"/><path d="M22 36l-8 9 9-2M42 36l8 9-9-2" fill="#B48CF2"/><path d="M10 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM52 30l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#FFE680"/><rect x="8" y="52" width="48" height="6" rx="3" fill="#94A3B8"/>'),
-  cargo: svg('<rect x="6" y="28" width="24" height="24" rx="3" fill="#D9A066"/><rect x="34" y="28" width="24" height="24" rx="3" fill="#D9A066"/><rect x="20" y="6" width="24" height="22" rx="3" fill="#D9A066"/><path d="M18 28v24M46 28v24M32 6v22" stroke="#8A5A32" stroke-width="3"/>'),
-  race: svg('<circle cx="20" cy="32" r="13" fill="none" stroke="#FFB84D" stroke-width="5"/><circle cx="44" cy="32" r="13" fill="none" stroke="#5EE0C8" stroke-width="5"/><path d="M28 54V40M28 40h14l-4 5 4 5H28" fill="#FFF" stroke="#2B2F45" stroke-width="3"/>'),
-  shop: svg('<path d="M14 30a18 18 0 0 1 36 0v10H14z" fill="#3A86FF"/><path d="M18 30a14 12 0 0 1 28 0z" fill="#BFEFFF"/><rect x="10" y="38" width="44" height="8" rx="3" fill="#FFC93C"/><path d="M22 46l-4 12M42 46l4 12" stroke="#94A3B8" stroke-width="4"/>'),
+  dock: svg('<path d="M32 4c9 8 12 19 11 31H21C20 23 23 12 32 4z" fill="#E5484D"/><circle cx="32" cy="20" r="5" fill="#BFE6FF"/><path d="M21 35l-8 10 9-3M43 35l8 10-9-3" fill="#F5A524"/><path d="M8 58h48" stroke="#2EC4B6" stroke-width="5" stroke-linecap="round"/><path d="M14 50h36" stroke="#2EC4B6" stroke-width="3" stroke-dasharray="4 4"/>'),
+  hangar: svg('<ellipse cx="32" cy="50" rx="26" ry="8" fill="#94A3B8"/><ellipse cx="32" cy="48" rx="26" ry="8" fill="#CBD5E1"/><path d="M32 8c7 6 9 15 8 24H24c-1-9 1-18 8-24z" fill="#3BA7E8"/><circle cx="32" cy="20" r="4" fill="#BFE6FF"/><path d="M24 32l-6 8 7-2M40 32l6 8-7-2" fill="#F5A524"/><path d="M8 46a26 8 0 0 0 10 8" stroke="#FFD84D" stroke-width="3" fill="none"/>'),
+  mission: svg('<rect x="6" y="10" width="52" height="38" rx="5" fill="#2F3B52"/><rect x="11" y="15" width="42" height="28" rx="3" fill="#3B5BDB"/><circle cx="21" cy="25" r="4" fill="#F2729B"/><circle cx="43" cy="34" r="4" fill="#7BC74D"/><path d="M24 27l16 6" stroke="#FFF1A8" stroke-width="2.5" stroke-dasharray="3 3"/><rect x="24" y="48" width="16" height="6" fill="#94A3B8"/><rect x="16" y="54" width="32" height="5" rx="2" fill="#94A3B8"/>'),
+  office: svg('<rect x="10" y="8" width="44" height="50" rx="6" fill="#FFF8EC" stroke="#3BA7E8" stroke-width="4"/><circle cx="32" cy="26" r="9" fill="#F5A524"/><path d="M18 50q14-16 28 0" fill="#F5A524"/><path d="M32 4l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6z" fill="#FFD84D"/>'),
+  showroom: svg('<path d="M32 8c8 7 11 17 10 28H22C21 25 24 15 32 8z" fill="#F2729B"/><circle cx="32" cy="22" r="5" fill="#BFE6FF"/><path d="M22 36l-8 9 9-2M42 36l8 9-9-2" fill="#C9A7FF"/><path d="M10 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM52 30l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#FFF1A8"/><rect x="8" y="52" width="48" height="6" rx="3" fill="#94A3B8"/>'),
+  cargo: svg('<rect x="6" y="28" width="24" height="24" rx="3" fill="#D9A066"/><rect x="34" y="28" width="24" height="24" rx="3" fill="#D9A066"/><rect x="20" y="6" width="24" height="22" rx="3" fill="#D9A066"/><path d="M18 28v24M46 28v24M32 6v22" stroke="#A86B3C" stroke-width="3"/>'),
+  race: svg('<circle cx="20" cy="32" r="13" fill="none" stroke="#F5A524" stroke-width="5"/><circle cx="44" cy="32" r="13" fill="none" stroke="#2EC4B6" stroke-width="5"/><path d="M28 54V40M28 40h14l-4 5 4 5H28" fill="#FFF" stroke="#2F3B52" stroke-width="3"/>'),
+  shop: svg('<path d="M14 30a18 18 0 0 1 36 0v10H14z" fill="#3BA7E8"/><path d="M18 30a14 12 0 0 1 28 0z" fill="#BFE6FF"/><rect x="10" y="38" width="44" height="8" rx="3" fill="#FFD84D"/><path d="M22 46l-4 12M42 46l4 12" stroke="#94A3B8" stroke-width="4"/>'),
 };
 
 const BAYS: Omit<Bay, 'x' | 'z'>[] = [
-  { id: 'dock', name: 'Docking Bay', a: 0, closed: false, colour: '#5EE0C8' },
+  { id: 'dock', name: 'Docking Bay', a: 0, closed: false, colour: '#2EC4B6' },
   { id: 'hangar', name: 'Hangar', a: Math.PI / 4, closed: false, colour: '#F2729B' },
-  { id: 'mission', name: 'Mission Control', a: Math.PI / 2, closed: false, colour: '#3A86FF' },
-  { id: 'office', name: 'Courier Office', a: (3 * Math.PI) / 4, closed: false, colour: '#FFB84D' },
-  { id: 'showroom', name: 'Showroom', a: Math.PI, closed: false, colour: '#B48CF2' },
+  { id: 'mission', name: 'Mission Control', a: Math.PI / 2, closed: false, colour: '#3BA7E8' },
+  { id: 'office', name: 'Courier Office', a: (3 * Math.PI) / 4, closed: false, colour: '#F5A524' },
+  { id: 'showroom', name: 'Showroom', a: Math.PI, closed: false, colour: '#C9A7FF' },
   { id: 'cargo', name: 'Cargo Terminal', a: (5 * Math.PI) / 4, closed: false, colour: '#D9A066' },
-  { id: 'race', name: 'Race Desk', a: (3 * Math.PI) / 2, closed: true, colour: '#6CC56B' },
-  { id: 'shop', name: 'Pilot Shop', a: (7 * Math.PI) / 4, closed: true, colour: '#FF8FAB' },
+  { id: 'race', name: 'Race Desk', a: (3 * Math.PI) / 2, closed: true, colour: '#7BC74D' },
+  { id: 'shop', name: 'Pilot Shop', a: (7 * Math.PI) / 4, closed: true, colour: '#F2729B' },
 ];
 
 export const HALL_R = 30;
@@ -71,7 +71,7 @@ function sign(name: string, icon: string, colour: string, closed: boolean): THRE
   const draw = (img?: HTMLImageElement) => {
     if (!g) return;
     g.clearRect(0, 0, 512, 160);
-    g.fillStyle = closed ? '#5B6B99' : colour;
+    g.fillStyle = closed ? '#66768D' : colour;
     g.beginPath(); g.roundRect(4, 4, 504, 152, 34); g.fill();
     g.fillStyle = 'rgba(255,255,255,0.92)';
     g.beginPath(); g.roundRect(14, 14, 132, 132, 26); g.fill();
@@ -80,7 +80,7 @@ function sign(name: string, icon: string, colour: string, closed: boolean): THRE
     g.font = `bold ${name.length > 12 ? 40 : 48}px system-ui, sans-serif`;
     g.textBaseline = 'middle';
     g.fillText(name, 162, closed ? 62 : 80);
-    if (closed) { g.font = 'bold 32px system-ui, sans-serif'; g.fillStyle = '#FFE680'; g.fillText('Opening soon', 162, 112); }
+    if (closed) { g.font = 'bold 32px system-ui, sans-serif'; g.fillStyle = '#FFF1A8'; g.fillText('Opening soon', 162, 112); }
     tex.needsUpdate = true;
   };
   draw();
@@ -98,8 +98,8 @@ function floorTexture(): THREE.CanvasTexture {
   c.width = c.height = 512;
   const g = c.getContext('2d');
   if (g) {
-  g.fillStyle = '#DDE5F2'; g.fillRect(0, 0, 512, 512);
-  g.strokeStyle = '#C3CEE2'; g.lineWidth = 4;
+  g.fillStyle = '#CBD5E1'; g.fillRect(0, 0, 512, 512);
+  g.strokeStyle = '#CBD5E1'; g.lineWidth = 4;
   for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 512); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(512, i * 64); g.stroke(); }
   }
   const t = new THREE.CanvasTexture(c);
@@ -112,16 +112,16 @@ function floorTexture(): THREE.CanvasTexture {
 /** Skye, the dockmaster: a round purple friend with a headset. */
 function skye(): THREE.Group {
   const g = new THREE.Group();
-  const b = put(g, sphere(0.75, 20, 16), mat('#7C5CFF', 0.5), 0, 0.85, 0); b.scale.set(1, 1.05, 0.95);
-  put(g, sphere(0.5, 16, 12), mat('#B9A8FF', 0.5), 0, 0.65, 0.4, false).scale.set(1, 0.8, 0.5);
+  const b = put(g, sphere(0.75, 20, 16), mat('#8B5CF6', 0.5), 0, 0.85, 0); b.scale.set(1, 1.05, 0.95);
+  put(g, sphere(0.5, 16, 12), mat('#C9A7FF', 0.5), 0, 0.65, 0.4, false).scale.set(1, 0.8, 0.5);
   eyes(g, 1.05, 0.66, 0.24, 0.17);
-  put(g, new THREE.TorusGeometry(0.17, 0.04, 6, 12, Math.PI), mat('#1B1B24'), 0, 0.78, 0.72, false).rotation.z = Math.PI;
+  put(g, new THREE.TorusGeometry(0.17, 0.04, 6, 12, Math.PI), mat('#23324A'), 0, 0.78, 0.72, false).rotation.z = Math.PI;
   // Headset
-  const band = put(g, new THREE.TorusGeometry(0.8, 0.06, 6, 24, Math.PI), mat('#2B2F45'), 0, 0.9, 0, false);
+  const band = put(g, new THREE.TorusGeometry(0.8, 0.06, 6, 24, Math.PI), mat('#2F3B52'), 0, 0.9, 0, false);
   band.rotation.y = Math.PI / 2;
-  for (const s of [-1, 1]) put(g, rbox(0.18, 0.36, 0.3, 0.08), mat('#2B2F45'), 0.78 * s, 0.9, 0, false);
-  const mic = put(g, cyl(0.03, 0.03, 0.5, 6), mat('#2B2F45'), -0.62, 0.62, 0.4, false); mic.rotation.set(0.9, 0, 0.6);
-  put(g, sphere(0.07, 8, 6), mat('#FF5A5F', 0.3, '#FF5A5F'), -0.48, 0.5, 0.62, false);
+  for (const s of [-1, 1]) put(g, rbox(0.18, 0.36, 0.3, 0.08), mat('#2F3B52'), 0.78 * s, 0.9, 0, false);
+  const mic = put(g, cyl(0.03, 0.03, 0.5, 6), mat('#2F3B52'), -0.62, 0.62, 0.4, false); mic.rotation.set(0.9, 0, 0.6);
+  put(g, sphere(0.07, 8, 6), mat('#E5484D', 0.3, '#E5484D'), -0.48, 0.5, 0.62, false);
   return g;
 }
 
@@ -131,10 +131,10 @@ function cartModel(animal: AnimalId, colour: string, trim: string): { group: THR
   put(g, rbox(1.76, 0.14, 2.56, 0.06), mat(trim, 0.35), 0, 0.42, 0, false);
   // Seat back and a little windscreen
   put(g, rbox(1.3, 0.7, 0.22, 0.08), mat(trim, 0.4), 0, 1.0, -0.75);
-  const screen = put(g, rbox(1.3, 0.45, 0.06, 0.03), new THREE.MeshStandardMaterial({ color: '#BFEFFF', transparent: true, opacity: 0.55, roughness: 0.1 }), 0, 1.0, 1.05, false);
+  const screen = put(g, rbox(1.3, 0.45, 0.06, 0.03), new THREE.MeshStandardMaterial({ color: '#BFE6FF', transparent: true, opacity: 0.55, roughness: 0.1 }), 0, 1.0, 1.05, false);
   screen.rotation.x = -0.4;
-  for (const s of [-1, 1]) put(g, sphere(0.12, 8, 6), mat('#FFF3B0', 0.2, '#FFE680'), 0.55 * s, 0.6, 1.26, false);
-  const under = put(g, new THREE.TorusGeometry(0.75, 0.1, 6, 24), new THREE.MeshBasicMaterial({ color: '#5EE0C8', transparent: true, opacity: 0.8 }), 0, 0.22, 0, false);
+  for (const s of [-1, 1]) put(g, sphere(0.12, 8, 6), mat('#FFF1A8', 0.2, '#FFF1A8'), 0.55 * s, 0.6, 1.26, false);
+  const under = put(g, new THREE.TorusGeometry(0.75, 0.1, 6, 24), new THREE.MeshBasicMaterial({ color: '#2EC4B6', transparent: true, opacity: 0.8 }), 0, 0.22, 0, false);
   under.rotation.x = Math.PI / 2;
   under.scale.set(1, 1.4, 1);
   const avatar = buildAvatar(animal, colour);
@@ -147,10 +147,10 @@ function cartModel(animal: AnimalId, colour: string, trim: string): { group: THR
 interface Walker { g: THREE.Group; x: number; z: number; h: number; tx: number; tz: number; wait: number; face: string; lines: string[]; said: number; hover: boolean }
 
 const WALKERS: { make: () => THREE.Group; face: string; hover?: boolean; lines: string[] }[] = [
-  { make: () => bloomling('#FFB84D'), face: 'bloomling', lines: ['Hello! I came all the way from Planet Bloom to buy a new watering can.', 'Have you seen the dome? You can see the whole galaxy!'] },
+  { make: () => bloomling('#F5A524'), face: 'bloomling', lines: ['Hello! I came all the way from Planet Bloom to buy a new watering can.', 'Have you seen the dome? You can see the whole galaxy!'] },
   { make: () => bloomling('#F2729B'), face: 'bloomling', lines: ['My ship is called the Petal Hopper. It goes boing!', 'Hello, Captain! I love your hover-cart.'] },
   { make: () => penguin(), face: 'penguin', lines: ['Brr, it is nice and cool in here. Penguins like that!', 'I am waiting for the space bus. It is always late!'] },
-  { make: () => owl('#8E6BBF'), face: 'owl', lines: ['Hoo! The Courier Office has a card with all your stars on it.', 'Hoo hoo! Mission Control has new jobs every day.'] },
+  { make: () => owl('#5B3FA8'), face: 'owl', lines: ['Hoo! The Courier Office has a card with all your stars on it.', 'Hoo hoo! Mission Control has new jobs every day.'] },
   { make: () => { const z = alienRacer('zip'); z.scale.setScalar(0.55); return z; }, face: 'zipzap', hover: true, lines: ['Zip here! The Race Desk opens soon. Get ready to race!', 'Zoom zoom! Want to race? Soon, soon!'] },
 ];
 
@@ -193,13 +193,13 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   floor.userData.keep = true;
-  const ringMat = mat('#3A86FF', 0.3, '#1E4FA8');
+  const ringMat = mat('#3BA7E8', 0.3, '#3B5BDB');
   const ring1 = put(solid, new THREE.RingGeometry(DESK_R + 2.2, DESK_R + 2.8, 64), ringMat, 0, 0.02, 0, false); ring1.rotation.x = -Math.PI / 2;
-  const ring2 = put(solid, new THREE.RingGeometry(HALL_R - 2.2, HALL_R - 1.6, 96), mat('#7C5CFF', 0.3, '#3B2A99'), 0, 0.02, 0, false); ring2.rotation.x = -Math.PI / 2;
+  const ring2 = put(solid, new THREE.RingGeometry(HALL_R - 2.2, HALL_R - 1.6, 96), mat('#8B5CF6', 0.3, '#5B3FA8'), 0, 0.02, 0, false); ring2.rotation.x = -Math.PI / 2;
 
   // The wall: 24 panels, with the Hangar's big window cut out
-  const wallMat = mat('#F4F6FB', 0.5);
-  const wallTrim = mat('#2B3358', 0.4);
+  const wallMat = mat('#FFFFFF', 0.5);
+  const wallTrim = mat('#2B2F6B', 0.4);
   const SEG = 24;
   const segW = 2 * HALL_R * Math.tan(Math.PI / SEG) + 0.1;
   // Windows into the Hangar (a = π/4) and the Showroom (a = π)
@@ -220,7 +220,7 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
   }
 
   // The glass dome: you can see the nebula through it
-  const domeMat = new THREE.MeshStandardMaterial({ color: '#BFEFFF', transparent: true, opacity: 0.12, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
+  const domeMat = new THREE.MeshStandardMaterial({ color: '#BFE6FF', transparent: true, opacity: 0.12, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(HALL_R + 0.8, 48, 12, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
   dome.position.y = WALL_H; dome.scale.y = 0.42;
   group.add(dome);
@@ -238,14 +238,14 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
     const f = new THREE.Group();
     f.rotation.y = b.a;
     solid.add(f);
-    const col = b.closed ? '#5B6B99' : b.colour;
+    const col = b.closed ? '#66768D' : b.colour;
     if (b.id !== 'hangar' && b.id !== 'showroom') {
       // Door frame, and either a glowing doorway or a striped shutter
       put(f, rbox(5.4, 6.2, 0.4, 0.2), mat(col, 0.35, col), 0, 3.1, HALL_R - 0.1, false);
       if (b.closed) {
         put(f, rbox(4.4, 5.4, 0.3, 0.05), mat('#94A3B8', 0.5), 0, 2.7, HALL_R - 0.25, false);
-        for (let i = 0; i < 6; i++) put(f, rbox(4.4, 0.14, 0.34, 0.03), mat('#64748B', 0.5), 0, 0.6 + i * 0.85, HALL_R - 0.28, false);
-        put(f, rbox(4.6, 0.5, 0.38, 0.05), mat('#FFC93C', 0.4), 0, 0.3, HALL_R - 0.3, false);
+        for (let i = 0; i < 6; i++) put(f, rbox(4.4, 0.14, 0.34, 0.03), mat('#66768D', 0.5), 0, 0.6 + i * 0.85, HALL_R - 0.28, false);
+        put(f, rbox(4.6, 0.5, 0.38, 0.05), mat('#FFD84D', 0.4), 0, 0.3, HALL_R - 0.3, false);
       } else {
         put(f, rbox(4.4, 5.4, 0.3, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(b.colour).lerp(new THREE.Color('#FFFFFF'), 0.55) }), 0, 2.7, HALL_R - 0.25, false);
       }
@@ -262,7 +262,7 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
     pad.position.set(b.x, 0.04, b.z);
     group.add(pad); pads.push(pad);
     disposables.push(pad.geometry, pad.material as THREE.Material);
-    const disc = put(solid, new THREE.CircleGeometry(PAD_SIZE - 0.5, 40), mat(col, 0.4, b.closed ? '#2B3358' : col), b.x, 0.03, b.z, false);
+    const disc = put(solid, new THREE.CircleGeometry(PAD_SIZE - 0.5, 40), mat(col, 0.4, b.closed ? '#2B2F6B' : col), b.x, 0.03, b.z, false);
     disc.rotation.x = -Math.PI / 2;
     (disc.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.25;
     // A dotted lane from the middle to the pad
@@ -277,13 +277,13 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
   const room = new THREE.Group();
   room.rotation.y = hangarBay.a;
   group.add(room);
-  const roomFloor = put(room, new THREE.PlaneGeometry(28, 16), mat('#7D8BB5', 0.6), 0, 0, HALL_R + 8, false);
+  const roomFloor = put(room, new THREE.PlaneGeometry(28, 16), mat('#66768D', 0.6), 0, 0, HALL_R + 8, false);
   roomFloor.rotation.x = -Math.PI / 2; roomFloor.receiveShadow = true;
-  put(room, rbox(28, WALL_H, 0.6, 0.05), mat('#C8D3E6', 0.6), 0, WALL_H / 2, HALL_R + 16, false);
-  put(room, rbox(28, 0.5, 0.7, 0.05), mat('#F2729B', 0.4, '#A8325A'), 0, 3, HALL_R + 15.8, false);
-  for (const s of [-1, 1]) put(room, rbox(0.6, WALL_H, 16, 0.05), mat('#C8D3E6', 0.6), 14 * s, WALL_H / 2, HALL_R + 8, false);
-  put(room, rbox(28, 0.6, 16, 0.05), mat('#2B3358', 0.6), 0, WALL_H, HALL_R + 8, false);
-  for (let i = 0; i < 5; i++) put(room, rbox(3, 0.2, 0.6, 0.05), mat('#FFE3A8', 0.3, '#FFC56B'), -10 + i * 5, WALL_H - 0.3, HALL_R + 8, false);
+  put(room, rbox(28, WALL_H, 0.6, 0.05), mat('#CBD5E1', 0.6), 0, WALL_H / 2, HALL_R + 16, false);
+  put(room, rbox(28, 0.5, 0.7, 0.05), mat('#F2729B', 0.4, '#F2729B'), 0, 3, HALL_R + 15.8, false);
+  for (const s of [-1, 1]) put(room, rbox(0.6, WALL_H, 16, 0.05), mat('#CBD5E1', 0.6), 14 * s, WALL_H / 2, HALL_R + 8, false);
+  put(room, rbox(28, 0.6, 16, 0.05), mat('#2B2F6B', 0.6), 0, WALL_H, HALL_R + 8, false);
+  for (let i = 0; i < 5; i++) put(room, rbox(3, 0.2, 0.6, 0.05), mat('#FFF1A8', 0.3, '#D9A066'), -10 + i * 5, WALL_H - 0.3, HALL_R + 8, false);
   const tables: THREE.Group[] = [];
   const sides: { empty: THREE.Group; spin: THREE.Group }[] = [];
   for (let i = -1; i <= 1; i++) {
@@ -291,18 +291,18 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
     tt.position.set(i * 8.5, 0, HALL_R + 8);
     room.add(tt);
     put(tt, cyl(3, 3.2, 0.5, 40), mat('#94A3B8', 0.4), 0, 0.25, 0, false);
-    const top = put(tt, cyl(2.9, 2.9, 0.08, 40), mat(i === 0 ? '#E2E8F0' : '#64748B', 0.3), 0, 0.52, 0, false);
+    const top = put(tt, cyl(2.9, 2.9, 0.08, 40), mat(i === 0 ? '#CBD5E1' : '#66768D', 0.3), 0, 0.52, 0, false);
     top.receiveShadow = true;
-    const edge = put(tt, new THREE.TorusGeometry(3.05, 0.08, 6, 48), mat(i === 0 ? '#F2729B' : '#5B6B99', 0.3, i === 0 ? '#F2729B' : '#2B3358'), 0, 0.5, 0, false);
+    const edge = put(tt, new THREE.TorusGeometry(3.05, 0.08, 6, 48), mat(i === 0 ? '#F2729B' : '#66768D', 0.3, i === 0 ? '#F2729B' : '#2B2F6B'), 0, 0.5, 0, false);
     edge.rotation.x = Math.PI / 2;
     if (i !== 0) {
       // Room for another ship: a dotted outline that glows faintly
       const empty = new THREE.Group();
       empty.userData.live = true;
-      const out = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.75, 6), new THREE.MeshBasicMaterial({ color: '#B48CF2', transparent: true, opacity: 0.6 }));
+      const out = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.75, 6), new THREE.MeshBasicMaterial({ color: '#C9A7FF', transparent: true, opacity: 0.6 }));
       out.rotation.x = -Math.PI / 2; out.position.y = 0.6;
       empty.add(out); disposables.push(out.geometry, out.material as THREE.Material);
-      const gl = glow('#B48CF2', 5, 0.35); gl.position.y = 1.5; empty.add(gl);
+      const gl = glow('#C9A7FF', 5, 0.35); gl.position.y = 1.5; empty.add(gl);
       tt.add(empty);
       const sp = new THREE.Group(); sp.position.y = 1.5; tt.add(sp);
       sides.push({ empty, spin: sp });
@@ -312,7 +312,7 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
   const spinner = new THREE.Group();
   spinner.position.y = 1.5;
   tables[1].add(spinner);
-  const hLight = new THREE.PointLight('#FFE3A8', 40, 22, 1.6);
+  const hLight = new THREE.PointLight('#FFF1A8', 40, 22, 1.6);
   hLight.position.set(0, WALL_H - 1.5, HALL_R + 6);
   room.add(hLight);
 
@@ -321,42 +321,42 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
   const show = new THREE.Group();
   show.rotation.y = showBay.a;
   group.add(show);
-  const showFloor = put(show, new THREE.PlaneGeometry(28, 16), mat('#3B2A66', 0.35), 0, 0, HALL_R + 8, false);
+  const showFloor = put(show, new THREE.PlaneGeometry(28, 16), mat('#2B2F6B', 0.35), 0, 0, HALL_R + 8, false);
   showFloor.rotation.x = -Math.PI / 2; showFloor.receiveShadow = true;
-  put(show, rbox(28, WALL_H, 0.6, 0.05), mat('#2B2152', 0.6), 0, WALL_H / 2, HALL_R + 16, false);
-  const stripeCols = ['#E8443A', '#FFB84D', '#FFC93C', '#7BC74D', '#5EE0C8', '#3A86FF', '#B48CF2'];
+  put(show, rbox(28, WALL_H, 0.6, 0.05), mat('#1C1A4A', 0.6), 0, WALL_H / 2, HALL_R + 16, false);
+  const stripeCols = ['#E5484D', '#F5A524', '#FFD84D', '#7BC74D', '#2EC4B6', '#3BA7E8', '#C9A7FF'];
   stripeCols.forEach((c, i) => put(show, rbox(2.6, 0.4, 0.7, 0.05), mat(c, 0.3, c), -11.7 + i * 3.9, 7.2, HALL_R + 15.6, false));
-  for (const s of [-1, 1]) put(show, rbox(0.6, WALL_H, 16, 0.05), mat('#2B2152', 0.6), 14 * s, WALL_H / 2, HALL_R + 8, false);
-  put(show, rbox(28, 0.6, 16, 0.05), mat('#1B1640', 0.6), 0, WALL_H, HALL_R + 8, false);
+  for (const s of [-1, 1]) put(show, rbox(0.6, WALL_H, 16, 0.05), mat('#1C1A4A', 0.6), 14 * s, WALL_H / 2, HALL_R + 8, false);
+  put(show, rbox(28, 0.6, 16, 0.05), mat('#1C1A4A', 0.6), 0, WALL_H, HALL_R + 8, false);
   const bigTable = new THREE.Group();
   bigTable.position.set(0, 0, HALL_R + 8);
   show.add(bigTable);
-  put(bigTable, cyl(4.4, 4.7, 0.6, 56), mat('#E2E8F0', 0.3), 0, 0.3, 0, false);
-  const bigEdge = put(bigTable, new THREE.TorusGeometry(4.5, 0.12, 8, 64), mat('#B48CF2', 0.3, '#B48CF2'), 0, 0.6, 0, false);
+  put(bigTable, cyl(4.4, 4.7, 0.6, 56), mat('#CBD5E1', 0.3), 0, 0.3, 0, false);
+  const bigEdge = put(bigTable, new THREE.TorusGeometry(4.5, 0.12, 8, 64), mat('#C9A7FF', 0.3, '#C9A7FF'), 0, 0.6, 0, false);
   bigEdge.rotation.x = Math.PI / 2;
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; put(bigTable, sphere(0.12, 8, 6), mat('#FFE680', 0.3, '#FFE680'), Math.cos(a) * 4.5, 0.75, Math.sin(a) * 4.5, false); }
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; put(bigTable, sphere(0.12, 8, 6), mat('#FFF1A8', 0.3, '#FFF1A8'), Math.cos(a) * 4.5, 0.75, Math.sin(a) * 4.5, false); }
   const showSpin = new THREE.Group();
   showSpin.position.y = 2.2;
   bigTable.add(showSpin);
   // Podiums with ship shapes along the back wall
   for (const x of [-10, -5.5, 5.5, 10]) {
-    put(show, cyl(1.1, 1.3, 0.8, 24), mat('#5B4A99', 0.4), x, 0.4, HALL_R + 13.5, false);
-    const sil = put(show, new THREE.SphereGeometry(0.7, 16, 10), mat('#B48CF2', 0.3, '#7C5CFF'), x, 1.6, HALL_R + 13.5, false);
+    put(show, cyl(1.1, 1.3, 0.8, 24), mat('#5B3FA8', 0.4), x, 0.4, HALL_R + 13.5, false);
+    const sil = put(show, new THREE.SphereGeometry(0.7, 16, 10), mat('#C9A7FF', 0.3, '#8B5CF6'), x, 1.6, HALL_R + 13.5, false);
     sil.scale.set(0.7, 0.7, 1.6);
   }
-  const spot = new THREE.SpotLight('#FFF3E0', 160, 26, 0.55, 0.5, 1.4);
+  const spot = new THREE.SpotLight('#FFF4DC', 160, 26, 0.55, 0.5, 1.4);
   spot.position.set(0, WALL_H - 0.5, HALL_R + 4);
   spot.target = bigTable;
   show.add(spot);
-  const sLight = new THREE.PointLight('#D9C8FF', 30, 22, 1.6);
+  const sLight = new THREE.PointLight('#C9A7FF', 30, 22, 1.6);
   sLight.position.set(0, WALL_H - 2, HALL_R + 10);
   show.add(sLight);
   let showHold = 0;
 
   // Info desk with Skye, and the hologram of the galaxy above it
-  put(solid, cyl(DESK_R, DESK_R + 0.3, 1.3, 48), mat('#F4F6FB', 0.4), 0, 0.65, 0, false);
-  put(solid, cyl(DESK_R + 0.2, DESK_R + 0.2, 0.18, 48), mat('#7C5CFF', 0.3, '#3B2A99'), 0, 1.35, 0, false);
-  put(solid, cyl(1.6, 1.8, 0.4, 24), mat('#2B3358', 0.4), 0, 0.2, 0, false);
+  put(solid, cyl(DESK_R, DESK_R + 0.3, 1.3, 48), mat('#FFFFFF', 0.4), 0, 0.65, 0, false);
+  put(solid, cyl(DESK_R + 0.2, DESK_R + 0.2, 0.18, 48), mat('#8B5CF6', 0.3, '#5B3FA8'), 0, 1.35, 0, false);
+  put(solid, cyl(1.6, 1.8, 0.4, 24), mat('#2B2F6B', 0.4), 0, 0.2, 0, false);
   const sky = skye();
   sky.scale.setScalar(1.5);
   sky.position.set(0, 0.4, 2.2);
@@ -364,18 +364,18 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
   const holo = new THREE.Group();
   holo.position.y = 6.2;
   group.add(holo);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.2, 4.4, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#5EE0C8', transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.2, 4.4, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#2EC4B6', transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   beam.position.y = -2.4;
   holo.add(beam); disposables.push(beam.geometry, beam.material as THREE.Material);
   const mini = new THREE.Group();
   holo.add(mini);
-  const miniCols = ['#FF8FAB', '#D7DEE8', '#6CC56B', '#5EE0C8', '#FFB84D', '#E8443A', '#B48CF2'];
+  const miniCols = ['#F2729B', '#CBD5E1', '#7BC74D', '#2EC4B6', '#F5A524', '#E5484D', '#C9A7FF'];
   miniCols.forEach((c, i) => {
     const a = (i / miniCols.length) * Math.PI * 2;
     const r = i < 3 ? 1.6 : 2.8;
     put(mini, sphere(i === 1 ? 0.45 : 0.32, 12, 8), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: i < 3 ? 0.95 : 0.45 }), Math.cos(a) * r, Math.sin(i) * 0.3, Math.sin(a) * r, false);
   });
-  mini.add(glow('#BFEFFF', 6, 0.45));
+  mini.add(glow('#BFE6FF', 6, 0.45));
 
   // Planters between the bays
   const planters: { x: number; z: number }[] = [];
@@ -384,16 +384,16 @@ export function buildInterior(pilot: { animal: AnimalId; colour: string }, trim:
     const x = Math.sin(a) * PLANTER_R, z = Math.cos(a) * PLANTER_R;
     planters.push({ x, z });
     put(solid, cyl(1.3, 1.1, 1.1, 20), mat('#FFF8EC', 0.5), x, 0.55, z, false);
-    put(solid, cyl(1.15, 1.15, 0.1, 20), mat('#7A5230', 0.9), x, 1.1, z, false);
-    const leaf = mat(['#5DB143', '#6CC56B', '#3F8F4F'][i % 3], 0.5);
+    put(solid, cyl(1.15, 1.15, 0.1, 20), mat('#A86B3C', 0.9), x, 1.1, z, false);
+    const leaf = mat(['#5DB143', '#7BC74D', '#5DB143'][i % 3], 0.5);
     for (let k = 0; k < 3; k++) put(solid, sphere(0.6 + k * 0.08, 12, 8), leaf, x + Math.cos(k * 2.1) * 0.45, 1.6 + k * 0.35, z + Math.sin(k * 2.1) * 0.45, false);
-    put(solid, sphere(0.18, 8, 6), mat(['#F2729B', '#FFC93C', '#B48CF2'][i % 3], 0.4), x + 0.3, 2.5, z, false);
+    put(solid, sphere(0.18, 8, 6), mat(['#F2729B', '#FFD84D', '#C9A7FF'][i % 3], 0.4), x + 0.3, 2.5, z, false);
   }
 
   // Soft lights round the hall
-  const hemi = new THREE.HemisphereLight('#FFFFFF', '#8E9BC0', 0.9);
+  const hemi = new THREE.HemisphereLight('#FFFFFF', '#94A3B8', 0.9);
   group.add(hemi);
-  const centreLight = new THREE.PointLight('#FFF3E0', 60, 45, 1.4);
+  const centreLight = new THREE.PointLight('#FFF4DC', 60, 45, 1.4);
   centreLight.position.set(0, WALL_H + 2, 0);
   group.add(centreLight);
 

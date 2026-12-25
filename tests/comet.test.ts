@@ -6,6 +6,7 @@ import { introLine } from '../src/games/comet/lines';
 import { cometSave, legacyPatrolBest, recordJob } from '../src/games/comet/progress';
 import { flyStats, shipById } from '../src/games/comet/economy/rules';
 import { addPlayer } from '../src/core/profiles';
+import { STOPS } from '../src/games/comet/economy/rules';
 import { sceneTimers } from '../src/core/timers';
 import { migrateV1, type Store } from '../src/core/save';
 import { initState } from '../src/core/state';
@@ -26,7 +27,7 @@ describe('Comet Couriers jobs', () => {
   });
 
   it('names the right planet in the very first line', () => {
-    expect(introLine()).toContain(PLANET_NAMES[JOBS[0].to]);
+    expect(introLine()).toContain(STOPS[JOBS[0].to].name);
     for (const [id, name] of Object.entries(PLANET_NAMES)) if (id !== JOBS[0].to) expect(introLine()).not.toContain(name);
   });
 

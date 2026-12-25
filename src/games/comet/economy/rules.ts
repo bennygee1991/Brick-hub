@@ -378,8 +378,8 @@ export function applyShipOp(w0: CometWallet, o: ShipOp): { wallet: CometWallet }
   if (!ship) return { error: 'No such ship' };
   if (o.op === 'buy') {
     if (w.ships[ship.id]) return { error: 'You already have this ship' };
-    if (w.rep < ship.rep) return { error: 'Needs more reputation' };
-    if (w.credits < ship.price) return { error: 'Not enough credits' };
+    if (w.rep < ship.rep) return { error: 'Needs more thank-you stamps' };
+    if (w.credits < ship.price) return { error: 'Not enough tokens yet' };
     return { wallet: { ...w, credits: w.credits - ship.price, ships: { ...w.ships, [ship.id]: baseLevels() }, active: ship.id } };
   }
   if (o.op === 'starter') {
@@ -398,7 +398,7 @@ export function applyShipOp(w0: CometWallet, o: ShipOp): { wallet: CometWallet }
     const lv = w.ships[ship.id][o.slot];
     const cost = slotCost(ship, lv);
     if (cost === null) return { error: 'Already the best' };
-    if (w.credits < cost) return { error: 'Not enough credits' };
+    if (w.credits < cost) return { error: 'Not enough tokens yet' };
     return { wallet: { ...w, credits: w.credits - cost, ships: { ...w.ships, [ship.id]: { ...w.ships[ship.id], [o.slot]: (lv + 1) as 1 | 2 | 3 } } } };
   }
   return { error: 'Unknown action' };
@@ -420,7 +420,7 @@ export function checkStart(w: CometWallet, id: string, day: string): string | nu
   const c = contractById(id, day);
   if (!c) return 'No such contract today';
   if (rollDay(w, day).done.includes(id)) return 'Already delivered today';
-  if (w.rep < c.need) return 'Needs more reputation';
+  if (w.rep < c.need) return 'Needs more thank-you stamps';
   const hq = mendWallet(w).hq;
   if (c.desk === 'big' && hq.office < 2) return 'Needs a bigger Dispatch Office';
   if (c.desk === 'regional' && hq.office < 3) return 'Needs a bigger Dispatch Office';
@@ -548,7 +548,7 @@ export function applyCompanyOp(w0: CometWallet, o: CompanyOp, now: number, day: 
     const def = HQ[o.part];
     if (rank < def.rank[lv - 1]) return { error: `Needs the rank ${RANKS[def.rank[lv - 1]].name}` };
     const cost = def.cost[lv - 1];
-    if (w.credits < cost) return { error: 'Not enough credits' };
+    if (w.credits < cost) return { error: 'Not enough tokens yet' };
     return { wallet: { ...w, credits: w.credits - cost, hq: { ...w.hq, [o.part]: (lv + 1) as 1 | 2 | 3 } } };
   }
   const pilot = pilotById(String(o.pilot ?? ''));
@@ -557,7 +557,7 @@ export function applyCompanyOp(w0: CometWallet, o: CompanyOp, now: number, day: 
     if (w.crew[pilot.id]) return { error: 'Already in your crew' };
     if (rank < HIRE_RANK) return { error: `Needs the rank ${RANKS[HIRE_RANK].name}` };
     if (Object.keys(w.crew).length >= w.hq.bays) return { error: 'No room: build more fleet bays' };
-    if (w.credits < pilot.cost) return { error: 'Not enough credits' };
+    if (w.credits < pilot.cost) return { error: 'Not enough tokens yet' };
     return { wallet: { ...w, credits: w.credits - pilot.cost, crew: { ...w.crew, [pilot.id]: { trips: 0 } } } };
   }
   const m = w.crew[pilot.id];
@@ -568,7 +568,7 @@ export function applyCompanyOp(w0: CometWallet, o: CompanyOp, now: number, day: 
     if (o.ship === w.active) return { error: 'You are flying that ship' };
     if (Object.values(w.crew).some((x) => x.trip?.ship === o.ship)) return { error: 'Another pilot is flying it' };
     if (!TRIP_STOPS.includes(o.to)) return { error: 'No such place' };
-    if (w.rep < REGION_REP[STOPS[o.to].region]) return { error: 'Needs more reputation' };
+    if (w.rep < REGION_REP[STOPS[o.to].region]) return { error: 'Needs more thank-you stamps' };
     const plan = tripPlan(w, pilot, o.ship, o.to);
     return { wallet: { ...w, crew: { ...w.crew, [pilot.id]: { ...m, trip: { ship: o.ship, to: o.to, started: now, ...plan } } } } };
   }

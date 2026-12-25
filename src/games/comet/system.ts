@@ -42,9 +42,9 @@ export interface SystemWorld {
 }
 
 export const PLANET_DEFS: { id: PlanetId; name: string; x: number; z: number; r: number; colour: string }[] = [
-  { id: 'jellybean', name: 'Jellybean', x: 0, z: 0, r: 16, colour: '#FF8FAB' },
-  { id: 'hootle', name: 'Hootle Moon', x: 170, z: -150, r: 13, colour: '#6BAA5A' },
-  { id: 'fizz', name: 'Fizz', x: -190, z: -135, r: 17, colour: '#4CC9F0' },
+  { id: 'jellybean', name: 'Jellybean', x: 0, z: 0, r: 16, colour: '#F2729B' },
+  { id: 'hootle', name: 'Hootle Moon', x: 170, z: -150, r: 13, colour: '#5DB143' },
+  { id: 'fizz', name: 'Fizz', x: -190, z: -135, r: 17, colour: '#7DD3FC' },
 ];
 export const BELT = { inner: 98, outer: 124 };
 
@@ -79,10 +79,10 @@ const rng = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return
 
 function lollipop(col: string): THREE.Group {
   const g = new THREE.Group();
-  put(g, cyl(0.12, 0.12, 2.4, 8), mat('#FBFBF8', 0.4), 0, 1.2, 0);
+  put(g, cyl(0.12, 0.12, 2.4, 8), mat('#FFFFFF', 0.4), 0, 1.2, 0);
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const x = c.getContext('2d')!;
-  x.fillStyle = '#FBFBF8'; x.fillRect(0, 0, 64, 64);
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 64, 64);
   x.strokeStyle = col; x.lineWidth = 7; x.beginPath();
   for (let a = 0; a < 14; a += 0.2) { const r = a * 2.2; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
   x.stroke();
@@ -97,8 +97,8 @@ function lollipop(col: string): THREE.Group {
 
 function pine(scale = 1): THREE.Group {
   const g = new THREE.Group();
-  put(g, cyl(0.15, 0.2, 0.8, 8), mat('#8A5A32', 0.7), 0, 0.4, 0);
-  for (let i = 0; i < 3; i++) put(g, cone(1.0 - i * 0.22, 1.2, 10), mat(i % 2 ? '#3F8F4F' : '#4FA35C', 0.6), 0, 1.0 + i * 0.65, 0);
+  put(g, cyl(0.15, 0.2, 0.8, 8), mat('#A86B3C', 0.7), 0, 0.4, 0);
+  for (let i = 0; i < 3; i++) put(g, cone(1.0 - i * 0.22, 1.2, 10), mat(i % 2 ? '#5DB143' : '#5DB143', 0.6), 0, 1.0 + i * 0.65, 0);
   g.scale.setScalar(scale);
   return g;
 }
@@ -117,29 +117,29 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
 
   if (def.id === 'jellybean') {
     put(spin, sphere(def.r, 48, 32), mat(def.colour, 0.55), 0, 0, 0);
-    const candy = ['#FFC2D6', '#FFD6A5', '#CDB4FF', '#A0E7E5', '#FFF1A8'];
+    const candy = ['#F2729B', '#FFC2A1', '#C9A7FF', '#9EE6C9', '#FFF1A8'];
     for (let i = 0; i < 26; i++) {
       const hill = new THREE.Mesh(sphere(2 + R() * 2.5, 18, 12), mat(candy[i % candy.length], 0.5));
       onSurface(spin, hill, def.r, (R() - 0.5) * 2.6, R() * Math.PI * 2, 1.4 + R());
       hill.scale.y = 0.55;
     }
-    for (let i = 0; i < 22; i++) onSurface(spin, lollipop(['#E8443A', '#3A86FF', '#7BC74D', '#B48CF2'][i % 4]), def.r, (R() - 0.5) * 2.4, R() * Math.PI * 2, 0.1);
+    for (let i = 0; i < 22; i++) onSurface(spin, lollipop(['#E5484D', '#3BA7E8', '#7BC74D', '#C9A7FF'][i % 4]), def.r, (R() - 0.5) * 2.4, R() * Math.PI * 2, 0.1);
     for (let i = 0; i < 30; i++) { const gd = new THREE.Mesh(cone(0.45, 0.7, 12), mat(candy[(i + 2) % candy.length], 0.3)); onSurface(spin, gd, def.r, (R() - 0.5) * 2.8, R() * Math.PI * 2, 0); }
     // Courier HQ: a tin-rocket tower with a parcel sign, and Gran Galaxy outside
     const hq = new THREE.Group();
-    put(hq, cyl(2.4, 2.8, 4.2, 28), mat('#FBFBF8', 0.4), 0, 2.1, 0);
-    put(hq, new THREE.TorusGeometry(2.45, 0.22, 8, 28), mat('#E8443A', 0.4), 0, 3.3, 0).rotation.x = Math.PI / 2;
-    put(hq, cone(2.4, 2.8, 28), mat('#E8443A', 0.4), 0, 5.6, 0);
-    put(hq, sphere(0.3, 10, 8), mat('#FFB84D', 0.2, '#FFB84D'), 0, 7.1, 0, false);
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; put(hq, cyl(0.45, 0.45, 0.1, 16), mat('#7DD3FC', 0.1, '#1E6091'), Math.cos(a) * 2.42, 2.6, Math.sin(a) * 2.42, false).rotation.set(Math.PI / 2, 0, -a + Math.PI / 2); }
+    put(hq, cyl(2.4, 2.8, 4.2, 28), mat('#FFFFFF', 0.4), 0, 2.1, 0);
+    put(hq, new THREE.TorusGeometry(2.45, 0.22, 8, 28), mat('#E5484D', 0.4), 0, 3.3, 0).rotation.x = Math.PI / 2;
+    put(hq, cone(2.4, 2.8, 28), mat('#E5484D', 0.4), 0, 5.6, 0);
+    put(hq, sphere(0.3, 10, 8), mat('#F5A524', 0.2, '#F5A524'), 0, 7.1, 0, false);
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; put(hq, cyl(0.45, 0.45, 0.1, 16), mat('#7DD3FC', 0.1, '#3B5BDB'), Math.cos(a) * 2.42, 2.6, Math.sin(a) * 2.42, false).rotation.set(Math.PI / 2, 0, -a + Math.PI / 2); }
     const box = put(hq, rbox(1.4, 1.2, 1.2, 0.12), mat('#D9A066', 0.6), 0, 1.0, 2.8);
-    put(hq, rbox(1.45, 0.16, 1.25, 0.03), mat('#E8443A', 0.4), 0, 1.0, 2.8, false); void box;
+    put(hq, rbox(1.45, 0.16, 1.25, 0.03), mat('#E5484D', 0.4), 0, 1.0, 2.8, false); void box;
     const gran = granGalaxy(); gran.position.set(3.6, 0, 2); gran.rotation.y = 0.5; gran.scale.setScalar(1.2);
     hq.add(gran);
     top.add(hq);
     // Candy-stripe ring round the planet
     const ringC = document.createElement('canvas'); ringC.width = 256; ringC.height = 4;
-    const rx = ringC.getContext('2d')!; for (let i = 0; i < 16; i++) { rx.fillStyle = i % 2 ? '#FFC2D6' : '#FBFBF8'; rx.fillRect(i * 16, 0, 16, 4); }
+    const rx = ringC.getContext('2d')!; for (let i = 0; i < 16; i++) { rx.fillStyle = i % 2 ? '#F2729B' : '#FFFFFF'; rx.fillRect(i * 16, 0, 16, 4); }
     const rt = new THREE.CanvasTexture(ringC); rt.colorSpace = THREE.SRGBColorSpace;
     const pr = new THREE.Mesh(new THREE.TorusGeometry(def.r + 5, 0.5, 8, 80), new THREE.MeshStandardMaterial({ map: rt, roughness: 0.4 }));
     pr.rotation.x = Math.PI / 2 + 0.35;
@@ -147,15 +147,15 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
     anims.push((dt) => (pr.rotation.z += dt * 0.08));
   } else if (def.id === 'hootle') {
     put(spin, sphere(def.r, 48, 32), mat(def.colour, 0.7), 0, 0, 0);
-    for (let i = 0; i < 14; i++) { const cr = new THREE.Mesh(cyl(1.4 + R(), 1.6 + R(), 0.5, 18), mat('#5A9449', 0.8)); onSurface(spin, cr, def.r, (R() - 0.5) * 2.6, R() * Math.PI * 2, 0.3); }
+    for (let i = 0; i < 14; i++) { const cr = new THREE.Mesh(cyl(1.4 + R(), 1.6 + R(), 0.5, 18), mat('#5DB143', 0.8)); onSurface(spin, cr, def.r, (R() - 0.5) * 2.6, R() * Math.PI * 2, 0.3); }
     for (let i = 0; i < 48; i++) onSurface(spin, pine(0.8 + R() * 0.7), def.r, (R() - 0.5) * 2.7, R() * Math.PI * 2, 0.1);
     // Owl post office: a hollow tree house with a red post box and owls
     const po = new THREE.Group();
-    put(po, cyl(2.0, 2.6, 5, 16), mat('#8A5A32', 0.8), 0, 2.5, 0);
-    put(po, sphere(3.2, 18, 12), mat('#4FA35C', 0.6), 0, 6, 0).scale.set(1, 0.75, 1);
-    put(po, cyl(0.9, 0.9, 0.2, 18), mat('#3B2614', 0.8), 0, 2.4, 2.1, false).rotation.x = Math.PI / 2 - 0.15;
-    put(po, rbox(0.7, 1.1, 0.6, 0.15), mat('#E8443A', 0.4), 2.4, 0.6, 1.6);
-    for (const [x, yy, z] of [[1.8, 4.6, 1.6], [-1.9, 4.2, 1.4], [0, 3.6, 2.3]]) { const o = owl(['#A86B3C', '#C9A27A', '#8E6A4E'][Math.floor(x + 2) % 3]); o.position.set(x, yy, z); o.scale.setScalar(0.9); po.add(o); }
+    put(po, cyl(2.0, 2.6, 5, 16), mat('#A86B3C', 0.8), 0, 2.5, 0);
+    put(po, sphere(3.2, 18, 12), mat('#5DB143', 0.6), 0, 6, 0).scale.set(1, 0.75, 1);
+    put(po, cyl(0.9, 0.9, 0.2, 18), mat('#A86B3C', 0.8), 0, 2.4, 2.1, false).rotation.x = Math.PI / 2 - 0.15;
+    put(po, rbox(0.7, 1.1, 0.6, 0.15), mat('#E5484D', 0.4), 2.4, 0.6, 1.6);
+    for (const [x, yy, z] of [[1.8, 4.6, 1.6], [-1.9, 4.2, 1.4], [0, 3.6, 2.3]]) { const o = owl(['#A86B3C', '#D9A066', '#A86B3C'][Math.floor(x + 2) % 3]); o.position.set(x, yy, z); o.scale.setScalar(0.9); po.add(o); }
     top.add(po);
   } else {
     put(spin, sphere(def.r, 48, 32), new THREE.MeshPhysicalMaterial({ color: def.colour, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.1 }), 0, 0, 0);
@@ -163,20 +163,20 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
     const islands: THREE.Group[] = [];
     for (let i = 0; i < 7; i++) {
       const isl = new THREE.Group();
-      put(isl, sphere(1.6, 16, 10), mat('#F2D9A0', 0.8), 0, 0, 0).scale.set(1, 0.45, 1);
+      put(isl, sphere(1.6, 16, 10), mat('#FFF1A8', 0.8), 0, 0, 0).scale.set(1, 0.45, 1);
       put(isl, sphere(1.3, 16, 10), mat('#7BC74D', 0.6), 0, 0.35, 0).scale.set(1, 0.3, 1);
-      put(isl, cyl(0.1, 0.12, 1.4, 6), mat('#8A5A32'), 0.3, 1.1, 0);
+      put(isl, cyl(0.1, 0.12, 1.4, 6), mat('#A86B3C'), 0.3, 1.1, 0);
       put(isl, sphere(0.6, 10, 8), mat('#5DB143', 0.6), 0.3, 1.9, 0).scale.set(1.3, 0.5, 1.3);
       onSurface(spin, isl, def.r + 1.4, (R() - 0.5) * 2.2, R() * Math.PI * 2);
       islands.push(isl);
     }
     // Whale post office: a lighthouse on a big island at the top, with penguins
     const lh = new THREE.Group();
-    put(lh, sphere(4, 22, 14), mat('#F2D9A0', 0.8), 0, -0.6, 0).scale.set(1, 0.4, 1);
-    put(lh, cyl(1, 1.4, 5, 18), mat('#FBFBF8', 0.4), 0, 2.4, 0);
-    for (const yy of [1.4, 3.2]) put(lh, cyl(1.25 - yy * 0.06, 1.3 - yy * 0.06, 0.6, 18), mat('#3A86FF', 0.4), 0, yy, 0, false);
-    put(lh, sphere(0.9, 14, 10), mat('#FFF3B0', 0.2, '#FFE680'), 0, 5.5, 0, false);
-    put(lh, cone(1.2, 1, 18), mat('#E8443A', 0.4), 0, 6.5, 0);
+    put(lh, sphere(4, 22, 14), mat('#FFF1A8', 0.8), 0, -0.6, 0).scale.set(1, 0.4, 1);
+    put(lh, cyl(1, 1.4, 5, 18), mat('#FFFFFF', 0.4), 0, 2.4, 0);
+    for (const yy of [1.4, 3.2]) put(lh, cyl(1.25 - yy * 0.06, 1.3 - yy * 0.06, 0.6, 18), mat('#3BA7E8', 0.4), 0, yy, 0, false);
+    put(lh, sphere(0.9, 14, 10), mat('#FFF1A8', 0.2, '#FFF1A8'), 0, 5.5, 0, false);
+    put(lh, cone(1.2, 1, 18), mat('#E5484D', 0.4), 0, 6.5, 0);
     for (const [x, z] of [[2.6, 1], [-2.4, 1.6], [1.4, -2.6]]) { const p = penguin(); p.position.set(x, 0.6, z); p.rotation.y = Math.atan2(x, z); lh.add(p); }
     top.add(lh);
     const w = whale();
@@ -190,7 +190,7 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
     });
     // Bubbles rising off the sea
     const bub: THREE.Mesh[] = [];
-    const bm = new THREE.MeshPhysicalMaterial({ color: '#E0F7FF', transparent: true, opacity: 0.45, roughness: 0, clearcoat: 1, depthWrite: false });
+    const bm = new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.45, roughness: 0, clearcoat: 1, depthWrite: false });
     for (let i = 0; i < 26; i++) { const b = new THREE.Mesh(sphere(0.3 + R() * 0.5, 12, 8), bm); b.userData.seed = R() * 100; group.add(b); bub.push(b); }
     anims.push((_dt, t) => {
       for (const b of bub) {
@@ -206,12 +206,12 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
 
   // Landing ring stands on top of the planet, facing Jellybean (or north)
   const dir = def.id === 'jellybean' ? Math.PI : Math.atan2(-def.x, -def.z) + Math.PI;
-  const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.45, 12, 48), new THREE.MeshStandardMaterial({ color: '#FFB84D', emissive: '#FFB84D', emissiveIntensity: 0.7, roughness: 0.3 }));
+  const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.45, 12, 48), new THREE.MeshStandardMaterial({ color: '#F5A524', emissive: '#F5A524', emissiveIntensity: 0.7, roughness: 0.3 }));
   // Just before the pole, so you fly through it and on over the landmark
   const rxz = { x: def.x - Math.sin(dir) * 10, z: def.z - Math.cos(dir) * 10 };
   ringMesh.position.set(rxz.x, 0, rxz.z);
   ringMesh.rotation.y = dir;
-  const glowRing = glow('#FFE3A8', 16, 0.5);
+  const glowRing = glow('#FFF1A8', 16, 0.5);
   ringMesh.add(glowRing);
   // Course for the ring race: 8 rings in a loop round the planet
   const course: Planet['course'] = [];
@@ -237,7 +237,7 @@ export function buildSystem(): SystemWorld {
   {
     const N = 2200, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
     const R = rng(3);
-    const palette = [new THREE.Color('#FFFFFF'), new THREE.Color('#FFF3B0'), new THREE.Color('#BFEFFF'), new THREE.Color('#FFC2D6')];
+    const palette = [new THREE.Color('#FFFFFF'), new THREE.Color('#FFF1A8'), new THREE.Color('#BFE6FF'), new THREE.Color('#F2729B')];
     for (let i = 0; i < N; i++) {
       const u = R() * 2 - 1, a = R() * Math.PI * 2, r = 700 + R() * 200;
       const s = Math.sqrt(1 - u * u);
@@ -251,7 +251,7 @@ export function buildSystem(): SystemWorld {
     group.add(pts);
     const twinkles: THREE.Sprite[] = [];
     for (let i = 0; i < 70; i++) {
-      const s = glow(['#FFF3B0', '#BFEFFF', '#FFC2D6'][i % 3], 6 + R() * 8, 0.8);
+      const s = glow(['#FFF1A8', '#BFE6FF', '#F2729B'][i % 3], 6 + R() * 8, 0.8);
       const a = R() * Math.PI * 2, r = 250 + R() * 300;
       s.position.set(Math.cos(a) * r, -40 - R() * 120, Math.sin(a) * r);
       s.userData.ph = R() * 6;
@@ -259,7 +259,7 @@ export function buildSystem(): SystemWorld {
     }
     anims.push((_dt, t) => { for (const s of twinkles) (s.material as THREE.SpriteMaterial).opacity = 0.5 + Math.sin(t * 2 + (s.userData.ph as number)) * 0.35; });
     // Nebula clouds below the plane
-    const neb = ['#F2729B', '#5EE0C8', '#B48CF2', '#FF8FAB', '#4CC9F0'];
+    const neb = ['#F2729B', '#2EC4B6', '#C9A7FF', '#F2729B', '#7DD3FC'];
     for (let i = 0; i < 16; i++) {
       const s = glow(neb[i % neb.length], 220 + R() * 260, 0.22 + R() * 0.12);
       const a = R() * Math.PI * 2, r = 80 + R() * 420;
@@ -267,8 +267,8 @@ export function buildSystem(): SystemWorld {
       group.add(s);
     }
     // The Sparkle Sun
-    const sun = put(group, sphere(40, 32, 20), new THREE.MeshBasicMaterial({ color: '#FFE680' }), 420, -60, -620, false);
-    sun.add(glow('#FFD27A', 260, 0.9));
+    const sun = put(group, sphere(40, 32, 20), new THREE.MeshBasicMaterial({ color: '#FFF1A8' }), 420, -60, -620, false);
+    sun.add(glow('#FFF1A8', 260, 0.9));
   }
 
   // Planets
@@ -285,15 +285,15 @@ export function buildSystem(): SystemWorld {
     const g = new THREE.Group();
     g.position.set(l.x, -(l.r + 8), l.z);
     if (l.id === 'snowglobe') {
-      put(g, sphere(l.r * 0.8, 32, 20), mat('#E2EEF7', 0.6), 0, -l.r * 0.2, 0);
-      g.add(new THREE.Mesh(new THREE.SphereGeometry(l.r, 32, 20), new THREE.MeshPhysicalMaterial({ color: '#E0F7FF', transparent: true, opacity: 0.25, roughness: 0, clearcoat: 1, depthWrite: false })));
+      put(g, sphere(l.r * 0.8, 32, 20), mat('#CBD5E1', 0.6), 0, -l.r * 0.2, 0);
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(l.r, 32, 20), new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.25, roughness: 0, clearcoat: 1, depthWrite: false })));
       for (let i = 0; i < 6; i++) { const t = pine(1.2); const a = i; t.position.set(Math.cos(a) * 5, l.r * 0.55, Math.sin(a) * 5); g.add(t); }
     } else if (l.id === 'gizmo') {
       put(g, sphere(l.r, 32, 20), new THREE.MeshStandardMaterial({ color: '#94A3B8', roughness: 0.35, metalness: 0.5 }), 0, 0, 0);
-      for (let i = 0; i < 10; i++) { const b = rbox(2, 3 + (i % 4) * 1.5, 2, 0.2); const m = new THREE.Mesh(b, mat(['#CBD5E1', '#3BA7E8', '#FFC93C'][i % 3], 0.4)); onSurface(g, m, l.r, 0.6 + (i % 3) * 0.3, i * 0.63, 0); }
+      for (let i = 0; i < 10; i++) { const b = rbox(2, 3 + (i % 4) * 1.5, 2, 0.2); const m = new THREE.Mesh(b, mat(['#CBD5E1', '#3BA7E8', '#FFD84D'][i % 3], 0.4)); onSurface(g, m, l.r, 0.6 + (i % 3) * 0.3, i * 0.63, 0); }
     } else {
-      put(g, sphere(l.r, 32, 20), mat('#FFB84D', 0.8), 0, 0, 0);
-      for (let i = 0; i < 12; i++) { const d = new THREE.Mesh(sphere(3, 14, 10), mat('#F2C46D', 0.8)); onSurface(g, d, l.r, 0.3 + (i % 4) * 0.25, i * 0.52, 2); d.scale.y = 0.5; }
+      put(g, sphere(l.r, 32, 20), mat('#F5A524', 0.8), 0, 0, 0);
+      for (let i = 0; i < 12; i++) { const d = new THREE.Mesh(sphere(3, 14, 10), mat('#D9A066', 0.8)); onSurface(g, d, l.r, 0.3 + (i % 4) * 0.25, i * 0.52, 2); d.scale.y = 0.5; }
     }
     group.add(g);
   }
@@ -305,7 +305,7 @@ export function buildSystem(): SystemWorld {
     const lanes = planets.filter((p) => p.id !== 'jellybean').map((p) => Math.atan2(p.z, p.x)).concat([Math.atan2(-330, 0), Math.atan2(70, 330), Math.atan2(85, -345), Math.atan2(300, 40), Math.atan2(290, -150)]); // the last is the Star Lane to Comet Central
     const geo = new THREE.IcosahedronGeometry(1, 1);
     const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), 260);
-    const cols = ['#A39882', '#B9AE9A', '#8E8AA8', '#B48CF2', '#9AA3AF'];
+    const cols = ['#B9AE9A', '#B9AE9A', '#94A3B8', '#C9A7FF', '#94A3B8'];
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     let n = 0;
     for (let tries = 0; n < 260 && tries < 4000; tries++) {
@@ -342,10 +342,10 @@ export function buildSystem(): SystemWorld {
   const nest = new THREE.Group();
   nest.position.set(nestAt.x, -10, nestAt.z);
   {
-    put(nest, sphere(9, 28, 18), mat('#BFEFFF', 0.4), 0, 0, 0);
-    const tail = glow('#5EE0C8', 90, 0.6); tail.position.set(0, 0, -40); tail.scale.set(60, 40, 1); nest.add(tail);
-    for (let i = 0; i < 26; i++) { const tw = put(nest, cyl(0.25, 0.25, 9, 6), mat(i % 3 ? '#8A5A32' : '#FFC93C', 0.5, i % 3 ? undefined : '#B8860B'), 0, 9.4, 0); tw.rotation.set(Math.PI / 2, 0, (i / 26) * Math.PI * 2); tw.position.set(Math.cos(i) * 3.6, 9.4 + (i % 3) * 0.4, Math.sin(i) * 3.6); }
-    for (let i = 0; i < 12; i++) put(nest, sphere(0.6, 10, 8), new THREE.MeshStandardMaterial({ color: ['#FFC93C', '#E2E8F0', '#F2729B'][i % 3], metalness: 0.7, roughness: 0.2 }), Math.cos(i * 0.52) * 2, 10.2, Math.sin(i * 0.52) * 2, false);
+    put(nest, sphere(9, 28, 18), mat('#BFE6FF', 0.4), 0, 0, 0);
+    const tail = glow('#2EC4B6', 90, 0.6); tail.position.set(0, 0, -40); tail.scale.set(60, 40, 1); nest.add(tail);
+    for (let i = 0; i < 26; i++) { const tw = put(nest, cyl(0.25, 0.25, 9, 6), mat(i % 3 ? '#A86B3C' : '#FFD84D', 0.5, i % 3 ? undefined : '#F5A524'), 0, 9.4, 0); tw.rotation.set(Math.PI / 2, 0, (i / 26) * Math.PI * 2); tw.position.set(Math.cos(i) * 3.6, 9.4 + (i % 3) * 0.4, Math.sin(i) * 3.6); }
+    for (let i = 0; i < 12; i++) put(nest, sphere(0.6, 10, 8), new THREE.MeshStandardMaterial({ color: ['#FFD84D', '#CBD5E1', '#F2729B'][i % 3], metalness: 0.7, roughness: 0.2 }), Math.cos(i * 0.52) * 2, 10.2, Math.sin(i * 0.52) * 2, false);
   }
   nest.visible = false;
   nest.userData.live = true;

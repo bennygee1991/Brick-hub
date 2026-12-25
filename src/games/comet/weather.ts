@@ -94,7 +94,7 @@ export function makeWeather(o: WeatherOpts): Weather {
     pts.frustumCulled = false;
     group.add(pts);
   }
-  const fx: WeatherFx = { storm: 0, fog: 0, fogColour: o.fogColour ?? '#000000', tint: o.tint ?? 'transparent', tintAmount: 0, wind: { x: 0, z: 0 }, pull: { x: 0, z: 0 }, shake: 0, fuzz: 0 };
+  const fx: WeatherFx = { storm: 0, fog: 0, fogColour: o.fogColour ?? '#23324A', tint: o.tint ?? 'transparent', tintAmount: 0, wind: { x: 0, z: 0 }, pull: { x: 0, z: 0 }, shake: 0, fuzz: 0 };
   // The storm cycle
   let phase: 'calm' | 'storm' = 'calm';
   let left = o.firstCalm ?? 20 + R() * 15;
