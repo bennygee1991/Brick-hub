@@ -19,6 +19,8 @@ export function right(el: HTMLElement, first = true): void {
   sfx('coin', lift(streak));
   const box = el.closest<HTMLElement>('.hw-round');
   if (!box) return;
+  // And a wave from Curio, if he is here
+  box.classList.add('curio-waves'); setTimeout(() => box.classList.remove('curio-waves'), 1200);
   const to = box.querySelector<HTMLElement>('.hw-pips, .mu-badge') ?? box.querySelector<HTMLElement>('.hw-title');
   const o = box.getBoundingClientRect(), a = el.getBoundingClientRect(), b = to?.getBoundingClientRect();
   const x = a.left + a.width / 2 - o.left, y = a.top + a.height / 2 - o.top;

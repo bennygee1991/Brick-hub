@@ -60,6 +60,7 @@ export const SCIENCE_EXHIBITS: Exhibit[] = [
   },
   {
     pack: 'rocks', gallery: 'earth',
+    miniGames: ['fossil-dig'],
     greet: { young: 'Psst! I am very, very old!', older: 'I am very, very old. Every rock has a story. Want to hear mine?' },
     meet: { young: "Hello! I'm Curio. Let's dig into rocks and fossils!", older: "Welcome to Planet Earth! I'm Curio. Today we're rock detectives: how rocks form, and how fossils end up inside them." },
     find: { young: ['lava', 'fossil'], older: ['lava', 'layers', 'fossil', 'soil'] },

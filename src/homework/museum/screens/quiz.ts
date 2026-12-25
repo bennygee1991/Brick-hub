@@ -110,7 +110,7 @@ export function show(app: MuseumApp, p: DiscoveryPack, hello?: string): void {
     if (first) right++;
     ticketNow = app.answered(first, secs()) || ticketNow;
     pips.children[i]?.classList.add(first ? 'star' : 'done');
-    void say(cheer ?? ['Yes!', 'Well done!', 'Brilliant!', 'You got it!'][Math.floor(r() * 4)]).then(() => later(nextQ, 300));
+    void say(cheer ?? app.curio.line('quizRight')).then(() => later(nextQ, 300));
   }
 
   function nextQ() {
@@ -130,7 +130,7 @@ export function show(app: MuseumApp, p: DiscoveryPack, hello?: string): void {
       ? h('div', { class: 'disc-sticker', style: `--c:${p.colour}` }, h('span', { html: p.icon }), h('b', {}, `${p.title} sticker!`), starRow(app, p))
       : h('p', { class: 'fr-note' }, app.young ? 'Have another go to fill it with gold!' : `Get ${need} right to fill it with gold.`);
     endCard(s, { right, total: qs.length, ticket: app.ticket, ticketJustNow: ticketNow, extra: sticker, headline: passed ? (right === qs.length ? 'Every one right!' : 'You found out!') : undefined, onBack: () => app.go('exhibit', p, 'discover'), onAgain: () => app.go('quiz', p) });
-    if (passed) later(() => void app.say(`You earned the ${p.title} sticker!`, { queue: true }), 200);
+    if (passed) later(() => void app.say(app.curio.line('sticker', { pack: p.title }), { queue: true }), 200);
   }
   ask();
 }

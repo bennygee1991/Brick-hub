@@ -4042,3 +4042,84 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .mu3-says p { font-size: 17px; margin-bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .mu3-fade, .mu3-says { transition: none; } .mu-wobble, .mu-step.ticked .mu-step-n, .mu-stars .on svg { animation: none; } }
+/* Curio moves */
+.cu-lids { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: cu-blink 4.3s infinite; }
+.cu-peer { display: none; }
+.cu-body { transform-box: fill-box; transform-origin: 50% 100%; }
+.curio-talks .cu-body { animation: cu-bob .42s ease-in-out infinite alternate; }
+.curio-talks .cu-beak { transform-box: fill-box; transform-origin: 50% 0; animation: cu-beak .2s infinite alternate; }
+.cu-wing { transform-box: fill-box; transform-origin: 80% 0; }
+.curio-waves .cu-wing { animation: cu-wave .3s ease-in-out 4 alternate; }
+.curio-peers .cu-peer { display: inline; transform-box: fill-box; transform-origin: 90% 60%; animation: cu-peer 7s infinite; }
+.curio-peers .cu-glass { opacity: 0; }
+@keyframes cu-blink { 0%, 93%, 100% { transform: scaleY(0); } 96% { transform: scaleY(1); } }
+@keyframes cu-bob { to { transform: rotate(1.5deg) scaleY(.97); } }
+@keyframes cu-beak { to { transform: scaleY(1.5); } }
+@keyframes cu-wave { to { transform: rotate(75deg); } }
+@keyframes cu-peer { 0%, 55% { transform: translate(8px, 24px) scale(.35); } 62%, 92% { transform: none; } 100% { transform: translate(8px, 24px) scale(.35); } }
+.mu-peer { position: absolute; left: max(8px, env(safe-area-inset-left)); bottom: 6px; pointer-events: none; }
+.mu-peer svg { width: clamp(64px, 10vw, 118px); height: auto; display: block; }
+@media (prefers-reduced-motion: reduce) { .cu-lids, .cu-body, .cu-beak, .cu-wing, .cu-peer { animation: none !important; } }
+/* The museum map: a toy playset from above */
+.mu-hall.map { width: min(100%, 1120px); height: 100%; min-height: 0; justify-content: center; }
+.mu-map { position: relative; flex: 1 1 auto; min-height: 250px; max-height: 560px; display: grid; grid-template-columns: 1.15fr 1fr 1.15fr; gap: 12px; align-items: stretch; padding: 12px; border-radius: 34px; background: #D9A066; box-shadow: inset 0 0 0 6px #A86B3C, 0 8px 0 rgba(47, 59, 82, .18); }
+.mu-map.zoomed { display: block; }
+.mu-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mu-side > :last-child:nth-child(odd) { grid-column: span 2; }
+.mu-room-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 88px; padding: 6px; border: 7px solid var(--g); border-radius: 18px; background: color-mix(in srgb, var(--g) 16%, #FFF8EC); font: inherit; font-weight: 800; font-size: 17px; color: var(--ink); cursor: pointer; }
+.mu-room-btn::after { content: ''; position: absolute; top: 50%; width: 14px; height: 46px; margin-top: -23px; border-radius: 8px; background: #FFF1A8; }
+.mu-side:first-child .mu-room-btn::after { right: -13px; }
+.mu-side:last-child .mu-room-btn::after { left: -13px; }
+.mu-room-btn:active { transform: scale(.97); }
+.mu-room-btn:focus-visible, .mu-stairs:focus-visible, .mu-guide:focus-visible { outline: 5px solid var(--ink); outline-offset: 2px; }
+.mu-room-pic svg { width: clamp(44px, 11vmin, 104px); height: auto; display: block; }
+.mu-room-lights { display: flex; gap: 5px; }
+.mu-room-lights i { width: 15px; height: 15px; border-radius: 50%; background: #CBD5E1; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--g); }
+.mu-room-lights i.open { background: #2EC4B6; }
+.mu-room-lights i.gold { background: #FFD84D; box-shadow: 0 0 0 1.5px #F5A524; }
+.mu-atrium { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; align-self: center; justify-self: center; height: min(100%, 420px); aspect-ratio: 1; max-width: 100%; border-radius: 50%; background: radial-gradient(#FFF8EC 0 46%, #2EC4B6 47% 51%, #FFF8EC 52% 66%, #BFE6FF 67%); box-shadow: inset 0 0 0 7px #2EC4B6; }
+.mu-guide { min-width: 88px; min-height: 88px; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 40px; }
+.mu-guide svg { width: clamp(74px, 13vmin, 130px); height: auto; display: block; }
+.mu-stairs { display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 4px 14px; border: 0; border-radius: 18px; background: #FFD84D; box-shadow: 0 5px 0 #F5A524; font: inherit; font-weight: 800; font-size: 17px; color: var(--ink); cursor: pointer; }
+.mu-stairs .icon { width: 26px; height: 26px; }
+.mu-steps-pic { display: flex; align-items: flex-end; gap: 2px; } .mu-steps-pic i { width: 8px; background: #A86B3C; border-radius: 2px; height: 9px; } .mu-steps-pic i:nth-child(2) { height: 17px; } .mu-steps-pic i:nth-child(3) { height: 25px; }
+.mu-room { height: 100%; border-radius: 22px; padding: 10px 16px 16px; border: 8px solid var(--g); background: color-mix(in srgb, var(--g) 16%, #FFF8EC); overflow-y: auto; }
+.mu-room.in { animation: mu-zoom .3s ease-out; }
+@keyframes mu-zoom { from { transform: scale(.28); opacity: .3; } }
+.mu-room h3 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; font-size: 24px; } .mu-room h3 svg { width: 38px; height: 38px; }
+.mu-room .mu-cases { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.mu-room .mu-case { width: min(230px, 30%); min-width: 132px; }
+@media (min-height: 481px) { .mu-room { display: flex; flex-direction: column; justify-content: center; } .mu-room .mu-case { min-height: 230px; } .mu-room .mu-case-pic { width: 144px; height: 144px; } .mu-room .mu-case-pic .disc-obj-pic svg { width: 92px; height: 92px; } .mu-room h3 { font-size: 30px; margin-bottom: 18px; } .mu-room-btn { font-size: 20px; } }
+.mu-case-pic { position: relative; display: grid; place-items: center; width: 104px; height: 104px; }
+.mu-case-pic .mu-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mu-case-pic .disc-obj-pic svg { width: 66px; height: 66px; }
+.mu-map-foot { display: flex; align-items: center; gap: 12px; }
+.mu-hall.map .mu-crew { flex: 1; min-width: 200px; } .mu-hall.map .mu-bubble { margin: 0; } .mu-hall.map .mu-bubble::before { display: none; }
+.mu-hall.map .mu-dock { padding: 4px 12px; gap: 8px; border-radius: 20px; } .mu-hall.map .mu-pip svg { width: 84px; }
+/* The Fossil Dig */
+.fd { position: relative; }
+.fd-row { display: flex; align-items: stretch; gap: 12px; width: 100%; justify-content: center; }
+.fd-tray { position: relative; width: min(100%, calc(58vh * 1.6)); aspect-ratio: 8 / 5; border: 10px solid #A86B3C; border-radius: 26px; background: repeating-linear-gradient(4deg, #B9AE9A 0 26px, #CBD5E1 26px 30px, #B9AE9A 30px 58px); overflow: hidden; touch-action: none; cursor: none; outline-offset: 4px; }
+.fd-sand { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fd-fossil { position: absolute; transform: translate(-50%, -50%) rotate(var(--turn)); transition: transform .4s; }
+.fd-fossil svg { width: 100%; height: auto; display: block; }
+.fd-fossil.out { z-index: 2; animation: fd-out .7s ease-out; }
+@keyframes fd-out { 40% { transform: translate(-50%, -90%) scale(1.5); } }
+.fd-brush { position: absolute; z-index: 3; pointer-events: none; transform: translate(-22%, -88%); } .fd-brush svg { width: clamp(54px, 9vw, 92px); height: auto; display: block; }
+.fd-shelf { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; width: 84px; padding: 8px; border-radius: 20px; background: #FFF8EC; box-shadow: inset 0 0 0 5px #D9A066; }
+.fd-shelf span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 14px; background: rgba(217, 160, 102, .22); } .fd-shelf span.on { background: #FFF1A8; animation: pop .35s; } .fd-shelf svg { width: 86%; height: auto; }
+.mu-map-foot .mu-mine-btn { flex-direction: row; min-height: 60px; }
+.fd-card { position: absolute; inset: auto 0 0; z-index: 5; margin: 0 auto; width: min(96%, 760px); display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 28px; background: #FFF8EC; box-shadow: 0 0 0 5px #D9A066, 0 12px 30px rgba(47, 59, 82, .28); animation: pop .25s; }
+.fd-card[hidden] { display: none; } .fd-card > span svg { width: 84px; height: auto; display: block; } .fd-card > div { flex: 1; } .fd-q { display: block; font-size: 22px; margin-bottom: 8px; }
+.fd-card .fr-choices { margin: 0; } .fd-card .fr-choice { min-height: 60px; font-size: 19px; }
+.mu-fossils { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 14px 18px; border-radius: 22px; background: linear-gradient(#FFF8EC 80%, #D9A066 80%); } .mu-fossils > span { display: grid; justify-items: center; width: 92px; opacity: .22; filter: grayscale(1); } .mu-fossils > span.on { opacity: 1; filter: none; } .mu-fossils svg { width: 72px; height: 72px; } .mu-fossils small { font-size: 16px; font-weight: 700; }
+.mu-badge-stamp { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px 4px 6px; border: 3px dashed #A86B3C; border-radius: 40px; transform: rotate(-4deg); color: #A86B3C; } .mu-badge-stamp svg { width: 40px; height: 40px; }
+@media (max-height: 480px) {
+  .mu-map { min-height: 200px; gap: 8px; padding: 9px; border-radius: 24px; } .mu-side { gap: 8px; }
+  .mu-room-btn { min-height: 72px; font-size: 14px; border-width: 5px; gap: 1px; } .mu-room-pic svg { width: 36px; } .mu-room-lights i { width: 11px; height: 11px; }
+  .mu-guide { min-width: 72px; min-height: 72px; } .mu-guide svg { width: 62px; } .mu-atrium { gap: 2px; } .mu-stairs { min-height: 56px; font-size: 14px; padding: 2px 9px; }
+  .mu-room { padding: 4px 10px 10px; } .mu-room h3 { font-size: 19px; margin-bottom: 4px; } .mu-room h3 svg { width: 28px; height: 28px; }
+  .mu-room .mu-case { min-height: 120px; width: 150px; padding: 6px; } .mu-case-pic { width: 76px; height: 76px; } .mu-case-pic .disc-obj-pic svg { width: 48px; height: 48px; }
+  .mu-hall.map { gap: 8px; } .mu-hall.map .mu-bubble { font-size: 17px; padding: 8px 14px; } .mu-hall.map .mu-pip { display: none; } .mu-hall.map .mu-dock { padding: 0 6px; background: none; } .mu-hall.map .mu-crate-btn { min-width: 64px; }
+  .fd-tray { width: min(100%, calc(56vh * 1.6)); } .fd-shelf { width: 64px; } .fd-q { font-size: 18px; } .fd-card { padding: 8px 12px; } .fd-card > span svg { width: 56px; } .fd-card .fr-choice { min-height: 56px; font-size: 16px; }
+}

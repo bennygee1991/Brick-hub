@@ -1,3 +1,4 @@
+import { CURIO_LINES } from '../src/homework/museum/curioLines';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { DESIGNS } from '../src/discovery/designs';
@@ -210,7 +211,9 @@ describe('Inside the museum', () => {
     $('.mu-predict-opt[data-right="false"]')!.click();
     expect(day.wrong).toBe(before.w);
     expect(day.correct).toBe(before.c + 1);
-    expect($('.mu-result')!.textContent).toMatch(/Good thinking/);
+    const said = $('.mu-result')!.textContent!;
+    expect(CURIO_LINES.prediction.some((l) => said.includes(l.older))).toBe(true);
+    expect(said).not.toMatch(/wrong|not quite/i);
   });
   it('Again comes back after an earlier ticket, and hides only when the ticket has just been won', async () => {
     const { endCard } = await import('../src/homework/practice');

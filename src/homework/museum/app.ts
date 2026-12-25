@@ -15,7 +15,9 @@ import { h, htmlEl } from '../../ui/dom';
 import { noteAnswer } from '../learning';
 import { countAnswer, type Shell } from '../practice';
 import { hush, speak } from '../speech';
-import { CURIO } from './curio';
+import { babble, CURIO } from './curio';
+import { curioVoice, type CurioVoice } from './curioLines';
+import { onSpeaking } from '../../core/speak';
 import { museumLevel, planFor, type MuseumPlan } from './levels';
 import { dayKey } from './packs';
 import { fillRecord, rankOf } from './records';
@@ -50,6 +52,8 @@ export interface MuseumApp extends Life {
   child: Child;
   young: boolean;
   rng: () => number;
+  /** What Curio says, and his jokes. */
+  curio: CurioVoice;
   s: Shell;
   /** The museum to walk round, when this device can show it (none: the flat hall). */
   world: MuseumWorld | null;
@@ -86,10 +90,12 @@ export function museumApp(child: Child, s: Shell, rng: () => number): MuseumApp 
   const endLife = () => { token++; timers.forEach(clearTimeout); timers.clear(); };
 
   freshStreak();
+  // Curio bobs, wherever he is on the screen, while anybody is talking
+  const offTalk = onSpeaking((on) => s.box.parentElement?.classList.toggle('curio-talks', on));
   /** In the 3D museum the hall is the museum itself, and everything else is a panel over it. */
   const panel = (on: boolean) => { if (!app.world) return; if (on) app.world.cover(s.box); s.box.classList.toggle('mu3-away', !on); };
   const app: MuseumApp = {
-    child, young, rng, s, world: null, ticket: null, up: null, onArrow: null, onDigit: null,
+    child, young, rng, s, world: null, curio: curioVoice(young, rng), ticket: null, up: null, onArrow: null, onDigit: null,
     alive: () => !closed,
     later: () => {},
     go(id, ...args) {
@@ -111,7 +117,7 @@ export function museumApp(child: Child, s: Shell, rng: () => number): MuseumApp 
       (SCREENS[id] as (a: MuseumApp, ...x: unknown[]) => void)(app, ...args);
     },
     plan: () => planFor(museumLevel(child), young),
-    say: (text, o) => (closed ? Promise.resolve() : speak(text, o)),
+    say: (text, o) => { if (closed) return Promise.resolve(); babble(text); return speak(text, o); },
     tell(text, first) { s.setAgain(() => void app.say(text)); void app.say(first ?? text); },
     bubble: (text) => h('div', { class: 'mu-crew' }, htmlEl(CURIO), h('div', { class: 'nr-bubble mu-bubble', role: 'status' }, text)),
     answered(first, secs) {
@@ -140,7 +146,7 @@ export function museumApp(child: Child, s: Shell, rng: () => number): MuseumApp 
       const list = app.stagesOf(p);
       app.go('exhibit', p, list[list.indexOf(st) + 1]);
     },
-    close() { if (closed) return; closed = true; endLife(); hush(); app.world?.dispose(); s.close(); },
+    close() { if (closed) return; closed = true; endLife(); hush(); offTalk(); s.box.parentElement?.classList.remove('curio-talks'); app.world?.dispose(); s.close(); },
   };
   return app;
 }

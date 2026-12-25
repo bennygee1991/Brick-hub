@@ -43,8 +43,10 @@ export function show(app: MuseumApp, p: DiscoveryPack, focus?: Stage): void {
     b.querySelector('small')!.replaceChildren(...[0, 1, 2].map((k) => h('i', { class: `mu-play-star ${k < stars ? 'on' : ''}` }, iconEl('star'))));
     return b;
   });
-  const say = next ? (young ? `Let's ${next === 'meet' ? 'say hello' : `do ${STAGE_NAMES[next]}`}!` : `Next: ${STAGE_NAMES[next]}. ${STAGE_ABOUT[next].older}.`)
-    : (young ? 'You did it all! Well done!' : `You've finished this exhibit: ${p.title}. It's on show in My Museum.`);
+  const line = next ? app.curio.line('nextStage', { do: next === 'meet' ? 'say hello' : `do ${STAGE_NAMES[next]}`, stage: STAGE_NAMES[next], about: STAGE_ABOUT[next].older }) : app.curio.line('allDone', { pack: p.title });
+  // Between two stages is the place for a joke, now and then
+  const joke = focus && next && next !== list[0] ? app.curio.joke() : null;
+  const say = joke ? `${joke} ${line}` : line;
   const stamp = starCount(app.rec(p)) === 3 && !app.rec(p).stamped
     ? button({ icon: 'star', label: 'Stamp my Passport!', colour: 'orange', onClick: () => app.go('passport', p.id) }) : null;
   const back = button({ icon: 'back', label: 'Museum', colour: 'white', onClick: () => app.go('hall') });

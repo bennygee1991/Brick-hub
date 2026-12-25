@@ -14,7 +14,7 @@ function context(app: MuseumApp, p: DiscoveryPack, done: (made?: number[]) => vo
   const plan = app.plan();
   const { alive, later } = app;
   return {
-    s: app.s, young: plan.easy, r: app.rng, plan, alive, later,
+    s: app.s, young: plan.easy, r: app.rng, curio: app.curio, plan, alive, later,
     say: (t) => { if (alive()) void app.say(t); },
     answered: (first, secs) => { app.answered(first, secs); },
     note(key) {
@@ -59,7 +59,7 @@ export function game(app: MuseumApp, p: DiscoveryPack, id: string): void {
   if (!g || !play) return app.go('exhibit', p);
   app.up = () => app.go('exhibit', p);
   play({
-    ...context(app, p, () => app.go('exhibit', p)), game: g,
+    ...context(app, p, () => app.go('exhibit', p)), game: g, child: app.child,
     finish(right, total) {
       if (!app.alive()) return;
       const stars = right >= total ? 3 : right >= total * 0.6 ? 2 : 1;

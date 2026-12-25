@@ -118,6 +118,37 @@ the case) lifts the glass, the toy hops out and says its `greet` line, and the u
 
 ![](screenshots/mu3d-atrium.jpg) ![](screenshots/mu3d-gallery-animals.jpg) ![](screenshots/mu3d-phone.jpg)
 
+## The museum map (when the 3D museum is off)
+
+A grown-up can choose "Simple map" for a child (Family Settings, the museum panel). It is also what
+opens when a grown-up has turned Battery saver on, or the browser has no WebGL.
+
+- The whole museum from above: a round atrium with Curio, and a room for every gallery with its
+  picture and a light for each exhibit (grey new, teal begun, gold finished).
+- Tapping a room zooms in to its cases, 88 px or bigger. Escape or "Back to the map" zooms out, with
+  the keyboard back on the same room.
+- My Museum is up the stairs; the Passport and the Mystery Crate are at the foot.
+
+## Curio
+
+His lines are in `src/homework/museum/curioLines.ts`: a set for each moment, for both ages (Ezra's
+are 12 words at most), never the same one twice until the set has run out. There are 30 jokes, one at
+most every three minutes, and only between stages. He blinks, bobs while he talks, waves, looks
+through his magnifying glass on Investigate, and in the 3D museum walks to the next case.
+
+## Fossil Dig (rocks)
+
+Brush the sand off a tray to find three of five fossils: a finger, the mouse or the arrow keys. A
+fossil pops out when 80% of it shows. The ones not found yet are buried first, so two digs find all
+five. Found fossils stay on the shelf in My Museum (`progress.museum.fossils`), and all five earn the
+Fossil Hunter stamp in the Passport. Ebony-Rose gets a question about how fossils form for each one,
+answered by the rocks cards. There is no timer.
+
+| | |
+|---|---|
+| ![](screenshots/mu-map.jpg) The map | ![](screenshots/mu-map-room-phone.jpg) A room (phone) |
+| ![](screenshots/mu-fossil-dig.jpg) Fossil Dig | |
+
 ## How it is built
 
 `src/homework/discovery.ts` opens the museum and looks after the keys. `museum/app.ts` knows who is

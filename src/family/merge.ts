@@ -175,10 +175,11 @@ export function mergeExhibit(base: MuseumItemLike, older: MuseumItemLike): Museu
   set('nextReview', ahead.nextReview); set('reviewStep', ahead.reviewStep);
   return out;
 }
-interface MuseumLike { rank?: number; crates?: { day: string; ids: string[] }; [k: string]: unknown }
+interface MuseumLike { rank?: number; fossils?: string[]; crates?: { day: string; ids: string[] }; [k: string]: unknown }
 export function mergeMuseum(base: MuseumLike, older: MuseumLike): MuseumLike {
   const out: MuseumLike = { ...older, ...base };
   if (base.rank || older.rank) out.rank = Math.max(base.rank ?? 0, older.rank ?? 0);
+  if (base.fossils || older.fossils) out.fossils = both(older.fossils, base.fossils);
   if (base.crates && older.crates && older.crates.day > base.crates.day) out.crates = older.crates;
   return out;
 }

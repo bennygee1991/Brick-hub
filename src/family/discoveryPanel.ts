@@ -34,8 +34,12 @@ export function discoveryPanel(c: Child, rerender: () => void): HTMLElement {
       h('p', {}, h('b', {}, 'Sources: ')), h('ul', {}, ...p.sources.map((x) => h('li', { class: 'src' }, `${x.site}, "${x.title}": ${x.url}`))));
     return h('div', { class: 'disc-admin-row' }, h('span', { html: p.icon }), h('div', {}, h('b', {}, p.title), h('br'), h('small', {}, `Added ${p.added} · ${status}`)), toggle, facts);
   });
+  const flat = !!s.simpleMuseum;
+  const simple = button({ label: flat ? 'Simple map' : '3D museum', colour: flat ? 'white' : 'green', onClick: () => { settingsFor(c.key).simpleMuseum = !flat; touchFamily(); rerender(); } });
+  simple.setAttribute('aria-pressed', String(!flat));
   return h('div', {},
     h('div', { class: 'label', style: 'margin-top:16px' }, 'Discovery Table'),
     h('p', { class: 'install-hint', style: 'text-align:left;margin:0 0 8px' }, `${young ? 'Every card is read aloud, and the quiz has picture answers.' : 'Cards are at Year 3 reading level, with tap-to-see key words and the sources listed.'} New topics are written together in a chat and added with an update. Nothing is fetched from the internet.`),
+    h('div', { class: 'disc-admin-row' }, h('span'), h('div', {}, h('b', {}, 'How the museum looks'), h('br'), h('small', {}, 'A 3D place to walk round, or a simple map that is easier on an old tablet. Both have everything.')), simple),
     ...rows);
 }

@@ -4,7 +4,7 @@
  * How a game plays lives in src/homework/museum/minigames/, by the same id.
  */
 import type { Two } from './exhibits';
-import { ROCKET_PIC } from './pics4';
+import { BRUSH_PIC, ROCKET_PIC } from './pics4';
 import type { DiscoveryPack } from './types';
 
 export interface MiniGame {
@@ -29,6 +29,25 @@ export const MINI_GAMES: MiniGame[] = [
       end: { young: 'Hooray! You flew past them all!', older: 'You did it! Eight planets travel around the Sun, and you hopped to them all.' },
     },
     facts: [{ card: 0, evidence: 'there are eight planets: mercury, venus, earth, mars, jupiter, saturn, uranus and neptune' }],
+  },
+  {
+    id: 'fossil-dig', pack: 'rocks', icon: BRUSH_PIC,
+    title: { young: 'Fossil Dig', older: 'Fossil Dig' },
+    lines: {
+      start: { young: 'Brush the sand away! What is hiding?', older: 'Three fossils are buried in this tray. Brush the sand away gently to find them.' },
+      found: { young: 'You found {a} {fossil} fossil! It is very, very old.', older: 'You found {a} {fossil} fossil!' },
+      next: { young: 'Keep brushing! There is another one!', older: 'Well dug! There is more in the sand.' },
+      mary: { young: 'Mary Anning hunted fossils too! Find another one!', older: 'Mary Anning was a girl when she dug out a five-metre-long skeleton. See what else you can dig out!' },
+      end: { young: 'You found them all! They are in your museum!', older: 'All three found! They are on the fossil shelf in My Museum.' },
+      all: { young: 'Every fossil! You are a Fossil Hunter!', older: 'You have found every kind of fossil. You are a Fossil Hunter, and there is a stamp for it in your Passport!' },
+    },
+    facts: [
+      { card: 3, evidence: 'an animal dies and is quickly buried by mud or sand' },
+      { card: 3, evidence: 'more and more layers build up on top and squash the layers below into rock' },
+      { card: 3, evidence: 'water seeps into the bones and leaves minerals behind' },
+      { card: 3, evidence: 'this can take thousands or even millions of years' },
+      { card: 4, evidence: 'when mary was 12, her brother found a strange fossil skull, and about a year later she dug out its five-metre-long skeleton' },
+    ],
   },
 ];
 

@@ -59,6 +59,8 @@ export interface HomeworkSettings {
   roomTables?: string[] | null;
   /** Discovery packs a grown-up has taken off this child's table. */
   discoveryHidden?: string[];
+  /** The Discovery Museum as a flat map instead of a 3D place. */
+  simpleMuseum?: boolean;
   /** Learning level per subject, set by a grown-up, and whether it adjusts itself (see homework/learning.ts). */
   subjects?: Partial<Record<SubjectId, SubjectSetting>>;
   /** Access needs, kept apart from learning level: they never make the work easier or harder. */
@@ -185,6 +187,8 @@ export interface MuseumRecord {
   rank?: number;
   /** The crates delivered on one day. */
   crates?: { day: string; ids: string[] };
+  /** Fossils found in the Fossil Dig, by id: they stay on the shelf in My Museum. */
+  fossils?: string[];
 }
 
 export interface Progress {

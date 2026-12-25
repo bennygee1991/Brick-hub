@@ -4,6 +4,7 @@
  * into the shell's main area and calls `done` when the child has finished.
  * Everything is big buttons, so it works by touch and by keyboard.
  */
+import type { CurioVoice } from './curioLines';
 import { right as yay, wrong as boop } from './juice';
 import { sfx } from '../../core/audio';
 import { DESIGNS } from '../../discovery/designs';
@@ -24,6 +25,8 @@ export interface StageCtx {
   /** What this child's learning level changes. */
   plan: MuseumPlan;
   r: () => number;
+  /** One of Curio's lines for this moment. */
+  curio: CurioVoice;
   /** False once the stage has been left: nothing may draw or speak after that. */
   alive(): boolean;
   /** A timer that goes when the stage is left. */
@@ -52,7 +55,9 @@ export function investigate(x: StageCtx, e: Exhibit): void {
     return b;
   });
   const scene = h('div', { class: 'mu-scene' }, h('div', { html: sc.svg }), ...btns);
-  x.s.main.replaceChildren(h('div', { class: 'mu-stage mu-investigate' }, ask, scene, note));
+  // Curio is looking too, and what a big eye he has
+  const peer = h('div', { class: 'mu-peer curio-peers', 'aria-hidden': 'true', html: CURIO });
+  x.s.main.replaceChildren(h('div', { class: 'mu-stage mu-investigate' }, ask, scene, note, peer));
   const nameOf = (id: string) => sc.spots.find((s) => s.id === id)!.name;
   const show = () => {
     tries = 0; shownAt = performance.now();
@@ -69,16 +74,17 @@ export function investigate(x: StageCtx, e: Exhibit): void {
       b.append(h('span', { class: 'mu-spot-label' }, nameOf(id).replace(/^(the|a|an|some) /, '')));
       x.answered(tries === 0, (performance.now() - shownAt) / 1000);
       i++;
-      const t = ['Yes, you found it!', 'Well spotted!', 'Great looking!'][i % 3];
+      const t = x.curio.line('rightAnswer');
       note.textContent = t;
       if (i < ids.length) { x.say(t); x.later(show, 900); }
-      else { x.say('You found them all!'); x.later(() => predict(x, e), 1100); }
+      else { x.say(x.curio.line('allFound')); x.later(() => predict(x, e), 1100); }
       return;
     }
     tries++;
     boop(b);
     const t = `That's ${nameOf(id)}. Find ${nameOf(ids[i])}.`;
     note.textContent = t; x.say(t);
+    if (tries === x.plan.hintAfter) x.say(`${t} ${x.curio.line('hint')}`);
     if (tries >= x.plan.hintAfter) btns[sc.spots.findIndex((s) => s.id === ids[i])].classList.add('glow');
   }
   show();
@@ -110,7 +116,7 @@ function predict(x: StageCtx, e: Exhibit): void {
     // A prediction is a guess: having a go is what counts, so it is never a wrong answer
     x.answered(true, (performance.now() - shownAt) / 1000);
     opts.forEach((b, n) => { b.setAttribute('disabled', ''); if (n === pr.answer) b.classList.add('good'); });
-    const head = ok ? (x.young ? 'You guessed right!' : 'Your prediction was right!') : (x.young ? 'Good guess! Let\'s see...' : 'Good thinking! Scientists test their ideas. Here is what happens:');
+    const head = x.curio.line(ok ? 'predictionRight' : 'prediction');
     const res = x.young ? pr.result.young : pr.result.older;
     const next = button({ icon: 'play', label: 'Next', colour: 'green', big: true, onClick: () => x.done() });
     x.s.main.querySelector('.mu-predict')!.append(h('div', { class: 'mu-result' }, curioSays(`${head} ${res}`), h('div', { class: 'row' }, next)));
@@ -194,7 +200,7 @@ export function experiment(x: StageCtx, e: Exhibit): void {
     update();
   } });
   x.s.main.replaceChildren(h('div', { class: 'mu-stage mu-experiment' },
-    h('div', { class: 'mu-badge' }, iconEl('star'), x.young ? 'Try it out!' : 'Experiment'),
+    h('div', { class: 'mu-badge' }, iconEl('star'), x.curio.line('experimentStart')),
     h('div', { class: 'hw-asked mu-ask' }, how), h('div', { class: 'mu-exp-row' }, h('div', { class: 'mu-exp-lab' }, lab, h('div', { class: 'row mu-exp-foot' }, count, found)), book)));
   drawPage(); update();
   x.s.setAgain(() => x.say(how));
@@ -207,7 +213,7 @@ export function experiment(x: StageCtx, e: Exhibit): void {
       h('div', { class: 'mu-badge' }, iconEl('star'), 'What we found out'),
       curioSays(t), h('div', { class: 'row' }, done)));
     x.s.setAgain(() => x.say(t));
-    x.say(`Here's what we found out. ${t}`);
+    x.say(`${x.curio.line('foundOut')} ${t}`);
     done.focus();
   }
 }

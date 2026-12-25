@@ -22,6 +22,7 @@ import { museumApp } from './museum/app';
 import { openPack } from './museum/screens/hall';
 import { canWalk, openMuseumWorld } from './museum/world3d';
 import { shell } from './practice';
+import { speak } from './speech';
 
 export { packsFor, packState, type PackState } from './museum/packs';
 export { passMark } from './museum/levels';
@@ -37,6 +38,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
     window.removeEventListener('keydown', onKey);
     app.close();
     o.onClose({ ticket: app.ticket });
+    if (!app.ticket) void speak(app.curio.line('goodbye'));
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); if (app.up) app.up(); else if (app.world) app.world.back(); else leave(); return; }
@@ -55,7 +57,7 @@ export function openDiscovery(parent: HTMLElement, o: { child: Child; rng?: () =
       tryIt: (id: string) => app.go('tryIt', pack(id)), quiz: (id: string) => app.go('quiz', pack(id)), game: (id: string, g: string) => app.go('game', pack(id), g),
     };
   }
-  if (canWalk() && !flat) { try { app.world = openMuseumWorld(parent, app, { exhibit: (p) => openPack(app, p), leave }); } catch (e) { console.warn('The 3D museum could not open', e); app.world = null; } }
+  if (canWalk(o.child) && !flat) { try { app.world = openMuseumWorld(parent, app, { exhibit: (p) => openPack(app, p), leave }); } catch (e) { console.warn('The 3D museum could not open', e); app.world = null; } }
   app.go('hall');
   return leave;
 }

@@ -865,9 +865,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Museum M5**
 
-- [ ] **7** Curio comes alive
-- [ ] **8** 2D museum map fallback
-- [ ] **18** Mini game: Fossil Dig
+- [x] **7** Curio comes alive
+- [x] **8** 2D museum map fallback
+- [x] **18** Mini game: Fossil Dig
 
 **Session Museum M6**
 

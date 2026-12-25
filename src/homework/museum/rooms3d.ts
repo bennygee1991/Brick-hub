@@ -4,6 +4,7 @@
  * shapes, so the museum always works. world3d.ts walks the child round them.
  */
 import * as THREE from 'three';
+import { DOOR_PICS } from './doorPics';
 import { GALLERIES, type GalleryId } from '../../discovery/exhibits';
 import type { DiscoveryPack } from '../../discovery/types';
 import { signSprite } from '../../hub/signs';
@@ -78,6 +79,9 @@ export interface Curio3D {
   /** Talking: his beak goes, and he bobs. */
   talk: boolean;
   cheer(): void;
+  wave(): void;
+  /** Up goes the magnifying glass, and what a big eye there is behind it. */
+  look(): void;
   /** His cap blows off, and settles again. */
   capOff(): void;
   /** Something has bumped him. */
@@ -120,19 +124,27 @@ export function curio3d(): Curio3D {
   body.add(cap);
   for (const g of [cap, ...wings]) mergeStatic(g);
   beak.name = 'beak'; mergeStatic(body, true); mergeStatic(group, true);
+  // The eye behind the glass
+  const big = new THREE.Group();
+  big.position.set(0.22, 1.06, 0.72); big.visible = false;
+  put(big, sphere(0.36, 22, 16), white, 0, 0, 0, false).scale.z = 0.5; put(big, sphere(0.2, 16, 12), ink, 0, 0, 0.12, false).scale.z = 0.5; put(big, sphere(0.06, 8, 6), white, 0.07, 0.08, 0.2, false);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.05, 8, 28), mat(GOLD, 0.3)); rim.position.z = 0.1; big.add(rim); body.add(big);
+  let lookT = 0, waveT = 0;
   let cheerT = 0, capT = 0, bonkT = 0, jaw = 0;
   const c: Curio3D = {
     group, talk: false,
-    cheer: () => { cheerT = 1.4; }, capOff: () => { capT = 2.6; }, bonk: () => { bonkT = 0.9; },
+    cheer: () => { cheerT = 1.4; }, capOff: () => { capT = 2.6; }, bonk: () => { bonkT = 0.9; }, wave: () => { waveT = 1.6; }, look: () => { lookT = 1.8; },
     update(dt, t, calm) {
       cheerT = Math.max(0, cheerT - dt); capT = Math.max(0, capT - dt); bonkT = Math.max(0, bonkT - dt);
+      lookT = Math.max(0, lookT - dt); waveT = Math.max(0, waveT - dt);
+      big.visible = lookT > 0; if (lookT) big.scale.setScalar(Math.min(1, (1.8 - lookT) * 5, lookT * 5) || 0.01);
       const k = calm ? 0.3 : 1;
       body.position.y = Math.sin(t * 2) * 0.02 * k + (cheerT ? Math.abs(Math.sin(cheerT * 9)) * 0.3 * k : 0);
       body.rotation.z = c.talk ? Math.sin(t * 5) * 0.05 * k : 0;
       body.scale.y = 1 - (bonkT ? Math.sin((bonkT / 0.9) * Math.PI) * 0.2 * k : 0);
       jaw += ((c.talk ? 1 + Math.sin(t * 16) * 0.35 : 1) - jaw) * Math.min(1, dt * 14);
       beak.scale.set(jaw, 1, jaw);
-      const up = cheerT ? 1.9 : c.talk ? 0.5 + Math.sin(t * 6) * 0.2 * k : 0.1;
+      const up = cheerT ? 1.9 : waveT ? 1.7 + Math.sin(waveT * 12) * 0.4 * k : c.talk ? 0.5 + Math.sin(t * 6) * 0.2 * k : 0.1;
       wings[0].rotation.z += (-up - wings[0].rotation.z) * Math.min(1, dt * 9);
       wings[1].rotation.z += ((cheerT ? 1.9 : 0.12) - wings[1].rotation.z) * Math.min(1, dt * 9);
       // Up it goes, round it spins, and down it comes
@@ -379,17 +391,6 @@ function roomToy(id: string, group: THREE.Group, still: THREE.Group, blocks: Blo
 }
 
 const svg = (b: string, vb = '0 0 64 64') => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
-/** A picture for each door, for a child who can't read the name. */
-export const DOOR_PICS: Record<string, string> = {
-  plants: svg(`<path d="M32 60V30" stroke="#5DB143" stroke-width="5" stroke-linecap="round"/><path d="M32 48c-12 0-16-7-16-12 9 0 16 4 16 12zM32 44c10 0 15-6 15-11-9 0-15 4-15 11z" fill="#7BC74D"/><g fill="#F2729B" stroke="${INK}" stroke-width="2">${[0, 1, 2, 3, 4].map((k) => `<circle cx="${32 + Math.cos(k * 1.257 - 1.57) * 10}" cy="${19 + Math.sin(k * 1.257 - 1.57) * 10}" r="7"/>`).join('')}</g><circle cx="32" cy="19" r="6" fill="#FFD84D" stroke="${INK}" stroke-width="2"/>`),
-  animals: svg(`<g fill="#F5A524" stroke="${INK}" stroke-width="3"><circle cx="32" cy="42" r="14"/><circle cx="13" cy="28" r="7"/><circle cx="25" cy="16" r="7"/><circle cx="40" cy="16" r="7"/><circle cx="52" cy="28" r="7"/></g>`),
-  body: svg(`<circle cx="32" cy="32" r="25" fill="#FFC2A1" stroke="${INK}" stroke-width="3"/><path d="M9 26C12 8 52 8 55 26 44 18 20 18 9 26z" fill="#A86B3C" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="23" cy="34" r="4" fill="${INK}"/><circle cx="41" cy="34" r="4" fill="${INK}"/><path d="M23 44q9 8 18 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`),
-  space: svg(`<circle cx="32" cy="32" r="16" fill="#FFF1A8" stroke="${INK}" stroke-width="3"/><path d="M17 38C4 46 5 52 14 50 26 48 48 36 56 24 61 15 54 14 45 21" fill="none" stroke="#8B5CF6" stroke-width="5" stroke-linecap="round"/><path d="M10 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM52 44l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#FFD84D"/>`),
-  science: svg(`<path d="M25 6h14M28 7v18L12 52c-2 4 0 7 4 7h32c4 0 6-3 4-7L36 25V7" fill="#BFE6FF" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 41h24l7 12c1 2 0 4-2 4H15c-2 0-3-2-2-4z" fill="#3BA7E8"/><circle cx="27" cy="48" r="3" fill="#fff"/><circle cx="37" cy="45" r="2" fill="#fff"/>`),
-  earth: svg(`<path d="M6 54l16-28 10 12 9-15 17 31z" fill="#D9774B" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M22 26l7 8-9 4-4-3z" fill="#FFF8EC"/><circle cx="50" cy="13" r="8" fill="#FFD84D" stroke="#F5A524" stroke-width="2"/><path d="M8 16h18a6 6 0 0 0-1-12 8 8 0 0 0-14 2 5 5 0 0 0-3 10z" fill="#BFE6FF" stroke="${INK}" stroke-width="2"/>`),
-  new: svg(`<rect x="10" y="24" width="44" height="32" rx="4" fill="#C9A7FF" stroke="${INK}" stroke-width="3"/><path d="M27 24h10v32H27z" fill="#FFD84D"/><path d="M32 24C18 24 16 8 26 10c5 1 6 8 6 14zM32 24c14 0 16-16 6-14-5 1-6 8-6 14z" fill="#8B5CF6" stroke="${INK}" stroke-width="2.5"/>`),
-};
-
 /** The painted wall at the back of each gallery: a wide, simple picture with nothing to read. */
 function backdrop(id: string): string {
   const W = 512, H = 168;

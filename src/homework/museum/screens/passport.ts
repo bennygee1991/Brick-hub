@@ -1,6 +1,7 @@
 /** The Explorer Passport: a page for each gallery, a stamp for each finished exhibit, and the child's rank. */
 import { sfx } from '../../../core/audio';
 import { exhibitFor, GALLERIES } from '../../../discovery/exhibits';
+import { FOSSILS } from '../../../discovery/pics4';
 import type { DiscoveryPack } from '../../../discovery/types';
 import { progressFor, touchProgress } from '../../../family/family';
 import { button, h, htmlEl, iconEl } from '../../../ui/dom';
@@ -36,7 +37,7 @@ export function show(app: MuseumApp, at?: string): void {
   const cover = () => {
     const t = starTotal(c), r = rankOf(c), n = toNext(c);
     book.className = 'mu-passport cover';
-    book.replaceChildren(h('div', { class: 'mu-pass-crest' }, htmlEl(CURIO)), h('h2', {}, 'Explorer Passport'), h('b', { class: 'mu-pass-name' }, c.displayName), ribbon(r),
+    book.replaceChildren(h('div', { class: 'mu-pass-crest' }, htmlEl(CURIO)), h('h2', {}, 'Explorer Passport'), h('b', { class: 'mu-pass-name' }, c.displayName), ribbon(r), ...((progressFor(c.key).museum?.fossils?.length ?? 0) >= FOSSILS.length ? [h('div', { class: 'mu-badge-stamp', role: 'img', 'aria-label': 'Fossil Hunter' }, htmlEl(FOSSILS[0].pic), h('b', {}, 'Fossil Hunter'))] : []),
       h('div', { class: 'mu-pass-count' }, iconEl('star'), h('b', {}, String(t.have)), young ? null : h('small', {}, `of ${t.of}`)),
       n ? h('div', { class: 'mu-pass-next' }, h('div', { class: 'mu-pass-bar' }, h('i', { style: `width:${Math.round(n.done * 100)}%` })), h('small', {}, `${n.left} more ${n.left === 1 ? 'star' : 'stars'} to ${n.name}`)) : h('small', {}, 'Every star in the museum!'));
     app.tell(young ? `Your explorer passport! You are ${/^[AEIOU]/.test(RANKS[r].name) ? 'an' : 'a'} ${RANKS[r].name}. You have ${t.have} ${t.have === 1 ? 'star' : 'stars'}!` : `${RANKS[r].name}: ${t.have} of ${t.of} stars.`);

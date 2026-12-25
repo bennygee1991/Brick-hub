@@ -16,6 +16,7 @@ import { setMusic } from '../../core/music';
 import { getSave } from '../../core/state';
 import { exhibitFor, GALLERIES, type GalleryId } from '../../discovery/exhibits';
 import type { DiscoveryPack } from '../../discovery/types';
+import { settingsFor, type Child } from '../../family/family';
 import { freeOwn, mat, mergeStatic, put, rbox } from '../../hub/toy';
 import { button, h, htmlEl, iconEl } from '../../ui/dom';
 import { touchControls } from '../../ui/touchControls';
@@ -25,10 +26,11 @@ import { hush } from '../speech';
 import { walker, type Block } from '../walk';
 import type { MuseumApp } from './app';
 import { CURIO } from './curio';
+import { DOOR_PICS } from './doorPics';
 import { packsFor, packState } from './packs';
 import { PIP } from './pip';
 import { cratesToday, RANKS, rankOf, starCount } from './records';
-import { atrium, ATRIUM_R, curio3d, DOOR_PICS, gallery, plate, ROOM_D, ROOM_W, svgMaterial, type Case3D, type DoorSpot, type Room3D } from './rooms3d';
+import { atrium, ATRIUM_R, curio3d, gallery, plate, ROOM_D, ROOM_W, svgMaterial, type Case3D, type DoorSpot, type Room3D } from './rooms3d';
 import { pickSilly, type SillyId } from './silly';
 
 export interface MuseumWorld {
@@ -42,10 +44,10 @@ export interface MuseumWorld {
 }
 
 /** Can this device draw it, and does it want to? */
-export function canWalk(): boolean {
+export function canWalk(c?: Child): boolean {
   // Phones and tablets save battery without being asked, and still get the real museum (at a gentle rate, as in the
   // classroom). Only a grown-up asking for Battery saver means the flat one.
-  if (getSave().settings.saver === true || typeof WebGL2RenderingContext === 'undefined') return false;
+  if (getSave().settings.saver === true || (c && settingsFor(c.key).simpleMuseum) || typeof WebGL2RenderingContext === 'undefined') return false;
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 }
 
@@ -101,7 +103,7 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
   }
   function build(id: RoomId, from?: RoomId) {
     dropRoom();
-    roomId = id; path = []; goal = null; near = null; waking = null; vel.set(0, 0, 0);
+    roomId = id; curioPath = []; seenCase = false; path = []; goal = null; near = null; waking = null; vel.set(0, 0, 0);
     if (id === 'atrium') {
       room = atrium({ galleries: GALLERIES.map((g) => g.id).filter((g) => inRoom(g).length), arrivals: inRoom('new').length > 0, young, mine: MINE_PIC });
       const blocks: Block[] = [...room.blocks];
@@ -200,14 +202,19 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
     if (t.kind === 'case') { goBtn.replaceChildren(h('span', { class: 'mu3-go-pic', html: t.c.pack.icon }), h('span', {}, young ? 'Open!' : `Visit ${t.c.pack.title}`)); goBtn.setAttribute('aria-label', `Visit ${t.c.pack.title}`); }
     else { goBtn.replaceChildren(h('span', { class: 'mu3-go-pic q' }, '?'), h('span', {}, 'Open!')); goBtn.setAttribute('aria-label', 'Open a Mystery Crate'); }
   }
+  const nextCase = () => (room?.cases ?? []).find((k) => !app.rec(k.pack).passed && starCount(app.rec(k.pack)) < 3);
+  /** Curio hops along to a case, and waits beside it. */
+  let curioPath: { x: number; z: number }[] = [], seenCase = false;
+  const curioTo = (k: Case3D) => { curioPath = ground.route(curio.group.position, { x: k.stand.x + (k.stand.x > 0 ? -1.2 : 1.2), z: k.stand.z + 0.1 }); };
   function explain() {
     if (roomId === 'atrium') {
       const n = crates.length;
       if (!packs().length) return says('The museum is closed today. A grown-up can open the exhibits.');
-      const line = young ? 'Welcome to the museum! Tap a door!' : `Welcome to the Discovery Museum, ${c.displayName}! Walk through a door to see what is inside.`;
-      return says(n ? `${line} ${n > 1 ? (young ? 'And two crates for you!' : 'Pip has two Mystery Crates for you.') : young ? 'And a crate for you!' : 'Pip has a Mystery Crate for you.'}` : line);
+      const line = app.curio.line('hello', { name: c.displayName });
+      return says(n ? `${line} ${app.curio.line(n > 1 ? 'cratesArrive' : 'crateArrives')}` : line);
     }
-    const next = (room!.cases ?? []).find((k) => !app.rec(k.pack).passed && starCount(app.rec(k.pack)) < 3);
+    const next = nextCase();
+    if (next && seenCase) { curioTo(next); return says(app.curio.line('followMe', { pack: next.pack.title })); }
     return says(young ? (next ? `${nameOf(roomId)}! Tap a glass case!` : 'You did them all! Play again!') : next ? `${nameOf(roomId)}. ${next.pack.title} ${app.doneCount(next.pack) ? 'is waiting for you to come back' : 'would love a visit'}.` : `${nameOf(roomId)}. You have finished everything in here. Visit any case again.`);
   }
 
@@ -241,7 +248,7 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
     const e = exhibitFor(k.pack.id), hello = e && !greeted.has(k.pack.id) ? (young ? e.greet.young : e.greet.older) : '';
     facing = Math.atan2(k.group.position.x - pos.x, k.group.position.z - pos.z);
     if (isCalm()) { on.exhibit(k.pack); return; }
-    waking = k; near = null; drawNear();
+    waking = k; near = null; seenCase = true; drawNear();
     hush(); sfx('chime'); k.wake();
     const life = app.alive;
     const t0 = performance.now(), go = () => { if (waking === k && life() && !covered) { waking = null; on.exhibit(k.pack); } };
@@ -273,7 +280,7 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
       if (waking) { const t = thingAt(hit.object); if (t && t !== 'globe' && t.kind === 'case' && t.c === waking && t.c.play()) sfx('squeak'); return; }
       let o: THREE.Object3D | null = hit.object;
       while (o && o !== curio.group) o = o.parent;
-      if (o) { sfx('hoot'); curio.cheer(); void explain(); return; }
+      if (o) { sfx('hoot'); if (looked) curio.cheer(); else curio.look(); looked = !looked; void explain(); return; }
       const t = thingAt(hit.object);
       if (t === 'globe') { globeFact(); return; }
       if (t) { sfx('tap'); walkTo(t); return; }
@@ -282,6 +289,7 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
     if (!waking && ray.ray.intersectPlane(floor, p)) { goal = null; path = ground.route(pos, p); }
   }
   stage.renderer.domElement.addEventListener('pointerup', (ev) => tapAt(ev));
+  let looked = false;
   let spin = 0, lastFact = '';
   /** The globe tells something from an exhibit that is already finished. */
   function globeFact() {
@@ -290,7 +298,7 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
     if (!done.length) { void says(young ? 'Whee! Finish an exhibit, and I will tell you a secret!' : 'Whee! Finish an exhibit, and the globe will remember a fact for you.'); return; }
     const facts = done.flatMap((p) => p.cards.map((k) => (young ? k.young : k.older).wow.replaceAll('**', ''))).filter((f) => f !== lastFact);
     lastFact = facts[Math.floor(app.rng() * facts.length) % facts.length] ?? lastFact;
-    void says(lastFact);
+    void says(`Ooh! ${lastFact}`);
   }
 
   // ---------------------------------------------------------------- every frame
@@ -341,6 +349,11 @@ export function openMuseumWorld(parent: HTMLElement, app: MuseumApp, on: { exhib
     }
     room.update(dt, t, calm);
     if (room.globe && spin > 0) { spin = Math.max(0, spin - dt * 0.7); if (!calm) room.globe.rotation.y += dt * 7 * spin; }
+    if (curioPath.length && !waking) {
+      const g = curio.group.position, dx = curioPath[0].x - g.x, dz = curioPath[0].z - g.z, d = Math.hypot(dx, dz);
+      if (d < 0.15) { curioPath.shift(); if (!curioPath.length) { curio.wave(); curio.group.rotation.y = 0; } }
+      else { const v = Math.min(d, dt * 3.4); g.x += (dx / d) * v; g.z += (dz / d) * v; g.y = calm ? 0 : Math.abs(Math.sin(t * 9)) * 0.22; curio.group.rotation.y = Math.atan2(dx, dz); }
+    } else if (roomId !== 'atrium') curio.group.position.y = 0;
     curio.talk = isSpeaking();
     curio.update(dt, t, calm);
     av.group.position.set(pos.x, 0.05, pos.z);
