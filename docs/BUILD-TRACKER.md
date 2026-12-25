@@ -440,9 +440,12 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Hollow M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **39** Blender models in the game, with fallbacks (Must, moved up so the new art shows)
-  - Started: 13 pieces of furniture, 11 plant stages, 5 pickups and 8 set pieces (37 files) are in the game with fallbacks. Still to make: characters, earth blocks, dock, front door, Glow Stone, lanterns, pipes. Not ticked until those are in and the triangle count is under 150,000.
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - Made now: Pebbling and six hats, Old Granite, Hazel, Gobblegrub, Toasty, Lumen (`characters.py`); seven blocks, six back walls, ladder, shards, front door, dock, Glow Stone, dais, lanterns, pipes (`terrain.py`); five speech-bubble faces (`sprites/hollow_faces.py`).
+  - Different from the prompts: the people are a few named parts moved by the game, not rigs. Crystal blocks are rock with shards. Kept in code: the lake water, small effects (crumbs, hearts, notes), and a Pebbling's face in bubbles, because it wears the child's hat colour. Not made: the glow path tile and glowworm lanterns.
+- [x] **39** Blender models in the game, with fallbacks (Must, moved up so the new art shows)
+  - 75 files, all with fallbacks. Things that share a shape are drawn together (`herd.ts`), and only the rows in view are drawn. Measured in a browser on the busiest saved hill: 60,000 to 122,000 triangles in play and 148,600 zoomed right out, in 24 to 73 draws (it was 253 before).
+  - The front door is scenery: it swings open when a new Pebbling comes home.
 - [x] **41** Tests and the autoplay robot for every chapter (add tests with every change; tick once pass 1 is covered)
   - `hollowRobot.test.ts`, with a real version 1 save. Not split by chapter, because the robot only follows the chalk. The pictures come from a script kept outside the project.
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge

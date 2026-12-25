@@ -20,8 +20,8 @@ export const PAL = {
 export interface PebblingModel {
   group: THREE.Group;
   body: THREE.Object3D;
-  mouth: THREE.Mesh;
-  eyes: THREE.Mesh[];
+  mouth: THREE.Object3D;
+  eyes: THREE.Object3D[];
   carry: THREE.Group;
   /** bob: 0..1 walking, work: swinging a tool, asleep: lying down */
   update(dt: number, t: number, o: { walking: boolean; working: boolean; asleep: boolean; feeling: Feeling; face: -1 | 1; cheer?: boolean }): void;
@@ -29,10 +29,27 @@ export interface PebblingModel {
 
 const eyeGeo = () => sphere(0.045, 10, 8);
 
-export function pebblingModel(hat: string, scale = 1): PebblingModel {
+/** Six felt hats: which one goes with the colour, so a Pebbling always wears the same. */
+const hatKind = (hat: string) => [...hat.toLowerCase()].reduce((n, c) => (n * 17 + c.charCodeAt(0)) % 9973, 23) % 6;
+const PEB_PARTS = ['base', 'eyes', 'mouth', 'arm_l', 'arm_r'] as const;
+
+export function pebblingModel(hat: string, scale = 1, who: 'pebbling' | 'granite' = 'pebbling'): PebblingModel {
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
+  const made = figure(who, who === 'granite' ? [...PEB_PARTS, 'beard'] as const : PEB_PARTS);
+  if (made) {
+    body.add(...Object.values(made));
+    if (who === 'pebbling') {
+      const h = figure(`hat_${hatKind(hat)}`, [`hat_${hatKind(hat)}`], hat);
+      if (h) { const top = Object.values(h)[0]; top.position.y = 0.31; body.add(top); }
+    }
+    const carry = new THREE.Group();
+    carry.position.y = 0.72;
+    body.add(carry);
+    group.scale.setScalar(who === 'granite' ? 1 : scale);
+    return alive(group, body, made.mouth, [made.eyes], [made.arm_l, made.arm_r], carry, made.mouth.position.y, 0);
+  }
   // A grey dome, flat underneath
   const dome = put(body, new THREE.SphereGeometry(0.3, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), mat(PAL.pebble, 0.75), 0, 0, 0);
   dome.scale.set(1, 1.15, 0.92);
@@ -70,6 +87,11 @@ export function pebblingModel(hat: string, scale = 1): PebblingModel {
   carry.position.set(0, 0.62, 0);
   body.add(carry);
   group.scale.setScalar(scale);
+  return alive(group, body, mouth, eyes, arms, carry, 0.12, Math.PI);
+}
+
+/** Moves a Pebbling's parts: walking, working, sleeping and cheering. `smile` is the mouth's turn when it is happy. */
+function alive(group: THREE.Group, body: THREE.Group, mouth: THREE.Object3D, eyes: THREE.Object3D[], arms: THREE.Object3D[], carry: THREE.Group, mouthY: number, smile: number): PebblingModel {
   let walkT = 0, blink = 2 + Math.random() * 3;
   return {
     group, body, mouth, eyes, carry,
@@ -92,8 +114,8 @@ export function pebblingModel(hat: string, scale = 1): PebblingModel {
       group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, o.asleep ? 0 : o.face * 0.5, Math.min(1, dt * 8));
       // A smile when happy, a little wobbly line otherwise
       const happy = o.feeling === 'happy';
-      mouth.rotation.z = happy ? Math.PI : 0;
-      mouth.position.y = happy ? 0.12 : 0.1;
+      mouth.rotation.z = happy ? smile : Math.PI - smile;
+      mouth.position.y = mouthY - (happy ? 0 : smile ? 0.02 : 0.04);
       // Arms up: a cheer, or a proud "tada"
       if (o.cheer) arms.forEach((a, i) => { a.rotation.set(0, 0, (i === 0 ? -1 : 1) * (2.5 + Math.sin(t * 9) * 0.25)); });
     },
@@ -103,20 +125,22 @@ export function pebblingModel(hat: string, scale = 1): PebblingModel {
 /** Old Granite: a big, wise elder pebble with a mossy beard and a walking stick. */
 export function oldGranite(): THREE.Group {
   const g = new THREE.Group();
-  const m = pebblingModel('#5E7F3C', 1.35);
+  const m = pebblingModel('#5E7F3C', 1.35, 'granite');
   g.add(m.group);
+  g.userData.peb = m;
+  if (shapeOf('granite')) return g;
   const beard = put(m.body, sphere(0.16, 14, 10), mat('#9CC56E', 0.95), 0, 0.06, 0.22);
   beard.scale.set(1.3, 1, 0.6);
   const stick = put(g, cyl(0.025, 0.03, 0.8, 8), mat(PAL.woodDark, 0.8), 0.45, 0.4, 0.1);
   stick.rotation.z = -0.1;
   put(g, sphere(0.06, 10, 8), mat(PAL.moss, 0.9), 0.49, 0.8, 0.1);
-  g.userData.peb = m;
   return g;
 }
 
 /** Hazel, the hedgehog trader with her red bag. */
 export function hazel(): THREE.Group {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), made = figure('hazel', ['base', 'head', 'paw'] as const);
+  if (made) { g.add(made.base, made.head, made.paw); g.userData.head = made.head; g.userData.paw = made.paw; return g; }
   const body = put(g, sphere(0.36, 18, 14), mat('#C9A27A', 0.9), 0, 0.34, 0);
   body.scale.set(1.1, 1, 0.9);
   // Spines: little brown cones over the back
@@ -140,12 +164,30 @@ export function hazel(): THREE.Group {
   return g;
 }
 
-export interface GrubModel { group: THREE.Group; ball: THREE.Mesh; update(dt: number, t: number, munch: boolean, flee: boolean): void }
+export interface GrubModel { group: THREE.Group; ball: THREE.Object3D; update(dt: number, t: number, munch: boolean, flee: boolean): void }
 /** A Gobblegrub: a round green beetle pushing an orange ball. Cheeky, never scary. */
 export function gobblegrub(): GrubModel {
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
+  const made = figure('gobblegrub', ['base', 'head', 'legs_a', 'legs_b'] as const), crumbs = made && blender('crumb_ball');
+  if (made && crumbs) {
+    body.add(made.base, made.head, made.legs_a, made.legs_b);
+    crumbs.position.set(0.62, 0.165, 0);
+    group.add(crumbs);
+    const headY = made.head.position.y;
+    let step = 0;
+    return {
+      group, ball: crumbs,
+      update(dt, t, munch, flee) {
+        step += dt * (flee ? 22 : 10);
+        body.position.y = Math.abs(Math.sin(step)) * 0.03;
+        made.head.position.y = headY - (munch ? 0.02 + Math.sin(t * 18) * 0.03 : 0);
+        made.legs_a.rotation.z = munch ? 0 : Math.sin(step) * 0.35; made.legs_b.rotation.z = -made.legs_a.rotation.z;
+        crumbs.rotation.z -= dt * (flee ? 6 : 3);
+      },
+    };
+  }
   const shell = put(body, sphere(0.24, 16, 12), mat('#5DB143', 0.35), 0, 0.2, 0);
   shell.scale.set(1.2, 0.85, 0.9);
   put(body, new THREE.BoxGeometry(0.02, 0.2, 0.36), mat('#2F6B2A', 0.5), 0, 0.3, 0);
@@ -236,9 +278,25 @@ export function warmPool(): THREE.Group {
   g.userData.steam = steam;
   return g;
 }
+let coldPipe: THREE.MeshStandardMaterial | null = null;
 /** One piece of warm pipe on the back wall. `arms` says which ways it joins on: 1 left, 2 right, 4 up, 8 down. */
 export function warmPipe(arms: number, warm: boolean): THREE.Group {
   const g = new THREE.Group();
+  const hub = shapeOf('pipe_hub'), arm = shapeOf('pipe_arm');
+  if (hub && arm) {
+    const key = `pipe${arms || 3}`;
+    let geo = flat.get(key);
+    if (!geo) {
+      const bits = [hub[0].clone()];
+      for (const [bit, turn] of [[1, Math.PI], [2, 0], [4, Math.PI / 2], [8, -Math.PI / 2]]) if ((arms || 3) & bit) bits.push(arm[0].clone().rotateZ(turn).translate(0, 0.5, -0.62));
+      flat.set(key, geo = [mergeGeometries(bits)!, hub[1]]);
+    }
+    coldPipe ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, color: SHARED.steel });
+    g.add(mesh(geo[0], warm ? solidPaint() : coldPipe));
+    if (geo[1]) g.add(mesh(geo[1], warm ? warmGlow() : coldPipe));
+    for (const o of g.children) o.castShadow = false;
+    return g;
+  }
   const body = mat(warm ? '#D9774B' : '#94A3B8', 0.45), ring = mat(warm ? '#F5A524' : '#CBD5E1', 0.4, warm ? '#F5A524' : undefined);
   put(g, sphere(0.15, 14, 10), body, 0, 0.5, -0.72, false);
   const all = arms || 3;
@@ -280,6 +338,17 @@ export function findShelf(found = 3): THREE.Group {
 /** Lumen, the giant crystal at the bottom of the hill, with a calm face inside. Two cells wide and three tall. */
 export function lumenModel(): THREE.Group {
   const g = new THREE.Group();
+  const made = figure('lumen', ['shell', 'base', 'face', 'shut', 'wide'] as const);
+  if (made) {
+    const lit = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: SHARED.orange, emissiveIntensity: 0.1, roughness: 0.3 });
+    for (const m of made.shell.children) (m as THREE.Mesh).material = lit;
+    for (const e of [made.shut, made.wide]) { e.position.sub(made.face.position); made.face.add(e); }
+    const glow = put(g, sphere(0.34, 16, 12), new THREE.MeshBasicMaterial({ color: SHARED.yellow, transparent: true, opacity: 0.25 }), 0, 0.78, 0.2, false), step = blender('dais');
+    if (step) { step.scale.z = 0.8; g.add(step); }
+    g.add(made.shell, made.base, made.face);
+    Object.assign(g.userData, { shell: lit, heart: glow, shut: [made.shut], wide: [made.wide], face: made.face });
+    return g;
+  }
   const shell = new THREE.MeshStandardMaterial({ color: '#FFF1A8', emissive: '#F5A524', emissiveIntensity: 0.1, roughness: 0.18, flatShading: true });
   const spike = (x: number, h: number, r: number, tilt: number, z = 0) => {
     const c = new THREE.Group();
@@ -312,6 +381,13 @@ export function lumenModel(): THREE.Group {
 export function toasty(): THREE.Group {
   const g = new THREE.Group(), body = new THREE.Group();
   g.add(body);
+  const made = figure('toasty', ['base', 'mouth', 'yawn'] as const);
+  if (made) {
+    body.add(made.base, made.mouth, made.yawn);
+    made.yawn.visible = false;
+    Object.assign(g.userData, { body, mouth: made.mouth, yawn: made.yawn });
+    return g;
+  }
   const brick = mat('#D9774B', 0.85), hot = mat('#F5A524', 0.5, '#F5A524'), ink = mat(PAL.ink, 0.5);
   const b = put(body, new THREE.SphereGeometry(0.62, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), brick, 0, 0, 0); b.scale.set(1.15, 1.25, 0.85);
   put(body, sphere(0.2, 14, 10), brick, -0.62, 0.12, 0.12).scale.y = 0.8;
@@ -386,44 +462,112 @@ export function cake(): THREE.Group {
 /** Each Blender model squashed into one shape with its colours painted on, so a piece of furniture costs one draw (two if it glows). */
 const flat = new Map<string, [THREE.BufferGeometry, THREE.BufferGeometry | null]>();
 let paint: THREE.MeshStandardMaterial | null = null, glowPaint: THREE.MeshStandardMaterial | null = null;
-/** A copy of a finished Blender model, or null if it isn't there (then it's made in code instead). */
-function blender(name: string): THREE.Group | null {
+const solidPaint = () => (paint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+const warmGlow = () => (glowPaint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: SHARED.orange, emissiveIntensity: 0.55 }));
+const of = (m: THREE.Mesh) => (m.material as THREE.Material).name;
+
+/** Some meshes as one shape, seen from `from`. `accent` colours the parts the game paints. */
+function joinUp(meshes: THREE.Mesh[], from?: THREE.Matrix4, accent?: THREE.Color): THREE.BufferGeometry | null {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], ix: number[] = [], v = new THREE.Vector3(), nm = new THREE.Matrix3(), at = new THREE.Matrix4();
+  for (const m of meshes) {
+    const { position: P, normal: N, color: C } = m.geometry.attributes, base = pos.length / 3, dye = accent && of(m).startsWith('accent') ? accent : null;
+    at.copy(m.matrixWorld);
+    if (from) at.premultiply(from);
+    nm.getNormalMatrix(at);
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(at); pos.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
+      col.push(C.getX(i) * (dye?.r ?? 1), C.getY(i) * (dye?.g ?? 1), C.getZ(i) * (dye?.b ?? 1));
+    }
+    const I = m.geometry.index;
+    for (let i = 0; i < (I ? I.count : P.count); i++) ix.push(base + (I ? I.getX(i) : i));
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(ix);
+  return g;
+}
+
+/** The meshes in a finished Blender model, or null if the file isn't there. */
+function meshesOf(name: string): THREE.Mesh[] | null {
+  const src = cloneModel('hollow', name, { lod: false });
+  if (!src) return null;
+  src.updateMatrixWorld(true);
+  const all: THREE.Mesh[] = [];
+  src.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.attributes.color) all.push(m); });
+  return all.length ? all : null;
+}
+
+/** A model as [solid shape, glowing shape], ready to draw many times over. */
+export function shapeOf(name: string): [THREE.BufferGeometry, THREE.BufferGeometry | null] | null {
   let f = flat.get(name);
   if (!f) {
-    const src = cloneModel('hollow', name, { lod: false });
-    if (!src) return null;
-    src.updateMatrixWorld(true);
-    const parts: { m: THREE.Mesh; glow: boolean }[] = [];
-    src.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.attributes.color) parts.push({ m, glow: (m.material as THREE.Material).name === 'glow' }); });
-    const join = (glow: boolean) => {
-      const pos: number[] = [], nor: number[] = [], col: number[] = [], ix: number[] = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
-      for (const { m } of parts.filter((p) => p.glow === glow)) {
-        const { position: P, normal: N, color: C } = m.geometry.attributes, base = pos.length / 3;
-        nm.getNormalMatrix(m.matrixWorld);
-        for (let i = 0; i < P.count; i++) {
-          v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pos.push(v.x, v.y, v.z);
-          v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
-          col.push(C.getX(i), C.getY(i), C.getZ(i));
-        }
-        const I = m.geometry.index;
-        for (let i = 0; i < (I ? I.count : P.count); i++) ix.push(base + (I ? I.getX(i) : i));
-      }
-      if (!pos.length) return null;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.setIndex(ix);
-      return g;
-    };
-    const solid = join(false);
-    if (!solid) return null;
-    f = [solid, join(true)];
+    const all = meshesOf(name), solid = all && joinUp(all.filter((m) => of(m) !== 'glow'));
+    if (!all || !solid) return null;
+    f = [solid, joinUp(all.filter((m) => of(m) === 'glow'))];
     flat.set(name, f);
   }
-  paint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
-  glowPaint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: SHARED.orange, emissiveIntensity: 0.55 });
+  return f;
+}
+
+/** A block of the hill: its fixed colours (earth under grass, spots on a cap) are set so that they come out right once the block's own colour goes on. */
+export function blockShape(name: string, colour: string): { solid: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; under: THREE.BufferGeometry | null } | null {
+  const all = meshesOf(name);
+  if (!all) return null;
+  const parts = all.filter((m) => of(m) !== 'glow'), c = new THREE.Color(colour), un = new THREE.Color(1 / Math.max(0.05, c.r), 1 / Math.max(0.05, c.g), 1 / Math.max(0.05, c.b));
+  const own = joinUp(parts.filter((m) => of(m).startsWith('accent'))), fixed = joinUp(parts.filter((m) => !of(m).startsWith('accent')));
+  // Grass changes with the seasons and the earth under it doesn't, so they are drawn apart
+  const under = name === 'block_grass' ? fixed : null;
+  if (fixed && !under) { const C = fixed.attributes.color; for (let i = 0; i < C.count; i++) C.setXYZ(i, C.getX(i) * un.r, C.getY(i) * un.g, C.getZ(i) * un.b); }
+  const g = own && fixed && !under ? mergeGeometries([own, fixed])! : own ?? fixed;
+  return g ? { solid: g, glow: joinUp(all.filter((m) => of(m) === 'glow')), under } : null;
+}
+
+/** True for the paints every Blender piece shares, so that copies can be drawn together. */
+export const sharedPaint = (m: THREE.Material) => m === paint || m === glowPaint || m === coldPipe;
+const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, cast = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = cast; o.receiveShadow = true; return o; };
+/** These sit in deep pockets, away from the sun. */
+const DEEP = /^(toasty|lumen|glow_stone)/;
+/** Big things that throw a shadow. Small ones against a wall don't: there can be dozens, and nobody would miss it. */
+const SHADOW = /^(tree_|door|kitchen|stove|toybox|table|cap_top|raft|dock|feast)/;
+/** A copy of a finished Blender model, or null if it isn't there (then it's made in code instead). */
+function blender(name: string, glow: () => THREE.Material = warmGlow): THREE.Group | null {
+  const f = shapeOf(name);
+  if (!f) return null;
   const g = new THREE.Group();
-  for (const [geo, m] of [[f[0], paint], [f[1], glowPaint]] as const) if (geo) { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); }
+  g.add(mesh(f[0], solidPaint(), SHADOW.test(name)));
+  if (f[1]) g.add(mesh(f[1], glow(), false));
   return g;
+}
+
+type Part = { at: THREE.Vector3; solid: THREE.BufferGeometry | null; glow: THREE.BufferGeometry | null };
+const figures = new Map<string, Record<string, Part>>();
+/** A Blender figure in its moving parts, each one shape and turning about its own joint. Null if the file isn't there. */
+function figure<K extends string>(name: string, names: readonly K[], accent?: string, glow: () => THREE.Material = warmGlow): Record<K, THREE.Group> | null {
+  const key = name + (accent ?? '');
+  let f = figures.get(key);
+  if (!f) {
+    const all = meshesOf(name);
+    if (!all) return null;
+    const made: Record<string, Part> = {}, dye = accent ? new THREE.Color(accent) : undefined;
+    for (const n of names) {
+      let node: THREE.Object3D | null = null;
+      const mine = all.filter((m) => { let o: THREE.Object3D | null = m; while (o && o.name !== n) o = o.parent; if (o) node = o; return !!o; });
+      if (!node) return null;
+      const at = new THREE.Vector3().setFromMatrixPosition((node as THREE.Object3D).matrixWorld), from = new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z);
+      made[n] = { at, solid: joinUp(mine.filter((m) => of(m) !== 'glow'), from, dye), glow: joinUp(mine.filter((m) => of(m) === 'glow'), from, dye) };
+    }
+    figures.set(key, f = made);
+  }
+  const out = {} as Record<K, THREE.Group>;
+  for (const n of names) {
+    const g = out[n] = new THREE.Group(), p = f[n];
+    g.position.copy(p.at);
+    if (p.solid) g.add(mesh(p.solid, solidPaint(), n === 'base' && !DEEP.test(name)));
+    if (p.glow) g.add(mesh(p.glow, glow(), false));
+  }
+  return out;
 }
 
 const squashed = new Map<string, [THREE.BufferGeometry, THREE.Material][]>();
@@ -699,9 +843,33 @@ export function raft(): THREE.Group {
   return g;
 }
 
+/** The dock where visitors land. */
+export function dockModel(): THREE.Group {
+  const ready = blender('dock');
+  if (ready) return ready;
+  const g = new THREE.Group();
+  for (let i = 0; i < 3; i++) put(g, rbox(0.26, 0.08, 1.2, 0.03), mat(i % 2 ? PAL.wood : '#C8925C', 0.85), -0.3 + i * 0.3, 0, 0);
+  for (const x of [-0.4, 0.4]) put(g, new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8), mat(PAL.woodDark, 0.85), x, -0.35, 0.55);
+  return g;
+}
+
+/** The Hollow's round front door in the bank. `userData.door` swings open. Only when its Blender model is there. */
+export function frontDoor(): THREE.Group | null {
+  const made = figure('front_door', ['base', 'door'] as const);
+  if (!made) return null;
+  const g = new THREE.Group();
+  g.add(made.base, made.door);
+  g.userData.door = made.door;
+  return g;
+}
+
+let coolPaint: THREE.MeshStandardMaterial | null = null;
 /** The Glow Stone on the far shore of Glowworm Lake. */
 export function glowStone(): THREE.Group {
   const g = new THREE.Group();
+  coolPaint ??= new THREE.MeshStandardMaterial({ vertexColors: true, emissive: SHARED.blue, emissiveIntensity: 0.6, roughness: 0.25 });
+  const made = figure('glow_stone', ['base', 'stone'] as const, undefined, () => coolPaint!);
+  if (made) { g.add(made.base, made.stone); g.userData.spin = made.stone; return g; }
   const glowMat = new THREE.MeshStandardMaterial({ color: '#7FE3FF', emissive: '#1FA9DD', emissiveIntensity: 0.9, roughness: 0.2, flatShading: true });
   const stone = put(g, new THREE.DodecahedronGeometry(0.6, 0), glowMat, 0, 0.55, 0);
   stone.scale.set(1, 1.2, 0.8);

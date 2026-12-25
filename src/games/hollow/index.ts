@@ -22,7 +22,7 @@ import { sparkleBurst } from '../../hub/props';
 import { h } from '../../ui/dom';
 import { autoStep } from './autoplay';
 import {
-  BUILD_ICON, buildItems, createHollowHud, FEEL_ICON, FLOOR_NAMES, GRANITE, GRUB, HAZEL, ideaItems, LUMEN, WISH_ICON, CROP_ICON, cropItems, PEBBLING, RES_ICON, ROOM_ICON, roomItems, SEASON_NAMES, TOOL_ICON, tradeItems,
+  BUILD_ICON, buildItems, createHollowHud, face, FEEL_ICON, FLOOR_NAMES, GRANITE, GRUB, HAZEL, ideaItems, LUMEN, WISH_ICON, CROP_ICON, cropItems, PEBBLING, RES_ICON, ROOM_ICON, roomItems, SEASON_NAMES, TOOL_ICON, tradeItems,
   type HollowHud, type Tool, type Who,
 } from './hud';
 import {
@@ -50,7 +50,7 @@ const FLOOR_COL = ['', PAL.lilac, PAL.sky, PAL.pink, PAL.peach, PAL.butter];
 const FLOOR_EVENT = ['', 'crystal_caves_reached', 'glowworm_lake_reached', 'mushroom_forest_reached', 'warm_rocks_reached', 'deep_glow_reached'];
 const SNORES = ['Mmm. So warm. So cosy.', 'Five more minutes, please.', 'Is it morning? No? Night night, then.', 'Snuggle up. There is room for everyone.'];
 const HUMS = ['Hmm hmm hmm. What a lovely song.', 'Thank you for waking me, little ones.', 'I can feel the whole hill smiling.'];
-const TOASTY = `<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 56a26 38 0 0 1 52 0z" fill="${PAL.brick}"/><path d="M18 28l7 6 5-7 8 6M46 34l5 7" stroke="${PAL.orange}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 42q4 4 8 0M37 42q4 4 8 0M28 49q4 3 8 0" stroke="${PAL.ink}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+const TOASTY = face('toasty', `<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 56a26 38 0 0 1 52 0z" fill="${PAL.brick}"/><path d="M18 28l7 6 5-7 8 6M46 34l5 7" stroke="${PAL.orange}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 42q4 4 8 0M37 42q4 4 8 0M28 49q4 3 8 0" stroke="${PAL.ink}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`);
 
 interface Session {
   root: HTMLElement; profile: Profile; ctx: GameContext; stage: Stage; view: View; hud: HollowHud; s: HollowState;
@@ -103,6 +103,9 @@ function placeCamera(s: Session) {
   s.stage.sun.position.set(s.cam.cx + 6, s.cam.cy + 14, 12);
   s.stage.sun.target.position.set(s.cam.cx, s.cam.cy, 0);
   s.stage.sun.target.updateMatrixWorld();
+  // The camera looks a little down, and the back wall is further away than the front
+  const half = (s.cam.w / aspect(s) / 2) * 1.12;
+  s.view.look(-s.cam.cy - half - 0.5, -s.cam.cy + half + 1);
 }
 function goFloor(s: Session, i: number) {
   s.glide = null;

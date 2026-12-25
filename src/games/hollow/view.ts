@@ -5,13 +5,15 @@
  * furniture, finds, Pebblings, Gobblegrubs and visitors on top.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bits, isCalm } from '../../core/calm';
 import { batterySaver } from '../../core/saver';
 import { mat, put, rbox, sphere } from '../../hub/toy';
 import {
-  bubbleSprite, buildingModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, oldGranite, PAL, pebblingModel, plantModel, pointer, findShelf, lumenModel, raft, storeRack, toasty, warmPipe,
+  blockShape, bubbleSprite, buildingModel, dockModel, driftwood, ghostOf, glowStone, gobblegrub, hazel, itemModel, frontDoor, oldGranite, PAL, pebblingModel, plantModel, pointer, findShelf, lumenModel, raft, shapeOf, sharedPaint, storeRack, toasty, warmPipe,
   type GrubModel, type PebblingModel,
 } from './models';
+import { createHerd } from './herd';
 import { FEEL_ICON, WISH_ICON } from './hud';
 import { deepest, feeling, lumenGlow, hazelHere, isNight, readyStores, seasonOf, TEMPLATES, warmPipes, wideOf, type HollowState, type TemplateId } from './sim';
 import { PAL as PAL2 } from '../../core/palette';
@@ -37,6 +39,8 @@ export interface View {
   group: THREE.Group;
   sync(s: HollowState, dt: number, t: number): void;
   rebuild(s: HollowState): void;
+  /** Which rows the camera can see: only those are drawn. */
+  look(top: number, bottom: number): void;
   cursor(x: number, y: number, tool: string, template: TemplateId | null, ok: boolean, wide?: number): void;
   hideCursor(): void;
   /** Chalk marks where Old Granite suggests, and an arrow over the first. An empty list wipes them off. */
@@ -92,6 +96,11 @@ function faceOnly(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return slim;
 }
 
+/** Three plain shards, for when the Blender ones aren't there. */
+function shardGeo(): THREE.BufferGeometry {
+  return mergeGeometries([0, 1, 2].map((k) => new THREE.OctahedronGeometry(0.13 + k * 0.03, 0).scale(0.8, 1.6, 0.8).rotateZ((k - 1) * 0.4).translate((k - 1) * 0.25, ((k * 37) % 5) * 0.06 - 0.1, 0)))!;
+}
+
 export function createView(scene: THREE.Scene): View {
   const group = new THREE.Group();
   scene.add(group);
@@ -99,17 +108,30 @@ export function createView(scene: THREE.Scene): View {
   // ------------------------------------------------ blocks (instanced, one mesh per kind)
   const blockGeo = faceOnly(rbox(0.99, 0.99, DEPTH, 0.12, 1));
   const blocks = new Map<Cell, THREE.InstancedMesh>();
+  // The Blender blocks: one shape each, coloured here, and their own-coloured bits (warm cracks, crystals, the earth under grass) drawn beside them
+  const ART: Partial<Record<Cell, string>> = { grass: 'block_grass', soil: 'block_soil', rock: 'block_rock', crystal: 'block_rock', cap: 'block_cap', warmrock: 'block_warm', vein: 'block_vein', bedrock: 'block_bedrock' };
+  const clay = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), shining = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: PAL2.orange, emissiveIntensity: 0.5 });
+  const shine = new Map<Cell, THREE.InstancedMesh>(), painted = new Set<Cell>();
   for (const k of Object.keys(BLOCK_COL) as Cell[]) {
-    const m = new THREE.InstancedMesh(blockGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, emissive: k === 'glow' ? '#4CC9F0' : '#000000', emissiveIntensity: k === 'glow' ? 0.6 : 0 }), W * H);
+    const art = ART[k] ? blockShape(ART[k]!, BLOCK_COL[k]!) : null;
+    const m = new THREE.InstancedMesh(art?.solid ?? blockGeo, art ? clay : new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, emissive: k === 'glow' ? '#4CC9F0' : '#000000', emissiveIntensity: k === 'glow' ? 0.6 : 0 }), W * H);
     m.receiveShadow = true; m.castShadow = false;
     m.count = 0;
     group.add(m);
     blocks.set(k, m);
+    m.frustumCulled = false; // only the rows in view are ever in it
+    if (art) painted.add(k);
+    for (const [geo, mt] of [[art?.glow, shining], [art?.under, clay]] as const) if (geo) { const s = new THREE.InstancedMesh(geo, mt, W * H); s.instanceMatrix = m.instanceMatrix; s.receiveShadow = true; s.count = 0; s.frustumCulled = false; group.add(s); shine.set(k, s); }
   }
   const wallGeo = new THREE.BoxGeometry(1.0, 1.0, 0.3);
-  const walls = new THREE.InstancedMesh(wallGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), W * H);
-  walls.receiveShadow = true;
-  group.add(walls);
+  const wallArt = WALL.map((_, i) => shapeOf(`wall_${i}`)?.[0]), wallsMade = wallArt.every(Boolean), wallMat = new THREE.MeshStandardMaterial({ vertexColors: wallsMade, roughness: 1 });
+  /** The back walls, one mesh for each floor's own pattern. */
+  const walls = WALL.map((_, i) => {
+    const m = new THREE.InstancedMesh(wallArt[i] && wallsMade ? wallArt[i]! : wallGeo, wallMat, W * (H / 2));
+    m.receiveShadow = true; m.frustumCulled = false; m.count = 0; group.add(m);
+    return m;
+  });
+  const wall = (fl: number, c: THREE.Color) => { const m = walls[fl], n = m.count++; m.setColorAt(n, c); m.setMatrixAt(n, dummy.matrix); };
   const DOTS = 700;
   const spots = new THREE.InstancedMesh(sphere(1, 10, 6), new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.8 }), DOTS);
   const glints = new THREE.InstancedMesh(sphere(1, 8, 5), new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), DOTS);
@@ -119,6 +141,7 @@ export function createView(scene: THREE.Scene): View {
   const waterGeo = new THREE.BoxGeometry(1.0, 0.86, DEPTH), wi = [...waterGeo.index!.array];
   waterGeo.setIndex([...wi.slice(12, 18), ...wi.slice(24, 30)]); waterGeo.clearGroups();
   const water = new THREE.InstancedMesh(waterGeo, waterMat, W * H);
+  water.frustumCulled = false;
   group.add(water);
 
   // Fixed things around the hill
@@ -193,11 +216,13 @@ export function createView(scene: THREE.Scene): View {
   twinkleM.renderOrder = 7; twinkleM.visible = false; group.add(twinkleM);
   let twinkleT = 9;
   // The dock
-  const dock = new THREE.Group();
-  for (let i = 0; i < 3; i++) put(dock, rbox(0.26, 0.08, 1.2, 0.03), mat(i % 2 ? PAL.wood : '#C8925C', 0.85), -0.3 + i * 0.3, 0, 0);
-  for (const x of [-0.4, 0.4]) put(dock, new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8), mat(PAL.woodDark, 0.85), x, -0.35, 0.55);
+  const dock = dockModel();
   dock.position.set(wx(3), floorY(1) + 0.02, 0);
   outside.add(dock);
+  // The round front door in the bank: it swings open when somebody comes home
+  const doorM = frontDoor();
+  if (doorM) { doorM.position.set(wx(9), floorY(1), -1.25); doorM.scale.setScalar(0.8); outside.add(doorM); }
+  let doorT = 9, homes = -1;
   const raftM = raft();
   raftM.visible = false;
   group.add(raftM);
@@ -222,15 +247,21 @@ export function createView(scene: THREE.Scene): View {
   const earth = new THREE.Mesh(new THREE.PlaneGeometry(W, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(PAL2.wood).lerp(new THREE.Color(PAL2.navy), 0.6) }));
   group.add(earth);
   // One rung-and-rails shape, drawn as often as it's needed
-  const ladders = new THREE.InstancedMesh(ladderGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), W * H);
+  const ladders = new THREE.InstancedMesh(shapeOf('ladder')?.[0] ?? ladderGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), W * H);
   ladders.frustumCulled = false; ladders.receiveShadow = true; ladders.count = 0; group.add(ladders);
-  const crystals = new THREE.Group(); group.add(crystals);
+  // Three shards on each crystal block, as one shape
+  const shardArt = shapeOf('shards')?.[0];
+  const crystals = new THREE.InstancedMesh(shardArt ?? shardGeo(), shardArt ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, emissive: PAL2.purple, emissiveIntensity: 0.25 }) : mat('#C9A7FF', 0.15, '#8E5BD0'), W * H);
+  crystals.frustumCulled = false; crystals.count = 0; group.add(crystals);
   const marks = new THREE.Group(); group.add(marks);
   const sites = new THREE.Group(); group.add(sites);
   const farms = new THREE.Group(); group.add(farms);
   const stores = new THREE.Group(); group.add(stores);
   const items = new THREE.Group(); group.add(items);
   const snow = new THREE.Group(); group.add(snow);
+  // Pebblings and Gobblegrubs
+  const folk = new THREE.Group(); group.add(folk);
+  const herd = createHerd(scene, [sites, farms, stores, items, folk], sharedPaint);
 
   const markMat = new THREE.MeshBasicMaterial({ color: '#F2C14E', transparent: true, opacity: 0.45, depthWrite: false });
   const markEdge = new THREE.LineBasicMaterial({ color: '#FFF3C4' });
@@ -280,32 +311,35 @@ export function createView(scene: THREE.Scene): View {
 
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
-  let gridKey = '';
+  let gridKey = '', rowTop = 0, rowEnd = H;
 
   function rebuildGrid(s: HollowState) {
     const counts = new Map<Cell, number>();
     for (const m of blocks.values()) m.count = 0;
-    let wc = 0, wa = 0, dn = 0, gn = 0;
+    for (const m of walls) m.count = 0;
+    let wa = 0, dn = 0, gn = 0;
     // Nothing is drawn far below the lowest floor that's open: it can't be seen
-    const low = Math.min(H, deepest(s) + 7);
+    const low = Math.min(H, deepest(s) + 7), top = Math.min(rowTop, low), end = Math.min(low, rowEnd);
     /** Small things on the front of a block: spots on caps, warm cracks, glints of glow. */
     const dot = (m: THREE.InstancedMesh, n: number, x: number, y: number, w: number, h: number, turn: number, c: string) => {
       dummy.position.set(x, y, FRONT + 0.01); dummy.rotation.set(0, 0, turn); dummy.scale.set(w, h, 0.25); dummy.updateMatrix(); dummy.rotation.set(0, 0, 0);
       m.setMatrixAt(n, dummy.matrix); m.setColorAt(n, col.set(c));
     };
-    for (let y = 0; y < low; y++) for (let x = 0; x < W; x++) {
+    for (let y = top; y < end; y++) for (let x = 0; x < W; x++) {
       const c = s.grid[idx(x, y)];
       const fl = floorOf(y);
       if (c === 'water' || c === 'river') {
         dummy.position.set(wx(x), wy(y) - 0.07, FRONT - DEPTH / 2); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         water.setMatrixAt(wa++, dummy.matrix);
-        if (c === 'water') { dummy.position.set(wx(x), wy(y), FRONT - DEPTH - 0.1); dummy.updateMatrix(); col.set(WALL[2]); walls.setColorAt(wc, col); walls.setMatrixAt(wc++, dummy.matrix); }
+        if (c === 'water') { dummy.position.set(wx(x), wy(y), FRONT - DEPTH - 0.1); dummy.updateMatrix(); wall(2, col.set(WALL[2])); }
         continue;
       }
       const m = blocks.get(c);
       if (m) {
-        if (c === 'glow') continue; // the Glow Stone model stands here
-        if (c === 'lumen') { dummy.position.set(wx(x), wy(y), FRONT - DEPTH - 0.1); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); walls.setColorAt(wc, col.set(WALL[5])); walls.setMatrixAt(wc++, dummy.matrix); continue; }
+        if (c === 'glow') { // the Glow Stone model stands here
+          dummy.position.set(wx(x), wy(y), FRONT - DEPTH - 0.1); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); wall(fl, col.set(WALL[fl])); continue;
+        }
+        if (c === 'lumen') { dummy.position.set(wx(x), wy(y), FRONT - DEPTH - 0.1); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); wall(5, col.set(WALL[5])); continue; }
         const n = counts.get(c) ?? 0;
         counts.set(c, n + 1);
         dummy.position.set(wx(x), wy(y), FRONT - DEPTH / 2); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
@@ -316,13 +350,13 @@ export function createView(scene: THREE.Scene): View {
         col.set(c === 'rock' ? ROCK[fl] : c === 'soil' ? SOIL[fl] : BLOCK_COL[c]!).multiplyScalar(k);
         if (c === 'grass' && seasonOf(s) === 2) col.lerp(new THREE.Color('#C99A3D'), 0.45);
         m.setColorAt(n, col);
-        if (dn < DOTS - 3 && c === 'cap') for (const [dx, dy, r] of [[-0.2, 0.18, 0.13], [0.22, 0.02, 0.1], [-0.12, -0.24, 0.09]]) dot(spots, dn++, wx(x) + dx, wy(y) + dy, r, r, 0, PAL2.cream);
-        if (gn < DOTS - 3 && c === 'warmrock') {
+        if (dn < DOTS - 3 && c === 'cap' && !painted.has(c)) for (const [dx, dy, r] of [[-0.2, 0.18, 0.13], [0.22, 0.02, 0.1], [-0.12, -0.24, 0.09]]) dot(spots, dn++, wx(x) + dx, wy(y) + dy, r, r, 0, PAL2.cream);
+        if (gn < DOTS - 3 && c === 'warmrock' && !painted.has(c)) {
           // One zigzag crack, turned over on every other block
           const flip = h % 2 ? 1 : -1, zig = [[-0.3, 0.24], [-0.1, 0.02], [0.08, 0.12], [0.26, -0.22]];
           for (let k = 0; k < 3; k++) { const [ax, ay] = zig[k], [bx, by] = zig[k + 1]; dot(glints, gn++, wx(x) + ((ax + bx) / 2) * flip, wy(y) + (ay + by) / 2, Math.hypot(bx - ax, by - ay) / 2 + 0.03, 0.03, Math.atan2(by - ay, (bx - ax) * flip), PAL2.orange); }
         }
-        if (gn < DOTS - 3 && c === 'vein') for (const [dx, dy, r] of [[-0.2, 0.16, 0.12], [0.18, 0.04, 0.15], [-0.05, -0.22, 0.1]]) dot(glints, gn++, wx(x) + dx, wy(y) + dy, r, r * 0.7, 0.5, PAL2.yellow);
+        if (gn < DOTS - 3 && c === 'vein' && !painted.has(c)) for (const [dx, dy, r] of [[-0.2, 0.16, 0.12], [0.18, 0.04, 0.15], [-0.05, -0.22, 0.1]]) dot(glints, gn++, wx(x) + dx, wy(y) + dy, r, r * 0.7, 0.5, PAL2.yellow);
         continue;
       }
       // Dug and outside cells: dug ones get a back wall
@@ -330,12 +364,13 @@ export function createView(scene: THREE.Scene): View {
         dummy.position.set(wx(x), wy(y), FRONT - DEPTH - 0.1); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         const h = ((x * 7919) ^ (y * 104729)) >>> 0;
         col.set(WALL[fl]).multiplyScalar(0.92 + (h % 10) / 60);
-        walls.setColorAt(wc, col); walls.setMatrixAt(wc++, dummy.matrix);
+        wall(fl, col);
       }
     }
     for (const [m, n] of [[spots, dn], [glints, gn]] as const) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-    for (const [c, m] of blocks) { m.count = counts.get(c) ?? 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-    walls.count = wc; walls.instanceMatrix.needsUpdate = true; if (walls.instanceColor) walls.instanceColor.needsUpdate = true;
+    for (const [c, m] of blocks) { m.count = counts.get(c) ?? 0; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const m of walls) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const [c, m] of shine) { m.count = blocks.get(c)!.count; m.visible = m.count > 0; }
     water.count = wa; water.instanceMatrix.needsUpdate = true;
 
     // Ladders up and down shafts; crystals poking out of their rock
@@ -344,7 +379,7 @@ export function createView(scene: THREE.Scene): View {
     earth.scale.y = tall; earth.position.set(0, wy(3) + 0.45 - tall / 2, FRONT - DEPTH - 0.32);
     toastyM.visible = low > PLACES.toasty[1];
     lumenM.visible = haloM.visible = low > PLACES.lumen[3];
-    for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {
+    for (let y = top; y < Math.min(H - 1, end); y++) for (let x = 0; x < W; x++) {
       const c = s.grid[idx(x, y)], below = s.grid[idx(x, y + 1)];
       const side = (dx: number) => !inside(x + dx, y) || SOLID.has(s.grid[idx(x + dx, y)]);
       if (c === 'open' && below === 'open' && !standing(s.grid, x, y) && (side(-1) || side(1))) {
@@ -353,16 +388,13 @@ export function createView(scene: THREE.Scene): View {
       }
     }
     ladders.count = ln; ladders.instanceMatrix.needsUpdate = true;
-    crystals.clear();
-    const cm = mat('#C9A7FF', 0.15, '#8E5BD0');
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let cn = 0;
+    for (let y = top; y < end; y++) for (let x = 0; x < W; x++) {
       if (s.grid[idx(x, y)] !== 'crystal') continue;
-      for (let k = 0; k < 3; k++) {
-        const c = put(crystals, new THREE.OctahedronGeometry(0.13 + k * 0.03, 0), cm, wx(x) + (k - 1) * 0.25, wy(y) + ((k * 37) % 5) * 0.06 - 0.1, FRONT + 0.02, false);
-        c.scale.set(0.8, 1.6, 0.8);
-        c.rotation.z = (k - 1) * 0.4;
-      }
+      dummy.position.set(wx(x), wy(y), FRONT + 0.02); dummy.scale.set(1, 1, 1); dummy.rotation.z = ((x * 7 + y * 3) % 3 - 1) * 0.12; dummy.updateMatrix(); dummy.rotation.z = 0;
+      crystals.setMatrixAt(cn++, dummy.matrix);
     }
+    crystals.count = cn; crystals.instanceMatrix.needsUpdate = true;
   }
 
   const siteObjs = new Map<number, { obj: THREE.Object3D; built: boolean; age: number }>();
@@ -439,9 +471,13 @@ export function createView(scene: THREE.Scene): View {
 
   return {
     group,
+    look(top, bottom) {
+      // In steps of three rows, so that the hill isn't laid out again at every nudge
+      rowTop = Math.max(0, Math.floor((top - 1) / 3) * 3); rowEnd = Math.min(H, Math.ceil((bottom + 1) / 3) * 3);
+    },
     rebuild(s) { warm = false; gridKey = ''; marksKey = ''; farmsKey = ''; storesKey = ''; this.sync(s, 0, 0); },
     sync(s, dt, t) {
-      const gk = s.grid.join('') + seasonOf(s);
+      const gk = s.grid.join('') + seasonOf(s) + rowTop + '-' + rowEnd;
       if (gk !== gridKey) { gridKey = gk; rebuildGrid(s); }
       const mk = [...s.marks].join(',') + '|' + [...s.tidy].join(',');
       if (mk !== marksKey) { marksKey = mk; rebuildMarks(s); }
@@ -525,7 +561,7 @@ export function createView(scene: THREE.Scene): View {
         if (!o) {
           const m = pebblingModel(p.hat, 1.1);
           m.group.userData.pid = p.id;
-          group.add(m.group);
+          folk.add(m.group);
           o = { m, bubble: null, feel: '', mood: '', climbing: false, act: null, actT: 0 };
           pebObjs.set(p.id, o);
           m.group.position.set(wx(p.x), floorY(p.y), 0.05);
@@ -579,7 +615,7 @@ export function createView(scene: THREE.Scene): View {
         }
         if (o.bubble) o.bubble.position.y = 1.15 + Math.sin(t * 3 + p.id) * 0.05;
       }
-      for (const [id, o] of pebObjs) if (!seenP.has(id)) { group.remove(o.m.group); pebObjs.delete(id); }
+      for (const [id, o] of pebObjs) if (!seenP.has(id)) { folk.remove(o.m.group); pebObjs.delete(id); }
 
       // Bouncy caps squash and spring back; in a wave at a party. Steam curls up from the pool
       for (const b of s.buildings) {
@@ -606,9 +642,8 @@ export function createView(scene: THREE.Scene): View {
 
       if (awake < 0) awake = s.flags.sung ? 1 : 0;
       if (s.flags.sung) { sungT += dt; if (dancing || sungT > 4) awake = Math.min(1, awake + dt / 1.2); }
-      const wallM = walls.material as THREE.MeshStandardMaterial;
       // The whole hill keeps a soft golden glow once Lumen is awake
-      if (wallM.emissiveIntensity !== awake * 0.15) { wallM.emissive.set(PAL2.butter); wallM.emissiveIntensity = awake * 0.15; }
+      if (wallMat.emissiveIntensity !== awake * 0.15) { wallMat.emissive.set(PAL2.butter); wallMat.emissiveIntensity = awake * 0.15; }
       if (lumenM.visible) {
         humT = Math.max(0, humT - dt);
         const lit = lumenGlow(s) / 5, up = awake > 0.5, { shell, heart, shut, wide, face } = lumenM.userData, beat2 = dancing?.glow ? Math.max(0, Math.sin(dancing.t * 3.7)) * 0.4 : 0;
@@ -631,18 +666,27 @@ export function createView(scene: THREE.Scene): View {
       for (const gr of s.grubs) {
         seenG.add(gr.id);
         let m = grubObjs.get(gr.id);
-        if (!m) { m = gobblegrub(); m.group.scale.setScalar(1.3); m.group.userData.grub = gr.id; group.add(m.group); grubObjs.set(gr.id, m); m.group.position.set(wx(gr.x), floorY(gr.y), 0.2); }
+        if (!m) { m = gobblegrub(); m.group.scale.setScalar(1.3); m.group.userData.grub = gr.id; folk.add(m.group); grubObjs.set(gr.id, m); m.group.position.set(wx(gr.x), floorY(gr.y), 0.2); }
         const nx = wx(gr.x);
         const dir = nx - m.group.position.x;
         m.group.position.set(nx, floorY(gr.y), 0.2);
         if (Math.abs(dir) > 0.001) m.group.rotation.y = dir > 0 ? 0 : Math.PI;
         m.update(dt, t, gr.state === 'munch', gr.state === 'out');
       }
-      for (const [id, m] of grubObjs) if (!seenG.has(id)) { group.remove(m.group); grubObjs.delete(id); }
+      for (const [id, m] of grubObjs) if (!seenG.has(id)) { folk.remove(m.group); grubObjs.delete(id); }
 
       // Visitors and the world
       hazelM.visible = hazelHere(s);
       hazelM.position.y = floorY(1) + Math.abs(Math.sin(t * 2)) * 0.03;
+      if (hazelM.visible && hazelM.userData.paw) { hazelM.userData.paw.rotation.z = Math.max(0, Math.sin(t * 1.3)) * (0.5 + Math.sin(t * 9) * 0.3); hazelM.userData.head.rotation.z = Math.sin(t * 1.7) * 0.05; }
+      if (doorM) {
+        if (homes >= 0 && s.pebblings.length > homes) doorT = 0;
+        homes = s.pebblings.length;
+        doorT += dt;
+        // Open with a little bounce, wait, and shut again
+        const k = doorT < 0.6 ? Math.sin((doorT / 0.6) * Math.PI * 0.62) : doorT < 2.6 ? 0.93 : Math.max(0, 0.93 - (doorT - 2.6) * 1.6);
+        doorM.userData.door.rotation.y = -1.6 * k;
+      }
       const gp = granite.userData.peb as PebblingModel;
       gp.update(dt, t, { walking: false, working: false, asleep: false, feeling: 'happy', face: 1 });
       if (raftT >= 0) {
@@ -704,6 +748,7 @@ export function createView(scene: THREE.Scene): View {
         if (snowy) for (let x = 3; x < W; x++) if (s.grid[idx(x, 2)] === 'grass') put(snow, rbox(1.0, 0.12, DEPTH, 0.05), mat('#FFFFFF', 0.9), wx(x), wy(2) + 0.53, FRONT - DEPTH / 2, false);
       }
       warm = true;
+      herd.gather(wy(rowEnd), wy(rowTop));
     },
     cursor(x, y, tool, template, ok, wide = 1) {
       cursorG.visible = true;
@@ -763,7 +808,7 @@ export function createView(scene: THREE.Scene): View {
       sun.intensity = 2.3 - k * 1.8;
       sun.color.set(k > 0.5 ? '#AFC4FF' : '#FFF1D6');
     },
-    dispose() { scene.remove(group); feelSprites.forEach((s) => s.material.map?.dispose()); },
+    dispose() { herd.drop(); scene.remove(group); feelSprites.forEach((s) => s.material.map?.dispose()); },
   };
 }
 

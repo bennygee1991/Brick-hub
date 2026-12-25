@@ -7,11 +7,14 @@
 import { sfx } from '../../core/audio';
 import { hush, sayAgainButton, speak, type SpeakOpts } from '../../core/speak';
 import { button, h, iconEl } from '../../ui/dom';
+import { layeredSvg, watch } from '../../homework/spell/sprites';
 import { BOOK } from './storybook';
 import { FLOORS } from './world';
 import { BUILDINGS, chapterOf, CHAPTERS, IDEAS, TEMPLATES, TRADES, type BuildingKind, type Feeling, type IdeaId, type Res, type TemplateId } from './sim';
 
 export const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+/** A face from the Blender sheet (hollow_faces.py), with its drawing until that has loaded. */
+export const face = (who: string, drawing: string) => layeredSvg(drawing, 'hollow/faces', `face_${who}`, 32, 32, 64 / 256);
 const HEART = `<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 56L8 32a14 14 0 0 1 24-16 14 14 0 0 1 24 16z" fill="#F2729B"/></svg>`;
 export const el = (m: string) => { const t = document.createElement('template'); t.innerHTML = m.trim(); return t.content.firstElementChild as HTMLElement; };
 const eyes = (y = 32, gap = 8, x = 32) => `<circle cx="${x - gap}" cy="${y}" r="3.6" fill="#2B2320"/><circle cx="${x + gap}" cy="${y}" r="3.6" fill="#2B2320"/>`;
@@ -24,9 +27,9 @@ export const PEBBLING = (hat = '#7BAE4E', mood: Feeling = 'happy') => svg(
     : mood === 'hungry' ? '<ellipse cx="32" cy="49" rx="4" ry="3.4" fill="#2B2320"/>'
       : '<path d="M27 49h10" stroke="#2B2320" stroke-width="3" stroke-linecap="round"/>'),
 );
-export const GRANITE = svg(`<path d="M4 60a28 30 0 0 1 56 0z" fill="#9C9486"/><path d="M8 26q24-12 48 0l-4 6H12z" fill="#5E7F3C"/><path d="M14 26q18-28 34-4z" fill="#5E7F3C"/><circle cx="46" cy="13" r="6" fill="#F28C28"/>${eyes(38, 9)}<path d="M18 46q14 20 28 0q-14 6-28 0z" fill="#9CC56E"/>`);
-export const HAZEL = svg(`<path d="M6 46q2-30 30-30q18 0 22 22l-10 12H12z" fill="#6B4A33"/><path d="M28 36q12-10 26 4l6 6-6 4H28z" fill="#E6CBA8"/><circle cx="60" cy="46" r="3.5" fill="#2B2320"/><circle cx="44" cy="38" r="3" fill="#2B2320"/><rect x="10" y="40" width="20" height="16" rx="4" fill="#E5484D"/><rect x="10" y="40" width="20" height="5" rx="2" fill="#B8323A"/>`);
-export const GRUB = svg(`<ellipse cx="26" cy="38" rx="20" ry="15" fill="#5DB143"/><path d="M26 23v30" stroke="#2F6B2A" stroke-width="2"/><circle cx="46" cy="36" r="9" fill="#2F6B2A"/><circle cx="49" cy="33" r="3.4" fill="#fff"/><circle cx="50" cy="33" r="1.8" fill="#2B2320"/><circle cx="56" cy="50" r="7" fill="#F28C28"/>`);
+export const GRANITE = face('granite', svg(`<path d="M4 60a28 30 0 0 1 56 0z" fill="#9C9486"/><path d="M8 26q24-12 48 0l-4 6H12z" fill="#5E7F3C"/><path d="M14 26q18-28 34-4z" fill="#5E7F3C"/><circle cx="46" cy="13" r="6" fill="#F28C28"/>${eyes(38, 9)}<path d="M18 46q14 20 28 0q-14 6-28 0z" fill="#9CC56E"/>`));
+export const HAZEL = face('hazel', svg(`<path d="M6 46q2-30 30-30q18 0 22 22l-10 12H12z" fill="#6B4A33"/><path d="M28 36q12-10 26 4l6 6-6 4H28z" fill="#E6CBA8"/><circle cx="60" cy="46" r="3.5" fill="#2B2320"/><circle cx="44" cy="38" r="3" fill="#2B2320"/><rect x="10" y="40" width="20" height="16" rx="4" fill="#E5484D"/><rect x="10" y="40" width="20" height="5" rx="2" fill="#B8323A"/>`));
+export const GRUB = face('grub', svg(`<ellipse cx="26" cy="38" rx="20" ry="15" fill="#5DB143"/><path d="M26 23v30" stroke="#2F6B2A" stroke-width="2"/><circle cx="46" cy="36" r="9" fill="#2F6B2A"/><circle cx="49" cy="33" r="3.4" fill="#fff"/><circle cx="50" cy="33" r="1.8" fill="#2B2320"/><circle cx="56" cy="50" r="7" fill="#F28C28"/>`));
 
 export const RES_ICON: Record<Res, string> = {
   food: svg(`<circle cx="24" cy="38" r="12" fill="#E5484D"/><circle cx="40" cy="40" r="11" fill="#8E5BD0"/><circle cx="32" cy="24" r="10" fill="#E5484D"/><path d="M32 14q4-8 12-8" stroke="#4E9A2A" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="28" cy="20" r="3" fill="#fff" opacity=".6"/>`),
@@ -88,7 +91,7 @@ export const CROP_ICON = {
 };
 
 /** Lumen's face, for the bubble. */
-export const LUMEN = svg(`<path d="M32 2l17 18v38H15V20z" fill="#FFF1A8"/><path d="M32 2v56h17V20z" fill="#FFD84D" opacity=".45"/><path d="M4 58l5-22 9 22zM60 58l-5-22-9 22z" fill="#F5A524"/><circle cx="25" cy="33" r="3.5" fill="#23324A"/><circle cx="40" cy="33" r="3.5" fill="#23324A"/><path d="M27 42q5 5 11 0" stroke="#23324A" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+export const LUMEN = face('lumen', svg(`<path d="M32 2l17 18v38H15V20z" fill="#FFF1A8"/><path d="M32 2v56h17V20z" fill="#FFD84D" opacity=".45"/><path d="M4 58l5-22 9 22zM60 58l-5-22-9 22z" fill="#F5A524"/><circle cx="25" cy="33" r="3.5" fill="#23324A"/><circle cx="40" cy="33" r="3.5" fill="#23324A"/><path d="M27 42q5 5 11 0" stroke="#23324A" stroke-width="3" fill="none" stroke-linecap="round"/>`));
 /** A picture for each Pebbling wish (they are its sticker too). */
 export const WISH_ICON: Record<string, string> = {
   lamp: BUILD_ICON.lamp, rug: BUILD_ICON.rug, table: BUILD_ICON.table, toybox: BUILD_ICON.toybox, bed: BUILD_ICON.bed, kitchen: BUILD_ICON.kitchen, stove: BUILD_ICON.stove,
@@ -199,6 +202,7 @@ export interface HollowHud {
 export function createHollowHud(parent: HTMLElement, o: {
   onHome: () => void; onTool: (t: Tool) => void; onFloor: (i: number) => void; onZoom: (k: number) => void; onHazel: () => void; onGoal: () => void; onConfirm: (yes: boolean) => void; onBook: () => void; onSing: () => void;
 }): HollowHud {
+  const undress = watch(parent);
   const top = h('div', { class: 'topbar hollow-top' });
   const pills = (Object.keys(RES_ICON) as Res[]).map((k) => {
     const p = h('div', { class: `pill hollow-res res-${k}`, 'aria-label': k }, el(RES_ICON[k]), h('b', {}, '0'));
@@ -460,6 +464,7 @@ export function createHollowHud(parent: HTMLElement, o: {
     closePicker() { if (!picker) return false; picker.remove(); picker = null; return true; },
     dispose() {
       hush();
+      undress();
       clearTimeout(bubbleT); clearTimeout(inspT); clearTimeout(moreT); clearTimeout(goalT);
       window.removeEventListener('resize', fit);
       for (const x of [confirm, top, goalCard, tools, side, hazelBtn, singBtn, bubble, bigText, insp]) x.remove();
