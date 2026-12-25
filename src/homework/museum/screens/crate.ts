@@ -58,7 +58,7 @@ export function show(app: MuseumApp, p: DiscoveryPack): void {
     peek.replaceChildren(h('span', { html: cd.pic }), h('b', {}, (young ? cd.young : cd.older).title));
   }
   function wrong(card: number | null, glow: HTMLElement | null) {
-    tries++; sfx('oops');
+    tries++; sfx('wobble');
     if (tries >= plan.hintAfter) { glow?.classList.add('glow'); if (card !== null) peekAt(card); }
     void app.say(tries >= plan.hintAfter ? 'Here it is. Tap the glowing one.' : 'Not quite. Try again!');
   }

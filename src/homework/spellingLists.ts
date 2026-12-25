@@ -307,7 +307,7 @@ export function spellRound(s: Shell, o: RoundO): () => void {
       return;
     }
     tries++;
-    sfx('oops');
+    sfx('wobble');
     const marks = [...g].map((ch, p) => ch.toLowerCase() === w[p]?.toLowerCase());
     if (tries === 1) {
       void speak('Not quite. Try again!');

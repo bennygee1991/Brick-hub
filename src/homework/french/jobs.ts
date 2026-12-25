@@ -182,7 +182,7 @@ function basketStep(x: JobCtx, items: FrenchItem[], f: FrenchItem, n: number, li
       const b = pic(g.pic, g.en);
       b.setAttribute('data-right', String(g === f));
       b.addEventListener('click', () => {
-        if (g !== f) { slips++; sfx('oops'); void fr(`Non, ${g.fr}.`); void thenEn(x.young ? 'Listen again!' : 'Not that one.'); void thenFr(line); return; }
+        if (g !== f) { slips++; sfx('wobble'); void fr(`Non, ${g.fr}.`); void thenEn(x.young ? 'Listen again!' : 'Not that one.'); void thenFr(line); return; }
         if (got >= 10) return;
         got++; sfx('pop'); void fr(NUMBERS[got]);
         basket.append(h('span', { class: 'ft-in', html: g.pic }));
@@ -196,7 +196,7 @@ function basketStep(x: JobCtx, items: FrenchItem[], f: FrenchItem, n: number, li
         x.answer(slips === 0, (performance.now() - t0) / 1000); x.know(slips === 0, f.fr); sfx('coin');
         x.after(fr(thanks), 400, () => next(slips === 0));
       } else {
-        slips++; sfx('oops');
+        slips++; sfx('wobble');
         void en(got < n ? (x.young ? 'More please!' : 'Not enough yet. Count them again.') : (x.young ? 'Too many!' : 'Too many. Take some out.')); void thenFr(line);
       }
     } });

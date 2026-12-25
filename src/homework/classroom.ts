@@ -7,6 +7,7 @@ import { openNumberRocket } from './rocket/world';
 import * as THREE from 'three';
 import { pickRay } from '../core/bake';
 import { sfx, tune } from '../core/audio';
+import { setMusic } from '../core/music';
 import { buildAvatar } from '../core/avatar3d';
 import { createStage } from '../core/engine';
 import { input } from '../core/input';
@@ -236,7 +237,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
   function tapPet() {
     const did = pet.tap();
     if (!did) return;
-    sfx('squeak');
+    sfx('wheek');
     if (did === 'sneeze') later(620, () => { sfx('pop'); puffAt(pet.pos, 6); });
   }
   /** A few dandelion seeds. */
@@ -297,8 +298,8 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     if (busy || !feed(c)) return;
     drawCarrot();
     pet.eat(pos);
-    sfx('squeak');
-    later(900, () => sfx('rustle'));
+    sfx('wheek');
+    later(900, () => sfx('munch'));
     speak('Munch munch! Biscuit loves it!');
     if (award(c, BISCUIT_STICKER, { art: BISCUIT_ART, kind: 'special' })) later(3000, () => { if (!busy) showStickers(screen, c); });
     settlePages();
@@ -378,17 +379,17 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     tune([0, 4, 7, 12], { step: 0.08 });
     // While a table's activity is open the classroom behind is not drawn at all (keeps tablets cool)
     screen.classList.add('hw-busy');
-    stage.stop();
+    stage.stop(); setMusic(null);
     const onClose = (sum: { ticket: unknown; again?: boolean; right?: number; wrong?: number; early?: boolean }) => {
       screen.classList.remove('hw-busy');
-      stage.start();
+      stage.start(); if (!disposed) setMusic('classroom');
       closeRound = null;
       busy = false;
       shelf.refresh();
       drawHud();
       if (!planned && planDone(c)) { finishedPlan(); pet.cheer(); }
       // Two stars or more
-      if (!sum.early && (sum.right ?? 0) > 0 && (sum.right ?? 0) >= ((sum.right ?? 0) + (sum.wrong ?? 0)) * 0.6) { pet.cheer(); later(300, () => sfx('squeak')); }
+      if (!sum.early && (sum.right ?? 0) > 0 && (sum.right ?? 0) >= ((sum.right ?? 0) + (sum.wrong ?? 0)) * 0.6) { pet.cheer(); later(300, () => sfx('wheek', 3)); }
       settlePages();
       if (sum.ticket) award(c, 'hub:ticket', { art: TICKET_ICON, kind: 'special' });
       if (sum.again) openTable(id);
@@ -443,7 +444,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     printer.load(goldCarriage(c.key));
     printing = { t: 0, fed: false, up: null };
     speak('Look! Your ticket is printing!');
-    later(PRINT.shake * 1000, () => sfx('whirr'));
+    later(PRINT.shake * 1000, () => sfx('printer'));
     // If the drawing has stopped for some reason, the ticket still comes
     later(PRINT.end * 1000 + 3500, endPrint);
   }
@@ -467,7 +468,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       Object.assign(pos, AT_PRINTER, { y: 0 }); path = [];
       p.up = printer.take();
       if (p.up) { p.up.rotation.set(0, 0, 0); scene.add(p.up); }
-      sfx('ding'); later(150, () => sfx('squeak'));
+      sfx('ding'); later(350, () => sfx('wheek', 3));
       pet.cheer();
       confettiBurst(screen, { amount: isCalm() ? 20 : 40 });
     }
@@ -516,7 +517,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       h('p', { style: 'font-size:20px' }, young ? '' : `Get ${g.target - g.done} more to earn your ticket.`),
       h('div', { class: 'row' }, ok)));
     screen.append(card);
-    sfx('oops');
+    sfx('wobble');
     speak(young ? 'The train needs a ticket! Practise at the tables to fill up the stars.' : `The train needs a ticket. ${g.target - g.done} more to go!`);
     setTimeout(() => ok.focus(), 30);
   }
@@ -640,7 +641,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     camera.lookAt(camTarget.x + (PRINTER.x - camTarget.x) * close, 0.8 + 0.6 * close, camTarget.z + 0.4 + (PRINTER.z - camTarget.z - 0.4) * close);
     if (!zzz.hidden) { const q = seat.set(HUTCH.x + 0.3, 1.5, HUTCH.z + 0.5).project(camera), r = canvas.getBoundingClientRect(); zzz.style.left = `${((q.x + 1) / 2) * r.width}px`; zzz.style.top = `${((1 - q.y) / 2) * r.height}px`; }
   });
-  stage.start();
+  stage.start(); setMusic('classroom');
 
   if (o.arrived) {
     tune([12, 7, 4, 0], { step: 0.12, type: 'square', volume: 0.05 });
@@ -672,7 +673,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     timers.forEach(clearTimeout); timers.clear();
     canvas.removeEventListener('pointerup', tapAt);
     closeRound?.();
-    offFamily(); offTouch(); stage.dispose();
+    offFamily(); offTouch(); stage.dispose(); setMusic(null);
   }
   return dispose;
 }

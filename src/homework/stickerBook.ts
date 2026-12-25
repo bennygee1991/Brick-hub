@@ -129,7 +129,7 @@ export function openStickerBook(parent: HTMLElement, c: Child, onClose: () => vo
   let at = 0;
   const say = (t: string) => { s.setAgain(() => void speak(t)); void speak(t); };
   const leave = () => { removeEventListener('keydown', onKey); hush(); s.close(); onClose(); };
-  const turn = (d: number) => { const n = Math.max(0, Math.min(pages.length - 1, at + d)); if (n === at) return; at = n; sfx('whoosh'); draw(d); };
+  const turn = (d: number) => { const n = Math.max(0, Math.min(pages.length - 1, at + d)); if (n === at) return; at = n; sfx('page'); draw(d); };
 
   function draw(d = 0) {
     const pg = pages[at], have = progressFor(c.key).stickers ?? {};

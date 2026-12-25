@@ -8,7 +8,7 @@
 import { Howl, Howler } from 'howler';
 import { commit, getSave } from './state';
 
-export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'sploot' | 'bleep' | 'baa' | 'bubble' | 'clunk' | 'whirr' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle' | 'quack' | 'squeak' | 'horn' | 'chime' | 'stamp' | 'brush' | 'clink' | 'rattle' | 'unwrap' | 'hoot';
+export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'sploot' | 'bleep' | 'baa' | 'bubble' | 'clunk' | 'whirr' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle' | 'quack' | 'squeak' | 'horn' | 'chime' | 'stamp' | 'brush' | 'clink' | 'rattle' | 'unwrap' | 'hoot' | 'printer' | 'peel' | 'slap' | 'page' | 'wheek' | 'munch' | 'streak' | 'wobble';
 
 let ctx: AudioContext | null = null;
 const howls = new Map<string, Howl>();
@@ -116,6 +116,17 @@ const SFX: Record<Sfx, Note[]> = {
   chirp: [[1900, 0], [2300, 0.1], [2050, 0.21]].map(([f, t]) => ({ f, t, d: 0.09, type: 'sine' as OscillatorType, v: 0.07, slide: f * 1.35 })),
   // A paper screen folding up, four quick flicks
   rustle: [0, 1, 2, 3].flatMap((i) => [{ f: 2600 - i * 260, t: i * 0.07, d: 0.045, type: 'sawtooth' as OscillatorType, v: 0.035, slide: 900 }, { f: 3400, t: i * 0.07 + 0.01, d: 0.03, type: 'square' as OscillatorType, v: 0.012, slide: 1800 }]),
+  // The classroom: the ticket printer chugging, a sticker peeling off and going on, a page turning, and Biscuit
+  printer: Array.from({ length: 9 }, (_, i) => ({ f: i % 2 ? 236 : 208, t: i * 0.12, d: 0.1, type: 'triangle' as OscillatorType, v: 0.12, slide: i % 2 ? 300 : 262 })),
+  peel: Array.from({ length: 6 }, (_, i) => ({ f: 700 + i * 260, t: i * 0.045, d: 0.05, type: 'sawtooth' as OscillatorType, v: 0.022, slide: 980 + i * 300 })),
+  slap: [{ f: 260, t: 0, d: 0.08, type: 'triangle', v: 0.34, slide: 96 }, { f: 1800, t: 0, d: 0.025, type: 'square', v: 0.03, slide: 700 }],
+  page: [{ f: 1500, t: 0, d: 0.16, type: 'sawtooth', v: 0.014, slide: 3400 }, { f: 3200, t: 0.12, d: 0.14, type: 'sawtooth', v: 0.012, slide: 1100 }, { f: 210, t: 0.24, d: 0.06, type: 'triangle', v: 0.12, slide: 120 }],
+  wheek: [[820, 0, 0.13], [980, 0.17, 0.2]].flatMap(([f, t, d]) => [{ f, t, d, type: 'sine' as OscillatorType, v: 0.13, slide: f * 1.9 }, { f: f * 2, t, d: d * 0.8, type: 'triangle' as OscillatorType, v: 0.03, slide: f * 3.7 }]),
+  munch: [0, 1, 2, 3, 4, 5].flatMap((i) => [{ f: 520 - (i % 3) * 60, t: i * 0.17, d: 0.05, type: 'square' as OscillatorType, v: 0.035, slide: 190 }, { f: 1900, t: i * 0.17 + 0.015, d: 0.03, type: 'sawtooth' as OscillatorType, v: 0.016, slide: 800 }]),
+  // One glockenspiel note: five right in a row climb up a little tune
+  streak: [{ f: 1047, t: 0, d: 0.5, type: 'sine', v: 0.2 }, { f: 2827, t: 0, d: 0.16, type: 'sine', v: 0.045 }, { f: 4186, t: 0, d: 0.06, type: 'sine', v: 0.03 }],
+  // "Nearly!": round and soft, and it doesn't fall away sadly
+  wobble: [{ f: 330, t: 0, d: 0.13, type: 'sine', v: 0.22, slide: 294 }, { f: 294, t: 0.13, d: 0.2, type: 'sine', v: 0.2, slide: 349 }],
   // A rubber duck: a soft double quack, and its squeak
   quack: [[420, 0], [380, 0.13]].flatMap(([f, t]) => [{ f, t, d: 0.1, type: 'sawtooth' as OscillatorType, v: 0.05, slide: f * 0.62 }, { f: f * 2.02, t, d: 0.08, type: 'triangle' as OscillatorType, v: 0.05, slide: f * 1.3 }]),
   squeak: [{ f: 900, t: 0, d: 0.12, type: 'triangle', v: 0.12, slide: 1900 }, { f: 1700, t: 0.12, d: 0.1, type: 'triangle', v: 0.08, slide: 1100 }],

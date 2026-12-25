@@ -21,13 +21,13 @@ function dictationItem(k: Kit, word: string, gap: string): Item {
         locked = true;
         k.note(ok && tries === 0, (performance.now() - t0) / 1000);
         if (ok) { k.good(out, tries === 0); out.classList.add('good'); void speak(pick(['Spot on!', 'Perfect spelling!', 'Yes!'], k.r)).then(() => k.later(() => done(tries === 0, word), 500)); return; }
-        sfx('oops'); typed = word; draw(); out.classList.add('shown');
+        sfx('wobble'); typed = word; draw(); out.classList.add('shown');
         void speak(`It's spelt ${[...word].join(', ')}. ${word}.`, { rate: 0.85 });
         const nx = button({ icon: 'play', label: 'Next', colour: 'green', big: true, onClick: () => done(false, word) });
         pad.replaceChildren(nx); nx.focus();
         return;
       }
-      tries++; sfx('oops'); shake(out);
+      tries++; sfx('wobble'); shake(out);
       void k.talk(() => speak('Not quite. Listen again and have another go.'), () => speak(word, { rate: 0.8 }));
       typed = ''; draw();
     };

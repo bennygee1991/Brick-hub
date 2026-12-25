@@ -1050,7 +1050,8 @@ Played through from the first card to the results on 24 December, by a script wi
 **Session Hub S3**
 
 - [x] **H-24** Learning goals panel for grown-ups
-- [ ] **H-23** Homework Hub sound pack
+- [x] **H-23** Homework Hub sound pack
+  - Made in code like every other sound in the app, so there are no files to load or licence; muting and the quieter tune under speech come with it.
 - [ ] **H-20** Classroom rebuilt in Blender
 
 **Session Hub S4**

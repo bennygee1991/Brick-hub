@@ -2,6 +2,7 @@
  * Stickers for everything learnt. Each is won once and kept for good, with the
  * day it was won. A new one waits its turn, peels off and flies to the book.
  */
+import { sfx } from '../core/audio';
 import { isCalm } from '../core/calm';
 import { PAL } from '../core/palette';
 import { dress } from '../core/spriteImage';
@@ -64,6 +65,7 @@ export function showStickers(box: HTMLElement, c: Child, sayNow = false): void {
   const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2;
   const calm = isCalm();
   const slow = calm ? 1.3 : 1;
+  sfx('peel');
   // Peels off the sheet, waits to be admired, then flies to the book
   st.animate?.(calm
     ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
@@ -75,6 +77,7 @@ export function showStickers(box: HTMLElement, c: Child, sayNow = false): void {
       { transform: `translate(${dx}px, ${dy}px) scale(.25) rotate(-20deg)`, opacity: 1 },
     ], { duration: 2200 * slow, easing: 'ease-in-out', fill: 'forwards' });
   window.setTimeout(() => {
+    sfx('slap');
     st.remove(); lay.querySelector('.sticker-sheet')?.remove();
     if (!calm) book.animate?.([{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg) scale(1.15)' }, { transform: 'rotate(12deg) scale(1.15)' }, { transform: 'rotate(0)' }], 450);
     if (box.isConnected) { const b = box.getBoundingClientRect(), k = book.getBoundingClientRect(); starPop(box, k.left + k.width / 2 - b.left, k.top + k.height / 2 - b.top); }

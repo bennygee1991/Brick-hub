@@ -20,7 +20,7 @@ export function buildItem(k: Kit, p: PWord): Item {
         if (at >= p.parts.length) return;
         void playSound(c, soundIdIn(p.w, g));
         if (g !== p.parts[at]) {
-          slips++; sfx('oops'); shake(b);
+          slips++; sfx('wobble'); shake(b);
           if (slips >= (k.teach().earlyHint ? 1 : 2)) tiles.find((x) => x.dataset.g === p.parts[at])?.classList.add('glow');
           return;
         }

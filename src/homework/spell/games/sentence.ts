@@ -17,7 +17,7 @@ function sentenceItem(k: Kit, cap: { text: string; pics: string[] }): Item {
       b.addEventListener('click', () => {
         if (b.disabled) return;
         void speak(w, { rate: 0.85 });
-        if (w !== ws[at]) { slips++; sfx('oops'); shake(b); if (slips >= 2) cards.find((x) => x.dataset.word === ws[at] && !x.disabled)?.classList.add('glow'); return; }
+        if (w !== ws[at]) { slips++; sfx('wobble'); shake(b); if (slips >= 2) cards.find((x) => x.dataset.word === ws[at] && !x.disabled)?.classList.add('glow'); return; }
         sfx('tap'); b.disabled = true; b.classList.add('used'); cards.forEach((x) => x.classList.remove('glow'));
         slots.children[at].textContent = w; slots.children[at].classList.add('on'); at++;
         slots.dataset.next = ws[at] ?? '';

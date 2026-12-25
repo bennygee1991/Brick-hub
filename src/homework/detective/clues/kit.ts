@@ -58,7 +58,7 @@ const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
 let streak = 0;
 /** Right: a xylophone note, one higher each time in a row. */
 export function ding(first: boolean): void { sfx('coin'); if (first) { tune([SCALE[streak % 8], SCALE[streak % 8] + 7], { step: 0.07, volume: 0.09 }); streak++; } else streak = 0; }
-export const boop = (): void => { streak = 0; sfx('oops'); };
+export const boop = (): void => { streak = 0; sfx('wobble'); };
 
 export interface StepOptions {
   top?: (HTMLElement | null)[];

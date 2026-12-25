@@ -310,7 +310,7 @@ export function openArcade(parent: HTMLElement, o: { child: Child; rng?: () => n
         else if (was && !told) { told = true; s.toast(JAR_FULL); }
       };
       const wrongAgain = (given: string, el: HTMLElement | undefined, reveal: () => void) => {
-        tries++; sfx('oops');
+        tries++; sfx('wobble');
         const over = timed || tries >= allowed;
         game?.miss(given, { el, willRetry: !over });
         const showIt = () => { reveal(); game?.reveal(q.answer); };

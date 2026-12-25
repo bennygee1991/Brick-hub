@@ -34,7 +34,7 @@ export function planetHop(x: MiniCtx): void {
   function tap(k: number, b: HTMLElement) {
     if (at >= n) return;
     if (k !== at) {
-      tries++; sfx('oops');
+      tries++; sfx('wobble');
       b.classList.add('shake'); x.later(() => b.classList.remove('shake'), 400);
       if (tries >= x.plan.hintAfter) btns[at].classList.add('glow');
       tell('oops');

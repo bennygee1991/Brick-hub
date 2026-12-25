@@ -68,7 +68,7 @@ export function riddleBox(): CabinetGame {
       return { say: joke };
     },
     miss() {
-      sfx('oops');
+      sfx('wobble');
       void act(kit, box.querySelector('.lid'), [{ transform: 'none' }, { transform: 'rotate(-12deg)' }, { transform: 'none' }], 390);
       if (!kit.calm) void act(kit, prof(), [{ transform: 'translateY(158px)' }, { transform: 'translateY(92px)' }, { transform: 'translateY(158px)' }], 390);
     },

@@ -435,7 +435,7 @@ export function openGardenRoom(o: GardenRoomOpts): () => void {
     if (visit) { onlyOwner(); return; }
     fresh();
     const s = g.spots[i];
-    if (!s) { sfx('oops'); say(young ? 'Plant a seed there first!' : 'Plant a seed in that planter first.'); return; }
+    if (!s) { sfx('wobble'); say(young ? 'Plant a seed there first!' : 'Plant a seed in that planter first.'); return; }
     if (done(s, now())) { say(young ? 'It is all grown already!' : 'That one is fully grown, so it does not need watering.'); return; }
     water(s, now());
     save();

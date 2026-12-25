@@ -285,7 +285,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
         after(fr(qs[i].after), 350, next);
         return;
       }
-      tries++; sfx('oops'); el.classList.add('bad'); el.setAttribute('disabled', '');
+      tries++; sfx('wobble'); el.classList.add('bad'); el.setAttribute('disabled', '');
       const left = [...choices.children].filter((x) => !x.hasAttribute('disabled'));
       if (young && (tries >= teach.tries || left.length === 1)) {
         // The hand shows him; he still taps it himself
@@ -368,7 +368,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
     const place1 = (b: HTMLElement, t: string) => {
       // The same word twice (rare) can fill either slot
       if (t !== order[at]) {
-        slips++; sfx('oops'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+        slips++; sfx('wobble'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
         void en(slips > 1 ? `Next comes: ${order[at]}` : 'Not that one yet.');
         if (slips > 1) tiles.find((x) => x.textContent === order[at] && !x.hidden)?.classList.add('glow');
         return;
@@ -482,7 +482,7 @@ export function openPlace(host: PlaceHost, place: Place): () => void {
           after((x.then ?? o.then ?? (() => Promise.resolve()))(), 450, () => o.done(tries === 0));
           return;
         }
-        tries++; sfx('oops'); b.classList.add('bad'); b.setAttribute('disabled', '');
+        tries++; sfx('wobble'); b.classList.add('bad'); b.setAttribute('disabled', '');
         const only = opts.length - tries <= 1;
         if (young && (tries >= teach.tries || only)) showHim(b.parentElement!, '[data-right="true"]');
         else if (tries >= teach.tries && !o.noGiveaway) { helped = true; (opts.find((y) => y.getAttribute('data-right') === 'true'))?.classList.add('glow'); }

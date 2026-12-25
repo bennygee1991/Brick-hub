@@ -91,7 +91,7 @@ export const starCatcher: PlayGame = {
       }
       // A soft boing, and it floats away. The same star is still wanted
       bumped++; firstTry = false; f.gone = true; chose = false;
-      sfx('oops');
+      sfx('wobble');
       f.el.classList.add('bounce', f.lane < lanes / 2 ? 'left' : 'right');
       timers.after(0.9, () => { if (!stopped) api.say(target.q.say); });
     }

@@ -65,6 +65,8 @@ export interface RoundSource {
 }
 
 const SPEED_SECONDS = 60;
+/** Right answers in a row climb a little tune (semitones), and stay at the top. */
+export const STREAK_NOTES = [0, 2, 4, 7, 9];
 const STAGE_NAMES = ['', 'Launch Pad', 'Lift-off', 'Orbit', 'the Moon', 'Mars', 'Jupiter', 'Saturn', 'Deep Space'];
 
 /** Spelling words with the fewest right answers first, then a few at random. */
@@ -315,7 +317,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
     const ok = q.input === 'letters' ? given.trim().toLowerCase() === q.answer.toLowerCase() : given.trim() === q.answer;
     if (ok) {
       locked = true;
-      sfx('coin');
+      if (tries === 0) sfx('streak', STREAK_NOTES[Math.min(streak, STREAK_NOTES.length - 1)]); else sfx('coin');
       box.classList.add('right');
       if (tries === 0) right++; else wrong++;
       if (q.input === 'letters') { drawSlots(q.answer.split('').map(() => true)); bumpWord(q.answer, tries === 0); }
@@ -336,7 +338,7 @@ export function openRound(parent: HTMLElement, opts: RoundOpts): () => void {
     }
     tries++;
     streak = 0;
-    sfx('oops');
+    sfx('wobble');
     box.classList.remove('wrong'); void box.offsetWidth; box.classList.add('wrong');
     if (choiceBtn) { choiceBtn.setAttribute('disabled', ''); choiceBtn.classList.add('bad'); }
     if (isSpeed) { wrong++; learnt(false, secs, true); timers.after(0.25, advance); locked = true; return; }

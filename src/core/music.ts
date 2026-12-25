@@ -10,7 +10,7 @@ import { audioContext, isMuted } from './audio';
 import { onSpeaking } from './speak';
 import { commit, getSave } from './state';
 
-export type MoodId = 'village' | 'night' | 'bolt' | 'bolt_hub' | 'bolt_w1' | 'bolt_w2' | 'bolt_w3' | 'bolt_boss' | 'turbo' | 'tower' | 'comet' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'keeper' | 'bobbin' | 'clickety' | 'goose' | 'rooftops' | 'cloudpeak' | 'museum' | 'sleepover' | 'demo';
+export type MoodId = 'village' | 'night' | 'bolt' | 'bolt_hub' | 'bolt_w1' | 'bolt_w2' | 'bolt_w3' | 'bolt_boss' | 'turbo' | 'tower' | 'comet' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'keeper' | 'bobbin' | 'clickety' | 'goose' | 'rooftops' | 'cloudpeak' | 'museum' | 'sleepover' | 'classroom' | 'demo';
 
 interface Mood {
   bpm: number;
@@ -66,6 +66,8 @@ export const MOODS: Record<MoodId, Mood> = {
   // A thumb piano and a soft reed, and the same tune slowed down for bedtime
   museum: { bpm: 92, root: 62, scale: MAJOR, chords: [0, 3, 5, 4], lead: 'triangle', arp: 'sine', drums: 0, seed: 227, busy: 0.35, volume: 0.8 },
   sleepover: { bpm: 60, root: 57, scale: MAJOR, chords: [0, 3, 5, 4], lead: 'sine', arp: 'sine', drums: 0, seed: 227, busy: 0.2, volume: 0.65 },
+  // A glockenspiel, very quiet, for choosing what to do
+  classroom: { bpm: 85, root: 60, scale: MAJOR, chords: [0, 5, 3, 4], lead: 'sine', arp: 'sine', drums: 0, seed: 251, busy: 0.3, volume: 0.45, tone: 'glock' },
   demo: { bpm: 96, root: 60, scale: MAJOR, chords: [0, 3, 4, 0], lead: 'triangle', arp: 'sine', drums: 1, seed: 5, busy: 0.4, volume: 1 },
 };
 

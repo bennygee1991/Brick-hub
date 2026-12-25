@@ -38,7 +38,7 @@ export function right(el: HTMLElement, first = true): void {
 }
 export function wrong(el: HTMLElement): void {
   streak = 0;
-  sfx('oops');
+  sfx('wobble');
   el.classList.remove('mu-wobble'); void el.offsetWidth; el.classList.add('mu-wobble');
   setTimeout(() => el.classList.remove('mu-wobble'), 400);
 }

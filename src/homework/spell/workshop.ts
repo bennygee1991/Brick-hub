@@ -248,7 +248,7 @@ export function openWordWorkshop(parent: HTMLElement, o: { child: Child; rng?: (
           void (o.after ? o.after(tries) : speak(pick(['Yes!', 'Well done!', 'Brilliant!', 'Spot on!'], r))).then(() => { if (on()) kit.later(() => o.done(tries === 0), 350); });
           return;
         }
-        tries++; sfx('oops'); shake(x.el); mood('oops');
+        tries++; sfx('wobble'); shake(x.el); mood('oops');
         x.el.classList.add('bad'); x.el.setAttribute('disabled', '');
         if (tries >= (teach().earlyHint ? 1 : 2)) opts.find((y) => y.getAttribute('data-right') === 'true')?.classList.add('glow');
         o.ask();
