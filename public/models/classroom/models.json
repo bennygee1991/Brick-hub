@@ -261,13 +261,13 @@
   "hash": "628ddbb8"
  },
  "top_rocket": {
-  "bytes": 46920,
+  "bytes": 94952,
   "tris": {
-   "lod0": 1862,
-   "lod1": 1134
+   "lod0": 1946,
+   "lod1": 986
   },
   "script": "things",
-  "hash": "754b0489"
+  "hash": "866daf3a"
  },
  "top_spell": {
   "bytes": 57960,

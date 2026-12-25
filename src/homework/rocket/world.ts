@@ -5,6 +5,7 @@
  * opens the next. Free flight mixes every open planet.
  */
 import { sfx } from '../../core/audio';
+import { PAL } from '../../core/palette';
 import { settingsFor, type Child, type Ticket } from '../../family/family';
 import { h, htmlEl } from '../../ui/dom';
 import { ACTIVITY_ICONS } from '../activities';
@@ -12,6 +13,7 @@ import { openPlay } from '../play/play';
 import { openRound } from '../round';
 import { openWorld, stationOpen, stationRecord, type Station, type Track, type WorldConfig } from '../worlds/world';
 import { crew, mapBeep } from './actors';
+import { skyPic, watchRocket, wholePic } from './blender';
 import { BEEP, NOVA, planetSvg, rocketSvg } from './art';
 import { partsMended } from './mended';
 import { PLANETS, type Planet, type PlanetRecord } from './planets';
@@ -21,10 +23,10 @@ import { planetSticker, rocketEarned, rocketSpecials } from './stickers';
 import '../quest/skills';
 import './skills';
 
-const SHIP = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c10 8 14 20 12 34H20C18 24 22 12 32 4z" fill="#FFFFFF" stroke="#23324A" stroke-width="3"/><circle cx="32" cy="22" r="6" fill="#7DD3FC" stroke="#23324A" stroke-width="3"/><path d="M20 30l-9 12h10zM44 30l9 12H43z" fill="#E5484D" stroke="#23324A" stroke-width="3"/><path d="M25 40c0 8 3 14 7 18 4-4 7-10 7-18z" fill="#F5A524"/></svg>`;
+const SHIP = `<svg viewBox="0 0 64 64" aria-hidden="true">${wholePic(32, 33, 0.22, `<path d="M32 4c10 8 14 20 12 34H20C18 24 22 12 32 4z" fill="#FFFFFF" stroke="#23324A" stroke-width="3"/><circle cx="32" cy="22" r="6" fill="#7DD3FC" stroke="#23324A" stroke-width="3"/><path d="M20 30l-9 12h10zM44 30l9 12H43z" fill="#E5484D" stroke="#23324A" stroke-width="3"/><path d="M25 40c0 8 3 14 7 18 4-4 7-10 7-18z" fill="#F5A524"/>`)}</svg>`;
 
-const STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.8 7.3.9-5.400 5 1.5 7.3L12 17.900l-6.600 3.600 1.5-7.3-5.400-5 7.3-.9z" fill="#FFF1A8"/></svg>';
-const MOON = '<svg class="nr-moon" viewBox="0 0 100 100"><path d="M64 8a43 43 0 1 0 28 62A36 36 0 0 1 64 8z" fill="#FFF1A8"/><g fill="none" stroke="#FFD84D" stroke-width="4" stroke-linecap="round"><path d="M24 40l22-22M18 56l34-34M20 70l30-31M30 80l24-25M44 85l19-19M59 86l15-13"/></g></svg>';
+const STAR = `<svg viewBox="0 0 24 24">${skyPic('small', 12, 13, 12, '<path d="M12 1.5l3.2 6.8 7.3.9-5.400 5 1.5 7.3L12 17.900l-6.600 3.600 1.5-7.3-5.400-5 7.3-.9z" fill="#FFF1A8"/>')}</svg>`;
+const MOON = `<svg class="nr-moon" viewBox="0 0 100 100">${skyPic('moon', 50, 50, 45, '<path d="M64 8a43 43 0 1 0 28 62A36 36 0 0 1 64 8z" fill="#FFF1A8"/><g fill="none" stroke="#FFD84D" stroke-width="4" stroke-linecap="round"><path d="M24 40l22-22M18 56l34-34M20 70l30-31M30 80l24-25M44 85l19-19M59 86l15-13"/></g>')}</svg>`;
 
 export const ROCKET: WorldConfig<Planet> = {
   id: 'rocket',
@@ -57,6 +59,14 @@ export const ROCKET: WorldConfig<Planet> = {
     const stars = h('div', { class: 'nr-stars', 'aria-hidden': 'true' }, htmlEl(MOON));
     for (let i = 0; i < 34; i++) { const st = h('i'); st.append(htmlEl(STAR)); st.style.left = `${(i * 37.3) % 100}%`; st.style.top = `${(i * 61.7) % 100}%`; st.style.opacity = String(0.5 + ((i * 13) % 6) / 10); st.style.rotate = `${(i * 47) % 72}deg`; if (i % 9 === 0) st.classList.add('big'); stars.append(st); }
     box.prepend(stars);
+  },
+  // The planets hang on threads from a wooden bar, like the mobile in the classroom
+  mapArt(area, spots) {
+    const line = spots.map(([x, y]) => `${x},${y}`).join(' '), hang = spots.map(([x, y]) => `M${x} 1V${y - 8}`).join('');
+    area.append(
+      htmlEl(`<svg class="nr-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="nr-thread" d="${hang}" fill="none" vector-effect="non-scaling-stroke"/><polyline points="${line}" fill="none" stroke="currentColor" stroke-dasharray="1.5 2.2" vector-effect="non-scaling-stroke" style="stroke-width:5px"/></svg>`),
+      htmlEl(`<svg class="nr-bar" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">${skyPic('bar', 500, 12, 84, `<rect x="4" y="4" width="992" height="16" rx="8" fill="${PAL.oak}"/>`)}</svg>`),
+    );
   },
   allOpen: (c) => !!settingsFor(c.key).rocketOpen,
   words: {
@@ -94,5 +104,6 @@ export const planetOpen = (c: Child, track: Track, i: number): boolean => statio
 export { partsMended };
 
 export function openNumberRocket(parent: HTMLElement, o: { child: Child; onClose(sum: { ticket: Ticket | null }): void }): () => void {
-  return openWorld(ROCKET, parent, o);
+  const still = watchRocket(parent), shut = openWorld(ROCKET, parent, { ...o, onClose(sum) { still(); o.onClose(sum); } });
+  return () => { still(); shut(); };
 }

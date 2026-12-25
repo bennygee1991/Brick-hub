@@ -273,24 +273,36 @@ def globe_table(m):
 
 
 def rocket_table(m):
-    """What stands on Number Rocket's table: a toy rocket on its launch pad, a moon and two stars."""
-    m.cyl(0.42, 0.46, 0.07, (-0.12, 0.035, 0), 'slate', seg=20, bevel=0.015)
-    m.torus(0.3, 0.025, (-0.12, 0.075, 0), 'yellow', seg=18, rseg=4, rot=FLAT)
-    o = (-0.12, 0.16, 0)
-    m.lathe([(0, 0), (0.13, 0), (0.2, 0.16), (0.2, 0.42), (0.14, 0.62), (0, 0.62)], o, 'white', seg=16)
-    m.lathe([(0.145, 0.6), (0.1, 0.72), (0.05, 0.8), (0, 0.83)], o, 'red', seg=16, ends=(False, True))
-    m.lathe([(0.1, -0.08), (0.14, 0.0), (0, 0.0)], o, 'steel', 'tin', seg=12)
-    m.torus(0.202, 0.022, (o[0], o[1] + 0.2, 0), 'blue', seg=16, rseg=4, rot=FLAT)
-    m.torus(0.075, 0.025, (o[0], o[1] + 0.42, 0.185), 'orange', seg=12, rseg=5)
-    m.cyl(0.07, 0.07, 0.03, (o[0], o[1] + 0.42, 0.185), 'sky', 'shiny', seg=12, rot=FLAT, bevel=0.0)
-    for k in range(3):
-        a = math.tau * k / 3 + math.pi / 2
-        m.prism([(0.16, 0.24), (0.34, 0.04), (0.34, -0.1), (0.15, 0.04)], 0.05, o, 'red', rot=(0, a, 0), bevel=0.012)
-    m.sphere(0.17, (0.6, 0.15, 0.15), 'silver', 'matte', seg=12)
-    for x, y, z, r in ((0.55, 0.25, 0.27, 0.05), (0.68, 0.18, 0.28, 0.035), (0.6, 0.09, 0.31, 0.04)):
-        m.sphere(r, (x, y, z), 'steel', 'matte', seg=6, scale=(1, 1, 0.5))
-    m.star(0.13, 0.06, (0.4, 0.03, 0.5), rot=(-math.pi / 2, 0, 0.3), detail=1)
-    m.star(0.1, 0.05, (-0.62, 0.03, 0.42), rot=(-math.pi / 2, 0, 0.9), detail=1)
+    """What stands on Number Rocket's table: the crew's cardboard rocket on its paper launch pad, two paper planets
+    on wires, and an easel that counts down in coloured dots. The rocket (`rocket_mini`) hops."""
+    m.cyl(0.4, 0.42, 0.04, (-0.14, 0.02, 0.02), 'silver', 'card', seg=24, bevel=0.0)
+    m.cyl(0.3, 0.3, 0.008, (-0.14, 0.044, 0.02), 'orange', 'card', seg=24, bevel=0.0)
+    m.cyl(0.22, 0.22, 0.008, (-0.14, 0.05, 0.02), 'silver', 'card', seg=20, bevel=0.0)
+    m.cyl(0.13, 0.13, 0.008, (-0.14, 0.056, 0.02), 'orange', 'card', seg=16, bevel=0.0)
+    with m.node('rocket_mini', (-0.14, 0.06, 0.02)):
+        o = (-0.14, 0.06, 0.02)
+        m.lathe([(0.15, 0), (0.1, 0.1), (0, 0.1)], o, 'slate', seg=16, ends=(False, True))
+        m.box(0.27, 0.46, 0.22, (o[0], o[1] + 0.32, o[2]), 'blue', 'card', bevel=0.04)
+        m.box(0.28, 0.055, 0.23, (o[0], o[1] + 0.3, o[2]), 'cream', 'card', bevel=0.0)
+        m.lathe([(0.155, 0.53), (0.15, 0.56), (0.1, 0.68), (0.04, 0.76), (0, 0.77)], o, 'red', 'card', seg=18, ends=(True, True))
+        m.torus(0.062, 0.018, (o[0], o[1] + 0.43, o[2] + 0.115), 'white', seg=14, rseg=5)
+        m.cyl(0.055, 0.055, 0.02, (o[0], o[1] + 0.43, o[2] + 0.11), 'glass', 'shiny', seg=14, rot=FLAT, bevel=0.0)
+        for s in (-1, 1):
+            m.prism([(s * 0.12, 0.24), (s * 0.27, 0.02), (s * 0.12, 0.1)], 0.035, o, 'orange', 'card', bevel=0.0)
+            m.lathe([(0, 0.14), (0.045, 0.14), (0.045, 0.36), (0.02, 0.42), (0, 0.42)], (o[0] + s * 0.2, o[1] + 0.03, o[2]), 'silver', 'tin', seg=10)
+        m.cyl(0.008, 0.008, 0.16, (o[0], o[1] + 0.83, o[2]), 'oak', seg=6, bevel=0.0)
+        m.box(0.12, 0.075, 0.012, (o[0] + 0.065, o[1] + 0.87, o[2]), 'grass', 'fabric', bevel=0.0)
+    for x, z, h, r, c in ((0.45, -0.18, 0.56, 0.12, 'sky'), (-0.66, -0.1, 0.42, 0.1, 'pink')):
+        m.cyl(0.09, 0.1, 0.03, (x, 0.015, z), 'oak', seg=14, bevel=0.0)
+        m.cyl(0.01, 0.01, h, (x, h / 2, z), 'steel', 'tin', seg=6, bevel=0.0)
+        m.sphere(r, (x, h, z), c, 'card', seg=16)
+    m.torus(0.17, 0.016, (0.45, 0.56, -0.18), 'butter', 'card', seg=20, rseg=4, rot=(math.pi / 2 - 0.3, 0, 0.2))
+    for s in (-1, 1):       # the easel
+        m.box(0.025, 0.42, 0.025, (0.56 + s * 0.1, 0.2, 0.34), 'oak', bevel=0.0, rot=(-0.18, 0, s * 0.12))
+    m.box(0.025, 0.4, 0.025, (0.56, 0.19, 0.24), 'oak', bevel=0.0, rot=(0.3, 0, 0))
+    m.box(0.24, 0.32, 0.025, (0.56, 0.26, 0.355), 'cream', 'card', bevel=0.0, rot=(-0.18, 0, 0))
+    for k, c in enumerate(('red', 'yellow', 'grass')):
+        m.cyl(0.038, 0.038, 0.012, (0.56, 0.35 - k * 0.095, 0.354 + k * 0.018), c, 'shiny', seg=14, rot=(math.pi / 2 - 0.18, 0, 0), bevel=0.0)
 
 
 def french_table(m):
@@ -319,7 +331,7 @@ THINGS = {'biscuit': biscuit, 'carrot': carrot_shape, 'ticket_printer': printer,
           'frame_house': frame(1.0, 0.8, 'house'), 'frame_rainbow': frame(1.05, 0.75, 'rainbow'), 'frame_biscuit': frame(0.8, 0.7, 'biscuit'),
           'crayon_pot': crayon_pot, 'book_stack': book_stack, 'paint_pots': paint_pots,
           'top_spell': pencil_table, 'top_discover': globe_table, 'top_rocket': rocket_table, 'top_french': french_table}
-BUDGET = {'biscuit': 3000, 'ticket_printer': 3000, 'hutch': 2500, 'window_box': 1000, 'butterfly': 350, 'carrot': 350, 'top_spell': 1000, 'top_discover': 1800, 'top_rocket': 1800, 'top_french': 1500,
+BUDGET = {'biscuit': 3000, 'ticket_printer': 3000, 'hutch': 2500, 'window_box': 1000, 'butterfly': 350, 'carrot': 350, 'top_spell': 1000, 'top_discover': 1800, 'top_rocket': 3000, 'top_french': 1500,
           **{f'flower_{i}': 340 for i in range(6)}, **{f'frame_{k}': 600 for k in ('house', 'rainbow', 'biscuit')}, 'crayon_pot': 500, 'book_stack': 400, 'paint_pots': 500}
 if __name__ == '__main__':
     tb.run_many(THINGS, budget=BUDGET)

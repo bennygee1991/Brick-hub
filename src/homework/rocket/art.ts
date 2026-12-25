@@ -4,6 +4,7 @@
  * rocket that gets one part back for every planet mended.
  */
 import { COVER, padlock, sleepy } from '../worlds/locked';
+import { planetPic, shipPic } from './blender';
 import { PLANETS, type Planet } from './planets';
 
 const INK = '#23324A';
@@ -64,7 +65,8 @@ export function planetSvg(p: Planet, locked = false): string {
   }
   if (p.rings) body += `<path d="M6 76c30 4 80-8 108-30" fill="none" stroke="${glow}" stroke-width="7" stroke-linecap="round" transform="rotate(0 60 62)"/>`;
   // Fast asleep, with its eyes shut
-  if (locked) body = `${sleepy(body)}<g fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 46c3 5 10 5 13 0M69 46c3 5 10 5 13 0"/><path d="M96 22h9l-9 10h9M108 6h7l-7 8h7" stroke="#FFF1A8" stroke-width="3.5"/></g>${COVER.cloud}${padlock(60, 76)}`;
+  body = planetPic(p.id, locked, locked ? sleepy(body) : body);
+  if (locked) body += `<g fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 46c3 5 10 5 13 0M69 46c3 5 10 5 13 0"/><path d="M96 22h9l-9 10h9M108 6h7l-7 8h7" stroke="#FFF1A8" stroke-width="3.5"/></g>${COVER.cloud}${padlock(60, 76)}`;
   return `<svg class="nr-planet-art" viewBox="0 0 120 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 }
 
@@ -87,17 +89,21 @@ const PART_ART: Record<string, PartArt> = {
   window: { layer: 'front', ask: [80, 84], draw: (p, on) => `<circle cx="80" cy="84" r="19" ${p('#FFFFFF')}/>${on ? `<circle cx="80" cy="84" r="12" fill="#BFE6FF" stroke="${INK}" stroke-width="3"/>${shine('M74 84c0-4 2-6 5-7')}` : ''}` },
   fins: { layer: 'back', ask: [32, 180], draw: (p, on) => `<path d="M52 146l-28 46h30zM108 146l28 46h-30z" ${p('#F5A524')}/>${on ? shine('M46 166l-10 18') : ''}` },
   boosters: { layer: 'back', ask: [26, 132], draw: (p, on) => `<path d="M16 116a10 10 0 0 1 20 0v40H16zM124 116a10 10 0 0 1 20 0v40h-20z" ${p('#CBD5E1')}/>${on ? `<path d="M16 126h20M16 144h20M124 126h20M124 144h20" stroke="#66768D" stroke-width="5"/>` : ''}<path d="M36 134h14M124 134h-14" stroke="${INK}" stroke-width="4" opacity="${on ? 1 : 0.6}"/>` },
-  engine: { layer: 'back', ask: [80, 194], draw: (p, on) => `${on ? '<path class="nr-flame" d="M64 204c2 13 9 20 16 26 7-6 14-13 16-26z" fill="#F5A524"/><path class="nr-flame" d="M72 204c1 8 4 12 8 16 4-4 7-8 8-16z" fill="#FFF1A8"/>' : ''}<path d="M56 180h48l-8 25H64z" ${p('#66768D')}/>${on ? shine('M66 188l3 10') : ''}` },
+  engine: { layer: 'back', ask: [80, 194], draw: (p, on) => `<path d="M56 180h48l-8 25H64z" ${p('#66768D')}/>${on ? shine('M66 188l3 10') : ''}` },
   flag: { layer: 'back', ask: [97, -9], draw: (p, on) => `<path d="M80 10V-20" stroke="${on ? '#A86B3C' : INK}" stroke-width="5" stroke-linecap="round" opacity="${on ? 1 : 0.6}"/><path d="M82 -21h32l-8 11 8 11H82z" ${p('#7BC74D')}/>${on ? shine('M88 -15h14') : ''}` },
   radio: { layer: 'back', ask: [132, 72], draw: (p, on) => `<path d="M108 92l16-12" stroke="${INK}" stroke-width="5" opacity="${on ? 1 : 0.6}"/><circle cx="132" cy="72" r="15" ${p('#FFFFFF')}/>${on ? '<circle cx="132" cy="72" r="7" fill="#7DD3FC"/>' : ''}` },
   seats: { layer: 'front', ask: [80, 138], draw: (p, on) => `<path d="M58 154v-20a10 10 0 0 1 20 0v20zM82 154v-20a10 10 0 0 1 20 0v20z" ${p('#F2729B')}/>${on ? shine('M64 134v8M88 134v8') : ''}` },
 };
 
 const OWN: Paint = (fill) => `fill="${fill}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"`;
+const FLAME = '<path d="M64 204c2 13 9 20 16 26 7-6 14-13 16-26z" fill="#F5A524"/><path d="M72 204c1 8 4 12 8 16 4-4 7-8 8-16z" fill="#FFF1A8"/>';
 /** One part by itself, for its sticker. */
 const PART_VIEW: Record<string, string> = { nose: '40 0 80 56', window: '52 56 56 56', fins: '14 136 132 66', boosters: '4 96 152 70', engine: '40 172 80 62', flag: '66 -32 60 50', radio: '96 48 60 52', seats: '46 114 68 50' };
-export const partSvg = (id: string): string => `<svg viewBox="${PART_VIEW[id]}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${PART_ART[id].draw(OWN, true)}</svg>`;
+export const partSvg = (id: string): string => `<svg viewBox="${PART_VIEW[id]}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${shipPic(id, true, PART_ART[id].draw(OWN, true))}</svg>`;
 
+const BODY = `<path d="M50 70c0-10 2-18 6-26h48c4 8 6 16 6 26v112H50z" fill="#3BA7E8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M52 108h56v11H52z" fill="#FFF8EC"/><path d="M50 162h60" stroke="${INK}" stroke-width="3" opacity=".3"/>
+    <path d="M57 60v112" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".45"/>`;
 /** The crew's rocket. A part not mended yet is a paper template with a question mark; `glow` makes a part shine (just mended). */
 export function rocketSvg(parts: Set<string>, glow?: string, order: string[] = PART_ORDER): string {
   const draw = (id: string) => {
@@ -106,15 +112,13 @@ export function rocketSvg(parts: Set<string>, glow?: string, order: string[] = P
     const on = parts.has(id), [x, y] = art.ask;
     const paint: Paint = (fill) => (on ? OWN(fill) : `fill="#FFF8EC" stroke="${INK}" stroke-opacity=".6" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"`);
     const ask = on ? '' : `<g class="nr-ask" transform="translate(${x} ${y})"><circle r="9" fill="#FFF1A8" stroke="${INK}" stroke-width="2"/><path d="M-3 -2.5a3 3 0 1 1 4.5 2.5c-1.200.8-1.500 1.200-1.500 2.200M0 5v.1" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></g>`;
-    return `<g data-part="${id}"${on && glow === id ? ' class="nr-glow"' : ''}>${art.draw(paint, on)}${ask}</g>`;
+    return `<g data-part="${id}"${on && glow === id ? ' class="nr-glow"' : ''}>${on && id === 'engine' ? `<g class="nr-flame">${shipPic('flame', true, FLAME)}</g>` : ''}${shipPic(id, on, art.draw(paint, on))}${ask}</g>`;
   };
   const layer = (l: PartArt['layer']) => order.filter((id) => PART_ART[id]?.layer === l).map(draw).join('');
   const got = order.filter((id) => parts.has(id)).length;
   return `<svg class="nr-rocket" viewBox="0 -28 160 262" role="img" aria-label="The rocket: ${got} of ${order.length} parts mended" xmlns="http://www.w3.org/2000/svg">
     ${layer('back')}
-    <path d="M50 70c0-10 2-18 6-26h48c4 8 6 16 6 26v112H50z" fill="#3BA7E8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M52 108h56v11H52z" fill="#FFF8EC"/><path d="M50 162h60" stroke="${INK}" stroke-width="3" opacity=".3"/>
-    <path d="M57 60v112" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+    ${shipPic('base', true, BODY)}
     ${layer('front')}
   </svg>`;
 }

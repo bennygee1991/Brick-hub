@@ -190,6 +190,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     if (held > 0) r.fill.geometry.setDrawRange(0, Math.ceil(Math.min(1, held / WAIT) * 48) * 6);
   };
   let bench: THREE.Object3D | null = null;
+  let hopper: THREE.Object3D | null = null, hop = 0, hopY: number | undefined;
   const fits: (() => void)[] = [], guides: Guide[] = [];
   const tables: TableSpot[] = layoutFor(c).map((place) => {
     const { id, x, z } = place;
@@ -238,6 +239,7 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
       // (the workbench and the board game are close, with Tilly between, so their seats are turned to keep out of the way)
       if (seats) { seats.rotation.y = id === 'tables' || id === 'maths3' ? 1.05 : 0; g.remove(...stools); g.add(seats); stools.splice(0, stools.length, seats); }
       if (made) { g.remove(prop, ...top); g.add(made); }
+      if (id === 'rocket' && made) hopper = made.getObjectByName('rocket_mini') ?? null;
       g.traverse((m) => (m.userData.table = id));
     };
     fits.push(fit);
@@ -679,6 +681,12 @@ export function classroom(root: HTMLElement, o: ClassroomOpts): () => void {
     // Door swings open when you are close and allowed through
     const want = Math.hypot(DOOR.x - pos.x, DOOR.z - pos.z) < 2.5 && canRide() ? -1.3 : 0;
     doorLeaf.rotation.y += (want - doorLeaf.rotation.y) * Math.min(1, dt * 6);
+    // The toy rocket hops as someone walks up to it
+    if (hopper) {
+      const here = by?.id === 'rocket' && !isCalm();
+      hop = here ? Math.min(1.6, hop + dt) : 0;
+      hopper.position.y = (hopY ??= hopper.position.y) + (hop < 1.6 ? Math.abs(Math.sin((hop / 0.8) * Math.PI)) * 0.22 : 0);
+    }
     if (bench) waveTable(bench, !isCalm() && tables.some((tb) => tb.id === 'tables' && Math.hypot(tb.x - pos.x, tb.z - pos.z) < 3), t);
     for (const tb of tables) tb.sign.position.y = tb.signY + Math.sin(t * 2 + tb.x) * 0.08 + (tb.dwell.held > 0 && !isCalm() ? Math.abs(Math.sin(tb.dwell.held * 12)) * 0.35 : 0);
     // Camera: in front and above, following gently

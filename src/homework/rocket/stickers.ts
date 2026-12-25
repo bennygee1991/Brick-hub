@@ -4,11 +4,12 @@ import type { Progress } from '../../family/family';
 import { ROCKET as JOURNEY } from '../questions';
 import type { StickerSpec, Track } from '../worlds/world';
 import { partSvg, planetSvg } from './art';
+import { skyPic } from './blender';
 import { friendSvg } from './friends';
 import type { Planet } from './planets';
 import { LAUNCH_ICON } from './play/bigLaunch';
 
-const GOLD = `<path transform="translate(94 92)" d="M0 -22l6.5 13.5 14.5 2-10.5 10 2.5 14.5L0 11l-13 7 2.5-14.5-10.5-10 14.5-2z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="4" stroke-linejoin="round"/>`;
+const GOLD = skyPic('star', 94, 93, 23, `<path transform="translate(94 92)" d="M0 -22l6.5 13.5 14.5 2-10.5 10 2.5 14.5L0 11l-13 7 2.5-14.5-10.5-10 14.5-2z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="4" stroke-linejoin="round"/>`);
 /** Beep's eyes, looking out of the planet he has just been watching. */
 const EYES = `<rect x="32" y="44" width="56" height="30" rx="14" fill="${PAL.ink}"/><circle cx="48" cy="59" r="7" fill="${PAL.sky}"/><circle cx="72" cy="59" r="7" fill="${PAL.sky}"/>`;
 

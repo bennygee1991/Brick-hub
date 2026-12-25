@@ -1,5 +1,6 @@
 /** The planet friends, one for each planet: small felt-and-card characters who wave from stickers and from the Big Launch. */
 import { PAL } from '../../core/palette';
+import { friendPic } from './blender';
 import type { PlanetId } from './planets';
 
 const L = `stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
@@ -19,4 +20,4 @@ const DRAWN: Record<PlanetId, { name: string; body: string }> = {
 };
 export const friendName = (id: PlanetId): string => DRAWN[id].name;
 /** A friend's picture, with something in the corner if wanted. */
-export const friendSvg = (id: PlanetId, corner = ''): string => `<svg class="nr-friend" viewBox="0 0 120 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${DRAWN[id].body}${corner}</svg>`;
+export const friendSvg = (id: PlanetId, corner = ''): string => `<svg class="nr-friend" viewBox="0 0 120 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${friendPic(id, DRAWN[id].body)}${corner}</svg>`;

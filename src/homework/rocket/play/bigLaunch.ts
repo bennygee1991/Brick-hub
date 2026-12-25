@@ -17,6 +17,7 @@ import { visualSvg } from '../../visuals';
 import { trackOf } from '../../worlds/world';
 import { crew as crewActor, crewPicture } from '../actors';
 import { BEEP, NOVA, partSvg, planetSvg, rocketSvg } from '../art';
+import { canvasPic, flamePic, isMade, skyPic, type SkyThing } from '../blender';
 import { friendName, friendSvg } from '../friends';
 import { partsMended } from '../mended';
 import { PLANETS } from '../planets';
@@ -25,12 +26,6 @@ import { flightSkills, makeGate, route, type Gate } from './rings';
 export const LAUNCH_ICON = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="42" r="34" fill="none" stroke="${PAL.orange}" stroke-width="12"/><circle cx="50" cy="42" r="34" fill="none" stroke="${PAL.butter}" stroke-width="5"/><path d="M50 6c10 9 14 22 12 40H38C36 28 40 15 50 6z" fill="${PAL.blue}" stroke="${PAL.ink}" stroke-width="4"/><path d="M41 18c2-6 5-10 9-13 4 3 7 7 9 13z" fill="${PAL.red}" stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="29" r="5" fill="${PAL.white}" stroke="${PAL.ink}" stroke-width="3"/><path d="M38 36l-10 14h11zM62 36l10 14H61z" fill="${PAL.orange}" stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"/><path d="M43 50l7 24 7-24z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="4" stroke-linejoin="round"/></svg>`;
 export const launchStars = (score: number) => (score >= 8 ? 3 : score >= 6 ? 2 : 1) as 1 | 2 | 3;
 
-/** An svg as a picture that can be drawn on the canvas. */
-function pic(svg: string, w: number, hi: number): HTMLImageElement {
-  const im = new Image();
-  im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/^\s*<svg /, `<svg width="${w}" height="${hi}" `))}`;
-  return im;
-}
 type Phase = 'pad' | 'count' | 'lift' | 'fly' | 'land' | 'moon' | 'credits' | 'over';
 /** Everything is laid out on a sky this tall, and as wide as the screen allows. */
 const TALL = 600, LANES = [108, 300, 492], R = 84;
@@ -51,9 +46,13 @@ export const bigLaunch: PlayGame = {
     // ---------------------------------------------------------------- pictures
     const parts = partsMended(child, track);
     const pics = {
-      rocket: pic(rocketSvg(parts), 320, 524), nova: pic(NOVA, 240, 300), beep: pic(BEEP, 200, 220), flag: pic(partSvg('flag'), 240, 200), me: pic(avatarIcon(child.animal, child.colour), 200, 200),
-      planets: way.map((p) => pic(planetSvg(p), 480, 480)), friends: way.map((p) => pic(friendSvg(p.id), 300, 300)),
+      flame: canvasPic(`<svg viewBox="0 0 60 72" xmlns="http://www.w3.org/2000/svg">${flamePic(30, -106, 1.25, '')}</svg>`, 120, 144),
+      rocket: canvasPic(rocketSvg(parts), 320, 524), nova: canvasPic(NOVA, 240, 300), beep: canvasPic(BEEP, 200, 220), flag: canvasPic(partSvg('flag'), 240, 200), me: canvasPic(avatarIcon(child.animal, child.colour), 200, 200),
+      planets: way.map((p) => canvasPic(planetSvg(p), 480, 480)), friends: way.map((p) => canvasPic(friendSvg(p.id), 300, 300)),
     };
+    /** What is in the sky and under it. The plain shapes are drawn until these are made. */
+    const sky = (name: SkyThing, w: number, hi: number, size: number, y = hi / 2) => canvasPic(`<svg viewBox="0 0 ${w} ${hi}" xmlns="http://www.w3.org/2000/svg">${skyPic(name, w / 2, y, size, '')}</svg>`, w, hi);
+    const scene = { cloud: sky('cloud_1', 300, 160, 100), ring: sky('ring', 270, 270, 100), shine: sky('shine', 270, 270, 100), went: sky('went', 270, 270, 100), pad: sky('pad', 384, 144, 120, 101), land: sky('land', 1840, 260, 200, 65), bar: sky('bar', 1220, 60, 100), small: sky('small', 48, 48, 20) };
     // Nova and Beep as they are on the map, when their pictures have come. They are squarer than their drawings
     const made = new Set<HTMLImageElement>();
     for (const who of ['nova', 'beep'] as const) void crewPicture(who, `${who}_idle_00`).then((p) => { if (p) { pics[who].src = p.href; made.add(pics[who]); } });
@@ -74,7 +73,7 @@ export const bigLaunch: PlayGame = {
 
     function ask() {
       gate = makeGate(Math.random, way[at], track);
-      faces = gate.rings.map((r) => (r.visual ? pic(visualSvg(r.visual), 200, 200) : null));
+      faces = gate.rings.map((r) => (r.visual ? canvasPic(visualSvg(r.visual), 200, 200) : null));
       gap = W * 1.05; chose = false; passed = -1; waited = 0; asked = performance.now();
       const q = gate.q;
       card.replaceChildren(q.visual ? h('div', { class: `bl-pic ${q.visual.kind}`, html: visualSvg(q.visual) }) : '', q.text ? h('b', {}, q.text) : '', !young && !q.text ? h('p', {}, q.ask ?? q.say) : '');
@@ -138,6 +137,7 @@ export const bigLaunch: PlayGame = {
     const wrap = (x: number, by: number, span: number) => (((x - by) % span) + span) % span;
     function star(x: number, sy: number, r: number, fill: string) {
       if (!g) return;
+      if (fill === PAL.butter && isMade(scene.small)) { put(scene.small, x, sy, r * 2.4, r * 2.4); return; }
       g.beginPath();
       for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2, d = i % 2 ? r * 0.48 : r; g.lineTo(x + Math.cos(a) * d, sy + Math.sin(a) * d); }
       g.closePath(); g.fillStyle = fill; g.fill();
@@ -149,7 +149,8 @@ export const bigLaunch: PlayGame = {
       g.fillStyle = sky; g.fillRect(0, 0, W, TALL);
       const span = Math.max(1600, W + 100);
       for (const [x, sy, r] of far) star(wrap(x, cam * 0.12, span) - 40, sy, r, PAL.butter);
-      // Planets hang on strings, like the mobile in the classroom
+      // Planets hang on strings, like the mobile in the classroom, from a wooden bar
+      if (phase === 'fly' && isMade(scene.bar)) for (let x = -(cam * 0.8) % 1100 - 1100; x < W + 700; x += 1100) put(scene.bar, x, 6, 1160, 34);
       if (gate) {
         const px = rx() + gap * 0.8 + 90, bob = calm ? 0 : Math.sin(t * 1.2) * 6;
         if (px > -300 && px < W + 300) {
@@ -160,6 +161,7 @@ export const bigLaunch: PlayGame = {
       g.globalAlpha = 0.16; g.fillStyle = PAL.white;
       for (let i = 0; i < 5; i++) {
         const x = wrap(i * 420, cam * 0.55, Math.max(2100, W + 500)) - 220, cy = i % 2 ? 575 : 30;
+        if (isMade(scene.cloud)) { g.globalAlpha = 0.42; put(scene.cloud, x, cy, 330, 150); continue; }
         g.beginPath(); g.ellipse(x, cy, 130, 34, 0, 0, 7); g.moveTo(x + 150, cy - 20); g.ellipse(x + 70, cy - 20, 80, 36, 0, 0, 7); g.moveTo(x, cy - 12); g.ellipse(x - 70, cy - 12, 70, 30, 0, 0, 7); g.fill();
       }
       g.globalAlpha = 1;
@@ -181,7 +183,11 @@ export const bigLaunch: PlayGame = {
       g.save(); g.translate(0, down);
       if (kind === 0) {
         g.fillStyle = PAL.leaf; g.beginPath(); g.ellipse(W / 2, 700, W * 0.75, 170, 0, 0, 7); g.fill();
-        g.fillStyle = PAL.steel; g.strokeStyle = PAL.ink; g.lineWidth = 5; g.beginPath(); g.roundRect(rx() - 110, 536, 220, 30, 12); g.fill(); g.stroke();
+        if (isMade(scene.pad)) put(scene.pad, rx(), 534, 330, 124);
+        else { g.fillStyle = PAL.steel; g.strokeStyle = PAL.ink; g.lineWidth = 5; g.beginPath(); g.roundRect(rx() - 110, 536, 220, 30, 12); g.fill(); g.stroke(); }
+      } else if (isMade(scene.land)) {
+        g.fillStyle = PAL.butter; g.fillRect(0, 590, W, 40);
+        put(scene.land, W / 2, 566, W * 1.12, 180);
       } else {
         g.fillStyle = PAL.butter; g.strokeStyle = PAL.sand; g.lineWidth = 6; g.beginPath(); g.ellipse(W / 2, 760, W * 0.8, 250, 0, 0, 7); g.fill(); g.stroke();
         g.lineCap = 'round'; g.lineWidth = 7; g.globalAlpha = 0.7;
@@ -209,6 +215,12 @@ export const bigLaunch: PlayGame = {
           }
         }
         // Half of each ring is behind the rocket and half in front, so it really flies through
+        const pic = shine ? scene.shine : hit ? scene.went : i === aim && passed < 0 && chose ? scene.shine : scene.ring;
+        if (isMade(pic)) {
+          const s = (R * 2.7 + (shine && !calm ? Math.sin(t * 9) * 10 : 0)) / 270, left = half === 'back';
+          g.drawImage(pic, left ? 0 : 135, 0, 135, 270, x - (left ? 135 * s : 0), cy - 135 * s, 135 * s, 270 * s);
+          return;
+        }
         g.lineWidth = 20; g.strokeStyle = shine ? PAL.yellow : hit ? PAL.silver : i === aim && passed < 0 && chose ? PAL.yellow : PAL.orange;
         g.beginPath(); g.arc(x, cy, R + (shine && !calm ? Math.sin(t * 9) * 4 : 0), a, a + Math.PI); g.stroke();
         g.lineWidth = 7; g.strokeStyle = PAL.butter; g.beginPath(); g.arc(x, cy, R, a, a + Math.PI); g.stroke();
@@ -222,7 +234,8 @@ export const bigLaunch: PlayGame = {
       g.save(); g.translate(rx(), by); g.rotate((tilt * Math.PI) / 2 + shake + (phase === 'fly' ? Math.max(-0.3, Math.min(0.3, (LANES[aim] - y) / 400)) : 0)); g.scale(s, s);
       if (phase === 'lift' || phase === 'fly' || (phase === 'land' && t < 3.4)) {
         const f = (boost > 0 ? 1.7 : 1) * (calm ? 1 : 0.88 + Math.sin(t * 31) * 0.12);
-        for (const [w, l, c] of [[26, 92, PAL.orange], [15, 56, PAL.butter]] as const) { g.fillStyle = c; g.beginPath(); g.moveTo(-w, 104); g.quadraticCurveTo(0, 104 + l * f * 2, w, 104); g.fill(); }
+        if (isMade(pics.flame)) put(pics.flame, 0, 100 + 34 * f, 66, 96 * f);
+        else for (const [w, l, c] of [[26, 92, PAL.orange], [15, 56, PAL.butter]] as const) { g.fillStyle = c; g.beginPath(); g.moveTo(-w, 104); g.quadraticCurveTo(0, 104 + l * f * 2, w, 104); g.fill(); }
       }
       put(pics.rocket, 0, 0, 146, 240);
       g.restore();

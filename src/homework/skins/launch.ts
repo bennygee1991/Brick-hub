@@ -6,9 +6,11 @@ import { trackOf } from '../rocket/planets';
 import type { Actor } from '../worlds/world';
 import { crew, crewPicture } from '../rocket/actors';
 import { BEEP, PART_ORDER, rocketSvg } from '../rocket/art';
+import { flamePic, skyPic } from '../rocket/blender';
 import { partsMended } from '../rocket/mended';
 import { speak } from '../speech';
 import { htmlEl } from '../../ui/dom';
+import { dress } from '../spell/sprites';
 import { play, type RoundSkin } from './skin';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -21,7 +23,7 @@ const NOTES = [0, 2, 4, 5, 7, 9, 11, 12];
 const STAR = 'M0 -8l2.5 5 5.5.8-4 3.9 1 5.5L0 4.6l-5 2.6 1-5.5-4-3.9 5.5-.8z';
 
 const place = (svg: string, x: number, y: number, w: number, h: number) => svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
-const cloud = (x: number, y: number, k: number) => `<g class="cloud" opacity="0"><path transform="translate(${x} ${y}) scale(${k})" d="M-34 12a12 12 0 0 1 4-23 18 18 0 0 1 33-5 14 14 0 0 1 24 7 11 11 0 0 1 1 21z" fill="${PAL.white}" opacity=".9"/></g>`;
+const cloud = (x: number, y: number, k: number) => `<g class="cloud" opacity="0">${skyPic('cloud_1', x, y - 4, 26 * k, `<path transform="translate(${x} ${y}) scale(${k})" d="M-34 12a12 12 0 0 1 4-23 18 18 0 0 1 33-5 14 14 0 0 1 24 7 11 11 0 0 1 1 21z" fill="${PAL.white}" opacity=".9"/>`)}</g>`;
 
 export function launch(): RoundSkin {
   let root: SVGSVGElement, rocket: SVGGElement, beep: SVGGElement, pompom: Element | null, can: SVGGElement, notches: SVGGElement, sky: SVGGElement, total = 1, calm = false;
@@ -41,12 +43,13 @@ export function launch(): RoundSkin {
         <rect width="800" height="200" rx="24" fill="url(#launch-sky)"/>
         <g fill="${PAL.butter}" opacity=".8">${[[30, 30], [96, 62], [150, 24], [330, 34], [392, 150], [560, 30], [650, 58], [770, 34], [780, 170]].map(([x, y], i) => `<path transform="translate(${x} ${y}) scale(${i % 3 ? 0.6 : 1})" d="${STAR}"/>`).join('')}</g>
         <g class="sky"></g>
-        <path d="M170 184h120l-12-14h-96z" fill="${PAL.steel}" stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"/>
-        <g class="rocket"><path class="fire" d="M-13 72c2 14 7 24 13 32 6-8 11-18 13-32z" transform="translate(${PAD.x} ${PAD.y})" fill="${PAL.orange}" opacity="0"/>${place(rocketSvg(parts), PAD.x - 47, 22, 94, 153)}</g>
+        ${skyPic('pad', PAD.x, 184, 44, `<path d="M170 184h120l-12-14h-96z" fill="${PAL.steel}" stroke="${PAL.ink}" stroke-width="4" stroke-linejoin="round"/>`)}
+        <g class="rocket"><g class="fire" opacity="0">${flamePic(PAD.x, 99, 94 / 160, `<path d="M-13 72c2 14 7 24 13 32 6-8 11-18 13-32z" transform="translate(${PAD.x} ${PAD.y})" fill="${PAL.orange}"/>`)}</g>${place(rocketSvg(parts), PAD.x - 47, 22, 94, 153)}</g>
         <g class="beep">${place(BEEP, 74, 112, 68, 75)}</g>
-        <g class="gauge"><rect x="${GAUGE.x}" y="${GAUGE.y}" width="${GAUGE.w}" height="${GAUGE.h}" rx="18" fill="${PAL.white}"/><g class="notches" clip-path="url(#launch-tank)"></g><path d="${lines}" stroke="${PAL.ink}" stroke-width="2.5" opacity=".35"/><rect x="${GAUGE.x}" y="${GAUGE.y}" width="${GAUGE.w}" height="${GAUGE.h}" rx="18" fill="none" stroke="${PAL.ink}" stroke-width="5"/><g class="can" opacity="0"><rect x="-19" y="-22" width="38" height="44" rx="8" fill="${PAL.red}" stroke="${PAL.ink}" stroke-width="4"/><path d="M-19 -14l-15-9" stroke="${PAL.ink}" stroke-width="8" stroke-linecap="round"/><path d="${STAR}" fill="${PAL.yellow}" transform="scale(1.3)"/></g></g>
+        <g class="gauge"><rect x="${GAUGE.x}" y="${GAUGE.y}" width="${GAUGE.w}" height="${GAUGE.h}" rx="18" fill="${PAL.white}"/><g class="notches" clip-path="url(#launch-tank)"></g><path d="${lines}" stroke="${PAL.ink}" stroke-width="2.5" opacity=".35"/>${skyPic('gauge', GAUGE.x + GAUGE.w / 2, GAUGE.y + GAUGE.h / 2, 100, `<rect x="${GAUGE.x}" y="${GAUGE.y}" width="${GAUGE.w}" height="${GAUGE.h}" rx="18" fill="none" stroke="${PAL.ink}" stroke-width="5"/>`)}<g class="can" opacity="0">${skyPic('can', 0, 0, 42, `<rect x="-19" y="-22" width="38" height="44" rx="8" fill="${PAL.red}" stroke="${PAL.ink}" stroke-width="4"/><path d="M-19 -14l-15-9" stroke="${PAL.ink}" stroke-width="8" stroke-linecap="round"/><path d="${STAR}" fill="${PAL.yellow}" transform="scale(1.3)"/>`)}</g></g>
       </svg>`));
       root = strip.querySelector('svg')!;
+      dress(strip);
       rocket = root.querySelector('.rocket')!; beep = root.querySelector('.beep')!; can = root.querySelector('.can')!; notches = root.querySelector('.notches')!; sky = root.querySelector('.sky')!;
       pompom = beep.querySelector('.nr-beep-light');
       pivot(rocket, '50% 100%'); pivot(beep, '50% 100%');
@@ -96,7 +99,7 @@ export function launch(): RoundSkin {
     },
     end(stars) {
       void speak('3, 2, 1! Blast off!');
-      const gauge = root.querySelector<SVGGElement>('.gauge')!, fire = root.querySelector<SVGPathElement>('.fire')!, count = calm ? 220 : 380, off = count * 3;
+      const gauge = root.querySelector<SVGGElement>('.gauge')!, fire = root.querySelector<SVGGElement>('.fire')!, count = calm ? 220 : 380, off = count * 3;
       play(gauge, [{ opacity: 1 }, { opacity: 0 }], 300, { fill: 'forwards' });
       [3, 2, 1].forEach((n, i) => {
         const t = g('count', `<text x="590" y="146" font-size="128" font-weight="700" text-anchor="middle" fill="${PAL.butter}" stroke="${PAL.ink}" stroke-width="6" paint-order="stroke" font-family="Fredoka, ui-rounded, sans-serif">${n}</text>`);
@@ -106,7 +109,8 @@ export function launch(): RoundSkin {
       });
       const delay = calm ? off * 1.5 : off, ms = calm ? 900 : 1250;
       if (live) window.setTimeout(() => { if (!gone) live?.act('cheer'); }, delay);
-      sky.innerHTML = `${cloud(300, 40, 1)}${cloud(140, 20, 0.7)}${stars >= 2 ? `<g class="moon" opacity="0"><circle cx="${MOON.x}" cy="${MOON.y}" r="30" fill="${PAL.butter}" stroke="${PAL.yellow}" stroke-width="4"/><path d="M${MOON.x - 16} ${MOON.y + 6}l18-18M${MOON.x - 12} ${MOON.y + 16}l28-28" stroke="${PAL.yellow}" stroke-width="4" stroke-linecap="round"/></g>` : ''}`;
+      sky.innerHTML = `${cloud(300, 40, 1)}${cloud(140, 20, 0.7)}${stars >= 2 ? `<g class="moon" opacity="0">${skyPic('moon', MOON.x, MOON.y, 34, `<circle cx="${MOON.x}" cy="${MOON.y}" r="30" fill="${PAL.butter}" stroke="${PAL.yellow}" stroke-width="4"/><path d="M${MOON.x - 16} ${MOON.y + 6}l18-18M${MOON.x - 12} ${MOON.y + 16}l28-28" stroke="${PAL.yellow}" stroke-width="4" stroke-linecap="round"/>`)}</g>` : ''}`;
+      dress(sky);
       sky.querySelectorAll('.cloud').forEach((c, i) => play(c, [{ transform: 'translateY(-60px)', opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'translateY(170px)', opacity: 0 }], ms, { delay: delay + i * 120 }));
       const moon = sky.querySelector('.moon');
       if (moon) play(moon, [{ opacity: 0 }, { opacity: 1 }], 300, { delay: delay - 200, fill: 'both' });
@@ -129,8 +133,8 @@ export function launch(): RoundSkin {
         for (let i = 0; i <= 8; i++) { const a = -Math.PI * 0.75 + (i / 8) * Math.PI * 2; path.push(at(MOON.x + Math.cos(a) * 88, MOON.y + Math.sin(a) * 58, ((a + Math.PI) * 180) / Math.PI, 0.42)); }
         path.push(at(MOON.x + 190, -80, 330 + 90, 0.42));
         for (let i = 0, n = bits(18); i < n; i++) {
-          const x = 300 + ((i * 0.618) % 1) * 460, s = g('streamer', `<path d="M${x} -20q8 8 0 16t0 16" fill="none" stroke="${[PAL.pink, PAL.yellow, PAL.sky, PAL.mint, PAL.orange][i % 5]}" stroke-width="6" stroke-linecap="round"/>`);
-          root.append(s);
+          const x = 300 + ((i * 0.618) % 1) * 460, s = g('streamer', skyPic(`streamer_${((i % 4) + 1) as 1 | 2 | 3 | 4}`, x, 0, 30, `<path d="M${x} -20q8 8 0 16t0 16" fill="none" stroke="${[PAL.pink, PAL.yellow, PAL.sky, PAL.mint, PAL.orange][i % 5]}" stroke-width="6" stroke-linecap="round"/>`));
+          root.append(s); dress(s);
           play(s, [{ transform: 'translateY(-30px)' }, { transform: `translate(${(i % 3 - 1) * 14}px, 240px)` }], 1000, { delay: delay + 250 + (i % 6) * 70, fill: 'both' });
         }
       }

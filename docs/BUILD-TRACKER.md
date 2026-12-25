@@ -152,7 +152,10 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Rocket M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
+  - Made: planets, friends (R-13, brought forward: the stickers and the Big Launch need them), the rocket with its paper templates, launch strip, stars, rings, Moon landing, map mobile, and the classroom table with its hopping rocket.
+  - Different from the list: parts are flat layers, not a `.glb`. The night sky and the crayon-grass hill are still drawn in code, because they stretch with the screen. Stickers are put together from the same pictures; the eight long-journey stops keep their drawings until R-18. Star pop, fuel stars and puffs are drawn in code.
+  - Planet surfaces, Asteroid Sort and Flash Comets come with their own sessions (S1).
 - [x] **NR-18** Animated Nova and Beep (Should, moved up so the new art shows)
   - Beep does the reacting in a round (points, cheers, shrugs). Nova is on the map and the planet pages, so she thinks there, not when a clue shows.
 - [x] **NR-22** Tests (add tests with every change; tick once pass 1 is covered)

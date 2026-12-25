@@ -13,10 +13,11 @@ import type { Stars } from '../../stars';
 import { trackOf } from '../../worlds/world';
 import { visualSvg } from '../../visuals';
 import { rocketSvg } from '../art';
+import { skyPic } from '../blender';
 import { partsMended } from '../mended';
 import { CATCH_3, CATCH_R, makeTarget, type Target } from './targets';
 
-const STAR = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4l13.5 28.5 31.5 4-23 21.5 6 31L50 74 22 89l6-31L5 36.5l31.5-4z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="6" stroke-linejoin="round"/></svg>`;
+const STAR = `<svg viewBox="0 0 100 100" aria-hidden="true">${skyPic('star', 50, 52, 50, `<path d="M50 4l13.5 28.5 31.5 4-23 21.5 6 31L50 74 22 89l6-31L5 36.5l31.5-4z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="6" stroke-linejoin="round"/>`)}</svg>`;
 const ICON = `<svg viewBox="0 0 100 100" aria-hidden="true"><path transform="translate(18 0) scale(.64)" d="M50 4l13 28 31 4-23 22 6 31L50 74 22 89l6-31L5 36l31-4z" fill="${PAL.yellow}" stroke="${PAL.orange}" stroke-width="8" stroke-linejoin="round"/><path d="M50 60c9 7 13 17 11 28H39c-2-11 2-21 11-28z" fill="${PAL.blue}" stroke="${PAL.ink}" stroke-width="4"/><path d="M40 80l-9 14h12zM60 80l9 14H57z" fill="${PAL.orange}" stroke="${PAL.ink}" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
 /** A score is kept as "out of 100, less a point for each bump", so that the best is always the highest. */
