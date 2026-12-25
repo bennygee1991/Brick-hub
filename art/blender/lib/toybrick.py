@@ -1070,6 +1070,10 @@ def _join(obs):
 _ground = None
 
 
+#: Set to False in a script for things that fly: nothing under them, so no shadow round their middles
+GROUND = True
+
+
 def _bake_ground():
     global _ground
     if _ground is None:
@@ -1085,6 +1089,7 @@ def _bake_ground():
         gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*colour('#7DC65E'), 1)
         gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.9
         me.materials.append(gm)
+    _ground.location.z = 0 if GROUND else -500
     return _ground
 
 
@@ -1207,7 +1212,7 @@ def render(path, coll_root):
     for name, (view, ortho) in VIEWS.items():
         cam_d = bpy.data.cameras.new('cam')
         cam_d.lens = 50
-        cam_d.clip_end = 500
+        cam_d.clip_end = max(500, radius * 8)
         cam = bpy.data.objects.new('cam', cam_d)
         sc.collection.objects.link(cam)
         size = (1600, 900) if not ortho else (600, 600)

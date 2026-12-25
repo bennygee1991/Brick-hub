@@ -9,7 +9,10 @@
 import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import type { RadarDot } from './hud';
+import { ownMaterial } from '../../core/models';
+import { joint, toy } from './art';
 import { eyes } from './models';
+import { PAL } from '../../core/palette';
 import { nebulaOf } from './palette';
 import { glow, type SystemWorld } from './system';
 import type { RegionKey } from './economy/rules';
@@ -108,20 +111,27 @@ export function makeGate(to: RegionId, x: number, z: number, dir: number): Gate 
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.rotation.y = dir;
+  const made = toy('star_lane_gate');
+  if (made) { made.userData.live = true; joint(made, 'lock').removeFromParent(); g.add(made); g.userData.rim = joint(made, 'rim'); }
   const frame = new THREE.MeshStandardMaterial({ color: '#8B5CF6', emissive: '#8B5CF6', emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.4 });
+  if (!made) {
   put(g, new THREE.TorusGeometry(9, 0.9, 14, 64), frame, 0, 0, 0, false);
   put(g, new THREE.TorusGeometry(10.4, 0.35, 8, 64), mat('#2EC4B6', 0.3, '#2EC4B6'), 0, 0, 0, false);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; put(g, rbox(1.2, 1.2, 2.2, 0.3), mat('#2F3B52', 0.4), Math.cos(a) * 9.9, Math.sin(a) * 9.9, 0, false).rotation.z = a; }
+  }
   const disc = new THREE.Mesh(new THREE.CircleGeometry(8.3, 48), new THREE.MeshBasicMaterial({ map: swirl(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   g.add(disc);
   g.userData.disc = disc;
   g.add(glow('#C9A7FF', 34, 0.45));
   // A big padlock in the middle while the world beyond is still closed
   const lock = new THREE.Group();
-  put(lock, rbox(5, 4, 1.2, 0.5), mat('#FFD84D', 0.4, '#A86B3C'), 0, -0.8, 0, false);
-  const shackle = put(lock, new THREE.TorusGeometry(1.7, 0.45, 10, 24, Math.PI), mat('#CBD5E1', 0.3), 0, 1.2, 0, false);
-  void shackle;
-  put(lock, sphere(0.55, 10, 8), mat('#2F3B52', 0.5), 0, -0.6, 0.65, false);
+  const padlock = toy('star_lane_gate');
+  if (padlock) { for (const n of ['rim', 'body']) joint(padlock, n).removeFromParent(); lock.add(padlock); }
+  else {
+    put(lock, rbox(5, 4, 1.2, 0.5), mat('#FFD84D', 0.4, '#A86B3C'), 0, -0.8, 0, false);
+    put(lock, new THREE.TorusGeometry(1.7, 0.45, 10, 24, Math.PI), mat('#CBD5E1', 0.3), 0, 1.2, 0, false);
+    put(lock, sphere(0.55, 10, 8), mat('#2F3B52', 0.5), 0, -0.6, 0.65, false);
+  }
   lock.visible = false;
   lock.userData.live = true;
   g.add(lock);
@@ -129,9 +139,24 @@ export function makeGate(to: RegionId, x: number, z: number, dir: number): Gate 
   return { to, x, z, dir, group: g };
 }
 
+/** The plate on top of a gate shows a picture of where it goes. */
+export function gateSign(g: Gate, svg: string): void {
+  const plate = g.group.getObjectByName('sign');
+  if (!plate || plate.children.length) return;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(new THREE.CircleGeometry(1.95, 28), new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide }));
+  plate.add(face);
+  const img = new Image();
+  img.onload = () => { const x = c.getContext('2d'); if (!x) return; x.fillStyle = PAL.cream; x.fillRect(0, 0, 128, 128); x.drawImage(img, 14, 14, 100, 100); map.needsUpdate = true; };
+  img.src = `data:image/svg+xml,${encodeURIComponent(svg.replace(/<svg(?![^>]*xmlns)/, '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"'))}`;
+}
+
 export function spinGates(gates: Gate[], dt: number, t: number) {
   for (const gt of gates) {
     (gt.group.userData.disc as THREE.Mesh).rotation.z -= dt * 1.6;
+    const rim = gt.group.userData.rim as THREE.Object3D | undefined;
+    if (rim) rim.rotation.z += dt * 0.31; // once round in twenty seconds
     gt.group.scale.setScalar(1 + Math.sin(t * 2.4) * 0.025);
   }
 }
@@ -341,11 +366,14 @@ export function buildCentral(): Region {
   const R = rng(77);
   const solid: { x: number; z: number; r: number }[] = [];
   // The great wheel, below the flying plane: you fly over it
+  const station = toy('station_central');
   const wheel = new THREE.Group();
   wheel.position.y = -32;
   group.add(wheel);
+  if (station) { group.add(station); wheel.add(...[joint(station, 'wheel')].map((w) => { w.removeFromParent(); w.position.set(0, 0, 0); return w; })); }
   const hullMat = new THREE.MeshStandardMaterial({ color: '#CBD5E1', roughness: 0.35, metalness: 0.45 });
   const trim = mat('#3BA7E8', 0.3, '#3B5BDB');
+  if (!station) {
   put(wheel, new THREE.TorusGeometry(100, 7, 18, 120), hullMat, 0, 0, 0).rotation.x = Math.PI / 2;
   put(wheel, new THREE.TorusGeometry(100, 7.4, 6, 120, Math.PI * 2), trim, 0, 0, 0).rotation.x = Math.PI / 2;
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const sp = put(wheel, cyl(1.6, 1.6, 84, 10), hullMat, Math.cos(a) * 58, 0, Math.sin(a) * 58); sp.rotation.set(Math.PI / 2, 0, -a + Math.PI / 2); }
@@ -364,16 +392,20 @@ export function buildCentral(): Region {
   }
   put(wheel, cyl(22, 22, 12, 40), hullMat, 0, 0, 0);
   put(wheel, cyl(22.4, 22.4, 2, 40), trim, 0, 3, 0);
+  }
   // The central spire rises through the flying plane, with the docking mouth facing +z
   const spire = new THREE.Group();
   group.add(spire);
+  const halo = station ? joint(station, 'halo') : new THREE.Group(), beacon = station ? joint(station, 'beacon') : new THREE.Group();
+  if (!station) { halo.position.y = 9; beacon.position.y = 16.5; spire.add(halo, beacon); }
+  if (!station) {
   put(spire, cyl(9, 12, 44, 32), hullMat, 0, -16, 0);
   put(spire, cyl(9.3, 9.3, 1.2, 32), trim, 0, -4, 0);
   put(spire, cyl(9.3, 9.3, 1.2, 32), trim, 0, 4, 0);
   put(spire, cone(9, 10, 32), hullMat, 0, 11, 0);
-  const halo = put(spire, new THREE.TorusGeometry(14, 0.6, 10, 64), mat('#2EC4B6', 0.2, '#2EC4B6'), 0, 9, 0, false);
-  halo.rotation.x = Math.PI / 2;
-  const beacon = put(spire, sphere(0.8, 12, 10), mat('#E5484D', 0.2, '#E5484D'), 0, 16.5, 0, false);
+  const ring = put(halo, new THREE.TorusGeometry(14, 0.6, 10, 64), mat('#2EC4B6', 0.2, '#2EC4B6'), 0, 0, 0, false);
+  ring.rotation.x = Math.PI / 2;
+  put(beacon, sphere(0.8, 12, 10), mat('#E5484D', 0.2, '#E5484D'), 0, 0, 0, false);
   // Docking mouth: a lit frame with a dark bay behind it
   const mouth = new THREE.Group();
   mouth.position.set(0, 0, 9.2);
@@ -382,11 +414,13 @@ export function buildCentral(): Region {
   put(mouth, rbox(10, 6.4, 0.6, 0.6), mat('#1C1A4A', 0.6, '#1C1A4A'), 0, 0, 0.3, false);
   const frameMat = new THREE.MeshStandardMaterial({ color: '#F5A524', emissive: '#F5A524', emissiveIntensity: 0.9 });
   for (const [w, hgt, x, y] of [[12, 0.7, 0, 4], [12, 0.7, 0, -4], [0.7, 8.6, 6, 0], [0.7, 8.6, -6, 0]] as const) put(mouth, rbox(w, hgt, 0.8, 0.3), frameMat, x, y, 0.6, false);
+  }
   solid.push({ x: 0, z: 0, r: 11 });
   // Approach lights: two rows that chase towards the mouth
   const lights: THREE.Sprite[] = [];
   for (let i = 0; i < 10; i++) for (const s of [-1, 1]) { const l = glow('#F5A524', 3.2, 0.9); l.position.set(s * 6.5, -1.2, 18 + i * 8); l.userData.i = i; group.add(l); lights.push(l); }
   let hint: 0 | 1 | 2 = 0;
+  const frame = station ? ownMaterial(station, 'accent')[0] : null;
   const hintCol = [new THREE.Color('#F5A524'), new THREE.Color('#F5A524'), new THREE.Color('#7BC74D')];
   // Traffic: little ships circling high above the plane (they never get in the way)
   const traffic: { g: THREE.Group; r: number; sp: number; y: number; a: number }[] = [];
@@ -431,8 +465,9 @@ export function buildCentral(): Region {
     dockHint(s) { hint = s; },
     update(dt, t) {
       wheel.rotation.y += dt * 0.05;
-      halo.rotation.z += dt * 0.3;
-      (beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = Math.sin(t * 4) > 0 ? 1.6 : 0.2;
+      halo.rotation.y += dt * 0.3;
+      beacon.scale.setScalar(Math.sin(t * 4) > 0 ? 1.15 : 0.85);
+      if (frame) frame.color.copy(hintCol[hint]);
       // Lights chase in towards the mouth; green when you are lined up
       for (const l of lights) {
         const i = l.userData.i as number;

@@ -1,0 +1,479 @@
+{
+ "alien_zap": {
+  "bytes": 112896,
+  "tris": {
+   "lod0": 4372,
+   "lod1": 1998
+  },
+  "script": "folk",
+  "hash": "ac60615d"
+ },
+ "alien_zip": {
+  "bytes": 112408,
+  "tris": {
+   "lod0": 4372,
+   "lod1": 1998
+  },
+  "script": "folk",
+  "hash": "c92b5b76"
+ },
+ "captain_glint": {
+  "bytes": 135040,
+  "tris": {
+   "lod0": 5460,
+   "lod1": 2334
+  },
+  "script": "folk",
+  "hash": "c9d2114b"
+ },
+ "crate_food": {
+  "bytes": 17332,
+  "tris": {
+   "lod0": 556,
+   "lod1": 492
+  },
+  "script": "cargo",
+  "hash": "b3f02637"
+ },
+ "crate_fragile": {
+  "bytes": 15408,
+  "tris": {
+   "lod0": 428,
+   "lod1": 300
+  },
+  "script": "cargo",
+  "hash": "03392627"
+ },
+ "crate_heavy": {
+  "bytes": 16196,
+  "tris": {
+   "lod0": 388,
+   "lod1": 240
+  },
+  "script": "cargo",
+  "hash": "3a6a2eb2"
+ },
+ "crate_medical": {
+  "bytes": 17192,
+  "tris": {
+   "lod0": 764,
+   "lod1": 348
+  },
+  "script": "cargo",
+  "hash": "0a675d12"
+ },
+ "crate_parcel": {
+  "bytes": 37692,
+  "tris": {
+   "lod0": 420,
+   "lod1": 320
+  },
+  "script": "cargo",
+  "hash": "676ea76e"
+ },
+ "crate_rare": {
+  "bytes": 12400,
+  "tris": {
+   "lod0": 298,
+   "lod1": 234
+  },
+  "script": "cargo",
+  "hash": "15e75db2"
+ },
+ "crate_science": {
+  "bytes": 20132,
+  "tris": {
+   "lod0": 494,
+   "lod1": 332
+  },
+  "script": "cargo",
+  "hash": "c5192baa"
+ },
+ "giant_ringed": {
+  "bytes": 46608,
+  "tris": {
+   "lod0": 4240,
+   "lod1": 1444
+  },
+  "script": "worlds",
+  "hash": "630fb8ac"
+ },
+ "gran_galaxy": {
+  "bytes": 217904,
+  "tris": {
+   "lod0": 7702,
+   "lod1": 3340
+  },
+  "script": "folk",
+  "hash": "71ae41e1"
+ },
+ "guide_arrow": {
+  "bytes": 8976,
+  "tris": {
+   "lod0": 336,
+   "lod1": 336
+  },
+  "script": "lanes",
+  "hash": "3a9c69ba"
+ },
+ "landing_ring": {
+  "bytes": 66776,
+  "tris": {
+   "lod0": 3238,
+   "lod1": 1202
+  },
+  "script": "lanes",
+  "hash": "5125b452"
+ },
+ "magpie": {
+  "bytes": 131824,
+  "tris": {
+   "lod0": 5034,
+   "lod1": 2112
+  },
+  "script": "folk",
+  "hash": "0fa7c62e"
+ },
+ "magpie_nest": {
+  "bytes": 209156,
+  "tris": {
+   "lod0": 7090,
+   "lod1": 2958
+  },
+  "script": "lanes",
+  "hash": "7d0d52a3"
+ },
+ "nova": {
+  "bytes": 83524,
+  "tris": {
+   "lod0": 1800,
+   "lod1": 1026
+  },
+  "script": "folk",
+  "hash": "8c9d4ceb"
+ },
+ "owl": {
+  "bytes": 118540,
+  "tris": {
+   "lod0": 3910,
+   "lod1": 1588
+  },
+  "script": "folk",
+  "hash": "431f92d4"
+ },
+ "parcel_acorns": {
+  "bytes": 16972,
+  "tris": {
+   "lod0": 588,
+   "lod1": 276
+  },
+  "script": "cargo",
+  "hash": "fcab22ca"
+ },
+ "parcel_bell": {
+  "bytes": 27684,
+  "tris": {
+   "lod0": 578,
+   "lod1": 310
+  },
+  "script": "cargo",
+  "hash": "b8410bbb"
+ },
+ "parcel_cake": {
+  "bytes": 34816,
+  "tris": {
+   "lod0": 1326,
+   "lod1": 1132
+  },
+  "script": "cargo",
+  "hash": "9d0cd177"
+ },
+ "parcel_honey": {
+  "bytes": 36640,
+  "tris": {
+   "lod0": 642,
+   "lod1": 268
+  },
+  "script": "cargo",
+  "hash": "c4120355"
+ },
+ "parcel_letter": {
+  "bytes": 23116,
+  "tris": {
+   "lod0": 300,
+   "lod1": 256
+  },
+  "script": "cargo",
+  "hash": "8318af26"
+ },
+ "parcel_penguin": {
+  "bytes": 58572,
+  "tris": {
+   "lod0": 1516,
+   "lod1": 890
+  },
+  "script": "cargo",
+  "hash": "34cb2b3b"
+ },
+ "parcel_seedling": {
+  "bytes": 21032,
+  "tris": {
+   "lod0": 736,
+   "lod1": 446
+  },
+  "script": "cargo",
+  "hash": "8185ea57"
+ },
+ "parcel_spoon": {
+  "bytes": 20980,
+  "tris": {
+   "lod0": 508,
+   "lod1": 162
+  },
+  "script": "cargo",
+  "hash": "726c7b12"
+ },
+ "parcel_telescope": {
+  "bytes": 22488,
+  "tris": {
+   "lod0": 680,
+   "lod1": 388
+  },
+  "script": "cargo",
+  "hash": "01d2ef51"
+ },
+ "penguin": {
+  "bytes": 49368,
+  "tris": {
+   "lod0": 2620,
+   "lod1": 988
+  },
+  "script": "folk",
+  "hash": "53ab3d72"
+ },
+ "planet_fizz": {
+  "bytes": 249352,
+  "tris": {
+   "lod0": 15304,
+   "lod1": 5176
+  },
+  "script": "worlds",
+  "hash": "7ee5930f"
+ },
+ "planet_hootle": {
+  "bytes": 230348,
+  "tris": {
+   "lod0": 13362,
+   "lod1": 4370
+  },
+  "script": "worlds",
+  "hash": "a2ba35ea"
+ },
+ "planet_jellybean": {
+  "bytes": 319384,
+  "tris": {
+   "lod0": 18094,
+   "lod1": 5766
+  },
+  "script": "worlds",
+  "hash": "144e85b9"
+ },
+ "race_ring": {
+  "bytes": 44156,
+  "tris": {
+   "lod0": 1372,
+   "lod1": 1128
+  },
+  "script": "lanes",
+  "hash": "b67ff9d0"
+ },
+ "rock_1": {
+  "bytes": 15780,
+  "tris": {
+   "lod0": 756,
+   "lod1": 288
+  },
+  "script": "worlds",
+  "hash": "87b38a11"
+ },
+ "rock_2": {
+  "bytes": 19224,
+  "tris": {
+   "lod0": 846,
+   "lod1": 378
+  },
+  "script": "worlds",
+  "hash": "23081dbc"
+ },
+ "rock_3": {
+  "bytes": 15904,
+  "tris": {
+   "lod0": 756,
+   "lod1": 288
+  },
+  "script": "worlds",
+  "hash": "c4526f8d"
+ },
+ "rock_4": {
+  "bytes": 19516,
+  "tris": {
+   "lod0": 846,
+   "lod1": 378
+  },
+  "script": "worlds",
+  "hash": "ea38f72b"
+ },
+ "rock_5": {
+  "bytes": 16260,
+  "tris": {
+   "lod0": 756,
+   "lod1": 288
+  },
+  "script": "worlds",
+  "hash": "63175284"
+ },
+ "ship_barge": {
+  "bytes": 194484,
+  "tris": {
+   "lod0": 7274,
+   "lod1": 3394
+  },
+  "script": "ships",
+  "hash": "39357fd7"
+ },
+ "ship_dart": {
+  "bytes": 138400,
+  "tris": {
+   "lod0": 5034,
+   "lod1": 2238
+  },
+  "script": "ships",
+  "hash": "fcd8f2ed"
+ },
+ "ship_dipper": {
+  "bytes": 118568,
+  "tris": {
+   "lod0": 3930,
+   "lod1": 1618
+  },
+  "script": "ships",
+  "hash": "ba8f86f3"
+ },
+ "ship_glider": {
+  "bytes": 152420,
+  "tris": {
+   "lod0": 5910,
+   "lod1": 2614
+  },
+  "script": "ships",
+  "hash": "b96d89cb"
+ },
+ "ship_mule": {
+  "bytes": 148968,
+  "tris": {
+   "lod0": 5114,
+   "lod1": 2218
+  },
+  "script": "ships",
+  "hash": "c0c39114"
+ },
+ "ship_nomad": {
+  "bytes": 143812,
+  "tris": {
+   "lod0": 5124,
+   "lod1": 2154
+  },
+  "script": "ships",
+  "hash": "1eea232c"
+ },
+ "ship_pathfinder": {
+  "bytes": 139076,
+  "tris": {
+   "lod0": 4930,
+   "lod1": 2086
+  },
+  "script": "ships",
+  "hash": "d2b09c1d"
+ },
+ "ship_sparrow": {
+  "bytes": 118812,
+  "tris": {
+   "lod0": 4058,
+   "lod1": 1694
+  },
+  "script": "ships",
+  "hash": "82d40bb5"
+ },
+ "ship_streak": {
+  "bytes": 141440,
+  "tris": {
+   "lod0": 5278,
+   "lod1": 2422
+  },
+  "script": "ships",
+  "hash": "77cb53a5"
+ },
+ "ship_zoomtail": {
+  "bytes": 120644,
+  "tris": {
+   "lod0": 4282,
+   "lod1": 1802
+  },
+  "script": "ships",
+  "hash": "1c337ad3"
+ },
+ "space_bus": {
+  "bytes": 152028,
+  "tris": {
+   "lod0": 6008,
+   "lod1": 3338
+  },
+  "script": "lanes",
+  "hash": "14054ad7"
+ },
+ "stamp": {
+  "bytes": 61036,
+  "tris": {
+   "lod0": 1172,
+   "lod1": 956
+  },
+  "script": "lanes",
+  "hash": "43581d44"
+ },
+ "star_lane_gate": {
+  "bytes": 160352,
+  "tris": {
+   "lod0": 7162,
+   "lod1": 2916
+  },
+  "script": "lanes",
+  "hash": "d7ce0699"
+ },
+ "station_central": {
+  "bytes": 488172,
+  "tris": {
+   "lod0": 24966,
+   "lod1": 11412
+  },
+  "script": "worlds",
+  "hash": "4a7d4752"
+ },
+ "token": {
+  "bytes": 30872,
+  "tris": {
+   "lod0": 2216,
+   "lod1": 712
+  },
+  "script": "lanes",
+  "hash": "c2de5a47"
+ },
+ "whale": {
+  "bytes": 47496,
+  "tris": {
+   "lod0": 2700,
+   "lod1": 932
+  },
+  "script": "folk",
+  "hash": "e05a467e"
+ }
+}

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
 import type { PlanetId } from './jobs';
+import { joint, rockShape, show, toy } from './art';
 import { granGalaxy, owl, penguin, whale } from './models';
 
 export interface Planet {
@@ -19,7 +20,7 @@ export interface Planet {
   group: THREE.Group;
   spin: THREE.Group;
   /** Landing ring: centre, and the way you fly through it. */
-  ring: { x: number; z: number; dir: number; mesh: THREE.Mesh };
+  ring: { x: number; z: number; dir: number; mesh: THREE.Object3D };
   /** Ring-race course: ring centres looping round the planet. */
   course: { x: number; z: number; dir: number }[];
 }
@@ -114,8 +115,19 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
   top.position.y = def.r - 0.2;
   group.add(top);
   const anims: ((dt: number, t: number) => void)[] = [];
+  // The whole world as one Blender toy: `planet` turns, `top` stands still
+  const world = toy(`planet_${def.id}`);
+  if (world) {
+    const still = toy(`planet_${def.id}`)!;
+    for (const n of ['top', 'vane', 'lamp']) joint(world, n).removeFromParent();
+    joint(still, 'planet').removeFromParent();
+    spin.add(world); group.add(still);
+    if (def.id === 'hootle') { const vane = joint(still, 'vane'); anims.push((_dt, t) => { vane.rotation.y = Math.sin(t * 0.5) * 0.9; }); }
+    if (def.id === 'fizz') { const lamp = joint(still, 'lamp'); anims.push((dt) => { lamp.rotation.y += dt * 1.4; }); }
+  }
 
   if (def.id === 'jellybean') {
+    if (!world) {
     put(spin, sphere(def.r, 48, 32), mat(def.colour, 0.55), 0, 0, 0);
     const candy = ['#F2729B', '#FFC2A1', '#C9A7FF', '#9EE6C9', '#FFF1A8'];
     for (let i = 0; i < 26; i++) {
@@ -125,8 +137,10 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
     }
     for (let i = 0; i < 22; i++) onSurface(spin, lollipop(['#E5484D', '#3BA7E8', '#7BC74D', '#C9A7FF'][i % 4]), def.r, (R() - 0.5) * 2.4, R() * Math.PI * 2, 0.1);
     for (let i = 0; i < 30; i++) { const gd = new THREE.Mesh(cone(0.45, 0.7, 12), mat(candy[(i + 2) % candy.length], 0.3)); onSurface(spin, gd, def.r, (R() - 0.5) * 2.8, R() * Math.PI * 2, 0); }
+    }
     // Courier HQ: a tin-rocket tower with a parcel sign, and Gran Galaxy outside
     const hq = new THREE.Group();
+    if (!world) {
     put(hq, cyl(2.4, 2.8, 4.2, 28), mat('#FFFFFF', 0.4), 0, 2.1, 0);
     put(hq, new THREE.TorusGeometry(2.45, 0.22, 8, 28), mat('#E5484D', 0.4), 0, 3.3, 0).rotation.x = Math.PI / 2;
     put(hq, cone(2.4, 2.8, 28), mat('#E5484D', 0.4), 0, 5.6, 0);
@@ -134,7 +148,9 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
     for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; put(hq, cyl(0.45, 0.45, 0.1, 16), mat('#7DD3FC', 0.1, '#3B5BDB'), Math.cos(a) * 2.42, 2.6, Math.sin(a) * 2.42, false).rotation.set(Math.PI / 2, 0, -a + Math.PI / 2); }
     const box = put(hq, rbox(1.4, 1.2, 1.2, 0.12), mat('#D9A066', 0.6), 0, 1.0, 2.8);
     put(hq, rbox(1.45, 0.16, 1.25, 0.03), mat('#E5484D', 0.4), 0, 1.0, 2.8, false); void box;
-    const gran = granGalaxy(); gran.position.set(3.6, 0, 2); gran.rotation.y = 0.5; gran.scale.setScalar(1.2);
+    }
+    const gran = granGalaxy(); gran.position.set(3.6, world ? 1 : 0, 2); gran.rotation.y = 0.5; gran.scale.setScalar(1.2);
+    if (world) anims.push((_dt, t) => { gran.position.y = 1 + Math.sin(t * 1.6) * 0.1; });
     hq.add(gran);
     top.add(hq);
     // Candy-stripe ring round the planet
@@ -146,21 +162,25 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
     group.add(pr);
     anims.push((dt) => (pr.rotation.z += dt * 0.08));
   } else if (def.id === 'hootle') {
+    if (!world) {
     put(spin, sphere(def.r, 48, 32), mat(def.colour, 0.7), 0, 0, 0);
     for (let i = 0; i < 14; i++) { const cr = new THREE.Mesh(cyl(1.4 + R(), 1.6 + R(), 0.5, 18), mat('#5DB143', 0.8)); onSurface(spin, cr, def.r, (R() - 0.5) * 2.6, R() * Math.PI * 2, 0.3); }
     for (let i = 0; i < 48; i++) onSurface(spin, pine(0.8 + R() * 0.7), def.r, (R() - 0.5) * 2.7, R() * Math.PI * 2, 0.1);
+    }
     // Owl post office: a hollow tree house with a red post box and owls
     const po = new THREE.Group();
+    if (!world) {
     put(po, cyl(2.0, 2.6, 5, 16), mat('#A86B3C', 0.8), 0, 2.5, 0);
     put(po, sphere(3.2, 18, 12), mat('#5DB143', 0.6), 0, 6, 0).scale.set(1, 0.75, 1);
     put(po, cyl(0.9, 0.9, 0.2, 18), mat('#A86B3C', 0.8), 0, 2.4, 2.1, false).rotation.x = Math.PI / 2 - 0.15;
     put(po, rbox(0.7, 1.1, 0.6, 0.15), mat('#E5484D', 0.4), 2.4, 0.6, 1.6);
+    }
     for (const [x, yy, z] of [[1.8, 4.6, 1.6], [-1.9, 4.2, 1.4], [0, 3.6, 2.3]]) { const o = owl(['#A86B3C', '#D9A066', '#A86B3C'][Math.floor(x + 2) % 3]); o.position.set(x, yy, z); o.scale.setScalar(0.9); po.add(o); }
     top.add(po);
   } else {
+    if (!world) {
     put(spin, sphere(def.r, 48, 32), new THREE.MeshPhysicalMaterial({ color: def.colour, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.1 }), 0, 0, 0);
     // Floating islands bob just above the sea
-    const islands: THREE.Group[] = [];
     for (let i = 0; i < 7; i++) {
       const isl = new THREE.Group();
       put(isl, sphere(1.6, 16, 10), mat('#FFF1A8', 0.8), 0, 0, 0).scale.set(1, 0.45, 1);
@@ -168,15 +188,17 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
       put(isl, cyl(0.1, 0.12, 1.4, 6), mat('#A86B3C'), 0.3, 1.1, 0);
       put(isl, sphere(0.6, 10, 8), mat('#5DB143', 0.6), 0.3, 1.9, 0).scale.set(1.3, 0.5, 1.3);
       onSurface(spin, isl, def.r + 1.4, (R() - 0.5) * 2.2, R() * Math.PI * 2);
-      islands.push(isl);
+    }
     }
     // Whale post office: a lighthouse on a big island at the top, with penguins
     const lh = new THREE.Group();
+    if (!world) {
     put(lh, sphere(4, 22, 14), mat('#FFF1A8', 0.8), 0, -0.6, 0).scale.set(1, 0.4, 1);
     put(lh, cyl(1, 1.4, 5, 18), mat('#FFFFFF', 0.4), 0, 2.4, 0);
     for (const yy of [1.4, 3.2]) put(lh, cyl(1.25 - yy * 0.06, 1.3 - yy * 0.06, 0.6, 18), mat('#3BA7E8', 0.4), 0, yy, 0, false);
     put(lh, sphere(0.9, 14, 10), mat('#FFF1A8', 0.2, '#FFF1A8'), 0, 5.5, 0, false);
     put(lh, cone(1.2, 1, 18), mat('#E5484D', 0.4), 0, 6.5, 0);
+    }
     for (const [x, z] of [[2.6, 1], [-2.4, 1.6], [1.4, -2.6]]) { const p = penguin(); p.position.set(x, 0.6, z); p.rotation.y = Math.atan2(x, z); lh.add(p); }
     top.add(lh);
     const w = whale();
@@ -186,7 +208,7 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
       const up = Math.max(0, Math.sin(t * 0.9)) * 4;
       w.position.set(Math.cos(a) * (def.r + 1 + up * 0.4), Math.sin(t * 0.9) * 3, Math.sin(a) * (def.r + 1 + up * 0.4));
       w.rotation.set(0, -a, Math.cos(t * 0.9) * 0.4);
-      (w.userData.tail as THREE.Object3D).rotation.x = -0.4 + Math.sin(t * 4) * 0.3;
+      (w.userData.tail as THREE.Object3D).rotation.x = (w.userData.tailRest as number) + Math.sin(t * 4) * 0.3;
     });
     // Bubbles rising off the sea
     const bub: THREE.Mesh[] = [];
@@ -206,7 +228,8 @@ function buildPlanet(def: (typeof PLANET_DEFS)[number], idx: number): Planet {
 
   // Landing ring stands on top of the planet, facing Jellybean (or north)
   const dir = def.id === 'jellybean' ? Math.PI : Math.atan2(-def.x, -def.z) + Math.PI;
-  const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.45, 12, 48), new THREE.MeshStandardMaterial({ color: '#F5A524', emissive: '#F5A524', emissiveIntensity: 0.7, roughness: 0.3 }));
+  const ringMesh = toy('landing_ring') ?? new THREE.Group();
+  if (!ringMesh.children.length) ringMesh.add(new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.45, 12, 48), new THREE.MeshStandardMaterial({ color: '#F5A524', emissive: '#F5A524', emissiveIntensity: 0.7, roughness: 0.3 })));
   // Just before the pole, so you fly through it and on over the landmark
   const rxz = { x: def.x - Math.sin(dir) * 10, z: def.z - Math.cos(dir) * 10 };
   ringMesh.position.set(rxz.x, 0, rxz.z);
@@ -303,9 +326,12 @@ export function buildSystem(): SystemWorld {
   {
     const R = rng(42);
     const lanes = planets.filter((p) => p.id !== 'jellybean').map((p) => Math.atan2(p.z, p.x)).concat([Math.atan2(-330, 0), Math.atan2(70, 330), Math.atan2(85, -345), Math.atan2(300, 40), Math.atan2(290, -150)]); // the last is the Star Lane to Comet Central
-    const geo = new THREE.IcosahedronGeometry(1, 1);
-    const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), 260);
-    const cols = ['#B9AE9A', '#B9AE9A', '#94A3B8', '#C9A7FF', '#94A3B8'];
+    // Five Blender rocks when they are in, or one plain shape
+    const made = [1, 2, 3, 4, 5].map(rockShape).filter((g) => g !== null);
+    const shapes: THREE.BufferGeometry[] = made.length ? made : [new THREE.IcosahedronGeometry(1, 1)];
+    const stone = new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: !made.length, vertexColors: !!made.length });
+    const insts = shapes.map((geo) => new THREE.InstancedMesh(geo, stone, Math.ceil(260 / shapes.length)));
+    const cols = made.length ? ['#FFFFFF', '#FFF4DC', '#CBD5E1', '#C9A7FF', '#D9C9A8'] : ['#B9AE9A', '#B9AE9A', '#94A3B8', '#C9A7FF', '#94A3B8'];
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     let n = 0;
     for (let tries = 0; n < 260 && tries < 4000; tries++) {
@@ -318,15 +344,14 @@ export function buildSystem(): SystemWorld {
       const yy = (R() - 0.5) * 3;
       e.set(R() * 6, R() * 6, R() * 6); q.setFromEuler(e);
       m.compose(new THREE.Vector3(x, yy, z), q, new THREE.Vector3(r, r * (0.7 + R() * 0.3), r));
-      inst.setMatrixAt(n, m);
-      inst.setColorAt(n, new THREE.Color(cols[n % cols.length]));
+      const inst = insts[n % insts.length], k = Math.floor(n / insts.length);
+      inst.setMatrixAt(k, m);
+      inst.setColorAt(k, new THREE.Color(cols[(n + k) % cols.length]));
       rocks.push({ x, z, r: r * 0.95 });
       n++;
     }
-    inst.count = n;
-    inst.castShadow = true;
-    group.add(inst);
-    anims.push((dt) => { inst.rotation.y += dt * 0.004; });
+    insts.forEach((inst, i) => { inst.count = Math.floor((n - 1 - i) / insts.length) + 1; inst.castShadow = true; group.add(inst); });
+    anims.push((dt) => { for (const inst of insts) inst.rotation.y += dt * 0.004; });
     // The belt turns slowly; rocks' collision positions follow it
     let ang = 0;
     const base = rocks.map((k) => ({ ...k }));
@@ -341,9 +366,13 @@ export function buildSystem(): SystemWorld {
   const nestAt = { x: 0, z: -330 };
   const nest = new THREE.Group();
   nest.position.set(nestAt.x, -10, nestAt.z);
+  const nestToy = toy('magpie_nest');
+  if (nestToy) { show(nestToy, 'sorting', false); nest.add(nestToy); }
   {
-    put(nest, sphere(9, 28, 18), mat('#BFE6FF', 0.4), 0, 0, 0);
     const tail = glow('#2EC4B6', 90, 0.6); tail.position.set(0, 0, -40); tail.scale.set(60, 40, 1); nest.add(tail);
+  }
+  if (!nestToy) {
+    put(nest, sphere(9, 28, 18), mat('#BFE6FF', 0.4), 0, 0, 0);
     for (let i = 0; i < 26; i++) { const tw = put(nest, cyl(0.25, 0.25, 9, 6), mat(i % 3 ? '#A86B3C' : '#FFD84D', 0.5, i % 3 ? undefined : '#F5A524'), 0, 9.4, 0); tw.rotation.set(Math.PI / 2, 0, (i / 26) * Math.PI * 2); tw.position.set(Math.cos(i) * 3.6, 9.4 + (i % 3) * 0.4, Math.sin(i) * 3.6); }
     for (let i = 0; i < 12; i++) put(nest, sphere(0.6, 10, 8), new THREE.MeshStandardMaterial({ color: ['#FFD84D', '#CBD5E1', '#F2729B'][i % 3], metalness: 0.7, roughness: 0.2 }), Math.cos(i * 0.52) * 2, 10.2, Math.sin(i * 0.52) * 2, false);
   }

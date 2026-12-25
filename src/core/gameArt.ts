@@ -16,6 +16,9 @@ export interface GameArt {
 }
 
 export const GAME_ART: Partial<Record<GameId, GameArt>> = {
+  // The Sparkle System and who lives there. Cargo, races and the other ships follow (games/comet/art.ts)
+  comet: { some: [['comet', 'ship_dipper', 'planet_jellybean', 'planet_hootle', 'planet_fizz', 'rock_1', 'rock_2', 'rock_3', 'rock_4', 'rock_5', 'giant_ringed',
+    'landing_ring', 'star_lane_gate', 'guide_arrow', 'magpie_nest', 'gran_galaxy', 'owl', 'penguin', 'whale']], sprites: [['comet', 'pics']] },
   hollow: { models: ['hollow'] },
   blocks: { models: ['blocks'], some: [['shared', 'gem']] },
   // Cellar Camp, the Cellar, and what every floor shares. The other floors follow (games/tower/art.ts)

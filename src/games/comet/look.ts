@@ -4,6 +4,8 @@
  * stretches into streaks on boost), and a glowing engine trail.
  */
 import * as THREE from 'three';
+import { PAL } from '../../core/palette';
+import { joint, toy } from './art';
 import { nebulaOf } from './palette';
 
 function nebulaTexture(cols?: string[]): THREE.CanvasTexture {
@@ -69,6 +71,16 @@ export function buildLook(scene: THREE.Scene, trailColour = '#F5A524'): Look {
 
   // A giant ringed planet, far away and low, for scale; it moves a little slower than you
   const giant = new THREE.Group();
+  const made = toy('giant_ringed');
+  if (made) {
+    // Softly lit all over, as if through haze
+    const haze = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: PAL.plum, emissiveIntensity: 0.35, transparent: true, opacity: 0.88 });
+    made.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = haze; });
+    joint(made, 'ring').rotation.x = 0.38;
+    made.scale.setScalar(100);
+    giant.add(made);
+    disposables.push(haze);
+  } else {
   const gTex = bandTexture(['#FFC2A1', '#D9A066', '#FFF4DC', '#D9774B', '#D9A066', '#FFC2A1']);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(170, 48, 32), new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.9, emissive: '#5B3FA8', emissiveIntensity: 0.35, transparent: true, opacity: 0.85 }));
   giant.add(ball);
@@ -83,9 +95,10 @@ export function buildLook(scene: THREE.Scene, trailColour = '#F5A524'): Look {
   const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ map: rTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2 + 0.38;
   giant.add(ring);
+  disposables.push(gTex, ball.geometry, ball.material as THREE.Material, ringGeo, rTex, ring.material as THREE.Material);
+  }
   giant.rotation.z = 0.2;
   scene.add(giant);
-  disposables.push(gTex, ball.geometry, ball.material as THREE.Material, ringGeo, rTex, ring.material as THREE.Material);
   // Far off and low, half sunk below the flying plane, so it reads as scenery, not a place to land
   const GIANT = new THREE.Vector3(-1150, -520, -1250);
   giant.scale.setScalar(2.2);

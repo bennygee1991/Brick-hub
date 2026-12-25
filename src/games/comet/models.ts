@@ -2,9 +2,11 @@
  * Comet Couriers cast and props, from the concept sketches: Nova the ship
  * computer, Gran Galaxy in her rocket chair, Captain Glint and the Space
  * Magpies, Zip and Zap, owls, a penguin, a whale, parcels and the space bus.
+ * Each is a Blender toy when its file is in (art.ts), or this code-built one.
  */
 import * as THREE from 'three';
 import { cone, cyl, mat, put, rbox, sphere } from '../../hub/toy';
+import { joint, toy } from './art';
 import type { ParcelKind } from './jobs';
 
 export function eyes(parent: THREE.Object3D, y: number, z: number, gap: number, r: number) {
@@ -17,6 +19,8 @@ export function eyes(parent: THREE.Object3D, y: number, z: number, gap: number, 
 
 /** Nova: a glowing teal orb with a little screen face. */
 export function nova(): THREE.Group {
+  const made = toy('nova');
+  if (made) return made;
   const g = new THREE.Group();
   put(g, sphere(0.6, 28, 20), new THREE.MeshPhysicalMaterial({ color: '#2EC4B6', roughness: 0.2, clearcoat: 1, emissive: '#2EC4B6', emissiveIntensity: 0.35 }), 0, 0, 0);
   const screen = put(g, sphere(0.42, 24, 16), mat('#1C1A4A', 0.2), 0, -0.02, 0.24, false);
@@ -32,6 +36,8 @@ export function nova(): THREE.Group {
 
 /** Gran Galaxy: a 300-year-old tortoise in a rocket chair. */
 export function granGalaxy(): THREE.Group {
+  const made = toy('gran_galaxy');
+  if (made) { made.userData.head = joint(made, 'head'); return made; }
   const g = new THREE.Group();
   // Rocket chair
   put(g, rbox(1.8, 0.35, 1.3, 0.15), mat('#F5A524', 0.35), 0, 0.3, 0);
@@ -56,6 +62,12 @@ export function granGalaxy(): THREE.Group {
 
 /** A Space Magpie (Captain Glint wears a gold captain's hat). */
 export function magpie(captain = false): THREE.Group {
+  const made = toy(captain ? 'captain_glint' : 'magpie');
+  if (made) {
+    const l = joint(made, 'wing_l'), r = joint(made, 'wing_r'), tail = joint(made, 'tail');
+    made.userData.flap = (t: number) => { l.rotation.z = Math.sin(t * 12) * 0.6; r.rotation.z = -l.rotation.z; tail.rotation.x = Math.sin(t * 12 - 1) * 0.12; };
+    return made;
+  }
   const g = new THREE.Group();
   const black = mat('#23324A', 0.35), white = mat('#FFFFFF', 0.4), blue = new THREE.MeshPhysicalMaterial({ color: '#3B5BDB', roughness: 0.25, clearcoat: 1 });
   const body = put(g, sphere(0.55, 20, 14), black, 0, 0, 0); body.scale.set(0.9, 0.85, 1.25);
@@ -83,7 +95,9 @@ export function magpie(captain = false): THREE.Group {
 
 /** Zip or Zap: round lilac one-eyed aliens with gold antennae, in a saucer. */
 export function alienRacer(which: 'zip' | 'zap'): THREE.Group {
-  const g = new THREE.Group();
+  const g = toy(`alien_${which}`) ?? new THREE.Group();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.85, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#BFE6FF', transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false }));
+  if (g.children.length) { dome.position.y = 0.33; dome.scale.set(1.02, 1.35, 1.02); g.add(dome); return g; }
   const lilac = new THREE.MeshPhysicalMaterial({ color: which === 'zip' ? '#C9A7FF' : '#8B5CF6', roughness: 0.3, clearcoat: 1 });
   // Saucer
   const saucer = put(g, sphere(1.6, 28, 12), new THREE.MeshPhysicalMaterial({ color: which === 'zip' ? '#2EC4B6' : '#F5A524', roughness: 0.25, metalness: 0.3, clearcoat: 1 }), 0, 0, 0);
@@ -97,13 +111,14 @@ export function alienRacer(which: 'zip' | 'zap'): THREE.Group {
   put(al, sphere(0.13, 12, 8), mat('#23324A', 0.2), 0, 0.08, 0.6, false);
   put(al, new THREE.TorusGeometry(0.14, 0.035, 6, 12, Math.PI), mat('#23324A'), 0, -0.22, 0.52, false).rotation.z = Math.PI;
   for (const s of [-1, 1]) { put(al, cyl(0.025, 0.025, 0.5, 6), lilac, 0.22 * s, 0.7, 0); put(al, sphere(0.1, 10, 8), mat('#F5A524', 0.3, '#A86B3C'), 0.22 * s, 0.97, 0, false); }
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.85, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#BFE6FF', transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false }));
   dome.position.y = 0.2;
   g.add(dome);
   return g;
 }
 
 export function owl(colour = '#A86B3C'): THREE.Group {
+  const made = toy('owl', { accent: colour });
+  if (made) return made;
   const g = new THREE.Group();
   const b = put(g, sphere(0.5, 18, 14), mat(colour, 0.6), 0, 0.5, 0); b.scale.set(1, 1.15, 0.9);
   put(g, sphere(0.36, 16, 12), mat('#D9C9A8', 0.6), 0, 0.4, 0.2, false).scale.set(1, 1.1, 0.6);
@@ -114,6 +129,8 @@ export function owl(colour = '#A86B3C'): THREE.Group {
 }
 
 export function penguin(): THREE.Group {
+  const made = toy('penguin');
+  if (made) return made;
   const g = new THREE.Group();
   const b = put(g, sphere(0.45, 18, 14), mat('#2F3B52', 0.4), 0, 0.5, 0); b.scale.set(1, 1.25, 0.95);
   put(g, sphere(0.36, 16, 12), mat('#FFFFFF', 0.4), 0, 0.45, 0.15, false).scale.set(0.95, 1.2, 0.7);
@@ -124,6 +141,8 @@ export function penguin(): THREE.Group {
 }
 
 export function whale(): THREE.Group {
+  const made = toy('whale');
+  if (made) { made.userData.tail = joint(made, 'tail'); made.userData.tailRest = 0; return made; }
   const g = new THREE.Group();
   const blue = mat('#3BA7E8', 0.4);
   const b = put(g, sphere(1.6, 24, 16), blue, 0, 0, 0); b.scale.set(1, 0.8, 1.6);
@@ -131,12 +150,15 @@ export function whale(): THREE.Group {
   eyes(g, 0.25, 1.85, 0.9, 0.18);
   const tail = put(g, rbox(2.2, 0.15, 0.8, 0.07), blue, 0, 0.3, -2.6); tail.rotation.x = -0.4;
   g.userData.tail = tail;
+  g.userData.tailRest = -0.4;
   return g;
 }
 
 // ---------------------------------------------------------------- parcels
 
 export function parcel(kind: ParcelKind): THREE.Group {
+  const made = toy(`parcel_${kind}`);
+  if (made) return made;
   const g = new THREE.Group();
   switch (kind) {
     case 'cake': {
@@ -189,6 +211,8 @@ export function parcel(kind: ParcelKind): THREE.Group {
 
 /** The space bus: a round yellow bus with portholes and passengers. */
 export function spaceBus(): THREE.Group {
+  const made = toy('space_bus');
+  if (made) return made;
   const g = new THREE.Group();
   const yel = new THREE.MeshPhysicalMaterial({ color: '#FFD84D', roughness: 0.3, clearcoat: 1 });
   const b = put(g, sphere(1.6, 24, 16), yel, 0, 0, 0); b.scale.set(1, 0.85, 1.9);

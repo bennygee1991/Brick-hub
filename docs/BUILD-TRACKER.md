@@ -910,8 +910,8 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Comet M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **26** Load Blender models with code fallbacks (Should, moved up so the new art shows)
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time _(folk, ten ships, planets, station, lanes, parcels and crates; still drawn in code: skies, glows, Nova's faces, chapter tiles, badges and buttons)_
+- [x] **26** Load Blender models with code fallbacks (Should, moved up so the new art shows)
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

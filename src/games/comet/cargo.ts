@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { cyl, mat, put, rbox, sphere } from '../../hub/toy';
+import { toy } from './art';
 import type { CargoKind } from './economy/rules';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
@@ -30,13 +31,17 @@ export const CARGO_ICONS: Record<CargoKind, string> = {
 };
 
 /** Credits: a teal coin with a little comet on it. */
-export const CREDIT_ICON = svg('<circle cx="32" cy="32" r="27" fill="#2EC4B6" stroke="#23324A" stroke-width="3"/><circle cx="32" cy="32" r="20" fill="none" stroke="#9EE6C9" stroke-width="3"/><path d="M36 23L16 41q14 5 27-9z" fill="#FFF1A8"/><circle cx="39" cy="27" r="8" fill="#FFD84D" stroke="#23324A" stroke-width="3"/>');
+export let CREDIT_ICON = svg('<circle cx="32" cy="32" r="27" fill="#2EC4B6" stroke="#23324A" stroke-width="3"/><circle cx="32" cy="32" r="20" fill="none" stroke="#9EE6C9" stroke-width="3"/><path d="M36 23L16 41q14 5 27-9z" fill="#FFF1A8"/><circle cx="39" cy="27" r="8" fill="#FFD84D" stroke="#23324A" stroke-width="3"/>');
 /** Reputation: a ribbon badge. */
-export const REP_ICON = svg('<path d="M8 14h6l4-3 4 3h4l4-3 4 3h4l4-3 4 3h10v36H46l-4 3-4-3h-4l-4 3-4-3h-4l-4 3-4-3H8z" fill="#FFFFFF" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M14 21h36v22H14z" fill="#FFC2A1"/><path d="M14 21l18 13 18-13" fill="none" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M32 46c-9-6-11-9-11-13 0-6 8-8 11-2 3-6 11-4 11 2 0 4-2 7-11 13z" fill="#E5484D" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/>');
+export let REP_ICON = svg('<path d="M8 14h6l4-3 4 3h4l4-3 4 3h4l4-3 4 3h10v36H46l-4 3-4-3h-4l-4 3-4-3h-4l-4 3-4-3H8z" fill="#FFFFFF" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M14 21h36v22H14z" fill="#FFC2A1"/><path d="M14 21l18 13 18-13" fill="none" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/><path d="M32 46c-9-6-11-9-11-13 0-6 8-8 11-2 3-6 11-4 11 2 0 4-2 7-11 13z" fill="#E5484D" stroke="#23324A" stroke-width="3" stroke-linejoin="round"/>');
+/** The token and the stamp as pictures of the toys (pics.ts). */
+export function moneyPictures(token: string | null, stamp: string | null): void { CREDIT_ICON = token ?? CREDIT_ICON; REP_ICON = stamp ?? REP_ICON; }
 export const HEAVY_TAG = svg('<path d="M18 28h28l6 26H12z" fill="#2F3B52"/><circle cx="32" cy="22" r="7" fill="none" stroke="#2F3B52" stroke-width="5"/>');
 
 /** A crate to hang under the ship. */
 export function crateModel(kind: CargoKind): THREE.Group {
+  const made = toy(`crate_${kind}`);
+  if (made) return made;
   const g = new THREE.Group();
   const [fill, edge] = CARGO_COLOURS[kind];
   put(g, rbox(1.1, 0.9, 1.1, 0.12), mat(fill, 0.55), 0, 0, 0);

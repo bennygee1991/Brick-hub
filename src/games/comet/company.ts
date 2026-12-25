@@ -20,8 +20,8 @@ const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://
 /** The hired pilots' faces (the owl and the penguin are the galaxy's own). */
 export const PILOT_FACES: Record<string, string> = {
   badger: svg('<circle cx="32" cy="34" r="22" fill="#CBD5E1"/><path d="M14 22q18-14 36 0l-6 14H20z" fill="#2F3B52"/><path d="M29 14h6v26h-6z" fill="#fff"/><circle cx="24" cy="36" r="4" fill="#2F3B52"/><circle cx="40" cy="36" r="4" fill="#2F3B52"/><ellipse cx="32" cy="46" rx="5" ry="3.5" fill="#2F3B52"/><path d="M27 52q5 4 10 0" stroke="#2F3B52" stroke-width="2.5" fill="none" stroke-linecap="round"/>'),
-  owl: FACES.owl,
-  penguin: FACES.penguin,
+  get owl() { return FACES.owl; },
+  get penguin() { return FACES.penguin; },
   tortoise: svg('<ellipse cx="32" cy="46" rx="26" ry="12" fill="#5DB143"/><path d="M14 44q18-16 36 0" fill="#86CC63" stroke="#5DB143" stroke-width="3"/><circle cx="32" cy="26" r="14" fill="#86CC63"/><circle cx="26" cy="24" r="3.5" fill="#2F3B52"/><circle cx="38" cy="24" r="3.5" fill="#2F3B52"/><path d="M26 32q6 5 12 0" stroke="#2F3B52" stroke-width="2.5" fill="none" stroke-linecap="round"/>'),
 };
 /** "Computer pilot": a little robot head, the same idea as Turbo Town's computer drivers. */

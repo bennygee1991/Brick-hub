@@ -26,7 +26,9 @@ import { openHangar, shipIcon } from './hangar';
 import { createCometHud, FACES, MAP_ICON, PARCEL_ICONS, STAR, type CometHud, type RadarDot } from './hud';
 import { chapterMap, nextJobButton } from './chapters';
 import { JOBS, jobStars, nextStoryJob, openJobs, postRound, type JobDef, type ParcelKind, type PlanetId } from './jobs';
+import { loadRest, toy } from './art';
 import { introLine } from './lines';
+import { loadPics, WORLD_PICS } from './pics';
 import { alienRacer, magpie, parcel, spaceBus } from './models';
 import { patrolMode } from './patrol';
 import { cometSave, legacyPatrolBest, recordJob, SENS, type CometSave } from './progress';
@@ -39,9 +41,10 @@ import { boardDay, boardJobs, boardStars, type BoardJob } from './board';
 import { buildShip, defaultShip, HULLS } from './ship';
 import { hullIcon, openShowroom } from './showroom';
 import { buildLook, type Look } from './look';
-import { buildBloom, buildCentral, FIND_COUNT, LANES, nextHop, REGION_NAMES, sparkleRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
+import { buildBloom, buildCentral, FIND_COUNT, gateSign, LANES, nextHop, REGION_NAMES, sparkleRegion, type Gate, type Region, type RegionId, type Spot } from './regions';
 import { buildWorld } from './worlds';
 import { bakeWhenSettled, type Baker } from '../../core/bake';
+import { modelReady, ownMaterial } from '../../core/models';
 import type { WeatherFx, WeatherKind } from './weather';
 import { BELT, buildSystem, glow, type Planet, type SystemWorld } from './system';
 
@@ -135,6 +138,7 @@ const NOVA_LINES = [
   'Fizz is 9 parts sea and 1 part bubbles. And 1 part whale.',
 ];
 const PLANET_ICON = (p: PlanetId) => {
+  if (WORLD_PICS[p]) return WORLD_PICS[p]!;
   const c = { jellybean: ['#F2729B', '#F2729B'], hootle: ['#5DB143', '#5DB143'], fizz: ['#7DD3FC', '#BFE6FF'] }[p];
   return `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="34" r="22" fill="${c[0]}"/><circle cx="24" cy="28" r="6" fill="${c[1]}"/><circle cx="40" cy="42" r="4" fill="${c[1]}"/><ellipse cx="32" cy="34" rx="30" ry="7" fill="none" stroke="#F5A524" stroke-width="3" transform="rotate(-15 32 34)"/></svg>`;
 };
@@ -491,7 +495,7 @@ function lockedLine(s: Session, id: RegionId): string {
 }
 /** Padlocks on the Star Lanes to worlds that are still closed. */
 function showLocks(s: Session) {
-  for (const g of s.region.gates) { const lock = g.group.userData.lock as THREE.Object3D | undefined; if (lock) lock.visible = lanesOpen(s) && !worldOpen(s, g.to); }
+  for (const g of s.region.gates) { const lock = g.group.userData.lock as THREE.Object3D | undefined; if (lock) lock.visible = lanesOpen(s) && !worldOpen(s, g.to); gateSign(g, REGION_ICON(g.to)); }
 }
 
 const lanesOpen = (s: Session) => !!s.save.done.cake;
@@ -1881,10 +1885,13 @@ function raceJob(s: Session, job: JobDef): Mode {
   const group = new THREE.Group();
   s.stage.scene.add(group);
   const rings = course.map((c) => {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(5, 0.45, 10, 40), new THREE.MeshStandardMaterial({ color: '#2EC4B6', emissive: '#2EC4B6', emissiveIntensity: 0.4, roughness: 0.3, transparent: true, opacity: 0.6 }));
-    m.position.set(c.x, 0, c.z); m.rotation.y = c.dir;
-    group.add(m);
-    return m;
+    const made = toy('race_ring');
+    const paint = made ? ownMaterial(made, 'accent')[0] : new THREE.MeshStandardMaterial({ roughness: 0.3, transparent: true });
+    paint.emissiveIntensity = 0.4;
+    const ring = made ?? new THREE.Mesh(new THREE.TorusGeometry(5, 0.45, 10, 40), paint);
+    ring.position.set(c.x, 0, c.z); ring.rotation.y = c.dir;
+    group.add(ring);
+    return { ring, paint };
   });
   const startAt = course[0];
   const grid = { x: startAt.x - Math.sin(startAt.dir) * 22, z: startAt.z - Math.cos(startAt.dir) * 22 };
@@ -1901,10 +1908,10 @@ function raceJob(s: Session, job: JobDef): Mode {
   s.target = grid;
   const highlight = () => rings.forEach((r, i) => {
     const on = i === gate % course.length && phase !== 'goto';
-    (r.material as THREE.MeshStandardMaterial).color.set(on ? '#F5A524' : '#2EC4B6');
-    (r.material as THREE.MeshStandardMaterial).emissive.set(on ? '#F5A524' : '#2EC4B6');
-    (r.material as THREE.MeshStandardMaterial).opacity = on ? 1 : 0.45;
-    r.scale.setScalar(on ? 1.15 : 1);
+    r.paint.color.set(on ? '#F5A524' : '#2EC4B6');
+    r.paint.emissive.set(on ? '#F5A524' : '#2EC4B6');
+    if (r.paint.transparent) r.paint.opacity = on ? 1 : 0.45;
+    r.ring.scale.setScalar(on ? 1.15 : 1);
   });
   highlight();
   return {
@@ -1941,7 +1948,7 @@ function raceJob(s: Session, job: JobDef): Mode {
         fly(s, dt);
         if (crossed(px, pz, s.player.x, s.player.z, course[gate % course.length], ringR(s) + 0.6)) {
           gate += 1; sfx('checkpoint');
-          s.effects.push(sparkleBurst(s.stage.scene, rings[(gate - 1) % course.length].position.clone(), '#FFF1A8'));
+          s.effects.push(sparkleBurst(s.stage.scene, rings[(gate - 1) % course.length].ring.position.clone(), '#FFF1A8'));
           if (gate === course.length) s.hud.big('Lap 2!', '#F5A524');
           if (gate >= GATES) { phase = 'done'; finishT = raceT; }
           highlight();
@@ -2301,6 +2308,14 @@ function couriers(s: Session) {
 
 function arrowModel(): THREE.Group {
   const g = new THREE.Group();
+  const made = toy('guide_arrow');
+  if (made) {
+    // Flat on its back, tip forwards, then tilted up towards the chase camera
+    made.rotation.set(Math.PI / 2 - 0.75, 0, 0);
+    made.scale.set(1.3, 1.3, -1.3);
+    g.add(made, glow('#FFF1A8', 8, 0.5));
+    return g;
+  }
   const shape = new THREE.Shape();
   shape.moveTo(0, 2.2); shape.lineTo(2, 0); shape.lineTo(1.1, 0); shape.lineTo(1.1, -1.8); shape.lineTo(-1.1, -1.8); shape.lineTo(-1.1, 0); shape.lineTo(-2, 0); shape.closePath();
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.1, bevelSegments: 2 });
@@ -2370,6 +2385,10 @@ const comet: GameModule = {
     sess.hud.restyle();
     applyFlight(sess);
     if (save.done.nest) world.nest.visible = true;
+    // The other ships, the cargo and Comet Central come in quietly; the child's ship changes over when it can
+    const had = modelReady('comet', `ship_${bank.wallet.active}`);
+    void loadPics().then(() => { if (S === sess) showCredits(); });
+    void loadRest().then(() => { if (S === sess && !had && modelReady('comet', `ship_${sess.bank.wallet.active}`)) rebuildShip(sess); });
     // A soft fill light so the night side of the planets isn't black
     const fill = new THREE.HemisphereLight('#C9A7FF', '#1C1A4A', 0.9);
     stage.scene.add(fill);
