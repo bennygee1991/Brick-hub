@@ -742,42 +742,6 @@ button.tower-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 #D9C9
 
 /* ---------------------------------------------------------------- Block Builder */
 .blocks-root, .dream-root { position: absolute; inset: 0; overflow: hidden; }
-.blocks-bar { z-index: 15; }
-.blocks-bar .pill .icon { width: 36px; height: 36px; }
-.blocks-sky { padding: 6px 10px; }
-.blocks-sky.night { background: #2B3460; }
-.blocks-tools { display: flex; gap: 8px; padding: 6px; border-radius: 24px; background: rgba(79, 83, 112, .78); box-shadow: 0 5px 0 rgba(0, 0, 0, .2); }
-.blocks-tool { width: 64px; height: 64px; border: 0; border-radius: 18px; background: #FAF6EC; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 0 #CFC6B4; padding: 4px; }
-.blocks-tool .icon { width: 48px; height: 48px; }
-.blocks-tool.on { background: #FFE38A; box-shadow: 0 4px 0 #D9A92B, 0 0 0 4px #fff inset; }
-.blocks-tool:active { transform: translateY(3px); box-shadow: 0 1px 0 #CFC6B4; }
-.blocks-tool .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
-.blocks-tool .grid4 .icon { width: 24px; height: 24px; }
-.blocks-snap { width: 76px; padding: 0; }
-.blocks-chal { position: relative; }
-.blocks-chal .icon { width: 40px; height: 40px; }
-.blocks-chal .n:not(:empty) { position: absolute; right: -4px; top: -4px; min-width: 26px; height: 26px; border-radius: 13px; background: #4CC38A; color: #fff; font-weight: 700; font-size: 15px; display: grid; place-items: center; padding: 0 5px; }
-.blocks-chal-card { max-width: 760px; }
-.blocks-chal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
-.blocks-chal-tile { position: relative; border-radius: 20px; background: #fff; box-shadow: 0 5px 0 #D6DEE8; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.blocks-chal-tile .pic .icon { width: 76px; height: 76px; }
-.blocks-chal-tile .txt { font-size: 15px; line-height: 1.2; color: #2F3B52; }
-.blocks-chal-tile.got { background: #E6F8EE; box-shadow: 0 5px 0 #A8DFC0; }
-.blocks-chal-tile .tick { position: absolute; right: 6px; top: 6px; }
-.blocks-chal-tile .tick .icon { width: 34px; height: 34px; }
-.blocks-chal-pop { position: absolute; z-index: 40; left: 50%; top: 110px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 10px; border-radius: 24px; background: #FFF8EC; box-shadow: 0 6px 0 #D6DEE8, 0 14px 26px rgba(0,0,0,.2); animation: pop .3s cubic-bezier(.2, 1.6, .4, 1); cursor: pointer; font-size: 20px; }
-.blocks-chal-pop .icon { width: 64px; height: 64px; }
-.blocks-snap .icon { width: 46px; height: 46px; }
-.blocks-picker { position: absolute; z-index: 30; top: max(92px, calc(env(safe-area-inset-top) + 82px)); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(7, 64px); gap: 8px; padding: 12px; border-radius: 26px; background: #FFF8EC; box-shadow: 0 8px 0 #D6DEE8, 0 16px 30px rgba(0, 0, 0, .25); animation: pop .3s cubic-bezier(.2, 1.6, .4, 1); }
-.blocks-pick { width: 64px; height: 64px; border: 0; border-radius: 16px; background: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 0 #D6DEE8; padding: 4px; }
-.blocks-pick .icon { width: 50px; height: 50px; }
-.blocks-pick.on { background: #FFE38A; }
-@media (max-width: 760px) {
-  .blocks-picker { grid-template-columns: repeat(5, 60px); }
-  .blocks-pick { width: 60px; height: 60px; }
-  .blocks-bar .blocks-sky { display: none; }
-  .blocks-tool { width: 58px; height: 58px; }
-}
 
 /* ---------------------------------------------------------------- Dream House */
 .dream-bar { z-index: 15; }
@@ -3374,7 +3338,7 @@ body:has(.screen.game) .ticket-badge:not(.low) small { font-size: 13px; }
 .hollow-bubble { top: auto; bottom: 116px; }
 @media (max-height: 520px) { .hollow-bubble { top: auto; bottom: 86px; } }
 /* The ticket chip moves out of the way where a game uses the top middle */
-body:has(.screen.game[data-game="blocks"]) .ticket-badge:not(.low) { top: auto; bottom: max(8px, env(safe-area-inset-bottom)); }
+body:has(.screen.game[data-game="blocks"]) .ticket-badge:not(.low) { left: auto; right: max(16px, env(safe-area-inset-right)); transform: none; top: calc(max(8px, env(safe-area-inset-top)) + 72px); }
 body:has(.cj-hub) .ticket-badge:not(.low) { left: auto; right: max(16px, env(safe-area-inset-right)); transform: none; }
 /* Comet Couriers: the mode card fits a phone */
 @media (max-height: 520px) {

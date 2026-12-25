@@ -17,7 +17,7 @@ describe("Bolt's save, version 3", () => {
     const levels = (p.games.bolt as any).levels;
     for (const id of ['w2-1', 'w2-2', 'w2-3']) { expect(levels[id].done && !levels[id].ghost).toBe(true); levels[id].ghost = clone(levels['w1-1'].ghost); }
     migratePlayers([p], null);
-    expect(p.saveV).toEqual({ bolt: 3, clickety: 2, dragon: 2, dream: 2, tower: 2 });
+    expect(p.saveV).toEqual({ blocks: 2, bolt: 3, clickety: 2, dragon: 2, dream: 2, tower: 2 });
     expect(progress(p).levels).toEqual(was.levels);
     expect(progress(p).levels['w1-1'].ghost!.d.length).toBeGreaterThan(0);
     expect(progress(p)).toMatchObject({ gadgets: { built: [], on: [] }, looks: { hat: null, owned: [] }, stickers: [], seen: { worldIntro: [], bonkPractice: false } });
@@ -71,7 +71,7 @@ describe("Bolt's save, version 3", () => {
     (old.games.bolt as any).levels['w1-2'].bestTime = 20;
     for (const [x, y] of [[old, now], [now, old]]) {
       const m = mergePlayer(clone(x), clone(y));
-      expect(m.saveV).toEqual({ bolt: 3, clickety: 2, dragon: 2, dream: 2, tower: 2 });
+      expect(m.saveV).toEqual({ blocks: 2, bolt: 3, clickety: 2, dragon: 2, dream: 2, tower: 2 });
       expect(progress(m).levels['w1-2'].bestTime).toBe(20);
       expect(progress(m).gadgets.built).toEqual(['magnet']);
     }

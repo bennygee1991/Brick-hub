@@ -799,32 +799,32 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Blocks M1**
 
-- [ ] **1** Stop the Snap coin farm, make stars mean something, and set up fair town coins
-- [ ] **2** Fix New World leaking sky objects
+- [x] **1** Stop the Snap coin farm, make stars mean something, and set up fair town coins
+- [x] **2** Fix New World leaking sky objects
 
 **Session Blocks M2**
 
-- [ ] **3** Scoop water and stop endless floods
-- [ ] **5** Match block colours to the master palette
-- [ ] **6** Kinder night and an "Always day" switch
+- [x] **3** Scoop water and stop endless floods
+- [x] **5** Match block colours to the master palette
+- [x] **6** Kinder night and an "Always day" switch
 
 **Session Blocks M3**
 
-- [ ] **7** Save v2 with migration and three world slots
-- [ ] **8** Undo button
-- [ ] **10** Tests for every rule
+- [x] **7** Save v2 with migration and three world slots
+- [x] **8** Undo button
+- [x] **10** Tests for every rule (packs, bugs, treasure, orders and ranks get theirs with their own changes)
 
 **Session Blocks M4**
 
-- [ ] **11** New screen layout: tool belt at the bottom
-- [ ] **12** Tap far away to walk there and build (reach ring)
-- [ ] **14** Ladders, stairs and a "help me climb"
+- [x] **11** New screen layout: tool belt at the bottom
+- [x] **12** Tap far away to walk there and build (reach ring). The see-through block shows on the block under the finger, not 40 px above it: raised, it pointed at a different block from the one that changes
+- [x] **14** Ladders, stairs and a "help me climb"
 
 **Session Blocks M5**
 
-- [ ] **16** New help cards with Digby's spoken tips
-- [ ] **17** Safer New World: the My Worlds shelf
-- [ ] **19** Blueprint jobs with ghost blocks and 3 stars
+- [x] **16** New help cards with Digby's spoken tips
+- [x] **17** Safer New World: the My Worlds shelf
+- [x] **19** Blueprint jobs with ghost blocks and 3 stars
 
 **Session Blocks M-art** (may take several sittings)
 

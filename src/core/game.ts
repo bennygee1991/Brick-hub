@@ -12,6 +12,8 @@ export interface GameResult {
   /** 0 to 3 stars; omit for games without stars. */
   stars?: number;
   coins: number;
+  /** The coins are in the purse already (a game with a daily limit pays through `earn`), so the card only shows them. */
+  paid?: boolean;
   /** Big friendly headline, e.g. "Brilliant!" */
   headline?: string;
   /** Little extras won, each a picture and a few words: "+2 floor stars". */

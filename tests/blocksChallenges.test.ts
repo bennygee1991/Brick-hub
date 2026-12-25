@@ -14,13 +14,13 @@ describe('Block Builder challenges', () => {
   it('a new world has none done, and hillside blocks never count', () => {
     for (const seed of [1, 7, 42, 999]) {
       const w = makeWorld(seed);
-      expect(checkChallenges(w, { gems: 0 })).toEqual([]);
+      expect(checkChallenges(w, { gemsFound: 0 })).toEqual([]);
     }
   });
 
   it('spots a tower, a rainbow row, a window, lamps and flowers', () => {
     const w = makeWorld(7);
-    const s = { gems: 0, challenges: [] as string[] };
+    const s = { gemsFound: 0, challenges: [] as string[] };
     const g = groundAt(w, START_X);
     for (let i = 0; i < 8; i++) put(w, START_X + 6, g + i, B.Red);
     [B.Blue, B.Green, B.Red, B.Yellow].forEach((k, i) => put(w, START_X - 8 + i, g + 12, k));
@@ -38,14 +38,14 @@ describe('Block Builder challenges', () => {
     for (let y = 1; y < 32 && wx < 0; y++) for (let x = 0; x + 4 < W; x++) if ([0, 1, 2, 3].every((d) => w.cells[idx(x + d, y)] === B.Water) && w.cells[idx(x, y + 1)] === B.Air) { wx = x; wy = y; break; }
     expect(wx).toBeGreaterThanOrEqual(0);
     for (let d = 0; d < 3; d++) put(w, wx + d, wy + 1, B.Plank);
-    expect(checkChallenges(w, { gems: 0 }).map((c) => c.id)).not.toContain('bridge');
+    expect(checkChallenges(w, { gemsFound: 0 }).map((c) => c.id)).not.toContain('bridge');
     put(w, wx + 3, wy + 1, B.Plank);
-    expect(checkChallenges(w, { gems: 0 }).map((c) => c.id)).toContain('bridge');
+    expect(checkChallenges(w, { gemsFound: 0 }).map((c) => c.id)).toContain('bridge');
   });
 
   it('gems, booms and digging to the base count too', () => {
     const w = makeWorld(3);
-    const s = { gems: 5, booms: 1 };
+    const s = { gemsFound: 5, booms: 1 };
     w.cells[idx(10, 1)] = B.Air;
     expect(checkChallenges(w, s).map((c) => c.id).sort()).toEqual(['boom', 'deep', 'gems']);
   });
@@ -55,6 +55,6 @@ describe('Block Builder challenges', () => {
     let n = 0;
     for (let x = 2; n < 5 && x < W - 2; x++) if (place(w, x, groundAt(w, x), B.Flower)) n++;
     expect(n).toBe(5);
-    expect(checkChallenges(w, { gems: 0 }).map((c) => c.id)).toContain('garden');
+    expect(checkChallenges(w, { gemsFound: 0 }).map((c) => c.id)).toContain('garden');
   });
 });

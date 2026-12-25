@@ -27,6 +27,12 @@ const GAMES_PLAYED: GameId[] = ['bolt', 'tower', 'comet', 'turbo', 'hollow', 'bl
 const noDreamColours = (games: any) => ({ ...games, dream: { ...games.dream, v: 2, rooms: games.dream.rooms.map((r: any) => ({ floor: r.floor, items: r.items.map(({ c: _, ...it }: any) => it) })) } });
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
+/** The one Block Builder world is now the first of three; the rest of that save is where it was. */
+const asNow = (v: any) => {
+  const games = noDreamColours(v) as any, { v: _v, seed, cells, placed, px, py, time, paid, ...rest } = games.blocks;
+  return { ...games, blocks: { ...rest, worlds: [{ seed, cells, placed, px, py, time, paid }, null, null], gemsFound: rest.gems } };
+};
+
 describe('the December 2026 saves', () => {
   it('hold every game, and load with nothing lost', () => {
     const raw = JSON.parse(file);
@@ -37,7 +43,7 @@ describe('the December 2026 saves', () => {
       for (const [k, v] of Object.entries(raw.players[i])) {
         // Games may have gained places to keep new things, but everything saved is still there
         // (Dream House's colours have new names: tests/dreamProgress.test.ts checks each one)
-        if (k === 'games') expect(clone(p.games), `${p.name} games`).toMatchObject(noDreamColours(v));
+        if (k === 'games') expect(clone(p.games), `${p.name} games`).toMatchObject(asNow(v));
         else expect(clone((p as any)[k]), `${p.name} ${k}`).toEqual(v);
       }
     });
@@ -56,7 +62,7 @@ describe('the December 2026 saves', () => {
     expect(towerSave(sam)).toMatchObject({ embers: 47, upgrades: { hearts: 2, puff: 1, dash: 1 }, hats: ['party', 'bow', 'wizard'], bestFloor: 3, lanternLit: true });
     expect(towerSave(sam).found).toHaveLength(14);
     const b = loadBlocks(sam);
-    expect(b.save).toMatchObject({ seed: 4321, gems: 19, challenges: ['tower', 'bridge'] });
+    expect(b.save).toMatchObject({ slot: 0, worlds: [{ seed: 4321, paid: 140 }, null, null], gems: 19, gemsFound: 19, challenges: ['tower', 'bridge'] });
     expect(clone(saveHollow(loadHollow(sam.games.hollow)))).toMatchObject({ seed: 999, goal: 7, flags: { caves: true } });
     expect(totalItems(loadDream(sam))).toBe(9);
     const cj = loadProgress(memoryStore(sam.games.clickety as any), {} as any);
@@ -129,7 +135,7 @@ describe('bringing a save up to date', () => {
       const store = mem({ [SAVE_KEY]: file });
       const save = loadSave(store);
       expect((save.players[0].games.bolt as any).hats).toEqual(['crown']);
-      expect(JSON.parse(store.d[SAVE_KEY]).players[0].saveV).toEqual({ bolt: 3, clickety: 2, dragon: 2, dream: 2, tower: 2 });
+      expect(JSON.parse(store.d[SAVE_KEY]).players[0].saveV).toEqual({ blocks: 2, bolt: 3, clickety: 2, dragon: 2, dream: 2, tower: 2 });
       writeSave(save, store);
       expect((loadSave(store).players[0].games.bolt as any).hats).toEqual(['crown']);
     } finally { STEPS.bolt = was; }
@@ -193,10 +199,11 @@ describe('joining two tablets that both played', () => {
   it('never mixes two different worlds', () => {
     const { a, b } = apart();
     a.games.hollow.goal = 12; b.games.hollow = { ...b.games.hollow, seed: 5, goal: 0, grid: 'new' };
-    a.games.blocks.cells = 'old world'; b.games.blocks.seed = 8; b.games.blocks.cells = 'new world';
+    Object.assign(a.games.blocks.worlds[0], { cells: 'old world', upd: '2026-12-01' }); Object.assign(b.games.blocks.worlds[0], { seed: 8, cells: 'new world', upd: '2026-12-02' });
+    a.games.blocks.worlds[1] = { seed: 3, cells: 'only on the older tablet', made: '2026-12-01', upd: '2026-12-01' };
     const g = both(a, b).games;
     expect([g.hollow.seed, g.hollow.goal, g.hollow.grid]).toEqual([5, 0, 'new']);
-    expect([g.blocks.seed, g.blocks.cells, g.blocks.gems]).toEqual([8, 'new world', 19]);
+    expect([g.blocks.worlds[0].seed, g.blocks.worlds[0].cells, g.blocks.worlds[1].seed, g.blocks.gems]).toEqual([8, 'new world', 3, 19]);
   });
 
   it('does not hand back what was spent on something both now own', () => {
@@ -226,6 +233,6 @@ describe('joining two tablets that both played', () => {
     a.saveV = { bolt: 99 }; a.games.bolt = { levels: {}, hats: ['cap'] };
     const m = both(a, b);
     expect(m.games.bolt).toEqual({ levels: {}, hats: ['cap'] });
-    expect(m.saveV).toEqual({ bolt: 99, clickety: 2, dragon: 2, dream: 2, tower: 2 });
+    expect(m.saveV).toEqual({ blocks: 2, bolt: 99, clickety: 2, dragon: 2, dream: 2, tower: 2 });
   });
 });

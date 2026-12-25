@@ -1,0 +1,121 @@
+/* Block Builder: the tool belt, the Quarry gate, Digby's bubble and his board. */
+.blocks-root { position: absolute; inset: 0; --slot: 72px; }
+.blocks-bar { z-index: 15; }
+.blocks-bar .pill { min-height: 56px; }
+.blocks-gems svg, .blocks-sky svg { width: 40px; height: 40px; }
+.blocks-gems { font-weight: 800; font-size: 24px; }
+button.blocks-sky { border: 0; font: inherit; color: inherit; cursor: pointer; padding: 6px 14px; min-width: 64px; justify-content: center; }
+
+.blocks-root button, .blocks-gate button { font-family: inherit; }
+button.blocks-sky.night { background: var(--c-night); }
+
+.blocks-root .touch .stick.rest { left: calc(max(20px, env(safe-area-inset-left)) + 100px); }
+/* ---- the belt */
+.blocks-belt { position: absolute; z-index: 16; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; padding: 8px 12px; border-radius: 24px; background: var(--c-steel); box-shadow: 0 5px 0 var(--c-slate), 0 10px 20px rgba(20, 40, 70, .22); }
+.blocks-recent { display: contents; }
+.blocks-tool { flex: none; width: var(--slot); height: var(--slot); padding: 6px; border: 0; border-radius: 18px; background: var(--c-cream); box-shadow: 0 4px 0 var(--c-silver); cursor: pointer; touch-action: manipulation; transition: transform .12s; }
+.blocks-tool svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.blocks-tool.on { transform: translateY(-8px); outline: 5px solid var(--c-yellow); box-shadow: 0 10px 0 var(--c-slate); }
+.blocks-tool.undo.none svg { filter: grayscale(1); opacity: .4; }
+.blocks-tool.undo.no { animation: blocks-no .35s; }
+@keyframes blocks-no { 25% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
+.blocks-tool.magic, .blocks-belt.auto .blocks-tool.block, .blocks-belt.auto .blocks-tool.more { display: none; }
+.blocks-belt.auto .blocks-tool.magic { display: block; }
+.btn.blocks-snap { position: absolute; z-index: 16; width: 72px; height: 72px; padding: 0; right: calc(max(22px, env(safe-area-inset-right)) + 12px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 142px); }
+.blocks-snap svg { width: 46px; height: 46px; }
+.touch.lefty ~ .blocks-snap, .blocks-root:has(.touch.lefty) .blocks-snap { right: auto; left: calc(max(22px, env(safe-area-inset-left)) + 12px); }
+.blocks-offer { position: absolute; z-index: 17; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--slot) + 36px); transform: translateX(-50%); width: 88px; height: 88px; padding: 12px; border: 5px solid var(--c-yellow); border-radius: 50%; background: var(--c-cream); box-shadow: 0 5px 0 var(--c-slate); cursor: pointer; animation: blocks-nudge 1s ease-in-out infinite alternate; }
+.blocks-offer[hidden] { display: none; }
+.blocks-offer svg { width: 100%; height: 100%; display: block; }
+@keyframes blocks-nudge { to { transform: translateX(-50%) translateY(-7px); } }
+
+/* ---- more blocks, sliding up from the belt */
+.blocks-picker { position: absolute; z-index: 18; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--slot) + 30px); transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 14px; border-radius: 26px; background: var(--c-cream); border: 5px solid var(--c-steel); box-shadow: 0 8px 24px rgba(20, 40, 70, .3); animation: blocks-up .2s ease-out; }
+.blocks-picker .grid { display: grid; grid-template-columns: repeat(8, 72px); gap: 10px; }
+@keyframes blocks-up { from { transform: translateX(-50%) translateY(60px); opacity: 0; } }
+.blocks-pick { width: 72px; height: 72px; padding: 8px; border: 0; border-radius: 18px; background: var(--c-white); box-shadow: 0 4px 0 var(--c-silver); cursor: pointer; }
+.blocks-pick.on { outline: 5px solid var(--c-yellow); }
+.blocks-pick svg { width: 100%; height: 100%; }
+
+/* ---- the job being built */
+.blocks-goal { position: absolute; z-index: 16; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: flex-start; }
+.blocks-goal[hidden], .blocks-fin[hidden] { display: none; }
+.blocks-goal .card { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 20px; background: var(--c-cream); box-shadow: 0 4px 0 var(--c-silver); }
+.blocks-goal .pic { width: 88px; height: 88px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.blocks-goal .pic svg, .gate-card .bp-pic { display: block; width: 100%; height: 100%; }
+.blocks-goal .wheel { position: relative; width: 72px; height: 72px; display: grid; place-items: center; }
+.blocks-goal .wheel svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.blocks-goal .wheel circle { fill: none; stroke-width: 9; } .blocks-goal .wheel .t { stroke: var(--c-silver); } .blocks-goal .wheel .p { stroke: var(--c-green); stroke-linecap: round; transition: stroke-dasharray .3s; }
+.blocks-goal .wheel b { font-size: 18px; }
+.blocks-goal .side { display: flex; gap: 10px; }
+.btn.blocks-show, .btn.blocks-fin { width: 64px; height: 64px; padding: 8px; }
+.blocks-side svg, .blocks-show svg, .blocks-fin svg { width: 44px; height: 44px; }
+.blocks-big { cursor: pointer; } .blocks-big .card { padding: 14px; } .blocks-big .bp-pic { display: block; width: min(74vh, 74vw); height: min(74vh, 74vw); }
+
+/* ---- Digby's bubble */
+.blocks-digby { position: absolute; z-index: 17; top: calc(max(10px, env(safe-area-inset-top)) + 72px); left: max(14px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 4px; max-width: min(44vw, 420px); cursor: pointer; }
+.blocks-digby[hidden] { display: none; }
+.blocks-digby .digby { width: 84px; height: 92px; flex: none; }
+.blocks-digby .bubble { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 22px; background: var(--c-white); box-shadow: 0 4px 0 var(--c-silver); font-size: 20px; }
+.blocks-digby.in { animation: blocks-peek .28s ease-out; }
+@keyframes blocks-peek { from { transform: translateY(24px); opacity: 0; } }
+
+/* ---- the Quarry gate */
+.blocks-gate { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 14px; padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: color-mix(in srgb, var(--c-sky) 42%, transparent); overflow: auto; }
+.at-gate .blocks-belt, .at-gate .blocks-snap, .at-gate .blocks-bar, .at-gate .blocks-goal, .at-gate .touch, .at-gate .blocks-digby, .at-gate .blocks-offer { display: none; }
+.gate-top { display: flex; align-items: center; gap: 14px; }
+.gate-top h2 { flex: 1; margin: 0; font-size: 34px; text-align: center; color: var(--c-ink); text-shadow: 0 2px 0 rgba(255, 255, 255, .7); }
+.gate-main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 22px; min-height: 0; }
+.gate-digby svg { width: clamp(110px, 17vw, 210px); height: auto; filter: drop-shadow(0 6px 0 rgba(35, 50, 74, .16)); }
+.gate-right { display: flex; flex-direction: column; gap: 26px; }
+.gate-shelf { position: relative; display: flex; gap: 20px; padding: 0 18px 12px; }
+.gate-shelf::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; border-radius: 8px; background: var(--c-wood); box-shadow: 0 6px 0 rgba(35, 50, 74, .2); }
+.gate-crate { position: relative; z-index: 1; width: 184px; height: 154px; padding: 12px; border: 7px solid var(--c-wood); border-radius: 14px; background: var(--c-oak); cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.gate-crate .blocks-thumb, .gate-sure .blocks-thumb { display: block; width: 100%; height: 100%; image-rendering: pixelated; border-radius: 6px; object-fit: cover; pointer-events: none; }
+.gate-crate b { position: absolute; left: -16px; top: -16px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--c-white); font-size: 24px; color: var(--c-ink); box-shadow: 0 3px 0 var(--c-silver); }
+.gate-crate.now { outline: 6px solid var(--c-yellow); }
+.gate-crate.empty { display: grid; place-items: center; background: color-mix(in srgb, var(--c-wood) 60%, var(--c-oak)); } .gate-crate.empty svg { width: 76px; height: 76px; }
+.gate-crate .ring { position: absolute; inset: 0; margin: auto; width: 104px; height: 104px; border-radius: 50%; opacity: 0; background: conic-gradient(var(--c-orange) var(--k), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 74%); mask: radial-gradient(closest-side, transparent 72%, #000 74%); pointer-events: none; }
+@property --k { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.gate-crate.holding .ring { opacity: 1; --k: 100%; transition: --k 1.3s linear .2s, opacity .1s .2s; }
+.gate-row { display: flex; gap: 18px; justify-content: center; }
+.gate-big { display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 10px 22px 10px 14px; border: 0; border-radius: 22px; cursor: pointer; text-align: left; color: var(--c-ink); box-shadow: 0 5px 0 rgba(35, 50, 74, .22); }
+.gate-big.blue { background: var(--c-butter); } .gate-big.cream { background: var(--c-cream); }
+.gate-big svg { width: 62px; height: 62px; } .gate-big b { display: block; font-size: 22px; } .gate-big small { font-size: 16px; }
+.gate-sure .blocks-thumb { width: 220px; height: 76px; margin: 8px auto; } .gate-sure p { font-size: 20px; margin: 6px 0 14px; } .btn.armed { outline: 6px solid var(--c-yellow); }
+
+/* ---- Digby's board */
+.gate-tabs { display: flex; gap: 10px; justify-content: center; }
+.gate-tab { display: flex; align-items: center; gap: 6px; min-width: 96px; min-height: 60px; padding: 6px 14px; border: 0; border-radius: 18px 18px 6px 6px; background: var(--c-cream); color: var(--c-ink); cursor: pointer; box-shadow: 0 4px 0 var(--c-silver); }
+.gate-tab b { font-size: 26px; } .gate-tab small { font-size: 18px; font-weight: 700; } .gate-tab svg { width: 26px; height: 26px; fill: var(--c-yellow); stroke: var(--c-orange); stroke-width: 3; }
+.gate-tab > svg:first-child { width: 34px; height: 34px; fill: none; stroke: none; }
+.gate-tab.on { background: var(--c-yellow); } .gate-tab.shut { opacity: .75; background: var(--c-silver); }
+.gate-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 170px)); gap: 14px; justify-content: center; align-content: center; flex: 1; }
+.gate-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 0; border-radius: 18px; background: var(--c-cream); color: var(--c-ink); cursor: pointer; box-shadow: 0 5px 0 rgba(35, 50, 74, .2); }
+.gate-card .bp-pic { aspect-ratio: 1; height: auto; } .gate-card b { font-size: 17px; min-height: 2.300em; display: grid; place-items: center; text-align: center; line-height: 1.15; }
+.stars i svg { width: 30px; height: 30px; fill: var(--c-silver); stroke: var(--c-steel); stroke-width: 3; } .stars i.on svg { fill: var(--c-yellow); stroke: var(--c-orange); }
+
+/* ---- challenges */
+.blocks-chal-card { max-width: 760px; } .blocks-chal-card h2 { margin-top: 4px; } .at-gate .panel { z-index: 30; }
+.blocks-chal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px 0 14px; }
+.blocks-chal-tile { position: relative; display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 8px 12px; border: 0; border-radius: 16px; text-align: left; font: inherit; color: var(--c-ink); background: var(--c-white); box-shadow: 0 3px 0 var(--c-silver); cursor: pointer; }
+.blocks-chal-tile .pic svg { width: 52px; height: 52px; display: block; } .blocks-chal-tile .txt { font-size: 16px; line-height: 1.2; }
+.blocks-chal-tile.got { background: var(--c-mint); } .blocks-chal-tile .tick { position: absolute; right: -6px; top: -8px; } .blocks-chal-tile .tick svg { width: 34px; height: 34px; }
+.blocks-chal-pop { position: absolute; z-index: 19; top: calc(max(12px, env(safe-area-inset-top)) + 72px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-radius: 22px; background: var(--c-white); box-shadow: 0 5px 0 var(--c-silver); font-size: 20px; cursor: pointer; }
+.blocks-goal:not([hidden]) ~ .blocks-chal-pop { top: calc(max(12px, env(safe-area-inset-top)) + 126px); }
+.blocks-chal-pop svg { width: 52px; height: 52px; display: block; }
+
+/* ---- phones */
+@media (max-height: 520px) {
+  .blocks-root { --slot: 60px; }
+  .blocks-tool.block:nth-child(n + 4) { display: none; }
+  .blocks-belt { padding: 6px 10px; }
+  .blocks-root .touch .stick.rest { left: calc(max(16px, env(safe-area-inset-left)) + 90px); }
+  .btn.blocks-snap { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 130px); }
+  .blocks-picker .grid { grid-template-columns: repeat(8, 64px); gap: 8px; } .blocks-pick { width: 64px; height: 64px; }
+  .blocks-goal .pic { width: 64px; height: 64px; } .blocks-goal .wheel { width: 58px; height: 58px; } .blocks-goal .wheel b { font-size: 15px; } .btn.blocks-show, .btn.blocks-fin { width: 58px; height: 58px; }
+  .blocks-digby .digby { width: 60px; height: 66px; } .blocks-digby .bubble { font-size: 17px; padding: 6px 10px; }
+  .blocks-chal-card { padding: 10px 16px; } .blocks-chal-card h2 { font-size: 20px; margin: 0; } .blocks-chal-grid { gap: 7px; margin: 6px 0 8px; } .blocks-chal-tile { min-height: 66px; padding: 4px 8px; } .blocks-chal-tile .pic svg { width: 44px; height: 44px; } .blocks-chal-card .btn.big { min-height: 56px; padding: 6px 22px; font-size: 22px; }
+  .blocks-gate { gap: 8px; } .gate-top h2 { font-size: 26px; } .gate-right { gap: 18px; } .gate-crate { width: 168px; height: 124px; padding: 8px; } .gate-big { min-height: 72px; padding: 6px 16px 6px 10px; } .gate-big svg { width: 50px; height: 50px; } .gate-big b { font-size: 19px; }
+  .gate-cards { gap: 10px; grid-template-columns: repeat(6, minmax(0, 122px)); } .gate-card { padding: 7px; gap: 3px; } .gate-card b { font-size: 14px; } .stars i svg { width: 24px; height: 24px; } .gate-tab { min-height: 56px; }
+}

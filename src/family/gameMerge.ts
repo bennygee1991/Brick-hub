@@ -76,6 +76,13 @@ const spent = (bought: (s: Json) => number): Rule => (a, b, A, B) => {
 const total = (o: unknown) => (isObj(o) ? Object.values(o).reduce((n: number, v) => n + (isNum(v) ? v : Array.isArray(v) ? v.length : 0), 0) : 0);
 const count = (l: unknown) => (Array.isArray(l) ? l.length : 0);
 
+/** Block Builder's three worlds: the newer copy of each, unless that place has been cleared since. */
+const shelf: Rule = (a, b, A, B) => [0, 1, 2].map((i) => {
+  const gone = [A, B].map((s) => String(s.cleared?.[i] ?? '')).sort().pop()!;
+  const [x, y] = [a, b].map((l) => (isObj(l?.[i]) && String(l[i].made ?? '') >= gone ? l[i] : null));
+  return x && y ? (String(y.upd) > String(x.upd) ? y : x) : x ?? y;
+});
+
 const RULES: Record<string, Rules> = {
   bolt: {
     levels: { each: { of: {
@@ -119,7 +126,11 @@ const RULES: Record<string, Rules> = {
     daily: today('best', 'date', 'max'), embers: spent((s) => total(s.upgrades) + count(s.hats)),
   },
   hollow: { goal: sameWorld('max'), ideas: sameWorld('union'), flags: sameWorld({ each: 'or' }), stats: sameWorld({ each: 'max' }) },
-  blocks: { gems: 'max', snaps: 'max', booms: 'max', challenges: 'union' },
+  blocks: {
+    worlds: shelf, cleared: (a, b) => [0, 1, 2].map((i) => (String(a?.[i] ?? '') > String(b?.[i] ?? '') ? a[i] : b?.[i] ?? '')),
+    gems: 'max', gemsFound: 'max', gemsPaid: 'max', snaps: 'max', booms: 'max', rank: 'max', challenges: 'union',
+    blueprints: { each: 'max' }, bugs: 'union', treasure: 'union', packs: 'union', orders: { each: 'max' }, tips: 'union',
+  },
   // The rooms are the newer copy's: joining two would put pieces on top of each other
   dream: { paid: 'max', shown: 'max', lastPaidDay: 'max', hearts: 'max', level: 'max', unlockedRooms: 'union', owned: 'union', guestBook: 'union', sets: 'union', photos: 'union', pet: { of: {} } },
   clickety: {

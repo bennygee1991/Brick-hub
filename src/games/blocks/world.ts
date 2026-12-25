@@ -5,43 +5,52 @@
  * Cells are (x, y) with y going up; row 0 is the bouncy base nobody can dig.
  */
 
+import { BLOCK_COLOURS } from './colours';
+
 export const W = 64;
 export const H = 32;
 
 export const B = {
   Air: 0, Grass: 1, Dirt: 2, Stone: 3, Base: 4, Wood: 5, Leaves: 6, Sand: 7, Water: 8, Gem: 9,
   Brick: 10, Glass: 11, Plank: 12, Tnt: 13, Lamp: 14, Flower: 15, Red: 16, Yellow: 17, Blue: 18, Green: 19,
+  /** Stairs go up to the right (Stairs) or to the left (StairsL): the way the child was facing. */
+  Ladder: 20, Stairs: 21, StairsL: 22,
 } as const;
 export type B = (typeof B)[keyof typeof B];
-export const BLOCK_COUNT = 20;
+export const BLOCK_COUNT = 23;
 
 export interface BlockDef { name: string; colour: string; solid: boolean; dig: boolean }
+export type Biome = 'meadow';
 
+const def = (name: string, solid = true, dig = true) => ({ name, solid, dig });
 export const BLOCKS: BlockDef[] = [
-  { name: 'Air', colour: '#000000', solid: false, dig: false },
-  { name: 'Grass', colour: '#5FC44A', solid: true, dig: true },
-  { name: 'Soil', colour: '#B87A4B', solid: true, dig: true },
-  { name: 'Stone', colour: '#A9A3BC', solid: true, dig: true },
-  { name: 'Bouncy base', colour: '#5B5F7A', solid: true, dig: false },
-  { name: 'Wood', colour: '#9A6A3E', solid: true, dig: true },
-  { name: 'Leaves', colour: '#4FAE3E', solid: true, dig: true },
-  { name: 'Sand', colour: '#FFDC8A', solid: true, dig: true },
-  { name: 'Water', colour: '#4FB6EC', solid: false, dig: false },
-  { name: 'Gem', colour: '#F27FC0', solid: true, dig: true },
-  { name: 'Bricks', colour: '#D9644B', solid: true, dig: true },
-  { name: 'Glass', colour: '#BFE6FF', solid: true, dig: true },
-  { name: 'Planks', colour: '#E0AA6A', solid: true, dig: true },
-  { name: 'TNT', colour: '#E5484D', solid: true, dig: true },
-  { name: 'Lamp', colour: '#FFE38A', solid: true, dig: true },
-  { name: 'Flower', colour: '#F2729B', solid: false, dig: true },
-  { name: 'Red brick', colour: '#E8443A', solid: true, dig: true },
-  { name: 'Yellow brick', colour: '#FFD23F', solid: true, dig: true },
-  { name: 'Blue brick', colour: '#3B8DE8', solid: true, dig: true },
-  { name: 'Green brick', colour: '#4CC38A', solid: true, dig: true },
-];
+  def('Air', false, false),
+  def('Grass'),
+  def('Soil'),
+  def('Stone'),
+  def('Bouncy base', true, false),
+  def('Wood'),
+  def('Leaves'),
+  def('Sand'),
+  def('Water', false),
+  def('Gem'),
+  def('Bricks'),
+  def('Glass'),
+  def('Planks'),
+  def('TNT'),
+  def('Lamp'),
+  def('Flower', false),
+  def('Red brick'),
+  def('Yellow brick'),
+  def('Blue brick'),
+  def('Green brick'),
+  def('Ladder', false),
+  def('Stairs'),
+  def('Stairs'),
+].map((d, i) => ({ ...d, colour: BLOCK_COLOURS[i] }));
 
 /** What the child can build with, in hotbar order. Unlimited: it is a sandbox. */
-export const PALETTE: B[] = [B.Red, B.Yellow, B.Blue, B.Green, B.Brick, B.Plank, B.Glass, B.Lamp, B.Flower, B.Dirt, B.Stone, B.Sand, B.Tnt];
+export const PALETTE: B[] = [B.Red, B.Yellow, B.Blue, B.Green, B.Brick, B.Plank, B.Glass, B.Lamp, B.Flower, B.Ladder, B.Stairs, B.Dirt, B.Stone, B.Sand, B.Tnt];
 
 export const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
 export const idx = (x: number, y: number) => y * W + x;
@@ -51,7 +60,14 @@ export interface World {
   cells: Uint8Array;
   /** 1 where the child put the block (what the quarry copy is made from). */
   placed: Uint8Array;
+  biome: Biome;
+  /** How much further water here can spread sideways: the pond is WET, and a spread cell one less than where it came from. Not saved. */
+  wet: Uint8Array;
+  /** 1 where water was scooped out, so it stays out until something is built and dug there again. Not saved. */
+  dry: Uint8Array;
 }
+/** The furthest a flood gets from the pond, in blocks sideways. */
+export const WET = 6;
 
 export function get(w: World, x: number, y: number): B {
   if (x < 0 || x >= W) return B.Base;
@@ -80,7 +96,7 @@ export function surface(seed: number, x: number): number {
 /** Where the child starts: near the middle, on the grass. */
 export const START_X = Math.floor(W / 2);
 
-export function makeWorld(seed = 7): World {
+export function makeWorld(seed = 7, biome: Biome = 'meadow'): World {
   const r = rng(seed);
   const cells = new Uint8Array(W * H);
   const tops: number[] = [];
@@ -138,7 +154,29 @@ export function makeWorld(seed = 7): World {
       cells[idx(x, top + 1)] = B.Flower;
     }
   }
-  return { seed, cells, placed: new Uint8Array(W * H) };
+  return openWorld(seed, cells, new Uint8Array(W * H), biome, cells);
+}
+
+/**
+ * A world from its saved blocks. Water in the pond is a source; other water is as strong as its way from
+ * the pond allows. A hole that water could have run into and hasn't was scooped, so it stays dry.
+ */
+export function openWorld(seed: number, cells: Uint8Array, placed: Uint8Array, biome: Biome = 'meadow', pond?: Uint8Array): World {
+  const w: World = { seed, biome, cells, placed, wet: new Uint8Array(W * H), dry: new Uint8Array(W * H) };
+  const src = pond ?? makeWorld(seed, biome).cells;
+  let now: number[] = [];
+  for (let i = 0; i < cells.length; i++) if (cells[i] === B.Water && src[i] === B.Water) { w.wet[i] = WET; now.push(i); }
+  while (now.length) {
+    const next: number[] = [];
+    for (const i of now) for (const [d, less] of [[-1, 1], [1, 1], [-W, 0]]) {
+      const x = i % W, j = i + d, v = w.wet[i] - less;
+      if (j < W || (d === -1 && x === 0) || (d === 1 && x === W - 1)) continue;
+      if (cells[j] === B.Water && w.wet[j] < v) { w.wet[j] = v; next.push(j); }
+    }
+    now = next;
+  }
+  if (!pond) for (const [x, y] of flows(w)) w.dry[idx(x, y)] = 1;
+  return w;
 }
 
 /** The first standing spot at column x, from the sky down. */
@@ -155,15 +193,13 @@ export function canDig(w: World, x: number, y: number): boolean {
   return inside(x, y) && BLOCKS[get(w, x, y)].dig;
 }
 
-/** Digging leaves water flowing back in if water sits beside or above. */
+/** Digs a block out, or scoops water up. Water beside a hole runs in on the next tick, so it can be blocked in time. */
 export function dig(w: World, x: number, y: number): Change | null {
   if (!canDig(w, x, y)) return null;
-  const from = get(w, x, y);
-  const wet = get(w, x - 1, y) === B.Water || get(w, x + 1, y) === B.Water || get(w, x, y + 1) === B.Water;
-  const to = wet ? B.Water : B.Air;
-  w.cells[idx(x, y)] = to;
-  w.placed[idx(x, y)] = 0;
-  return { x, y, from, to };
+  const i = idx(x, y), from = get(w, x, y);
+  w.cells[i] = B.Air; w.placed[i] = 0; w.wet[i] = 0;
+  w.dry[i] = from === B.Water ? 1 : 0;
+  return { x, y, from, to: B.Air };
 }
 
 /** Player box in cells: feet at (px, py), width 0.7, height 1.6. */
@@ -184,7 +220,7 @@ export function place(w: World, x: number, y: number, kind: B, player?: { x: num
   if (!canPlace(w, x, y, kind, player)) return null;
   const from = get(w, x, y);
   w.cells[idx(x, y)] = kind;
-  w.placed[idx(x, y)] = 1;
+  w.placed[idx(x, y)] = 1; w.wet[idx(x, y)] = 0;
   return { x, y, from, to: kind };
 }
 
@@ -219,26 +255,35 @@ export function settleSand(w: World): Change[] {
     if (below === B.Air || below === B.Water) {
       w.cells[idx(x, y - 1)] = B.Sand; w.placed[idx(x, y - 1)] = w.placed[idx(x, y)];
       w.cells[idx(x, y)] = below; w.placed[idx(x, y)] = 0;
+      w.wet[idx(x, y)] = w.wet[idx(x, y - 1)]; w.wet[idx(x, y - 1)] = 0;
       out.push({ x, y, from: B.Sand, to: below }, { x, y: y - 1, from: below, to: B.Sand });
     }
   }
   return out;
 }
 
-/** Water spreads sideways and down into holes, one step per call. */
-export function flowWater(w: World): Change[] {
-  const out: Change[] = [];
-  const next: [number, number][] = [];
+/** Where water would run to next, and how strong it would be there. It always falls; it spreads sideways until it is weak. */
+function flows(w: World): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  const free = (x: number, y: number) => inside(x, y) && y > 0 && get(w, x, y) === B.Air && !w.dry[idx(x, y)];
   for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) {
     if (get(w, x, y) !== B.Water) continue;
-    if (get(w, x, y - 1) === B.Air) next.push([x, y - 1]);
-    else if (solidAt(w, x, y - 1) || get(w, x, y - 1) === B.Water) {
-      for (const dx of [-1, 1]) if (get(w, x + dx, y) === B.Air && (solidAt(w, x + dx, y - 1) || get(w, x + dx, y - 1) === B.Water)) next.push([x + dx, y]);
+    const v = w.wet[idx(x, y)], under = get(w, x, y - 1);
+    if (under === B.Air) { if (free(x, y - 1)) out.push([x, y - 1, v]); }
+    else if (v > 0 && (solidAt(w, x, y - 1) || under === B.Water)) {
+      for (const dx of [-1, 1]) if (free(x + dx, y) && (solidAt(w, x + dx, y - 1) || get(w, x + dx, y - 1) === B.Water || free(x + dx, y - 1))) out.push([x + dx, y, v - 1]);
     }
   }
-  for (const [x, y] of next) {
-    if (get(w, x, y) !== B.Air) continue;
-    w.cells[idx(x, y)] = B.Water;
+  return out;
+}
+
+/** Water runs one step on, down into holes and sideways, but never more than WET blocks from the pond. */
+export function flowWater(w: World): Change[] {
+  const out: Change[] = [];
+  for (const [x, y, v] of flows(w)) {
+    const i = idx(x, y);
+    if (w.cells[i] === B.Water) { w.wet[i] = Math.max(w.wet[i], v); continue; }
+    w.cells[i] = B.Water; w.wet[i] = v;
     out.push({ x, y, from: B.Air, to: B.Water });
   }
   return out;

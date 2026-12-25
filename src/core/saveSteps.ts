@@ -130,12 +130,29 @@ export const clicketyV2 = (old: any) => ({
   tootJobs: old.tootJobs ?? 0,
 });
 
+/**
+ * Block Builder 2: three worlds on a shelf (the one there was is the first), and somewhere to keep blueprint stars,
+ * bugs, treasure, packs, orders and Digby's tips. Gems already found were already paid for in coins.
+ */
+export const blocksV2 = (old: any) => {
+  const { seed, cells, placed, px, py, time, paid, ...rest } = old ?? {};
+  const gems = typeof rest.gems === 'number' ? rest.gems : 0;
+  const has = typeof seed === 'number' && typeof cells === 'string';
+  return {
+    ...rest, v: 2, slot: 0,
+    worlds: [has ? { seed, biome: 'meadow', cells, placed: placed ?? '', px, py, time: time ?? 20, paid: paid ?? 0, made: '', upd: '' } : null, null, null],
+    cleared: ['', '', ''], gems, gemsFound: gems, gemsPaid: gems, snaps: rest.snaps ?? 0, booms: rest.booms ?? 0, challenges: rest.challenges ?? [],
+    snap: rest.snap ?? null, gallery: rest.snap ? [rest.snap] : [], blueprints: {}, bugs: [], treasure: [], packs: [], orders: {}, rank: 0, tips: [],
+  };
+};
+
 export const STEPS: Record<string, Step[] | undefined> = {
   bolt: [{ to: 2, run: boltV2 }, { to: 3, run: boltV3 }],
   dragon: [{ to: 2, run: dragonV2 }],
   dream: [{ to: 2, run: dreamV2 }],
   tower: [{ to: 2, run: towerV2 }],
   clickety: [{ to: 2, run: clicketyV2 }],
+  blocks: [{ to: 2, run: blocksV2 }],
 };
 /** The version a brand-new save of this game starts at. */
 export const latestVersion = (id: string): number => Math.max(1, ...(STEPS[id] ?? []).map((s) => s.to));

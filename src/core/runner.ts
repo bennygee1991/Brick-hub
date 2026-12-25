@@ -132,9 +132,10 @@ export async function runGame(id: GameId, opts: RunOptions): Promise<void> {
     difficulty,
     tune,
     finish(result: GameResult, fo: FinishOptions = {}) {
+      const had = result.paid ? result.coins : 0;
       if (opts.doubleCoins?.() && result.coins > 0) result = { ...result, coins: result.coins * 2, headline: result.headline ?? 'Gold carriage: double coins!' };
       coinsThisSession += result.coins;
-      addCoins(result.coins, player);
+      addCoins(result.coins - had, player);
       let pb = false;
       if (result.score) {
         pb = addScore({ game: id, board: result.score.board, value: result.score.value, lowerIsBetter: result.score.lowerIsBetter, assist: ctx.assist, difficulty }, player).personalBest;
