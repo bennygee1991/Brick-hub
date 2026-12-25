@@ -34,7 +34,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { gzipSync } from 'node:zlib';
 import { mergeById, mergePlayers, mergeProgress, mergeTickets, newer, type PlayerLike, type ProgressLike, type TicketLike } from '../src/family/merge.ts';
 import { MOST_OPS as CJ_MOST_OPS, applyOp as cjApply, isSentOp as cjSentOp, mendWallet as cjMend } from '../src/games/clickety-junction/economy/rules.ts';
-import { COMPANY_OPS as COMET_COMPANY_OPS, applyCompanyOp as cometCompanyOp, type CompanyOp as CometCompanyOp, SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, payEscort as cometEscort, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
+import { STORY_OPS as COMET_STORY_OPS, applyStoryOp as cometStoryOp, COMPANY_OPS as COMET_COMPANY_OPS, applyCompanyOp as cometCompanyOp, type CompanyOp as CometCompanyOp, SHIP_OPS as COMET_SHIP_OPS, applyShipOp as cometShipOp, mendWallet as cometMend, type ShipOp as CometShipOp, checkDelivery as cometCheckDelivery, checkStart as cometCheckStart, contractById as cometContract, dayKey as cometDay, isCometWallet, newCometWallet, payDelivery as cometPay, payEscort as cometEscort, rollDay as cometRollDay, type CometWallet } from '../src/games/comet/economy/rules.ts';
 import { CAR_PRICES, OPS, CUP_POINTS, FIELD, TRACK_FACTS, applyOp, checkPlace, checkRace, cupById, isWallet, newWallet, payCup, payRace, upToDate, type LayoutId, type Op, type RaceMode, type RaceResult, type Wallet } from '../src/games/turbo/economy/rules.ts';
 
 interface WordListLike { id: string; child: string; kind: string; name: string; words: string[]; updatedAt: string; deleted?: boolean }
@@ -453,7 +453,8 @@ export function startServer(o: ServerOptions = {}) {
         if (bad) { out = [400, { error: bad, wallet: w }]; return; }
         // One contract at a time; old ones are dropped
         // (Finished ones stay a while, so a family member who flew alongside can still be paid)
-        bt.prepare('DELETE FROM comet_runs WHERE (player = ? AND used = 0) OR started < ?').run(player, clock - 6 * 60 * 60 * 1000);
+        // (One that was never finished may still be waiting on somebody's tablet to be sent in, so it gets a week)
+        bt.prepare('DELETE FROM comet_runs WHERE (player = ? AND used = 0) OR (used = 1 AND started < ?) OR started < ?').run(player, clock - 6 * 60 * 60 * 1000, clock - 7 * 24 * 60 * 60 * 1000);
         bt.prepare('DELETE FROM comet_escorts WHERE token NOT IN (SELECT token FROM comet_runs)').run();
         const token = `run-${randomUUID()}`;
         bt.prepare('INSERT INTO comet_runs (token, player, contract, day, started) VALUES (?, ?, ?, ?, ?)').run(token, player, id, day, clock);
@@ -489,6 +490,14 @@ export function startServer(o: ServerOptions = {}) {
         const paid = cometEscort(w, c, day);
         putCometWallet(player, paid.wallet);
         out = [200, { wallet: paid.wallet, credits: paid.credits, rep: paid.rep, limited: paid.limited }];
+        return;
+      }
+      // Gran's story jobs: reputation once each
+      if (COMET_STORY_OPS.includes(body.op)) {
+        const res = cometStoryOp(w, { op: 'story', job: String(body.job ?? '') });
+        if ('error' in res) { out = [400, { error: res.error, wallet: w }]; return; }
+        putCometWallet(player, res.wallet);
+        out = [200, { wallet: res.wallet }];
         return;
       }
       if (COMET_SHIP_OPS.includes(body.op)) {

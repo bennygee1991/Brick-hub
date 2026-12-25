@@ -308,9 +308,11 @@ export interface CometWallet {
   hq: Hq;
   /** Computer pilots you have hired, and the trip each is on. */
   crew: Record<string, CrewMember>;
+  /** Gran's story jobs that have paid their reputation (each pays once). */
+  story: string[];
 }
 
-export const newCometWallet = (): CometWallet => ({ credits: 0, rep: 0, day: '', done: [], today: 0, delivered: 0, ships: { [STARTER_SHIP]: baseLevels() }, active: STARTER_SHIP, seeded: false, hq: baseHq(), crew: {} });
+export const newCometWallet = (): CometWallet => ({ credits: 0, rep: 0, day: '', done: [], today: 0, delivered: 0, ships: { [STARTER_SHIP]: baseLevels() }, active: STARTER_SHIP, seeded: false, hq: baseHq(), crew: {}, story: [] });
 
 const isLevel = (v: unknown) => v === 1 || v === 2 || v === 3;
 const isLevels = (v: unknown): v is Levels => !!v && typeof v === 'object' && SLOTS.every((k) => isLevel((v as Levels)[k]));
@@ -329,7 +331,22 @@ export function mendWallet(w: CometWallet): CometWallet {
     const trip = t && typeof t === 'object' && ships[t.ship] && t.to in STOPS && [t.started, t.secs, t.pay].every(Number.isFinite) ? { ship: t.ship, to: t.to, started: t.started, secs: t.secs, pay: t.pay } : undefined;
     crew[id] = { trips: Number.isFinite(m.trips) ? Math.max(0, Math.floor(m.trips)) : 0, ...(trip ? { trip } : {}) };
   }
-  return { ...w, ships, active: typeof w.active === 'string' && ships[w.active] ? w.active : STARTER_SHIP, seeded: w.seeded === true, picked: w.picked === true, hq, crew };
+  return { ...w, ships, active: typeof w.active === 'string' && ships[w.active] ? w.active : STARTER_SHIP, seeded: w.seeded === true, picked: w.picked === true, hq, crew, story: Array.isArray(w.story) ? STORY_JOBS.filter((id) => w.story.includes(id)) : [] };
+}
+
+/** Gran's story jobs, by id (a test keeps this the same as jobs.ts). */
+export const STORY_JOBS = ['cake', 'race_jelly', 'telescope', 'spoon', 'bus', 'penguin', 'race_hootle', 'post', 'acorns', 'race_fizz', 'bus_rocks', 'nest', 'honey', 'pip', 'seedling', 'bus_hootle', 'post3', 'party'];
+/** What a story job pays in reputation, the first time it is finished. */
+export const storyRep = (job: string): number => (job === 'nest' ? 2 : 1);
+export interface StoryOp { op: 'story'; job: string }
+export const STORY_OPS = ['story'];
+
+/** A story job is finished: reputation once for each, and never credits. */
+export function applyStoryOp(w0: CometWallet, o: StoryOp): { wallet: CometWallet } | { error: string } {
+  const w = mendWallet(w0);
+  if (!STORY_JOBS.includes(o.job)) return { error: 'No such job' };
+  if (w.story.includes(o.job)) return { error: 'Already thanked' };
+  return { wallet: { ...w, rep: w.rep + storyRep(o.job), story: [...w.story, o.job] } };
 }
 
 export type ShipOp =
@@ -454,7 +471,7 @@ export function payEscort(w0: CometWallet, c: Contract, day: string): { wallet: 
 
 // ---------------------------------------------------------------- the company (Stage 8)
 
-/** Courier ranks by reputation, which only cargo deliveries earn (so the home server can check it). */
+/** Courier ranks by reputation, which story jobs and cargo deliveries earn (the home server keeps count). */
 export const RANKS: { name: string; rep: number }[] = [
   { name: 'Rookie Courier', rep: 0 },
   { name: 'Junior Pilot', rep: 4 },

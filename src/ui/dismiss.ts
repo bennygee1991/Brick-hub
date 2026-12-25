@@ -27,7 +27,8 @@ export function installDismiss(doc: Document = document): void {
   doc.addEventListener('pointerdown', (e) => {
     const el = (e.target as HTMLElement | null)?.closest?.(DISMISSABLE) as HTMLElement | null;
     // "Say it again" works from inside a box without putting it away
-    if (!el || (e.target as HTMLElement).closest('.say-again')) return;
+    // (and a box nobody has heard yet is read aloud by the first tap)
+    if (!el || (e.target as HTMLElement).closest('.say-again, [data-tap-to-hear]')) return;
     e.preventDefault();
     e.stopPropagation();
     dismiss(el);

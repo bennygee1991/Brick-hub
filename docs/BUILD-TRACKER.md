@@ -887,14 +887,14 @@ Played through from the first card to the results on 24 December, by a script wi
 **Session Comet M1**
 
 - [x] **1** Fix the first job's wrong planet and remove birthday content
-- [ ] **2** Stop late results after leaving the game
-- [ ] **3** Post rounds: drop every letter for a planet at once
+- [x] **2** Stop late results after leaving the game
+- [x] **3** Post rounds: drop every letter for a planet at once
 
 **Session Comet M2**
 
-- [ ] **4** Story jobs earn Thank-you Stamps (reputation)
-- [ ] **5** Never lose an offline delivery
-- [ ] **6** Nova speaks every line
+- [x] **4** Story jobs earn Thank-you Stamps (reputation)
+- [x] **5** Never lose an offline delivery
+- [x] **6** Nova speaks every line
 
 **Session Comet M3**
 

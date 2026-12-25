@@ -4,6 +4,7 @@
  * bubbles from Nova and the cast, and big picture touch buttons (boost and
  * bubble beam).
  */
+import { hush, sayAgainButton, speak } from '../../core/speak';
 import { button, h } from '../../ui/dom';
 import { pedals } from '../../ui/pedals';
 import { touchControls } from '../../ui/touchControls';
@@ -56,7 +57,8 @@ export interface CometHud {
   job(info: { icon: string; text: string; time?: number } | null): void;
   /** "Best · Beat Mia" line under the job clock (core/timing.ts). */
   targets(el: HTMLElement | null): void;
-  say(face: string, text: string, ms?: number): void;
+  /** A speech bubble, said aloud too. `quiet`: only shown (chatter), and read out if it is tapped. */
+  say(face: string, text: string, ms?: number, quiet?: boolean): void;
   big(text: string, colour?: string): void;
   radar(px: number, pz: number, ph: number, dots: RadarDot[], target: { x: number; z: number } | null, t: number): void;
   /** Radar static in a solar storm (0..1). */
@@ -79,7 +81,7 @@ export interface CometHud {
 
 export const MAP_ICON = svg(`<circle cx="14" cy="46" r="8" fill="#FF8FAB"/><circle cx="34" cy="22" r="9" fill="#D7DEE8" stroke="#3A86FF" stroke-width="3"/><circle cx="52" cy="44" r="8" fill="#6CC56B"/><path d="M20 41l8-12M40 28l7 10" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/>`);
 
-export function createCometHud(parent: HTMLElement, o: { onHome: () => void; beam: boolean; onMap?: () => void }): CometHud {
+export function createCometHud(parent: HTMLElement, o: { onHome: () => void; beam: boolean; onMap?: () => void; talk?: () => boolean }): CometHud {
   const top = h('div', { class: 'topbar' });
   const starPill = h('div', { class: 'pill comet-stars', 'aria-label': 'stars' }, el(STAR), h('b', {}, '0'));
   const jobBox = h('div', { class: 'pill turbo-race comet-job', style: 'display:none' });
@@ -107,7 +109,19 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
   const bubble = h('div', { class: 'turbo-bubble', role: 'status' });
   const face = h('span', { class: 'face' });
   const text = h('span', {});
-  bubble.append(face, text);
+  let line = '', turn = 0;
+  const said = new Map<string, number>();
+  /** Says the line, and keeps its bubble up until it has been heard (and for `ms` at least). */
+  const hear = (ms: number) => {
+    const mine = ++turn;
+    clearTimeout(bubbleT);
+    said.set(line, Date.now());
+    const away = () => { if (mine === turn) bubble.classList.remove('on'); };
+    const least = new Promise<void>((ok) => { bubbleT = window.setTimeout(ok, ms); });
+    void Promise.all([least, speak(line)]).then(away);
+  };
+  bubble.append(face, text, sayAgainButton(() => { delete bubble.dataset.tapToHear; hear(1600); }));
+  bubble.addEventListener('click', () => { if (bubble.dataset.tapToHear === undefined) return; delete bubble.dataset.tapToHear; hear(2000); });
   parent.append(bubble);
   let bubbleT = 0;
   const bigText = h('div', { class: 'turbo-big' });
@@ -152,12 +166,16 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       const t = info.time === undefined ? '' : `<span class="time">${Math.floor(info.time / 60)}:${String(Math.floor(info.time % 60)).padStart(2, '0')}</span>`;
       jobBox.innerHTML = `<span class="faces">${info.icon}</span><b class="count">${info.text}</b>${t}`;
     },
-    say(f, t, ms = 3600) {
+    say(f, t, ms = 3600, quiet = false) {
       face.innerHTML = FACES[f] ?? f;
-      text.textContent = t;
+      text.textContent = line = t;
       bubble.classList.add('on');
+      if (quiet) bubble.dataset.tapToHear = ''; else delete bubble.dataset.tapToHear;
+      // The same words again within a few seconds are shown, not said twice
+      if (!quiet && o.talk?.() !== false && Date.now() - (said.get(t) ?? -1e9) > 8000) { hear(ms); return; }
+      const mine = ++turn;
       clearTimeout(bubbleT);
-      bubbleT = window.setTimeout(() => bubble.classList.remove('on'), ms);
+      bubbleT = window.setTimeout(() => { if (mine === turn) bubble.classList.remove('on'); }, ms);
     },
     big(t, colour = '#fff') {
       bigText.textContent = t;
@@ -235,7 +253,9 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       if (key !== brKey) { brKey = key; brTag.innerHTML = `${b.icon ?? ''}<span>${text}</span>`; }
     },
     dispose() {
+      turn++;
       clearTimeout(bubbleT);
+      hush();
       br.remove();
       offPedals();
       offTouch();

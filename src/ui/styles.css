@@ -3456,6 +3456,8 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 .game-comet .turbo-bubble { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(24px); font-size: 18px; max-width: min(440px, 46vw); background: rgba(255,255,255,.94); }
 .game-comet .turbo-bubble.on { transform: translateX(-50%); }
 .game-comet .turbo-bubble .face .icon { width: 38px; height: 38px; }
+.screen.game-comet .turbo-bubble .btn.round.say-again { width: 56px; height: 56px; min-height: 56px; margin: -2px -6px -2px 0; }
+.game-comet .turbo-bubble .btn.round.say-again .icon { width: 30px; height: 30px; }
 /* Target bracket: glowing glass corners round where you are going, with the distance */
 .comet-bracket { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 12; display: none; }
 .comet-bracket.on { display: block; }

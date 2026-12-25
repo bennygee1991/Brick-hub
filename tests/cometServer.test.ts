@@ -70,6 +70,27 @@ describe('Comet wallet on the home server', () => {
     expect((await call({ player: 'p-wing3', op: 'escort', token: s.body.token })).body.error).toBe('Too long ago');
   });
 
+  it('thanks a courier once for each story job, and opens the far worlds that way', async () => {
+    const say = (body: object) => call({ player: 'p-story', op: 'story', ...body });
+    expect((await say({ job: 'cake', rep: 99, credits: 99 })).body.wallet).toMatchObject({ rep: 1, credits: 0, story: ['cake'] });
+    expect((await say({ job: 'cake' })).status).toBe(400);
+    expect((await say({ job: 'made_up' })).status).toBe(400);
+    expect((await say({})).status).toBe(400);
+    expect((await say({ job: 'nest' })).body.wallet.rep).toBe(3);
+    expect((await call({ player: 'p-story', op: 'get' })).body.wallet).toMatchObject({ rep: 3, credits: 0, story: ['cake', 'nest'] });
+  });
+
+  it('still pays a finished delivery that only reaches it the next day, even after others have flown', async () => {
+    const c = contractsFor(dayKey(new Date(clock)))[0], hops = routeOf(c.from, c.to).hops;
+    const { token } = (await call({ player: 'p-late', op: 'start', contract: c.id })).body;
+    clock += 20 * 60 * 60 * 1000;
+    const other = contractsFor(dayKey(new Date(clock)))[0];
+    expect((await call({ player: 'p-other', op: 'start', contract: other.id })).status).toBe(200);
+    const end = { player: 'p-late', op: 'end', token, secs: c.par[0], condition: 1, hops };
+    expect((await call(end)).body.credits).toBe(c.pay);
+    expect((await call(end)).body.error).toBe('Already paid');
+  });
+
   it('sells ships and upgrades, checking every one itself', async () => {
     const p = 'p-ships';
     const seed = await call({ player: p, op: 'seed', stars: 150, levels: { engine: 2, cargo: 1, beam: 1 } });

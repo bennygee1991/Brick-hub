@@ -82,3 +82,19 @@ export function openJobs(done: Record<string, number>): JobDef[] {
   for (const j of JOBS) { out.push(j); if (!done[j.id]) break; }
   return out;
 }
+
+/** A post round: what is in the ship (`hold`), and what is still to go out (`left`, which counts the hold too). */
+export function postRound(drops: PlanetId[], cargo: number) {
+  const left = [...drops], hold: PlanetId[] = [];
+  return {
+    hold, left,
+    /** Fill the empty ship at HQ. */
+    load() { hold.splice(0, hold.length, ...left.slice(0, cargo)); },
+    /** Landed: every letter on board for this planet goes at once. How many that was. */
+    drop(at: PlanetId): number {
+      const n = hold.filter((p) => p === at).length;
+      for (let k = 0; k < n; k++) { hold.splice(hold.indexOf(at), 1); left.splice(left.indexOf(at), 1); }
+      return n;
+    },
+  };
+}

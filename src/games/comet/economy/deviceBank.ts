@@ -6,7 +6,7 @@
  * Honest limit: anything kept on a device can be changed by someone who knows
  * how, so only the home server's wallet is protected.
  */
-import { COMPANY_OPS, applyCompanyOp, type CompanyOp, SHIP_OPS, applyShipOp, checkDelivery, checkStart, contractById, dayKey, isCometWallet, mendWallet, newCometWallet, payDelivery, rollDay, type CometWallet, type ShipOp } from './rules';
+import { STORY_OPS, applyStoryOp, type StoryOp, COMPANY_OPS, applyCompanyOp, type CompanyOp, SHIP_OPS, applyShipOp, checkDelivery, checkStart, contractById, dayKey, isCometWallet, mendWallet, newCometWallet, payDelivery, rollDay, type CometWallet, type ShipOp } from './rules';
 
 interface Run { token: string; contract: string; day: string; started: number; used: boolean }
 interface Store { wallet: CometWallet; runs: Run[] }
@@ -53,6 +53,12 @@ export function deviceComet(player: string, body: Record<string, any>, seed?: Co
     const paid = payDelivery(s.wallet, c, r, day);
     s.wallet = paid.wallet;
     return done(200, { credits: paid.credits, rep: paid.rep, grade: paid.grade, stars: paid.stars, onTime: paid.onTime, limited: paid.limited });
+  }
+  if (STORY_OPS.includes(body.op)) {
+    const res = applyStoryOp(s.wallet, { op: 'story', job: String(body.job ?? '') } as StoryOp);
+    if ('error' in res) return done(400, { error: res.error });
+    s.wallet = res.wallet;
+    return done(200, {});
   }
   if (SHIP_OPS.includes(body.op)) {
     const res = applyShipOp(s.wallet, { op: body.op, ship: body.ship, slot: body.slot, stars: body.stars, levels: body.levels } as ShipOp);

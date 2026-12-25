@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { JOBS, PLANET_NAMES, jobStars, openJobs } from '../src/games/comet/jobs';
+import * as THREE from 'three';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import comet, { forTests } from '../src/games/comet/index';
+import { postRound, JOBS, PLANET_NAMES, jobStars, openJobs } from '../src/games/comet/jobs';
 import { introLine } from '../src/games/comet/lines';
 import { cometSave, legacyPatrolBest, recordJob } from '../src/games/comet/progress';
 import { flyStats, shipById } from '../src/games/comet/economy/rules';
@@ -105,5 +107,57 @@ describe('Comet Couriers in the village', () => {
     const p = addPlayer('Mia', 'fox');
     p.scores.push({ game: 'comet', board: 'patrol', value: 5000, lowerIsBetter: false, assist: true, date: new Date().toISOString() });
     expect(BADGES.find((b) => b.id === 'pilot')!.score(p, new Date(Date.now() - 864e5))).toBe(5000);
+  });
+});
+
+describe('leaving in the middle of the celebration', () => {
+  beforeEach(() => { initState(mem()); vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  /** Just enough of a visit for a job to end in. */
+  const visit = () => {
+    const nothing = () => {}, gone = { dispose: nothing };
+    const profile = addPlayer('Mia', 'fox'), finish = vi.fn();
+    const s = forTests.visit({
+      waits: new Set(), profile, save: cometSave(profile), ctx: { finish, assist: false, tune: { time: 1 } },
+      hud: { targets: nothing, stars: nothing, say: nothing, job: nothing, big: nothing, ...gone }, effects: [], bumps: 0, fragile: false,
+      stage: { scene: new THREE.Scene(), ...gone }, player: { x: 0, z: 0, stop: nothing, sync: nothing }, cargo: new THREE.Group(),
+      trail: gone, look: gone, mode: null, inside: null, told: new Set(), bank: { wallet: { story: [JOBS[0].id] } },
+    });
+    forTests.jobClock(s, JOBS[0]).finish('owl');
+    return { finish, s };
+  };
+  it('no results card once the child has gone home', () => {
+    const { finish, s } = visit();
+    expect(s.waits.size).toBe(1);
+    comet.stop();
+    vi.advanceTimersByTime(10_000);
+    expect(finish).not.toHaveBeenCalled();
+  });
+  it('and the card does come for a child who stays, with the stars already saved', () => {
+    const { finish, s } = visit();
+    expect(s.save.done[JOBS[0].id]).toBeGreaterThan(0);
+    vi.advanceTimersByTime(2300);
+    expect(finish).toHaveBeenCalledTimes(1);
+    comet.stop();
+  });
+});
+
+describe('post rounds', () => {
+  const landings = (drops: Parameters<typeof postRound>[0], cargo: number) => {
+    const r = postRound(drops, cargo), at: string[] = [];
+    r.load();
+    while (r.left.length && at.length < 20) {
+      if (!r.hold.length) { at.push('HQ'); r.load(); continue; }
+      at.push(r.hold[0]); r.drop(r.hold[0]);
+    }
+    return at;
+  };
+  it('every letter for a planet goes at once: two landings and no trip home', () => {
+    expect(landings(['fizz', 'hootle', 'fizz'], 3)).toEqual(['fizz', 'hootle']);
+  });
+  it('a small bay still goes back for the rest, and never drops what is not on board', () => {
+    expect(landings(['fizz', 'hootle', 'fizz'], 1)).toEqual(['fizz', 'HQ', 'hootle', 'HQ', 'fizz']);
+    const r = postRound(['fizz', 'fizz'], 1); r.load();
+    expect([r.drop('hootle'), r.drop('fizz'), r.left.length]).toEqual([0, 1, 1]);
   });
 });

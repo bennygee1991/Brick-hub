@@ -105,17 +105,17 @@ describe('Comet save: flying settings and board', () => {
     const p = addPlayer('Mia', 'fox');
     p.games.comet = { stars: 5, done: { cake: 3 } } as unknown as Record<string, unknown>;
     const s = cometSave(p);
-    expect(s.flight).toEqual({ pilot: false, sens: 'normal' });
+    expect(s.flight).toEqual({ pilot: false, sens: 'normal', talk: true });
     expect(s.board).toEqual({ day: '', done: [] });
     expect(s.stars).toBe(5);
   });
 
   it("keeps each child's own settings, and mends bad ones", () => {
     const a = addPlayer('Ebony', 'fox'), b = addPlayer('Ezra', 'robot');
-    a.games.comet = { flight: { pilot: true, sens: 'quick' } } as unknown as Record<string, unknown>;
+    a.games.comet = { flight: { pilot: true, sens: 'quick', talk: false } } as unknown as Record<string, unknown>;
     b.games.comet = { flight: { pilot: 'yes', sens: 'turbo' }, board: { day: 3 } } as unknown as Record<string, unknown>;
-    expect(cometSave(a).flight).toEqual({ pilot: true, sens: 'quick' });
-    expect(cometSave(b).flight).toEqual({ pilot: false, sens: 'normal' });
+    expect(cometSave(a).flight).toEqual({ pilot: true, sens: 'quick', talk: false });
+    expect(cometSave(b).flight).toEqual({ pilot: false, sens: 'normal', talk: true });
     expect(cometSave(b).board).toEqual({ day: '', done: [] });
   });
 });
