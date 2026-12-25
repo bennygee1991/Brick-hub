@@ -29,6 +29,9 @@ export type EnemyDef =
 
 export interface TinkerbotDef { id: string; colour: string; tool: 'brush' | 'hammer' | 'whisk' | 'can'; at: V3 }
 
+/** What a Silly Switch does for the rest of the run. */
+export type Prank = 'hats' | 'kazoo' | 'moustaches' | 'sheep';
+
 /** Things in a level that do something. See mechanics.ts. */
 export type Piece =
   /** Bounces 1.4 times as high as a mushroom. */
@@ -58,7 +61,7 @@ export type Piece =
   /** A friendly toy that bounces Bolt. */
   | { type: 'animal'; at: V3; kind: 'sheep' | 'duck' }
   /** Bonk it for something silly. */
-  | { type: 'silly'; at: V3; id: string };
+  | { type: 'silly'; at: V3; id: string; prank: Prank };
 
 export type BossId = 'gloop' | 'blower';
 

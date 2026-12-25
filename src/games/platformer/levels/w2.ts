@@ -28,6 +28,7 @@ const BRIDGES: LevelDef = {
     { at: [-3, 3.6, -82], w: 11, d: 11, h: 4 },
   ],
   kit: [
+    { type: 'silly', at: [13, 1, -36.8], id: 'silly', prank: 'moustaches' },
     { type: 'wobble', from: [0, 0, -7], to: [0, 0, -15.1] },
     { type: 'bubble', from: [0, 1.1, -23.7], to: [0, 2.4, -35.4] },
     // Out along the planks to the gear
@@ -90,6 +91,7 @@ const KITES: LevelDef = {
     { at: [-3, 11.5, -79], w: 10, d: 11, h: 17 },
   ],
   kit: [
+    { type: 'silly', at: [1.3, 5.4, -32.2], id: 'silly', prank: 'hats' },
     { type: 'fan', at: [0, 0, -5.6], dir: [0, 1, 0], reach: 5.6, r: 1.4, strength: 6 },
     { type: 'bubble', from: [0, 5, -15.7], to: [3.6, 7, -27.6], look: 'kite' },
     // Another fan, off to the side: the gear is up there
@@ -148,6 +150,7 @@ const CLOUDS: LevelDef = {
     { at: [-15.6, 7.5, -66], w: 4, round: true, h: 2, look: 'cloud' },
   ],
   kit: [
+    { type: 'silly', at: [-3.2, 11.6, -77], id: 'silly', prank: 'kazoo' },
     { type: 'cloudPuff', at: [0, 0.4, -9.4], w: 3.2 },
     { type: 'cloudPuff', at: [1.6, 0.8, -12.9], w: 3.2 },
     { type: 'cloudPuff', at: [-0.4, 1.2, -16], w: 3.2 },
@@ -230,7 +233,7 @@ export const WORLD_2: WorldDef = {
   name: 'Cloudberry Hills',
   theme: {
     sky: PAL.glass, fog: PAL.lilac, horizon: PAL.lilac, grassTop: PAL.mint, grassSide: PAL.lilac,
-    hills: PAL.mint, sea: PAL.glass, bouncer: 'cloudberry', music: 'bolt', light: 'day',
+    hills: PAL.mint, sea: PAL.glass, bouncer: 'cloudberry', music: 'bolt_w2', light: 'day',
   },
   levels: [BRIDGES, KITES, CLOUDS],
   boss: BOSS_2,

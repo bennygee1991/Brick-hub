@@ -43,7 +43,10 @@ export const MUSHROOM_MANIA: LevelDef = {
   enemies: [],
   finish: [1, 17, -69.4],
   signs: [{ at: [-2.8, 0, -4.6], kind: 'arrow', rot: Math.PI / 2 }, { at: [3.6, 12, -25.4], kind: 'arrow' }],
-  kit: [{ type: 'animal', at: [-2.6, 17, -61.8], kind: 'sheep' }, { type: 'animal', at: [4.6, 17, -61.8], kind: 'sheep' }],
+  kit: [
+    { type: 'silly', at: [-3.6, 5, -37.2], id: 'silly', prank: 'sheep' },
+    { type: 'animal', at: [-2.6, 17, -61.8], kind: 'sheep' }, { type: 'animal', at: [4.6, 17, -61.8], kind: 'sheep' },
+  ],
   deco: {
     trees: [[-3.6, 0, 1.4, 1.1], [3.6, 0, -0.4], [5.4, 17, -70, 1.2], [-3.4, 17, -70, 1.1]],
     flowers: [[1.6, 0, 0.4], [-1.8, 0, -2], [2.6, 4, -10], [-6.4, 8, -18.6], [-0.6, 12, -25.4], [3.6, 5, -39.6], [-0.6, 5, -34], [3.8, 9, -48], [2.8, 17, -67], [-1, 17, -68]],
@@ -70,6 +73,7 @@ export const BUBBLE_EXPRESS: LevelDef = {
     { at: [-2, 18, -79.6], w: 12, round: true, h: 3, look: 'cloud' },
   ],
   kit: [
+    { type: 'silly', at: [-2.8, 0, 0.5], id: 'silly', prank: 'sheep' },
     { type: 'bubble', from: [0, 1.1, -7.9], to: [-6, 5.4, -24.6] },
     { type: 'bubble', from: [-6, 5.1, -30.9], to: [6, 9.4, -45.6] },
     // There and back, for the gear

@@ -25,8 +25,11 @@ import { BOOTS, createGadgets, floatDown, MAGNET } from './gadgetKit';
 import type { GadgetId } from './gadgets';
 import { boltModel, paintOf, type Look } from './looks';
 import { cannons, conga, DANCE, jobDance, PARTY, partyTime, sprout } from './celebrate';
+import { fallCounter, landingSpot, LIFT, nextIsland } from './lift';
+import { setKazoo } from '../../core/music';
+import { cloudSheep, createAntics, IDLE, moustache, PRANKS, topHat, type Antic } from './silly';
 import { createKit, type Bouncer, type Platform } from './mechanics';
-import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Theme, type V3 } from './levels';
+import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Prank, type Theme, type V3 } from './levels';
 import {
   PAL, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
   grumbleGear, mat, mushroom, pip, robot, signpost, stuckTinkerbot, windmill, type Robot,
@@ -55,6 +58,8 @@ export interface LevelRunStats {
   gear: boolean;
   time: number;
   heartsLost: number;
+  /** Had a ride in Pip's Bubble Lift. */
+  lifted: boolean;
   /** The run, for replaying as a ghost. */
   ghost: Ghost | null;
 }
@@ -89,6 +94,12 @@ export interface WorldOptions {
   onComplete?: (s: LevelRunStats) => void;
   /** A button in the level was pressed. */
   onButton?: (id: string) => void;
+  /** A Silly Switch did its thing. */
+  onSilly?: (prank: Prank) => void;
+  /** Pip is offering a lift past a tricky bit (call it to go), or not any more. */
+  onLift?: (go: (() => void) | null) => void;
+  /** Nobody has touched anything for this long (IDLE.joke seconds). */
+  onIdle?: () => void;
   onPad?: (id: string) => void;
   onPadLeave?: () => void;
   /** In the hub: the next thing to do. Pip's dots always point to it. */
@@ -262,6 +273,7 @@ export function createWorld(o: WorldOptions): World {
   };
   drift(0);
   scene.add(sky);
+  const treesAt: THREE.Object3D[] = [];
   updates.push(drift);
 
   // ---------------------------------------------------------------- physics
@@ -317,7 +329,7 @@ export function createWorld(o: WorldOptions): World {
     const t = tree(s ?? 1);
     t.position.set(x, y, z);
     t.rotation.y = x * 1.7;
-    scene.add(t);
+    scene.add(t); treesAt.push(t); t.userData.size = s ?? 1;
     solid(x, y, z, 0.25 * (s ?? 1), 0.8);
   }
   for (const [x, y, z, rot] of def.deco.windmills ?? []) {
@@ -364,6 +376,9 @@ export function createWorld(o: WorldOptions): World {
     scene.add(bolt.group);
   };
   let cheerT = 0;
+  /** Seconds since anything was pressed, and what Bolt is up to. */
+  let still = 0, antic: Antic = 'none';
+  const antics = createAntics(scene);
   let gear = createGadgets(scene, gadgets), floating = false;
   // Ghost: a see-through Bolt replaying the run to beat
   const rec = new GhostRecorder();
@@ -433,7 +448,7 @@ export function createWorld(o: WorldOptions): World {
   const effects: ((dt: number) => boolean)[] = [];
   let shake = 0;
 
-  const kit = createKit(def.kit ?? [], { scene, R, world, easy: o.assist || tune.id === 'easy', pace, addPlatform, addBouncer, sfx, puff, onButton: (id) => o.onButton?.(id) });
+  const kit = createKit(def.kit ?? [], { scene, R, world, easy: o.assist || tune.id === 'easy', pace, addPlatform, addBouncer, sfx, puff, onSilly: prank, onButton: (id) => o.onButton?.(id) });
   const floor = new THREE.Vector3();
 
   // ---------------------------------------------------------------- bolts (instanced)
@@ -664,6 +679,44 @@ export function createWorld(o: WorldOptions): World {
     return null;
   }
 
+  // ---------------------------------------------------------------- silliness, and a lift
+  let pranked = false;
+  function prank(what: Prank) {
+    if (pranked) return;
+    pranked = true;
+    o.onSilly?.(what);
+    o.say?.(PRANKS[what].line, 2600);
+    const pop = (at: THREE.Vector3) => puff(at, '#FFFFFF', 5, 1.6, 1.4, 0.4);
+    if (what === 'hats') for (const t of treesAt) {
+      const high = new THREE.Box3().setFromObject(t).max.y, s = t.userData.size as number, hat = topHat(s);
+      hat.position.set(t.position.x, high - 0.12 * s, t.position.z); hat.rotation.z = 0.12;
+      scene.add(hat); pop(hat.position);
+    } else if (what === 'moustaches') {
+      for (const e of enemies) if (e.def.type === 'gloopy') { const m = moustache(); m.position.set(0, 0.24, 0.5); e.group.add(m); pop(e.pos); }
+    } else if (what === 'kazoo') setKazoo(true);
+    else updates.push(cloudSheep(scene, cloudAt));
+  }
+
+  const falls = fallCounter(o.assist || tune.id === 'easy' ? LIFT.easy : LIFT.falls);
+  let lift: { board(): void; remove(): void; to: THREE.Vector3; at: THREE.Vector3 } | null = null, lifted = false, due: V3 | null = null;
+  function noLift() { if (!lift) return; lift.remove(); lift = null; o.onLift?.(null); }
+  /** Bolt has just been put back after a fall: is it time for Pip to help? */
+  function offerLift() {
+    if (!due || finished) return;
+    const isle = nextIsland(def, due);
+    due = null;
+    if (!isle) return;
+    noLift();
+    const to = new THREE.Vector3(...landingSpot(def, isle)).setY(isle.at[1] + 0.9);
+    // Beside Bolt, over solid ground if there is any, but not so near that he's in it at once
+    const at = new THREE.Vector3(feet.x, feet.y + 1.1, feet.z - 2.4);
+    for (const [x, z] of [[2.3, 0], [-2.3, 0], [1.7, -1.7], [-1.7, -1.7], [0, -2.4], [0, 2.4]]) if (groundAt(feet.x + x, feet.y + 0.6, feet.z + z, 1)) { at.set(feet.x + x, feet.y + 1.1, feet.z + z); break; }
+    const b = kit.addBubble(at, to, { hump: 2.5, done: () => { lift = null; o.onLift?.(null); } });
+    lift = { to, at, remove: b.remove, board: () => { if (celebrate > 0) return; lifted = true; b.board(); o.onLift?.(null); } };
+    o.onLift?.(lift.board);
+    o.say?.('Want a lift?', 2600);
+  }
+
   function hurt(from: THREE.Vector3) {
     if (hurtT > 0 || celebrate > 0 || kit.riding) return;
     hurtT = 1.3;
@@ -692,11 +745,13 @@ export function createWorld(o: WorldOptions): World {
       o.say?.('Out of hearts! Back to the start!', 2200);
     } else o.say?.('Beep! Let\'s try again!', undefined, 'chatter');
     setPlayer(respawnPoint);
+    offerLift();
     puff(respawnPoint.clone().setY(respawnPoint.y + 0.6), '#FFFFFF', 12, 2, 2);
   }
 
   function fellOff() {
     sfx('whoosh');
+    if (kind && !o.safe && !hearts.recovering && falls.fell(lastSafe)) due = lastSafe.toArray() as V3;
     if (gentle) {
       setPlayer(lastSafe);
       o.say?.('Whoops! Pip caught you!', 1800, 'chatter');
@@ -709,6 +764,7 @@ export function createWorld(o: WorldOptions): World {
       o.say?.('Whoops!', 1400, 'chatter');
     }
     hurtT = 1.0;
+    offerLift();
     puff(feet.clone().setY(feet.y + 0.6), '#FFFFFF', 12, 2, 2);
   }
 
@@ -718,6 +774,7 @@ export function createWorld(o: WorldOptions): World {
   function finishLevel() {
     if (finished) return;
     finished = true;
+    noLift();
     celebrate = 99;
     sfx('cheer');
     o.onTime?.(time);
@@ -727,7 +784,7 @@ export function createWorld(o: WorldOptions): World {
     const friends = bots.filter((b) => b.freed), wait = flag ? partyTime(friends.length) : PARTY.calm;
     if (wait === PARTY.full) dancers = friends;
     if (flag) { cannons(puff, flag.group.position); sfx('boing'); }
-    timers.after(wait, () => o.onComplete?.({ bolts: boltsGot, placed: placedGot, rescued: [...runRescued], gear: gearGot, time, heartsLost: hearts.lost, ghost }));
+    timers.after(wait, () => o.onComplete?.({ bolts: boltsGot, placed: placedGot, rescued: [...runRescued], gear: gearGot, time, heartsLost: hearts.lost, lifted, ghost }));
   }
 
   // ---------------------------------------------------------------- frame
@@ -822,7 +879,9 @@ export function createWorld(o: WorldOptions): World {
       floating = false;
       if (poundHang > 0) { poundHang -= dt; vel.y = 0; } else vel.y = -POUND.speed;
     } else {
+      const was = floating;
       floating = gadgets.has('brolly') && !grounded && vel.y <= 0 && !frozen && celebrate <= 0 && input.held('a');
+      if (floating && !was) sfx('whirr');
       if (floating) vel.y = floatDown(vel.y, JUMP.gravityDown, dt);
       else vel.y -= (vel.y > 0 ? JUMP.gravityUp : JUMP.gravityDown) * dt;
       vel.y = Math.max(vel.y, -JUMP.maxFall);
@@ -902,6 +961,9 @@ export function createWorld(o: WorldOptions): World {
     }
 
     if (feet.y < def.killY) fellOff();
+    if (kit.riding && lift && !lifted) { lifted = true; o.onLift?.(null); }
+    // Got there without it, or gone off somewhere else
+    if (lift && !kit.riding && grounded && (feet.distanceTo(lift.to) < 3.4 || feet.z < lift.to.z || feet.distanceTo(lift.at) > 16)) noLift();
   }
 
   stage.onFrame((dtRaw, t) => {
@@ -948,6 +1010,13 @@ export function createWorld(o: WorldOptions): World {
       bolt.arms[0].rotation.z = -2.6; bolt.arms[1].rotation.z = 2.6;
       bolt.body.position.y = grounded ? Math.abs(Math.sin(cheerT * 9)) * 0.22 : 0;
     } else bolt.body.position.y = 0;
+    // Nobody playing: a yawn, a yo-yo, a sit down
+    const busy = !grounded || !wasGrounded || celebrate > 0 || hurtT > 0 || frozen || kit.riding || input.held('a') || input.held('b') || Math.hypot(vel.x, vel.z) > 0.15 || Math.hypot(input.move.x, input.move.y) > 0.1;
+    const before = still;
+    still = busy ? 0 : still + dt;
+    if (still > IDLE.yawn && still <= IDLE.sit + 1) facing = 0;
+    if (before < IDLE.joke && still >= IDLE.joke) o.onIdle?.();
+    antic = antics.frame(bolt, still, t);
     if (finished) partyT += dt;
     hurtT = Math.max(0, hurtT - dt);
     bolt.group.visible = hurtT <= 0 || Math.floor(t * 16) % 2 === 0;
@@ -1141,6 +1210,7 @@ export function createWorld(o: WorldOptions): World {
 
     // Pip: hovers by Bolt; with assist on, dots point the way
     pipTarget.set(feet.x + Math.sin(t * 0.7) * 0.6 - 1, feet.y + 2.1 + Math.sin(t * 2.2) * 0.15, feet.z + 0.9);
+    if (antic === 'sit') pipTarget.set(feet.x, feet.y + 1.42, feet.z);
     pipModel.group.position.lerp(pipTarget, Math.min(1, dt * 3));
     pipModel.rotor.rotation.y += dt * 30;
     pipModel.group.lookAt(camera.position.x, pipModel.group.position.y, camera.position.z);
@@ -1214,6 +1284,8 @@ export function createWorld(o: WorldOptions): World {
   if (typeof location !== 'undefined' && location.search.includes('test')) {
     (window as any).__bolt = {
       teleport: (x: number, y: number, z: number) => setPlayer(new THREE.Vector3(x, y, z)),
+      idle: (s: number) => { still = s; },
+      fall: () => setPlayer(new THREE.Vector3(feet.x, def.killY - 1, feet.z)),
       push: (x: number, y: number, z: number) => vel.set(x, y, z),
       bonk: () => { pounding = 1; poundHang = 0; },
       spots: () => platforms.map((q) => [q.pos.x, q.pos.y, q.pos.z, q.gone ? 0 : 1]),

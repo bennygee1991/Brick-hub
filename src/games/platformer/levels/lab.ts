@@ -24,7 +24,7 @@ const kit: Piece[] = [
   { type: 'honey', at: [x('honey'), 0, 0], w: 5, d: 3.5 },
   { type: 'fan', at: [x('fan'), 0, 0], dir: [0, 1, 0], reach: 4, r: 1.3, strength: 6 },
   { type: 'bubble', from: [x('bubble'), 1, -4.2], to: [x('bubble'), 1.6, -12.5] },
-  { type: 'animal', at: [x('toys') - 2.4, 0, -1], kind: 'sheep' }, { type: 'animal', at: [x('toys') + 2.4, 0, -1], kind: 'duck' }, { type: 'silly', at: [x('toys'), 0, -1.4], id: 'silly' },
+  { type: 'animal', at: [x('toys') - 2.4, 0, -1], kind: 'sheep' }, { type: 'animal', at: [x('toys') + 2.4, 0, -1], kind: 'duck' }, { type: 'silly', at: [x('toys'), 0, -1.4], id: 'silly', prank: 'hats' },
   { type: 'fan', at: [x('wind') - 3.6, 1, 0], dir: [1, 0, 0], reach: 7, r: 1.6, strength: 3 },
 ];
 export const LAB: LevelDef = {

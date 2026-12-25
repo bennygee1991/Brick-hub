@@ -16,6 +16,7 @@ import { newStickers, openBook } from './botbook';
 import { canBuild, GADGETS, gadgetsOn, giveEasy } from './gadgets';
 import { hatIcon } from './looksIcons';
 import { openShop } from './shop';
+import { nextJoke } from './silly';
 import { JOBS, jobHat, working } from './jobs';
 import { at, gearDoor, goldArrow, levelPad, path, plaza, stall, worldGate } from './hubModels';
 import { ALL_LEVELS, HUB, ISLAND, LEVELS, SOON, doorNumber, levelBefore, levelById, worldLevels, worldOf, WORLDS, type LevelDef, type V3 } from './levels';
@@ -325,6 +326,7 @@ export function hubWorld(o: { root: HTMLElement; R: Rapier; ctx: GameContext; p:
       }
       else if (id !== said || performance.now() > hush) { o.say(spotLine(p, id), 2600); said = id; hush = performance.now() + AGAIN; }
     },
+    onIdle: () => { if (!card && !shutSheet) o.say(nextJoke(p), 7000, 'chatter'); },
     onPadLeave: shut,
     onPause: () => o.ctx.menu(),
     onAction: o.onAction,

@@ -1011,9 +1011,10 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bolt S5**
 
-- [ ] **28** Pip's Bubble Lift after repeated falls
-- [ ] **30** Silly moments: idle antics, toy sheep, Silly Switches, Pip jokes
-- [ ] **31** Bolt's own music, sounds and voice lines
+- [x] **28** Pip's Bubble Lift after repeated falls
+- [x] **30** Silly moments: idle antics, toy sheep, Silly Switches, Pip jokes
+- [x] **31** Bolt's own music, sounds and voice lines
+  - Everything is made in code, so there are no sound files to credit. Nobody has listened to the new tunes or sounds yet: worth a listen in each world. Worlds 4 and 5 get their tunes with their levels.
 
 **Session Bolt S6**
 

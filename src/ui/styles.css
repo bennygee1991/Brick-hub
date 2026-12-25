@@ -4389,3 +4389,7 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 @keyframes bt-stamp { from { transform: scale(2.6) rotate(-25deg); opacity: 0; } }
 @media (max-height: 460px) { .bt-badge .icon { width: 46px; height: 46px; } .bt-badge small { font-size: 12px; } }
 .bt-where i .icon { width: 22px; height: 22px; display: block; }
+.bt-silly { width: 58px; height: 58px; padding: 3px; border: 0; border-radius: 50%; background: #FFFFFF; cursor: pointer; flex: none; } .bt-silly.got { background: #FFF1A8; } .bt-silly .icon { width: 100%; height: 100%; display: block; }
+.bt-lift { position: absolute; z-index: 15; right: max(24px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 140px); width: 92px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; touch-action: none; animation: bump .4s; }
+.bt-lift span { display: block; width: 92px; height: 92px; border-radius: 50%; box-shadow: 0 0 0 6px rgba(255, 216, 77, .55); } .bt-lift svg { width: 100%; height: 100%; display: block; } .bt-lift b { color: #FFFFFF; font-size: 20px; text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink); }
+.pip-bubble svg { cursor: pointer; }

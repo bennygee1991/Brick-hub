@@ -12,6 +12,8 @@ import { gearIcon, robotHead } from './hud';
 import { JOBS } from './jobs';
 import { doorNumber, WORLDS, type LevelDef, type WorldDef } from './levels';
 import { isUnlocked, levelProgress, progress } from './progress';
+import { PRANKS } from './silly';
+import { SILLY_ICONS } from './looksIcons';
 import { openSheet } from './sheet';
 
 const base = import.meta.env.BASE_URL;
@@ -59,6 +61,19 @@ export function openBook(parent: HTMLElement, p: Profile, onClose: () => void): 
     b.addEventListener('click', () => { sfx(beat ? 'chirp' : 'land'); if (!beat) return; right.replaceChildren(h('span', { class: 'bt-big at' }, levelImage(lv)), h('b', {}, bossOf(lv)!.name), h('p', {}, bossOf(lv)!.won)); say(`${bossOf(lv)!.name}. ${bossOf(lv)!.won}`); });
     return b;
   };
+  /** The Silly Switch in each level: what it does, once it has been found. */
+  const sillyTile = (lv: LevelDef) => {
+    const k = lv.kit?.find((x) => x.type === 'silly');
+    if (!k || k.type !== 'silly') return null;
+    const got = !!levelProgress(p, lv.id).silly;
+    const b = h('button', { type: 'button', class: `bt-silly${got ? ' got' : ''}`, 'aria-label': got ? PRANKS[k.prank].name : 'A Silly Switch, still to find', html: got ? SILLY_ICONS[k.prank] : SILLY_ICONS.none });
+    b.addEventListener('click', () => {
+      sfx(got ? 'kazoo' : 'land');
+      right.replaceChildren(h('span', { class: 'bt-big', html: got ? SILLY_ICONS[k.prank] : SILLY_ICONS.none }), h('b', {}, got ? PRANKS[k.prank].name : 'Silly Switch'), h('p', {}, got ? PRANKS[k.prank].line : `Hiding in ${lv.name}!`));
+      say(got ? PRANKS[k.prank].line : `A Silly Switch is hiding in ${lv.name}! Give it a Bonk!`);
+    });
+    return b;
+  };
   const draw = (peel: boolean) => {
     const w = WORLDS[page];
     tabs.replaceChildren(...WORLDS.map((x, i) => {
@@ -84,7 +99,7 @@ export function openBook(parent: HTMLElement, p: Profile, onClose: () => void): 
         if (isNew) { st.style.animationDelay = `${0.35 + n++ * 0.28}s`; stuck.push(b.id); }
         st.addEventListener('click', () => { sfx('chirp'); show(b.id, b.colour); say(`${JOBS[b.id].name}. ${JOBS[b.id].line}`); });
         return st;
-      }), lv === w.bonus && w.boss ? bossTile(w.boss) : null)));
+      }), lv === w.bonus && w.boss ? bossTile(w.boss) : null, sillyTile(lv))));
     // The first friend who is home (or the newest) has the other page to start with
     const star = pageLevels(w).flatMap((l) => l.tinkerbots).filter((b) => levelProgress(p, worldLevelOf(w, b.id)).rescued.includes(b.id));
     const first = star.find((b) => stuck.includes(b.id)) ?? star[0];

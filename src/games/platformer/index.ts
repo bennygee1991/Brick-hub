@@ -2,6 +2,7 @@
  * Bolt's Big Rescue: opens Workshop Island (hub.ts) or a level, and saves what happens there.
  */
 import { sfx } from '../../core/audio';
+import { setMusic } from '../../core/music';
 import type { GameContext, GameModule } from '../../core/game';
 import { tapJumpOf } from '../../core/difficulty';
 import { setGamePaused } from '../../core/engine';
@@ -14,9 +15,9 @@ import type { Profile } from '../../core/types';
 import { h } from '../../ui/dom';
 import { ACTION_ICONS, touchControls, type TouchPad } from '../../ui/touchControls';
 import { AGAIN, bonkTip, hubHud, hubWorld } from './hub';
-import { createHud, type Hud } from './hud';
+import { createHud, LIFT_ICON, type Hud } from './hud';
 import { bossOf } from './bosses';
-import { isBonus, levelById, worldOf, type LevelDef } from './levels';
+import { isBonus, levelById, themeOf, worldOf, type LevelDef } from './levels';
 import { openBook } from './botbook';
 import { gadgetsOn } from './gadgets';
 import { badgeRow } from './badgeRow';
@@ -35,7 +36,17 @@ let ctx: GameContext | null = null;
 
 let shutBook: (() => void) | null = null;
 
+/** Pip's Bubble Lift: a big bubble by the Jump button. */
+let liftBtn: HTMLElement | null = null;
+const liftButton = (go: () => void) => {
+  const b = h('button', { type: 'button', class: 'bt-lift', 'aria-label': 'Pip\'s Bubble Lift' }, h('span', { html: LIFT_ICON }), h('b', {}, 'Lift'));
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); go(); });
+  b.addEventListener('click', () => go());
+  return b;
+};
+
 function clear() {
+  liftBtn?.remove(); liftBtn = null;
   shutBook?.();
   world?.dispose(); world = null;
   hud?.dispose(); hud = null;
@@ -61,6 +72,7 @@ function openHub() {
   if (!root || !R || !player || !ctx) return;
   clear();
   const p = player;
+  setMusic('bolt_hub');
   hud = hubHud(root, p, () => ctx!.menu());
   ctx.setMenuExtras([bookExtra(p)]);
   world = hubWorld({ root, R, ctx, p, say: (t, ms, pr, who) => hud?.say(t, ms, pr, who), onAction, openLevel, onCoins: () => hud?.setBolts(p.coins) });
@@ -90,7 +102,8 @@ function openLevel(id: string, made?: LevelDef) {
   hud.setRescued([]);
   hud.setHome(lp.rescued);
   hud.setGear(false);
-  sfx('whoosh');
+  setMusic(lv.boss ? 'bolt_boss' : themeOf(lv).music);
+  sfx('whoosh'); sfx('bleep');
   const bonked = new Set<string>();
   let hush = 0;
   const ghost = ghostFor(p, getSave().players, id);
@@ -106,6 +119,8 @@ function openLevel(id: string, made?: LevelDef) {
     say: (t, ms, p) => hud?.say(t, ms, p),
     onBolt: (n, placed) => hud?.setBolts(n, placed),
     onButton: (b) => bonked.add(b),
+    onSilly: () => { if (!lp.silly) { lp.silly = true; commit(); } },
+    onLift: (go) => { liftBtn?.remove(); liftBtn = null; if (go) root!.append((liftBtn = liftButton(go))); },
     // A hint by a button that wants a Bonk, until it's had one
     onPad: (s) => { const [what, b] = s.split(':'); if (what === 'bonk' && !bonked.has(b) && performance.now() > hush) { hud?.say(`A Bonk button! ${bonkTip()}`, 2600); hush = performance.now() + AGAIN; } },
     onHearts: (n, m) => hud?.setHearts(n, m, ctx!.assist),

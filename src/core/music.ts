@@ -10,7 +10,7 @@ import { audioContext, isMuted } from './audio';
 import { onSpeaking } from './speak';
 import { commit, getSave } from './state';
 
-export type MoodId = 'village' | 'night' | 'bolt' | 'turbo' | 'tower' | 'comet' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'keeper' | 'bobbin' | 'clickety' | 'goose' | 'rooftops' | 'cloudpeak' | 'museum' | 'sleepover' | 'demo';
+export type MoodId = 'village' | 'night' | 'bolt' | 'bolt_hub' | 'bolt_w1' | 'bolt_w2' | 'bolt_w3' | 'bolt_boss' | 'turbo' | 'tower' | 'comet' | 'hollow' | 'blocks' | 'dream' | 'dragon' | 'keeper' | 'bobbin' | 'clickety' | 'goose' | 'rooftops' | 'cloudpeak' | 'museum' | 'sleepover' | 'demo';
 
 interface Mood {
   bpm: number;
@@ -27,7 +27,12 @@ interface Mood {
   /** How busy the melody is (0..1). */
   busy: number;
   volume: number;
+  /** What plays the tune, if it isn't a plain tone. */
+  tone?: Tone;
 }
+
+/** Little toy instruments. Marimba and glockenspiel ring and fade; the bassoon hums; the kazoo buzzes. */
+type Tone = 'marimba' | 'glock' | 'bassoon' | 'kazoo';
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
@@ -38,6 +43,12 @@ export const MOODS: Record<MoodId, Mood> = {
   village: { bpm: 96, root: 60, scale: MAJOR, chords: [0, 5, 3, 4], lead: 'triangle', arp: 'sine', drums: 1, seed: 11, busy: 0.45, volume: 1 },
   night: { bpm: 72, root: 57, scale: MINOR, chords: [0, 5, 2, 6], lead: 'sine', arp: 'sine', drums: 0, seed: 23, busy: 0.3, volume: 0.8 },
   bolt: { bpm: 126, root: 55, scale: MAJOR, chords: [0, 3, 4, 3], lead: 'square', arp: 'triangle', drums: 2, seed: 37, busy: 0.6, volume: 0.8 },
+  // The Toy Box Town tune (the same one, from the same seed) on a different toy in each world
+  bolt_hub: { bpm: 112, root: 55, scale: MAJOR, chords: [0, 3, 4, 3], lead: 'triangle', arp: 'sine', drums: 1, seed: 37, busy: 0.6, volume: 0.75, tone: 'marimba' },
+  bolt_w1: { bpm: 126, root: 55, scale: MAJOR, chords: [0, 3, 4, 3], lead: 'triangle', arp: 'triangle', drums: 2, seed: 37, busy: 0.6, volume: 0.8, tone: 'marimba' },
+  bolt_w2: { bpm: 104, root: 60, scale: LYDIAN, chords: [0, 4, 1, 4], lead: 'sine', arp: 'sine', drums: 1, seed: 37, busy: 0.6, volume: 0.8, tone: 'glock' },
+  bolt_w3: { bpm: 118, root: 53, scale: MIXO, chords: [0, 3, 6, 3], lead: 'triangle', arp: 'triangle', drums: 2, seed: 37, busy: 0.6, volume: 0.8, tone: 'bassoon' },
+  bolt_boss: { bpm: 138, root: 57, scale: MAJOR, chords: [0, 5, 3, 4], lead: 'triangle', arp: 'square', drums: 2, seed: 37, busy: 0.6, volume: 0.8, tone: 'marimba' },
   turbo: { bpm: 138, root: 52, scale: MIXO, chords: [0, 6, 3, 0], lead: 'sawtooth', arp: 'square', drums: 2, seed: 41, busy: 0.55, volume: 0.6 },
   tower: { bpm: 100, root: 50, scale: MINOR, chords: [0, 6, 5, 6], lead: 'triangle', arp: 'triangle', drums: 1, seed: 53, busy: 0.5, volume: 0.9 },
   comet: { bpm: 108, root: 53, scale: LYDIAN, chords: [0, 1, 0, 1], lead: 'sine', arp: 'triangle', drums: 1, seed: 67, busy: 0.4, volume: 1 },
@@ -141,6 +152,33 @@ export function setMusicOn(on: boolean): void {
 }
 export const currentMood = () => current;
 
+/** The tune is on a kazoo, for as long as this level lasts (a Silly Switch did it). */
+let kazoo = false;
+export const setKazoo = (on: boolean): void => { kazoo = on; };
+
+/** One note on a toy instrument. */
+function toy(c: AudioContext, out: AudioNode, tone: Tone, f: number, t: number, dur: number, peak: number) {
+  const g = c.createGain();
+  g.connect(out);
+  const osc = (type: OscillatorType, freq: number, level: number, end: number, to: AudioNode = g) => {
+    const o = c.createOscillator(), a = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(level, t + 0.008); a.gain.exponentialRampToValueAtTime(0.001, t + end);
+    o.connect(a).connect(to); o.start(t); o.stop(t + end + 0.02);
+    return o;
+  };
+  if (tone === 'marimba') { osc('sine', f, peak, 0.34); osc('sine', f * 3.93, peak * 0.3, 0.07); return; }
+  if (tone === 'glock') { osc('sine', f * 2, peak * 0.62, 0.9); osc('sine', f * 5.4, peak * 0.12, 0.25); return; }
+  // Held notes, through a soft filter
+  const soft = c.createBiquadFilter();
+  soft.type = 'lowpass'; soft.frequency.value = tone === 'kazoo' ? 2400 : 900; soft.connect(g);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak * (tone === 'kazoo' ? 0.42 : 0.6), t + 0.03);
+  g.gain.setValueAtTime(peak * (tone === 'kazoo' ? 0.42 : 0.6), t + Math.max(0.04, dur * 0.75)); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.04);
+  const o = c.createOscillator();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(tone === 'kazoo' ? f * 0.95 : f / 2, t); if (tone === 'kazoo') o.frequency.linearRampToValueAtTime(f, t + 0.05);
+  o.connect(soft); o.start(t); o.stop(t + dur + 0.06);
+}
+
 function voice(c: AudioContext, out: AudioNode, n: Note, t: number, spb: number, m: Mood) {
   const dur = n.len * spb;
   if (n.part === 'hat' || n.part === 'kick') {
@@ -157,9 +195,11 @@ function voice(c: AudioContext, out: AudioNode, n: Note, t: number, spb: number,
     }
     return;
   }
+  const f = 440 * Math.pow(2, (n.note - 69) / 12), tone = kazoo && n.part === 'lead' ? 'kazoo' : m.tone;
+  if (tone && (n.part === 'lead' || (n.part === 'arp' && tone === 'marimba'))) { toy(c, out, tone, f, t, dur, n.part === 'lead' ? 0.34 : 0.13); return; }
   const o = c.createOscillator(), g = c.createGain();
   o.type = n.part === 'bass' ? 'triangle' : n.part === 'arp' ? m.arp : m.lead;
-  o.frequency.value = 440 * Math.pow(2, (n.note - 69) / 12);
+  o.frequency.value = f;
   const peak = (n.part === 'bass' ? 0.55 : n.part === 'arp' ? 0.14 : 0.3) * (o.type === 'sawtooth' || o.type === 'square' ? 0.35 : 1);
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(peak, t + 0.012);
@@ -188,6 +228,7 @@ function tick() {
 
 /** Change the background tune (null for silence). Same mood again carries on. */
 export function setMusic(mood: MoodId | null): void {
+  kazoo = false;
   if (mood === current) return;
   const c = audioContext();
   current = mood;

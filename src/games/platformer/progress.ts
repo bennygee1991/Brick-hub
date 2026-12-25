@@ -17,6 +17,8 @@ export interface LevelProgress {
   /** Extra things to go for: every bolt, a quick run, no bumps. */
   badges?: { bolts?: boolean; speedy?: boolean; nobump?: boolean };
   bestBolts?: number;
+  /** Its Silly Switch has been found. */
+  silly?: boolean;
 }
 
 export interface BoltProgress {
@@ -26,7 +28,7 @@ export interface BoltProgress {
   looks: { paint: string; hat: string | null; owned: string[] };
   /** Tinkerbots looked at in the Bot Book. */
   stickers: string[];
-  seen: { worldIntro: string[]; bonkPractice: boolean };
+  seen: { worldIntro: string[]; bonkPractice: boolean; /** How many of Pip's jokes have been told. */ jokes?: number };
 }
 
 export function progress(p: Profile): BoltProgress {
@@ -81,11 +83,11 @@ export function save(): void { commit(); }
 
 export type Badge = 'bolts' | 'speedy' | 'nobump';
 /** Which badges a run wins. On Easy nothing can hurt, so No Bumps is for Normal and up. */
-export function badgesFor(l: LevelDef, run: { placed: number; time: number; heartsLost: number }, easy: boolean): Badge[] {
+export function badgesFor(l: LevelDef, run: { placed: number; time: number; heartsLost: number; /** Had a ride in Pip's Bubble Lift. */ lifted?: boolean }, easy: boolean): Badge[] {
   if (l.boss) return [];
   return [
     ...(l.bolts.length && run.placed >= l.bolts.length ? ['bolts' as const] : []),
-    ...(l.pipTime && run.time < l.pipTime ? ['speedy' as const] : []),
+    ...(l.pipTime && run.time < l.pipTime && !run.lifted ? ['speedy' as const] : []),
     ...(!easy && !run.heartsLost ? ['nobump' as const] : []),
   ];
 }

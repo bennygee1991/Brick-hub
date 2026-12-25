@@ -7,11 +7,12 @@
  * the floor, which way does the wind push. The kit never moves Bolt by itself.
  */
 import * as THREE from 'three';
+import { PAL } from '../../core/palette';
 import type { sfx as Sfx } from '../../core/audio';
 import type { Rapier } from '../../core/physics';
 import type { Puff } from './fx';
 import * as models from './kitModels';
-import type { Piece, PlatformDef, V3 } from './levels';
+import type { Piece, PlatformDef, V3, Prank } from './levels';
 
 export interface Platform {
   def: PlatformDef;
@@ -42,6 +43,8 @@ export interface KitDeps {
   sfx: typeof Sfx;
   puff: Puff;
   onButton?(id: string): void;
+  /** A Silly Switch was Bonked. */
+  onSilly?(prank: Prank): void;
 }
 
 export interface Kit {
@@ -61,6 +64,8 @@ export interface Kit {
   frame(dt: number, t: number, feet: THREE.Vector3): void;
   /** Sets off everything that listens for this. */
   trigger(id: string): void;
+  /** One more bubble, till it is used or put away. `hump` takes it up and over. */
+  addBubble(from: THREE.Vector3, to: THREE.Vector3, o: { hump: number; done(): void }): { board(): void; remove(): void };
   /** Bolt has been put back at a checkpoint. */
   respawn(): void;
 }
@@ -77,13 +82,13 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
   const { scene, R, world, sfx, puff } = d;
   /** Things a button sets off: k goes from 0 to 1 once. */
   const movers: { id: string; go: boolean; k: number; secs: number; move(k: number): void; done?(): void }[] = [];
-  const buttons: { at: THREE.Vector3; id: string; kind: 'step' | 'bonk' | 'silly'; cap: THREE.Group; top: THREE.Mesh; down: number; pressed: boolean; again: boolean }[] = [];
+  const buttons: { at: THREE.Vector3; id: string; kind: 'step' | 'bonk' | 'silly'; cap: THREE.Group; top: THREE.Mesh; down: number; pressed: boolean; again: boolean; prank?: Prank }[] = [];
   const belts = new Map<Platform, { x: number; z: number }>();
   const turners = new Map<Platform, number>();
   const clouds = new Map<Platform, { t: number; on: boolean }>();
   const pools: { at: THREE.Vector3; w: number; d: number }[] = [];
   const fans: { at: THREE.Vector3; dir: THREE.Vector3; reach: number; r: number; strength: number }[] = [];
-  const bubbles: { from: THREE.Vector3; to: THREE.Vector3; m: THREE.Group; k: number; secs: number; rest: number }[] = [];
+  const bubbles: { from: THREE.Vector3; to: THREE.Vector3; m: THREE.Group; k: number; secs: number; rest: number ; hump: number; done?: () => void }[] = [];
   const looks: ((dt: number, t: number, feet: THREE.Vector3) => void)[] = [];
   let inBubble: (typeof bubbles)[number] | null = null;
   const tmp = new THREE.Vector3(), seat = new THREE.Vector3();
@@ -109,8 +114,16 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
       d.addBouncer(p.at, 0.95, 0.95, { root: m, up: SPRING_UP, sound: 'boing' });
     } else if (p.type === 'animal') {
       const m = models.animal(p.kind);
-      d.addBouncer(p.at, 0.7, 1.1, { root: m, up: 12, sound: 'boing' });
-      looks.push((_dt, t) => { m.rotation.y = Math.sin(t * 0.6 + p.at[0]) * 0.5; });
+      const noise = p.kind === 'sheep' ? 'baa' as const : 'quack' as const;
+      d.addBouncer(p.at, 0.7, 1.1, { root: m, up: 12, sound: noise });
+      // A nudge from the side sends it round once
+      let spin = 0;
+      looks.push((dt, t, feet) => {
+        const near = Math.abs(feet.y - p.at[1]) < 0.6 && Math.hypot(feet.x - p.at[0], feet.z - p.at[2]) < 1.12;
+        if (near && spin <= 0) { spin = 1; sfx(noise); }
+        else if (spin > 0) spin = Math.max(near ? 0.001 : 0, spin - dt / 0.7);
+        m.rotation.y = Math.sin(t * 0.6 + p.at[0]) * 0.5 + smooth(1 - Math.min(1, spin)) * Math.PI * 2 * (spin > 0 ? 1 : 0);
+      });
     } else if (p.type === 'button' || p.type === 'silly') {
       const kind = p.type === 'silly' ? 'silly' : p.mode;
       const b = models.button(kind);
@@ -118,7 +131,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
       scene.add(b.group);
       const hh = kind === 'step' ? 0.13 : 0.2;
       world.createCollider(R.ColliderDesc.cylinder(hh, 0.9), world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(p.at[0], p.at[1] + hh, p.at[2])));
-      buttons.push({ at: v3(p.at), id: p.id, kind, cap: b.cap, top: b.top, down: 0, pressed: false, again: p.type === 'silly' || !!p.again });
+      buttons.push({ at: v3(p.at), id: p.id, kind, cap: b.cap, top: b.top, down: 0, pressed: false, again: p.type === 'silly' || !!p.again, prank: p.type === 'silly' ? p.prank : undefined });
     } else if (p.type === 'gate') {
       const m = models.gate(p.w, p.h);
       m.position.set(...p.at);
@@ -182,7 +195,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
       const m = p.look === 'kite' ? models.kite() : models.bubble(), from = v3(p.from), to = v3(p.to);
       m.position.copy(from);
       scene.add(m);
-      const b = { from, to, m, k: 0, secs: from.distanceTo(to) / BUBBLE_SPEED, rest: 0 };
+      const b = { from, to, m, k: 0, secs: from.distanceTo(to) / BUBBLE_SPEED, rest: 0, hump: 0, done: undefined as (() => void) | undefined };
       bubbles.push(b);
       looks.push((dt, t) => {
         m.visible = b.rest <= 0;
@@ -200,7 +213,8 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
     b.pressed = true;
     b.down = 1;
     if (!b.again) (b.top.material as THREE.MeshStandardMaterial).color.set(models.PRESSED);
-    sfx(b.kind === 'silly' ? 'boing' : 'checkpoint');
+    sfx('clunk');
+    if (b.prank) { sfx('kazoo'); d.onSilly?.(b.prank); } else sfx('checkpoint');
     puff(tmp.copy(b.at).setY(b.at.y + 0.5), '#FFFFFF', 10, 3, 2, 0.5);
     trigger(b.id);
     d.onButton?.(b.id);
@@ -230,15 +244,15 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
         const b = bubbles.find((x) => x.rest <= 0 && tmp.copy(feet).setY(feet.y + 0.7).distanceTo(x.m.position) < 1.25);
         if (!b) return null;
         inBubble = b; b.k = 0;
-        sfx('pop');
+        sfx('bubble');
       }
       const b = inBubble;
       b.k = Math.min(1, b.k + dt / b.secs);
       b.m.position.lerpVectors(b.from, b.to, smooth(b.k));
-      b.m.position.y += Math.sin(b.k * Math.PI * 4) * 0.12;
+      b.m.position.y += Math.sin(b.k * Math.PI * 4) * 0.12 + Math.sin(b.k * Math.PI) * b.hump;
       seat.copy(b.m.position).setY(b.m.position.y - 0.7);
       const popped = b.k >= 1;
-      if (popped) { puff(b.m.position, '#FFFFFF', 12, 3, 2, 0.45); sfx('pop'); b.rest = 1.5; inBubble = null; }
+      if (popped) { puff(b.m.position, '#FFFFFF', 12, 3, 2, 0.45); sfx('pop'); b.rest = 1.5; inBubble = null; b.done?.(); }
       return { feet: seat, popped };
     },
     carry(on, feet, dt, out) {
@@ -287,6 +301,18 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
         // One waiting to be Bonked bobs a little, to say "me!"
         b.cap.scale.y = b.pressed || b.kind === 'step' ? 1 : 1 + Math.max(0, Math.sin(t * 4)) * 0.18;
       }
+    },
+    addBubble(from, to, o) {
+      const m = models.bubble(), ball = (m.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
+      ball.color.set(PAL.yellow); ball.emissive.set(PAL.orange); ball.emissiveIntensity = 0.55;
+      m.position.copy(from);
+      m.scale.setScalar(0.01);
+      scene.add(m);
+      const b = { from: from.clone(), to: to.clone(), m, k: 0, secs: Math.min(5, from.distanceTo(to) / BUBBLE_SPEED), rest: 0, hump: o.hump, done: () => { away(); o.done(); } };
+      const look = (dt: number, t: number) => { const s = Math.min(1, m.scale.x + dt * 3); m.scale.setScalar(s); if (inBubble !== b) m.position.y = b.from.y + Math.sin(t * 2.2) * 0.14; ball.emissiveIntensity = 0.5 + Math.sin(t * 5) * 0.2; };
+      const away = () => { m.removeFromParent(); m.traverse((x) => (x as THREE.Mesh).geometry?.dispose()); const i = bubbles.indexOf(b), j = looks.indexOf(look); if (i >= 0) bubbles.splice(i, 1); if (j >= 0) looks.splice(j, 1); if (inBubble === b) inBubble = null; };
+      bubbles.push(b); looks.push(look);
+      return { board() { if (inBubble || !bubbles.includes(b)) return; inBubble = b; b.k = 0; sfx('bubble'); }, remove: away };
     },
     respawn() { if (inBubble) { inBubble.rest = 0.5; inBubble = null; } },
   };

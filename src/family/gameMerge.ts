@@ -87,11 +87,11 @@ const RULES: Record<string, Rules> = {
   bolt: {
     levels: { each: { of: {
       done: 'or', rescued: 'union', gear: 'or', bestTime: 'min', bestStars: 'max', ghost: 'ghost',
-      badges: { of: { bolts: 'or', speedy: 'or', nobump: 'or' } }, bestBolts: 'max',
+      badges: { of: { bolts: 'or', speedy: 'or', nobump: 'or' } }, bestBolts: 'max', silly: 'or',
     } } },
     // What is switched on, and the paint and hat worn, are the newer copy's
     gadgets: { of: { built: 'union' } }, looks: { of: { owned: 'union' } },
-    stickers: 'union', seen: { of: { worldIntro: 'union', bonkPractice: 'or' } },
+    stickers: 'union', seen: { of: { worldIntro: 'union', bonkPractice: 'or', jokes: 'max' } },
   },
   dragon: {
     levels: { each: { of: { done: 'or', scales: 'flags', shard: 'or', bestTime: 'min', dragonTime: 'min', ghost: 'ghost' } } },

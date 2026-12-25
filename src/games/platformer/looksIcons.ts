@@ -1,4 +1,5 @@
 /** Flat pictures of the hats, for the shop's buttons. */
+import type { Prank } from './levels/types';
 const L = 'stroke="#23324A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 const PICS: Record<string, string> = {
   propeller: `<path d="M12 46a20 20 0 0 1 40 0z" fill="#E5484D" ${L}/><path d="M25 46a7 20 0 0 1 14 0z" fill="#FFD84D" ${L}/><path d="M12 46h-2q0 5 6 5h32q6 0 6-5z" fill="#E5484D" ${L}/><path d="M32 26v-9" ${L}/><path d="M32 17q-18-9-20 0 2 7 20 0z" fill="#7BC74D" ${L}/><path d="M32 17q18-9 20 0-2 7-20 0z" fill="#3BA7E8" ${L}/>`,
@@ -15,3 +16,12 @@ const PICS: Record<string, string> = {
   none: `<rect x="12" y="20" width="40" height="32" rx="12" fill="#3BA7E8" ${L}/><rect x="18" y="27" width="28" height="18" rx="8" fill="#23324A"/><ellipse cx="26" cy="36" rx="3" ry="4" fill="#7DD3FC"/><ellipse cx="38" cy="36" rx="3" ry="4" fill="#7DD3FC"/><path d="M32 20v-7" ${L}/><circle cx="32" cy="11" r="4" fill="#FFD84D" ${L}/>`,
 };
 export const hatIcon = (id: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${PICS[id] ?? PICS.none}</svg>`;
+
+/** What each Silly Switch does, and the switch itself for one still to find. */
+export const SILLY_ICONS: Record<Prank | 'none', string> = {
+  hats: `<svg class="icon" viewBox="0 0 64 64"><circle cx="32" cy="44" r="16" fill="#5DB143" ${L}/><path d="M20 10h24v18H20z" fill="#2F3B52" ${L}/><path d="M20 21h24v7H20z" fill="#E5484D"/><path d="M12 30h40" stroke="#23324A" stroke-width="6" stroke-linecap="round"/></svg>`,
+  kazoo: `<svg class="icon" viewBox="0 0 64 64"><path d="M8 40l38-20 10 12-40 18z" fill="#F5A524" ${L}/><circle cx="38" cy="32" r="8" fill="#FFD84D" ${L}/><path d="M12 24V8l12-3v15" fill="none" ${L}/><circle cx="9" cy="24" r="4" fill="#23324A"/><circle cx="21" cy="20" r="4" fill="#23324A"/></svg>`,
+  moustaches: `<svg class="icon" viewBox="0 0 64 64"><path d="M8 50q0-38 24-38t24 38q-24 6-48 0z" fill="#8B5CF6" ${L}/><circle cx="23" cy="28" r="6" fill="#FFFFFF"/><circle cx="41" cy="28" r="6" fill="#FFFFFF"/><circle cx="24" cy="29" r="3" fill="#23324A"/><circle cx="40" cy="29" r="3" fill="#23324A"/><path d="M32 39q-6-5-10 0t-10-1q2 9 11 8 6-1 9-5 3 4 9 5 9 1 11-8-6 6-10 1t-10 0z" fill="#A86B3C" stroke="#23324A" stroke-width="2"/></svg>`,
+  sheep: `<svg class="icon" viewBox="0 0 64 64"><path d="M20 44v10M38 44v10" stroke="#23324A" stroke-width="5" stroke-linecap="round"/><path d="M12 46a10 10 0 0 1 0-20 13 13 0 0 1 24-6 11 11 0 0 1 8 20q-2 6-9 6z" fill="#FFFFFF" ${L}/><circle cx="49" cy="28" r="9" fill="#2F3B52" ${L}/><circle cx="46" cy="26" r="2.200" fill="#FFFFFF"/><circle cx="53" cy="26" r="2.200" fill="#FFFFFF"/></svg>`,
+  none: `<svg class="icon" viewBox="0 0 64 64"><rect x="8" y="42" width="48" height="12" rx="6" fill="#CBD5E1"/><path d="M14 42q0-20 18-20t18 20z" fill="#CBD5E1"/><circle cx="26" cy="32" r="3" fill="#FFFFFF"/><circle cx="38" cy="32" r="3" fill="#FFFFFF"/></svg>`,
+};

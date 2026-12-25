@@ -8,7 +8,7 @@
 import { Howl, Howler } from 'howler';
 import { commit, getSave } from './state';
 
-export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'sploot' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle' | 'quack' | 'squeak' | 'horn' | 'chime' | 'stamp' | 'brush' | 'clink' | 'rattle' | 'unwrap' | 'hoot';
+export type Sfx = 'tap' | 'coin' | 'cheer' | 'pop' | 'sploot' | 'bleep' | 'baa' | 'bubble' | 'clunk' | 'whirr' | 'whoosh' | 'oops' | 'sparkle' | 'jump' | 'jump2' | 'bonk' | 'boing' | 'land' | 'rescue' | 'checkpoint' | 'spin' | 'pound' | 'gloop' | 'gear' | 'nitro' | 'beep' | 'go' | 'splash' | 'skid' | 'kazoo' | 'block' | 'ding' | 'chirp' | 'rustle' | 'quack' | 'squeak' | 'horn' | 'chime' | 'stamp' | 'brush' | 'clink' | 'rattle' | 'unwrap' | 'hoot';
 
 let ctx: AudioContext | null = null;
 const howls = new Map<string, Howl>();
@@ -87,6 +87,12 @@ const SFX: Record<Sfx, Note[]> = {
   pop: [{ f: 420, t: 0, d: 0.12, type: 'sine', v: 0.35, slide: 900 }],
   // A big wet pop: goo giving way
   sploot: [{ f: 190, t: 0, d: 0.16, type: 'sine', v: 0.38, slide: 70 }, { f: 260, t: 0.12, d: 0.14, type: 'sine', v: 0.4, slide: 980 }, { f: 700, t: 0.22, d: 0.1, type: 'triangle', v: 0.14, slide: 1500 }],
+  // Bolt saying something, a sheep, a bubble closing round you, a big button, and a gadget
+  bleep: [[740, 0], [988, 0.09], [831, 0.18], [1175, 0.27]].map(([f, t]) => ({ f, t, d: 0.08, type: 'triangle' as OscillatorType, v: 0.13, slide: f * 1.12 })),
+  baa: [0, 1, 2, 3, 4].map((i) => ({ f: 330 - i * 9, t: i * 0.075, d: 0.09, type: 'sawtooth' as OscillatorType, v: 0.045, slide: 296 - i * 9 })),
+  bubble: [{ f: 300, t: 0, d: 0.16, type: 'sine', v: 0.26, slide: 760 }, { f: 620, t: 0.13, d: 0.12, type: 'sine', v: 0.14, slide: 1240 }, { f: 940, t: 0.23, d: 0.1, type: 'sine', v: 0.08, slide: 1760 }],
+  clunk: [{ f: 170, t: 0, d: 0.1, type: 'triangle', v: 0.34, slide: 88 }, { f: 520, t: 0.015, d: 0.05, type: 'triangle', v: 0.14, slide: 300 }],
+  whirr: [{ f: 210, t: 0, d: 0.24, type: 'triangle', v: 0.1, slide: 520 }, { f: 420, t: 0.05, d: 0.22, type: 'sine', v: 0.08, slide: 1040 }],
   whoosh: [{ f: 200, t: 0, d: 0.3, type: 'sawtooth', v: 0.06, slide: 900 }],
   oops: [{ f: 440, t: 0, d: 0.16, type: 'triangle', v: 0.25, slide: 260 }, { f: 330, t: 0.15, d: 0.22, type: 'triangle', v: 0.25, slide: 220 }],
   sparkle: [1568, 2093, 2637, 3136].map((f, i) => ({ f, t: i * 0.06, d: 0.14, type: 'sine' as OscillatorType, v: 0.12 })),

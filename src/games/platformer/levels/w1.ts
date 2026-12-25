@@ -46,6 +46,10 @@ const LEVEL_1: LevelDef = {
   ],
   gear: [-7.6, 1.8, -29.2],
   checkpoints: [[2.6, 1.2, -24.5], [-2.6, 3.6, -55.5]],
+  kit: [
+    { type: 'silly', at: [2.8, 0, -19.8], id: 'silly', prank: 'hats' },
+    { type: 'animal', at: [2.8, 0, -0.6], kind: 'sheep' },
+  ],
   enemies: [
     { type: 'gloopy', at: [-2.5, 0, -17], to: [2.5, 0, -17] },
     { type: 'gloopy', at: [-3, 1.2, -50], to: [3, 1.2, -50] },
@@ -105,6 +109,10 @@ const LEVEL_2: LevelDef = {
   ],
   gear: [-3, 12.1, -55],
   checkpoints: [[-2.6, 4, -33.5], [2.8, 7, -47]],
+  kit: [
+    { type: 'silly', at: [-2.4, 4, -16.8], id: 'silly', prank: 'moustaches' },
+    { type: 'animal', at: [-2.7, 0, -1.8], kind: 'duck' },
+  ],
   enemies: [
     { type: 'buzzbee', at: [0, 5.3, -14], radius: 2.2, speed: 0.9 },
     { type: 'gloopy', at: [-2.5, 4, -38.5], to: [1, 4, -38.5] },
@@ -173,6 +181,8 @@ const LEVEL_3: LevelDef = {
   finish: [0, 4.4, -80.5],
   // The last bridge only comes up for a Bolt Bonk, so everyone can do one before they meet Baron Gloop
   kit: [
+    { type: 'silly', at: [5.6, 1.5, -66], id: 'silly', prank: 'kazoo' },
+    { type: 'animal', at: [3.2, 4.4, -75.6], kind: 'sheep' },
     { type: 'button', at: [0.6, 4.4, -44.3], id: 'last-bridge', mode: 'bonk' },
     { type: 'bridge', at: [0, 4.4, -52.5], w: 3, d: 13.4, listen: 'last-bridge' },
   ],
@@ -213,7 +223,7 @@ const BOSS_1: LevelDef = {
 export const WORLD_1: WorldDef = {
   id: 'w1',
   name: 'Sunny Meadows',
-  theme: { sky: SKY, fog: SKY, horizon: '#BFE6FF', sea: SKY, ...MEADOW, music: 'bolt', light: 'day' },
+  theme: { sky: SKY, fog: SKY, horizon: '#BFE6FF', sea: SKY, ...MEADOW, music: 'bolt_w1', light: 'day' },
   levels: [LEVEL_1, LEVEL_2, LEVEL_3],
   boss: BOSS_1,
   bonus: MUSHROOM_MANIA,

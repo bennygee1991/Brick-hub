@@ -27,6 +27,9 @@ const HOME = `<svg viewBox="0 0 64 64" class="at-home" aria-label="home" style="
 const TICK = `<svg viewBox="0 0 64 64" width="20" height="20" aria-label="all found"><path d="M12 34l14 14 26-28" fill="none" stroke="#5DB143" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const el = (markup: string) => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstElementChild as HTMLElement; };
 
+/** A bubble with an arrow up and over, for Pip's Bubble Lift. */
+export const LIFT_ICON = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#FFF1A8" stroke="#F5A524" stroke-width="4"/><path d="M16 42q4-20 26-17" fill="none" stroke="#23324A" stroke-width="6" stroke-linecap="round"/><path d="M37 15l14 11-16 9z" fill="#23324A"/><path d="M15 24q3-8 10-11" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/></svg>';
+
 export interface Hud {
   root: HTMLElement;
   /** On the island, the player's coins; in a level, the bolts found on this go. */
@@ -62,12 +65,16 @@ export function createHud(parent: HTMLElement, o: { mode: 'hub' | 'level'; /** H
   const bubble = h('div', { class: 'pip-bubble', role: 'status' });
   bubble.style.cssText = 'position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#fff;border-radius:999px;padding:8px 22px 8px 8px;font-size:24px;font-weight:600;box-shadow:0 6px 0 #CBD5E1,0 10px 20px rgba(0,0,0,.2);z-index:16;max-width:90vw;pointer-events:none';
   bubble.append(el(pipIcon));
+  // Tap the face to hear it again; tap anywhere else to put the bubble away
+  bubble.addEventListener('click', (e) => { if ((e.target as Element).closest('svg') && bubbleText.textContent) again(); });
   const bubbleText = h('span', {});
   bubble.append(bubbleText);
   (bubble.firstElementChild as HTMLElement).style.cssText = 'width:44px;height:44px';
+  (bubble.firstElementChild as HTMLElement).dataset.tapToHear = '';
   parent.append(bubble);
 
-  let bubbleTimer = 0, face: string | undefined;
+  let bubbleTimer = 0, face: string | undefined, shown = 2600;
+  const again = () => { void speak(bubbleText.textContent!, { voice: 'small' }); clearTimeout(bubbleTimer); bubbleTimer = window.setTimeout(() => (bubble.style.display = 'none'), shown); };
   const slots = new Map<string, HTMLElement>();
   for (const b of o.bots) {
     const s = h('span', { style: 'display:inline-flex' });
@@ -110,10 +117,10 @@ export function createHud(parent: HTMLElement, o: { mode: 'hub' | 'level'; /** H
       hearts.querySelectorAll('svg').forEach((s) => ((s as unknown as HTMLElement).style.cssText = 'width:38px;height:38px'));
     },
     say(text, ms = 2600, priority = 'now', who) {
-      if (who !== face) { face = who; const pic = el(who ? robotHead(who, true) : pipIcon); pic.style.cssText = 'width:44px;height:44px'; bubble.firstElementChild!.replaceWith(pic); }
+      if (who !== face) { face = who; const pic = el(who ? robotHead(who, true) : pipIcon); pic.style.cssText = 'width:44px;height:44px'; pic.dataset.tapToHear = ''; bubble.firstElementChild!.replaceWith(pic); }
       // Not over the how-to-play cards, which are being read out
       if (!gamePause.on) void speak(text, { priority, voice: 'small', key: text });
-      bubbleText.textContent = text;
+      bubbleText.textContent = text; shown = ms;
       bubble.style.display = 'flex';
       bubble.style.animation = 'none'; void bubble.offsetWidth; bubble.style.animation = 'pop .3s cubic-bezier(.2,1.6,.4,1)';
       clearTimeout(bubbleTimer);
