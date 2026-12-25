@@ -242,6 +242,13 @@ body.tower-play .ticket-badge { left: auto; right: calc(max(14px, env(safe-area-
 /* Buttons with their own size (Bolt's), at any screen height */
 .screen.game .touch .btn.tbtn.sized:not(.big) { width: var(--px); height: var(--px); }
 .screen.game .touch.size-small .btn.tbtn.sized:not(.big) { width: calc(var(--px) * .85); height: calc(var(--px) * .85); } .screen.game .touch.size-large .btn.tbtn.sized:not(.big) { width: calc(var(--px) * 1.2); height: calc(var(--px) * 1.2); }
+.touch .walkers { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: max(34px, env(safe-area-inset-bottom)); display: flex; gap: 16px; pointer-events: auto; touch-action: none; }
+.touch.lefty .walkers { left: auto; right: max(22px, env(safe-area-inset-right)); }
+.screen.game .touch .btn.tbtn.walker { width: 96px; height: 96px; border-radius: 30px; }
+.screen.game .touch.size-large .btn.tbtn.walker { width: 112px; height: 112px; }
+.touch.walk .thint.move { left: calc(max(22px, env(safe-area-inset-left)) + 90px); }
+.touch.walk.lefty .thint.move { left: auto; right: calc(max(22px, env(safe-area-inset-right)) + 60px); }
+@media (max-height: 430px) { .touch .walkers { bottom: max(20px, env(safe-area-inset-bottom)); } }
 .touch .tbtn.glow { animation: tbtnglow .7s ease-in-out infinite alternate; }
 @keyframes tbtnglow { from { box-shadow: 0 0 0 3px #FFD84D; transform: scale(1); } to { box-shadow: 0 0 0 9px #FFD84D; transform: scale(1.1); } }
 html.calm .touch .tbtn.glow { animation: none; box-shadow: 0 0 0 7px #FFD84D; }
@@ -1249,6 +1256,15 @@ body:has(.ticket-badge) .panel .card { max-height: calc(100vh - 72px); }
 .bb-shop-btn .icon { width: 40px; height: 40px; }
 .bb-bubble .ds-ic canvas { width: 100%; height: 100%; border-radius: 12px; }
 .bobbin-game .tbtn.bb-ready { box-shadow: 0 0 0 5px #FFD84D, 0 6px 0 rgba(0, 0, 0, .18); }
+.bb-count { position: absolute; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 15; font-size: 40px; font-weight: 700; padding: 6px 26px; min-width: 96px; justify-content: center; }
+.bb-skip { position: absolute; right: 16px; top: max(14px, env(safe-area-inset-top)); z-index: 16; }
+.bb-tell { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 16; width: min(760px, 94vw); display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 26px; background: #FFF8EC; box-shadow: 0 6px 0 #D9C9A8; }
+.bb-tell p { flex: 1; margin: 0; font-size: clamp(20px, 3vw, 28px); font-weight: 600; color: var(--ink); }
+.bobbin-game .tcell.bb-off { visibility: hidden; } .bobbin-game .tcell.bb-dim { opacity: .45; }
+.bobbin-game .tbtn.bb-new { animation: bb-pop .5s ease-out 2; }
+/* A little scarf by the Jump button: hold it to glide */
+.bb-glide-hint::after { content: ''; position: absolute; left: 50%; bottom: 108%; width: 84px; height: 64px; margin-left: -42px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 64'%3E%3Crect x='2' y='2' width='80' height='60' rx='20' fill='%23FFF8EC'/%3E%3Cpath d='M10 34Q26 14 42 30T76 24v14Q58 52 42 42T10 48z' fill='%232EC4B6'/%3E%3Cpath d='M24 24l4 22M44 30l2 14M62 32l1 12' stroke='%23FFF8EC' stroke-width='5'/%3E%3C/svg%3E"); pointer-events: none; animation: bb-pop .45s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) { .bobbin-game .tbtn.bb-new, .bb-glide-hint::after { animation: none; } }
 .bobbin-game .bb-story .story-pic { background: #FFF4DC; }
 .bobbin-game .bb-story .story-dots i.on { background: #2EC4B6; }
 body:has(.ticket-badge) .bobbin-game .run-timer { top: calc(max(14px, env(safe-area-inset-top)) + 62px); }

@@ -11,7 +11,7 @@ import { ALL_COINS, WORLDS } from './worlds';
 export type Scene =
   | 'valley' | 'door' | 'cold' | 'geese' | 'bobbin' | 'wisp'
   | 'p1' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6' | 'p7' | 'p8' | 'p9' | 'wood' | 'roofs'
-  | 'p12' | 'p13' | 'p14' | 'p15' | 'p16' | 'p17'
+  | 'p12' | 'p13' | 'p14' | 'p15' | 'p16' | 'p17' | 'p18' | 'p19' | 'p20' | 'clouds' | 'book2'
   | 'cart' | 'flapaway' | 'onward' | 'shop' | 'bridge';
 
 export interface Card { scene: Scene; text: string; /** Dragon Coins the player has, and how many a bridge needs. */ coins?: number; need?: number }
@@ -42,6 +42,9 @@ export const PAGES: Record<string, Card> = {
   '3-g': { scene: 'p15', text: 'Mrs Thimbleby\'s order book says: one very big egg cosy. For M.' },
   '3-4': { scene: 'p16', text: 'The clock tower owl says dragon eggs need to be warm for one hundred days.' },
   '3-f': { scene: 'p17', text: 'The Countess flew to Cloudpeak. "I must save my goslings!" she honked.' },
+  '4-1': { scene: 'p18', text: 'The goslings miss their mum. They wrote her a letter in feathers.' },
+  '4-2': { scene: 'p19', text: 'From the rainbow you can see the door. It is warm to touch.' },
+  '4-3': { scene: 'p20', text: 'The Countess is not cross. She is scared. Dragons are very big!' },
 };
 export const PAGE_ORDER = WORLDS.flatMap((w) => w.levels).filter((id) => PAGES[id]);
 
@@ -54,6 +57,10 @@ export const WELCOME: Record<number, Card[]> = {
   3: [
     { scene: 'roofs', text: 'Puddlewick! This is Bobbin\'s own village, all lit up for the night.' },
     { scene: 'roofs', text: 'Bobbin can run up walls, ride the washing lines and light the lanterns. Tiny feet, big leap!' },
+  ],
+  4: [
+    { scene: 'clouds', text: 'Cloudpeak! High, high up, where the clouds are bouncy and the rainbows are for sliding.' },
+    { scene: 'clouds', text: 'The Moonscale Door is at the very top. Not far now, Bobbin!' },
   ],
 };
 
@@ -76,6 +83,20 @@ export const finaleCards = (n: number, coins: number): Card[] => [
 ];
 
 /** Finding a hidden level. */
+/** Behind the Moonscale Door: read over the scene itself in ending.ts, and again as pictures in the storybook. */
+export const ENDING: Card[] = [
+  { scene: 'p20', text: 'Marmalade wasn\'t hiding. She was keeping her egg warm!' },
+  { scene: 'p20', text: 'The Countess honks a very big sorry.' },
+  { scene: 'p20', text: 'Crack... crack... POP!' },
+  { scene: 'p20', text: 'Hello, Crumpet!' },
+  { scene: 'p20', text: 'Everyone has toast. The valley is warm again.' },
+];
+/** A promise of another book. */
+export const ENDING_TEASE: Card[] = [
+  { scene: 'book2', text: 'Sunset on Cloudpeak. Crumpet points a tiny wing. What is over there?' },
+  { scene: 'book2', text: 'That sounds like another story, says Wisp!' },
+];
+
 export const FOUND: Record<string, Card> = {
   '3-g': { scene: 'p15', text: 'You found a secret way! Down the chimney is Moonbeam Attic, where Gran keeps all her Buttons.' },
   '1-g': { scene: 'p5', text: 'You found a secret way! The rabbit\'s burrow leads to Buttercup Glade, a hidden garden full of Buttons.' },
@@ -337,6 +358,44 @@ export function drawScene(c: C, card: Card, W: number, H: number, t: number) {
         c.fillStyle = '#D9A066'; c.beginPath(); c.moveTo(W * 0.5 - S * 0.12, y + S * 0.1); c.lineTo(W * 0.5 + S * 0.12, y + S * 0.1); c.lineTo(W * 0.5 + S * 0.09, y + S * 0.22); c.lineTo(W * 0.5 - S * 0.09, y + S * 0.22); c.fill();
       }
       break;
+    case 'book2': {
+      sky(c, W, H, '#C9A7FF', '#FFC2A1'); circle(c, W * 0.72, H * 0.5, S * 0.13, '#FFD84D');
+      // Snowy peaks a long way off, and a misty marsh before them
+      for (const [x, w, y] of [[0.5, 0.2, 0.3], [0.72, 0.24, 0.22], [0.92, 0.2, 0.32]]) {
+        c.fillStyle = '#7DD3FC'; c.beginPath(); c.moveTo(W * (x - w), H * 0.66); c.lineTo(W * x, H * y); c.lineTo(W * (x + w), H * 0.66); c.fill();
+        c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(W * (x - w * 0.34), H * (y + (0.66 - y) * 0.34)); c.lineTo(W * x, H * y); c.lineTo(W * (x + w * 0.34), H * (y + (0.66 - y) * 0.34)); c.lineTo(W * x, H * (y + (0.66 - y) * 0.26)); c.fill();
+      }
+      c.fillStyle = '#86CC63'; c.fillRect(0, H * 0.64, W, H * 0.4);
+      for (let i = 0; i < 5; i++) { ellipse(c, W * (0.44 + i * 0.13), H * (0.72 + (i % 2) * 0.08), S * 0.09, S * 0.03, '#3BA7E8'); ellipse(c, W * (0.45 + i * 0.13), H * (0.715 + (i % 2) * 0.08), S * 0.035, S * 0.013, '#5DB143'); }
+      for (let i = 0; i < 4; i++) { c.globalAlpha = 0.5; ellipse(c, W * ((0.4 + i * 0.22 + t * 0.01) % 1.2), H * 0.67, S * 0.22, S * 0.035, '#FFFFFF'); c.globalAlpha = 1; }
+      ellipse(c, W * 0.12, H * 1.02, W * 0.36, H * 0.3, '#D9C9A8');
+      mouse(c, W * 0.12, H * 0.72, S * 0.24, t);
+      // Crumpet, pointing
+      const x = W * 0.3, y = H * 0.7 - Math.abs(Math.sin(t * 3)) * S * 0.02, s = S * 0.1;
+      ellipse(c, x, y, s * 0.8, s, '#F5A524'); ellipse(c, x + s * 0.1, y + s * 0.15, s * 0.5, s * 0.7, '#FFC2A1'); circle(c, x + s * 0.1, y - s * 1.2, s * 0.75, '#F5A524');
+      c.strokeStyle = '#FFF1A8'; c.lineCap = 'round'; c.lineWidth = s * 0.34; c.beginPath(); c.moveTo(x + s * 0.5, y - s * 0.3); c.lineTo(x + s * 1.7, y - s * (0.75 + Math.sin(t * 4) * 0.12)); c.stroke();
+      circle(c, x + s * 0.4, y - s * 1.3, s * 0.12, INK); ellipse(c, x + s * 0.72, y - s * 1.02, s * 0.28, s * 0.2, '#FFC2A1');
+      c.fillStyle = '#FFF1DC'; for (const d of [-0.25, 0.3]) { c.beginPath(); c.moveTo(x + s * (d - 0.12), y - s * 1.8); c.lineTo(x + s * d, y - s * 2.3); c.lineTo(x + s * (d + 0.16), y - s * 1.8); c.fill(); }
+      break;
+    }
+    case 'clouds': case 'p18': case 'p19': case 'p20': {
+      sky(c, W, H, '#FFC2A1', '#FFF1A8'); circle(c, W * 0.5, H * 0.42, S * 0.24, 'rgba(255,241,168,.8)');
+      const bank = (y: number, col: string, r: number, sp: number) => { for (let i = -1; i < 9; i++) ellipse(c, W * (i / 7) + Math.sin(t * sp + i) * 8, y + Math.sin(i * 2.3) * S * 0.03, r * 1.5, r, col); };
+      bank(H * 0.78, '#C9A7FF', S * 0.13, 0.4); bank(H * 0.9, '#FFF8EC', S * 0.15, 0.6);
+      if (card.scene === 'clouds') { roundDoor(c, W * 0.74, H * 0.3, S * 0.13, 0, 24, t); mouse(c, W * 0.32, H * 0.82 - Math.abs(Math.sin(t * 2.4)) * H * 0.14, S * 0.26, t); break; }
+      paperFrame(c, W, H);
+      if (card.scene === 'p18') {
+        c.save(); c.translate(W * 0.62, H * 0.42); c.rotate(0.06); c.fillStyle = '#FFF9EE'; c.fillRect(-S * 0.2, -S * 0.22, S * 0.4, S * 0.44);
+        // A letter in feathers: a heart, and a big goose with three small ones
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; ellipse(c, Math.pow(Math.sin(a), 3) * S * 0.12, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * S * 0.0085, S * 0.022, S * 0.009, i % 2 ? '#F2729B' : '#C9A7FF', a); } c.restore();
+        for (let i = 0; i < 3; i++) gosling(c, W * (0.18 + i * 0.12), H * 0.8, S * 0.13, t + i);
+      } else if (card.scene === 'p19') {
+        ['#E5484D', '#F5A524', '#FFD84D', '#7BC74D', '#3BA7E8', '#8B5CF6'].forEach((col, i) => { c.strokeStyle = col; c.lineWidth = S * 0.032; c.beginPath(); c.moveTo(W * 0.06, H * 0.36 + i * S * 0.032); c.quadraticCurveTo(W * 0.35, H * 0.26 + i * S * 0.032, W * 0.62, H * 0.74 + i * S * 0.032); c.stroke(); });
+        c.globalAlpha = 0.45 + Math.sin(t * 2) * 0.15; circle(c, W * 0.78, H * 0.38, S * 0.27, '#F5A524'); c.globalAlpha = 1; roundDoor(c, W * 0.78, H * 0.38, S * 0.18, 0, 24, t);
+        mouse(c, W * 0.24, H * 0.34, S * 0.17, t);
+      } else { goose(c, W * 0.32, H * 0.68, S * 0.14, t, true); c.globalAlpha = 0.8; ellipse(c, W * 0.72, H * 0.42, S * 0.3, S * 0.2, '#C9A7FF'); c.globalAlpha = 1; dragon(c, W * 0.66, H * 0.42, S * 0.12, t); }
+      break;
+    }
     case 'p15': {
       // The order book, open at the page
       sky(c, W, H, '#7A5233', '#A86B3C'); c.globalAlpha = 0.14; c.fillStyle = '#FFF1A8'; c.beginPath(); c.moveTo(W * 0.4, 0); c.lineTo(W * 0.6, 0); c.lineTo(W * 0.95, H); c.lineTo(W * 0.3, H); c.fill(); c.globalAlpha = 1;

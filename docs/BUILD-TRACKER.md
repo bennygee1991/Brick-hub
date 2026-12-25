@@ -957,9 +957,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bobbin M7**
 
-- [ ] **26** World 4 maps: 4-1 to 4-3
-- [ ] **27** The Moonscale Door ending
-- [ ] **34** Ezra buttons mode, glide reminder and calm camera
+- [x] **26** World 4 maps: 4-1 to 4-3
+- [x] **27** The Moonscale Door ending _(the ten counted coins go in a little slower than the prompt says, so each number can be heard; "watch it again" is the door on the map until change 31)_
+- [x] **34** Ezra buttons mode, glide reminder and calm camera
 
 **Session Bobbin M-art** (may take several sittings)
 

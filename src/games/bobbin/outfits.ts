@@ -1,6 +1,6 @@
 /** Mrs Thimbleby's outfits for Bobbin, bought with Buttons. */
 
-export type OutfitId = 'classic' | 'berry' | 'bee' | 'acorn' | 'starry' | 'rainbow';
+export type OutfitId = 'classic' | 'berry' | 'bee' | 'acorn' | 'starry' | 'rainbow' | 'dragon';
 
 export interface Outfit {
   id: OutfitId;
@@ -13,7 +13,9 @@ export interface Outfit {
   thimble: string;
   dimple: string;
   /** A little extra on top. */
-  topper: 'none' | 'leaf' | 'stalk' | 'star' | 'feather';
+  topper: 'none' | 'leaf' | 'stalk' | 'star' | 'feather' | 'horns';
+  /** A present, not for sale: how it is won, for the shop to say. */
+  gift?: string;
 }
 
 export const OUTFITS: Outfit[] = [
@@ -23,6 +25,7 @@ export const OUTFITS: Outfit[] = [
   { id: 'acorn', name: 'Acorn Cap', price: 70, scarf: ['#86CC63', '#5DB143'], thimble: '#A86B3C', dimple: '#7A5233', topper: 'stalk' },
   { id: 'starry', name: 'Night Sky', price: 90, scarf: ['#2B2F6B', '#2B2F6B', '#FFD84D'], thimble: '#C9A7FF', dimple: '#FFD84D', topper: 'star' },
   { id: 'rainbow', name: 'Rainbow', price: 120, scarf: ['#E5484D', '#F5A524', '#FFD84D', '#7BC74D', '#3BA7E8', '#8B5CF6'], thimble: '#FFF8EC', dimple: '#F2729B', topper: 'star' },
+  { id: 'dragon', name: 'Little Dragon', price: 0, scarf: ['#F5A524', '#FFD84D'], thimble: '#F5A524', dimple: '#FFD84D', topper: 'horns', gift: 'A present from Crumpet, behind the Moonscale Door!' },
 ];
 
 export const outfitById = (id: string): Outfit => OUTFITS.find((o) => o.id === id) ?? OUTFITS[0];

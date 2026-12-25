@@ -36,6 +36,11 @@ export interface BobbinProgress {
   lanterns: Record<string, number>;
   /** Buttons already collected in each level, by their place in the map: those are ghosts next time. */
   buttonsTaken: Record<string, number[]>;
+  /** Seconds spent gliding, ever: after half a minute the reminder stops. */
+  glideSeconds?: number;
+  /** The pause card's switches. Not chosen yet: on for Easy, off for everyone else. */
+  bigButtons?: boolean;
+  calmCamera?: boolean;
   /** The first version's flags. Still kept, and still believed: a tablet that has not updated yet may send them. */
   glade?: boolean;
   seenFinale?: boolean;

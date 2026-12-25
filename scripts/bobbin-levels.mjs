@@ -534,6 +534,90 @@ const lineBtns = (L, x, y, x2, y2, n) => { for (let i = 0; i < n; i++) { const t
   levels.push(lv);
 }
 
+// ================================================================ World 4: Cloudpeak
+
+/** Bouncy clouds, each two wide, at these places. */
+const puffs = (L, ...at) => { for (const [x, y] of at) L.fill(x, y, x + 1, y, 'u'); return L; };
+
+// ---------------------------------------------------------------- 4-1 Cloud Steps
+{
+  const lv = level('4-1', 150, 24, { version: 1, name: 'Cloud Steps', theme: 'cloudpeak', intro: 'Boing! The clouds are bouncy up here!' });
+  const { L } = lv;
+  L.ground(0, 21, 18).o('start', 3, 17).btns(5, 7, 17)
+    .stone('boing', 9, 17, 'Land on a bouncy cloud and boing! Hold Jump to boing even higher.', 'cloud');
+  puffs(L, [12, 17], [24, 18], [29, 17], [34, 18]).fill(15, 14, 18, 14, 'c').btns(12, 13, 14).btns(15, 18, 13).btns(24, 25, 15).btns(29, 30, 14).btns(34, 35, 15).helper(27, 28, 19).helper(32, 33, 19);
+  L.ground(38, 75, 18).o('spool', 40, 17).baddie('pigeon', 45, 17, 0).clue('birds1', 'birds', 48, 17)
+    .stone('stars', 51, 17, 'Jump on the cloud with the star, and more clouds come out to play!', 'star')
+    // The star cloud, and the stairs it brings
+    .fill(53, 15, 55, 15, 'c').stairs(53, 12, 3, 4, [[58, 13], [59, 13], [62, 11], [63, 11], [66, 9], [67, 9], [70, 7], [71, 7]])
+    .fill(74, 5, 81, 5, 'c').btns(58, 59, 12).btns(62, 63, 10).btns(66, 67, 8).btns(70, 71, 6).o('coin', 78, 4, { i: 0 }).btns(75, 76, 4).btns(80, 81, 4).secret('cloud-top', 74, 2, 8, 3, ['birds1'])
+    .baddie('pigeon', 64, 17, 0).o('spool', 72, 17).btns(58, 70, 17, 3);
+  puffs(L, [78, 18], [83, 16], [88, 14]).btns(78, 79, 15).btns(83, 84, 13).btns(88, 89, 11).helper(81, 82, 18).helper(86, 87, 16);
+  L.ground(92, 114, 13).o('spool', 94, 12).baddie('pigeon', 99, 12, 0)
+    // A house of pillows, soft enough to walk into
+    .fill(104, 9, 111, 12, 'b').carve(105, 10, 110, 12).fill(104, 11, 104, 12, 'R').clue('trail1', 'trail', 102, 12).btns(101, 103, 12).btns(106, 107, 12).o('page', 109, 12).secret('pillow-room', 104, 10, 7, 3, ['trail1'])
+    .stairs(108, 6, 4, 3, [[115, 8], [116, 8], [119, 7], [120, 7], [123, 6], [124, 6]]).btns(105, 110, 8, 2).btns(119, 120, 6)
+    .o('coin', 124, 4, { i: 1 });
+  puffs(L, [116, 14], [121, 14]);
+  L.ground(125, 149, 14).o('spool', 127, 13);
+  puffs(L, [130, 13]).fill(133, 10, 136, 10, 'c').o('coin', 135, 7, { i: 2 }).btns(133, 134, 9).baddie('pigeon', 137, 13, 0).o('bell', 143, 13)
+    .deco('flowers', 5, 18).deco('flowers', 42, 18).deco('flowers', 96, 13).deco('flowers', 140, 14);
+  levels.push(lv);
+}
+
+// ---------------------------------------------------------------- 4-2 Rainbow Run
+{
+  const lv = level('4-2', 170, 22, { version: 1, name: 'Rainbow Run', theme: 'cloudpeak', intro: 'Wheee! Slide down the rainbows!' });
+  const { L } = lv;
+  const bow = (x, y, x2, y2, n) => { L.rainbow(x, y, x2, y2); const lift = Math.min(1.5, ((y2 - y) / Math.PI) * 0.9); for (let i = 1; i <= n; i++) { const t = i / (n + 1); L.btn(Math.floor(x + (x2 - x) * t), Math.floor(y + (y2 - y) * t - Math.sin(Math.PI * t) * lift - 0.5)); } return L; };
+  L.ground(0, 18, 18).o('start', 3, 17).stone('rainbow', 7, 17, 'Float up on the wind. Then hop on the rainbow and slide!', 'rainbow')
+    .gust(13, 4, 4, 14).btns(14, 15, 9).btns(14, 15, 12).fill(17, 6, 21, 6, 'c');
+  bow(22, 6.3, 41, 15.5, 8);
+  puffs(L, [24, 18], [29, 18], [34, 18]).baddie('skygosling', 33, 5, 4)
+    .ground(38, 53, 18).o('spool', 43, 17).gust(48, 3, 4, 15).btns(49, 50, 8).btns(49, 50, 12).fill(52, 5, 56, 5, 'c').o('coin', 54, 2, { i: 0 });
+  bow(57, 5.3, 76, 13.5, 8);
+  puffs(L, [56, 18], [61, 18], [66, 18], [71, 18], [75, 16]).baddie('skygosling', 68, 5, 4)
+    .fill(76, 14, 79, 14, 'c');
+  bow(80, 14.2, 92, 17.6, 4);
+  L.ground(90, 109, 18).o('spool', 93, 17)
+    .fill(98, 15, 99, 15, 's').fill(100, 13, 109, 17, 'b').carve(101, 15, 108, 17).fill(100, 16, 100, 17, 'R').clue('trail1', 'trail', 97, 17).btns(96, 99, 17).btns(102, 104, 17).o('page', 106, 17).secret('soft-room', 100, 15, 9, 3, ['trail1'])
+    .btns(101, 107, 12, 2);
+  bow(110, 13.2, 124, 17.6, 5);
+  puffs(L, [112, 19], [117, 19]).baddie('skygosling', 117, 9, 3)
+    .ground(122, 144, 18).o('spool', 125, 17).clue('wobble1', 'wobble', 128, 17)
+    .gust(130, 1, 4, 17).btns(131, 132, 6).btns(131, 132, 10).fill(134, 3, 139, 3, 'c').o('coin', 137, 2, { i: 1 }).btns(134, 135, 2).secret('wind-top', 134, 0, 6, 3, ['wobble1']);
+  bow(140, 3.3, 160, 15.8, 8);
+  L.o('coin', 150, 7, { i: 2 }).baddie('skygosling', 152, 3, 4);
+  puffs(L, [146, 18], [151, 18]).ground(155, 169, 18).o('bell', 165, 17)
+    .deco('flowers', 10, 18).deco('flowers', 45, 18).deco('flowers', 94, 18).deco('flowers', 126, 18).deco('flowers', 161, 18);
+  levels.push(lv);
+}
+
+// ---------------------------------------------------------------- 4-3 Pillow Castle
+{
+  const lv = level('4-3', 140, 30, { version: 1, name: 'Pillow Castle', theme: 'castle', intro: 'The Countess\'s castle. It is all made of pillows!' });
+  const { L } = lv;
+  L.ground(0, 139, 26).o('start', 3, 25).stone('pillows', 8, 25, 'Pillows are for bouncing! Hold Jump to boing right up the castle.', 'cloud').baddie('beetle', 12, 25, 3);
+  puffs(L, [15, 25], [19, 22]).btns(15, 16, 22).btns(19, 20, 19).fill(22, 20, 26, 25, 'b')
+    // Quilts between the towers
+    .fill(27, 20, 38, 20, 's').baddie('nightgosling', 32, 19, 4).btns(28, 34, 17, 2);
+  puffs(L, [28, 25], [31, 23], [36, 19]).fill(39, 16, 45, 25, 'b').o('spool', 41, 15).btns(43, 45, 15);
+  // Up to the second tower, or into the hollow one
+  puffs(L, [47, 25], [51, 22], [55, 19], [49, 16], [54, 14], [59, 13]).btns(49, 50, 13).btns(54, 55, 11).fill(58, 18, 61, 18, 's').btns(58, 61, 17).clue('trail1', 'trail', 60, 17)
+    .fill(62, 12, 72, 25, 'b').carve(63, 15, 70, 17).fill(62, 16, 62, 17, 'R').btns(64, 66, 17).o('coin', 68, 16, { i: 0 }).secret('pillow-fort', 62, 15, 9, 3, ['trail1'])
+    .o('spool', 64, 11).baddie('gosling', 69, 11, 2)
+    .fill(73, 12, 86, 12, 's').baddie('gosling', 78, 11, 3).btns(74, 82, 9, 2);
+  puffs(L, [74, 25], [77, 22], [80, 19], [77, 16], [81, 14], [84, 11]).fill(87, 8, 95, 25, 'b').o('spool', 88, 7).clue('wisp1', 'wisp', 90, 7);
+  puffs(L, [91, 7]).fill(93, 4, 96, 4, 's').o('coin', 95, 2, { i: 1 }).btns(93, 94, 3).secret('feather-nest', 93, 1, 4, 3, ['wisp1']);
+  puffs(L, [97, 25], [101, 22], [97, 19], [101, 16], [97, 13], [101, 10], [98, 8], [103, 8]).baddie('skygosling', 100, 5, 2).btns(98, 104, 5, 2)
+    // The balcony at the top
+    .fill(106, 6, 139, 25, 'b').baddie('gosling', 110, 5, 3).btns(108, 114, 5, 2).o('spool', 116, 5)
+    .npc('countess', 121, 5, 'You came all this way? You... you are not scared? Then I will be brave too. Come on, to the dragon\'s door!')
+    .o('page', 125, 5).fill(127, 3, 129, 3, 's').o('coin', 128, 1, { i: 2 }).btns(126, 130, 5, 2).o('bell', 134, 5)
+    .deco('flowers', 5, 26);
+  levels.push(lv);
+}
+
 // ---------------------------------------------------------------- save
 
 mkdirSync(OUT, { recursive: true });

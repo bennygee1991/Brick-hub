@@ -69,7 +69,7 @@ export const BOARDS: BoardDef[] = [
   { game: 'dream', board: 'dream-rooms', name: 'Rooms decorated', lowerIsBetter: false, format: 'number' },
   ...DRAGON_LEVELS.map(([id, name]) => ({ game: 'dragon' as GameId, board: `${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const })),
   ...DRAGON_LEVELS.map(([id, name]) => ({ game: 'dragon' as GameId, board: `${id}-ember`, name: `${name} (Ember) time`, lowerIsBetter: true, format: 'time' as const })),
-  ...BOBBIN_LEVEL_NAMES.map(([id, name]) => ({ game: 'bobbin' as GameId, board: `bb-${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const })),
+  ...BOBBIN_LEVEL_NAMES.filter(([id]) => id !== '4-f').map(([id, name]) => ({ game: 'bobbin' as GameId, board: `bb-${id}-time`, name: `${name} time`, lowerIsBetter: true, format: 'time' as const })),
   { game: 'bobbin', board: 'bb-coins', name: 'Dragon Coins found', lowerIsBetter: false, format: 'number' },
   { game: 'bobbin', board: 'bb-secrets', name: 'Secrets found', lowerIsBetter: false, format: 'number' },
   { game: 'clickety', board: 'clickety-star-stops', name: 'Star stops', lowerIsBetter: false, format: 'number' },

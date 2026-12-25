@@ -1,7 +1,7 @@
 /** The little pop-up scene at each spot of Bobbin's storybook map. */
 import * as THREE from 'three';
 import { cyl, mat, put, rbox, sphere } from '../../hub/toy';
-import { lanternModel, rideModel, vaneModel } from './rooftops';
+import { lanternModel, puffGeo, PUFF_PINK, rideModel, vaneModel } from './rooftops';
 import { decoModel, doorModel, honkington, leafModel, snailModel, treeModel, windmillModel } from './models';
 
 /** A little brick house with a pointed roof and lit windows. */
@@ -56,6 +56,14 @@ export function popUp(id: string): THREE.Group {
       break;
     }
     case '3-f': { const b = decoModel('balloon', 1); add(b.group, 0.1, 0.1, 0.5, 0.3); break; }
+    case '4-1': for (const [x, y, s] of [[-0.6, 0.15, 0.7], [0, 0.65, 0.65], [0.55, 1.2, 0.6]] as const) put(g, puffGeo(), mat(PUFF_PINK, 0.95), x, y, 0).scale.setScalar(s); break;
+    case '4-2': { const r = rideModel({ kind: 'rainbow', x: -1, y: -1.5, x2: 1, y2: -0.6, socks: [] }, () => 1); add(r.group, 0, 0.45, 0, 0.8); break; }
+    case '4-3': {
+      for (const [x, y, w, c] of [[0, 0.4, 1.5, '#C9A7FF'], [0, 1.05, 1.1, '#9EE6C9'], [0, 1.65, 0.7, '#F2729B']] as const) put(g, rbox(w, 0.7, 0.8, 0.26), mat(c, 0.95), x, y, 0);
+      put(g, cyl(0.025, 0.025, 0.6, 6), mat('#7A5233'), 0, 2.2, 0); put(g, rbox(0.4, 0.25, 0.04, 0.02), mat('#FFD84D', 0.6), 0.2, 2.38, 0);
+      break;
+    }
+    case '4-f': for (let i = 0; i < 4; i++) put(g, cyl(0.26, 0.3, 0.1, 12), mat('#B9AE9A', 0.9), (i % 2 ? 0.18 : -0.18), 0.06, 0.55 - i * 0.4); break;
     case '1-2': { const w = windmillModel(); add(w.group, 0, 0, -0.3, 0.32); g.userData.sails = w.sails; break; }
     case '1-g': {
       for (let i = 0; i < 9; i++) {

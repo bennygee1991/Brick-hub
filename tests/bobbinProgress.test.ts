@@ -8,7 +8,7 @@ import { ALL_LEVELS, parseLevel } from '../src/games/bobbin/levels';
 import { bridgeOpen, isOpen, levelProg, mapPath, progress, totals } from '../src/games/bobbin/progress';
 import { finaleCards, FOUND, PAGE_ORDER, PAGES, worldDoneCard } from '../src/games/bobbin/story';
 import { mapBook, startSpread, worldWaiting } from '../src/games/bobbin/mapBook';
-import { ALL_COINS, COMING, FINDS, WORLDS } from '../src/games/bobbin/worlds';
+import { ALL_COINS, COMING, FINDS, SCENES, WORLDS } from '../src/games/bobbin/worlds';
 import * as THREE from 'three';
 
 const L = (done: boolean, coins = [false, false, false], page = false, secrets: string[] = []) => ({ done, coins, page, secrets, bestTime: done ? 50 : null });
@@ -74,8 +74,8 @@ describe('Bobbin’s world table', () => {
   const files = readdirSync('src/games/bobbin/levels').filter((f) => f.endsWith('.tmj')).map((f) => f.slice(0, -4)).sort();
 
   it('knows every map, what is in it and where it stands', () => {
-    expect([...mapPath()].sort()).toEqual(files);
-    expect(Object.keys(FINDS).sort()).toEqual(files);
+    expect(mapPath().filter((id) => !SCENES.includes(id)).sort()).toEqual(files);
+    expect(Object.keys(FINDS).sort()).toEqual([...mapPath()].sort());
     for (const id of files) {
       const d = parseLevel(id, readFileSync(`src/games/bobbin/levels/${id}.tmj`, 'utf8'));
       expect({ coins: d.coins.length, page: !!d.page, secrets: d.secrets.length }, id).toEqual(FINDS[id]);
@@ -99,7 +99,7 @@ describe('Bobbin’s world table', () => {
 
   it('gives every level a time board in the Town Hall, and no board without a level', () => {
     const boards = BOARDS.filter((b) => b.game === 'bobbin' && b.board.endsWith('-time')).map((b) => b.board).sort();
-    expect(boards).toEqual(ALL_LEVELS.map((l) => `bb-${l.id}-time`).sort());
+    expect(boards).toEqual(ALL_LEVELS.filter((l) => !l.scene).map((l) => `bb-${l.id}-time`).sort());
   });
 
   it('opens Puddlewick with 14 Dragon Coins after World 2, and shows its hidden attic only once found', () => {
@@ -125,7 +125,7 @@ describe('Bobbin’s world table', () => {
     expect(c.text).toContain('needs 6 Dragon Coins. You have 4!');
     expect(worldDoneCard(1, 9).text).toContain('it is open');
     expect(finaleCards(1, 4).map((x) => x.scene)).toEqual(['flapaway', 'onward']);
-    expect(ALL_COINS).toBe(39);
+    expect(ALL_COINS).toBe(48);
     expect(worldDoneCard(2, 14)).toMatchObject({ need: 14, coins: 14 });
   });
 

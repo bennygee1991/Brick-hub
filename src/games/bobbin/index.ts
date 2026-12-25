@@ -34,6 +34,7 @@ import { profileFor, type BobbinProfile } from './profiles';
 import { ALL_COINS, bridgeOpen, isOpen, levelProg, mapPath, nextOnPath, progress, totals, type BobbinProgress } from './progress';
 import { levelStars, shopButtons, townCoins } from './rewards';
 import { Sim, type SimEvent, type SimInput } from './sim';
+import { doorState, openTheDoor, playEnding, type Ending } from './ending';
 import { finaleCards, FOUND, INTRO, PAGE_ORDER, PAGES, storyCards, WELCOME, type Card } from './story';
 import { createView, type View } from './view';
 import { COMING, FINDS, WORLDS, worldOfLevel } from './worlds';
@@ -66,7 +67,8 @@ const PLANK = svg(`<rect x="4" y="22" width="56" height="20" rx="5" fill="#D9A06
 /** Bobbin's face in an outfit, for the shop. */
 export function outfitPicture(o: Outfit): string {
   const stripes = o.scarf.map((c, i) => `<rect x="${14 + i * (52 / o.scarf.length)}" y="62" width="${52 / o.scarf.length + 0.5}" height="10" fill="${c}"/>`).join('');
-  const topper = o.topper === 'leaf' ? '<path d="M40 8c6-6 14-4 16 0-6 4-12 4-16 0z" fill="#5DB143"/>'
+  const topper = o.topper === 'horns' ? '<path d="M26 16l-3-13 10 8zM54 16l3-13-10 8z" fill="#FFF1DC" stroke="#23324A" stroke-width="2" stroke-linejoin="round"/><path d="M36 11l4-8 4 8z" fill="#FFD84D"/>'
+    : o.topper === 'leaf' ? '<path d="M40 8c6-6 14-4 16 0-6 4-12 4-16 0z" fill="#5DB143"/>'
     : o.topper === 'stalk' ? '<rect x="38" y="4" width="5" height="10" rx="2" fill="#A86B3C"/>'
       : o.topper === 'star' ? '<path d="M40 1l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFD84D" stroke="#F5A524" stroke-width="1.5"/>'
         : o.topper === 'feather' ? '<path d="M44 14c4-10 12-12 16-12-2 6-8 12-16 12z" fill="#2F3B52"/>' : '';
@@ -102,6 +104,8 @@ interface Session {
   prog: BobbinProgress;
   prof: BobbinProfile;
   offs: (() => void)[];
+  /** The door asked for more coins: the map and Wisp point at every one still hidden, until the game is left. */
+  hunt?: boolean;
   /** Things to remove when leaving the current screen. */
   screen: (() => void)[];
 }
@@ -145,7 +149,7 @@ function openMap() {
   fitCamera();
   stage.sun.position.set(-6, 16, 10);
 
-  const map = mapBook(scene, prog, path, startSpread(prog));
+  const map = mapBook(scene, prog, path, startSpread(prog), !!s.hunt);
 
   // Bobbin on the map
   const bob = bobbinModel(outfitById(prog.outfit));
@@ -261,7 +265,8 @@ function openMap() {
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
     const hit = ray.intersectObjects(map.hits())[0]?.object.userData.hit as MapHit | undefined;
     if (!hit) return;
-    if (hit.i === undefined) notYet(hit.world!);
+    if (hit.book2) { map.wobble(); sfx('whoosh'); toast(s.root, 'Book 2. Coming one day!', 'book'); speak('Book 2. Coming one day!'); }
+    else if (hit.i === undefined) notYet(hit.world!);
     else if (hit.i === at && !walk) enter(); else walkTo(hit.i);
   };
   stage.renderer.domElement.addEventListener('pointerdown', onDown);
@@ -307,10 +312,32 @@ function openMap() {
   });
   stage.start();
 
-  if (isTest()) (window as any).__bobbin = { screen: 'map', prog, openLevel, openMap, openShop: () => openShop(bob), openBook, turnPage, get spread() { return map.spread; }, get turning() { return map.turning; } };
+  if (isTest()) (window as any).__bobbin = { screen: 'map', prog, openLevel, openMap, openShop: () => openShop(bob), openBook, turnPage, get spread() { return map.spread; }, get turning() { return map.turning; }, get book2() { return map.book2; } };
 }
 
 // ---------------------------------------------------------------- storybook and shop
+
+/** The Moonscale Door: the end of the story, or how many more coins it needs. */
+function openEnding() {
+  const s = S!, prog = s.prog;
+  clearScreen(s);
+  s.ctx.setMenuExtras(null);
+  const scene: Ending = playEnding(s.root, prog, outfitById(prog.outfit), {
+    onShort: () => { s.hunt = true; openMap(); },
+    onOpen: () => {
+      const first = openTheDoor(prog);
+      if (first) {
+        town.report({ game: 'bobbin', event: 'world_done', data: { world: 4 } }, s.player);
+        town.report({ game: 'bobbin', event: 'door_opened', data: { coins: totals(prog).coins } }, s.player);
+      }
+      town.report({ game: 'bobbin', event: 'level_finished', data: { level: '4-f', how: 'door' } }, s.player);
+      commit();
+      s.ctx.finish({ stars: 3, coins: first ? 30 : 2, headline: 'The Moonscale Door!' }, { continueLabel: 'Map', onContinue: () => openMap(), onAgain: () => openEnding() });
+    },
+  });
+  s.screen.push(() => scene.dispose());
+  if (isTest()) (window as any).__bobbin = { screen: 'ending', prog, scene, state: doorState(prog), openLevel, openMap };
+}
 
 function openBook() {
   const s = S!;
@@ -338,13 +365,13 @@ function openShop(bob?: { setOutfit(o: Outfit): void }) {
       const owned = prog.owned.includes(o.id);
       const wearing = prog.outfit === o.id;
       const card = h('button', {
-        class: `bb-outfit ${wearing ? 'on' : ''} ${!owned && prog.buttons < o.price ? 'dim' : ''}`, type: 'button',
-        'aria-label': `${o.name}. ${wearing ? 'Wearing it' : owned ? 'Wear it' : `${o.price} Buttons`}`,
+        class: `bb-outfit ${wearing ? 'on' : ''} ${!owned && (o.gift || prog.buttons < o.price) ? 'dim' : ''}`, type: 'button',
+        'aria-label': `${o.name}. ${wearing ? 'Wearing it' : owned ? 'Wear it' : o.gift ?? `${o.price} Buttons`}`,
       });
       card.innerHTML = outfitPicture(o);
       const tag = wearing ? h('span', { class: 'bb-tag on' }, iconSpan(TICK_ICON, 22), 'On')
         : owned ? h('span', { class: 'bb-tag' }, 'Wear')
-          : h('span', { class: 'bb-tag' }, iconSpan(BUTTON_ICON, 22), String(o.price));
+          : o.gift ? h('span', { class: 'bb-tag' }, iconSpan(MOON_COIN(), 22), 'Gift') : h('span', { class: 'bb-tag' }, iconSpan(BUTTON_ICON, 22), String(o.price));
       card.append(h('b', {}, o.name), tag);
       card.addEventListener('click', () => pick(o.id));
       return card;
@@ -352,6 +379,7 @@ function openShop(bob?: { setOutfit(o: Outfit): void }) {
   };
   const pick = (id: OutfitId) => {
     const o = outfitById(id);
+    if (!prog.owned.includes(id) && o.gift) { sfx('oops'); speak(o.gift); return; }
     if (!prog.owned.includes(id)) {
       if (prog.buttons < o.price) { sfx('oops'); speak(`You need ${o.price - prog.buttons} more Buttons for that one.`); return; }
       prog.buttons -= o.price;
@@ -496,6 +524,7 @@ const SOUND: Partial<Record<SimEvent['t'], Sfx>> = {
 let tryOut: LevelData | null = null;
 
 async function openLevel(id: string) {
+  if (levelInfo(id)?.scene) { openEnding(); return; }
   const s = S!;
   clearScreen(s);
   const info = levelInfo(id)!;
@@ -507,7 +536,7 @@ async function openLevel(id: string) {
   const sim = new Sim(data, { profile: s.prof, coinsHad: [...lp.coins], pageHad: lp.page, buttonsHad: prog.buttonsTaken[id] });
   const holder = h('div', { class: 'bb-stage' });
   s.root.append(holder);
-  const view: View = createView(holder, sim, { outfit: outfitById(prog.outfit), wispTrail: s.prof.wispTrail });
+  const view: View = createView(holder, sim, { outfit: outfitById(prog.outfit), wispTrail: s.prof.wispTrail || !!s.hunt, calmCamera: prog.calmCamera ?? s.ctx.tune.id === 'easy' });
   s.screen.push(() => { view.dispose(); holder.remove(); });
   setMusic(info.finale ? 'goose' : worldOfLevel(id)!.music);
   const board = `bb-${id}-time`;
@@ -531,12 +560,33 @@ async function openLevel(id: string) {
   const timer: RunTimer = runTimer(s.root, 'bobbin', board, s.player);
   const bubble = h('div', { class: 'ds-bubble bb-bubble', role: 'status' });
   s.root.append(bubble);
-  const offTouch = touchControls(s.root, [
-    { button: 'b', label: 'Action', colour: 'orange', small: true, icon: ACTION_BTN },
-    { button: 'a', label: 'Jump', colour: 'green' },
-  ]);
-  const actionBtn = s.root.querySelector('.touch .tbtn.small') as HTMLElement | null;
+  const easy = s.ctx.tune.id === 'easy';
+  const bigButtons = () => prog.bigButtons ?? easy, calmCamera = () => prog.calmCamera ?? easy;
+  let offTouch = () => {}, actionBtn: HTMLElement | null = null, jumpBtn: HTMLElement | null = null;
   let actionMode = 'none';
+  /** With nothing to do, the Action button is out of the way for little ones, and only faint for the rest. */
+  const showAction = () => { const c = actionBtn?.parentElement; c?.classList.toggle('bb-off', actionMode === 'none' && bigButtons()); c?.classList.toggle('bb-dim', actionMode === 'none' && !bigButtons()); };
+  const pad = () => {
+    offTouch();
+    offTouch = touchControls(s.root, [
+      { button: 'b', label: 'Action', colour: 'orange', small: true, icon: ACTION_BTN, size: bigButtons() ? 84 : undefined },
+      { button: 'a', label: 'Jump', colour: 'green', size: bigButtons() ? 112 : undefined },
+    ], { mode: bigButtons() ? 'arrows' : 'stick' });
+    actionBtn = s.root.querySelector('.touch .tcell.small .tbtn'); jumpBtn = s.root.querySelector('.touch .tcell:not(.small) .tbtn');
+    actionMode = 'none';
+    showAction();
+  };
+  pad();
+  // Falling without the scarf: a little picture of it by the Jump button, until gliding is an old friend
+  let fall = 0, sinceHint = 6;
+  const glideHint = (dt: number, falling: boolean, held: boolean) => {
+    sinceHint += dt;
+    fall = falling && !held ? fall + dt : 0;
+    if (fall < 0.3 || sinceHint < 6 || (prog.glideSeconds ?? 0) >= 30 || !/^[12]-/.test(id)) return;
+    sinceHint = 0;
+    jumpBtn?.classList.add('bb-glide-hint');
+    s.ctx.timers.after(1.5, () => jumpBtn?.classList.remove('bb-glide-hint'));
+  };
   s.screen.push(() => { top.remove(); timer.dispose(); bubble.remove(); offTouch(); });
 
   // E is Bobbin's Action key (it is not a shared key: Block Builder uses it)
@@ -639,10 +689,13 @@ async function openLevel(id: string) {
     else questionBridge(s, how.key, how.track, { done });
   }
   // The shared pause card, with this level's own Start again and Map
-  s.ctx.setMenuExtras([
+  const extras = () => s.ctx.setMenuExtras([
     { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => { void openLevel(id); } },
     { label: 'Map', icon: 'back', colour: 'blue', onClick: () => openMap() },
+    { label: `Big buttons: ${bigButtons() ? 'on' : 'off'}`, icon: 'play', colour: 'white', onClick: () => { prog.bigButtons = !bigButtons(); commit(); pad(); extras(); } },
+    { label: `Calm camera: ${calmCamera() ? 'on' : 'off'}`, icon: 'moon', colour: 'white', onClick: () => { prog.calmCamera = !calmCamera(); commit(); view.setCalm(calmCamera()); extras(); } },
   ]);
+  extras();
   const pause = () => { if (!ended && !sim.waiting) s.ctx.menu(); };
 
   const finish = () => {
@@ -720,6 +773,7 @@ async function openLevel(id: string) {
     if (!ended) {
       if (!sim.waiting) {
         const inp: SimInput = { x: input.move.x, jumpHeld: input.held('a'), jumpPressed: input.pressed('a'), down: input.move.y < -0.6, up: input.move.y > 0.6, action: input.held('b') || eHeld };
+        const glid = sim.glideTime;
         const n = Math.max(1, Math.ceil(dt / (1 / 60)));
         let changed = false;
         for (let i = 0; i < n && !sim.finished; i++) {
@@ -729,6 +783,8 @@ async function openLevel(id: string) {
           if (sim.waiting) break;
         }
         if (changed) drawHud();
+        if (sim.glideTime > glid) prog.glideSeconds = Math.min(30, (prog.glideSeconds ?? 0) + sim.glideTime - glid);
+        glideHint(dt, sim.hero.vy > 3 && !sim.hero.onGround && !sim.hero.ride, inp.jumpHeld);
         timer.set(sim.time);
       }
       if (endT >= 0 || sim.finished) {
@@ -746,6 +802,8 @@ async function openLevel(id: string) {
       actionBtn.innerHTML = mode === 'door' ? DOOR_BTN : mode === 'seed' ? SEED_BTN : ACTION_BTN;
       actionBtn.setAttribute('aria-label', mode === 'door' ? 'Go in' : mode === 'seed' ? 'Plant' : 'Action');
       actionBtn.classList.toggle('bb-ready', mode !== 'none');
+      actionBtn.classList.toggle('bb-new', mode !== 'none');
+      showAction();
     }
     view.update(dt, vt);
   });

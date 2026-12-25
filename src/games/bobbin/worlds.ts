@@ -38,6 +38,10 @@ export const WORLDS: WorldDef[] = [
     n: 3, name: 'Puddlewick Rooftops', cheer: 'The Lantern Parade!', music: 'rooftops', levels: ['3-1', '3-2', '3-3', '3-g', '3-4', '3-f'], hidden: ['3-g'], finale: '3-f', gate: 14, spread: 1,
     spots: { '3-1': [-9.2, 0.8], '3-2': [-7.2, -0.8], '3-3': [-5.4, 2.4], '3-g': [-7.4, 3.0], '3-4': [-3.7, -0.4], '3-f': [-2.7, 1.3] },
   },
+  {
+    n: 4, name: 'Cloudpeak', cheer: 'The Moonscale Door!', music: 'cloudpeak', levels: ['4-1', '4-2', '4-3', '4-f'], hidden: [], finale: '4-f', gate: 26, spread: 1,
+    spots: { '4-1': [2.6, 2.6], '4-2': [5.2, 1.7], '4-3': [7.8, 0.5], '4-f': [5.4, -0.7] },
+  },
 ];
 
 /** Worlds with a page in the storybook but no levels yet: drawn as question marks until they join WORLDS. */
@@ -46,6 +50,8 @@ export const COMING: { n: number; name: string; gate: number; spread: 0 | 1; spo
   { n: 4, name: 'Cloudpeak', gate: 26, spread: 1, spots: [[2.6, 2.6], [5.2, 1.7], [7.8, 0.5]] },
 ].filter((c) => !WORLDS.some((w) => w.n === c.n)) as never;
 
+/** Told as a scene, with no map to play. */
+export const SCENES = ['4-f'];
 export const worldNo = (id: string): number => Number(id[0]) || 1;
 export const worldOfLevel = (id: string): WorldDef | undefined => WORLDS.find((w) => w.levels.includes(id));
 
@@ -56,6 +62,7 @@ export const FINDS: Record<string, Finds> = {
   '1-1': f(3, true, 2), '1-2': f(3, true, 2), '1-3': f(3, true, 2), '1-4': f(3, true, 2), '1-g': f(1, true, 2), '1-f': f(2, true, 0),
   '2-1': f(3, true, 2), '2-2': f(3, true, 2), '2-3': f(3, true, 2),
   '3-1': f(3, true, 2), '3-2': f(3, true, 2), '3-3': f(3, true, 2), '3-g': f(1, true, 2), '3-4': f(3, true, 2), '3-f': f(2, true, 0),
+  '4-1': f(3, true, 2), '4-2': f(3, true, 2), '4-3': f(3, true, 2), '4-f': f(0, false, 0),
 };
 /** Lanterns to light in each level that has them. */
 export const LANTERNS_IN: Record<string, number> = { '3-1': 5, '3-2': 5, '3-3': 5, '3-4': 5, '3-f': 8 };

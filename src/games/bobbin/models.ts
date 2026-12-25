@@ -139,6 +139,7 @@ export function bobbinModel(outfit: Outfit): BobbinModel {
     if (o.topper === 'leaf') { const l = put(topper, sphere(0.07, 8, 6), felt('#5DB143'), 0.03, 0, 0); l.scale.set(1.4, 0.4, 0.8); }
     if (o.topper === 'stalk') put(topper, cyl(0.02, 0.03, 0.1, 6), mat('#7A5233', 0.8), 0, 0.03, 0);
     if (o.topper === 'feather') { const f = put(topper, sphere(0.05, 8, 6), felt('#2F3B52'), 0, 0.06, -0.04); f.scale.set(0.5, 2, 0.5); f.rotation.x = -0.4; }
+    if (o.topper === 'horns') for (const s of [-1, 1]) { put(topper, cone(0.035, 0.13, 8), felt(PAL.cream), 0.1 * s, 0.01, 0).rotation.z = -0.35 * s; put(topper, cone(0.04, 0.09, 4), felt('#FFD84D'), 0, 0.03 - (s + 1) * 0.03, -0.04 - (s + 1) * 0.06, false); }
     if (o.topper === 'star') { const st = put(topper, new THREE.OctahedronGeometry(0.06), mat('#FFD84D', 0.3, '#7A5233'), 0, 0.05, 0); st.scale.set(1, 1, 0.5); }
   };
   void scarfMats;
@@ -621,6 +622,21 @@ export function spoolModel(): { group: THREE.Group; set(on: boolean): void; upda
       rp.needsUpdate = true;
     },
   };
+}
+
+/** The castle's gong, on two pillow posts. It rings like any other bell. */
+export function gongModel(): { group: THREE.Group; ring(): void; update(dt: number): void } {
+  const g = new THREE.Group();
+  for (const x of [-0.85, 0.85]) { put(g, rbox(0.34, 2.5, 0.34, 0.12), mat('#8B5CF6', 0.9), x, 1.25, 0); put(g, sphere(0.22, 12, 8), mat('#FFD84D', 0.4), x, 2.65, 0); }
+  put(g, rbox(2, 0.2, 0.24, 0.08), mat('#8B5CF6', 0.9), 0, 2.4, 0);
+  const swing = new THREE.Group();
+  swing.position.y = 2.35;
+  g.add(swing);
+  for (const x of [-0.3, 0.3]) put(swing, cyl(0.025, 0.025, 0.55, 5), mat('#FFF8EC', 0.9), x, -0.25, 0);
+  put(swing, cyl(0.68, 0.68, 0.1, 28), mat('#F5A524', 0.3), 0, -1.05, 0).rotation.x = Math.PI / 2;
+  put(swing, cyl(0.42, 0.42, 0.14, 24), mat('#FFD84D', 0.3), 0, -1.05, 0).rotation.x = Math.PI / 2;
+  let ring = 0;
+  return { group: g, ring() { ring = 3; }, update(dt) { ring = Math.max(0, ring - dt); swing.rotation.x = Math.sin(ring * 14) * 0.3 * Math.min(1, ring); } };
 }
 
 export function bellModel(): { group: THREE.Group; ring(): void; update(dt: number): void } {

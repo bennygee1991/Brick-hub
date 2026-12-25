@@ -183,7 +183,7 @@ describe('Hidden rooms', () => {
     expect(groups.length).toBeLessThanOrEqual(4);
     expect(groups.map((c) => [c.secret, c.kind, c.cells.length]).sort()).toEqual([['room', 'lidDeep', 16], ['room', 'roots', 2]]);
     // And in every real level
-    for (const id of ['1-1', '1-2', '1-3', '1-4', '1-g', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '3-g', '3-4']) for (const s of load(id).secrets) expect(coverGroups(load(id)).filter((c) => c.secret === s.id).length, `${id} ${s.id}`).toBeLessThanOrEqual(4);
+    for (const id of ['1-1', '1-2', '1-3', '1-4', '1-g', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '3-g', '3-4', '4-1', '4-2', '4-3']) for (const s of load(id).secrets) expect(coverGroups(load(id)).filter((c) => c.secret === s.id).length, `${id} ${s.id}`).toBeLessThanOrEqual(4);
   });
 });
 
@@ -232,7 +232,7 @@ describe('Bobbin in Brick Town', () => {
     levelProg(prog, '2-1').done = true;
     expect(isOpen(prog, '2-2')).toBe(true);
     expect(nextOnPath('1-f')).toBe('2-1');
-    expect(ALL_COINS).toBe(39);
+    expect(ALL_COINS).toBe(48);
   });
 });
 

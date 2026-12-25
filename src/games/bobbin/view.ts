@@ -9,7 +9,7 @@ import { mat, put, rbox, sphere } from '../../hub/toy';
 import { coverGroups, underground } from './covers';
 import type { LevelData, Theme } from './levels';
 import {
-  acornModel, baddieModel, leafModel, bellModel, bloomModel, bobbinModel, cartModel, clueProp, clueStoneModel, decoModel, doorModel, dragonCoinModel, honkington,
+  acornModel, baddieModel, leafModel, bellModel, gongModel, bloomModel, bobbinModel, cartModel, clueProp, clueStoneModel, decoModel, doorModel, dragonCoinModel, honkington,
   itemModel, pageModel, PAL, sailModel, snailModel, spoolModel, wispModel, type BaddieModel, type BobbinModel,
 } from './models';
 import type { Outfit } from './outfits';
@@ -28,6 +28,7 @@ const LOOKS: Record<Theme, Look> = {
   rooftops: { sky: '#2B2F6B', grass: '#5DB143', earth: '#D9774B', earthDark: '#B5523B', back: '#5B3FA8', hills: ['#5B3FA8', '#8B5CF6', '#C9A7FF'], fog: [30, 95], night: true },
   attic: { sky: '#2B2F6B', grass: '#D9A066', earth: '#D9A066', earthDark: '#A86B3C', back: '#7A5233', hills: ['#5B3FA8', '#8B5CF6', '#C9A7FF'], fog: [40, 110], night: true },
   cloudpeak: { sky: '#FFC2A1', grass: '#9EE6C9', earth: '#C9A7FF', earthDark: '#8B5CF6', back: '#C9A7FF', hills: ['#FFF1A8', '#FFC2A1', '#C9A7FF'], fog: [40, 110] },
+  castle: { sky: '#FFC2A1', grass: '#F7A8B8', earth: '#FFF1DC', earthDark: '#D9C9A8', back: '#C9A7FF', hills: ['#FFF1A8', '#FFC2A1', '#C9A7FF'], fog: [40, 110] },
 };
 
 const DEPTH = 1.8;
@@ -102,7 +103,7 @@ function letGo(view: object): void {
   for (const [k, c] of texCache) if (c.uses.delete(view) && !c.uses.size) { c.tex.dispose(); texCache.delete(k); }
 }
 
-export interface ViewOpts { outfit: Outfit; wispTrail: boolean }
+export interface ViewOpts { outfit: Outfit; wispTrail: boolean; /** Slower to look ahead and to follow. */ calmCamera?: boolean }
 
 export interface View {
   stage: Stage;
@@ -111,14 +112,19 @@ export interface View {
   burst(x: number, y: number, n: number, colour: string, kind?: 'dot' | 'star' | 'fluff' | 'leaf', speed?: number): void;
   ringBell(): void;
   honkAway(t: number): void;
+  setCalm(on: boolean): void;
   setOutfit(o: Outfit): void;
   /** Screen position of a tile point (for little pop-up numbers). */
   toScreen(x: number, y: number): { x: number; y: number };
   dispose(): void;
 }
 
+/** A calm camera is slow until Bobbin gets far from the middle: he must never run off the page. */
+export const keepUp = (gap: number, slow: number): number => slow + (1 - slow) * Math.min(1, Math.max(0, Math.abs(gap) - 2) / 2);
+
 export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View {
   const d: LevelData = sim.d;
+  let calmCam = !!o.calmCamera;
   const look = LOOKS[d.theme];
   const me = {}, texMat = cardFor(me);
   const stage = createStage(container, { sky: look.sky, fov: 34, action: true, saverFps: 30 });
@@ -138,7 +144,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   // ---------------------------------------------------------------- tiles
   const isFront = (t: B) => isSolid(t) || isPretend(t);
   // Up on the rooftops and in the clouds, only a hidden room has a wall behind it
-  const airy = ['rooftops', 'attic', 'cloudpeak'].includes(d.theme);
+  const airy = ['rooftops', 'attic', 'cloudpeak', 'castle'].includes(d.theme);
   const deepAt = (x: number, y: number) => underground(g, x, y) && (!airy || d.secrets.some((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h));
 
   type Inst = { geo: THREE.BufferGeometry; mat: THREE.Material; list: THREE.Matrix4[]; colours?: THREE.Color[]; cast?: boolean };
@@ -167,6 +173,8 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   const cloudPuff = new THREE.SphereGeometry(0.42, 12, 8);
   // World 3's roofs, made only where a map has them
   const roofMat = () => (roofs.r ??= texMat('#C2410C', 'roof', 0.8)), slateMat = () => (roofs.s ??= texMat('#66768D', 'roof', 0.7)), brickMat = () => (roofs.b ??= texMat('#D9774B', 'brick', 0.9));
+  const sky = d.theme === 'cloudpeak' || d.theme === 'castle', pillowBlock = rbox(1.06, 1.06, DEPTH + 0.1, 0.2, 1), pillows = new Map<string, THREE.Material>();
+  const pillowMat = (c: string) => { let m = pillows.get(c); if (!m) pillows.set(c, (m = texMat(c, 'pillow', 0.95))); return m; };
   const roofs: { r?: THREE.Material; s?: THREE.Material; b?: THREE.Material } = {};
   const ridge = rbox(1.02, 0.16, DEPTH + 0.16, 0.06, 1);
   const gutterGeo = rbox(1.01, 0.34, DEPTH * 0.7, 0.14, 2), gutterLip = rbox(1.01, 0.1, DEPTH * 0.7 + 0.14, 0.04, 1);
@@ -189,12 +197,15 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     } else if (t === B.Roof || t === B.Slate) {
       add(t === B.Roof ? 'roof' : 'slate', box, t === B.Roof ? roofMat() : slateMat(), M(cx, cy), tint(0.88, x, y));
       if (open) add('ridge', ridge, mat(t === B.Roof ? '#D9774B' : '#94A3B8', 0.7), M(cx, cy + 0.5, 0));
+    } else if (sky && t === B.Brick) {
+      const c = (x * 3 + y * 5) % 4 ? '#C9A7FF' : '#9EE6C9';
+      add(`pillow${c}`, pillowBlock, pillowMat(c), M(cx, cy), tint(0.9, x, y));
     } else if (t === B.Brick || t === B.Chimney) {
       add('brick', box, brickMat(), M(cx, cy), tint(0.88, x, y));
       if (open && t === B.Chimney) add('chimcap', ridge, mat('#FFF8EC', 0.7), M(cx, cy + 0.42, 0, 1.12, 1.9, 1.04));
       else if (open) add('coping', ridge, mat('#D9C9A8', 0.8), M(cx, cy + 0.48, 0));
     } else if (t === B.Sill) {
-      if (d.theme === 'cloudpeak') { add('quilt', ledgeGeo, mat(['#C9A7FF', '#9EE6C9', '#FFF1A8'][x % 3], 0.95), M(cx, cy + 0.4, 0)); continue; }
+      if (sky) { add('quilt', ledgeGeo, mat(['#C9A7FF', '#9EE6C9', '#FFF1A8'][x % 3], 0.95), M(cx, cy + 0.4, 0)); continue; }
       add('sill', ledgeGeo, mat('#FFF8EC', 0.7), M(cx, cy + 0.4, 0));
       add('sillbox', rbox(0.96, 0.22, 0.3, 0.05, 1), mat('#A86B3C', 0.8), M(cx, cy + 0.24, 0.62), undefined, false);
       for (const dx of [-0.3, 0, 0.3]) add('bloom', lip, mat('#F2729B', 0.7), M(cx + dx, cy + 0.42, 0.66, 0.6, 0.6, 0.6), undefined, false);
@@ -222,7 +233,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     // Behind a brick wall the hidden part is brick, a shade paler where Bobbin can walk in; in the attic it is planks
     if (d.theme === 'rooftops') Object.assign(wall, { roots: () => texMat('#D9A066', 'brick', 0.9), lid: () => texMat('#D9774B', 'brick', 0.9), lidDeep: () => texMat('#D9774B', 'brick', 0.9), puddle: () => texMat('#C2410C', 'roof', 0.8) });
     if (d.theme === 'attic') Object.assign(wall, { roots: () => texMat('#D9A066', 'wood'), lid: () => texMat(PAL.wood, 'wood'), lidDeep: () => texMat(PAL.wood, 'wood') });
-    if (d.theme === 'cloudpeak') Object.assign(wall, { roots: () => texMat('#F2729B', 'pillow', 0.95), lid: () => texMat('#C9A7FF', 'pillow', 0.95), lidDeep: () => texMat('#C9A7FF', 'pillow', 0.95) });
+    if (sky) Object.assign(wall, { roots: () => texMat('#F2729B', 'pillow', 0.95), lid: () => texMat('#C9A7FF', 'pillow', 0.95), lidDeep: () => texMat('#C9A7FF', 'pillow', 0.95) });
     for (const c of covers) {
       const m = wall[c.kind]();
       m.transparent = !!c.secret;
@@ -273,7 +284,8 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     back.add(edge);
   };
   const groundTop = -(d.theme === 'burrow' ? 6 : surface(Math.floor(d.start.x)));
-  const behind = d.theme === 'rooftops' ? villageBackdrop(d, groundTop) : d.theme === 'attic' ? atticBackdrop(d) : d.theme === 'cloudpeak' ? cloudBackdrop(d, groundTop) : null;
+  const clouded = d.theme === 'cloudpeak' || d.theme === 'castle';
+  const behind = d.theme === 'rooftops' ? villageBackdrop(d, groundTop) : d.theme === 'attic' ? atticBackdrop(d) : clouded ? cloudBackdrop(d, groundTop) : null;
   if (behind) back.add(behind.group);
   else if (d.theme === 'burrow') {
     // A sky with hills at the top, and the deep warm earth below
@@ -370,8 +382,8 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   const puffCells: { x: number; y: number; t: number }[] = [];
   for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (tileAt(g, x, y) === B.Puff) puffCells.push({ x, y, t: 0 });
   const puffAt = new Map(puffCells.map((c) => [c.y * g.w + c.x, c]));
-  const puffMesh = puffCells.length ? new THREE.InstancedMesh(puffGeo(), mat(PUFF_PINK, 0.95), puffCells.length) : null;
-  if (puffMesh) { puffMesh.castShadow = true; scene.add(puffMesh); }
+  const puffMesh = puffCells.length ? new THREE.InstancedMesh(d.theme === 'castle' ? rbox(1.02, 0.62, DEPTH * 0.95, 0.24, 2) : puffGeo(), d.theme === 'castle' ? mat('#FFFFFF', 0.95) : mat(PUFF_PINK, 0.95), puffCells.length) : null;
+  if (puffMesh) { if (d.theme === 'castle') puffCells.forEach((c, i) => puffMesh.setColorAt(i, new THREE.Color(c.x >> 1 & 1 ? '#C9A7FF' : '#9EE6C9'))); puffMesh.castShadow = true; scene.add(puffMesh); }
   const drawPuff = (c: { x: number; y: number; t: number }, i: number) => { const k = Math.sin(c.t * 14) * c.t * 0.9; puffMesh!.setMatrixAt(i, mx4.compose(v3.set(c.x + 0.5, Y(c.y) - 0.42, 0), q.identity(), s3.set(1 + k * 0.25, 1 - k * 0.5, 1 + k * 0.25))); };
   // Cloud stairs: a star marks the step to land on, and the rest wait as faint outlines
   const stairs = d.stairs.map((st) => {
@@ -384,7 +396,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   const page = sim.page ? (() => { const m = pageModel(); m.position.set(sim.page!.x + 0.5, Y(sim.page!.y) - 0.5, 0.25); scene.add(m); return m; })() : null;
   const items = sim.items.map((it) => { const m = itemModel(it.kind); m.position.set(it.x + 0.5, Y(it.y) - 0.5, 0.2); scene.add(m); return { it, m }; });
   const spools = d.spools.map((s) => { const m = spoolModel(); m.group.position.set(s.x + 0.5, Y(s.y) - 1, -0.3); scene.add(m.group); return m; });
-  const bell = d.bell ? (() => { const m = bellModel(); m.group.position.set(d.bell!.x + 0.5, Y(d.bell!.y) - 1, -0.3); scene.add(m.group); return m; })() : null;
+  const bell = d.bell ? (() => { const m = d.theme === 'castle' ? gongModel() : bellModel(); m.group.position.set(d.bell!.x + 0.5, Y(d.bell!.y) - 1, -0.3); scene.add(m.group); return m; })() : null;
   const stones = d.clues.filter((c) => c.kind === 'stone').map((c) => { const m = clueStoneModel(c.pic); m.group.position.set(c.x + 0.5, Y(c.y) - 1, -0.55); scene.add(m.group); return { c, m }; });
   for (const dr of d.doors) { const m = doorModel(dr.kind); m.position.set(dr.x, Y(dr.y) - 1, -0.2); scene.add(m); }
   for (const br of d.bridges) {
@@ -640,13 +652,14 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
     // Camera: follow Bobbin with a little look-ahead, stay inside the page
     const aspect = camera.aspect;
     const halfW = halfH * aspect;
-    cam.look += (h.facing * 2.2 - cam.look) * Math.min(1, dt * 2);
+    const slow = calmCam ? 0.5 : 1;
+    cam.look += (h.facing * 2.2 * slow - cam.look) * Math.min(1, dt * 2 * slow);
     let tx = hx + cam.look, ty = Y(h.y) + 1.2;
     if (sim.cart) tx = sim.cart.x + 1.5 + halfW * 0.35;
     tx = Math.max(halfW - 0.5, Math.min(g.w - halfW + 0.5, tx));
     ty = Math.min(halfH - 0.8, Math.max(-g.h + halfH - 0.3, ty));
-    cam.x += (tx - cam.x) * Math.min(1, dt * 5);
-    cam.y += (ty - cam.y) * Math.min(1, dt * 3.5);
+    cam.x += (tx - cam.x) * Math.min(1, dt * 5 * keepUp(tx - cam.x, slow));
+    cam.y += (ty - cam.y) * Math.min(1, dt * 3.5 * keepUp(ty - cam.y, slow));
     camera.position.set(cam.x, cam.y + 1.4, DIST);
     camera.lookAt(cam.x, cam.y, 0);
     stage.sun.position.set(cam.x - 6, cam.y + 14, 10);
@@ -661,6 +674,7 @@ export function createView(container: HTMLElement, sim: Sim, o: ViewOpts): View 
   return {
     stage, bobbin, update, burst,
     ringBell() { bell?.ring(); },
+    setCalm(on) { calmCam = on; },
     honkAway(t) { if (honk) honk.flyAway = t; },
     setOutfit(x) { bobbin.setOutfit(x); },
     toScreen(x, y) {

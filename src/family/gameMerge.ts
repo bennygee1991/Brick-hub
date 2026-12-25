@@ -104,7 +104,7 @@ const RULES: Record<string, Rules> = {
     levels: { each: { of: { done: 'or', coins: 'flags', page: 'or', secrets: 'union', bestTime: 'min' } } },
     owned: 'union', buttonsAll: 'max', seenIntro: 'or', seenFinale: 'or', glade: 'or', seenWood: 'or',
     version: 'max', worlds: { each: { of: { seenWelcome: 'or', done: 'or' } } }, found: { each: 'or' }, door: { of: { opened: 'or', flown: 'or' } },
-    lanterns: { each: 'max' }, buttonsTaken: { each: 'union' },
+    lanterns: { each: 'max' }, glideSeconds: 'max', buttonsTaken: { each: 'union' },
     // Every Button ever found, less the most that either copy has spent
     buttons: (a, b, A, B) => {
       const all = Math.max(A.buttonsAll ?? 0, B.buttonsAll ?? 0);

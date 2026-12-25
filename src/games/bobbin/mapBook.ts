@@ -5,14 +5,16 @@
 import * as THREE from 'three';
 import { PAL } from '../../core/palette';
 import { cyl, mat, put, rbox, sphere } from '../../hub/toy';
+import { isCalm } from '../../core/calm';
 import { levelInfo } from './levels';
+import { crumpetModel } from './marmalade';
 import { popUp } from './mapPops';
 import { bridgeOpen, gateOf, isOpen, levelProg, mapPath, totals, type BobbinProgress } from './progress';
 import { levelStars } from './rewards';
 import { ALL_COINS, COMING, FINDS, LANTERNS_IN, WORLDS, worldOfLevel } from './worlds';
 
 type Side = 0 | 1;
-export interface MapHit { /** Place on the path. */ i?: number; /** A world that is not open to walk to yet. */ world?: number }
+export interface MapHit { /** Place on the path. */ i?: number; /** A world that is not open to walk to yet. */ world?: number; /** The closed book on the table. */ book2?: boolean }
 export interface MapBook {
   readonly spread: 0 | 1;
   readonly turning: boolean;
@@ -23,6 +25,9 @@ export interface MapBook {
   turn(to: 0 | 1): boolean;
   update(dt: number, time: number): void;
   onTurned: () => void;
+  /** The second book, when it is there. */
+  readonly book2: THREE.Object3D | null;
+  wobble(): void;
 }
 
 export const spreadOf = (id: string): 0 | 1 => worldOfLevel(id)?.spread ?? 0;
@@ -68,6 +73,10 @@ const badge = (text: string, colour: string) => sign(picture(128, 128, (x) => {
   x.fillText(text, 64, 68);
 }), 0.75, 0.75);
 
+const coinSign = () => sign(picture(96, 96, (x) => {
+  x.fillStyle = '#FFD84D'; x.strokeStyle = '#F5A524'; x.lineWidth = 8; x.beginPath(); x.arc(48, 48, 40, 0, 7); x.fill(); x.stroke();
+  x.fillStyle = '#F5A524'; x.beginPath(); x.arc(48, 48, 24, 0, 7); x.fill(); x.fillStyle = '#FFD84D'; x.beginPath(); x.arc(58, 44, 20, 0, 7); x.fill();
+}), 0.8, 0.8);
 /** A paper lantern, glowing when every lantern in the level has been lit. */
 const lampSign = (on: boolean) => sign(picture(96, 128, (x) => {
   if (on) { x.fillStyle = 'rgba(255,241,168,.6)'; x.beginPath(); x.arc(48, 68, 46, 0, 7); x.fill(); }
@@ -138,7 +147,7 @@ function bridgeModel(): THREE.Group {
 }
 
 /** The Moonscale Door, standing up, with a slot for every Dragon Coin there is to find. */
-function moonscaleDoor(coins: number): THREE.Group {
+function moonscaleDoor(coins: number, opened: boolean): THREE.Group {
   const door = new THREE.Group();
   put(door, cyl(2.3, 2.4, 0.4, 40), mat('#B9AE9A', 0.85), 0, 0, 0).rotation.x = Math.PI / 2;
   put(door, cyl(1.55, 1.55, 0.45, 40), mat('#5B3FA8', 0.6), 0, 0, 0.02).rotation.x = Math.PI / 2;
@@ -154,14 +163,39 @@ function moonscaleDoor(coins: number): THREE.Group {
   door.position.y = 2.45;
   const g = new THREE.Group();
   g.scale.setScalar(0.82);
+  if (opened) {
+    // Rolled aside, with the warm light coming out
+    door.position.x = 2.7; door.rotation.z = -1.2; door.scale.setScalar(0.9);
+    put(g, cyl(2.3, 2.4, 0.3, 40), mat('#B9AE9A', 0.85), -0.9, 2.45, -0.3).rotation.x = Math.PI / 2;
+    put(g, cyl(1.9, 1.9, 0.34, 40), mat('#F5A524', 0.9, '#B5523B'), -0.9, 2.45, -0.28).rotation.x = Math.PI / 2;
+    const c = crumpetModel(); c.group.position.set(-0.9, 0.55, 0.1); c.group.scale.setScalar(2.3); g.add(c.group);
+  }
   g.add(door);
   return g;
+}
+
+/** Book 2: teal cloth, a ribbon, and somebody small keeping the place. */
+function closedBook(): THREE.Group {
+  const g = new THREE.Group(), cloth = mat('#2EC4B6', 0.85);
+  put(g, rbox(3, 0.12, 2.1, 0.05), cloth, 0, -0.2, 0);
+  put(g, rbox(2.8, 0.3, 1.95, 0.05), mat('#FFF8EC', 0.95), 0.05, 0, 0);
+  put(g, rbox(3, 0.12, 2.1, 0.05), cloth, 0, 0.2, 0);
+  put(g, rbox(0.14, 0.5, 2.1, 0.05), cloth, -1.46, 0, 0);
+  put(g, rbox(0.24, 0.55, 2.2, 0.04), mat('#FFD84D', 0.6), 0.75, 0, 0);
+  for (const s of [-1, 1]) put(g, sphere(0.2, 10, 8), mat('#FFD84D', 0.6), 0.75 + 0.2 * s, 0.34, 0).scale.set(1.2, 0.5, 0.7);
+  const two = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ transparent: true, map: picture(128, 128, (x) => { x.fillStyle = '#FFF8EC'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.fillStyle = '#23324A'; x.font = '700 92px Fredoka, ui-rounded, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('2', 64, 70); }) }));
+  two.rotation.x = -Math.PI / 2; two.position.set(-0.4, 0.27, 0);
+  g.add(two);
+  const c = crumpetModel(false); c.group.position.set(1.35, 0.02, -0.5); c.group.scale.setScalar(1.1); g.add(c.group);
+  g.rotation.y = 0.14;
+  const out = new THREE.Group(); out.add(g);
+  return out;
 }
 
 /** Is a world waiting for the one before it to be finished? */
 export const worldWaiting = (prog: BobbinProgress, n: number): boolean => n > 1 && !prog.worlds[n - 1]?.done;
 
-export function mapBook(scene: THREE.Scene, prog: BobbinProgress, path: string[], start: 0 | 1): MapBook {
+export function mapBook(scene: THREE.Scene, prog: BobbinProgress, path: string[], start: 0 | 1, hunt = false): MapBook {
   const spots: Record<string, [number, number]> = Object.assign({}, ...WORLDS.map((w) => w.spots));
   const have = totals(prog).coins;
 
@@ -216,7 +250,7 @@ export function mapBook(scene: THREE.Scene, prog: BobbinProgress, path: string[]
     half(spread, x).add(g);
     pops.push({ g, spread, open, delay: 0.25 + n * 0.12 });
   };
-  const taps: THREE.Object3D[][] = [[], []];
+  const taps: THREE.Object3D[][] = [[], []], pulses: THREE.Sprite[] = [];
   const hitMat = new THREE.MeshBasicMaterial({ visible: false }), hitGeo = cyl(1.1, 1.1, 2, 10), discGeo = cyl(0.72, 0.72, 0.08, 28);
   const tap = (spread: number, x: number, z: number, what: MapHit) => { const m = put(half(spread, x), hitGeo, hitMat, x, 1, z, false); m.userData.hit = what; taps[spread].push(m); };
 
@@ -229,6 +263,7 @@ export function mapBook(scene: THREE.Scene, prog: BobbinProgress, path: string[]
     pop(g, spread, x, z, open, i);
     label(spread, badge(String(levelInfo(id)!.n || '★'), open ? (lp.done ? '#FFD84D' : '#FFFFFF') : '#CBD5E1'), x + 0.75, 0.9, z + 0.6);
     if (LANTERNS_IN[id] && open) label(spread, lampSign((prog.lanterns[id] ?? 0) >= LANTERNS_IN[id]), x - 0.8, 0.75, z + 0.6);
+    if (hunt && open && lp.coins.some((c) => !c)) { const c = coinSign(); label(spread, c, x, 2.1, z + 0.4); pulses.push(c); }
     if (lp.done) label(spread, starSlots(levelStars(lp, FINDS[id])), x, 0.42, z + 1.05);
     tap(spread, x, z, { i });
   });
@@ -256,7 +291,17 @@ export function mapBook(scene: THREE.Scene, prog: BobbinProgress, path: string[]
     label(spread, gateSign(gateOf(n), have), x, n === 3 ? 1.5 : 1.75, z - 0.6);
     tap(spread, x, z, { world: n });
   }
-  pop(moonscaleDoor(have), 1, 5.4, -2.3, true, 3);
+  pop(moonscaleDoor(have, prog.door.opened), 1, 5.4, -2.3, true, 3);
+
+  // When the story is over there is another book on the table, still shut
+  let book2: THREE.Group | null = null, wob = 0;
+  if (prog.door.opened) {
+    book2 = closedBook();
+    book2.position.set(-2.6, 0, 6.7);
+    scene.add(book2);
+    const m = put(book2, cyl(1.6, 1.6, 1.6, 10), hitMat, 0, 0.5, 0, false); m.userData.hit = { book2: true } satisfies MapHit;
+    taps[0].push(m); taps[1].push(m);
+  }
 
   let spread = start, turn: { to: 0 | 1; t: number } | null = null, risen = 0;
   const show = () => halves.forEach((h2, k) => h2.forEach((g) => { g.visible = k === spread; g.rotation.z = 0; g.position.y = 0; }));
@@ -269,6 +314,8 @@ export function mapBook(scene: THREE.Scene, prog: BobbinProgress, path: string[]
     hits: () => (turn ? [] : taps[spread]),
     spot: (id) => spots[id],
     onTurned() {},
+    get book2() { return book2; },
+    wobble() { wob = 1; },
     turn(to) {
       if (turn || to === spread) return false;
       turn = { to, t: 0 };
@@ -277,6 +324,8 @@ export function mapBook(scene: THREE.Scene, prog: BobbinProgress, path: string[]
     },
     update(dt, time) {
       risen += dt;
+      if (book2) { wob = Math.max(0, wob - dt); book2.rotation.z = Math.sin(time * 26) * 0.09 * wob; book2.position.y = Math.abs(Math.sin(time * 13)) * 0.18 * wob; }
+      for (const c of pulses) c.scale.setScalar(isCalm() ? 0.8 : 0.8 + Math.sin(time * 4) * 0.12);
       for (const p of pops) {
         if (p.spread !== spread && !turn) continue;
         const goal = p.open && !turn ? 0 : -Math.PI / 2 + 0.02;

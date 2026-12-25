@@ -15,9 +15,9 @@
 import { z } from 'zod';
 import { BOBBIN_LEVEL_NAMES } from './levelNames';
 import { LAST_TILE, type Grid, type Ride } from './physics';
-import { COINS_IN, worldNo, WORLDS } from './worlds';
+import { COINS_IN, SCENES, worldNo, WORLDS } from './worlds';
 
-export type Theme = 'meadow' | 'burrow' | 'glade' | 'cart' | 'wood' | 'dusk' | 'rooftops' | 'attic' | 'cloudpeak';
+export type Theme = 'meadow' | 'burrow' | 'glade' | 'cart' | 'wood' | 'dusk' | 'rooftops' | 'attic' | 'cloudpeak' | 'castle';
 export type BaddieKind = 'beetle' | 'puffball' | 'gosling' | 'thistlehog' | 'crow' | 'nightgosling' | 'pigeon' | 'roly' | 'skygosling';
 export type NpcKind = 'dozy' | 'thimbleby' | 'owl' | 'countess';
 export type ClueKind = 'trail' | 'crack' | 'birds' | 'rabbit' | 'chimes' | 'stone' | 'reflection' | 'wobble' | 'wisp';
@@ -34,12 +34,15 @@ export interface LevelInfo {
   /** Hidden levels open through a secret exit. */
   hidden?: boolean;
   finale?: boolean;
+  /** Played as a scene, with no map. */
+  scene?: boolean;
 }
 
 /** What each level teaches. Its name is in levelNames.ts, and its world and order in worlds.ts. */
 const TEACHES: Record<string, string> = {
   '1-1': 'Run, jump and glide', '1-2': 'Windmill sails and Bumblebeetles', '1-3': 'Burrows and the Bounce Bloom', '1-4': 'Puffballs, Sleepy Snails and a bridge',
   '1-g': 'A hidden Button garden', '1-f': 'The runaway hay cart',
+  '4-1': 'Bouncy clouds and cloud stairs', '4-2': 'Rainbow slides', '4-3': 'A castle made of pillows', '4-f': 'The great round door',
   '3-1': 'Run up walls and light lanterns', '3-2': 'Washing lines and bouncy socks', '3-3': 'Chimney puffs and weathervanes', '3-g': 'Gran\'s attic of Buttons', '3-4': 'Cogs and clock hands', '3-f': 'A paper boat in the lantern parade',
   '2-1': 'Leaf platforms that drift down', '2-2': 'Glide up on the wind', '2-3': 'Rope bridges at owl-light',
 };
@@ -50,7 +53,7 @@ export const ALL_LEVELS: LevelInfo[] = WORLDS.flatMap((w) => {
   const path = w.levels.filter((id) => !w.hidden.includes(id));
   return w.levels.map((id) => ({
     id, n: w.hidden.includes(id) ? 0 : path.indexOf(id) + 1, name: BOBBIN_LEVEL_NAMES.find(([x]) => x === id)?.[1] ?? id, teaches: TEACHES[id] ?? '',
-    hidden: w.hidden.includes(id) || undefined, finale: RIDES.includes(id) || undefined,
+    hidden: w.hidden.includes(id) || undefined, finale: RIDES.includes(id) || undefined, scene: SCENES.includes(id) || undefined,
   }));
 });
 const ofWorld = (n: number) => ALL_LEVELS.filter((l) => worldNo(l.id) === n);
@@ -59,6 +62,8 @@ export const WORLD1 = ofWorld(1);
 export const WORLD2 = ofWorld(2);
 /** World 3, Puddlewick Rooftops: washing lines, chimney puffs and a clock tower, at night. */
 export const WORLD3 = ofWorld(3);
+/** World 4, Cloudpeak, above the clouds. The last of it is the Moonscale Door, which is a scene and not a map. */
+export const WORLD4 = ofWorld(4);
 export const worldOf = worldNo;
 export const levelInfo = (id: string) => ALL_LEVELS.find((l) => l.id === id);
 
@@ -150,7 +155,7 @@ const BADDIES: BaddieKind[] = ['beetle', 'puffball', 'gosling', 'thistlehog', 'c
 const NPCS: NpcKind[] = ['dozy', 'thimbleby', 'owl', 'countess'];
 const CLUES: ClueKind[] = ['trail', 'crack', 'birds', 'rabbit', 'chimes', 'stone', 'reflection', 'wobble', 'wisp'];
 const ITEMS: ItemKind[] = ['seed', 'berry', 'puff'];
-const THEMES: Theme[] = ['meadow', 'burrow', 'glade', 'cart', 'wood', 'dusk', 'rooftops', 'attic', 'cloudpeak'];
+const THEMES: Theme[] = ['meadow', 'burrow', 'glade', 'cart', 'wood', 'dusk', 'rooftops', 'attic', 'cloudpeak', 'castle'];
 
 /** Turn a Tiled map into level data. Throws a readable error if the map is not right. */
 export function parseLevel(id: string, text: string): LevelData {

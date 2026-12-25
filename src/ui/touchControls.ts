@@ -71,7 +71,7 @@ export const HINT_TIMES = 3;
 export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   { button: 'b', label: 'Spin', colour: 'orange', small: true },
   { button: 'a', label: 'Jump', colour: 'green' },
-], opts: { onTap?: (e: PointerEvent) => void; /** No stick (button-only games). */ noStick?: boolean; /** Anywhere on the buttons' half of the screen presses this one too. */ tapHalf?: Button } = {}): TouchPad {
+], opts: { onTap?: (e: PointerEvent) => void; /** No stick (button-only games). */ noStick?: boolean; /** 'arrows': two big buttons, left and right, in place of the stick. For the youngest, in side-on games. */ mode?: 'stick' | 'arrows'; /** Anywhere on the buttons' half of the screen presses this one too. */ tapHalf?: Button } = {}): TouchPad {
   const style = controlStyle();
   const prefs = touchPrefs();
   const root = h('div', { class: `touch ${style === 'arrows' ? 'arrows' : ''} ${touchClasses()}` });
@@ -178,12 +178,13 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   zone.addEventListener('pointercancel', end);
   zone.addEventListener('lostpointercapture', end);
   // Belt and braces: anything that steals focus or hides the page lets go of the stick
-  const letGo = () => release();
-  const onVis = () => { if (document.hidden) release(); };
+  let letWalk = (_finger?: number) => {};
+  const letGo = () => { release(); letWalk(); };
+  const onVis = () => { if (document.hidden) letGo(); };
   window.addEventListener('blur', letGo);
   document.addEventListener('visibilitychange', onVis);
   // A finger lifted outside the zone while capture was lost still ends the push
-  const winUp = (e: PointerEvent) => { if (e.pointerId === pid) end(e); };
+  const winUp = (e: PointerEvent) => { if (e.pointerId === pid) end(e); if (pushing.has(e.pointerId)) letWalk(e.pointerId); };
   window.addEventListener('pointerup', winUp, true);
   window.addEventListener('pointercancel', winUp, true);
 
@@ -215,7 +216,27 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
     cells.set(d.button, { b, cap });
     buttons.append(h('div', { class: `tcell ${d.small ? 'small' : ''}` }, b, cap));
   }
-  if (opts.noStick) zone.style.display = 'none';
+  // Two big arrows: left and right, always full speed. Sliding a thumb from one to the other works too
+  const walk = opts.mode === 'arrows' ? h('div', { class: 'walkers' }) : null;
+  const pushing = new Map<number, -1 | 1>();
+  if (walk) {
+    root.classList.add('walk');
+    const ways = ([-1, 1] as const).map((way) => ({ way, b: h('button', { class: 'btn round tbtn blue walker', type: 'button', 'aria-label': way < 0 ? 'Left' : 'Right', html: svg(`<path d="${way < 0 ? 'M42 10L16 32l26 22z' : 'M22 10l26 22-26 22z'}" fill="${W}" stroke="${W}" stroke-width="7" stroke-linejoin="round"/>`) }) }));
+    const push = () => { const last = [...pushing.values()].pop() ?? 0; ways.forEach((x) => x.b.classList.toggle('down', x.way === last)); input.setTouchStick(last, 0); };
+    const at = (e: PointerEvent): -1 | 1 => { const r = walk.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? -1 : 1; };
+    walk.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); hideHint(0);
+      const on = ways.find((x) => x.b.contains(e.target as Node))?.way ?? at(e);
+      try { walk.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      pushing.set(e.pointerId, on); push();
+    });
+    walk.addEventListener('pointermove', (e) => { if (!pushing.has(e.pointerId) || at(e) === pushing.get(e.pointerId)) return; pushing.set(e.pointerId, at(e)); push(); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) walk.addEventListener(ev, (e) => { if (pushing.delete(e.pointerId)) push(); });
+    walk.append(...ways.map((x) => x.b));
+    letWalk = (finger) => { if (finger === undefined) pushing.clear(); else pushing.delete(finger); push(); };
+    root.append(walk);
+  }
+  if (opts.noStick || walk) zone.style.display = 'none';
   root.append(zone, buttons);
 
   // First-time hints: a hand on the stick and one on the main button
@@ -223,7 +244,7 @@ export function touchControls(parent: HTMLElement, defs: TouchButtonDef[] = [
   let shown = 0;
   try { shown = Number(localStorage.getItem(HINT_KEY) ?? 0) || 0; } catch { /* private mode */ }
   if (shown < HINT_TIMES) {
-    if (!opts.noStick) hints.push(h('div', { class: 'thint move', 'aria-hidden': 'true', html: HAND }, h('span', {}, style === 'arrows' ? 'Press the arrows' : 'Thumb here to move')));
+    if (!opts.noStick) hints.push(h('div', { class: 'thint move', 'aria-hidden': 'true', html: HAND }, h('span', {}, walk || style === 'arrows' ? 'Press the arrows' : 'Thumb here to move')));
     const main = defs[defs.length - 1];
     if (main) hints.push(h('div', { class: 'thint press', 'aria-hidden': 'true', html: HAND }, h('span', {}, `Tap to ${main.label.toLowerCase()}`)));
     root.append(...hints);

@@ -374,7 +374,7 @@ export function atticBackdrop(d: LevelData): Backdrop {
 
 /** Above the clouds at golden hour. */
 export function cloudBackdrop(d: LevelData, groundTop: number): Backdrop {
-  const g = new THREE.Group(), geo = new THREE.SphereGeometry(1, 12, 8), rows: [number, number, string, number][] = [[-30, 5, '#C9A7FF', 4.2], [-20, 2, '#FFC2A1', 3.4], [-10, -1.5, '#FFF1A8', 2.6]];
+  const g = new THREE.Group(), geo = new THREE.SphereGeometry(1, 10, 6), rows: [number, number, string, number][] = [[-30, 5, '#C9A7FF', 4.2], [-20, 2, '#FFC2A1', 3.4], [-10, -1.5, '#FFF1A8', 2.6]];
   const m4 = new THREE.Matrix4(), banks: THREE.InstancedMesh[] = [];
   for (const [z, y, c, r] of rows) {
     const n = Math.ceil((d.grid.w + 70) / (r * 0.8)), im = new THREE.InstancedMesh(geo, mat(c, 1), n * 2);
