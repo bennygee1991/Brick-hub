@@ -82,7 +82,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
   const { scene, R, world, sfx, puff } = d;
   /** Things a button sets off: k goes from 0 to 1 once. */
   const movers: { id: string; go: boolean; k: number; secs: number; move(k: number): void; done?(): void }[] = [];
-  const buttons: { at: THREE.Vector3; id: string; kind: 'step' | 'bonk' | 'silly'; cap: THREE.Group; top: THREE.Mesh; down: number; pressed: boolean; again: boolean; prank?: Prank }[] = [];
+  const buttons: { at: THREE.Vector3; id: string; kind: 'step' | 'bonk' | 'silly'; cap: THREE.Object3D; top: THREE.Mesh; down: number; pressed: boolean; again: boolean; prank?: Prank }[] = [];
   const belts = new Map<Platform, { x: number; z: number }>();
   const turners = new Map<Platform, number>();
   const clouds = new Map<Platform, { t: number; on: boolean }>();
@@ -126,7 +126,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
       });
     } else if (p.type === 'button' || p.type === 'silly') {
       const kind = p.type === 'silly' ? 'silly' : p.mode;
-      const b = models.button(kind);
+      const b = models.button(kind, p.id === 'practice');
       b.group.position.set(...p.at);
       scene.add(b.group);
       const hh = kind === 'step' ? 0.13 : 0.2;
@@ -303,7 +303,7 @@ export function createKit(pieces: Piece[], d: KitDeps): Kit {
       }
     },
     addBubble(from, to, o) {
-      const m = models.bubble(), ball = (m.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
+      const m = models.bubble(), ball = models.filmOf(m);
       ball.color.set(PAL.yellow); ball.emissive.set(PAL.orange); ball.emissiveIntensity = 0.55;
       m.position.copy(from);
       m.scale.setScalar(0.01);

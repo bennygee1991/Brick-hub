@@ -166,7 +166,7 @@ export function createGloop(d: BossDeps): Boss {
                 const a = (i / 8) * Math.PI * 2;
                 d.dropBolt(pos.clone().add(new THREE.Vector3(Math.cos(a) * 2.4, 2.5, Math.sin(a) * 2.4)));
               }
-              (model.blob.material as THREE.MeshStandardMaterial).color.set('#C9A7FF');
+              model.cheer();
             } else {
               d.spawnGloopy(new THREE.Vector3(pos.x > 0 ? -5 : 5, 0, 3));
               hopsLeft = 3; phase = 'wait'; timer = 0.6;

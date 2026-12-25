@@ -16,6 +16,7 @@ import { h } from '../../ui/dom';
 import { ACTION_ICONS, touchControls, type TouchPad } from '../../ui/touchControls';
 import { AGAIN, bonkTip, hubHud, hubWorld } from './hub';
 import { createHud, LIFT_ICON, type Hud } from './hud';
+import { loadArt } from './art';
 import { bossOf } from './bosses';
 import { isBonus, levelById, themeOf, worldOf, type LevelDef } from './levels';
 import { openBook } from './botbook';
@@ -181,7 +182,7 @@ const game: GameModule = {
     const loading = h('div', { class: 'pill', style: 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;padding:14px 28px' }, 'Beep-bop, let\'s go!');
     container.style.background = '#7DD3FC';
     container.append(loading);
-    R = await loadRapier();
+    [R] = await Promise.all([loadRapier(), loadArt()]);
     loading.remove();
     if (root !== container) return; // stopped while loading
     openHub();

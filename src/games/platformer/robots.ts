@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { lighter } from '../../core/bake';
+import { lighter, plain as unpack } from '../../core/bake';
 import { robot, toolModel, type Robot } from './models';
 
 const plain = new THREE.MeshStandardMaterial({ color: '#FFFFFF', vertexColors: true, roughness: 0.32 });
@@ -19,13 +19,18 @@ function join(parts: THREE.Mesh[], to: THREE.Object3D, glow: boolean, picture = 
   const geos = parts.map((m) => {
     const scale = m.matrixWorld.getMaxScaleOnAxis();
     const from = lighter(m.geometry, scale).clone(), g = from.index ? from.toNonIndexed() : from;
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(picture && k === 'uv')) g.deleteAttribute(k);
+    // Blender parts are packed small, and have soft shading on their corners
+    const shade = (m.material as THREE.MeshStandardMaterial).vertexColors ? unpack(g.attributes.color as THREE.BufferAttribute) : null;
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(picture && (k === 'uv' || (shade && k === 'color')))) g.deleteAttribute(k); else g.setAttribute(k, unpack(g.attributes[k] as THREE.BufferAttribute));
     if (picture) return g.applyMatrix4(inv.clone().multiply(m.matrixWorld));
     const mt = m.material as THREE.MeshStandardMaterial;
     const c = mt.color.clone();
     if (glow && mt.emissive) c.multiplyScalar(0.75).add(mt.emissive.clone().multiplyScalar(0.4));
     const n = g.attributes.position.count, col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) c.toArray(col, i * 3);
+    for (let i = 0; i < n; i++) {
+      c.toArray(col, i * 3);
+      if (shade) { col[i * 3] *= shade.getX(i); col[i * 3 + 1] *= shade.getY(i); col[i * 3 + 2] *= shade.getZ(i); }
+    }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return g.applyMatrix4(inv.clone().multiply(m.matrixWorld));
   });
@@ -51,7 +56,9 @@ export function fuse(root: THREE.Object3D, joints: THREE.Object3D[], keep: THREE
       const some = list.filter((m) => m.material === look), geo = join(some, j, false, true);
       if (!geo) continue;
       some.forEach((m) => m.removeFromParent());
-      j.add(new THREE.Mesh(geo, look));
+      const one = new THREE.Mesh(geo, look);
+      one.castShadow = some[0].castShadow; one.receiveShadow = some[0].receiveShadow;
+      j.add(one);
     }
     // Flat things on the ground cast no shadow, so they are joined apart
     for (const [glow, casts] of [[false, true], [false, false], [true, false]]) {
@@ -72,7 +79,9 @@ export function lightRobot(colour: string, scale = 1, opts: Parameters<typeof ro
   dress?.(r);
   // The wind-up key turns by itself, so it is its own part
   const key = r.body.children[r.body.children.length - 1];
-  fuse(r.group, [r.body, r.head, key, ...r.arms, ...r.legs], [r.lamp, ...r.eyes]);
+  // An eye may be a mesh, or a joint with one in it
+  const eyes = r.eyes.map((e) => ((e as THREE.Mesh).isMesh ? e : e.children[0]));
+  fuse(r.group, [r.body, r.head, key, ...r.arms, ...r.legs], [r.lamp, ...eyes]);
   const turner = key.children.find((c) => (c as THREE.Mesh).isMesh);
   if (turner) turner.onBeforeRender = () => { key.rotation.z = performance.now() / 600; };
   r.group.userData.live = true;
@@ -91,16 +100,15 @@ export function crowd(colours: string[], scale: number, tools: string[] = []): C
   const group = new THREE.Group();
   group.userData.live = true;
   const SHELL = '#FFFFFF';
-  const r = robot(SHELL, 1);
+  const r = robot(SHELL, 1, { far: true });
   r.group.updateMatrixWorld(true);
   const n = colours.length, tints = colours.map((c) => new THREE.Color(c));
-  const shellMat = r.legs[0].children[1] as THREE.Mesh;
   /** The part's shapes: its painted shell (tinted for each robot), the rest, and its lights. */
   const part = (joint: THREE.Object3D, copies: number, skip: THREE.Object3D[] = []) => {
     const list: THREE.Mesh[] = [];
     const walk = (o: THREE.Object3D) => { if (skip.includes(o)) return; const m = o as THREE.Mesh; if (m.isMesh && !(m.material as THREE.Material).transparent) list.push(m); o.children.forEach(walk); };
     walk(joint);
-    const isShell = (m: THREE.Mesh) => m.material === shellMat.material;
+    const isShell = (m: THREE.Mesh) => m.material === r.shell.material;
     return ([[list.filter(isShell), false, true], [list.filter((m) => !isShell(m) && !glows(m)), false, false], [list.filter((m) => !isShell(m) && glows(m)), true, false]] as [THREE.Mesh[], boolean, boolean][]).flatMap(([some, glow, tint]) => {
       const geo = join(some, joint, glow);
       if (!geo) return [];

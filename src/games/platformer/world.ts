@@ -32,12 +32,13 @@ import { cloudSheep, createAntics, IDLE, moustache, PRANKS, topHat, type Antic }
 import { createKit, HONEY, type Bouncer, type Platform } from './mechanics';
 import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Prank, type Theme, type V3 } from './levels';
 import {
-  PAL, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
+  PAL, boltGeometry, boltPaint, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
   grumbleGear, mat, mushroom, pip, robot, signpost, stuckTinkerbot, windmill, type Robot,
 } from './models';
 import { JOBS, jobHat } from './jobs';
 import { bossOf, type Boss } from './bosses';
 import { fuse } from './robots';
+import { riding, trims } from './trim';
 
 // Bolt's feel. Gravity is stronger falling than rising for a snappy, bouncy arc.
 const MOVE = { speed: 6.5, accelGround: 45, accelAir: 24, friction: 40 };
@@ -133,7 +134,9 @@ interface Enemy {
   update(e: Enemy, dt: number, t: number): void;
   wings?: THREE.Object3D[];
   wheel?: THREE.Object3D;
-  blob?: THREE.Mesh;
+  blob?: THREE.Object3D;
+  /** Turns that frown upside down. */
+  cheer?(colour: string): void;
 }
 
 export interface World {
@@ -305,13 +308,16 @@ export function createWorld(o: WorldOptions): World {
     return plat;
   }
   for (const p of def.platforms) {
-    const plat = addPlatform(p, platformMesh(p, theme)), wings = plat.mesh.userData.wings as THREE.Object3D[] | undefined;
+    const look = platformMesh(p, theme);
+    if (p.move) look.add(...riding(p));
+    const plat = addPlatform(p, look), wings = plat.mesh.userData.wings as THREE.Object3D[] | undefined;
     // A bee looks where it is going, and flaps
     if (wings) updates.push((dt, t) => {
       if (Math.hypot(plat.delta.x, plat.delta.z) > 0.004) { const to = Math.atan2(plat.delta.x, plat.delta.z) - plat.mesh.rotation.y; plat.mesh.rotation.y += Math.atan2(Math.sin(to), Math.cos(to)) * Math.min(1, dt * 3); }
       wings.forEach((w) => { w.rotation.z = (w.userData.side as number) * (0.2 + Math.sin(t * 34) * 0.55); });
     });
   }
+  scene.add(...trims(def.platforms, theme.grassLip ?? theme.grassTop, theme.grassSide));
   const honey = honeySplats(scene);
   updates.push((dt) => honey.frame(dt));
 
@@ -397,7 +403,7 @@ export function createWorld(o: WorldOptions): World {
   const rec = new GhostRecorder();
   let ghostBot: ReturnType<typeof robot> | null = null;
   if (o.ghost && o.ghost.d.length) {
-    ghostBot = robot(o.ghostPaint && o.ghostPaint !== 'blue' ? paintOf(o.ghostPaint).colour : '#BFE6FF', 0.92);
+    ghostBot = robot(o.ghostPaint && o.ghostPaint !== 'blue' ? paintOf(o.ghostPaint).colour : '#BFE6FF', 0.92, { kind: 'bolt' });
     ghostBot.group.traverse((m) => {
       const mesh = m as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -466,8 +472,7 @@ export function createWorld(o: WorldOptions): World {
 
   // ---------------------------------------------------------------- bolts (instanced)
   const boltGeo = boltGeometry();
-  const boltMat = mat('#FFD84D', 0.22, '#FFD84D');
-  boltMat.emissiveIntensity = 0.25;
+  const boltMat = boltPaint();
   const boltMesh = new THREE.InstancedMesh(boltGeo, boltMat, Math.max(1, def.bolts.length));
   boltMesh.castShadow = true;
   scene.add(boltMesh);
@@ -506,12 +511,12 @@ export function createWorld(o: WorldOptions): World {
     scene.add(c.group);
     // Expert: no checkpoints at all
     c.group.visible = tune.checkpoints || o.assist;
-    return { at: new THREE.Vector3(...at), c, on: false, lamp: c.lamp.color.getHex(), lampE: c.lamp.emissive.getHex(), flag: (c.flag.material as THREE.MeshStandardMaterial).color.getHex() };
+    return { at: new THREE.Vector3(...at), c, on: false, lamp: c.lamp.color.getHex(), lampE: c.lamp.emissive.getHex(), flag: c.cloth.color.getHex() };
   });
   function resetCheckpoint(c: (typeof cps)[number]) {
     c.on = false;
     c.c.lamp.color.setHex(c.lamp); c.c.lamp.emissive.setHex(c.lampE);
-    (c.c.flag.material as THREE.MeshStandardMaterial).color.setHex(c.flag);
+    c.c.cloth.color.setHex(c.flag);
   }
   let flag: ReturnType<typeof finishFlag> | null = null;
   if (def.finish) {
@@ -524,10 +529,10 @@ export function createWorld(o: WorldOptions): World {
   const enemies: Enemy[] = def.enemies.map((d) => makeEnemy(d));
   function makeEnemy(d: EnemyDef): Enemy {
     if (d.type === 'gloopy' || d.type === 'sticky') {
-      const g = gloopy(d.type === 'sticky' ? '#F5A524' : undefined);
+      const g = gloopy(d.type === 'sticky' ? '#F5A524' : undefined, d.type === 'sticky');
       let drip = 0;
       const a = new THREE.Vector3(...d.at), b = new THREE.Vector3(...d.to);
-      const e: Enemy = { def: d, group: g.group, pos: a.clone(), radius: 0.5, height: 0.8, alive: true, t: Math.random() * 4, popT: 0, blob: g.blob,
+      const e: Enemy = { def: d, group: g.group, pos: a.clone(), radius: 0.5, height: 0.8, alive: true, t: Math.random() * 4, popT: 0, blob: g.blob, cheer: g.cheer,
         update(e, dt) {
           e.t += dt * pace;
           const len = a.distanceTo(b);
@@ -564,7 +569,7 @@ export function createWorld(o: WorldOptions): World {
     }
     const gg = grumbleGear();
     const a = new THREE.Vector3(...d.at), b2 = new THREE.Vector3(...d.to);
-    const e: Enemy = { def: d, group: gg.group, pos: a.clone(), radius: 0.62, height: 1.25, alive: true, t: 0, popT: 0, wheel: gg.wheel,
+    const e: Enemy = { def: d, group: gg.group, pos: a.clone(), radius: 0.62, height: 1.25, alive: true, t: 0, popT: 0, wheel: gg.wheel, cheer: gg.cheer,
       update(e, dt) {
         e.t += dt * (o.assist ? 0.65 : pace);
         const len = a.distanceTo(b2);
@@ -589,12 +594,13 @@ export function createWorld(o: WorldOptions): World {
     puff(e.pos.clone().setY(e.pos.y + 0.5), '#FFFFFF', 8, 2.2, 2.5, 0.45);
     effects.push(sparkleBurst(scene, e.pos.clone().setY(e.pos.y + 0.6), kind === 'stomp' ? '#FFF1A8' : '#BFE6FF'));
     // Bonked baddies turn happy (pink, smiling) and bounce away home.
-    e.group.traverse((ob) => {
+    // A Sticky Gloopy turns into a happy drop of honey
+    if (e.cheer) e.cheer(e.def.type === 'sticky' ? '#FFD84D' : '#F2729B');
+    else e.group.traverse((ob) => {
       const m = ob as THREE.Mesh;
       if (m.isMesh && (m.material as THREE.MeshStandardMaterial).color) {
         const mm = (m.material as THREE.MeshStandardMaterial).clone();
         if (e.def.type === 'gloopy' && m === e.blob) mm.color.set('#F2729B');
-        // A Sticky Gloopy turns into a happy drop of honey
         if (e.def.type === 'sticky' && m === e.blob) mm.color.set('#FFD84D');
         m.material = mm;
       }
@@ -1180,7 +1186,7 @@ export function createWorld(o: WorldOptions): World {
       if (!c.on && c.c.group.visible && c.at.distanceTo(feet) < 1.6) {
         c.on = true; respawnPoint = c.at.clone(); sfx('checkpoint');
         c.c.lamp.color.set('#7BC74D'); c.c.lamp.emissive.set('#5DB143');
-        (c.c.flag.material as THREE.MeshStandardMaterial).color.set(PAL.boltBlue);
+        c.c.cloth.color.set(PAL.boltBlue);
         effects.push(sparkleBurst(scene, c.at.clone().setY(c.at.y + 1.8), '#BFE6FF'));
         if (!o.assist) hearts.refill();
       }

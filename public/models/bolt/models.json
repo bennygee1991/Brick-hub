@@ -1,0 +1,497 @@
+{
+ "baron_gloop": {
+  "bytes": 121416,
+  "tris": {
+   "lod0": 5868,
+   "lod1": 2480
+  },
+  "script": "baddies",
+  "hash": "e655a3fa"
+ },
+ "bath_duck": {
+  "bytes": 31400,
+  "tris": {
+   "lod0": 1788,
+   "lod1": 670
+  },
+  "script": "things",
+  "hash": "a40c74c5"
+ },
+ "big_buzz": {
+  "bytes": 151220,
+  "tris": {
+   "lod0": 7896,
+   "lod1": 3588
+  },
+  "script": "baddies",
+  "hash": "71c3f689"
+ },
+ "blower_button": {
+  "bytes": 23328,
+  "tris": {
+   "lod0": 680,
+   "lod1": 484
+  },
+  "script": "baddies",
+  "hash": "d8092553"
+ },
+ "bolt_hero": {
+  "bytes": 145600,
+  "tris": {
+   "lod0": 5322,
+   "lod1": 2528
+  },
+  "script": "robots",
+  "hash": "37f24d7d"
+ },
+ "bolt_pickup": {
+  "bytes": 12188,
+  "tris": {
+   "lod0": 436,
+   "lod1": 284
+  },
+  "script": "things",
+  "hash": "5da03a7c"
+ },
+ "bolt_workshop": {
+  "bytes": 173856,
+  "tris": {
+   "lod0": 9300,
+   "lod1": 3872
+  },
+  "script": "island",
+  "hash": "fd053c53"
+ },
+ "botbook_stand": {
+  "bytes": 23028,
+  "tris": {
+   "lod0": 612,
+   "lod1": 328
+  },
+  "script": "island",
+  "hash": "6e378fc3"
+ },
+ "bubble_blower": {
+  "bytes": 124508,
+  "tris": {
+   "lod0": 6246,
+   "lod1": 3117
+  },
+  "script": "baddies",
+  "hash": "e306a1a2"
+ },
+ "bubble_ride": {
+  "bytes": 27748,
+  "tris": {
+   "lod0": 1262,
+   "lod1": 576
+  },
+  "script": "things",
+  "hash": "e45a2455"
+ },
+ "button_bonk": {
+  "bytes": 26064,
+  "tris": {
+   "lod0": 760,
+   "lod1": 536
+  },
+  "script": "things",
+  "hash": "cfdb42f8"
+ },
+ "button_silly": {
+  "bytes": 37144,
+  "tris": {
+   "lod0": 1362,
+   "lod1": 900
+  },
+  "script": "things",
+  "hash": "5a079676"
+ },
+ "button_step": {
+  "bytes": 29292,
+  "tris": {
+   "lod0": 896,
+   "lod1": 592
+  },
+  "script": "things",
+  "hash": "44852ecb"
+ },
+ "buzzbee": {
+  "bytes": 48468,
+  "tris": {
+   "lod0": 2446,
+   "lod1": 1020
+  },
+  "script": "baddies",
+  "hash": "ea7b4126"
+ },
+ "checkpoint_post": {
+  "bytes": 21244,
+  "tris": {
+   "lod0": 776,
+   "lod1": 342
+  },
+  "script": "things",
+  "hash": "f0c1c783"
+ },
+ "cloud_puff": {
+  "bytes": 24776,
+  "tris": {
+   "lod0": 1394,
+   "lod1": 564
+  },
+  "script": "things",
+  "hash": "97337170"
+ },
+ "cloudberry_bush": {
+  "bytes": 56872,
+  "tris": {
+   "lod0": 2484,
+   "lod1": 1210
+  },
+  "script": "things",
+  "hash": "25b2fa51"
+ },
+ "coil_spring": {
+  "bytes": 33220,
+  "tris": {
+   "lod0": 1308,
+   "lod1": 586
+  },
+  "script": "things",
+  "hash": "39bea6e4"
+ },
+ "fan_pipe": {
+  "bytes": 28836,
+  "tris": {
+   "lod0": 1028,
+   "lod1": 684
+  },
+  "script": "things",
+  "hash": "99931126"
+ },
+ "fence_piece": {
+  "bytes": 7948,
+  "tris": {
+   "lod0": 136,
+   "lod1": 128
+  },
+  "script": "things",
+  "hash": "e8701b3e"
+ },
+ "fence_post": {
+  "bytes": 6528,
+  "tris": {
+   "lod0": 108,
+   "lod1": 80
+  },
+  "script": "things",
+  "hash": "94850866"
+ },
+ "finish_post": {
+  "bytes": 24548,
+  "tris": {
+   "lod0": 1256,
+   "lod1": 552
+  },
+  "script": "things",
+  "hash": "0b6a996c"
+ },
+ "finish_star": {
+  "bytes": 5188,
+  "tris": {
+   "lod0": 240,
+   "lod1": 240
+  },
+  "script": "things",
+  "hash": "697ec067"
+ },
+ "flower": {
+  "bytes": 14036,
+  "tris": {
+   "lod0": 222,
+   "lod1": 272
+  },
+  "script": "things",
+  "hash": "cabbf79a"
+ },
+ "flower_spring": {
+  "bytes": 49292,
+  "tris": {
+   "lod0": 2304,
+   "lod1": 1018
+  },
+  "script": "things",
+  "hash": "b46515ef"
+ },
+ "gadget_bench": {
+  "bytes": 77928,
+  "tris": {
+   "lod0": 3010,
+   "lod1": 2100
+  },
+  "script": "island",
+  "hash": "5dab0e78"
+ },
+ "gate_barrier": {
+  "bytes": 27056,
+  "tris": {
+   "lod0": 656,
+   "lod1": 416
+  },
+  "script": "island",
+  "hash": "46b39790"
+ },
+ "gate_doors": {
+  "bytes": 30664,
+  "tris": {
+   "lod0": 880,
+   "lod1": 816
+  },
+  "script": "island",
+  "hash": "23b6639c"
+ },
+ "gate_posts": {
+  "bytes": 50828,
+  "tris": {
+   "lod0": 2600,
+   "lod1": 1204
+  },
+  "script": "island",
+  "hash": "6525616c"
+ },
+ "gear_door": {
+  "bytes": 67780,
+  "tris": {
+   "lod0": 3134,
+   "lod1": 1592
+  },
+  "script": "island",
+  "hash": "fa14afcf"
+ },
+ "giant_daisy": {
+  "bytes": 40340,
+  "tris": {
+   "lod0": 2092,
+   "lod1": 1030
+  },
+  "script": "things",
+  "hash": "4fb553f8"
+ },
+ "gloopy": {
+  "bytes": 58376,
+  "tris": {
+   "lod0": 2172,
+   "lod1": 1106
+  },
+  "script": "baddies",
+  "hash": "6e4aea9d"
+ },
+ "gold_arrow": {
+  "bytes": 4744,
+  "tris": {
+   "lod0": 192,
+   "lod1": 192
+  },
+  "script": "island",
+  "hash": "cbd37f83"
+ },
+ "golden_gear": {
+  "bytes": 27840,
+  "tris": {
+   "lod0": 980,
+   "lod1": 836
+  },
+  "script": "things",
+  "hash": "67c443cc"
+ },
+ "goo_stuck": {
+  "bytes": 18496,
+  "tris": {
+   "lod0": 964,
+   "lod1": 442
+  },
+  "script": "robots",
+  "hash": "3b1cc75c"
+ },
+ "granny_sprocket": {
+  "bytes": 160164,
+  "tris": {
+   "lod0": 5604,
+   "lod1": 2914
+  },
+  "script": "robots",
+  "hash": "a9607705"
+ },
+ "grass_lip": {
+  "bytes": 2964,
+  "tris": {
+   "lod0": 48,
+   "lod1": 48
+  },
+  "script": "island",
+  "hash": "47da9453"
+ },
+ "grumble_gear": {
+  "bytes": 83784,
+  "tris": {
+   "lod0": 3160,
+   "lod1": 2168
+  },
+  "script": "baddies",
+  "hash": "ee5586cb"
+ },
+ "honey_patch": {
+  "bytes": 11480,
+  "tris": {
+   "lod0": 364,
+   "lod1": 280
+  },
+  "script": "things",
+  "hash": "7d33d71b"
+ },
+ "hub_bonk_button": {
+  "bytes": 37028,
+  "tris": {
+   "lod0": 1292,
+   "lod1": 652
+  },
+  "script": "island",
+  "hash": "cb84f1ea"
+ },
+ "kite_toy": {
+  "bytes": 21756,
+  "tris": {
+   "lod0": 648,
+   "lod1": 496
+  },
+  "script": "things",
+  "hash": "3bf01607"
+ },
+ "level_pad": {
+  "bytes": 45016,
+  "tris": {
+   "lod0": 1724,
+   "lod1": 900
+  },
+  "script": "island",
+  "hash": "72764def"
+ },
+ "mushroom_bouncer": {
+  "bytes": 35280,
+  "tris": {
+   "lod0": 1528,
+   "lod1": 670
+  },
+  "script": "things",
+  "hash": "305da82a"
+ },
+ "paint_hat_stall": {
+  "bytes": 102208,
+  "tris": {
+   "lod0": 3234,
+   "lod1": 1848
+  },
+  "script": "island",
+  "hash": "352db2dc"
+ },
+ "pip_drone": {
+  "bytes": 46460,
+  "tris": {
+   "lod0": 2184,
+   "lod1": 858
+  },
+  "script": "robots",
+  "hash": "b34d9002"
+ },
+ "screw": {
+  "bytes": 7144,
+  "tris": {
+   "lod0": 112,
+   "lod1": 48
+  },
+  "script": "island",
+  "hash": "5e3bb570"
+ },
+ "signpost": {
+  "bytes": 21840,
+  "tris": {
+   "lod0": 376,
+   "lod1": 328
+  },
+  "script": "things",
+  "hash": "bcc244ad"
+ },
+ "sticky_gloopy": {
+  "bytes": 69968,
+  "tris": {
+   "lod0": 2588,
+   "lod1": 1466
+  },
+  "script": "baddies",
+  "hash": "08a4d785"
+ },
+ "tinkerbot_base": {
+  "bytes": 136880,
+  "tris": {
+   "lod0": 4620,
+   "lod1": 2232
+  },
+  "script": "robots",
+  "hash": "bd7bf61e"
+ },
+ "tooth_trim": {
+  "bytes": 3688,
+  "tris": {
+   "lod0": 92,
+   "lod1": 92
+  },
+  "script": "island",
+  "hash": "ca315525"
+ },
+ "toy_sheep": {
+  "bytes": 84132,
+  "tris": {
+   "lod0": 2768,
+   "lod1": 1186
+  },
+  "script": "things",
+  "hash": "e02a420f"
+ },
+ "underside": {
+  "bytes": 14500,
+  "tris": {
+   "lod0": 364,
+   "lod1": 242
+  },
+  "script": "island",
+  "hash": "eb0f0d9b"
+ },
+ "windmill": {
+  "bytes": 59216,
+  "tris": {
+   "lod0": 2372,
+   "lod1": 1494
+  },
+  "script": "things",
+  "hash": "332fe46f"
+ },
+ "wobble_plank": {
+  "bytes": 8740,
+  "tris": {
+   "lod0": 108,
+   "lod1": 44
+  },
+  "script": "things",
+  "hash": "ce19e957"
+ },
+ "wobble_post": {
+  "bytes": 35664,
+  "tris": {
+   "lod0": 236,
+   "lod1": 128
+  },
+  "script": "things",
+  "hash": "cebc8a6f"
+ }
+}

@@ -21,6 +21,7 @@ import { JOBS, jobHat, working } from './jobs';
 import { at, gearDoor, goldArrow, levelPad, path, plaza, stall, worldGate } from './hubModels';
 import { ALL_LEVELS, HUB, ISLAND, LEVELS, SOON, doorNumber, levelBefore, levelById, worldLevels, worldOf, WORLDS, type LevelDef, type V3 } from './levels';
 import { PRACTICE, STALLS } from './levels/hub';
+import { hasModel } from './art';
 import { mat, workshop } from './models';
 import { bossOf } from './bosses';
 import { allBadges, familyBest, gearsIn, isUnlocked, levelProgress, progress, totals, worldDone } from './progress';
@@ -108,10 +109,12 @@ function island(p: Profile, goal: () => { id: string; at: V3 } | null, waving: M
     ws.gear.updateWorldMatrix(true, false);
     scene.attach(ws.gear);
     for (const x of [-2.4, 0, 2.4]) solid(x, 0, -13, 2.4, 2.4);
-    add((dt) => { ws.gear.rotation.z += dt * 0.8; });
+    if (ws.crane) { ws.crane.updateWorldMatrix(true, false); scene.attach(ws.crane); }
+    add((dt, t) => { ws.gear.rotation.z += dt * 0.8; if (ws.crane) ws.crane.rotation.y = 0.5 + Math.sin(t * 0.35) * 0.45; });
 
     // Granny Sprocket by the door, waving
-    const granny = lightRobot(PAL.oak, 1.05, { lampColour: PAL.pink }, (g) => {
+    const granny = lightRobot(PAL.oak, 1.05, { lampColour: PAL.pink, kind: 'granny' }, (g) => {
+      if (hasModel('granny_sprocket')) return;
       for (const s of [-1, 1]) { const sp = mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 20), mat(PAL.navy)); sp.position.set(0.13 * s, 0.05, 0.37); g.head.add(sp); }
       const bun = mesh(new THREE.SphereGeometry(0.22, 16, 12), mat(PAL.white, 0.6));
       bun.position.set(0, 0.25, -0.3);

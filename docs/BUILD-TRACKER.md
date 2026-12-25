@@ -77,8 +77,8 @@ Prompts: [shared/changes.md](shared/changes.md)
 
 **Session Bolt M-art** (may take several sittings)
 
-- [ ] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time
-- [ ] **32** Blender models in, code shapes as fallback (Should, moved up so the new art shows)
+- [x] Make the Must art in `art/asset-list.md` that is not made yet, 4 to 8 pieces at a time, with a contact sheet each time *(55 models in `art/blender/bolt/`: robots, baddies and bosses, things in the levels, Workshop Island, platform trims. The icons were already drawn in code, and the tiny effects stay in code. Raising bridges and gates change size with the level, so they are made in code too)*
+- [x] **32** Blender models in, code shapes as fallback (Should, moved up so the new art shows) *(also done from the Should list: Granny Sprocket, Big Buzz, stalls, Gear Door, sheep, duck, kite, fan, daisy, honey, flowers and fences. Still made in code: job hats and tools, Bolt's hats, gadgets, beehives and honey pots)*
 - [ ] Play it as Ezra and as Ebony-Rose, compare with the mock-ups, then merge
 - [ ] **STOP: the children try it**
 

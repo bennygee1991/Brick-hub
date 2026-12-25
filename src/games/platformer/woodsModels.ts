@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mesh } from '../../core/engine';
 import { PAL } from '../../core/palette';
 import { mat, sphere } from '../../hub/toy';
+import { whole } from './art';
 
 const place = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number): T => { o.position.set(x, y, z); return o; };
 const drum = (r: number, h: number, n = 32) => new THREE.CylinderGeometry(r, r, h, n);
@@ -11,6 +12,9 @@ const PETALS = [PAL.pink, PAL.white, PAL.lilac, PAL.peach];
 /** A giant daisy to stand on. Its top is at 0, and its stalk goes a long way down. */
 export function daisy(w: number, seed = 0): THREE.Group {
   const g = new THREE.Group(), r = w / 2, n = Math.max(9, Math.round(r * 5)), petal = mat(PETALS[Math.abs(seed) % PETALS.length], 0.5);
+  const head = whole('giant_daisy', { accent: PETALS[Math.abs(seed) % PETALS.length] });
+  if (head) { head.scale.set(r, Math.max(1, r * 0.8), r); g.add(head); }
+  else {
   g.add(place(mesh(drum(r * 0.72, 0.34, 36), mat(PAL.yellow, 0.6)), 0, -0.17, 0));
   const rim = mesh(new THREE.TorusGeometry(r * 0.7, 0.09, 8, 36), mat(PAL.orange, 0.6)); rim.rotation.x = Math.PI / 2; g.add(place(rim, 0, -0.07, 0));
   for (let i = 0; i < n; i++) {
@@ -18,8 +22,10 @@ export function daisy(w: number, seed = 0): THREE.Group {
     p.scale.set(r * 0.36, 0.13, (Math.PI * r * 0.8) / n * 1.15); p.rotation.y = -a;
     g.add(place(p, Math.cos(a) * r * 0.72, -0.14 - (i % 2) * 0.05, Math.sin(a) * r * 0.72));
   }
+  }
   const green = mat(PAL.leaf, 0.7);
-  g.add(place(mesh(new THREE.CylinderGeometry(r * 0.5, 0.2, 0.6, 20), green), 0, -0.6, 0), place(mesh(new THREE.CylinderGeometry(0.2, 0.34, 16, 14), green), 0, -8.6, 0));
+  if (!head) g.add(place(mesh(new THREE.CylinderGeometry(r * 0.5, 0.2, 0.6, 20), green), 0, -0.6, 0));
+  g.add(place(mesh(new THREE.CylinderGeometry(0.2, 0.34, 16, 14), green), 0, -8.6, 0));
   for (const s of [-1, 1]) { const l = mesh(sphere(1, 14, 8), green); l.scale.set(1.1, 0.12, 0.45); l.rotation.z = s * 0.5; g.add(place(l, s * 1.05, -3.4 - s * 0.8, 0)); }
   return g;
 }

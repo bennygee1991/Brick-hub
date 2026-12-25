@@ -1,8 +1,9 @@
-/** Simple shapes for the level pieces in mechanics.ts. Blender models can take their place later (change 32). */
+/** The level pieces in mechanics.ts: Blender models where there are some, and simple shapes for the rest. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mesh } from '../../core/engine';
 import { PAL } from '../../core/palette';
+import { piece, whole } from './art';
 import { mat } from './models';
 
 const box = (w: number, h: number, d: number, r = 0.1) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, h / 3, w / 3, d / 3));
@@ -16,6 +17,8 @@ export const PRESSED = PAL.green;
 
 /** A coil, or a flower on a coil. `cap` is the part that squashes. */
 export function spring(look: 'coil' | 'flower' = 'coil'): THREE.Group {
+  const made = whole(look === 'flower' ? 'flower_spring' : 'coil_spring');
+  if (made) return live(made);
   const g = live(at(mesh(drum(0.75, 0.16), mat(PAL.navy)), 0, 0.08, 0));
   for (let i = 0; i < 4; i++) { const r = mesh(new THREE.TorusGeometry(0.42, 0.07, 8, 24), mat(PAL.silver, 0.25)); r.rotation.x = Math.PI / 2; r.name = 'coil'; g.add(at(r, 0, 0.24 + i * 0.16, 0)); }
   const cap = new THREE.Group();
@@ -28,7 +31,13 @@ export function spring(look: 'coil' | 'flower' = 'coil'): THREE.Group {
 }
 
 /** A big toy button. Orange with a down arrow for a Bonk; blue and flat to step on; a silly face for silly ones. */
-export function button(kind: 'step' | 'bonk' | 'silly'): { group: THREE.Group; cap: THREE.Group; top: THREE.Mesh } {
+export function button(kind: 'step' | 'bonk' | 'silly', big = false): { group: THREE.Group; cap: THREE.Object3D; top: THREE.Mesh } {
+  const made = piece(big ? 'hub_bonk_button' : `button_${kind}`);
+  if (made) {
+    const top = made.mesh('cap', 'accent');
+    top.material = mat(kind === 'step' ? PAL.blue : kind === 'bonk' ? PAL.orange : PAL.pink, 0.25).clone();
+    return { group: live(made.group), cap: made.part('cap'), top };
+  }
   const h = kind === 'step' ? 0.16 : 0.34;
   const g = live(at(mesh(drum(1, 0.18, 32), mat(PAL.navy)), 0, 0.09, 0));
   const cap = new THREE.Group();
@@ -101,6 +110,8 @@ export function cloudFloor(w: number, d: number, h: number, round: boolean): THR
 
 /** A pink cloudberry bush to bounce on. `cap` is the part that squashes. */
 export function cloudberry(): THREE.Group {
+  const made = whole('cloudberry_bush');
+  if (made) return made;
   const g = new THREE.Group(), cap = new THREE.Group(), pink = mat(PAL.pink, 0.45);
   g.add(at(mesh(drum(0.22, 0.6, 12), mat(PAL.wood, 0.7)), 0, 0.3, 0));
   cap.name = 'cap';
@@ -139,13 +150,16 @@ export function turner(r: number, h: number): THREE.Group {
 export function wobble(length: number, w: number): { group: THREE.Group; planks: THREE.Object3D[] } {
   const g = live(), n = Math.max(3, Math.round(length / 0.55)), planks: THREE.Object3D[] = [];
   const geo = box(w, 0.14, length / n - 0.07, 0.05);
-  for (let i = 0; i < n; i++) { const p = mesh(geo, mat(i % 2 ? PAL.oak : PAL.wood, 0.7)); p.position.set(0, -0.07, -length / 2 + ((i + 0.5) * length) / n); g.add(p); planks.push(p); }
-  for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(at(mesh(box(0.16, 1, 0.16, 0.05), mat(PAL.brick)), x * (w / 2 + 0.1), 0.35, z * (length / 2)));
+  const plank = (i: number) => { const p = whole('wobble_plank'); if (!p) return mesh(geo, mat(i % 2 ? PAL.oak : PAL.wood, 0.7)); p.scale.set(w - (i % 2) * 0.08, 0.14, length / n - 0.07); const o = new THREE.Group(); o.add(p); return o; };
+  for (let i = 0; i < n; i++) { const p = plank(i); p.position.set(0, -0.07, -length / 2 + ((i + 0.5) * length) / n); g.add(p); planks.push(p); }
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { const post = whole('wobble_post'); g.add(post ? at(post, x * (w / 2 + 0.1), 0, z * (length / 2)) : at(mesh(box(0.16, 1, 0.16, 0.05), mat(PAL.brick)), x * (w / 2 + 0.1), 0.35, z * (length / 2))); }
   for (const x of [-1, 1]) { const rope = mesh(new THREE.CylinderGeometry(0.04, 0.04, length, 6), mat(PAL.sand, 0.9)); rope.rotation.x = Math.PI / 2; g.add(at(rope, x * (w / 2 + 0.1), 0.72, 0)); }
   return { group: g, planks };
 }
 
 export function cloudPuff(w: number): THREE.Group {
+  const made = whole('cloud_puff');
+  if (made) { made.scale.set(w / 3, Math.max(0.7, w / 3), w / 3); return live(made); }
   const g = live(), m = mat(PAL.white, 0.9), r = w / 2;
   const mid = mesh(new THREE.SphereGeometry(r, 24, 14), m); mid.scale.y = 0.32; g.add(at(mid, 0, -r * 0.32, 0));
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, p = mesh(new THREE.SphereGeometry(r * 0.42, 14, 10), m); p.scale.y = 0.7; g.add(at(p, Math.cos(a) * r * 0.68, -r * 0.3, Math.sin(a) * r * 0.68)); }
@@ -153,6 +167,8 @@ export function cloudPuff(w: number): THREE.Group {
 }
 
 export function honey(w: number, d: number): THREE.Group {
+  const made = whole('honey_patch');
+  if (made) { made.scale.set(w, 1, d); return made; }
   const g = new THREE.Group(), m = mat(PAL.orange, 0.08);
   const pool = mesh(drum(0.5, 0.06, 32), m); pool.scale.set(w, 1, d); g.add(at(pool, 0, 0.03, 0));
   for (let i = 0; i < 5; i++) { const a = i * 2.4, b = mesh(new THREE.SphereGeometry(0.12 + (i % 3) * 0.05, 12, 8), m); b.scale.y = 0.5; g.add(at(b, Math.cos(a) * w * 0.3, 0.07, Math.sin(a) * d * 0.3)); }
@@ -160,26 +176,44 @@ export function honey(w: number, d: number): THREE.Group {
 }
 
 /** A desk fan, blowing along +y before it is turned. `streaks` slide up the wind. */
-export function fan(r: number, reach: number): { group: THREE.Group; blades: THREE.Group; streaks: THREE.Mesh[] } {
-  const g = live(at(mesh(drum(r, 0.2, 32), mat(PAL.french_blue)), 0, 0.02, 0));
-  const rim = mesh(new THREE.TorusGeometry(r, 0.09, 8, 36), mat(PAL.white)); rim.rotation.x = Math.PI / 2; g.add(at(rim, 0, 0.14, 0));
-  const blades = new THREE.Group();
-  for (let i = 0; i < 4; i++) { const b = mesh(box(r * 0.85, 0.05, 0.34, 0.02), mat(PAL.sky)); b.position.set(Math.cos((i * Math.PI) / 2) * r * 0.45, 0.16, Math.sin((i * Math.PI) / 2) * r * 0.45); b.rotation.set(0.25, (-i * Math.PI) / 2, 0); blades.add(b); }
-  g.add(blades);
+export function fan(r: number, reach: number): { group: THREE.Group; blades: THREE.Object3D; streaks: THREE.Mesh[] } {
+  const made = piece('fan_pipe'), blades = made?.part('fan') ?? new THREE.Group(), g = live();
+  if (made) { made.group.scale.set(r, 1, r); g.add(made.group); }
+  else {
+    const rim = mesh(new THREE.TorusGeometry(r, 0.09, 8, 36), mat(PAL.white)); rim.rotation.x = Math.PI / 2;
+    g.add(at(mesh(drum(r, 0.2, 32), mat(PAL.french_blue)), 0, 0.02, 0), at(rim, 0, 0.14, 0), blades);
+  }
+  if (!made) for (let i = 0; i < 4; i++) { const b = mesh(box(r * 0.85, 0.05, 0.34, 0.02), mat(PAL.sky)); b.position.set(Math.cos((i * Math.PI) / 2) * r * 0.45, 0.16, Math.sin((i * Math.PI) / 2) * r * 0.45); b.rotation.set(0.25, (-i * Math.PI) / 2, 0); blades.add(b); }
   const sm = new THREE.MeshBasicMaterial({ color: PAL.white, transparent: true, opacity: 0.45, depthWrite: false }), sg = new THREE.CylinderGeometry(0.035, 0.035, 0.9, 5), streaks: THREE.Mesh[] = [];
   for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(sg, sm); const a = i * 1.9; s.position.set(Math.cos(a) * r * 0.7, (i / 6) * reach, Math.sin(a) * r * 0.7); streaks.push(s); g.add(s); }
   return { group: g, blades, streaks };
 }
 
 export function bubble(): THREE.Group {
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(1.05, 28, 20), new THREE.MeshStandardMaterial({ color: PAL.lilac, roughness: 0.05, transparent: true, opacity: 0.38, depthWrite: false }));
+  const film = new THREE.MeshStandardMaterial({ color: PAL.lilac, roughness: 0.05, transparent: true, opacity: 0.38, depthWrite: false });
+  const made = piece('bubble_ride');
+  if (made) {
+    const ball = made.mesh('bubble'), g = live(new THREE.Group().add(ball), made.part('shine'));
+    ball.material = film; ball.castShadow = false;
+    return g;
+  }
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1.05, 28, 20), film);
   const shine = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ color: PAL.white, transparent: true, opacity: 0.85 }));
   shine.scale.set(1.5, 0.8, 0.5);
   return live(ball, at(shine, -0.42, 0.55, 0.72));
 }
 
+/** The see-through skin of a bubble. */
+export function filmOf(b: THREE.Object3D): THREE.MeshStandardMaterial {
+  let film: THREE.MeshStandardMaterial | undefined;
+  b.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!film && m?.transparent) film = m; });
+  return film!;
+}
+
 /** A kite to hang from: it floats Bolt along just as a bubble does. */
 export function kite(): THREE.Group {
+  const made = whole('kite_toy');
+  if (made) return live(made);
   const g = live(), sail = new THREE.Group(), [t, l, r, b] = [[0, 1.05], [-0.8, 0.15], [0.8, 0.15], [0, -1.1]];
   const part = (pts: number[][], c: string) => { const m = mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.06, bevelEnabled: false }), mat(c, 0.5)); sail.add(m); };
   part([t, l, [0, 0.15]], PAL.red); part([t, [0, 0.15], r], PAL.yellow); part([[0, 0.15], l, b], PAL.blue); part([[0, 0.15], b, r], PAL.green);
@@ -193,6 +227,8 @@ export function kite(): THREE.Group {
 
 /** A round woolly sheep or a bath duck, with a friendly toy face. */
 export function animal(kind: 'sheep' | 'duck'): THREE.Group {
+  const made = whole(kind === 'sheep' ? 'toy_sheep' : 'bath_duck');
+  if (made) return live(made);
   const g = live(), cap = new THREE.Group();
   cap.name = 'cap';
   const ball = (r: number, c: string, x: number, y: number, z: number, sy = 1) => { const b = mesh(new THREE.SphereGeometry(r, 18, 12), mat(c, 0.6)); b.scale.y = sy; cap.add(at(b, x, y, z)); return b; };

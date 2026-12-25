@@ -144,7 +144,7 @@ function pattern(r: Robot, kind: 'stripes' | 'sparkle') {
 export function boltModel(look: Look = { paint: 'blue', hat: null }, scale = 0.92, springs = false): Robot {
   const p = paintOf(look.paint);
   let fan: THREE.Object3D | undefined;
-  const r = lightRobot(p.id === 'blue' ? BOT.boltBlue : p.colour, scale, {}, (g) => {
+  const r = lightRobot(p.id === 'blue' ? BOT.boltBlue : p.colour, scale, { kind: 'bolt' }, (g) => {
     if (p.with) pattern(g, p.with);
     if (springs) for (const l of g.legs) for (const y of [-0.12, -0.19]) { const c = mesh(new THREE.TorusGeometry(0.12, 0.028, 8, 18), paint(PAL.yellow)); c.rotation.x = Math.PI / 2; l.add(at(c, 0, y, 0)); }
     if (!look.hat) return;

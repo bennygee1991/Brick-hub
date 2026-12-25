@@ -1257,15 +1257,19 @@ def run(build, name, budget=None):
     run_many({name: build}, budget=budget)
 
 
-def run_many(builds, budget=None):
-    """Build several models from one script: {'bld_shop': build_shop, ...}. `budget` is one number, or one per name."""
+def run_many(builds, budget=None, air=()):
+    """Build several models from one script: {'bld_shop': build_shop, ...}. `budget` is one number, or one per name.
+    `air`: the names of things that float, so the ground makes no shade on them."""
+    global GROUND
     a = _args()
+    ground = GROUND
     only = a['only'].split(',') if a['only'] else None
     over = []
     for name, build in builds.items():
         if only and name not in only:
             continue
         b = budget.get(name) if isinstance(budget, dict) else budget
+        GROUND = ground and name not in air
         out = a['out'] or (a['outdir'] and os.path.join(a['outdir'], name + '.glb'))
         pic = a['render'] or (a['renderdir'] and os.path.join(a['renderdir'], name + '.png'))
         tris = _one(build, name, out, pic, [int(x) for x in a['lods'].split(',')], b)
