@@ -71,7 +71,9 @@ export const JOBS: JobDef[] = [
 export const PLANET_NAMES: Record<PlanetId, string> = { jellybean: 'Jellybean', hootle: 'Hootle Moon', fizz: 'Fizz' };
 
 /** 1 to 3 stars from the time taken. */
-export function jobStars(job: JobDef, seconds: number, place?: number): number {
+export function jobStars(job: JobDef, seconds: number, place?: number, little = false): number {
+  // Little Courier has no clock: finishing is always three stars
+  if (little) return 3;
   if (job.kind === 'race' && place !== undefined) return place === 1 ? 3 : place === 2 ? 2 : 1;
   return seconds <= job.par[0] ? 3 : seconds <= job.par[1] ? 2 : 1;
 }

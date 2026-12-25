@@ -440,9 +440,6 @@ html.calm .touch .tbtn.glow { animation: none; box-shadow: 0 0 0 7px #FFD84D; }
 @media (max-width: 760px) { .garage-panel { left: 12px; right: 12px; width: auto; top: 45%; } }
 
 /* ---------------------------------------------------------------- Comet Couriers */
-.comet-stars b { font-size: 26px; min-width: 28px; }
-.comet-job { gap: 10px; }
-.comet-job .icon { width: 40px; height: 40px; }
 .comet-radar { width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, #1E2A5C, #101A3D 70%); border: 5px solid #FFF8EC; box-shadow: 0 6px 0 rgba(16, 26, 61, .45), 0 10px 22px rgba(0,0,0,.3); display: block; }
 .comet-card { width: min(600px, 94vw) !important; }
 .comet-card-head { display: flex; align-items: center; justify-content: center; gap: 14px; }
@@ -3486,8 +3483,6 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .game-comet .turbo-bubble .face .icon { width: 30px; height: 30px; }
 }
 /* Comet Couriers Stage 3: galaxy map, finds, Star Lane flash */
-.comet-map-btn .icon { width: 40px; height: 40px; }
-.comet-map-btn { margin-right: 10px; }
 .comet-flash { position: absolute; inset: 0; background: radial-gradient(circle, #FFFFFF, #CFC2FF 60%, #7C5CFF); opacity: 0; pointer-events: none; z-index: 30; transition: opacity .5s; }
 .comet-flash.out { opacity: 0 !important; }
 .comet-finds { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
@@ -3519,7 +3514,6 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .comet-node b { font-size: 12px; }
   .comet-finds { margin: 0 0 4px; }
   .comet-finds .find { width: 36px; height: 36px; }
-  .comet-map-btn .icon { width: 32px; height: 32px; }
 }
 /* Comet Couriers: inside Comet Central */
 .comet-exit-btn .icon { width: 40px; height: 40px; }
@@ -3553,7 +3547,53 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 /* Comet Couriers: cargo contracts */
 .comet-credits { display: flex; align-items: center; gap: 6px; margin-left: 8px; }
 .comet-credits .ic .icon { width: 28px; height: 28px; display: block; }
-.comet-cond { height: 10px; width: 140px; border-radius: 5px; background: rgba(255,255,255,.75); overflow: hidden; margin-top: 4px; box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+.comet-cond { height: 10px; width: 160px; border-radius: 5px; background: rgba(255,255,255,.75); overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+.comet-cond.low { animation: comet-wobble 1.2s ease-in-out infinite; }
+@keyframes comet-wobble { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+/* Flying: pause, one goal chip and one wallet. The radar sits above the stick and opens the map. */
+.comet-goal-wrap { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none !important; }
+.screen.game .comet-goal { gap: 8px; padding: 4px 16px 4px 8px; font-size: 20px; white-space: nowrap; }
+.comet-goal .pic .icon { width: 40px !important; height: 40px !important; display: block; }
+.comet-goal .arr .icon { width: 26px !important; height: 20px !important; display: block; }
+.comet-goal .far, .comet-goal .time { font-variant-numeric: tabular-nums; font-weight: 600; }
+.comet-goal .time { min-width: 44px; }
+.comet-goal b + .far::before, .comet-goal b + .time::before, .comet-goal .far + .time::before { content: '·'; margin-right: 8px; }
+.comet-little .comet-bracket .tag span { display: none; }
+.comet-little .comet-bracket .tag { padding: 2px 4px; }
+.comet-little .comet-bracket .tag.bare { display: none; }
+.comet-credits.away { display: none !important; }
+.screen.game-comet .comet-radar-btn { position: absolute; left: max(14px, env(safe-area-inset-left)); top: auto; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 196px); padding: 0; border: 0; background: none; border-radius: 50%; pointer-events: auto; cursor: pointer; }
+.screen.game-comet .comet-radar-btn.look-only { pointer-events: none; }
+.screen.game-comet .comet-radar-btn .comet-radar { width: 150px !important; height: 150px !important; border-radius: 50%; border-width: 4px; }
+.comet-radar-btn .map { position: absolute; right: -4px; bottom: -4px; width: 48px; height: 48px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 3px 0 #D6DEE8; display: grid; place-items: center; }
+.comet-radar-btn .map .icon { width: 34px; height: 34px; display: block; }
+.comet-radar-btn.look-only .map { display: none; }
+.comet-radar-btn:focus-visible { outline: 4px solid #F5A524; outline-offset: 3px; }
+/* Little Courier: the stick and one big Go. Bubble only when there is a Magpie. */
+.comet-little .pedal.brake, .comet-little .pedal.brake + .cap, .comet-little .tcell.boost, .comet-little .comet-radar-btn { display: none !important; }
+.comet-little:not(.comet-magpies) .tcell.bubble { display: none; }
+.comet-little .pedal.go { width: 124px; height: 124px; border-radius: 50%; }
+.comet-little .touch .tbtn.small { width: 84px; height: 84px; }
+.comet-little .touch .buttons { right: max(40px, env(safe-area-inset-right)); }
+.comet-little .comet-goal .pic .icon { width: 52px !important; height: 52px !important; }
+.comet-little .comet-goal b { font-size: 26px; }
+/* Crates hopping out at the end of a delivery */
+.comet-unload { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 24px; background: rgba(255,255,255,.94); z-index: 17; }
+.comet-unload .icon { width: 60px; height: 60px; display: block; }
+.comet-unload .crate { animation: comet-out .4s ease-out both; }
+.results-extra { margin: 6px 0; }
+.results-extra .targets { display: flex; gap: 8px; justify-content: center; font-size: 17px; font-weight: 600; }
+.comet-grade.plain { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.comet-grade.plain .pay .icon { width: 56px; height: 56px; }
+.comet-grade.plain b.ok { font-size: 34px; }
+.btn.comet-next { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(460px, 100%); min-height: 88px; margin: 10px auto; padding: 6px 22px; text-align: left; }
+.comet-next .pic .icon { width: 66px; height: 66px; display: block; }
+.comet-next small { display: block; font-size: 17px; opacity: .95; }
+.comet-board-jobs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.comet-board-job.plain { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; }
+.comet-board-job.plain .cargo .icon { width: 92px; height: 92px; }
+.comet-board-job.plain .route .pl .icon { width: 50px; height: 50px; }
+.comet-board-job.plain .pay.credits .icon { width: 38px; height: 38px; }
 .comet-cond i { display: block; height: 100%; border-radius: 5px; transition: width .3s, background .3s; }
 .comet-wallet { display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 16px; padding: 4px 10px; }
 .comet-wallet .icon { width: 28px; height: 28px; display: block; }
@@ -3606,10 +3646,9 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
 
 /* Comet Couriers: storms on the far worlds */
 .comet-wash { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 2; transition: opacity .6s; }
-.comet-weather { padding: 4px 10px; }
-.comet-weather .icon { width: 36px; height: 36px; display: block; animation: comet-storm 1.6s ease-in-out infinite; }
+.comet-goal .weather .icon { animation: comet-storm 1.6s ease-in-out infinite; }
 @keyframes comet-storm { 50% { transform: rotate(-8deg) scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { .comet-weather .icon { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .comet-goal .weather .icon, .comet-cond.low { animation: none; } }
 .comet-node.locked .pic { opacity: .55; }
 .comet-node .need { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: #8A6212; }
 .comet-node .need .icon { width: 18px; height: 18px; }
@@ -4146,4 +4185,28 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .mu-room .mu-case { min-height: 120px; width: 150px; padding: 6px; } .mu-case-pic { width: 76px; height: 76px; } .mu-case-pic .disc-obj-pic svg { width: 48px; height: 48px; }
   .mu-hall.map { gap: 8px; } .mu-hall.map .mu-bubble { font-size: 17px; padding: 8px 14px; } .mu-hall.map .mu-pip { display: none; } .mu-hall.map .mu-dock { padding: 0 6px; background: none; } .mu-hall.map .mu-crate-btn { min-width: 64px; }
   .fd-tray { width: min(100%, calc(56vh * 1.6)); } .fd-shelf { width: 64px; } .fd-q { font-size: 18px; } .fd-card { padding: 8px 12px; } .fd-card > span svg { width: 56px; } .fd-card .fr-choice { min-height: 56px; font-size: 16px; }
+}
+
+@media (max-height: 520px) {
+  .screen.game .comet-goal { font-size: 17px; padding: 2px 12px 2px 6px; gap: 6px; }
+  .comet-goal .pic .icon { width: 32px !important; height: 32px !important; }
+  .screen.game-comet .comet-radar-btn { bottom: auto; top: max(72px, calc(env(safe-area-inset-top) + 68px)); }
+  .screen.game-comet .comet-radar-btn .comet-radar { width: 120px !important; height: 120px !important; }
+  .comet-little .pedal.go { width: 108px; height: 108px; }
+  .comet-little .touch .tbtn.small { width: 76px; height: 76px; }
+  .comet-little .comet-goal .pic .icon { width: 44px !important; height: 44px !important; }
+  .btn.comet-next { min-height: 72px; margin: 4px auto; }
+  .comet-next .pic .icon { width: 52px; height: 52px; }
+  .comet-board-job.plain { padding: 6px; }
+  .comet-board-job.plain .cargo .icon { width: 64px; height: 64px; }
+  .comet-board-job.plain .route .pl .icon { width: 38px; height: 38px; }
+  .comet-grade.plain .pay .icon { width: 38px; height: 38px; }
+  .results .card.with-extra { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; padding: 8px 16px; }
+  .results .card.with-extra > h2, .results .card.with-extra > .stars, .results .card.with-extra > .results-extra, .results .card.with-extra > .new-in-town, .results .card.with-extra > .row { width: 100%; margin: 0; }
+  .results .card.with-extra > h2 { font-size: 24px; }
+  .results .card.with-extra > .stars .icon { width: 44px; height: 44px; }
+  .results .card.with-extra > .earn, .results .card.with-extra > .badge { margin: 0; }
+  .results .card.with-extra > .new-in-town { padding: 3px 10px; }
+  .results .card.with-extra > .row .btn { min-height: 60px; }
+  .comet-grade { margin: 0 auto; }
 }

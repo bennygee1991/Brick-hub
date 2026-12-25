@@ -55,6 +55,8 @@ export interface CompanyOpts {
   onDone: () => void;
   /** For tests: the clock (the wallet's own keeper decides when a trip is back). */
   now?: () => number;
+  /** Little Courier: just the card with what they have done, no ranks, headquarters or pilots. */
+  simple?: boolean;
 }
 
 type Tab = 'card' | 'hq' | 'crew';
@@ -77,7 +79,7 @@ export function openCompany(parent: HTMLElement, o: CompanyOpts, extraCard: () =
   const TABS: [Tab, string, string][] = [['card', 'My card', rankBadge(0)], ['hq', 'Courier HQ', HQ_ICONS.bays], ['crew', 'Pilots', BOT_BADGE]];
   function drawTabs() {
     const w = o.bank.wallet;
-    tabs.replaceChildren(...TABS.map(([id, label, pic]) => {
+    tabs.replaceChildren(...(o.simple ? [] : TABS).map(([id, label, pic]) => {
       const b = h('button', { class: `cc-tab${tab === id ? ' on' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(tab === id) },
         h('span', { html: id === 'card' ? rankBadge(rankOf(w.rep).index) : pic }), h('span', {}, label));
       b.addEventListener('click', () => { sfx('tap'); tab = id; draw(); });
@@ -103,6 +105,7 @@ export function openCompany(parent: HTMLElement, o: CompanyOpts, extraCard: () =
   function drawCard() {
     const w = o.bank.wallet;
     const rk = rankOf(w.rep);
+    if (o.simple) { body.append(extraCard()); return; }
     body.append(h('div', { class: 'comet-rank' },
       h('span', { class: 'pic', html: rankBadge(rk.index) }),
       h('div', {}, h('b', {}, o.name), h('span', {}, rk.name),

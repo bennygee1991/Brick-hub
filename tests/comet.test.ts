@@ -6,6 +6,7 @@ import { introLine } from '../src/games/comet/lines';
 import { cometSave, legacyPatrolBest, recordJob } from '../src/games/comet/progress';
 import { flyStats, shipById } from '../src/games/comet/economy/rules';
 import { addPlayer } from '../src/core/profiles';
+import { sceneTimers } from '../src/core/timers';
 import { migrateV1, type Store } from '../src/core/save';
 import { initState } from '../src/core/state';
 import { town } from '../src/core/town';
@@ -116,10 +117,10 @@ describe('leaving in the middle of the celebration', () => {
   /** Just enough of a visit for a job to end in. */
   const visit = () => {
     const nothing = () => {}, gone = { dispose: nothing };
-    const profile = addPlayer('Mia', 'fox'), finish = vi.fn();
+    const profile = addPlayer('Mia', 'fox'), finish = vi.fn(), timers = sceneTimers();
     const s = forTests.visit({
-      waits: new Set(), profile, save: cometSave(profile), ctx: { finish, assist: false, tune: { time: 1 } },
-      hud: { targets: nothing, stars: nothing, say: nothing, job: nothing, big: nothing, ...gone }, effects: [], bumps: 0, fragile: false,
+      profile, save: cometSave(profile), ctx: { finish, assist: false, tune: { time: 1 }, timers },
+      hud: { say: nothing, job: nothing, big: nothing, ...gone }, effects: [], bumps: 0, fragile: false,
       stage: { scene: new THREE.Scene(), ...gone }, player: { x: 0, z: 0, stop: nothing, sync: nothing }, cargo: new THREE.Group(),
       trail: gone, look: gone, mode: null, inside: null, told: new Set(), bank: { wallet: { story: [JOBS[0].id] } },
     });
@@ -128,7 +129,7 @@ describe('leaving in the middle of the celebration', () => {
   };
   it('no results card once the child has gone home', () => {
     const { finish, s } = visit();
-    expect(s.waits.size).toBe(1);
+    expect(s.save.done[JOBS[0].id]).toBeGreaterThan(0);
     comet.stop();
     vi.advanceTimersByTime(10_000);
     expect(finish).not.toHaveBeenCalled();

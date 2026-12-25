@@ -97,7 +97,8 @@ export function boardJobs(day: string, places: BoardPlace[], cruise = 26): Board
  * Stars for a finished board job. A rush job adds one star for beating
  * its time; each bump knocks a star off fragile cargo. Never below 1.
  */
-export function boardStars(job: BoardJob, seconds: number, bumps: number): number {
+export function boardStars(job: BoardJob, seconds: number, bumps: number, little = false): number {
+  if (little) return 3;
   let s = seconds <= job.par[0] ? 3 : seconds <= job.par[1] ? 2 : 1;
   if (job.tag === 'rush' && seconds <= job.par[0]) s += 1;
   if (job.tag === 'fragile') s -= Math.min(2, bumps);

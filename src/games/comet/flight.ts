@@ -91,6 +91,17 @@ export function steerTo(f: Flyer, x: number, z: number): number {
   return THREE.MathUtils.clamp(-d * 2.2, -1, 1);
 }
 
+/** The nearest of these in front of the ship, within `half` radians either side of its nose. Little Courier's bubbles aim at it. */
+export function nearestAhead<T extends { x: number; z: number }>(p: { x: number; z: number; h: number }, things: T[], half = Math.PI / 4, reach = Infinity): T | null {
+  let best: T | null = null, near = reach;
+  for (const t of things) {
+    const d = Math.hypot(t.x - p.x, t.z - p.z), a = Math.atan2(t.x - p.x, t.z - p.z) - p.h;
+    if (d > near || Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > half) continue;
+    best = t; near = d;
+  }
+  return best;
+}
+
 export class SpaceCam {
   pos = new THREE.Vector3();
   look = new THREE.Vector3();

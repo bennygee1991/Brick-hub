@@ -31,7 +31,10 @@ export interface FlightPrefs {
   sens: Sensitivity;
   /** Nova and the others say their lines aloud. */
   talk: boolean;
+  /** Little Courier (a stick and one big Go) or the full Captain's game. Not set until the game is first opened. */
+  style?: PlayStyle;
 }
+export type PlayStyle = 'little' | 'captain';
 export type Sensitivity = 'gentle' | 'normal' | 'quick';
 export const SENS: Record<Sensitivity, number> = { gentle: 0.65, normal: 1, quick: 1.35 };
 
@@ -50,6 +53,7 @@ export function cometSave(p: Profile): CometSave {
       pilot: raw.flight?.pilot === true,
       sens: raw.flight && raw.flight.sens in SENS ? raw.flight.sens : 'normal',
       talk: raw.flight?.talk !== false,
+      style: raw.flight?.style === 'little' || raw.flight?.style === 'captain' ? raw.flight.style : undefined,
     },
     regions: Array.isArray(raw.regions) ? raw.regions.filter((x) => typeof x === 'string') : [],
     finds: Array.isArray(raw.finds) ? raw.finds.filter((x) => typeof x === 'string') : [],

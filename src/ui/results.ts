@@ -18,6 +18,8 @@ export interface ResultsView {
   personalBest?: boolean;
   /** Little extras won: a picture (SVG) and a few words. */
   badges?: { icon: string; text: string }[];
+  /** A game's own small panel, shown under the stars. */
+  extra?: HTMLElement;
   newInTown: Unlock[];
   /** Left out when today's play time is used up: then only Home is offered. */
   onAgain?: () => void;
@@ -36,6 +38,9 @@ export function showResults(parent: HTMLElement, v: ResultsView): () => void {
   card.append(h('h2', {}, v.headline));
 
   const stopStars = v.stars !== undefined ? threeStars(card, finishStars(v.stars)) : () => {};
+
+  if (v.extra) card.classList.add('with-extra');
+  if (v.extra) card.append(h('div', { class: 'results-extra' }, v.extra));
 
   const amount = h('span', {}, '+0');
   // Nothing earned is nothing to show

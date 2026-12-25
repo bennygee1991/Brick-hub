@@ -11,7 +11,6 @@ import { touchControls } from '../../ui/touchControls';
 import type { ParcelKind } from './jobs';
 
 const svg = (b: string) => `<svg viewBox="0 0 64 64" class="icon" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
-const el = (m: string) => { const t = document.createElement('template'); t.innerHTML = m.trim(); return t.content.firstElementChild as HTMLElement; };
 const eyes = (y = 30, gap = 8) => `<circle cx="${32 - gap}" cy="${y}" r="4.5" fill="#FBFBF8"/><circle cx="${32 + gap}" cy="${y}" r="4.5" fill="#FBFBF8"/><circle cx="${33 - gap}" cy="${y + 1}" r="2.6" fill="#1B1B24"/><circle cx="${33 + gap}" cy="${y + 1}" r="2.6" fill="#1B1B24"/>`;
 const smile = (y = 44) => `<path d="M26 ${y}q6 5 12 0" stroke="#1B1B24" stroke-width="3" fill="none" stroke-linecap="round"/>`;
 
@@ -49,14 +48,12 @@ const BUBBLE = svg(`<circle cx="30" cy="34" r="20" fill="#BFEFFF" stroke="#fff" 
 export interface RadarDot { x: number; z: number; colour: string; size?: number; ring?: boolean }
 
 export interface CometHud {
-  stars(n: number): void;
-  /** Credits pill (hidden until there are some, or null to hide). */
+  /** What is in the wallet, top right (hidden until there is something, or null). */
   credits(n: number | null, icon?: string): void;
   /** The cargo condition bar under the job, 0..1, or null to hide. */
   condition(v: number | null): void;
-  job(info: { icon: string; text: string; time?: number } | null): void;
-  /** "Best · Beat Mia" line under the job clock (core/timing.ts). */
-  targets(el: HTMLElement | null): void;
+  /** The goal chip: what is carried, where to (`to`: its picture; otherwise wherever the arrow points), words and the clock. */
+  job(info: { icon: string; to?: string; text: string; time?: number } | null): void;
   /** A speech bubble, said aloud too. `quiet`: only shown (chatter), and read out if it is tapped. */
   say(face: string, text: string, ms?: number, quiet?: boolean): void;
   big(text: string, colour?: string): void;
@@ -72,7 +69,13 @@ export interface CometHud {
   /** Hides the Bubble button where it does nothing (inside Comet Central). */
   showBeam(on: boolean): void;
   setBeam(ready01: number): void;
-  /** Shows the galaxy map button (once the Star Lanes are open). */
+  /** Shows or hides the wallet's corner. */
+  showWallet(on: boolean): void;
+  /** A Magpie to catch: Little Courier gets its Bubble button. */
+  magpies(on: boolean): void;
+  /** The play style changed: Little Courier has the stick, one big Go and pictures only. */
+  restyle(): void;
+  /** Tapping the radar opens the galaxy map (once the Star Lanes are open). */
   showMap(on: boolean): void;
   /** Glowing corners round the target on screen, with the distance; null hides it. */
   bracket(b: { x: number; y: number; edge: boolean; close: boolean; metres: number; icon?: string } | null): void;
@@ -81,29 +84,52 @@ export interface CometHud {
 
 export const MAP_ICON = svg(`<circle cx="14" cy="46" r="8" fill="#FF8FAB"/><circle cx="34" cy="22" r="9" fill="#D7DEE8" stroke="#3A86FF" stroke-width="3"/><circle cx="52" cy="44" r="8" fill="#6CC56B"/><path d="M20 41l8-12M40 28l7 10" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/>`);
 
-export function createCometHud(parent: HTMLElement, o: { onHome: () => void; beam: boolean; onMap?: () => void; talk?: () => boolean }): CometHud {
+const ARROW = '<svg viewBox="0 0 32 24" class="icon" xmlns="http://www.w3.org/2000/svg"><path d="M3 9h13V3l13 9-13 9v-6H3z" fill="#F5A524" stroke="#2F3B52" stroke-width="2" stroke-linejoin="round"/></svg>';
+
+export function createCometHud(parent: HTMLElement, o: { onHome: () => void; beam: boolean; onMap?: () => void; talk?: () => boolean; little?: () => boolean }): CometHud {
   const top = h('div', { class: 'topbar' });
-  const starPill = h('div', { class: 'pill comet-stars', 'aria-label': 'stars' }, el(STAR), h('b', {}, '0'));
-  const jobBox = h('div', { class: 'pill turbo-race comet-job', style: 'display:none' });
+  // One goal: what we carry, an arrow, where it goes, how far, the clock and the weather
+  const chip = h('div', { class: 'pill comet-goal', role: 'status', style: 'display:none' });
   const creditPill = h('div', { class: 'pill comet-credits', 'aria-label': 'credits', style: 'display:none' }, h('span', { class: 'ic' }), h('b', {}, '0'));
   const condBar = h('div', { class: 'comet-cond', style: 'display:none', role: 'meter', 'aria-label': 'Cargo condition', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', {}));
   const home = button({ icon: 'pause', aria: 'Pause', colour: 'blue', round: true, onClick: o.onHome });
-  const targets = h('div', { class: 'hud-targets' });
-  const mapBtn = button({ aria: 'Galaxy map', colour: 'white', round: true, onClick: () => o.onMap?.() });
-  mapBtn.innerHTML = MAP_ICON;
-  mapBtn.classList.add('comet-map-btn');
-  mapBtn.style.display = 'none';
-  const weatherPill = h('div', { class: 'pill comet-weather', role: 'status', style: 'display:none' });
-  top.append(starPill, creditPill, weatherPill, h('div', { class: 'race-col' }, jobBox, condBar, targets), h('div', { class: 'spacer' }), mapBtn, home);
+  top.append(home, h('div', { class: 'spacer' }), creditPill, h('div', { class: 'comet-goal-wrap' }, chip, condBar));
   parent.append(top);
   const wash = h('div', { class: 'comet-wash', 'aria-hidden': 'true' });
   parent.append(wash);
   let fuzz = 0;
-  let shownWeather: string | null = null;
+  let shownWeather: string | null = null, weatherName = '';
+  let job: { icon: string; to?: string; text: string; time?: number } | null = null;
+  let goal: { icon?: string; metres: number } | null = null;
+  let chipKey = '';
+  const little = () => !!o.little?.();
+  /** Draws the goal chip, only when something on it has changed. */
+  const drawChip = () => {
+    const plain = little();
+    const far = goal && !plain ? (goal.metres < 1000 ? `${Math.round(goal.metres / 10) * 10} m` : `${(goal.metres / 1000).toFixed(1)} km`) : '';
+    const clock = job?.time !== undefined && !plain ? `${Math.floor(job.time / 60)}:${String(Math.floor(job.time % 60)).padStart(2, '0')}` : '';
+    // Pictures only for the little ones, but "1/3" is worth counting
+    const words = job ? (plain ? (job.text.match(/\d+\/\d+$/)?.[0] ?? '') : job.text) : '';
+    const to = job?.to ?? goal?.icon;
+    const key = [job?.icon.length, job?.icon.slice(-60), words, to, far, clock, shownWeather].join('|');
+    if (key === chipKey) return;
+    chipKey = key;
+    const on = !!job || !!to || !!shownWeather;
+    chip.style.display = on ? '' : 'none';
+    if (!on) return;
+    chip.innerHTML = [
+      job ? `<span class="pic">${job.icon}</span>` : '',
+      to ? `<span class="arr">${ARROW}</span><span class="pic">${to}</span>` : '',
+      words ? `<b>${words}</b>` : '', far ? `<span class="far">${far}</span>` : '', clock ? `<span class="time">${clock}</span>` : '',
+      shownWeather ? `<span class="pic weather" title="${weatherName}">${shownWeather}</span>` : '',
+    ].join('');
+    chip.setAttribute('aria-label', [job?.text, far, weatherName].filter(Boolean).join(', ') || 'Where to go next');
+  };
 
   const R = 170;
   const radar = h('canvas', { class: 'comet-radar', width: R * 2, height: R * 2, 'aria-hidden': 'true' }) as HTMLCanvasElement;
-  const radarWrap = h('div', { class: 'turbo-map-wrap above-touch look-only' }, radar);
+  const radarWrap = h('button', { class: 'turbo-map-wrap above-touch look-only comet-radar-btn', type: 'button', tabindex: '-1', 'aria-label': 'Radar' }, radar, h('span', { class: 'map', html: MAP_ICON }));
+  radarWrap.addEventListener('click', () => { if (!radarWrap.classList.contains('look-only')) o.onMap?.(); });
   parent.append(radarWrap);
 
   const bubble = h('div', { class: 'turbo-bubble', role: 'status' });
@@ -140,10 +166,10 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
     (b.firstElementChild as HTMLElement).style.cssText = 'width:62%;height:62%';
   });
   const beamBtn = parent.querySelector<HTMLElement>('.touch .tbtn[aria-label="Bubble"]');
+  beamBtn?.closest('.tcell')?.classList.add('bubble');
+  parent.querySelector('.touch .tbtn[aria-label="Boost"]')?.closest('.tcell')?.classList.add('boost');
 
   return {
-    stars(n) { (starPill.querySelector('b') as HTMLElement).textContent = String(n); },
-    targets(x) { targets.replaceChildren(...(x ? [x] : [])); },
     credits(n, icon) {
       if (n === null) { creditPill.style.display = 'none'; return; }
       creditPill.style.display = '';
@@ -158,13 +184,12 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       condBar.setAttribute('aria-valuenow', String(pc));
       const i = condBar.firstElementChild as HTMLElement;
       i.style.width = pc + '%';
-      i.style.background = pc > 70 ? '#6CC56B' : pc > 40 ? '#FFC93C' : '#E8443A';
+      i.style.background = pc >= 70 ? '#7BC74D' : '#F5A524';
+      condBar.classList.toggle('low', pc < 70);
     },
     job(info) {
-      if (!info) { jobBox.style.display = 'none'; return; }
-      jobBox.style.display = '';
-      const t = info.time === undefined ? '' : `<span class="time">${Math.floor(info.time / 60)}:${String(Math.floor(info.time % 60)).padStart(2, '0')}</span>`;
-      jobBox.innerHTML = `<span class="faces">${info.icon}</span><b class="count">${info.text}</b>${t}`;
+      job = info;
+      drawChip();
     },
     say(f, t, ms = 3600, quiet = false) {
       face.innerHTML = FACES[f] ?? f;
@@ -226,10 +251,8 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       // Called every frame: only touch the page when it changes
       if (icon === shownWeather) return;
       shownWeather = icon;
-      if (!icon) { weatherPill.style.display = 'none'; weatherPill.removeAttribute('aria-label'); return; }
-      weatherPill.style.display = '';
-      weatherPill.innerHTML = icon;
-      weatherPill.setAttribute('aria-label', label ?? 'Storm');
+      weatherName = icon ? label ?? 'Storm' : '';
+      drawChip();
     },
     tint(colour, amount) {
       wash.style.opacity = String(Math.max(0, Math.min(1, amount)));
@@ -238,9 +261,14 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
     // The radar is on while flying; the pedals go with it (Asteroid Patrol only steers and fires)
     showRadar(on, pedalsOn = on) { radarWrap.style.display = on ? '' : 'none'; parent.classList.toggle('no-pedals', !pedalsOn); },
     showBeam(on) { const cell = beamBtn?.closest<HTMLElement>('.tcell') ?? beamBtn; if (cell) cell.style.visibility = on ? '' : 'hidden'; },
-    showMap(on) { mapBtn.style.display = on ? '' : 'none'; },
+    showMap(on) { radarWrap.classList.toggle('look-only', !on); radarWrap.tabIndex = on ? 0 : -1; radarWrap.setAttribute('aria-label', on ? 'Galaxy map' : 'Radar'); },
+    showWallet(on) { creditPill.classList.toggle('away', !on); },
+    magpies(on) { parent.classList.toggle('comet-magpies', on); },
+    restyle() { parent.classList.toggle('comet-little', little()); chipKey = ''; drawChip(); },
     setBeam(r) { if (beamBtn) { beamBtn.style.opacity = r >= 1 ? '1' : '0.55'; } },
     bracket(b) {
+      goal = b;
+      drawChip();
       if (!b) { br.classList.remove('on'); return; }
       br.classList.add('on');
       br.classList.toggle('edge', b.edge);
@@ -250,7 +278,7 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       const m = b.metres;
       const text = m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`;
       const key = text + (b.icon ?? '');
-      if (key !== brKey) { brKey = key; brTag.innerHTML = `${b.icon ?? ''}<span>${text}</span>`; }
+      if (key !== brKey) { brKey = key; brTag.classList.toggle('bare', !b.icon); brTag.innerHTML = `${b.icon ?? ''}<span>${text}</span>`; }
     },
     dispose() {
       turn++;
@@ -259,6 +287,7 @@ export function createCometHud(parent: HTMLElement, o: { onHome: () => void; bea
       br.remove();
       offPedals();
       offTouch();
+      parent.classList.remove('comet-little', 'comet-magpies');
       top.remove(); radarWrap.remove(); bubble.remove(); bigText.remove(); wash.remove();
     },
   };

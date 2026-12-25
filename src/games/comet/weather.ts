@@ -66,6 +66,8 @@ export interface Weather {
   storm(): void;
   /** No storm at all from now until the next calm spell ends. */
   calm(): void;
+  /** Little Courier: no storms or bumps at all while this is on. */
+  still(on: boolean): void;
   dispose(): void;
 }
 
@@ -98,15 +100,17 @@ export function makeWeather(o: WeatherOpts): Weather {
   let left = o.firstCalm ?? 20 + R() * 15;
   let level = 0;
   let windDir = R() * Math.PI * 2;
+  let stilled = false;
   const startStorm = () => { phase = 'storm'; left = 20 + R() * 8; windDir = R() * Math.PI * 2; };
 
   return {
     kind: o.kind, group, fx,
-    storm() { if (storms) startStorm(); },
+    storm() { if (storms && !stilled) startStorm(); },
+    still(on) { stilled = on; if (on) this.calm(); },
     calm() { phase = 'calm'; left = 40; level = 0; fx.storm = 0; fx.fog = 0; fx.tintAmount = 0; fx.wind.x = fx.wind.z = 0; fx.shake = 0; fx.fuzz = 0; if (pts) (pts.material as THREE.PointsMaterial).opacity = 0; },
     update(dt, t, at) {
       let ev: 'start' | 'end' | null = null;
-      if (storms) {
+      if (storms && !stilled) {
         left -= dt;
         if (left <= 0) {
           if (phase === 'calm') { startStorm(); ev = 'start'; }
@@ -123,7 +127,7 @@ export function makeWeather(o: WeatherOpts): Weather {
       const gust = (o.windMax ?? 0) * L * (0.65 + 0.35 * Math.sin(t * 1.3));
       fx.wind.x = Math.cos(windDir) * gust; fx.wind.z = Math.sin(windDir) * gust;
       let shake = (o.shakeMax ?? 0) * L;
-      if (o.bumpy && Math.hypot(at.x - o.bumpy.x, at.z - o.bumpy.z) < o.bumpy.r) shake = Math.max(shake, 0.35);
+      if (o.bumpy && !stilled && Math.hypot(at.x - o.bumpy.x, at.z - o.bumpy.z) < o.bumpy.r) shake = Math.max(shake, 0.35);
       fx.shake = shake;
       fx.fuzz = (o.fuzzMax ?? 0) * L;
       // Gravity: stronger the closer you are, never more than the strongest push

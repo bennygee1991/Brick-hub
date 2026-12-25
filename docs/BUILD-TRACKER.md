@@ -898,9 +898,9 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Comet M3**
 
-- [ ] **7** Little Courier setting for the 4-year-old
-- [ ] **8** Three-thing HUD
-- [ ] **9** One results screen for cargo
+- [x] **7** Little Courier setting for the 4-year-old
+- [x] **8** Three-thing HUD
+- [x] **9** One results screen for cargo
 
 **Session Comet M4**
 

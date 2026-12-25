@@ -18,6 +18,8 @@ export interface GameResult {
   headline?: string;
   /** Little extras won, each a picture and a few words: "+2 floor stars". */
   badges?: { icon: string; text: string }[];
+  /** A game's own small panel under the stars, e.g. how the cargo arrived. */
+  extra?: HTMLElement;
   /** A score to record on a board. */
   score?: { board: string; value: number; lowerIsBetter?: boolean; label: string };
 }
