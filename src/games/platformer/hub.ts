@@ -1,6 +1,6 @@
 /**
  * Workshop Island: the walkable hub. Five coloured paths, one for each world, with its
- * doors along them; stalls round the workshop; every rescued Tinkerbot out for a stroll.
+ * doors along them; stalls round the workshop; every rescued Tinkerbot busy at its job.
  * The gold arrow and Pip's dots always point at one thing: the next door to do.
  */
 import type { GameContext } from '../../core/game';
@@ -8,24 +8,27 @@ import type { Rapier } from '../../core/physics';
 import { fmtClock } from '../../core/timing';
 import type { Profile } from '../../core/types';
 import { PAL } from '../../core/palette';
-import { button, h, iconEl } from '../../ui/dom';
-import { createHud, gearIcon, lockIcon, robotHead, type Hud } from './hud';
-import { gearDoor, goldArrow, levelPad, path, plaza, stall, worldGate } from './hubModels';
-import { HUB, ISLAND, LEVELS, SOON, doorNumber, levelBefore, levelById, worldLevels, worldOf, WORLDS, type V3 } from './levels';
+import { avatarIcon } from '../../ui/avatarIcon';
+import { button, h, htmlEl, iconEl } from '../../ui/dom';
+import { BADGES, badgeIcon, createHud, gearIcon, lockIcon, robotHead, type Hud } from './hud';
+import { JOBS, jobHat, working } from './jobs';
+import { at, gearDoor, goldArrow, levelPad, path, plaza, stall, worldGate } from './hubModels';
+import { HUB, ISLAND, LEVELS, SOON, doorNumber, levelBefore, levelById, worldLevels, worldOf, WORLDS, type LevelDef, type V3 } from './levels';
 import { PRACTICE, STALLS } from './levels/hub';
 import { mat, workshop } from './models';
 import { bossOf } from './bosses';
-import { isUnlocked, levelProgress, progress, totals, worldDone } from './progress';
+import { familyBest, isUnlocked, levelProgress, progress, totals, worldDone } from './progress';
 import { crowd, fuse, lightRobot } from './robots';
 import { createWorld, type World, type WorldOptions } from './world';
 import * as THREE from 'three';
 import { mesh } from '../../core/engine';
 import { sfx } from '../../core/audio';
 import { input } from '../../core/input';
-import { commit } from '../../core/state';
+import { speak } from '../../core/speak';
+import { commit, getSave } from '../../core/state';
 import { confettiBurst } from '../../ui/celebrate';
 
-const BOT_COLOURS = new Map(LEVELS.flatMap((l) => l.tinkerbots.map((b) => [b.id, b.colour] as const)));
+const BOTS = new Map(LEVELS.flatMap((l) => l.tinkerbots.map((b) => [b.id, b] as const)));
 
 /** The first open door that hasn't been finished yet. */
 export function nextPad(p: Profile): { id: string; at: V3 } | null {
@@ -71,13 +74,14 @@ export function spotLine(p: Profile, spot: string): string {
   return id === 'book' ? 'The Bot Book! Granny Sprocket is still sticking the pages in.' : id === 'bench' ? 'The Gadget Bench! Granny Sprocket is getting her tools ready.' : 'Paint and Hats! The shop is opening soon.';
 }
 
-function island(p: Profile, goal: () => { id: string; at: V3 } | null): NonNullable<WorldOptions['extras']> {
-  return (scene, add, solid) => {
+/** `near` is told each frame where Bolt is; `waving` holds until when each Tinkerbot waves. */
+function island(p: Profile, goal: () => { id: string; at: V3 } | null, waving: Map<string, number>, near: (feet: THREE.Vector3, home: string[]) => void): NonNullable<WorldOptions['extras']> {
+  return (scene, add, solid, feet) => {
     // Everything that never moves goes in here, and is joined into a few big shapes at the end
     const still = new THREE.Group();
     scene.add(still);
     const put = (o: THREE.Object3D, at: V3, turn = 0) => { o.position.set(...at); o.rotation.y = turn; still.add(o); return o; };
-    const [mx, , mz] = ISLAND.middle;
+    const [, , mz] = ISLAND.middle;
     put(plaza(ISLAND.plaza), ISLAND.middle);
     still.add(path([0, 0, mz - 3.6], [0, 0, -10], PAL.yellow, 2.2));
 
@@ -102,17 +106,32 @@ function island(p: Profile, goal: () => { id: string; at: V3 } | null): NonNulla
     solid(-3.2, 0, -8.8, 0.4, 0.7);
     add((_dt, t) => { granny.arms[1].rotation.z = 2.2 + Math.sin(t * 4) * 0.4; granny.body.position.y = Math.abs(Math.sin(t * 2)) * 0.04; });
 
-    // Every rescued Tinkerbot is home, out for a stroll round the middle
-    const home = totals(p).rescued.filter((id) => BOT_COLOURS.has(id));
+    // Every rescued Tinkerbot is home and busy, with what it has made round it
+    const home = totals(p).rescued.filter((id) => BOTS.has(id) && JOBS[id]);
     if (home.length) {
-      const bots = crowd(home.map((id) => BOT_COLOURS.get(id)!), 0.6);
+      const tools = home.map((id) => BOTS.get(id)!.tool);
+      const bots = crowd(home.map((id) => BOTS.get(id)!.colour), 0.6, tools);
       scene.add(bots.group);
+      const moving: ((t: number) => void)[] = [];
+      home.forEach((id) => {
+        const job = JOBS[id], [x, z, turn] = job.at;
+        job.make((o, dx, y, dz, ry = 0) => put(o, [x + dx, y, z + dz], ry), (o, move) => { scene.attach(o); o.userData.live = true; moving.push(move); });
+        const hat = new THREE.Group();
+        hat.add(at(jobHat(job.hat, job.hatColour), 0, 1.37, 0));
+        hat.scale.setScalar(0.6);
+        put(hat, [x, 0, z], turn);
+        solid(x, 0, z, 0.3, 0.6);
+      });
       add((_dt, t) => {
-        home.forEach((_, i) => {
-          const r = 4.9 + (i % 3) * 0.75, a = t * (0.16 + (i % 3) * 0.03) + (i / home.length) * Math.PI * 2;
-          bots.place(i, mx + Math.cos(a) * r, 0.06, mz + Math.sin(a) * r, -a, Math.sin(t * 9 + i) * 0.55);
+        const now = performance.now();
+        home.forEach((id, i) => {
+          const [x, z, turn] = JOBS[id].at, hello = (waving.get(id) ?? 0) > now;
+          // Says hello with the hand that isn't holding anything
+          bots.place(i, x, 0, z, turn, 0, [hello ? [0, -2.4 + Math.sin(t * 12) * 0.35] : [0, 0], hello ? [-0.3, 0] : working(tools[i], t + i * 0.7)]);
         });
         bots.done();
+        moving.forEach((m) => m(t));
+        near(feet, home);
       });
     }
 
@@ -168,40 +187,46 @@ function island(p: Profile, goal: () => { id: string; at: V3 } | null): NonNulla
   };
 }
 
+/** A level as it looks from its start (npm run bolt-pictures). If the picture is missing, its door number stands in. */
+function levelPicture(lv: LevelDef): HTMLElement {
+  const w = worldOf(lv.id)!, box = h('div', { class: 'bt-pic', style: `background:${w.theme.horizon ?? w.theme.sky}` });
+  const door = lv.boss ? null : h('b', { style: `background:${w.hubPath.colour}` }, String(doorNumber(lv)));
+  const im = h('img', { src: `${import.meta.env.BASE_URL}assets/bolt/${lv.id}.webp`, alt: '', draggable: 'false' });
+  im.addEventListener('error', () => { im.remove(); box.classList.add('bare'); });
+  box.append(im);
+  if (door) box.append(door);
+  return box;
+}
+
+const pic = (markup: string, size: number, label: string) => {
+  const s = h('span', { html: markup, role: 'img', 'aria-label': label });
+  (s.firstElementChild as HTMLElement).style.cssText = `width:${size}px;height:${size}px;display:block`;
+  return s;
+};
+
+/** The card at a door. Pictures first: Ezra can use it without reading a word. */
 function levelCard(player: Profile, id: string, openLevel: (id: string) => void): HTMLElement {
-  const lv = levelById(id)!;
-  const lp = levelProgress(player, id);
-  const open = isUnlocked(player, id);
-  const c = h('div', { class: 'card', style: 'position:absolute;right:20px;top:90px;width:min(360px,90vw);text-align:center;z-index:17;animation:pop .35s cubic-bezier(.2,1.6,.4,1)' });
-  c.append(h('div', { style: 'font-size:28px;font-weight:700;color:var(--c-blue);margin-bottom:8px' }, lv.name));
-  if (!open) {
-    const lock = h('div', { html: lockIcon });
-    (lock.firstElementChild as HTMLElement).style.cssText = 'width:80px;height:80px;margin:0 auto';
-    const prev = levelBefore(id)!;
-    c.append(lock, h('div', { style: 'font-size:20px;font-weight:600;margin-top:8px' }, `Finish ${prev.name} first!`));
-  } else {
-    if (!lv.boss) {
-      const row = h('div', { style: 'display:flex;justify-content:center;gap:6px;align-items:center' });
-      for (const b of lv.tinkerbots) {
-        const s = h('span', { html: robotHead(b.colour, lp.rescued.includes(b.id)) });
-        (s.firstElementChild as HTMLElement).style.cssText = 'width:56px;height:56px';
-        row.append(s);
-      }
-      if (lv.gear) {
-        const gi = h('span', { html: gearIcon(lp.gear) });
-        (gi.firstElementChild as HTMLElement).style.cssText = 'width:52px;height:52px;margin-left:8px';
-        row.append(gi);
-      }
-      c.append(row);
-    } else {
-      c.append(h('div', { style: 'font-size:18px;font-weight:600;color:var(--c-slate)' }, lp.done ? bossOf(lv)!.won : bossOf(lv)!.how));
-    }
-    if (lp.bestTime) c.append(h('div', { style: 'font-size:18px;color:var(--c-slate);margin-top:6px' }, `Best time ${fmtClock(lp.bestTime)}`));
-    const play = button({ icon: 'play', label: 'Go!', colour: 'green', big: true, onClick: () => openLevel(id) });
-    play.style.marginTop = '14px'; play.style.width = '100%';
-    c.append(play);
-    setTimeout(() => play.focus(), 30);
+  const lv = levelById(id)!, lp = levelProgress(player, id);
+  if (!isUnlocked(player, id)) {
+    const before = levelBefore(id)!;
+    const c = h('div', { class: 'card bt-card shut', 'aria-label': `Finish ${before.name} first!` }, pic(lockIcon, 84, 'locked'), levelPicture(before));
+    return c;
   }
+  const c = h('div', { class: 'card bt-card' }, levelPicture(lv), h('div', { class: 'bt-name' }, lv.name));
+  if (lv.boss) c.append(h('p', {}, lp.done ? bossOf(lv)!.won : bossOf(lv)!.how));
+  else {
+    const row = h('div', { class: 'bt-row' }, ...lv.tinkerbots.map((b) => pic(robotHead(b.colour, lp.rescued.includes(b.id)), 60, `Tinkerbot${lp.rescued.includes(b.id) ? ' home' : ' to find'}`)));
+    if (lv.gear) row.append(pic(gearIcon(lp.gear), 56, lp.gear ? 'Golden Gear found' : 'Golden Gear to find'));
+    c.append(row);
+  }
+  const foot = h('div', { class: 'bt-row' });
+  if (!lv.boss) for (const [k, label] of BADGES) foot.append(pic(badgeIcon(k, !!lp.badges?.[k]), 48, `${label}${lp.badges?.[k] ? '' : ' (not yet)'}`));
+  const best = familyBest(getSave().players, id);
+  if (best) foot.append(h('span', { class: 'bt-best', 'aria-label': `Best time: ${best.who.name}, ${fmtClock(best.t)}` }, htmlEl(avatarIcon(best.who.animal, best.who.colour)), fmtClock(best.t)));
+  if (foot.childNodes.length) c.append(foot);
+  const play = button({ icon: 'play', label: 'Go!', colour: 'green', big: true, onClick: () => openLevel(id) });
+  c.append(play);
+  setTimeout(() => play.focus(), 30);
   return c;
 }
 
@@ -234,18 +259,50 @@ export function hubWorld(o: { root: HTMLElement; R: Rapier; ctx: GameContext; p:
   let goal = nextStop(p);
   // Jumping about on a spot doesn't make Pip say it again and again
   let said = '', hush = 0;
+  const heard = new Set<string>();
+  const waving = new Map<string, number>(), met = new Set<string>();
+  const hello = (id: string) => {
+    waving.set(id, performance.now() + 2200);
+    sfx('chirp');
+    o.say(JOBS[id].line, 2400, 'now', BOTS.get(id)!.colour);
+  };
+  /** A tap on (or right by) a Tinkerbot. */
+  const tap = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest?.('button, .card')) return;
+    const { camera } = world.stage, box = o.root.getBoundingClientRect(), v = new THREE.Vector3();
+    let best = '', least = 52;
+    for (const id of totals(p).rescued) {
+      if (!JOBS[id]) continue;
+      v.set(JOBS[id].at[0], 0.7, JOBS[id].at[1]).project(camera);
+      const d = Math.hypot(((v.x + 1) / 2) * box.width + box.left - e.clientX, ((1 - v.y) / 2) * box.height + box.top - e.clientY);
+      if (v.z < 1 && d < least) { least = d; best = id; }
+    }
+    if (best) hello(best);
+  };
+  o.root.addEventListener('pointerdown', tap, true);
   const world = createWorld({
     container: o.root, def: HUB, R: o.R, safe: true, assist: o.ctx.assist, tune: o.ctx.tune,
     say: o.say,
     onPad: (id) => {
       shut();
-      if (levelById(id)) o.root.append((card = levelCard(p, id, o.openLevel)));
+      const lv = levelById(id);
+      if (lv) {
+        o.root.append((card = levelCard(p, id, o.openLevel)));
+        // Its name, the first time you stop at it
+        if (!heard.has(id)) { heard.add(id); void speak(isUnlocked(p, id) ? lv.name : `Finish ${levelBefore(id)!.name} first!`, { voice: 'small', key: id }); }
+      }
       else if (id !== said || performance.now() > hush) { o.say(spotLine(p, id), 2600); said = id; hush = performance.now() + AGAIN; }
     },
     onPadLeave: shut,
     onPause: () => o.ctx.menu(),
     onAction: o.onAction,
-    extras: island(p, () => goal),
+    extras: island(p, () => goal, waving, (feet, home) => {
+      for (const id of home) {
+        const [x, z] = JOBS[id].at, d = Math.hypot(feet.x - x, feet.z - z);
+        // Says hello as you come by, then not again until you've been away
+        if (d < 1.9 && !met.has(id)) { met.add(id); hello(id); } else if (d > 3.4) met.delete(id);
+      }
+    }),
     guideTo: () => goal?.at,
     onButton: () => {
       said = 'practice'; hush = performance.now() + AGAIN;
@@ -257,5 +314,5 @@ export function hubWorld(o: { root: HTMLElement; R: Rapier; ctx: GameContext; p:
     },
     greet: { text: greeting(p), ms: 3200, delay: 0.7 },
   });
-  return { ...world, dispose() { shut(); world.dispose(); } };
+  return { ...world, dispose() { o.root.removeEventListener('pointerdown', tap, true); shut(); world.dispose(); } };
 }

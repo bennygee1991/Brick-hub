@@ -27,6 +27,7 @@ import {
   PAL, boltGeometry, buzzbee, checkpoint, fence, finishFlag, flower, gloopy, goldenGear,
   grumbleGear, mat, mushroom, pip, robot, signpost, stuckTinkerbot, windmill, type Robot,
 } from './models';
+import { JOBS, jobHat } from './jobs';
 import { bossOf, type Boss } from './bosses';
 import { fuse, lightRobot } from './robots';
 
@@ -61,7 +62,10 @@ export interface WorldOptions {
   safe?: boolean;
   /** Difficulty numbers (pace, hearts, checkpoints, restart). */
   tune?: Tune;
-  /** Ids already rescued in earlier tries (they show as rescued, no event). */
+  /**
+   * Ids rescued on an earlier go. They are stuck again (the stars are for each go), but they
+   * know Bolt now: they wear their job hat and wave, and are cheered a little less.
+   */
   alreadyRescued?: string[];
   gearAlready?: boolean;
   /** `placed` leaves out the ones that popped out of grumpy things. */
@@ -78,7 +82,8 @@ export interface WorldOptions {
   onPadLeave?: () => void;
   /** In the hub: the next thing to do. Pip's dots always point to it. */
   guideTo?: () => V3 | undefined;
-  say?: (text: string, ms?: number, priority?: SpeakOpts['priority']) => void;
+  /** Pip says it, or the Tinkerbot whose colour is `who`. */
+  say?: (text: string, ms?: number, priority?: SpeakOpts['priority'], who?: string) => void;
   /** What Pip says as the scene opens, `delay` seconds in. */
   greet?: { text: string; ms: number; delay: number };
   /** A fastest run to race against (drawn see-through). */
@@ -90,7 +95,7 @@ export interface WorldOptions {
   /** Called once a frame, after the update. */
   onTick?: (dt: number) => void;
   /** Decorates the scene (hub extras). */
-  extras?: (scene: THREE.Scene, add: (u: (dt: number, t: number) => void) => void, solid: (x: number, y: number, z: number, r: number, half: number) => void) => void;
+  extras?: (scene: THREE.Scene, add: (u: (dt: number, t: number) => void) => void, solid: (x: number, y: number, z: number, r: number, half: number) => void, feet: THREE.Vector3) => void;
 }
 
 interface Enemy {
@@ -422,8 +427,10 @@ export function createWorld(o: WorldOptions): World {
     const m = stuckTinkerbot(tb.colour, tb.tool);
     m.group.position.set(...tb.at);
     m.group.rotation.y = 0.4;
+    const friend = rescued.has(tb.id), job = JOBS[tb.id];
+    if (friend && job) m.bot.head.add(jobHat(job.hat, job.hatColour));
     scene.add(m.group);
-    return { def: tb, m, freed: false, t: 0 };
+    return { def: tb, m, friend, freed: false, t: 0 };
   });
 
   let gearObj: THREE.Group | null = null;
@@ -572,7 +579,7 @@ export function createWorld(o: WorldOptions): World {
     });
   }
 
-  o.extras?.(scene, (u) => updates.push(u), solid);
+  o.extras?.(scene, (u) => updates.push(u), solid, feet);
 
   // ---------------------------------------------------------------- helpers
   const rayDown = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
@@ -962,6 +969,7 @@ export function createWorld(o: WorldOptions): World {
       if (!b.freed) {
         b.m.goo.scale.setScalar(1 + Math.sin(t * 3 + p.x) * 0.04);
         b.m.bot.body.rotation.z = Math.sin(t * 2 + p.z) * 0.08;
+        if (b.friend) b.m.bot.arms[0].rotation.z = -2.3 + Math.sin(t * 9) * 0.35;
         const d = p.distanceTo(feet);
         nearBot = Math.min(nearBot, d);
         if (d < 1.3 && celebrate <= 0) {
@@ -969,12 +977,14 @@ export function createWorld(o: WorldOptions): World {
           const first = !rescued.has(b.def.id);
           rescued.add(b.def.id); runRescued.add(b.def.id);
           b.m.goo.visible = false;
-          sfx('rescue');
-          puff(p.clone().setY(p.y + 0.6), '#C9A7FF', 14, 3, 3, 0.6, 1.2);
+          sfx(first ? 'rescue' : 'pop');
+          puff(p.clone().setY(p.y + 0.6), '#C9A7FF', first ? 14 : 8, 3, 3, 0.6, 1.2);
           effects.push(sparkleBurst(scene, p.clone().setY(p.y + 0.8), '#FFFFFF'));
+          if (first) { effects.push(sparkleBurst(scene, p.clone().setY(p.y + 1.4), '#FFD84D')); }
           o.onRescue?.(b.def.id, first, [...runRescued]);
           const left = bots.filter((x) => !x.freed).length;
-          o.say?.(left ? `Yay! ${left} more to find!` : 'All Tinkerbots found! Now the flag!');
+          const more = left ? `${left} more to find!` : 'All Tinkerbots found! Now the flag!';
+          o.say?.(first ? `${left ? 'Yay! ' : ''}${more}` : `Thanks again! ${more}`);
         }
       } else if (b.t < 3) {
         // Cheer, then rocket off home to the workshop

@@ -398,13 +398,13 @@ export function stuckTinkerbot(colour: string, tool: 'brush' | 'hammer' | 'whisk
   const toolMesh = toolModel(tool);
   toolMesh.position.set(0, -0.3, 0.08);
   bot.arms[1].add(toolMesh);
-  const goo = new THREE.Mesh(sphere(0.62, 28, 20), new THREE.MeshStandardMaterial({ color: '#C9A7FF', roughness: 0.05, transparent: true, opacity: 0.55, depthWrite: false }));
+  const goo = new THREE.Mesh(sphere(0.62, 28, 20), new THREE.MeshStandardMaterial({ color: '#C9A7FF', emissive: '#8B5CF6', emissiveIntensity: 0.4, roughness: 0.05, transparent: true, opacity: 0.5, depthWrite: false }));
   goo.position.y = 0.55;
   g.add(goo);
   return { group: g, bot, goo };
 }
 
-function toolModel(tool: string): THREE.Object3D {
+export function toolModel(tool: string): THREE.Object3D {
   const g = new THREE.Group();
   if (tool === 'brush') {
     const h = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), mat('#A86B3C'));

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lighter } from '../../core/bake';
-import { robot, type Robot } from './models';
+import { robot, toolModel, type Robot } from './models';
 
 const plain = new THREE.MeshStandardMaterial({ color: '#FFFFFF', vertexColors: true, roughness: 0.32 });
 /** Lights: cheeks, eyes and lamps shine the same in shade. */
@@ -81,13 +81,13 @@ export function lightRobot(colour: string, scale = 1, opts: Parameters<typeof ro
 
 export interface Crowd {
   group: THREE.Group;
-  /** Puts robot `i` somewhere, facing `turn`. `swing` moves its arms and legs. */
-  place(i: number, x: number, y: number, z: number, turn: number, swing: number): void;
+  /** Puts robot `i` somewhere, facing `turn`. `swing` moves its arms and legs, unless `arms` says where its arms are: how far each is lifted, and rolled out. */
+  place(i: number, x: number, y: number, z: number, turn: number, swing: number, arms?: [lift: number, roll: number][]): void;
   done(): void;
 }
 
-/** Lots of small robots, one colour each. */
-export function crowd(colours: string[], scale: number): Crowd {
+/** Lots of small robots, one colour each, and a tool each if they have one. */
+export function crowd(colours: string[], scale: number, tools: string[] = []): Crowd {
   const group = new THREE.Group();
   group.userData.live = true;
   const SHELL = '#FFFFFF';
@@ -113,19 +113,34 @@ export function crowd(colours: string[], scale: number): Crowd {
     });
   };
   const body = part(r.body, 1, [...r.arms, ...r.legs]), arms = part(r.arms[0], 2), legs = part(r.legs[0], 2);
+  // One set of shapes for each kind of tool, and which robot holds which one
+  const kinds = [...new Set(tools)].map((k) => {
+    const m = toolModel(k), list: THREE.Mesh[] = [];
+    m.updateMatrixWorld(true);
+    m.traverse((o) => { if ((o as THREE.Mesh).isMesh) list.push(o as THREE.Mesh); });
+    const has = tools.flatMap((t, i) => (t === k ? [i] : []));
+    const im = new THREE.InstancedMesh(join(list, m, false)!, plain, has.length);
+    im.frustumCulled = false;
+    group.add(im);
+    return { im, has };
+  });
+  const grip = new THREE.Matrix4().makeTranslation(0, -0.3, 0.08);
   const base = new THREE.Matrix4(), limb = new THREE.Matrix4(), spin = new THREE.Matrix4();
   const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(scale, scale, scale);
-  const put = (set: THREE.InstancedMesh[], i: number, joint: THREE.Object3D, turn: number) => {
-    limb.multiplyMatrices(base, spin.makeRotationX(turn).setPosition(joint.position));
+  const bend = new THREE.Euler();
+  const put = (set: THREE.InstancedMesh[], i: number, joint: THREE.Object3D, turn: number, roll = 0) => {
+    limb.multiplyMatrices(base, spin.makeRotationFromEuler(bend.set(turn, 0, roll)).setPosition(joint.position));
     for (const m of set) m.setMatrixAt(i, limb);
   };
   return {
     group,
-    place(i, x, y, z, turn, swing) {
+    place(i, x, y, z, turn, swing, pose) {
       base.compose(p.set(x, y, z), q.setFromAxisAngle(up, turn), s);
       for (const m of body) m.setMatrixAt(i, base);
-      for (const k of [0, 1]) { const sw = k ? -swing : swing; put(legs, i * 2 + k, r.legs[k], sw); put(arms, i * 2 + k, r.arms[k], -sw); }
+      for (const k of [0, 1]) { const sw = k ? -swing : swing; put(legs, i * 2 + k, r.legs[k], sw); put(arms, i * 2 + k, r.arms[k], pose ? pose[k][0] : -sw, pose?.[k][1]); }
+      // The last arm put is the one with the tool in it
+      for (const { im, has } of kinds) { const j = has.indexOf(i); if (j >= 0) im.setMatrixAt(j, spin.multiplyMatrices(limb, grip)); }
     },
-    done() { for (const m of [...body, ...arms, ...legs]) m.instanceMatrix.needsUpdate = true; },
+    done() { for (const m of [...body, ...arms, ...legs, ...kinds.map((k) => k.im)]) m.instanceMatrix.needsUpdate = true; },
   };
 }

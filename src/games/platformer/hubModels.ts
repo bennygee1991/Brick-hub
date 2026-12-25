@@ -9,12 +9,12 @@ import { mesh } from '../../core/engine';
 import { PAL } from '../../core/palette';
 import { goldenGear, mat } from './models';
 
-const box = (w: number, h: number, d: number, r = 0.1) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, h / 3, w / 3, d / 3));
+export const box = (w: number, h: number, d: number, r = 0.1) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, h / 3, w / 3, d / 3));
 /** Keeps a big round shape round: the engine gives shapes fewer sides for their size, and these are looked down on. */
 const smooth = <T extends THREE.BufferGeometry>(g: T): T => { (g as { parameters?: unknown }).parameters = undefined; return g; };
-const drum = (r: number, h: number, seg = 32) => { const g = new THREE.CylinderGeometry(r, r, h, seg); return r > 0.4 ? smooth(g) : g; };
-const at = <T extends THREE.Object3D>(m: T, x: number, y: number, z: number): T => { m.position.set(x, y, z); return m; };
-const paint = (c: string) => mat(c, 0.4);
+export const drum = (r: number, h: number, seg = 32) => { const g = new THREE.CylinderGeometry(r, r, h, seg); return r > 0.4 ? smooth(g) : g; };
+export const at = <T extends THREE.Object3D>(m: T, x: number, y: number, z: number): T => { m.position.set(x, y, z); return m; };
+export const paint = (c: string) => mat(c, 0.4);
 /** Lies flat on the ground. */
 const flat = <T extends THREE.Object3D>(m: T): T => { m.rotation.x = -Math.PI / 2; return m; };
 const noShadow = <T extends THREE.Mesh>(m: T): T => { m.castShadow = false; return m; };

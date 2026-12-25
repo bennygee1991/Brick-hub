@@ -18,6 +18,7 @@
     "smoke": "node scripts/smoke.mjs",
     "test:tower": "node scripts/tower-autoplay.mjs",
     "french-autoplay": "node scripts/french-autoplay.mjs",
+    "bolt-pictures": "node scripts/bolt-pictures.mjs",
     "museum-autoplay": "node scripts/museum-autoplay.mjs",
     "turbo-perf": "node scripts/turbo-perf.mjs",
     "turbo-smoke": "node scripts/turbo-smoke.mjs"

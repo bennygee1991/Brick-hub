@@ -71,6 +71,16 @@ export function totals(p: Profile): { stars: number; maxStars: number; gears: nu
 
 export function save(): void { commit(); }
 
+/** Whoever in the family is quickest at a level, and their time. */
+export function familyBest(players: Profile[], id: string): { who: Profile; t: number } | null {
+  let best: { who: Profile; t: number } | null = null;
+  for (const who of players) {
+    const t = (who.games.bolt as BoltProgress | undefined)?.levels?.[id]?.bestTime;
+    if (typeof t === 'number' && (!best || t < best.t)) best = { who, t };
+  }
+  return best;
+}
+
 /**
  * The run to race in a level: the fastest ghost by anyone in the family.
  * `who` is the player's name when it isn't this player's own.

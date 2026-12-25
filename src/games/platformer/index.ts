@@ -52,7 +52,7 @@ function openHub() {
   const p = player;
   hud = hubHud(root, p, () => ctx!.menu());
   ctx.setMenuExtras(null);
-  world = hubWorld({ root, R, ctx, p, say: (t, ms, pr) => hud?.say(t, ms, pr), onAction, openLevel });
+  world = hubWorld({ root, R, ctx, p, say: (t, ms, pr, who) => hud?.say(t, ms, pr, who), onAction, openLevel });
   controls();
   if (location.search.includes('test')) {
     (window as any).__boltHub = { open: (id: string) => {
@@ -76,6 +76,7 @@ function openLevel(id: string, made?: LevelDef) {
     { label: 'Workshop', icon: 'back', colour: 'blue', onClick: () => openHub() },
   ]);
   hud.setRescued([]);
+  hud.setHome(lp.rescued);
   hud.setGear(false);
   sfx('whoosh');
   const bonked = new Set<string>();

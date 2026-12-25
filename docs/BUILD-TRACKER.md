@@ -986,9 +986,11 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bolt S2**
 
-- [ ] **15** Level card v2 (picture-first)
-- [ ] **16** Tinkerbots live and work on the island
-- [ ] **17** Rescued-before Tinkerbots show as "visiting friends"
+- [x] **15** Level card v2 (picture-first)
+  - The pictures are taken from the real game by `npm run bolt-pictures` and kept (about 7 KB each), so the island doesn't have to build eight levels every time it opens. Run it again when a level changes.
+- [x] **16** Tinkerbots live and work on the island
+  - Jobs are in `jobs.ts`, not on each level's Tinkerbots. What they have made comes from who is rescued, so there is nothing new to save.
+- [x] **17** Rescued-before Tinkerbots show as "visiting friends"
 
 **Session Bolt S3**
 
