@@ -35,6 +35,7 @@ export const PLANETS: Planet[] = [
     id: 'number', name: 'Number Planet', short: 'Number', look: ['#7DD3FC', '#3BA7E8', '#FFFFFF'], part: { id: 'nose', name: 'the nose cone' },
     R: {
       about: 'Counting to 10, dice patterns, ten frames, fingers',
+      goals: ['Count up to 10 things carefully, one at a time', 'See how many there are, up to 5, without counting', 'Match a number to the right amount'],
       story: 'Oh no! Beep dropped the moon rocks all over Number Planet. Can you help count them?',
       skills: ['nr-count', 'nr-dice', 'nr-frame', 'nr-fingers', 'nr-match'], extra: ['r-onemore', 'r-more'],
       example: { visual: { kind: 'rocks', n: 6 }, steps: [
@@ -45,6 +46,7 @@ export const PLANETS: Planet[] = [
     },
     '3': {
       about: 'Place value to 1,000: hundreds, tens and ones, comparing, number lines',
+      goals: ['Read, write and put in order numbers to 1,000', 'Know what each digit is worth', 'Find 10 or 100 more or less'],
       story: "The Number Planet's crystal counter has scrambled! Help Beep read the big numbers and put them in order.",
       skills: ['y3-place', 'n3-partition', 'n3-compare', 'n3-line', 'y3-moreless'], extra: ['n3-estimate', 'r-pyramid'],
       example: { visual: { kind: 'blocks', hundreds: 3, tens: 4, ones: 7 }, steps: [
@@ -58,6 +60,7 @@ export const PLANETS: Planet[] = [
     id: 'add', name: 'Addition Planet', short: 'Addition', look: ['#86CC63', '#5DB143', '#9EE6C9'], part: { id: 'window', name: 'the window' },
     R: {
       about: 'Putting groups together, one more, filling five',
+      goals: ['Put two groups together and say how many', 'Find one more', 'Know the pairs that make 5'],
       story: 'On Addition Planet, rocks love to join together. How many are there when they meet?',
       skills: ['nr-combine', 'nr-onemore', 'nr-bonds5'], extra: ['r-bonds10', 'r-add20'],
       example: { visual: { kind: 'groups', a: 3, b: 2 }, steps: [
@@ -68,6 +71,7 @@ export const PLANETS: Planet[] = [
     },
     '3': {
       about: 'Column addition, estimating, how many more',
+      goals: ['Add three-digit numbers in columns', 'Estimate first, then work it out', 'Solve “how many more” problems'],
       story: 'The space station needs energy crystals! Add them up in columns, and estimate first so you can check.',
       skills: ['n3-coladd', 'n3-estimate', 'n3-crystals', 'y3-add'], extra: ['r-steps2', 'y3-word'],
       example: { visual: { kind: 'column', a: 248, b: 136, op: '+', done: 0 }, steps: [
@@ -83,6 +87,7 @@ export const PLANETS: Planet[] = [
     id: 'sub', name: 'Subtraction Planet', short: 'Subtraction', look: ['#FFC2A1', '#F5A524', '#FFF1A8'], part: { id: 'fins', name: 'the fins' },
     R: {
       about: 'Taking away, one less, missing to make 10',
+      goals: ['Take some away and say how many are left', 'Find one less', 'Find what is missing to make 10'],
       story: "Whoosh! On Subtraction Planet the wind blows rocks away. Help Beep see how many are left.",
       skills: ['nr-takeaway', 'nr-oneless', 'nr-lost'], extra: ['r-bonds10', 'r-sub20'],
       example: { visual: { kind: 'rocks', n: 5 }, steps: [
@@ -94,6 +99,7 @@ export const PLANETS: Planet[] = [
     },
     '3': {
       about: 'Column subtraction with exchanging, checking with the inverse',
+      goals: ['Take away in columns, exchanging a ten or a hundred', 'Check with the opposite sum', 'Find the missing number'],
       story: 'The fuel tanks are leaking! Work out what is left with column subtraction, then check it by adding.',
       skills: ['n3-colsub', 'n3-check', 'n3-missing', 'y3-sub'], extra: ['y3-money', 'y3-word'],
       example: { visual: { kind: 'column', a: 532, b: 215, op: '−', done: 0 }, steps: [
@@ -109,6 +115,7 @@ export const PLANETS: Planet[] = [
     id: 'pattern', name: 'Pattern Planet', short: 'Pattern', look: ['#C9A7FF', '#8B5CF6', '#FFFFFF'], rings: true, part: { id: 'boosters', name: 'the boosters' },
     R: {
       about: 'Repeating patterns, the order of numbers to 10',
+      goals: ['Carry on a pattern that repeats', 'Make a repeating pattern', 'Put the numbers to 10 in order'],
       story: "Pattern Planet's lights blink in patterns. Can you work out what comes next?",
       skills: ['nr-pattern', 'nr-line'], extra: ['r-steps', 'r-after'],
       example: { visual: { kind: 'pattern', items: ['red-circle', 'blue-square', 'red-circle', 'blue-square'] }, steps: [
@@ -119,6 +126,7 @@ export const PLANETS: Planet[] = [
     },
     '3': {
       about: 'Counting in 4s, 8s, 50s and 100s, sequence rules, tables facts',
+      goals: ['Count in 4s, 8s, 50s and 100s', 'Find the rule in a row of numbers', 'Use times-ten facts'],
       story: 'The star beacons flash in number patterns. Crack the rules to switch them on!',
       skills: ['y3-count', 'n3-rule', 'y3-t348', 'n3-scale'], extra: ['r-tall', 'r-multiples'],
       example: { visual: { kind: 'numberline', min: 0, max: 48, step: 8, labels: [0, 8, 16, 24, 32, 40, 48] }, steps: [
@@ -132,6 +140,7 @@ export const PLANETS: Planet[] = [
     id: 'fraction', name: 'Fraction Planet', short: 'Fraction', look: ['#F2729B', '#E5484D', '#FFC2A1'], part: { id: 'engine', name: 'the engine' },
     R: {
       about: 'Sharing fairly, doubles, equal or not',
+      goals: ['Share fairly between 2 and between 3', 'Double numbers, up to 10', 'Tell equal from not equal'],
       story: 'The aliens on Fraction Planet always share fairly. Help them make it the same for everyone!',
       skills: ['nr-share', 'nr-double', 'nr-fair'], extra: ['r-half', 'r-share'],
       example: { visual: { kind: 'share', total: 6, groups: 2 }, steps: [
@@ -142,6 +151,7 @@ export const PLANETS: Planet[] = [
     },
     '3': {
       about: 'Tenths, fractions of amounts, equivalent fractions, comparing',
+      goals: ['Know tenths', 'Find a fraction of an amount', 'Spot fractions that are the same size, and compare others'],
       story: 'The space pizza oven is cutting slices! Work out the fractions so every crew member gets the right share.',
       skills: ['n3-tenths', 'y3-fracof', 'y3-fraceq', 'n3-compfrac'], extra: ['y3-div', 'r-divall'],
       example: { visual: { kind: 'fraction', num: 3, den: 10 }, steps: [
@@ -156,6 +166,7 @@ export const PLANETS: Planet[] = [
     id: 'measure', name: 'Moon Base', short: 'Moon Base', look: ['#CBD5E1', '#66768D', '#FFF1A8'], part: { id: 'flag', name: 'the flag' },
     R: {
       about: 'Numbers to 20: a ten and some more',
+      goals: ['Know 11 to 20 as a ten and some more', 'Count to 20', 'Find one more and one less, to 20'],
       story: 'Dome the hamster lives on Moon Base. She stacks her moon rocks in tens. How many has she got?',
       skills: ['nr-teens', 'r-onemore', 'nr-to20'], extra: ['r-after', 'r-tensones'],
       example: { visual: { kind: 'tenframe', n: 13, of: 20 }, steps: [
@@ -166,6 +177,7 @@ export const PLANETS: Planet[] = [
     },
     '3': {
       about: 'Mental maths: add and take away ones, tens and hundreds',
+      goals: ['Add and take away ones, tens and hundreds in the head', 'Find 10 and 100 more or less'],
       story: "Moon Base's computer is broken, so the crew does sums in their heads!",
       skills: ['n3-mental', 'y3-moreless'], extra: ['r-add2', 'r-sub2', 'n3-estimate'],
       example: { visual: { kind: 'blocks', hundreds: 4, tens: 5, ones: 6 }, steps: [
@@ -179,6 +191,7 @@ export const PLANETS: Planet[] = [
     id: 'bonds', name: 'Bond Belt', short: 'Bond Belt', look: ['#D9C9A8', '#A86B3C', '#F5A524'], part: { id: 'radio', name: 'the radio dish' },
     R: {
       about: 'Number bonds to 10 and doubles',
+      goals: ['Know the pairs that make 10', 'Know doubles'],
       story: 'The Asteroid Twins always travel in pairs that make 10. Help them find their partners!',
       skills: ['r-bonds10', 'nr-lost', 'r-double'], extra: ['r-add20', 'r-missing'],
       example: { visual: { kind: 'tenframe', n: 7, of: 10 }, steps: [
@@ -189,6 +202,7 @@ export const PLANETS: Planet[] = [
     },
     '3': {
       about: 'Bonds to 100 and to 1,000, related facts',
+      goals: ['Know the pairs that make 100, and hundreds that make 1,000', 'Use one fact to find others: 3 + 7, 30 + 70, 300 + 700'],
       story: "The asteroid belt's rocks join in hundreds. Find the missing partner to make 100 or 1,000!",
       skills: ['n3-bonds100', 'n3-scale', 'n3-crystals'], extra: ['r-make', 'r-pyramid'],
       example: { visual: { kind: 'numberline', min: 60, max: 100, step: 10, labels: [65, 100] }, steps: [
@@ -203,6 +217,7 @@ export const PLANETS: Planet[] = [
     id: 'stories', name: 'Story Comet', short: 'Story Comet', look: ['#2EC4B6', '#9EE6C9', '#FFF1A8'], part: { id: 'seats', name: 'the crew seats' },
     R: {
       about: 'Number stories: adding and taking away in real life',
+      goals: ['Follow a number story with pictures', 'Choose whether to add or to take away'],
       story: 'The Storyteller Comet carries stories in its tail. Listen, and work out what happens!',
       skills: ['nr-story', 'mqr-story', 'nr-combine'], extra: ['r-add20', 'r-sub20'],
       example: { visual: { kind: 'rocks', n: 5, item: 'duck' }, steps: [
@@ -214,6 +229,7 @@ export const PLANETS: Planet[] = [
     },
     '3': {
       about: 'Two-step problems: choose add or subtract',
+      goals: ['Solve problems with two steps', 'Choose whether to add or to take away'],
       story: "Each picture card in the comet's tail is a puzzle in two steps. Solve both steps to light the card!",
       skills: ['n3-twostep', 'y3-word', 'r-steps2'], extra: ['r-mystery', 'n3-check'],
       example: { visual: { kind: 'numberline', min: 200, max: 400, step: 50, labels: [200, 300, 400] }, steps: [

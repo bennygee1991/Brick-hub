@@ -47,6 +47,8 @@ export interface Example { visual: Visual; steps: ExampleStep[] }
 export interface Side {
   /** What this station is about, in a few words (for grown-ups and readers). */
   about: string;
+  /** What the child is learning to do here, in plain words for the grown-ups' page. */
+  goals: string[];
   /** The guide's story, said when the station opens. */
   story: string;
   skills: string[];
@@ -190,7 +192,7 @@ export const repeats = (d: Pick<Side, 'skills' | 'extra'>): string[] => d.extra.
 export const stationsFor = <S extends Station>(cfg: WorldConfig<S>, track: Track): S[] => cfg.stations.filter((st) => st[track]);
 export const spotsFor = (cfg: WorldConfig<Station>, track: Track): [number, number][] => (Array.isArray(cfg.spots) ? cfg.spots : cfg.spots[track]);
 export const partName = (cfg: WorldConfig<Station>, c: Child, st: Station): string => cfg.partName?.(c, st) ?? st.part.name;
-const sideOf = (st: Station, track: Track): Side => st[track]!;
+export const sideOf = (st: Station, track: Track): Side => st[track]!;
 
 export function stationOpen(cfg: WorldConfig<Station>, c: Child, track: Track, i: number): boolean {
   if (i === 0 || cfg.allOpen(c)) return true;

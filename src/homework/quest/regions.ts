@@ -34,6 +34,7 @@ export const REGIONS: Region[] = [
     id: 'meadow', name: 'Sorting Meadow', short: 'Sorting Meadow', look: ['#86CC63', '#5DB143'], part: { id: 'acorn', name: 'the golden acorn' },
     ...R({
       about: 'Sorting by colour, size and kind, and how many more',
+      goals: ['Sort things by one rule: colour, size or kind', 'Count each group', 'Say which group has more, and which has fewer'],
       story: 'The Sorting Squirrels have found lots of lovely things in the meadow. Can you help them put everything in the right hoop?',
       skills: ['mqr-sort', 'mqr-more', 'mqr-tally'], extra: ['mqr-story', 'nr-onemore'],
       example: { visual: { kind: 'bits', items: [{ kind: 'ball', colour: 'red', big: true }] }, steps: [
@@ -48,6 +49,7 @@ export const REGIONS: Region[] = [
     id: 'village', name: 'Shape Village', short: 'Shape Village', look: ['#FFC2A1', '#D9774B'], part: { id: 'key', name: 'the village key' },
     ...R({
       about: 'Naming and sorting flat and solid shapes',
+      goals: ['Name flat shapes and solid shapes', 'Find the odd one out'],
       story: 'The Shape Builders are busy beavers, and they build every house from shapes. Can you find the shapes they need?',
       skills: ['nr-shape', 'mqr-odd', 'mqr-solid'], extra: ['mqr-story', 'mqr-sort'],
       example: { visual: { kind: 'shape', code: 'red-triangle' }, steps: [
@@ -61,6 +63,7 @@ export const REGIONS: Region[] = [
     id: 'pwoods', name: 'Position Woods', short: 'Position Woods', look: ['#5DB143', '#D9A066'], part: { id: 'feather', name: 'the bright feather' },
     ...R({
       about: 'Where things are, left and right, and following arrows',
+      goals: ['Use on, under, next to, behind and in front of', 'Follow arrows: forwards, backwards, left and right'],
       story: 'Pippa the tortoise knows every path in Position Woods. Can you help Fidget hop to the right place?',
       skills: ['mqr-position', 'mqr-direction', 'mqr-route'], extra: ['mqr-story', 'mqr-solid'],
       example: { visual: { kind: 'stumps', at: [0, 0], hops: [{ way: 'forwards', n: 2 }] }, steps: [
@@ -76,6 +79,7 @@ export const REGIONS: Region[] = [
     id: 'sfalls', name: 'Tick-Tock Falls', short: 'Tick-Tock Falls', look: ['#7DD3FC', '#3BA7E8'], part: { id: 'pearl', name: 'the river pearl' },
     ...R({
       about: 'First, next and last, morning and night, and o\'clock',
+      goals: ['Put things in order: first, next, last', 'Know morning, afternoon and night', 'Read o’clock on a clock'],
       story: 'Tock the clock owl lives by the waterfall and always knows the time. Tick, tock! What happens next?',
       skills: ['mqr-sequence', 'mqr-daytime', 'mqr-oclock'], extra: ['mqr-story', 'mqr-position'],
       example: { visual: { kind: 'clock', h: 3, m: 0 }, steps: [
@@ -90,6 +94,7 @@ export const REGIONS: Region[] = [
     id: 'mmountain', name: 'Measuring Mountain', short: 'Little Mountain', look: ['#B9AE9A', '#A86B3C'], part: { id: 'crystal', name: 'the mountain crystal' },
     ...R({
       about: 'Taller and shorter, heavier and lighter, full and empty',
+      goals: ['Compare how long, tall and heavy things are', 'Compare how much things hold'],
       story: 'Old Barometer the badger measures everything on the mountain. Let\'s compare sizes and weights on the way up!',
       skills: ['nr-size', 'nr-heavy', 'mqr-full'], extra: ['mqr-story', 'mqr-oclock'],
       example: { visual: { kind: 'balance', left: 'red', right: 'blue', heavy: 'left' }, steps: [
@@ -103,6 +108,7 @@ export const REGIONS: Region[] = [
     id: 'market', name: 'Market Square', short: 'Market Square', look: ['#FFF1A8', '#F2729B'], part: { id: 'purse', name: 'the lucky purse' },
     ...R({
       about: 'Knowing 1p, 2p, 5p and 10p, and paying for things',
+      goals: ['Know the 1p, 2p, 5p and 10p coins', 'Pay for something that costs up to 10p'],
       story: 'Mrs Bustle the hen has opened her market stall. Can you find the right coins to pay?',
       skills: ['mqr-coins', 'mqr-pay', 'mqr-piles'], extra: ['mqr-story', 'mqr-full'],
       example: { visual: { kind: 'price', item: 'apple', p: 5 }, steps: [
@@ -118,6 +124,7 @@ export const REGIONS: Region[] = [
     id: 'valley', name: 'Clocktower Valley', short: 'Clocktower', look: ['#86CC63', '#8B5CF6'], part: { id: 'compass', name: 'the golden compass' },
     ...Y3({
       about: 'Telling the time, 24-hour clocks, calendars and how long things take',
+      goals: ['Tell the time to the minute, with Roman numerals too', 'Use 12-hour and 24-hour times', 'Work out how long something takes', 'Know the days in each month'],
       story: 'Tock the owl looks after the tallest clock in the valley. Tock needs a helper who can read any clock, from Roman numerals to 24-hour time!',
       skills: ['y3-time', 'y3-roman', 'mq3-duration', 'mq3-24h', 'mq3-calendar'], extra: ['y3-word', 'r-steps2'],
       example: { visual: { kind: 'tower', h: 16, m: 30 }, steps: [
@@ -132,6 +139,7 @@ export const REGIONS: Region[] = [
     id: 'harbour', name: 'Market Harbour', short: 'Market Harbour', look: ['#7DD3FC', '#E5484D'], part: { id: 'bell', name: 'the ship\'s bell' },
     ...Y3({
       about: 'Pounds and pence, spending and change',
+      goals: ['Add and take away money in pounds and pence', 'Work out change'],
       story: 'Mrs Bustle the hen runs the busiest stall in the harbour. Add up the prices, give the right change, and see what your money can buy!',
       skills: ['mq3-money', 'y3-money', 'mq3-budget'], extra: ['y3-word', 'r-steps2', 'mq3-duration'],
       example: { visual: { kind: 'table', head: ['Stall', 'Price'], rows: [['Kite', '£1.20'], ['Apple', '45p'], ['Bell', '£1.80']] }, steps: [
@@ -146,6 +154,7 @@ export const REGIONS: Region[] = [
     id: 'mwoods', name: 'Puzzle Woods', short: 'Puzzle Woods', look: ['#5DB143', '#2EC4B6'], part: { id: 'lantern', name: 'the woodland lantern' },
     ...Y3({
       about: 'Word problems, two-step problems, clues and logic',
+      goals: ['Solve problems with more than one step', 'Use clues to work something out'],
       story: 'Pippa the tortoise hides a puzzle behind every tree. Go slowly, read each clue, and draw a picture if it helps.',
       skills: ['y3-word', 'mq3-logic'], extra: ['n3-twostep', 'r-steps2', 'r-mystery', 'mq3-budget'],
       example: { visual: { kind: 'shape', code: 'red-circle' }, steps: [
@@ -160,6 +169,7 @@ export const REGIONS: Region[] = [
     id: 'ffalls', name: 'Jug Falls', short: 'Jug Falls', look: ['#9EE6C9', '#3BA7E8'], part: { id: 'shell', name: 'the rainbow shell' },
     ...Y3({
       about: 'Mass and capacity: reading scales and jugs, kilograms and litres',
+      goals: ['Read scales in grams, kilograms, millilitres and litres', 'Compare, add and take away weights and amounts of liquid'],
       story: 'Old Barometer the badger measures the water at Jug Falls every day. Read the jugs and the scales, and mind what each little mark is worth!',
       skills: ['mq3-scale', 'y3-measure', 'mq3-mass'], extra: ['y3-word', 'r-steps2', 'mq3-logic'],
       example: { visual: { kind: 'jug', ml: 700, max: 1000, step: 100 }, steps: [
@@ -173,6 +183,7 @@ export const REGIONS: Region[] = [
     id: 'mountain', name: 'Measure Mountain', short: 'Measure Mountain', look: ['#B9AE9A', '#66768D'], part: { id: 'telescope', name: 'the brass telescope' },
     ...Y3({
       about: 'Length: rulers, perimeter, metres, centimetres and millimetres',
+      goals: ['Measure in metres, centimetres and millimetres', 'Compare, add and take away lengths', 'Find the distance all the way round a shape'],
       story: 'Old Barometer\'s cousin climbs Measure Mountain with a tape measure and a coil of rope. How long is the path, and how far is it round the camp?',
       skills: ['n3-ruler', 'y3-perimeter', 'mq3-length'], extra: ['y3-word', 'r-steps2', 'mq3-mass'],
       example: { visual: { kind: 'rect', w: 9, h: 3, unit: 'm' }, steps: [
@@ -187,6 +198,7 @@ export const REGIONS: Region[] = [
     id: 'city', name: 'Shape City', short: 'Shape City', look: ['#C9A7FF', '#8B5CF6'], part: { id: 'crown', name: 'the city crown' },
     ...Y3({
       about: '3-D shapes, right angles, parallel and perpendicular lines',
+      goals: ['Name solid shapes', 'Find right angles', 'Spot parallel and perpendicular lines'],
       story: 'The Shape Builders are putting up a new bridge in Shape City! They need someone who knows about solid shapes, square corners and straight lines.',
       skills: ['mq3-solid', 'mq3-angle', 'mq3-lines'], extra: ['y3-word', 'r-steps2', 'y3-perimeter'],
       example: { visual: { kind: 'angle', deg: 90 }, steps: [
@@ -201,6 +213,7 @@ export const REGIONS: Region[] = [
     id: 'cove', name: 'Compass Cove', short: 'Compass Cove', look: ['#D9C9A8', '#2EC4B6'], part: { id: 'anchor', name: 'the silver anchor' },
     ...Y3({
       about: 'Turns, compass directions and following a route',
+      goals: ['Know quarter, half and three-quarter turns', 'Use compass directions and follow a route'],
       story: 'Captain Ripple the otter is setting sail from Compass Cove. Turn the right way, count the squares, and bring the boat safely to land!',
       skills: ['mq3-turn', 'mq3-route'], extra: ['y3-word', 'r-steps2', 'mq3-angle'],
       example: { visual: { kind: 'seachart', size: 5, boat: [1, 0], face: 'north', spots: [[3, 2], [1, 4], [4, 2], [0, 2]] }, steps: [
@@ -215,6 +228,7 @@ export const REGIONS: Region[] = [
     id: 'island', name: 'Data Island', short: 'Data Island', look: ['#D9C9A8', '#F5A524'], part: { id: 'chest', name: 'the treasure chest' },
     ...Y3({
       about: 'Pictograms, bar charts and tables',
+      goals: ['Read picture charts, bar charts and tables', 'Answer questions with one or two steps from a chart'],
       story: 'Chartie the parrot writes down everything the explorers see on Data Island. Read the charts and tables to find the treasure!',
       skills: ['mq3-picto', 'mq3-bar', 'mq3-table', 'mq3-chart2'], extra: ['y3-word', 'mq3-logic', 'mq3-route'],
       example: { visual: { kind: 'pictogram', rows: [{ label: 'crabs', count: 6 }, { label: 'gulls', count: 9 }], each: 2, icon: 'shell' }, steps: [

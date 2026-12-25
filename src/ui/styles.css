@@ -986,6 +986,16 @@ body:has(.turbo-race:not([style*="none"])) .ticket-badge { left: auto; right: 96
 .hw-round.access-big .hw-key { font-size: 46px; }
 .hw-round.access-big .hw-letter { font-size: 36px; height: 66px; }
 .hw-round.calm, .hw-round.calm * { animation: none !important; transition: none !important; }
+.goals-world { border-top: 2px dashed #CBD5E1; }
+.goals-world > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; cursor: pointer; font-size: 17px; }
+.goals-world > summary::before { content: '▸'; } .goals-world[open] > summary::before { content: '▾'; }
+.goals-world > summary b { flex: 1; }
+.goals-station { border-left: 6px solid var(--silver, #CBD5E1); border-radius: 10px; background: #fff; padding: 8px 14px; margin: 0 0 10px; font-size: 15px; }
+.goals-station.won { border-left-color: #FFD84D; }
+.goals-station h4 { margin: 0; font-size: 17px; } .goals-station ul { margin: 4px 0 6px; padding-left: 20px; }
+.goals-station p { margin: 6px 0 0; font-size: 13px; color: #66768D; }
+.goals-done { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.goals-done span { display: inline-flex; align-items: center; gap: 4px; } .goals-done svg { width: 18px; height: 18px; }
 .learn-row { border-top: 2px dashed #0001; padding-top: 6px; margin-top: 6px; }
 .hw-round { --act: var(--blue); position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; background: color-mix(in srgb, var(--act) 18%, #FFF9EE); animation: fade .25s; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .hw-head { display: flex; align-items: center; gap: 12px; }

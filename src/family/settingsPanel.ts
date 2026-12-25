@@ -130,6 +130,10 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
       return b;
     }));
 
+    // Fetched when it's needed: it brings the three maths worlds with it
+    const goals = h('div');
+    void import('./goalsPanel').then((m) => goals.append(m.goalsPanel(c))).catch(() => {});
+
     const report = h('textarea', { class: 'report', readonly: true, 'aria-label': 'Homework report' }) as HTMLTextAreaElement;
     report.value = homeworkReport(c);
 
@@ -156,6 +160,7 @@ export function familySettings(parent: HTMLElement, onClose: () => void, startCh
       h('div', { class: 'setting' }, 'Each table goes up to', seg([['× 10', !s.upTo12, save((x) => { x.upTo12 = false; })], ['× 12', s.upTo12, save((x) => { x.upTo12 = true; })]], 'Up to')),
       c.track === 'rocket' ? h('div', { class: 'setting' }, 'Number Rocket can go up to', seg([4, 5, 6, 7, 8].map((n) => [STAGE_LABELS[n], s.maxStage === n, save((x) => { x.maxStage = n; })] as Opt), 'Highest stage')) : null,
       learningPanel(c, render),
+      goals,
       listsPanel(c, render),
       discoveryPanel(c, render),
       h('div', { class: 'label', style: 'margin-top:16px' }, 'Train tickets'),

@@ -22,6 +22,7 @@ export const MACHINES: Machine[] = [
     id: 'packer', name: 'The Group Packer', short: 'Packer', look: ['#F5A524', '#A86B3C'], part: { id: 'body', name: 'the robot body' },
     R: {
       about: 'Equal groups and counting in pairs',
+      goals: ['Make equal groups, and spot them', 'Count in pairs'],
       story: 'The Group Packer puts things in boxes. Every box must have the same! Can you help Cog count them?',
       skills: ['twr-groups', 'twr-pairs', 'twr-equal'], extra: ['twr-count'],
       example: { visual: { kind: 'boxes', counts: [2, 2, 2], item: 'cog' }, steps: [
@@ -33,6 +34,7 @@ export const MACHINES: Machine[] = [
     },
     '3': {
       about: 'Equal groups, repeated adding and multiplying',
+      goals: ['See multiplying as equal groups, and as adding again and again', 'Know the 3 and 4 times tables'],
       story: 'The Group Packer fills boxes with the same number of cogs. Show how groups, adding and multiplying are all the same thing!',
       skills: ['tw3-groups', 'tt-3', 'tt-4'], extra: ['tw3-orders', 'tt-8'],
       example: { visual: { kind: 'boxes', counts: [4, 4, 4], item: 'cog' }, steps: [
@@ -47,6 +49,7 @@ export const MACHINES: Machine[] = [
     id: 'press', name: 'The Array Press', short: 'Array Press', look: ['#3BA7E8', '#2F3B52'], part: { id: 'head', name: 'the robot head' },
     R: {
       about: 'Counting in 2s, 5s and 10s',
+      goals: ['Count in 2s, 5s and 10s, row by row'],
       story: 'The Array Press stamps things out in neat rows. The pattern belt counts in twos, fives and tens. Can you keep up?',
       skills: ['twr-count', 'twr-pairs'], extra: ['twr-groups'],
       example: { visual: { kind: 'array', rows: 2, cols: 5 }, steps: [
@@ -57,6 +60,7 @@ export const MACHINES: Machine[] = [
     },
     '3': {
       about: 'Arrays, and turning multiplications round',
+      goals: ['Read rows and columns as a multiplication', 'Know that 3 × 4 and 4 × 3 are the same', 'Know the 2, 5 and 10 times tables'],
       story: 'The Array Press stamps out rows and columns. Turn an array round and the answer stays the same. That makes facts twice as easy!',
       skills: ['tw3-array', 'tt-5', 'tt-10', 'tt-2'], extra: ['tw3-groups', 'tt-8'],
       example: { visual: { kind: 'array', rows: 3, cols: 5 }, steps: [
@@ -71,6 +75,7 @@ export const MACHINES: Machine[] = [
     id: 'doubler', name: 'The Doubler', short: 'Doubler', look: ['#7BC74D', '#5DB143'], part: { id: 'arms', name: 'the robot arms' },
     R: {
       about: 'Doubling, and twice as many',
+      goals: ['Double small numbers', 'Understand “twice as many”'],
       story: 'Whatever goes into the Doubler comes out twice! Put some bolts in and see how many come out.',
       skills: ['twr-double', 'twr-twice'], extra: ['twr-pairs'],
       example: { visual: { kind: 'boxes', counts: [3], item: 'bolt' }, steps: [
@@ -82,6 +87,7 @@ export const MACHINES: Machine[] = [
     },
     '3': {
       about: 'Doubling and halving: the 2, 4 and 8 tables',
+      goals: ['Use doubling and halving to join up the 2, 4 and 8 times tables'],
       story: 'The Doubler links the 2, 4 and 8 times tables. Double a 2 times fact and you get the 4 times fact. Double again for the 8s!',
       skills: ['tw3-double', 'tt-2', 'tt-4', 'tt-8'], extra: ['n3-scale'],
       example: { visual: { kind: 'array', rows: 2, cols: 6 }, steps: [
@@ -96,6 +102,7 @@ export const MACHINES: Machine[] = [
     id: 'splitter', name: 'The Splitter', short: 'Splitter', look: ['#F2729B', '#5B3FA8'], part: { id: 'legs', name: 'the robot legs' },
     R: {
       about: 'Sharing fairly',
+      goals: ['Share fairly between 2, 3 or 4'],
       story: 'The Splitter shares things out fairly, so every box gets the same. Can you share like the Splitter?',
       skills: ['twr-share', 'twr-equal'], extra: ['twr-groups'],
       example: { visual: { kind: 'share', total: 6, groups: 2 }, steps: [
@@ -108,6 +115,7 @@ export const MACHINES: Machine[] = [
     },
     '3': {
       about: 'Division facts: sharing and grouping',
+      goals: ['Divide by sharing, and by making groups', 'Know division facts for the 2, 3, 4, 5, 8 and 10 times tables'],
       story: 'The Splitter divides. Every division has a multiplication hiding inside it. Find it and the answer is easy!',
       skills: ['tw3-split', 'y3-div'], extra: ['r-div348', 'tw3-orders'],
       example: { visual: { kind: 'boxes', counts: [5, 5, 5, 5], item: 'cog' }, steps: [
@@ -122,6 +130,7 @@ export const MACHINES: Machine[] = [
     id: 'dial', name: 'The Mystery Dial', short: 'Mystery Dial', look: ['#8B5CF6', '#C9A7FF'], part: { id: 'antenna', name: 'the robot antenna' },
     R: {
       about: 'Counting patterns and doubles',
+      goals: ['Carry on a counting pattern', 'Spot a double'],
       story: 'The Mystery Dial hides a number on the pattern belt. Count along and find it!',
       skills: ['twr-count', 'twr-double'], extra: ['twr-twice'],
       example: { visual: { kind: 'numberline', min: 0, max: 20, step: 2, labels: [0, 2, 4, 8, 10, 12, 14, 16, 18, 20], gap: 6 }, steps: [
@@ -132,6 +141,7 @@ export const MACHINES: Machine[] = [
     },
     '3': {
       about: 'Missing numbers in multiplication and division',
+      goals: ['Find the missing number, such as ? × 4 = 20'],
       story: 'The Mystery Dial hides one number in a fact. Use the facts you know to crack the code!',
       skills: ['tw3-dial', 'tt-3', 'tt-8'], extra: ['tw3-split', 'n3-missing'],
       example: { visual: { kind: 'array', rows: 3, cols: 8 }, steps: [
@@ -145,6 +155,7 @@ export const MACHINES: Machine[] = [
     id: 'orders', name: 'Factory Orders', short: 'Orders', look: ['#E5484D', '#FFF8EC'], part: { id: 'wheels', name: 'the robot wheels' },
     R: {
       about: 'Groups, doubles and sharing in stories',
+      goals: ['Use groups, doubles and sharing in a picture story'],
       story: 'Orders are coming in! Robots need wheels, and friends want to share. Let\'s fill every order.',
       skills: ['twr-pairs', 'twr-twice', 'twr-share', 'twr-groups'], extra: ['twr-count', 'twr-double'],
       example: { visual: { kind: 'boxes', counts: [2, 2, 2, 2], item: 'wheel' }, steps: [
@@ -155,6 +166,7 @@ export const MACHINES: Machine[] = [
     },
     '3': {
       about: 'Multiplication and division problems',
+      goals: ['Solve multiplying and dividing problems', 'Understand “4 times as many”'],
       story: 'Factory orders! Read each order carefully. Is it groups of things, or sharing out? Then choose times or divide.',
       skills: ['tw3-orders', 'y3-word'], extra: ['tw3-dial', 'n3-scale'],
       example: { visual: { kind: 'boxes', counts: [4, 4, 4, 4, 4, 4], item: 'wheel' }, steps: [
@@ -169,6 +181,7 @@ export const MACHINES: Machine[] = [
     id: 'socks', name: 'The Sock Sorter', short: 'Sock Sorter', look: ['#2EC4B6', '#9EE6C9'], part: { id: 'jetpack', name: 'the robot jet-pack' },
     R: {
       about: 'Odd and even: pairs and a leftover',
+      goals: ['Tell odd from even by making pairs'],
       story: 'The Sock Sorter pegs socks in pairs on the washing line. Is there an odd sock left over?',
       skills: ['twr-oddeven', 'twr-pairs'], extra: ['twr-count', 'twr-double'],
       example: { visual: { kind: 'socks', n: 7 }, steps: [
@@ -180,6 +193,7 @@ export const MACHINES: Machine[] = [
     },
     '3': {
       about: 'Multiples of 2, 5 and 10; odd and even to 100',
+      goals: ['Spot numbers in the 2, 5 and 10 times tables', 'Tell odd from even, up to 100'],
       story: 'The Sock Sorter only accepts socks with the right numbers. Which ones are multiples?',
       skills: ['tw3-multiples', 'tt-2', 'tt-5', 'tt-10'], extra: ['r-multiples', 'y3-count'],
       example: { visual: { kind: 'socks', n: 10, paired: true }, steps: [
@@ -194,6 +208,7 @@ export const MACHINES: Machine[] = [
     id: 'family', name: 'The Fact Family Fountain', short: 'Fountain', look: ['#7DD3FC', '#FFFFFF'], part: { id: 'heart', name: 'the robot heart lamp' },
     R: {
       about: 'Doubles and halves belong together',
+      goals: ['See that doubles and halves belong together'],
       story: 'The fountain splashes doubles one way and halves the other. They\'re a family!',
       // Only Reception skills here: 'r-half' (Year 1, to 20) is typed and has no picture
       skills: ['twr-family', 'twr-double'], extra: ['twr-share', 'twr-twice'],
@@ -206,6 +221,7 @@ export const MACHINES: Machine[] = [
     },
     '3': {
       about: 'Fact families: four facts from three numbers',
+      goals: ['Find all four facts from three numbers', 'Use a known fact to work out a new one'],
       story: 'Each fountain has four spouts. Fill them all with one fact family!',
       skills: ['tw3-family', 'tw3-dial', 'tw3-split'], extra: ['n3-scale', 'r-divall'],
       example: { visual: { kind: 'family', a: 3, b: 8, product: 24 }, steps: [

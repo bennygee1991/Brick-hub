@@ -1049,7 +1049,7 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Hub S3**
 
-- [ ] **H-24** Learning goals panel for grown-ups
+- [x] **H-24** Learning goals panel for grown-ups
 - [ ] **H-23** Homework Hub sound pack
 - [ ] **H-20** Classroom rebuilt in Blender
 
