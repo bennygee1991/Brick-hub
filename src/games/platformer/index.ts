@@ -4,6 +4,7 @@
 import { sfx } from '../../core/audio';
 import type { GameContext, GameModule } from '../../core/game';
 import { tapJumpOf } from '../../core/difficulty';
+import { setGamePaused } from '../../core/engine';
 import { loadRapier, type Rapier } from '../../core/physics';
 import { addScore } from '../../core/rewards';
 import { commit, getSave } from '../../core/state';
@@ -16,7 +17,9 @@ import { AGAIN, bonkTip, hubHud, hubWorld } from './hub';
 import { createHud, type Hud } from './hud';
 import { bossOf } from './bosses';
 import { levelById, worldOf, type LevelDef } from './levels';
-import { ghostFor, levelProgress } from './progress';
+import { openBook } from './botbook';
+import { gadgetsOn } from './gadgets';
+import { ghostFor, levelProgress, progress } from './progress';
 import { createWorld, type World } from './world';
 
 let R: Rapier | null = null;
@@ -28,7 +31,10 @@ let root: HTMLElement | null = null;
 let player: Profile | null = null;
 let ctx: GameContext | null = null;
 
+let shutBook: (() => void) | null = null;
+
 function clear() {
+  shutBook?.();
   world?.dispose(); world = null;
   hud?.dispose(); hud = null;
   offTouch?.(); offTouch = null;
@@ -44,6 +50,9 @@ function controls() {
 /** The orange button is a spin on the ground and a Bonk in the air, and shows which. */
 const onAction = (bonk: boolean, now: boolean) => offTouch?.setButton('b', { icon: bonk ? ACTION_ICONS.bonk : ACTION_ICONS.spin, label: bonk ? 'Bonk' : 'Spin', glow: now });
 
+/** The Bot Book, from the pause card. The game stays paused behind it. */
+const bookExtra = (p: Profile) => ({ label: 'Bot Book', icon: 'book' as const, colour: 'pink' as const, onClick: () => { setGamePaused(true); shutBook = openBook(root!, p, () => { shutBook = null; setGamePaused(false); }); } });
+
 // ---------------------------------------------------------------- hub
 
 function openHub() {
@@ -51,8 +60,8 @@ function openHub() {
   clear();
   const p = player;
   hud = hubHud(root, p, () => ctx!.menu());
-  ctx.setMenuExtras(null);
-  world = hubWorld({ root, R, ctx, p, say: (t, ms, pr, who) => hud?.say(t, ms, pr, who), onAction, openLevel });
+  ctx.setMenuExtras([bookExtra(p)]);
+  world = hubWorld({ root, R, ctx, p, say: (t, ms, pr, who) => hud?.say(t, ms, pr, who), onAction, openLevel, onCoins: () => hud?.setBolts(p.coins) });
   controls();
   if (location.search.includes('test')) {
     (window as any).__boltHub = { open: (id: string) => {
@@ -74,6 +83,7 @@ function openLevel(id: string, made?: LevelDef) {
   ctx.setMenuExtras([
     { label: 'Start again', icon: 'again', colour: 'orange', onClick: () => openLevel(id) },
     { label: 'Workshop', icon: 'back', colour: 'blue', onClick: () => openHub() },
+    bookExtra(p),
   ]);
   hud.setRescued([]);
   hud.setHome(lp.rescued);
@@ -86,7 +96,8 @@ function openLevel(id: string, made?: LevelDef) {
   timer = runTimer(root, 'bolt', `${id}-time`, p);
   world = createWorld({
     container: root, def: lv, R, assist: ctx.assist, tune: ctx.tune,
-    ghost: ghost ?? undefined,
+    ghost: ghost ?? undefined, ghostPaint: ghost?.paint,
+    look: { ...progress(p).looks }, gadgets: gadgetsOn(p),
     greet: { text: ghost?.who ? `${lv.intro} Race ${ghost.who}'s ghost!` : lv.intro, ms: 3200, delay: 0.6 },
     onTime: (t) => timer?.set(t),
     alreadyRescued: lp.rescued, gearAlready: lp.gear,

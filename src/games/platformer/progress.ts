@@ -85,12 +85,15 @@ export function familyBest(players: Profile[], id: string): { who: Profile; t: n
  * The run to race in a level: the fastest ghost by anyone in the family.
  * `who` is the player's name when it isn't this player's own.
  */
-export function ghostFor(me: Profile, players: Profile[], id: string): Ghost | null {
-  let best: Ghost | null = null;
+export function ghostFor(me: Profile, players: Profile[], id: string): (Ghost & { paint?: string }) | null {
+  let best: (Ghost & { paint?: string }) | null = null;
   for (const p of players) {
     const g = (p.games.bolt as BoltProgress | undefined)?.levels?.[id]?.ghost;
     if (!g || !Array.isArray(g.d) || !g.d.length) continue;
-    if (!best || g.t < best.t) best = { ...g, who: p.id === me.id ? undefined : p.name };
+    if (!best || g.t < best.t) {
+      const paint = (p.games.bolt as Partial<BoltProgress>).looks?.paint;
+      best = { ...g, who: p.id === me.id ? undefined : p.name, ...(paint && paint !== 'blue' && { paint }) };
+    }
   }
   return best;
 }

@@ -11,6 +11,11 @@ import { PAL } from '../../core/palette';
 import { avatarIcon } from '../../ui/avatarIcon';
 import { button, h, htmlEl, iconEl } from '../../ui/dom';
 import { BADGES, badgeIcon, createHud, gearIcon, lockIcon, robotHead, type Hud } from './hud';
+import { GADGET_ICONS, openBench } from './bench';
+import { newStickers, openBook } from './botbook';
+import { canBuild, GADGETS, gadgetsOn, giveEasy } from './gadgets';
+import { hatIcon } from './looksIcons';
+import { openShop } from './shop';
 import { JOBS, jobHat, working } from './jobs';
 import { at, gearDoor, goldArrow, levelPad, path, plaza, stall, worldGate } from './hubModels';
 import { HUB, ISLAND, LEVELS, SOON, doorNumber, levelBefore, levelById, worldLevels, worldOf, WORLDS, type LevelDef, type V3 } from './levels';
@@ -71,7 +76,20 @@ export function spotLine(p: Profile, spot: string): string {
     const n = gearsIn(p, id);
     return n >= 3 ? 'All three Golden Gears! Granny Sprocket is oiling the hinges!' : n ? `The Gear Door! ${n} found, ${3 - n} to go!` : 'The Gear Door! It needs three Golden Gears.';
   }
-  return id === 'book' ? 'The Bot Book! Granny Sprocket is still sticking the pages in.' : id === 'bench' ? 'The Gadget Bench! Granny Sprocket is getting her tools ready.' : 'Paint and Hats! The shop is opening soon.';
+  return id === 'book' ? 'The Bot Book!' : id === 'bench' ? 'Granny Sprocket\'s Gadget Bench!' : shopOpen(p) ? 'Paint and Hats!' : 'Dotty the Painter runs this shop! Look in Windmill Walk!';
+}
+
+/** Dotty the Painter keeps the shop, so it opens when Dotty is home. */
+export const shopOpen = (p: Profile): boolean => totals(p).rescued.includes('painter');
+
+/** The card at a stall: its picture and one big button. */
+function stallCard(p: Profile, id: string, go: () => void): HTMLElement {
+  const art = id === 'book' ? h('span', { class: 'bt-heads' }, ...LEVELS[0].tinkerbots.map((b) => pic(robotHead(b.colour, true), 72, ''))) : id === 'bench' ? h('span', { class: 'bt-heads' }, ...GADGETS.slice(0, 3).map((g) => pic(GADGET_ICONS[g.id], 72, ''))) : h('span', { class: 'bt-heads' }, ...['crown', 'propeller', 'flowers'].map((x) => pic(hatIcon(x), 72, '')));
+  const badge = id === 'book' ? newStickers(p).length : id === 'bench' ? GADGETS.filter((g) => canBuild(p, g.id)).length : 0;
+  if (badge) art.append(h('i', { class: 'bt-new' }, String(badge)));
+  const b = button({ icon: 'play', label: 'Open', colour: 'green', big: true, onClick: go });
+  setTimeout(() => b.focus(), 30);
+  return h('div', { class: 'card bt-card' }, h('div', { class: 'bt-pic stall' }, art), h('div', { class: 'bt-name' }, id === 'book' ? 'Bot Book' : id === 'bench' ? 'Gadget Bench' : 'Paint and Hats'), b);
 }
 
 /** `near` is told each frame where Bolt is; `waving` holds until when each Tinkerbot waves. */
@@ -252,11 +270,20 @@ function greeting(p: Profile): string {
   return i > 0 ? `World ${i + 1} is open! Follow the arrow!` : 'Follow the arrow, Bolt!';
 }
 
-export function hubWorld(o: { root: HTMLElement; R: Rapier; ctx: GameContext; p: Profile; say: NonNullable<WorldOptions['say']>; onAction: WorldOptions['onAction']; openLevel: (id: string) => void }): World {
+export function hubWorld(o: { root: HTMLElement; R: Rapier; ctx: GameContext; p: Profile; say: NonNullable<WorldOptions['say']>; onAction: WorldOptions['onAction']; openLevel: (id: string) => void; /** The coins have changed. */ onCoins: () => void }): World {
   const { p } = o;
   let card: HTMLElement | null = null;
   const shut = () => { card?.remove(); card = null; };
   let goal = nextStop(p);
+  let shutSheet: (() => void) | null = null;
+  const openStall = (id: string) => {
+    shut(); sfx('whoosh');
+    world.hold(true);
+    const done = () => { shutSheet = null; world.hold(false); };
+    if (id === 'bench') shutSheet = openBench(o.root, p, (changed) => { done(); if (changed) world.setGadgets(gadgetsOn(p)); });
+    else if (id === 'book') shutSheet = openBook(o.root, p, done);
+    else shutSheet = openShop(o.root, p, () => { done(); world.wear({ ...progress(p).looks }); o.onCoins(); });
+  };
   // Jumping about on a spot doesn't make Pip say it again and again
   let said = '', hush = 0;
   const heard = new Set<string>();
@@ -280,11 +307,14 @@ export function hubWorld(o: { root: HTMLElement; R: Rapier; ctx: GameContext; p:
     if (best) hello(best);
   };
   o.root.addEventListener('pointerdown', tap, true);
+  const made = o.ctx.assist ? giveEasy(p) : [];
   const world = createWorld({
     container: o.root, def: HUB, R: o.R, safe: true, assist: o.ctx.assist, tune: o.ctx.tune,
     say: o.say,
+    look: { ...progress(p).looks }, gadgets: gadgetsOn(p),
     onPad: (id) => {
       shut();
+      if (id.startsWith('stall:') && (id !== 'stall:paint' || shopOpen(p))) { const st = id.slice(6); o.root.append((card = stallCard(p, st, () => openStall(st)))); if (!heard.has(id)) { heard.add(id); void speak(spotLine(p, id), { voice: 'small', key: id }); } return; }
       const lv = levelById(id);
       if (lv) {
         o.root.append((card = levelCard(p, id, o.openLevel)));
@@ -312,7 +342,7 @@ export function hubWorld(o: { root: HTMLElement; R: Rapier; ctx: GameContext; p:
       if (first) { progress(p).seen.bonkPractice = true; commit(); goal = nextStop(p); }
       o.say(first && goal ? 'Bolt Bonk! Ta-da! Now follow the arrow!' : 'Bolt Bonk! Ta-da!', 2400);
     },
-    greet: { text: greeting(p), ms: 3200, delay: 0.7 },
+    greet: { text: made.length ? `Granny Sprocket made you a ${made[made.length - 1].name}!` : greeting(p), ms: 3200, delay: 0.7 },
   });
-  return { ...world, dispose() { o.root.removeEventListener('pointerdown', tap, true); shut(); world.dispose(); } };
+  return { ...world, dispose() { o.root.removeEventListener('pointerdown', tap, true); shut(); shutSheet?.(); world.dispose(); } };
 }

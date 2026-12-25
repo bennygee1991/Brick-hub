@@ -994,9 +994,12 @@ Played through from the first card to the results on 24 December, by a script wi
 
 **Session Bolt S3**
 
-- [ ] **22** Golden Gears build gadgets at Granny Sprocket's Gadget Bench
-- [ ] **23** Paint and Hat Shop (bolts buy looks)
-- [ ] **24** Bot Book sticker album
+- [x] **22** Golden Gears build gadgets at Granny Sprocket's Gadget Bench
+  - On Easy the first two make themselves as soon as there are gears for them.
+- [x] **23** Paint and Hat Shop (bolts buy looks)
+  - The shop opens when Dotty the Painter is home. Bought things are kept as `paint:<id>` and `hat:<id>`.
+- [x] **24** Bot Book sticker album
+  - Stickers are drawn from the game's own models by `npm run bolt-pictures -- stickers`, until the Blender ones.
 
 **Session Bolt S4**
 

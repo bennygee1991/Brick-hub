@@ -4300,3 +4300,86 @@ body:has(.screen.game[data-game="dream"]) .ticket-badge:not(.low) { left: auto; 
   .bt-name { font-size: 24px; }
   .bt-card > .btn { min-height: 72px; padding: 8px; }
 }
+.bt-pic.stall { background: var(--c-peach, #FFC2A1); display: grid; place-items: center; }
+.bt-heads { position: relative; display: flex; gap: 10px; }
+.bt-new { position: absolute; right: -24px; top: -6px; min-width: 32px; height: 32px; border-radius: 16px; background: var(--c-red); color: #FFFFFF; font: inherit; font-size: 20px; font-weight: 700; display: grid; place-items: center; border: 3px solid #FFFFFF; }
+
+/* Bolt's screens: the Gadget Bench, Paint and Hats, and the Bot Book */
+.bt-sheet { display: flex; flex-direction: column; background: #FFF8EC; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); gap: 10px; place-items: stretch; }
+.bt-top { display: flex; align-items: center; gap: 14px; }
+.bt-top h2 { margin: 0; font-size: clamp(20px, 3.4vw, 32px); flex: 1; line-height: 1.05; }
+.bt-corner { display: flex; gap: 10px; align-items: center; }
+.bt-corner .icon { width: 34px; height: 34px; display: block; }
+.bt-body { flex: 1; min-height: 0; display: flex; }
+.bt-bench { background: linear-gradient(#FFF8EC 0 62%, #D9A066 62%); }
+.bt-bench .bt-body { flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 4vh, 36px); }
+.bt-gadgets { display: flex; gap: clamp(8px, 1.4vw, 18px); width: 100%; max-width: 1100px; }
+.bt-gadget { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; font: inherit; color: var(--ink); background: #FFFFFF; border: 4px solid var(--c-blue); border-radius: 22px; box-shadow: 0 6px 0 #CBD5E1; cursor: pointer; }
+.bt-gadget:active { transform: translateY(4px); box-shadow: 0 2px 0 #CBD5E1; }
+.bt-gadget .pic { width: 100%; height: clamp(70px, 20vh, 150px); border-radius: 14px; display: grid; place-items: center; }
+.bt-gadget .pic .icon { height: 82%; width: auto; aspect-ratio: 1; display: block; }
+.bt-gadget b { font-size: clamp(15px, 1.9vw, 21px); line-height: 1.05; min-height: 2.1em; display: grid; place-items: center; }
+.bt-gadget.shut { border-color: #CBD5E1; }
+.bt-gadget.shut .pic { background: #CBD5E1 !important; }
+.bt-gadget.shut .pic .icon { opacity: .45; filter: grayscale(1); }
+.bt-gadget.ready { border-color: var(--c-orange); }
+.bt-gadget.ready .pic .icon { animation: bt-ready 1.4s ease-in-out infinite; }
+@keyframes bt-ready { 50% { transform: translateY(-6px); } }
+.bt-toggle { width: 78px; height: 40px; border-radius: 20px; background: #CBD5E1; padding: 4px; transition: background .2s; }
+.bt-toggle i { display: block; width: 32px; height: 32px; border-radius: 50%; background: #FFFFFF; transition: transform .2s; }
+.bt-toggle.on { background: var(--c-green); } .bt-toggle.on i { transform: translateX(38px); }
+.bt-make { height: 40px; padding: 0 14px; border-radius: 20px; background: var(--c-orange); font-weight: 700; font-size: 18px; display: grid; place-items: center; white-space: nowrap; }
+.bt-need { height: 40px; display: flex; align-items: center; gap: 3px; font-weight: 700; font-size: 17px; white-space: nowrap; }
+.bt-need .icon { width: 24px; height: 24px; display: block; }
+.bt-says { display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-radius: 30px; padding: 8px 22px 8px 10px; font-size: clamp(18px, 2.2vw, 24px); font-weight: 600; box-shadow: 0 4px 0 #A86B3C; min-height: 60px; }
+.bt-says .icon { width: 46px; height: 46px; display: block; }
+
+.bt-shop { background: linear-gradient(#F2729B, #FFC2A1); }
+.bt-shop .bt-top h2 { color: #FFFFFF; }
+.bt-shop .bt-body { gap: 14px; }
+.bt-turn { position: relative; flex: 0 0 38%; border-radius: 26px; overflow: hidden; border: 5px solid #FFFFFF; }
+.bt-turn canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.bt-goods { flex: 1; min-width: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+.bt-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.bt-tiles.hats { grid-template-columns: repeat(5, 1fr); }
+.bt-tile { position: relative; min-height: min(17vh, 116px); padding: 5px; border-radius: 18px; border: 4px solid transparent; background: #FFFFFF; font: inherit; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 4px 0 #CBD5E1; }
+.bt-tile.on { border-color: var(--c-blue); background: #BFE6FF; }
+.bt-tile small { display: flex; align-items: center; gap: 2px; font-size: 16px; font-weight: 700; }
+.bt-tile small .icon { width: 18px; height: 18px; }
+.bt-swatch { width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--ink); display: block; }
+.bt-swatch.stripes { background-image: repeating-linear-gradient(45deg, #FFFFFF 0 6px, transparent 6px 13px); }
+.bt-swatch.sparkle { background-image: radial-gradient(circle at 30% 30%, #FFD84D 0 3px, transparent 3.5px), radial-gradient(circle at 66% 38%, #FFD84D 0 2.5px, transparent 3px), radial-gradient(circle at 40% 68%, #FFD84D 0 2.5px, transparent 3px), radial-gradient(circle at 74% 72%, #FFD84D 0 3px, transparent 3.5px); }
+.bt-hat .icon { width: 66px; height: 66px; display: block; }
+.bt-buy { position: absolute; left: 0; right: 0; bottom: 10px; display: none; gap: 10px; justify-content: center; flex-wrap: wrap; z-index: 2; } .bt-buy.show { display: flex; }
+.bt-buy .btn { min-height: 64px; }
+
+.bt-book { background: var(--c-blue); }
+.bt-book .bt-top h2 { color: #FFFFFF; }
+.bt-tab { width: 60px; height: 60px; border-radius: 18px; border: 4px solid #FFFFFF; font: inherit; font-size: 26px; font-weight: 700; color: var(--ink); cursor: pointer; opacity: .75; }
+.bt-tab.on { opacity: 1; border-color: var(--c-yellow); box-shadow: 0 0 0 3px var(--ink); }
+.bt-spread { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.25fr 1fr; width: 100%; max-width: 1060px; margin: 0 auto; background: #FFF8EC; border-radius: 26px; border: 5px solid var(--ink); overflow: hidden; }
+.bt-leaf { min-height: 0; overflow: auto; padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: safe center; }
+.bt-leaf.who { border-left: 4px solid #CBD5E1; text-align: center; }
+.bt-leaf.full { box-shadow: inset 0 0 0 7px #FFD84D, inset 0 0 0 10px #F5A524; }
+.bt-leaf h3 { margin: 0; font-size: 24px; color: var(--c-french-blue); }
+.bt-slots { display: flex; align-items: center; gap: 10px; }
+.bt-where { position: relative; width: clamp(84px, 11vw, 130px); height: clamp(60px, 11vh, 92px); border-radius: 14px; overflow: hidden; background: #BFE6FF; border: 3px solid #FFFFFF; box-shadow: 0 2px 0 #CBD5E1; }
+.bt-where img, .bt-boss img, .bt-big.at img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bt-where i { position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #FFFFFF; font: inherit; font-weight: 700; font-size: 16px; display: grid; place-items: center; }
+.bt-slot { width: clamp(64px, 13vh, 118px); height: clamp(64px, 13vh, 118px); padding: 0; border: 4px dashed #94A3B8; border-radius: 18px; background: #FFFFFF; color: #94A3B8; font: inherit; font-size: 32px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+.bt-slot.got { border: 0; background: none; }
+.bt-slot.got img, .bt-slot.got .icon { width: 108%; height: 108%; margin: -4%; object-fit: contain; display: block; }
+.bt-slot.new { animation: bt-stick .6s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+@keyframes bt-stick { from { transform: translate(60px, -90px) rotate(35deg) scale(1.9); opacity: 0; } 60% { opacity: 1; } }
+.bt-boss { position: relative; width: min(100%, 330px); height: clamp(48px, 10vh, 84px); border-radius: 14px; border: 4px dashed #94A3B8; color: #94A3B8; font-size: 30px; font-weight: 700; display: grid; place-items: center; overflow: hidden; flex: none; }
+.bt-boss.got { border: 4px solid #FFFFFF; box-shadow: 0 2px 0 #CBD5E1; }
+.bt-boss span { position: absolute; left: 8px; bottom: 4px; font-size: 16px; color: var(--ink); background: #FFFFFF; border-radius: 10px; padding: 1px 8px; } .bt-boss span:empty { display: none; }
+.bt-big { width: min(74%, 34vh); aspect-ratio: 1; display: block; } .bt-big.at { width: 90%; aspect-ratio: 16 / 7; border-radius: 18px; overflow: hidden; }
+.bt-big img, .bt-big .icon { width: 100%; height: 100%; object-fit: contain; display: block; }
+.bt-leaf.who b { font-size: 24px; line-height: 1.1; } .bt-leaf.who p { margin: 0; font-size: 20px; font-weight: 600; color: var(--c-slate); }
+@media (max-height: 460px) {
+  .bt-sheet { padding-top: 6px; padding-bottom: 6px; gap: 6px; }
+  .bt-leaf { gap: 4px; padding: 6px 12px; } .bt-leaf h3 { font-size: 18px; line-height: 1; } .bt-slots { gap: 8px; } .bt-boss { height: 34px; font-size: 20px; } .bt-tab { height: 56px; width: 56px; }
+  .bt-gadget { padding: 8px; gap: 5px; } .bt-says { min-height: 50px; padding: 4px 18px 4px 8px; } .bt-says .icon { width: 38px; height: 38px; }
+  .bt-goods { padding: 8px 10px; gap: 8px; } .bt-turn { flex-basis: 34%; } .bt-tiles { grid-template-columns: repeat(8, 1fr); gap: 6px; } .bt-tile { min-height: 76px; padding: 2px; } .bt-swatch { width: 38px; height: 38px; } .bt-hat .icon { width: 46px; height: 46px; } .bt-tile small { font-size: 14px; } .bt-tile small .icon { width: 15px; height: 15px; } .bt-buy .btn { min-height: 56px; padding: 6px 16px; }
+}

@@ -21,6 +21,9 @@ import { canBonk, glide, headSlide, ledgeNudge, pressOnce, rideUp, type Block } 
 import { boltDrops, PuffPool } from './fx';
 import { createHearts } from './hearts';
 import { cloudberry, cloudFloor } from './kitModels';
+import { BOOTS, createGadgets, floatDown, MAGNET } from './gadgetKit';
+import type { GadgetId } from './gadgets';
+import { boltModel, paintOf, type Look } from './looks';
 import { createKit, type Bouncer, type Platform } from './mechanics';
 import { themeOf, type EnemyDef, type LevelDef, type PlatformDef, type Theme, type V3 } from './levels';
 import {
@@ -29,7 +32,7 @@ import {
 } from './models';
 import { JOBS, jobHat } from './jobs';
 import { bossOf, type Boss } from './bosses';
-import { fuse, lightRobot } from './robots';
+import { fuse } from './robots';
 
 // Bolt's feel. Gravity is stronger falling than rising for a snappy, bouncy arc.
 const MOVE = { speed: 6.5, accelGround: 45, accelAir: 24, friction: 40 };
@@ -68,6 +71,11 @@ export interface WorldOptions {
    */
   alreadyRescued?: string[];
   gearAlready?: boolean;
+  /** Granny Sprocket's gadgets, made and switched on (gadgets.ts). */
+  gadgets?: ReadonlySet<GadgetId>;
+  /** Bolt's paint and hat, and the paint of whoever made the ghost. */
+  look?: Look;
+  ghostPaint?: string;
   /** `placed` leaves out the ones that popped out of grumpy things. */
   onBolt?: (total: number, placed: number) => void;
   onRescue?: (id: string, first: boolean, rescued: string[]) => void;
@@ -115,6 +123,12 @@ interface Enemy {
 
 export interface World {
   stage: Stage;
+  /** Puts Bolt in another paint or hat. */
+  wear(look: Look): void;
+  /** Changes which gadgets are on. */
+  setGadgets(on: ReadonlySet<GadgetId>): void;
+  /** A screen is open on top: Bolt stands still. */
+  hold(on: boolean): void;
   respawnAll(): void;
   dispose(): void;
 }
@@ -334,13 +348,24 @@ export function createWorld(o: WorldOptions): World {
   }
 
   // ---------------------------------------------------------------- player
-  const bolt = lightRobot(PAL.boltBlue, 0.92);
+  let gadgets: ReadonlySet<GadgetId> = o.gadgets ?? new Set<GadgetId>();
+  let look = o.look;
+  let bolt = boltModel(look, 0.92, gadgets.has('boots'));
   scene.add(bolt.group);
+  const redress = () => {
+    const old = bolt.group;
+    bolt = boltModel(look, 0.92, gadgets.has('boots'));
+    bolt.group.position.copy(old.position); bolt.group.rotation.copy(old.rotation);
+    old.removeFromParent();
+    old.traverse((m) => (m as THREE.Mesh).geometry?.dispose());
+    scene.add(bolt.group);
+  };
+  let gear = createGadgets(scene, gadgets), floating = false;
   // Ghost: a see-through Bolt replaying the run to beat
   const rec = new GhostRecorder();
   let ghostBot: ReturnType<typeof robot> | null = null;
   if (o.ghost && o.ghost.d.length) {
-    ghostBot = robot('#BFE6FF', 0.92);
+    ghostBot = robot(o.ghostPaint && o.ghostPaint !== 'blue' ? paintOf(o.ghostPaint).colour : '#BFE6FF', 0.92);
     ghostBot.group.traverse((m) => {
       const mesh = m as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -641,7 +666,11 @@ export function createWorld(o: WorldOptions): World {
     away.normalize().multiplyScalar(6);
     vel.set(away.x, 7, away.z);
     shake = Math.max(shake, jolt(0.12));
-    if (!gentle) hearts.lose('bump');
+    if (gear.shield) {
+      // The bubble takes the first one
+      gear.pop(); sfx('pop');
+      puff(feet.clone().setY(feet.y + 0.7), PAL.eye, 16, 3.4, 2, 0.5);
+    } else if (!gentle) hearts.lose('bump');
   }
 
   // No game over: out of hearts, Bolt pops back with full ones
@@ -754,7 +783,7 @@ export function createWorld(o: WorldOptions): World {
         squash = -0.25; sfx('jump');
         puff(feet.clone().setY(feet.y + 0.05), '#FFFFFF', 5, 1.4, 0.6, 0.35);
       } else if (jumps < 2) {
-        vel.y = JUMP.v2; jumps = 2; buffer = 0; jumpHeld = false;
+        vel.y = JUMP.v2 * (gadgets.has('boots') ? BOOTS.jump : 1); jumps = 2; buffer = 0; jumpHeld = false;
         squash = -0.2; sfx('jump2');
         puff(feet.clone().setY(feet.y + 0.2), '#F5A524', 6, 0.8, -2.5, 0.4, 0.9);
         puff(feet.clone().setY(feet.y + 0.2), '#FFF1A8', 4, 0.5, -3, 0.3, 0.6);
@@ -776,9 +805,12 @@ export function createWorld(o: WorldOptions): World {
 
     // Gravity
     if (pounding > 0) {
+      floating = false;
       if (poundHang > 0) { poundHang -= dt; vel.y = 0; } else vel.y = -POUND.speed;
     } else {
-      vel.y -= (vel.y > 0 ? JUMP.gravityUp : JUMP.gravityDown) * dt;
+      floating = gadgets.has('brolly') && !grounded && vel.y <= 0 && !frozen && celebrate <= 0 && input.held('a');
+      if (floating) vel.y = floatDown(vel.y, JUMP.gravityDown, dt);
+      else vel.y -= (vel.y > 0 ? JUMP.gravityUp : JUMP.gravityDown) * dt;
       vel.y = Math.max(vel.y, -JUMP.maxFall);
       vel.y = kit.lift(feet, vel.y, grounded, dt);
     }
@@ -823,7 +855,7 @@ export function createWorld(o: WorldOptions): World {
 
     if (onMushroom !== null) {
       const b = bouncers.get(onMushroom)!;
-      vel.y = b.up; jumps = 1; grounded = false; pounding = 0; jumpHeld = false;
+      vel.y = b.up * (gadgets.has('boots') ? BOOTS.bounce : 1); jumps = 1; grounded = false; pounding = 0; jumpHeld = false;
       squash = -0.35; sfx(b.sound);
       b.root.userData.squish = 1;
     } else if (grounded) {
@@ -930,11 +962,12 @@ export function createWorld(o: WorldOptions): World {
     // Bolts
     const centre = tmp.copy(feet).setY(feet.y + 0.7);
     const reach = o.assist ? 1.05 : 0.85;
+    const [pullFrom, pull] = gadgets.has('magnet') ? [MAGNET.reach, MAGNET.pull] : o.assist ? [2.2, 4] : [0, 0];
     for (let i = 0; i < boltPos.length; i++) {
       if (!boltAlive[i]) { dummy.scale.setScalar(0); }
       else {
         const p = boltPos[i];
-        if (o.assist && p.distanceTo(centre) < 2.2) p.lerp(centre, dt * 4);
+        if (pull && p.distanceTo(centre) < pullFrom) p.lerp(centre, Math.min(1, dt * pull));
         if (p.distanceTo(centre) < reach) {
           boltAlive[i] = false; boltsGot++; placedGot++; sfx('coin'); o.onBolt?.(boltsGot, placedGot);
           effects.push(sparkleBurst(scene, p.clone(), '#FFF1A8'));
@@ -956,6 +989,7 @@ export function createWorld(o: WorldOptions): World {
       b.m.position.addScaledVector(b.v, dt);
       if (b.m.position.y < b.settle) { b.m.position.y = b.settle; b.v.set(0, 0, 0); }
       b.m.rotation.y += dt * 4;
+      if (gadgets.has('magnet') && b.m.position.distanceTo(centre) < MAGNET.reach) b.m.position.lerp(centre, Math.min(1, dt * MAGNET.pull));
       if (b.m.position.distanceTo(centre) < reach + 0.2) {
         drops.give(i);
         boltsGot++; sfx('coin'); o.onBolt?.(boltsGot, placedGot);
@@ -1111,6 +1145,7 @@ export function createWorld(o: WorldOptions): World {
     for (let i = effects.length - 1; i >= 0; i--) if (!effects[i](dt)) effects.splice(i, 1);
     for (const u of updates) u(dt, t);
     kit.frame(dt, t, feet);
+    gear.frame(dt, t, { feet, floating: floating && !grounded, spinning: spinT > 0, hidden: !bolt.group.visible && hurtT <= 0 });
     if (celebrate > 0 && celebrate < 99) celebrate -= dt;
 
     // Camera: gentle lagging follow, looking a little ahead
@@ -1159,6 +1194,13 @@ export function createWorld(o: WorldOptions): World {
 
   return {
     stage,
+    wear(l) { look = l; redress(); },
+    setGadgets(on) {
+      gear.dispose();
+      gadgets = on; gear = createGadgets(scene, on);
+      redress();
+    },
+    hold(on) { frozen = on; input.reset(); },
     respawnAll() { setPlayer(start); },
     dispose() {
       if (disposed) return;
